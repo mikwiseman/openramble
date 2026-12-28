@@ -286,6 +286,159 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(ReadLine(line, words: .max).rest, "")
     }
 
+    func testQuietLessonDoesNotGetDiscardedByTheReadingPace() {
+        // Synthetic scalar blocks only. This checks buffering, not speaker eligibility.
+        for (minimum, db) in [(VoiceLockGate.defaultMinWhisperEnrollmentRMSDBFS, -57.0),
+                              (VoiceLockGate.defaultMinEnrollmentRMSDBFS, -42.0)] {
+            let start = Date(timeIntervalSince1970: 1_000)
+            let ring = VoiceLockTeachingRing()
+            var lastActivity = start
+            let half = [Float](repeating: Float(pow(10.0, db / 20)), count: 480)
+            let quiet = [Float](repeating: 0, count: 480)
+            var sizes: [Int] = []
+            for tick in 1...236 {
+                // A second, quieter block between polls must not erase the first.
+                ring.append(half)
+                ring.append(quiet)
+                let observation = ring.poll(at: start.addingTimeInterval(0.06 * Double(tick)),
+                                            lastActivity: &lastActivity, minimumDBFS: minimum)
+                XCTAssertEqual(observation.level, 0, "The display still reflects the last callback.")
+                XCTAssertFalse(observation.silent)
+                if let chunk = ring.takeIfAtLeast(56_000) { sizes.append(chunk.count) }
+            }
+            XCTAssertEqual(sizes, [56_640, 56_640, 56_640, 56_640])
+        }
+    }
+
+    func testLessonPauseClearsStaleSoundAndLetsAQuietReaderRestart() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        let floor = VoiceLockGate.defaultMinWhisperEnrollmentRMSDBFS
+        let ring = VoiceLockTeachingRing()
+        var lastActivity = start
+        let signal = [Float](repeating: 0.0014, count: 960)
+        ring.append(signal)
+        XCTAssertTrue(ring.poll(at: start, lastActivity: &lastActivity, minimumDBFS: floor).active)
+        // No callbacks. The last loud sample must not refresh the deadline.
+        XCTAssertTrue(ring.poll(at: start.addingTimeInterval(6), lastActivity: &lastActivity,
+                                minimumDBFS: floor).silent)
+        XCTAssertNil(ring.takeIfAtLeast(1))
+        ring.append([Float](repeating: 0.0004, count: 960))
+        XCTAssertTrue(ring.poll(at: start.addingTimeInterval(7), lastActivity: &lastActivity,
+                                minimumDBFS: floor).silent)
+        XCTAssertNil(ring.takeIfAtLeast(1))
+        ring.append(signal)
+        let resumed = ring.poll(at: start.addingTimeInterval(8), lastActivity: &lastActivity,
+                                minimumDBFS: floor)
+        XCTAssertTrue(resumed.active)
+        XCTAssertFalse(resumed.silent)
+        XCTAssertEqual(ring.takeIfAtLeast(1)?.count, signal.count)
+    }
+
+    func testWhisperAndOtherLanguageStepsUseMeasuredDurationAndWhisperPace() {
+        let whisperStep = VoiceTeachingStep.extra(.whispered)
+        let otherStep = VoiceTeachingStep.extra(.otherLanguage)
+        XCTAssertEqual(VoiceTeachingStep.spoken.requiredSeconds, 12)
+        XCTAssertEqual(whisperStep.requiredSeconds, 12)
+        XCTAssertEqual(otherStep.requiredSeconds, 10)
+        XCTAssertEqual(whisperStep.voiceThreshold, ReadingPace.whisper)
+        XCTAssertEqual(otherStep.voiceThreshold, ReadingPace.voice)
+
+        let notWhisper = VoiceStage(listening(.notAWhisper), isModelReady: true)
+        XCTAssertEqual(notWhisper.advice, .notAWhisper)
+        let tooFar = VoiceStage(listening(.whisperTooFar), isModelReady: true)
+        XCTAssertEqual(tooFar.advice, .whisperTooFar)
+        XCTAssertEqual(tooFar.advice?.asksAgain, true)
+        XCTAssertTrue(notWhisper.advice?.asksAgain == true)
+        XCTAssertNil(notWhisper.announcement(for: whisperStep))
+        let mixUp = VoiceStage(listening(.anotherVoice), isModelReady: true)
+        XCTAssertTrue(mixUp.lead(for: whisperStep).contains("quiet place"))
+        XCTAssertEqual(VoiceStage(.completed, isModelReady: true).lead(for: whisperStep), "Ramble knows your whisper too.")
+        XCTAssertEqual(VoiceStage(.completed, isModelReady: true).lead(for: otherStep), "Ramble knows your other language too.")
+
+        var spokenPace = ReadingPace()
+        var whisperPace = ReadingPace(voiceThreshold: ReadingPace.whisper)
+        var time = 100.0
+        for _ in 0..<40 {
+            spokenPace.hear(level: 0.025, line: 0, advice: nil, at: time)
+            whisperPace.hear(level: 0.025, line: 0, advice: nil, at: time)
+            time += 0.05
+        }
+        XCTAssertEqual(spokenPace.words(of: 10), 0, "a quiet whisper stays below spoken threshold")
+        XCTAssertGreaterThan(whisperPace.words(of: 10), 4, "whisper pace advances on soft whispers")
+    }
+
+    func testReadingAloudOnceMoreIsOfferedOnlyBeforeAWhisperAndOnlyForAnOlderVoice() {
+        let embedding = [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension)
+        func voice(ratio: Double?) -> VoiceLockProfile {
+            VoiceLockProfile(
+                embedding: embedding, enrolledSeconds: 15, sampleCount: 5, enrolledDeviceUID: nil,
+                spokenVoicingRatio: ratio
+            )
+        }
+        func mark(_ slot: VoiceLockPrototypeSlot) -> VoiceLockPrototype {
+            VoiceLockPrototype(
+                slot: slot, embedding: embedding, voicedSeconds: 12, rmsDBFS: -40, snrDB: nil,
+                immutable: false, updatedAt: Date()
+            )
+        }
+        let whisper = VoiceTeachingStep.extra(.whispered)
+        let older = voice(ratio: nil)
+        XCTAssertTrue(whisper.offersVoiceFirst(for: older))
+        XCTAssertFalse(whisper.offersVoiceFirst(for: voice(ratio: 90)))
+        XCTAssertFalse(whisper.offersVoiceFirst(for: older, isContinuation: true), "it was read aloud a moment ago")
+        XCTAssertFalse(whisper.offersVoiceFirst(for: nil))
+        XCTAssertFalse(VoiceTeachingStep.spoken.offersVoiceFirst(for: older))
+        XCTAssertFalse(VoiceTeachingStep.extra(.otherLanguage).offersVoiceFirst(for: older))
+        // Reading aloud starts the voice anew: a mark isn't given up for it.
+        XCTAssertFalse(whisper.offersVoiceFirst(for: older.withMark(mark(.whispered))))
+        XCTAssertFalse(whisper.offersVoiceFirst(for: older.withMark(mark(VoiceLockExtraMark.otherLanguage.slot))))
+    }
+
+    func testWhisperProgressShowsOnlyCreditedSpeech() {
+        let whisper = VoiceTeachingStep.extra(.whispered)
+        XCTAssertEqual(whisper.progress(for: 0), "0%")
+        XCTAssertEqual(whisper.progress(for: 3.54), "29%")
+        XCTAssertEqual(whisper.progress(for: 7.08), "59%")
+        XCTAssertEqual(whisper.progress(for: 10.62), "88%")
+        XCTAssertEqual(whisper.progress(for: 11.99), "99%")
+        XCTAssertEqual(whisper.progress(for: 12), "100%")
+        XCTAssertEqual(VoiceTeachingStep.spoken.progress(for: 3.54), L10n.tr("%@ of 12 s", "3"))
+        XCTAssertEqual(VoiceTeachingStep.extra(.otherLanguage).progress(for: 3.54), L10n.mac("%@ of 10 s", "3"))
+    }
+
+    func testWhisperContinuationLeadAndVoiceOverAnnouncement() throws {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+
+        let whisper = VoiceTeachingStep.extra(.whispered)
+        for language in AppLanguage.allCases {
+            L10n.shared.language = language
+            let ready = VoiceStage(.idle, isModelReady: true)
+            let continuation = ready.lead(for: whisper, isContinuation: true)
+            let direct = ready.lead(for: whisper, isContinuation: false)
+            for line in [direct, continuation] {
+                XCTAssertFalse(line.contains("12"), line)
+            }
+            if language == .english {
+                XCTAssertTrue(direct.contains("until Ramble stops listening"))
+                XCTAssertTrue(continuation.contains("until Ramble stops listening"))
+                XCTAssertFalse(whisper.line(at: 2).contains("few more words"))
+                XCTAssertFalse(whisper.line(at: 3).contains("last line"))
+            }
+            XCTAssertNotEqual(continuation, direct)
+
+            let taught = VoiceStage(.completed, isModelReady: true)
+            XCTAssertEqual(taught.lead(for: whisper, isContinuation: true), whisper.taughtLead)
+
+            let advice = VoiceStage(listening(.notAWhisper), isModelReady: true)
+            XCTAssertEqual(advice.lead(for: whisper, isContinuation: true), advice.advice?.text)
+
+            let spoken = VoiceStage.whisperContinuationAnnouncement
+            XCTAssertTrue(spoken.contains(continuation))
+            XCTAssertTrue(spoken.contains(L10n.tr("Your voice is saved. You can add your whisper later in Settings.", language: language)))
+        }
+    }
+
     // MARK: - The first run
 
     func testAPermissionIsAskedOnceAndThenItIsSettings() {
@@ -353,35 +506,16 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertTrue(model(here).isDone)
     }
 
-    /// A saved voice can coexist with “Everyone here”. Both the hint and
-    /// the spoken confirmation should describe only what Ramble learned.
-    func testLearningAVoiceDoesNotPromiseOnlyMe() throws {
-        let ready = ModelState.ready(directory: URL(fileURLWithPath: "/"))
-        func voice(known: Bool) throws -> WelcomeVoice {
-            try XCTUnwrap(WelcomeVoice(isAvailable: true, isKnown: known, voiceModel: ready, speechModel: ready))
-        }
-        let offer = try voice(known: false)
-        XCTAssertEqual(offer.hint, "Optional. In a loud room, Ramble helps filter out other speakers.")
-        for language in AppLanguage.allCases {
-            L10n.shared.language = language
-            let known = try voice(known: true)
-            XCTAssertTrue(known.isDone)
-            let confirmation = L10n.mac("Ramble knows your voice.")
-            XCTAssertEqual(known.hint, confirmation, language.rawValue)
-            XCTAssertEqual(VoiceStage.taught.announcement, confirmation, language.rawValue)
-        }
-    }
-
     /// The minute of the download is long enough to teach a voice, and nobody
     /// is asked for it before they asked for anything.
     func testTheVoiceIsOfferedWhileTheSpeechModelComes() throws {
         let here = ModelState.ready(directory: URL(fileURLWithPath: "/"))
         let coming = ModelState.downloading(receivedBytes: 1, totalBytes: 2)
         func voice(_ voiceModel: ModelState, _ speechModel: ModelState, isKnown: Bool = false) -> WelcomeVoice? {
-            WelcomeVoice(isAvailable: true, isKnown: isKnown, voiceModel: voiceModel, speechModel: speechModel)
+            WelcomeVoice(isAvailable: true, isKnown: isKnown, isFiltering: true, voiceModel: voiceModel, speechModel: speechModel)
         }
         XCTAssertNil(voice(.notInstalled, .notInstalled))
-        XCTAssertNil(WelcomeVoice(isAvailable: false, isKnown: false, voiceModel: here, speechModel: here))
+        XCTAssertNil(WelcomeVoice(isAvailable: false, isKnown: false, isFiltering: true, voiceModel: here, speechModel: here))
         XCTAssertFalse(try XCTUnwrap(voice(coming, .notInstalled)).canTeach, "its small model comes first")
         XCTAssertTrue(try XCTUnwrap(voice(here, coming)).canTeach)
         XCTAssertFalse(try XCTUnwrap(voice(here, coming)).isDone)
@@ -389,6 +523,37 @@ final class WindowMomentsTests: XCTestCase {
         // It failed alone: the page of the lesson gets it again.
         XCTAssertTrue(try XCTUnwrap(voice(.failed(.cancelled), here, isKnown: true)).canTeach)
         XCTAssertFalse(try XCTUnwrap(voice(.failed(.cancelled), here, isKnown: true)).isDone)
+    }
+
+    func testVoiceLockCopyStaysHonestWithoutHearsOnlyYou() throws {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        L10n.shared.language = .english
+
+        let here = ModelState.ready(directory: URL(fileURLWithPath: "/"))
+        let taught = VoiceTeachingStep.spoken.taughtLead
+        let welcomeDone = try XCTUnwrap(
+            WelcomeVoice(isAvailable: true, isKnown: true, isFiltering: true, voiceModel: here, speechModel: here)
+        ).hint
+        let welcomeTodo = try XCTUnwrap(
+            WelcomeVoice(isAvailable: true, isKnown: false, isFiltering: true, voiceModel: here, speechModel: here)
+        ).hint
+        let hiddenHint = L10n.mac("They stay hidden while Voice Lock is on.", language: .english)
+
+        for sentence in [taught, welcomeDone, welcomeTodo, hiddenHint] {
+            XCTAssertFalse(sentence.localizedCaseInsensitiveContains("hears only you"), sentence)
+        }
+        XCTAssertEqual(taught, welcomeDone)
+        XCTAssertTrue(taught.contains("filter out other speakers"), taught)
+        XCTAssertTrue(hiddenHint.contains("Voice Lock"), hiddenHint)
+
+        for language in AppLanguage.allCases where language != .english {
+            for key in [taught, welcomeTodo, hiddenHint] {
+                let translated = L10n.mac(key, language: language)
+                XCTAssertNotEqual(translated, key, "\(language): \(key)")
+                XCTAssertFalse(translated.isEmpty, "\(language): \(key)")
+            }
+        }
     }
 
     func testTheReedsGrowWithTheDownload() {
@@ -400,15 +565,49 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertLessThanOrEqual(steps.count, 51, "the field is not planted again for every packet")
     }
 
-    func testStartWaitsForAllThreeAndNobodyIsHeld() {
+    func testWelcomeExitTransitionsIntoTryItAndNeverTrapsThePerson() {
         func exit(_ hears: Bool, _ types: Bool, _ knows: Bool, again: Bool = false) -> WelcomeExit {
             WelcomeExit(isAgain: again, hearsYou: hears, typesForYou: types, knowsTheWords: knows)
         }
-        XCTAssertEqual(exit(true, true, true), .start)
-        XCTAssertEqual(exit(true, false, true), .notYet)
+        XCTAssertEqual(exit(true, true, true), .tryDictation)
+        XCTAssertEqual(exit(true, false, true), .tryWithoutTyping)
         XCTAssertEqual(exit(false, true, true), .notYet)
         XCTAssertEqual(exit(true, true, false), .notYet)
         XCTAssertEqual(exit(false, false, false, again: true), .done)
+    }
+
+    func testWelcomeStageResetsWhenLeavingWelcome() {
+        let window = WindowModel()
+        window.go(to: .welcome)
+        XCTAssertEqual(window.welcomeStage, .setup)
+        window.welcomeStage = .tryIt
+        window.welcomeTrialText = "Hello Ramble."
+        window.go(to: .home)
+        XCTAssertEqual(window.welcomeStage, .setup)
+        XCTAssertEqual(window.welcomeTrialText, "")
+    }
+
+    func testSavingAVoiceIsDifferentFromChoosingOnlyMe() throws {
+        let old = L10n.shared.language
+        defer { L10n.shared.language = old }
+        let here = ModelState.ready(directory: URL(fileURLWithPath: "/"))
+        for language in [AppLanguage.english, .russian] {
+            L10n.shared.language = language
+            let saved = try XCTUnwrap(WelcomeVoice(
+                isAvailable: true, isKnown: true, isFiltering: false, voiceModel: here, speechModel: here
+            ))
+            XCTAssertTrue(saved.isDone)
+            XCTAssertFalse(saved.isFiltering)
+            XCTAssertEqual(saved.hint, HearsChoice.everyone.title())
+            XCTAssertNotEqual(saved.hint, VoiceTeachingStep.spoken.taughtLead)
+            XCTAssertEqual(saved.action(canVisitCafe: true), .onlyMe)
+
+            let active = try XCTUnwrap(WelcomeVoice(
+                isAvailable: true, isKnown: true, isFiltering: true, voiceModel: here, speechModel: here
+            ))
+            XCTAssertEqual(active.action(canVisitCafe: true), .cafe)
+            XCTAssertEqual(active.action(canVisitCafe: false), .finished)
+        }
     }
 
     func testTheWelcomeFitsTheSmallestWindow() {

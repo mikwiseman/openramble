@@ -12,13 +12,19 @@ export function devicesRow() {
 
   function head() {
     const { step } = devicesPlan(app.devices);
+    const title = app.say.label("settings.devices");
     const name = app.say.label("devices.add");
     const isLooking = step === "looking";
+    const stopLabel = app.say.label("cancel");
     return settingRow({
-      title: app.say.label("settings.devices"),
+      title,
       hint: isLooking ? app.say.say("devices.looking", { add: name }) : app.say.say("settings.devicesNote"),
       // While digits are compared there is one question, and nothing beside it.
-      control: ["resting", "looking"].includes(step) && pill({ label: isLooking ? app.say.label("cancel") : name, does: "add-device", act: () => add(!isLooking) }),
+      control: ["resting", "looking"].includes(step) && pill({
+        label: isLooking ? stopLabel : name,
+        "aria-label": isLooking ? `${stopLabel}: ${title}` : undefined,
+        does: "add-device", act: () => add(!isLooking),
+      }),
     });
   }
 
@@ -47,19 +53,26 @@ export function devicesRow() {
 
   const drawn = part(make("div", { className: "setting-block", dataset: { setting: "devices" }, tabIndex: -1 }));
   let said = null;
+  let saidProblem = null;
   function paint() {
     const { asking, problem } = app.devices;
     const { step, rows } = devicesPlan(app.devices);
+    const hadFocus = drawn.host.contains(document.activeElement);
     drawn.draw([app.devices], () => [
       head(),
       problem && note(app.say.say(`devices.${problem}`)),
       asking && comparing(asking),
       ...rows.map((one) => device(one, step === "looking")),
     ]);
+    if (hadFocus && !drawn.host.contains(document.activeElement)) {
+      (drawn.host.querySelector(".digits-foot button:not(:disabled)") ?? drawn.host.querySelector('[data-does="add-device"]') ?? drawn.host.querySelector("button:not(:disabled)") ?? drawn.host)?.focus({ preventScroll: true });
+    }
     // The question comes from another device, while the keyboard is elsewhere.
     const now = asking && question(asking);
     if (now && now !== said) announce(now);
     said = now;
+    if (problem && problem !== saidProblem) announce(app.say.say(`devices.${problem}`));
+    saidProblem = problem ?? null;
   }
   return {
     node: drawn.host,

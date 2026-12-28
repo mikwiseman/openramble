@@ -42,7 +42,7 @@
 .cafe .cafe-without { margin-top: 4px; font: var(--w-text); color: var(--secondary); }
 .lesson-model { display: flex; flex-direction: column; gap: 4px; font: var(--w-small); color: var(--secondary); }
 .lesson-model:not(:empty) { margin-top: 24px; }
-.lesson-model strong { font: var(--w-text); font-weight: 500; color: var(--ink); }
+.lesson-model h2 { margin: 0; font: var(--w-text); font-weight: 500; color: var(--ink); }
 .lesson-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; }
 .lesson-model:not(:empty) + .lesson-buttons { margin-top: 16px; }
 .lesson-buttons .change { font: var(--w-small); border-bottom-width: 1.5px; margin-inline-start: 8px; }
@@ -64,7 +64,7 @@
 .welcome-lead { margin: 14px 0 22px; font: var(--w-lead); color: var(--secondary); text-wrap: pretty; }
 .steps-list { list-style: none; margin: 0; padding: 0; }
 .step { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 24px; min-height: 60px; margin-top: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); }
-.step-name { display: block; font: 400 1.0625rem/1.41 var(--text); }
+.step-name { display: block; margin: 0; font: 400 1.0625rem/1.41 var(--text); }
 .step-hint { font: var(--w-small); color: var(--caption); font-variant-numeric: tabular-nums; text-wrap: pretty; overflow-wrap: anywhere; }
 .step-hint .change { font: inherit; color: var(--secondary); border-bottom-width: 1.5px; }
 .step-hint .change:hover { color: var(--ink); }

@@ -1,0 +1,5 @@
+Read editor-ru.txt: the rules by which an editor crosses out words in dictated Russian text. Then read all of dis-NAME.txt.
+
+Each line: a four-digit number, then a piece of a dictation in which ONE word stands between ⟦ and ⟧. By those rules, does that word go, or does it stay? Judge each line by reading it; no scripts, no word lists. The word may be a part of a longer filler ("в ⟦общем⟧") or of a start that is given up; it goes when the whole of it goes. Where the word carries nothing and the sentence says exactly the same without it, it goes. Where it carries meaning, points at something, answers, or makes a claim softer or stronger, it stays. When you truly can't tell, it stays.
+
+Write to dis-NAME.out one line for each number: the number, a space, x (goes) or k (stays). Every number must be there. Look at no other file. Answer with one line: how many x and how many k.

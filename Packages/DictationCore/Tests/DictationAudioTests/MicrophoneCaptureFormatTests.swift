@@ -3088,23 +3088,106 @@ extension MicrophoneCaptureFormatTests {
     func testQuitTracksTheWriterAfterItsRecoverySlotIsFree() async throws {
         let capacity = RecordingFreezeRecoveryContainment(maximumOutstanding: 1)
         let lane = RecordingTechnicalPreservationContainment()
+        let pending = DispatchGroup()
         let lease = RecordingFreezeRecoveryLease(
-            reservation: try XCTUnwrap(capacity.reserve()), containment: capacity
+            reservation: try XCTUnwrap(capacity.reserve()), containment: capacity, pending: pending
         )
+        func writing() -> Bool { pending.wait(timeout: .now()) == .timedOut }
         let gate = OneShotAsyncGate()
-        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".wav")
+        let url = URL.temporaryDirectory.appending(path: UUID().uuidString + ".wav")
         let failed = Task<URL, Error> { throw AudioCaptureError.notRecording }
         let take = CapturedRecording(
             url: url, duration: 2, samples: [0.1], readableTask: failed, durableTask: failed,
             materializeRecovery: { await gate.wait(); return url }
         )
-        scheduleTechnicalRecordingPreservation(take, lease: lease, containment: lane, storageDeadline: .milliseconds(50))
+        XCTAssertTrue(writing())
+        scheduleTechnicalRecordingPreservation(take, lease: lease, containment: lane, storageDeadline: .milliseconds(20))
         try await withTranscriptionDeadline(.seconds(3)) { await lane.waitUntilIdle() }
         let next = try XCTUnwrap(capacity.reserve())
         capacity.release(next)
-        XCTAssertTrue(capacity.hasUnfinishedCaptures)
+        XCTAssertTrue(writing())
         await gate.open()
-        for _ in 0..<600 where capacity.hasUnfinishedCaptures { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertFalse(capacity.hasUnfinishedCaptures)
+        for _ in 0..<600 where writing() { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertFalse(writing())
+    }
+
+    func testMemoryRecoveryWAVRefusesStartAndPublicationAfterDeleteAll() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appending(path: "memory-delete-all-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        // Marked deleted before materialize starts: must not open or create any file.
+        let deletedBeforeStart = RecordingDisposition()
+        deletedBeforeStart.markDeletedAfterWork()
+        let beforeStart = MemoryRecoveryWAV(
+            originalURL: dir.appending(path: "take-before-start.wav"),
+            samples: [Float](repeating: 0.2, count: 32_000),
+            sampleRate: 16_000,
+            disposition: deletedBeforeStart
+        )
+        await XCTAssertThrowsErrorAsync(try await beforeStart.materialize())
+        let beforeFiles = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+        XCTAssertFalse(
+            beforeFiles.contains { $0.hasSuffix(".wav") || $0.hasSuffix(".wav.partial") },
+            "a rebuild starting after Delete all must never create a recovery file"
+        )
+
+        // Marked deleted after open() while writing partial: must abort before publishing final .wav.
+        let deletedMidWrite = RecordingDisposition()
+        let disposer = RecordingFileDisposer()
+        let proceedWrite = DispatchSemaphore(value: 0)
+        var signaledProceed = false
+        defer { if !signaledProceed { proceedWrite.signal() } }
+        let writeCount = LockedCount()
+        let inFlight = MemoryRecoveryWAV(
+            originalURL: dir.appending(path: "take-mid-write.wav"),
+            samples: [Float](repeating: 0.2, count: 32_000),
+            sampleRate: 16_000,
+            disposition: deletedMidWrite,
+            writerFactory: { url, sampleRate in
+                WAVWriter(
+                    url: url,
+                    sampleRate: sampleRate,
+                    dataWriter: { handle, data in
+                        writeCount.increment()
+                        if writeCount.value == 1 {
+                            _ = proceedWrite.wait(timeout: .now() + 5)
+                        }
+                        try handle.write(contentsOf: data)
+                    }
+                )
+            },
+            disposer: { disposer.submit($0) }
+        )
+
+        let task = Task { try await inFlight.materialize() }
+        let enterDeadline = Date().addingTimeInterval(2)
+        while Date() < enterDeadline, writeCount.value == 0 {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertGreaterThan(writeCount.value, 0)
+        let registered = deletedMidWrite.markDeletedAfterWork()
+        XCTAssertTrue(registered.contains { $0.lastPathComponent.hasSuffix(".wav.partial") })
+        XCTAssertTrue(registered.contains {
+            $0.lastPathComponent.hasPrefix("memory-recovery-") && $0.pathExtension == "wav"
+        })
+        signaledProceed = true
+        proceedWrite.signal()
+
+        await XCTAssertThrowsErrorAsync(try await task.value)
+        let deadline = Date().addingTimeInterval(2)
+        while Date() < deadline, disposer.retainedOperationCount != 0 {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let afterFiles = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+        XCTAssertFalse(
+            afterFiles.contains { $0.hasPrefix("memory-recovery-") && $0.hasSuffix(".wav") },
+            "deleted rebuild must never publish the final recovery WAV"
+        )
+        XCTAssertFalse(
+            afterFiles.contains { $0.hasSuffix(".wav.partial") },
+            "deleted rebuild must remove its partial file"
+        )
     }
 }

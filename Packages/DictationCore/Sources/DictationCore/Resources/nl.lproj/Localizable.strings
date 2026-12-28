@@ -38,7 +38,7 @@
 "Camera preview unavailable" = "Cameravoorvertoning niet beschikbaar";
 "Cancel" = "Annuleer";
 "Check that your display and selected devices are available, then try again." = "Controleer of je scherm en de gekozen apparaten beschikbaar zijn en probeer het opnieuw.";
-"Checking every file against its checksum." = "Elk bestand wordt gecontroleerd aan de hand van de controlesom.";
+"Checking every file against its checksum." = "De controlesom van elk bestand wordt gecontroleerd.";
 "Command line" = "Opdrachtregel";
 "Connect a display, then try again." = "Sluit een scherm aan en probeer het opnieuw.";
 "Continue" = "Ga door";
@@ -426,7 +426,7 @@
 "Waiting its turn." = "Wacht op zijn beurt.";
 "Transcribing, %@ percent done." = "Transcriberen, %@ procent klaar.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Wil je in het Hebreeuws dicteren of opnemen? Zet je toetsenbord op Hebreeuws. Bij een geïmporteerd bestand wordt gevraagd welke taal het is.";
-"Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Geïmporteerde bestanden kunnen nu in het Hebreeuws worden getranscribeerd. Wil je in het Hebreeuws dicteren of opnemen? Voeg het Hebreeuwse toetsenbord toe en schakel ernaar over.";
+"Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Ramble kan bestanden nu in het Hebreeuws transcriberen. Voeg het Hebreeuwse toetsenbord toe en schakel ernaar over om te dicteren of op te nemen.";
 "Optional. For audio files in Hebrew, and for dictating or recording while your keyboard is set to Hebrew." = "Optioneel. Voor Hebreeuwse audiobestanden, en voor dicteren of opnemen als je toetsenbord op Hebreeuws staat.";
 "Allowed" = "Toegestaan";
 "Copied" = "Gekopieerd";
@@ -587,7 +587,7 @@
 "Recovery is off: show files…" = "Herstel staat uit: toon bestanden…";
 "Regenerate summary" = "Maak nieuwe samenvatting";
 "Reinstall" = "Installeer opnieuw";
-"Removes Ramble’s old Accessibility entry and relaunches the app." = "Verwijdert de oude vermelding van Ramble bij Toegankelijkheid en start de app opnieuw.";
+"Removes Ramble’s old Accessibility entry and relaunches the app." = "Wist de oude vermelding van Ramble bij Toegankelijkheid en herstart de app.";
 "Removing the old entry and relaunching Ramble." = "Oude vermelding verwijderen en Ramble opnieuw starten.";
 "Reset Ramble’s access and relaunch" = "Reset toegang van Ramble en start opnieuw";
 "Saved" = "Bewaard";
@@ -595,7 +595,8 @@
 "Separates your voice from others on this Mac." = "Scheidt jouw stem van anderen op deze Mac.";
 "Show Ramble in" = "Toon Ramble in";
 "Show support folder" = "Toon ondersteuningsmap";
-"Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Spraak wordt op deze Mac herkend. Ramble gaat alleen online om het spraakmodel te downloaden en op updates te controleren.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Spraak wordt op deze Mac herkend. Ramble gaat alleen online voor updates en om spraakmodellen, extra modellen of lesbestanden te downloaden waar je om vraagt. Als je een ander apparaat toevoegt, synchroniseert het alleen via je lokale netwerk.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Spraak wordt op deze Mac herkend. Ramble gaat alleen online voor updates en om spraakmodellen te downloaden waar je om vraagt. Als je een ander apparaat toevoegt, synchroniseert het alleen via je lokale netwerk.";
 "Speech model installation failed" = "Installatie van spraakmodel mislukt";
 "Speech model installation failed. %@" = "Installatie van spraakmodel mislukt. %@";
 "Speech model needs repair" = "Spraakmodel moet worden hersteld";
@@ -608,7 +609,7 @@
 "Stop and insert" = "Stop en voeg in";
 "Stop and quit" = "Stop en sluit af";
 "Stopped when Ramble quit." = "Gestopt toen Ramble werd afgesloten.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Dat dictaat is mislukt. Je audio is bewaard. Als Ramble weer opent, vind je die in het menu onder “Herstelde opnamen”.";
+"If Ramble recovers this recording, you find it in the menu under Recovered Recordings." = "Als Ramble deze opname herstelt, vind je die in het menu onder “Herstelde opnamen”.";
 "The dictations and their audio are removed from this Mac." = "De dictaten en hun audio worden van deze Mac verwijderd.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "In de vorige opname was niets te horen van wat deze Mac afspeelt. Sta Ramble toe bij “Scherm- en systeemaudio-opname” en start de app opnieuw.";
 "The speech model is being deleted." = "Het spraakmodel wordt verwijderd.";
@@ -702,7 +703,7 @@
 "Forget" = "Vergeet";
 "Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Open Ramble op het andere apparaat en kies daar in de instellingen ook “%@”. Beide moeten op hetzelfde netwerk zitten.";
 "The connection was lost. Try again." = "De verbinding is verbroken. Probeer het opnieuw.";
-"Update Ramble on both devices, then try again." = "Werk Ramble op beide apparaten bij en probeer het dan opnieuw.";
+"Update Ramble on both devices, then try again." = "Werk Ramble op beide apparaten bij en probeer het opnieuw.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble ziet je netwerk niet. Verbind beide apparaten met dezelfde wifi en probeer het opnieuw.";
 "The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Het woordenboek en je cijfers zijn op al je apparaten gelijk, via je eigen netwerk en zonder internet.";
 "Yes, the same" = "Ja, hetzelfde";
@@ -743,4 +744,121 @@
 "General" = "Algemeen";
 " Its sound is in your list, where you can transcribe it again." = " Het geluid staat in je lijst. Daar kun je het opnieuw transcriberen.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Je audio is bewaard. Als Ramble weer opent, vind je die in je lijst.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Dat dictaat is mislukt. Je audio is bewaard. Als Ramble weer opent, vind je die in je lijst.";
+"If Ramble recovers this recording, you find it in your list." = "Als Ramble deze opname herstelt, vind je die in je lijst.";
+"%@ of 10 s" = "%@ van 10 s";
+"A few more seconds in your other language." = "Nog een paar seconden in je andere taal.";
+"Close to the microphone in a quiet room, one last line." = "Dicht bij de microfoon in een stille kamer, nog één laatste regel.";
+"Keep talking in that language at your normal pace." = "Blijf in die taal praten in je gewone tempo.";
+"Now whisper it" = "Fluister nu";
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Fluister nu op een rustige plek dichter bij de microfoon. Het duurt zo’n 12 seconden.";
+"Now whisper it…" = "Fluister nu…";
+"Ramble knows your other language too." = "Ramble kent ook je andere taal.";
+"Ramble knows your whisper too." = "Ramble kent ook je fluisterstem.";
+"Ramble still heard your voice. Whisper with breath only." = "Ramble hoorde je stem nog. Fluister zonder stem, alleen met adem.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble onderscheidt fluisteren beter als je eerst nog een keer hardop leest. Dat duurt ongeveer 15 seconden.";
+"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Ramble schrijft fluisteren het best op met een tweede spraakmodel. Dat staat niet op deze Mac.";
+"Read aloud first" = "Lees eerst hardop";
+"Read in your other language, the way you usually talk. It takes about 10 seconds." = "Lees voor in je andere taal, zoals je normaal praat. Dat duurt ongeveer 10 seconden.";
+"Read it in your other language" = "Lees in je andere taal";
+"Read your other language again" = "Lees opnieuw in je andere taal";
+"Remove other language" = "Verwijder andere taal";
+"Remove whisper" = "Verwijder fluisterstem";
+"Skip" = "Sla over";
+"Soft and steady, just a few more words until it knows me." = "Zacht en rustig, nog een paar woorden tot Ramble me kent.";
+"Speak in your other language — read anything nearby, or say what you did today." = "Praat in je andere taal: lees iets voor uit je buurt of vertel wat je vandaag hebt gedaan.";
+"This is my quiet voice, late at night or close to the screen." = "Dit is mijn zachte stem, laat in de nacht of dicht bij het scherm.";
+"To take other voices out, Ramble needs to hear you once more. 15 seconds." = "Om andere stemmen erbuiten te houden, moet Ramble je nog een keer horen. 15 seconden.";
+"Voice and other language. Kept only on this Mac." = "Stem en andere taal. Alleen op deze Mac bewaard.";
+"Voice and whisper. Kept only on this Mac." = "Stem en fluisterstem. Alleen op deze Mac bewaard.";
+"Voice, whisper and other language. Kept only on this Mac." = "Stem, fluisterstem en andere taal. Alleen op deze Mac bewaard.";
+"When I whisper to myself, keep my words and leave the room out." = "Als ik in mezelf fluister, schrijf dan mijn woorden op zonder het geroezemoes.";
+"Whisper a little closer to the microphone." = "Fluister iets dichter bij de microfoon.";
+"Whisper again" = "Fluister opnieuw";
+"Whisper again…" = "Fluister opnieuw…";
+"Whisper once more, closer to the microphone and in a quiet place." = "Fluister nog een keer, dichter bij de microfoon en op een rustige plek.";
+"Also read my lips" = "Ook liplezen";
+"Camera pictures stay in memory on this Mac and are never saved." = "Camerabeelden blijven in het geheugen op deze Mac en worden nooit bewaard.";
+"Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble kijkt naar de mond voor de Mac, van wie die ook is.";
+"Extra models" = "Extra modellen";
+"Missing: %@" = "Ontbrekend: %@";
+"sound cleaner" = "geluidsopschoning";
+"English" = "Engels";
+"Russian" = "Russisch";
+"lip reading" = "liplezen";
+"Downloading extra models" = "Extra modellen downloaden";
+"Removing extra models" = "Extra modellen verwijderen";
+"Remove extra models?" = "Extra modellen verwijderen?";
+"Learn my lips" = "Mijn lipbewegingen leren";
+"Keeps numbers about how your lips move on this Mac." = "Bewaart metingen van je lipbewegingen op deze Mac.";
+
+/* Download and repair details */
+"unapproved address: %@" = "adres niet toegestaan: %@";
+"%@ bytes instead of %@" = "%@ B in plaats van %@ B";
+"unknown address" = "onbekend adres";
+"invalid Content-Range header" = "ongeldig gegevensbereik";
+"server resumed at byte %@ instead of %@" = "de server ging verder bij byte %@ in plaats van %@";
+"couldn't create temporary download file" = "kan tijdelijk downloadbestand niet aanmaken";
+"temporary download file was not open" = "het tijdelijke downloadbestand was niet geopend";
+"couldn't recover an interrupted model update" = "kan onderbroken modelupdate niet hervatten";
+"the model's ready marker is missing" = "de melding dat het model klaar is ontbreekt";
+"the model marker is incompatible with this app version" = "de modelmarkering past niet bij deze versie van de app";
+"the model marker is damaged" = "de modelmarkering is beschadigd";
+"%@ is a symbolic link" = "%@ is een symbolische koppeling";
+"the model folder is missing" = "de modelmap ontbreekt";
+"couldn't read the model files" = "kan de modelbestanden niet lezen";
+"a model file escaped the install directory" = "een modelbestand staat buiten de installatiemap";
+"unexpected file %@" = "onverwacht bestand: %@";
+"wrong size for %@" = "onjuiste grootte voor %@";
+"%@ is damaged" = "%@ is beschadigd";
+"missing files: %@" = "ontbrekende bestanden: %@";
+"download cancelled, but the partial files weren't deleted: %@" = "download geannuleerd, maar onvolledige bestanden zijn niet verwijderd: %@";
+"%@; staging wasn't deleted: %@" = "%@. Tijdelijke map niet verwijderd: %@";
+"no public address is published yet for %@" = "nog geen openbaar adres voor %@";
+"couldn't build a URL for %@" = "kan geen URL maken voor %@";
+"couldn't store %@: %@" = "kan %@ niet bewaren: %@";
+"couldn't delete the model: %@" = "kan het model niet verwijderen: %@";
+"no public download address is published yet" = "nog geen openbaar downloadadres";
+
+/* Recording errors */
+"already running" = "opname is al bezig";
+"microphone unavailable" = "microfoon niet beschikbaar";
+"another app has exclusive access to the microphone" = "een andere app heeft exclusieve toegang tot de microfoon";
+"couldn't create the recording format" = "opnamestructuur kon niet worden aangemaakt";
+"no input unit to choose a microphone on" = "geen invoer om een microfoon te kiezen";
+"the chosen microphone didn't accept the recording (%@)" = "de gekozen microfoon heeft de opname geweigerd (%@)";
+"the audio tap could not be created (%@)" = "opname van systeemaudio kon niet worden ingesteld (%@)";
+"the audio tap device could not be created (%@)" = "apparaat voor systeemaudio kon niet worden aangemaakt (%@)";
+"couldn't describe the tap's audio format" = "structuur van systeemaudio niet herkend";
+"the audio tap could not be read (%@)" = "systeemaudio kon niet worden gelezen (%@)";
+"the audio tap could not be started (%@)" = "opname van systeemaudio kon niet starten (%@)";
+"couldn't convert %@ Hz / %@ ch to 16 kHz mono" = "omzetting van %@ Hz / %@ kan. naar 16 kHz mono mislukt";
+"another audio disk write is still in progress" = "er wordt nog andere audio naar schijf geschreven";
+"the audio disk queue couldn't keep up" = "de audio werd niet op tijd naar schijf geschreven";
+"audio conversion failed: %@" = "omzetten van audio mislukt: %@";
+"the microphone didn't provide Float32 PCM" = "de microfoon gaf geen Float32 PCM-audio door";
+"couldn't create a 16 kHz mono buffer" = "aanmaken van monobuffer van 16 kHz mislukt";
+"the converter rejected an audio frame" = "de omzetter weigerde een audioframe";
+"the converter didn't return Float32 PCM" = "de omzetter gaf geen Float32 PCM-audio terug";
+
+/* otherVoiceWaits */
+"Your voice wasn't heard. Not pasted." = "Je stem was niet te horen. Niets geplakt.";
+
+/* LoudEmptyTake */
+"Too loud to be sure. Your recording is in History." = "Te luid om zeker te zijn. Je opname staat in Geschiedenis.";
+"Read it again" = "Opnieuw herkennen";
+"Read again without the Lock" = "Opnieuw herkennen zonder Voice Lock";
+
+/* WhisperLessonFlow & UntaughtWhisperTake */
+"Later" = "Later";
+"Now the same, whispered. It takes about 12 seconds." = "Nu hetzelfde, gefluisterd. Het duurt zo’n 12 seconden.";
+"Your voice is saved. You can add your whisper later in Settings." = "Je stem is opgeslagen. Je kunt je fluisterstem later toevoegen in Instellingen.";
+"Your whisper isn’t taught yet." = "Je fluisterstem is nog niet aangeleerd.";
+"Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble kent je fluisterstem nog niet. Je opname staat in Geschiedenis.";
+
+/* DraftHoldRule */
+"Held for review" = "Vastgehouden voor controle";
+"Your voice wasn't clear enough. Held for review." = "Je stem was niet duidelijk genoeg. Vastgehouden voor controle.";
+"Short take wasn't confirmed as your voice. Held for review." = "Korte opname werd niet bevestigd als jouw stem. Vastgehouden voor controle.";
+"Whispered take wasn't confirmed as your voice. Held for review." = "Gefluisterde opname werd niet bevestigd als jouw stem. Vastgehouden voor controle.";
+"Microphone changed and voice wasn't confirmed. Held for review." = "De microfoon is gewijzigd en de stem werd niet bevestigd. Vastgehouden voor controle.";
+"Quiet take wasn't confirmed as your voice. Held for review." = "Zachte opname werd niet bevestigd als jouw stem. Vastgehouden voor controle.";

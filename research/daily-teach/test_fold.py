@@ -98,7 +98,10 @@ class Fold(unittest.TestCase):
         for strength in (-.1, 1.1, float("nan")):
             with self.assertRaises(SystemExit):
                 self.folded(strength, 0)
-        for bad in (struct.pack("<e", float("nan")) * 48, struct.pack("<e", 3) * 48, b"\0" * 94):
+        shifts = lambda t: struct.pack(f"<{2 * D * BLOCKS}e", *([0.] * D + [t] * D) * BLOCKS)
+        (self.d / "n0").write_bytes(shifts(3))      # a shift is as large as the values it moves
+        self.folded(1, 0)
+        for bad in (struct.pack("<e", float("nan")) * 48, struct.pack("<e", 3) * 48, b"\0" * 94, shifts(200)):
             (self.d / "n0").write_bytes(bad)
             with self.assertRaises(SystemExit):
                 self.folded(1, 0)

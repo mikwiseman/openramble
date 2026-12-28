@@ -187,3 +187,17 @@ final class SharedCorePipelineTests: XCTestCase {
         throw XCTSkip("the conformance corpus is not reachable from here")
     }
 }
+
+extension SharedCorePipelineTests {
+    func testPersonalLittleWordRulesUseTheContextOfEachOccurrence() {
+        let rules = CorrectionLearning.propose(original: "the I model", edited: "the AI model")
+            + CorrectionLearning.propose(original: "это I модель", edited: "это AI модель")
+        let pipeline = SharedCorePipeline(
+            replacements: StarterDictionary.missing(from: rules) + rules, context: .init(useBuiltInPack: true)
+        )
+        let input = "Look at the I in ITEM and the I model"
+        XCTAssertEqual(pipeline.run(input).provenance.afterDictionary, "Look at the I in ITEM and the AI model")
+        XCTAssertEqual(pipeline.run("это I think").provenance.afterDictionary, "это I think")
+        XCTAssertEqual(pipeline.run("это I модель").provenance.afterDictionary, "это AI модель")
+    }
+}

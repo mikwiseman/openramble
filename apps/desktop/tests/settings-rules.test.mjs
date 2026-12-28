@@ -4,19 +4,35 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SETTINGS } from "../ui/window/settings-list.mjs";
 import {
-  aboutFiles, asksBefore, canChangeWhoIsHeard, devicesPlan, isHere, keyNotice, limits, modelAction, modelState, readGroup, spaced, voiceState,
+  aboutFiles, asksBefore, canChangeWhoIsHeard, devicesPlan, hebrewChoices, isHere, keyNotice, limits, modelAction, modelState, readGroup, spaced, voiceState,
 } from "../ui/window/settings-rules.mjs";
 
-const linux = { os: "linux", win11: false, canPauseMedia: true, tray: true };
+const linux = { os: "linux", win11: false, canPauseMedia: true, canTurnDownSound: true, tray: true };
 const here = (platform, notices = []) => SETTINGS.map(({ id }) => id).filter((id) => isHere(id, { platform, notices }));
 const missing = (platform, notices) => SETTINGS.map(({ id }) => id).filter((id) => !here(platform, notices).includes(id));
 
 test("a computer has the rows that do something on it", () => {
-  assert.deepEqual(missing(linux), ["solid", "limits", "quit"]);
-  assert.deepEqual(missing({ ...linux, canPauseMedia: false, tray: false }, ["notice.slowProcessor"]), ["pauseMusic", "solid"]);
-  assert.deepEqual(missing({ ...linux, os: "windows", win11: true, canPauseMedia: false }), ["pauseMusic", "limits", "quit"]);
+  assert.equal(isHere("hebrew", { model: { hebrewReady: true } }), true);
+  assert.equal(isHere("hebrew", { model: {}, preferences: { hebrew: "always" } }), true, "it can be turned off again");
+  const second = ["checksWordsTwice", "cleansOtherVoices", "secondEarRu", "secondEarEn"];
+  assert.deepEqual(missing(linux), ["hebrew", ...second, "solid", "limits", "quit"]);
+  assert.deepEqual(missing({ ...linux, canPauseMedia: false, canTurnDownSound: false, tray: false }, ["notice.slowProcessor"]), ["hebrew", "quieterSound", ...second, "pauseMusic", "solid"]);
+  assert.deepEqual(missing({ ...linux, os: "windows", win11: true, canPauseMedia: false }), ["hebrew", ...second, "pauseMusic", "limits", "quit"]);
+  const model = { secondEars: [{ language: "en", ready: true }], cleanerReady: true };
+  assert.deepEqual(second.filter((id) => isHere(id, { model })), ["checksWordsTwice", "cleansOtherVoices", "secondEarEn"]);
+  assert.equal(isHere("cleansOtherVoices", { model: { cleanerReady: false } }), false, "cleaner row stays hidden when no cleaner file lies beside the model");
   assert.ok(missing({ ...linux, os: "windows" }).includes("solid"), "Windows 10 is never see-through");
   assert.ok(missing(linux, ["notice.historyDamaged"]).includes("limits"), "a damaged file is no limit of the computer");
+});
+
+test("Hebrew choices offer only modes whose files are present, plus Never and the current choice", () => {
+  assert.deepEqual(hebrewChoices({}, "off"), ["off"]);
+  assert.deepEqual(hebrewChoices({}, "always"), ["off", "always"]);
+  assert.deepEqual(hebrewChoices({}, "automatic"), ["off", "automatic"]);
+  assert.deepEqual(hebrewChoices({ hebrewReady: false, hebrewHears: true }, "automatic"), ["off", "automatic"]);
+  assert.deepEqual(hebrewChoices({ hebrewReady: true, hebrewHears: false }, "off"), ["off", "always"]);
+  assert.deepEqual(hebrewChoices({ hebrewReady: true, hebrewHears: false }, "automatic"), ["off", "automatic", "always"]);
+  assert.deepEqual(hebrewChoices({ hebrewReady: true, hebrewHears: true }, "off"), ["off", "automatic", "always"]);
 });
 
 test("what happened to a file stands apart from what the computer cannot do", () => {

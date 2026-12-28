@@ -1,5 +1,6 @@
 import AVFoundation
 import DictationCore
+import LocalASR
 import XCTest
 
 /// The café after the lesson: its two sounds, and what stands under the text.
@@ -59,5 +60,65 @@ final class CafeTests: XCTestCase {
         state.cafeVisit = CafeVisit(withVoice: "Hello.", without: "", sound: [0])
         state.forgetLesson()
         XCTAssertNil(state.cafeVisit)
+    }
+
+    func testWhatsNewCafeDemoWorksWithEveryoneHereAndDistinguishesFilterFailureFromShortSpeech() async throws {
+        let originalLanguage = L10n.shared.language
+        L10n.shared.language = .english
+        defer { L10n.shared.language = originalLanguage }
+
+        try harness.installModelMarker()
+        try harness.installDiarizationModelMarker()
+        let recognizer = ReadinessControlledRecognizer(hasSpeakerConditioning: true)
+        await recognizer.setNextSamples([
+            ASRResult(text: "Own words.", audioDuration: 5, processingDuration: 0),
+            ASRResult(text: "Stranger and own words.", audioDuration: 5, processingDuration: 0),
+        ])
+        harness.recognizer = recognizer
+
+        let state = harness.makeState()
+        await state.refreshModelState()
+        for _ in 0..<400 where !state.isEngineReady {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(state.isEngineReady)
+
+        let unit = [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension)
+        let profile = VoiceLockProfile(
+            embedding: unit, enrolledSeconds: 15, sampleCount: 5, enrolledDeviceUID: nil
+        )
+        state.voiceLockProfiles = ["cafe-test": profile]
+        state.voiceLockEnabled = false
+        XCTAssertTrue(state.knowsVoice)
+        XCTAssertFalse(state.isVoiceLockActive)
+
+        let conditioning = try XCTUnwrap(SpeakerConditioning(ownerEmbedding: unit))
+        state.personInSound = { _ in conditioning }
+
+        let speech = MadeUpVoice.samples(seconds: 5, seed: 7)
+        let ordinaryDictationVoice = await state.prepareSpeakerConditioningForCurrentTake(samples: speech)
+        XCTAssertNil(ordinaryDictationVoice, "ordinary dictation still respects Everyone here")
+
+        let demo = WhatsNewCafeDemo()
+        await demo.mix(speech, with: state)
+        if case let .result(visit) = demo.phase {
+            XCTAssertEqual(visit.withVoice, "Own words.")
+            XCTAssertEqual(visit.other?.text, "Stranger and own words.")
+        } else {
+            XCTFail("expected café result with Everyone here, got \(demo.phase)")
+        }
+        XCTAssertFalse(state.voiceLockEnabled, "café demo must not flip Everyone here")
+
+        // A voice-filter failure on a full clip must not be reported as too short.
+        state.personInSound = { _ in nil }
+        await demo.mix(speech, with: state)
+        XCTAssertEqual(demo.phase, .failed)
+
+        // Genuinely short or silent clips still report too short.
+        await demo.mix(MadeUpVoice.samples(seconds: 1, seed: 7), with: state)
+        XCTAssertEqual(demo.phase, .tooShort)
+
+        await demo.mix([Float](repeating: 0, count: 80_000), with: state)
+        XCTAssertEqual(demo.phase, .tooShort)
     }
 }

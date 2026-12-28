@@ -1,0 +1,44 @@
+// Desktop-only speaker pass used by try_helper_voices. Share the
+// opaque model layout and the implementation with the ordinary speaker.
+// Give the translation unit its own symbols so a helper cannot change an
+// existing Voice Lock session's arithmetic, even if two takes overlap.
+#include "ore_base.h"
+#if ORE_DESKTOP_X86 && defined(ORE_SEPARATE_HELPERS)
+#define ORE_HELPER_SPEAKER 1
+#define ore_pauses ore_helper_pauses
+#define ore_speaker_sha256 ore_helper_speaker_sha256
+#define ore_speaker_expected_sha256 ore_helper_speaker_expected_sha256
+#define ore_speaker_validate_bytes ore_helper_speaker_validate_bytes
+#define ore_speaker_open_bytes ore_helper_speaker_open_bytes
+#define ore_speaker_close ore_helper_speaker_close
+#define ore_speaker_trim ore_helper_speaker_trim
+#define ore_speaker_open ore_helper_speaker_open
+#define ore_speaker_forget ore_helper_speaker_forget
+#define ore_speaker_kernels ore_helper_speaker_kernels
+#define ore_speaker_threads ore_helper_speaker_threads
+#define ore_speaker_set_gpu_enabled ore_helper_speaker_set_gpu_enabled
+#define ore_speaker_uses_gpu ore_helper_speaker_uses_gpu
+#define ore_speaker_work_ahead ore_helper_speaker_work_ahead
+#define ore_speaker_normalize_marks ore_helper_speaker_normalize_marks
+#define ore_speaker_ahead_snapshot ore_helper_speaker_ahead_snapshot
+#define ore_speaker_embed ore_helper_speaker_embed
+#define ore_speaker_plain_step_stats ore_helper_speaker_plain_step_stats
+#define ore_speaker_scan_marks ore_helper_speaker_scan_marks
+#define ore_speaker_scan_multi ore_helper_speaker_scan_multi
+#define ore_speaker_scan ore_helper_speaker_scan
+#define ore_speaker_build_fddt_marks_detail ore_helper_speaker_build_fddt_marks_detail
+#define ore_speaker_build_fddt_plain ore_helper_speaker_build_fddt_plain
+#define ore_speaker_build_fddt_marks ore_helper_speaker_build_fddt_marks
+#define ore_speaker_build_fddt_multi ore_helper_speaker_build_fddt_multi
+#define ore_speaker_last_voices ore_helper_speaker_last_voices
+#define ore_speaker_count_voices ore_helper_speaker_count_voices
+#define ore_speaker_build_fddt_watching ore_helper_speaker_build_fddt_watching
+#define ore_speaker_build_fddt ore_helper_speaker_build_fddt
+#define ore_speaker_test_conv_gemm ore_helper_speaker_test_conv_gemm
+#define ore_speaker_test_synthetic_pipeline ore_helper_speaker_test_synthetic_pipeline
+#define ore_speaker_test_fddt_synthetic ore_helper_speaker_test_fddt_synthetic
+#define ore_speaker_test_judge ore_helper_speaker_test_judge
+#define ore_speaker_test_v52_fixes ore_helper_speaker_test_v52_fixes
+#define ore_speaker_test_synthetic_open ore_helper_speaker_test_synthetic_open
+#include "ore_speaker.c"
+#endif

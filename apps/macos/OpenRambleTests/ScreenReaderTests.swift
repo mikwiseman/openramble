@@ -91,17 +91,268 @@ final class ScreenReaderTests: XCTestCase {
         state.refreshPermissions()
         XCTAssertFalse(state.accessibilityGranted)
         XCTAssertTrue(state.isVoiceLockActive)
-        _ = show(state, model)
+        show(WhatsNewSheet(state: state, window: model, initialExpandedDemo: .voiceNoteVsMeeting))
         let settings = L10n.tr("Settings…")
         func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == settings } }
-        XCTAssertTrue(state.revisitHomeExample(.recording))
         try await wait("speaker settings for a group") { button() != nil }
         let action = try XCTUnwrap(button())
         XCTAssertEqual(AXUIElementPerformAction(action.element, kAXPressAction as CFString), .success)
-        try await wait("the dictation page") { model.page == .settings }
+        try await wait("the way to who is heard") { model.pendingAfterWhatsNew == .setting(.whoIsHeard) }
+        // The window goes there once the sheet is gone.
+        model.finishWhatsNewDismissal()
+        XCTAssertEqual(model.page, .settings)
         XCTAssertEqual(model.settingsGroup, .dictation)
+        XCTAssertEqual(model.pointedSetting, .whoIsHeard)
         XCTAssertTrue(state.isVoiceLockActive)
         XCTAssertEqual(state.meetingState, .idle)
+        XCTAssertNil(WhatsNewSheet.RecordDryRunMode.voiceNote.speakerSettings(onlyMe: false))
+        XCTAssertNil(WhatsNewSheet.RecordDryRunMode.meeting.speakerSettings(onlyMe: true))
+    }
+
+    /// Declined Mac sound in What's New must lead to Permissions, not Recordings.
+    func testDeclinedSystemAudioInWhatsNewLinksToPermissions() async throws {
+        let world = try await WindowWorld(.firstDay)
+        defer { world.close() }
+        let state = world.state, model = WindowModel()
+        state.setSystemAudioDeclined(true)
+        guard state.systemAudioMode == .declined else { throw XCTSkip("this Mac cannot record what it plays") }
+        XCTAssertEqual(state.systemAudioPermission, .declined)
+        XCTAssertFalse(state.isVoiceLockActive)
+
+        show(WhatsNewSheet(state: state, window: model, initialExpandedDemo: .voiceNoteVsMeeting))
+        let settings = L10n.tr("Settings…")
+        func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == settings } }
+        try await wait("permissions settings for declined Mac sound") { button() != nil }
+        XCTAssertEqual(AXUIElementPerformAction(try XCTUnwrap(button()).element, kAXPressAction as CFString), .success)
+        try await wait("pending permissions route") { model.pendingAfterWhatsNew == .setting(.permissions) }
+        model.finishWhatsNewDismissal()
+        XCTAssertEqual(model.page, .settings)
+        XCTAssertEqual(model.settingsGroup, .privacy)
+        XCTAssertEqual(model.pointedSetting, .permissions)
+    }
+
+    /// With both Voice Lock active and Mac sound declined, What's New offers
+    /// Permissions alongside the group speaker Settings link.
+    func testDeclinedSystemAudioWithVoiceLockStillOffersPermissionsLink() async throws {
+        let world = try await WindowWorld(.ordinary)
+        defer { world.close() }
+        let state = world.state, model = WindowModel()
+        state.setSystemAudioDeclined(true)
+        guard state.systemAudioMode == .declined else { throw XCTSkip("this Mac cannot record what it plays") }
+        XCTAssertTrue(state.isVoiceLockActive)
+
+        show(WhatsNewSheet(state: state, window: model, initialExpandedDemo: .voiceNoteVsMeeting))
+        let permissionsTitle = Setting.permissions.title
+        func permissionsButton() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == permissionsTitle } }
+        try await wait("permissions button beside group settings") { permissionsButton() != nil }
+        XCTAssertEqual(
+            AXUIElementPerformAction(try XCTUnwrap(permissionsButton()).element, kAXPressAction as CFString),
+            .success
+        )
+        try await wait("pending permissions route") { model.pendingAfterWhatsNew == .setting(.permissions) }
+        model.finishWhatsNewDismissal()
+        XCTAssertEqual(model.page, .settings)
+        XCTAssertEqual(model.settingsGroup, .privacy)
+        XCTAssertEqual(model.pointedSetting, .permissions)
+    }
+
+    /// Dictating into another app while Try it is visible must not mirror words
+    /// into the scratchpad, and covering text must hide completed trial words too.
+    func testWelcomeScratchpadIgnoresOtherAppDictationAndCoversText() async throws {
+        try harness.installModelMarker()
+        let takeOverlay = FakeTakeOverlay()
+        harness.overlayOverride = takeOverlay
+        harness.inserter.frontmost = TargetApplication(
+            bundleIdentifier: "com.apple.Notes",
+            processIdentifier: ProcessInfo.processInfo.processIdentifier + 100,
+            localizedName: "Notes"
+        )
+        harness.transcription.text = "Private note for Notes."
+
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        await state.refreshModelState()
+        let model = WindowModel()
+        model.go(to: .welcome)
+        model.welcomeStage = .tryIt
+        let host = showFront(WelcomePage(state: state, window: model))
+
+        try await wait("scratchpad editor focused") { host.firstResponder is NSTextView }
+
+        harness.monitor.onPress?()
+        try await wait("dictation listening in another app") { state.dictationState == .listening }
+        takeOverlay.shownTake.setLivePreview("Private live words")
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertFalse(
+            axStrings().contains { $0.contains("Private live words") },
+            "live words for another app must not appear in Welcome"
+        )
+        harness.monitor.onRelease?()
+        try await wait("dictation completed in Notes") {
+            state.dictationState == .idle && state.lastDictation?.insertedText == "Private note for Notes."
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(model.welcomeTrialText, "", "dictation into another app must not mirror into Welcome")
+
+        // Text covering must hide completed text in the scratchpad too.
+        model.welcomeTrialText = "Secret trial sentence."
+        state.coverHistoryText = true
+        let showText = L10n.tr("Show text")
+        func showButton() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == showText } }
+        try await wait("covered scratchpad button") { showButton() != nil }
+        XCTAssertFalse(
+            axStrings().contains { $0.contains("Secret trial sentence.") },
+            "covered scratchpad must not expose its text"
+        )
+        XCTAssertTrue(
+            textViews(in: host.contentView).allSatisfy { !$0.string.contains("Secret trial sentence.") }
+        )
+        XCTAssertEqual(AXUIElementPerformAction(try XCTUnwrap(showButton()).element, kAXPressAction as CFString), .success)
+        try await wait("text uncovered") { !state.coverHistoryText }
+    }
+
+    /// Live preview in Try it must keep the original focused TextEditor mounted
+    /// through insertion so TextInserter's focused-element check still matches.
+    func testWelcomeScratchpadKeepsFocusedEditorMountedWhileLiveWordsShow() async throws {
+        try harness.installModelMarker()
+        let takeOverlay = FakeTakeOverlay()
+        harness.overlayOverride = takeOverlay
+        harness.targetOverride = TargetApplication(
+            bundleIdentifier: Bundle.main.bundleIdentifier,
+            processIdentifier: ProcessInfo.processInfo.processIdentifier,
+            localizedName: "Ramble"
+        )
+        harness.transcription.text = "Testing live preview."
+
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        await state.refreshModelState()
+        let model = WindowModel()
+        model.go(to: .welcome)
+        model.welcomeStage = .tryIt
+        let host = showFront(WelcomePage(state: state, window: model))
+
+        try await wait("scratchpad editor focused") { host.firstResponder is NSTextView }
+        let editor = try XCTUnwrap(host.firstResponder as? NSTextView)
+        let root = try XCTUnwrap(host.contentView)
+        XCTAssertTrue(editor.isDescendant(of: root))
+
+        await harness.inserter.holdInsertions()
+        defer { Task { await harness.inserter.releaseInsertions() } }
+        harness.monitor.onPress?()
+        try await wait("dictation listening in scratchpad") { state.dictationState == .listening }
+        takeOverlay.shownTake.setLivePreview("Testing live preview")
+        try await wait("live words appear in scratchpad") {
+            self.axStrings().contains { $0.contains("Testing live preview") }
+        }
+        XCTAssertTrue(editor.isDescendant(of: root), "live preview must not unmount the TextEditor")
+        XCTAssertTrue(host.firstResponder === editor, "live preview must keep the original focused editor")
+
+        harness.monitor.onRelease?()
+        try await wait("dictation inserting into scratchpad") { state.dictationState == .inserting }
+        XCTAssertTrue(editor.isDescendant(of: root), "TextEditor must stay mounted during insertion focus check")
+        XCTAssertTrue(host.firstResponder === editor, "focused editor must stay identical through insertion")
+
+        await harness.inserter.releaseInsertions()
+        try await wait("trial sentence arrives") {
+            state.dictationState == .idle && model.welcomeTrialText == "Testing live preview."
+        }
+    }
+
+    /// A late activation notification correcting the destination to Notes within
+    /// 250 ms must stop live preview words from appearing in Welcome.
+    func testWelcomeScratchpadHidesLivePreviewAfterLateActivationToOtherApp() async throws {
+        try harness.installModelMarker()
+        let takeOverlay = FakeTakeOverlay()
+        harness.overlayOverride = takeOverlay
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let start = ContinuousClock.now
+        let front = ActiveApplicationSnapshot(visit: nil, now: { start })
+        let ownTarget = TargetApplication(
+            bundleIdentifier: Bundle.main.bundleIdentifier,
+            processIdentifier: ownPID,
+            localizedName: "Ramble"
+        )
+        let notesTarget = TargetApplication(
+            bundleIdentifier: "com.apple.Notes",
+            processIdentifier: ownPID + 100,
+            localizedName: "Notes"
+        )
+        front.cameToTheFront(ownTarget)
+        harness.targetOverride = front.current()
+        harness.transcription.text = "Private note for Notes."
+
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        await state.refreshModelState()
+        let model = WindowModel()
+        model.go(to: .welcome)
+        model.welcomeStage = .tryIt
+        let host = showFront(WelcomePage(state: state, window: model))
+
+        try await wait("scratchpad editor focused") { host.firstResponder is NSTextView }
+
+        harness.monitor.onPress?()
+        try await wait("dictation listening before activation arrives") { state.dictationState == .listening }
+        // Notes activation arrives within the 250 ms late-report window.
+        front.cameToTheFront(notesTarget)
+        XCTAssertEqual(state.currentDictationTargetPID, notesTarget.processIdentifier)
+
+        takeOverlay.shownTake.setLivePreview("Private live words for Notes")
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertFalse(
+            axStrings().contains { $0.contains("Private live words for Notes") },
+            "late destination correction must block private live words from Welcome"
+        )
+
+        harness.monitor.onRelease?()
+        try await wait("dictation completed in Notes") {
+            state.dictationState == .idle && state.lastDictation?.insertedText == "Private note for Notes."
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(model.welcomeTrialText, "")
+        let destinations = await harness.inserter.destinations
+        XCTAssertEqual((destinations.last ?? nil)?.processIdentifier, notesTarget.processIdentifier)
+    }
+
+    /// An inactive Welcome window must not treat its stale firstResponder as an
+    /// active scratchpad even when Ramble itself is the target process.
+    func testWelcomeScratchpadIgnoresLivePreviewWhenWindowIsNotKey() async throws {
+        try harness.installModelMarker()
+        let takeOverlay = FakeTakeOverlay()
+        harness.overlayOverride = takeOverlay
+        harness.targetOverride = TargetApplication(
+            bundleIdentifier: Bundle.main.bundleIdentifier,
+            processIdentifier: ProcessInfo.processInfo.processIdentifier,
+            localizedName: "Ramble"
+        )
+        harness.transcription.text = "Words for another Ramble window."
+
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        await state.refreshModelState()
+        let model = WindowModel()
+        model.go(to: .welcome)
+        model.welcomeStage = .tryIt
+        let host = show(WelcomePage(state: state, window: model))
+        XCTAssertFalse(host.isKeyWindow)
+
+        try await wait("scratchpad editor mounted") { !self.textViews(in: host.contentView).isEmpty }
+        let editor = try XCTUnwrap(textViews(in: host.contentView).first)
+        XCTAssertTrue(host.makeFirstResponder(editor))
+
+        harness.monitor.onPress?()
+        try await wait("dictation listening") { state.dictationState == .listening }
+        takeOverlay.shownTake.setLivePreview("Private in another window")
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertFalse(
+            axStrings().contains { $0.contains("Private in another window") },
+            "inactive Welcome window must not display live preview"
+        )
+
+        harness.monitor.onRelease?()
+        try await wait("dictation finished") { state.dictationState == .idle }
+        XCTAssertEqual(model.welcomeTrialText, "")
     }
 
     /// The reeds of the first page grow with the download, up behind Start.
@@ -148,7 +399,12 @@ final class ScreenReaderTests: XCTestCase {
     }
 
     private func show(_ state: AppState, _ model: WindowModel) -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: RambleWindow(state: state, window: model)))
+        show(RambleWindow(state: state, window: model))
+    }
+
+    @discardableResult
+    private func show(_ page: some View) -> NSWindow {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: page))
         window.isReleasedWhenClosed = false
         window.title = "Screen reader"
         window.setContentSize(NSSize(width: 1_200, height: 800))
@@ -156,6 +412,34 @@ final class ScreenReaderTests: XCTestCase {
         window.orderBack(nil)
         self.window = window
         return window
+    }
+
+    @discardableResult
+    private func showFront(_ page: some View) -> NSWindow {
+        let window = FrontReaderWindow(contentViewController: NSHostingController(rootView: page))
+        window.isReleasedWhenClosed = false
+        window.title = "Screen reader"
+        window.setContentSize(NSSize(width: 1_200, height: 800))
+        window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000))
+        window.orderBack(nil)
+        self.window = window
+        return window
+    }
+
+    private func textViews(in view: NSView?) -> [NSTextView] {
+        guard let view else { return [] }
+        return ((view as? NSTextView).map { [$0] } ?? []) + view.subviews.flatMap { textViews(in: $0) }
+    }
+
+    private func axStrings() -> [String] {
+        func read(_ element: AXUIElement, _ attribute: String) -> String? {
+            var value: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
+            return value as? String
+        }
+        return found().flatMap { item in
+            [kAXValueAttribute, kAXDescriptionAttribute, kAXTitleAttribute].compactMap { read(item.element, $0) }
+        }
     }
 
     private func scroll(to part: CGFloat) async throws {
@@ -239,4 +523,18 @@ extension NSMenu {
         ReadMenu.rows = items.map(\.title)
         return false
     }
+}
+
+private final class FrontReaderWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+    override var isKeyWindow: Bool { true }
+    override var isMainWindow: Bool { true }
+}
+
+@MainActor
+private final class FakeTakeOverlay: OverlayPresenting, TakeShowing {
+    let shownTake = OverlayModel(announcer: FakeAnnouncer())
+    func present(_ state: DictationState, elapsed: TimeInterval) async {}
+    func dismiss() async { shownTake.setLivePreview(nil) }
+    func presentNotice(_ notice: DictationNotice) async {}
 }

@@ -317,6 +317,27 @@ final class AppStateTranscriptTests: XCTestCase {
         XCTAssertEqual(state.recordings.first?.transcriptionState, .partial)
     }
 
+    /// Speech that crosses a switch belongs to the more private setting.
+    /// Start and end use the file's frame clock, including a delayed callback.
+    func testSoloNoteUsesTheLimitInForceWhenEachWordWasRecorded() {
+        var audience = NoteAudience()
+        XCTAssertEqual(audience.requirement(for: 0..<12), .everyone)
+        audience.change(at: 30, to: .owner(lesson: 1))
+        audience.change(at: 50, to: .everyone)
+        XCTAssertEqual(audience.requirement(for: 0..<30), .everyone)
+        XCTAssertEqual(audience.requirement(for: 30..<50), .owner(lesson: 1))
+        XCTAssertEqual(audience.requirement(for: 50..<60), .everyone)
+        XCTAssertEqual(audience.requirement(for: 0..<31), .owner(lesson: 1))
+        XCTAssertEqual(audience.requirement(for: 49..<90), .owner(lesson: 1))
+        XCTAssertEqual(audience.requirement(for: 29..<54), .owner(lesson: 1))
+        audience.change(at: 65, to: .owner(lesson: 2))
+        XCTAssertEqual(audience.requirement(for: 46..<82), .unavailable)
+        XCTAssertEqual(audience.requirement(for: 56..<64), .everyone)
+        XCTAssertEqual(audience.requirement(for: 56..<82), .owner(lesson: 2))
+        audience.change(at: 65, to: .everyone)
+        XCTAssertEqual(audience.requirement(for: 50..<82), .everyone)
+    }
+
     func testVoiceNoteProtectsAClosedSegmentWhoseCallbackArrivesLate() async throws {
         let harness = try makeHarness()
         defer { harness.tearDown() }

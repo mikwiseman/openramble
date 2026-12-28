@@ -222,6 +222,18 @@ final class GlobalHotkeyMonitorTests: XCTestCase {
         XCTAssertEqual(releases, 1)
     }
 
+    func testDelayedReleaseKeepsTheTimeOfTheEvent() async throws {
+        let delivered = expectation(description: "tap released")
+        monitor.onRelease = { delivered.fulfill() }
+        monitor.start()
+        let event = Date()
+        source.sendFlags(HotkeyEvent(keyCode: pressedRightCommand.keyCode, rawFlags: pressedRightCommand.rawFlags,
+                                    at: event.addingTimeInterval(-0.05)))
+        source.sendFlags(HotkeyEvent(keyCode: pressedRightCommand.keyCode, rawFlags: 0, at: event))
+        await fulfillment(of: [delivered], timeout: 2)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(monitor.releasedAt).duration(to: .now), .milliseconds(290))
+    }
+
     func testScenario014() async throws {
         var releases = 0
         var doubleTaps = 0

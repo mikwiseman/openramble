@@ -20,10 +20,17 @@
 //! regression the fixtures just caught.
 
 use ramble_text::dictionary::DictionaryReplacement;
-use ramble_text::pipeline::{TextPipeline, TrailingCommand};
+use ramble_text::leading_ear::{self, HeardWord, Reason};
+use ramble_text::leading_english::{self, Border, LeadingEnglish};
+use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
+use ramble_text::second_ear::{self, Language, Listener, Piece, TimedWord};
 use ramble_text::shape::{shape, Recipe};
-use ramble_text::{ContextAppCategory, DictationContext, ToneProfile};
+use ramble_text::thinking_pauses::{Pauses, Sound};
+use ramble_text::TimedWordSpan;
+use ramble_text::{ContextAppCategory, DictationContext, ToneProfile, VoiceSnippet};
 use serde::Deserialize;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +39,12 @@ struct Entry {
     written: String,
     inflects: bool,
     allows_phonetic_matching: bool,
+}
+
+#[derive(Deserialize)]
+struct Snippet {
+    trigger: String,
+    expansion: String,
 }
 
 #[derive(Deserialize)]
@@ -67,6 +80,8 @@ struct FixtureContext {
 struct Fixture {
     name: String,
     dictionary: Vec<Entry>,
+    #[serde(default)]
+    snippets: Vec<Snippet>,
     allow_press_return_command: bool,
     phonetic_matching: bool,
     /// Absent means on, as in the shipping dictation path.
@@ -82,11 +97,51 @@ struct Fixture {
     /// What the Mac found in the earlier dictations.
     #[serde(default)]
     own_names: Option<Vec<String>>,
+    pause: Option<Pause>,
     input: String,
     text: String,
     command: Option<String>,
     after_dictionary: String,
     spans: Vec<Span>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Pause {
+    starts: Vec<i64>,
+    again: String,
+    again_starts: Vec<i64>,
+}
+
+impl Pause {
+    fn settled(&self, input: &str) -> (String, Vec<TimedWordSpan>) {
+        fn heard(text: &str, starts: &[i64]) -> Vec<TimedWordSpan> {
+            assert_eq!(text.split_whitespace().count(), starts.len());
+            text.split_whitespace()
+                .zip(starts)
+                .map(|(word, &start_ms)| TimedWordSpan {
+                    text: word.into(),
+                    start_ms,
+                    end_ms: start_ms + 300,
+                })
+                .collect()
+        }
+        let mut samples = vec![0.2; 5 * 16_000];
+        samples[16_000..48_000].fill(0.0);
+        let sound = Sound {
+            samples: &samples,
+            rate: 16_000,
+            peak: 0.02,
+        };
+        let mut pauses = Pauses::default();
+        let take = heard(input, &self.starts);
+        for listen in pauses.in_piece(&take, sound, 0, false) {
+            pauses.keep(&listen, &heard(&self.again, &self.again_starts));
+        }
+        pauses
+            .settled(input, &take)
+            .unwrap_or_else(|| (input.into(), take))
+    }
 }
 
 fn command_name(command: Option<TrailingCommand>) -> Option<String> {
@@ -168,7 +223,15 @@ fn the_rust_pipeline_matches_what_macos_produced() {
 
         let pipeline = TextPipeline {
             replacements,
-            snippets: Vec::new(),
+            snippets: fixture
+                .snippets
+                .iter()
+                .map(|s| VoiceSnippet {
+                    id: String::new(),
+                    trigger: s.trigger.clone(),
+                    expansion: s.expansion.clone(),
+                })
+                .collect(),
             allow_press_return_command: fixture.allow_press_return_command,
             phonetic_matching: fixture.phonetic_matching,
             spoken_corrections: fixture.spoken_corrections.unwrap_or(true),
@@ -185,7 +248,12 @@ fn the_rust_pipeline_matches_what_macos_produced() {
                 _ => None,
             },
         };
-        let run = pipeline.run(&fixture.input);
+        let run = if let Some(pause) = &fixture.pause {
+            let (text, words) = pause.settled(&fixture.input);
+            pipeline.run_with_acoustic(&text, &words, None)
+        } else {
+            pipeline.run(&fixture.input)
+        };
 
         if run.output.text != fixture.text {
             failures.push(format!(
@@ -264,5 +332,946 @@ fn shape_recipes_match_the_mac() {
                 fixture.input
             );
         }
+    }
+}
+
+#[derive(Deserialize)]
+struct TaughtEntry {
+    spoken: String,
+    written: String,
+    inflects: bool,
+}
+
+#[derive(Deserialize)]
+struct SecondEarTake {
+    name: String,
+    text: String,
+    words: Vec<(String, f64, f64)>,
+    pieces: Vec<(String, f64)>,
+    other: String,
+    #[serde(default, rename = "inPieces")]
+    in_pieces: bool,
+    taught: Vec<TaughtEntry>,
+    /// Whose second recognizer answered. Absent means Russian.
+    language: Option<String>,
+    /// Given where the first recognizer is the judge.
+    ear: Option<Ear>,
+}
+
+/// What the first recognizer finds in the sound.
+#[derive(Deserialize)]
+struct Ear {
+    /// How long the take is, in milliseconds.
+    length: i64,
+    /// A text and how likely it is, for each frame. Any other text has no score.
+    scores: HashMap<String, f32>,
+}
+
+/// Something the first recognizer was asked to score.
+#[derive(Debug, Deserialize, PartialEq)]
+struct Question {
+    text: String,
+    from: i64,
+    to: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SecondEarFixture {
+    take: SecondEarTake,
+    asks: bool,
+    /// Who may be asked when the system takes the text for English.
+    language: Option<String>,
+    kept: Vec<usize>,
+    text: String,
+    words: Vec<(String, f64, f64)>,
+    changes: Vec<[usize; 4]>,
+    heard_other: bool,
+    /// In this order; left out where it isn't the judge.
+    #[serde(default)]
+    questions: Vec<Question>,
+}
+
+#[test]
+fn the_second_ear_matches_the_mac() {
+    let fixtures: Vec<SecondEarFixture> = serde_json::from_str(include_str!(
+        "../../conformance/fixtures/text/second-ear.json"
+    ))
+    .expect("fixtures parse");
+    assert!(fixtures.len() >= 75, "the corpus shrank");
+
+    for fixture in &fixtures {
+        let (take, name) = (&fixture.take, &fixture.take.name);
+        let taught: Vec<DictionaryReplacement> = take
+            .taught
+            .iter()
+            .map(|entry| DictionaryReplacement {
+                id: String::new(),
+                spoken: entry.spoken.clone(),
+                written: entry.written.clone(),
+                inflects: entry.inflects,
+                no_acoustic_boost: false,
+                allows_phonetic_matching: entry.inflects,
+            })
+            .collect();
+        let pipeline = TextPipeline {
+            replacements: taught.clone(),
+            ..Default::default()
+        };
+        let after = pipeline.run(&take.text).provenance.after_dictionary;
+        let kept = second_ear::keeping(&take.text, &after, &taught);
+        let words: Vec<TimedWord> = take
+            .words
+            .iter()
+            .map(|(text, start, end)| TimedWord {
+                text: text.clone(),
+                start: *start,
+                end: *end,
+            })
+            .collect();
+        let pieces: Vec<Piece> = take
+            .pieces
+            .iter()
+            .map(|(text, certainty)| Piece {
+                text: text.clone(),
+                certainty: *certainty,
+            })
+            .collect();
+        let language = match take.language.as_deref() {
+            None | Some("russian") => Language::Russian,
+            Some("english") => Language::English,
+            Some(other) => panic!("{name}: no second recognizer for {other}"),
+        };
+        let questions = RefCell::new(Vec::new());
+        let score = |text: &str, from, to| {
+            questions.borrow_mut().push(Question {
+                text: text.to_string(),
+                from,
+                to,
+            });
+            take.ear.as_ref()?.scores.get(text).copied()
+        };
+        let listener = take.ear.as_ref().map(|ear| Listener {
+            score: &score,
+            length: ear.length,
+        });
+        let outcome = second_ear::respell(
+            &take.text,
+            &words,
+            &pieces,
+            &take.other,
+            language,
+            &kept,
+            take.in_pieces,
+            listener.as_ref(),
+        );
+
+        assert_eq!(
+            *questions.borrow(),
+            fixture.questions,
+            "{name}: what the first one is asked"
+        );
+        assert_eq!(second_ear::asks(&take.text), fixture.asks, "{name}: asks");
+        let asked = second_ear::language_of(&take.text, |_| true).map(|language| match language {
+            Language::Russian => "russian",
+            Language::English => "english",
+        });
+        assert_eq!(asked, fixture.language.as_deref(), "{name}: who is asked");
+        let nobody = second_ear::language_of(&take.text, |_| false);
+        assert_ne!(nobody, Some(Language::English), "{name}: not English");
+        assert_eq!(
+            kept.into_iter().collect::<Vec<_>>(),
+            fixture.kept,
+            "{name}: kept"
+        );
+        assert_eq!(outcome.text, fixture.text, "{name}: text");
+        assert_eq!(outcome.heard_other, fixture.heard_other, "{name}: heard");
+        let changes: Vec<[usize; 4]> = outcome
+            .changes
+            .iter()
+            .map(|c| [c.was.start, c.was.end, c.now.start, c.now.end])
+            .collect();
+        assert_eq!(changes, fixture.changes, "{name}: changes");
+        assert_eq!(outcome.words.len(), fixture.words.len(), "{name}: words");
+        for (word, (text, start, end)) in outcome.words.iter().zip(&fixture.words) {
+            assert_eq!(&word.text, text, "{name}: a word");
+            assert!(
+                (word.start - start).abs() < 1e-9 && (word.end - end).abs() < 1e-9,
+                "{name}: the time of a word"
+            );
+        }
+    }
+}
+
+/// Text, start, end, certainty or nothing.
+type LeadingEarWord = (String, f64, f64, Option<f64>);
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LeadingEarTake {
+    name: String,
+    second: Vec<LeadingEarWord>,
+    first: Vec<LeadingEarWord>,
+    /// How many rows, then the four numbers of the Lock in each of them.
+    lock: Vec<(f32, f32, f32, f32, f32)>,
+    today: String,
+    todays_words: Vec<LeadingEarWord>,
+    length: f64,
+    heard: Option<Vec<Vec<LeadingEarWord>>>,
+    keeping: Option<BTreeSet<usize>>,
+    longest: Option<f64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LeadingEarFixture {
+    take: LeadingEarTake,
+    text: String,
+    words: Vec<LeadingEarWord>,
+    reason: String,
+    pieces: Vec<(f64, f64)>,
+    cut: Vec<(f64, f64)>,
+    prepared: Vec<LeadingEarWord>,
+    is_for: bool,
+    is_quiet: bool,
+}
+
+#[test]
+fn the_leading_ear_matches_the_mac() {
+    let fixtures: Vec<LeadingEarFixture> = serde_json::from_str(include_str!(
+        "../../conformance/fixtures/text/leading-ear.json"
+    ))
+    .expect("fixtures parse");
+    assert!(fixtures.len() >= 66, "the corpus shrank");
+
+    let heard = |words: &[LeadingEarWord]| -> Vec<HeardWord> {
+        words
+            .iter()
+            .map(|(text, start, end, certainty)| HeardWord {
+                text: text.clone(),
+                start: *start,
+                end: *end,
+                certainty: *certainty,
+            })
+            .collect()
+    };
+    for fixture in &fixtures {
+        let (take, name) = (&fixture.take, &fixture.take.name);
+        let first = heard(&take.first);
+        let lock: Vec<f32> = take
+            .lock
+            .iter()
+            .flat_map(|&(rows, near, wide, level, voiced)| {
+                [near, wide, level, voiced].repeat(rows as usize)
+            })
+            .collect();
+        let outcome = leading_ear::write(
+            &heard(&take.second),
+            &first,
+            &lock,
+            &take.today,
+            &heard(&take.todays_words),
+        );
+        let reason = match outcome.reason {
+            Reason::Unlocked => "unlocked",
+            Reason::Silence => "silence",
+            Reason::Filled => "filled",
+            Reason::Stranger => "stranger",
+            Reason::Quiet => "quiet",
+            Reason::Led => "led",
+            Reason::Repaired => "repaired",
+        };
+        assert_eq!(outcome.text, fixture.text, "{name}: text");
+        assert_eq!(outcome.words, heard(&fixture.words), "{name}: words");
+        assert_eq!(reason, fixture.reason, "{name}: reason");
+        assert_eq!(
+            leading_ear::pieces(&first, take.length),
+            fixture.pieces,
+            "{name}: pieces"
+        );
+        assert_eq!(
+            leading_ear::pieces_up_to(&first, take.length, take.longest.unwrap_or(30.0)),
+            fixture.cut,
+            "{name}: pieces up to a length"
+        );
+        let pieces = match &take.heard {
+            Some(pieces) => pieces.iter().map(|piece| heard(piece)).collect(),
+            None => vec![heard(&take.second)],
+        };
+        assert_eq!(
+            leading_ear::prepared(&pieces, &first, &take.keeping.clone().unwrap_or_default()),
+            heard(&fixture.prepared),
+            "{name}: prepared"
+        );
+        assert_eq!(
+            leading_ear::is_for(&first),
+            fixture.is_for,
+            "{name}: for it"
+        );
+        assert_eq!(
+            leading_ear::is_quiet(&lock),
+            fixture.is_quiet,
+            "{name}: quiet"
+        );
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LeadingEnglishStep {
+    kind: String,
+    time: Option<f64>,
+    text: Option<String>,
+    is_locked: Option<bool>,
+    is_taught: Option<bool>,
+    ending: Option<String>,
+    all_second: Option<Vec<String>>,
+    fail_index: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LeadingEnglishTakeCase {
+    name: String,
+    first: Vec<LeadingEarWord>,
+    length: f64,
+    steps: Vec<LeadingEnglishStep>,
+    keeping: Vec<usize>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LeadingEnglishTakeFixture {
+    take: LeadingEnglishTakeCase,
+    piece_ranges: Vec<[usize; 2]>,
+    text: Option<String>,
+    words: Option<Vec<LeadingEarWord>>,
+    reason: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PartedFixture {
+    name: String,
+    first: Vec<LeadingEarWord>,
+    text: String,
+    sentences: Option<String>,
+    rest: Option<String>,
+    at: Option<f64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PlaceFixture {
+    name: String,
+    start: f64,
+    end: f64,
+    count: usize,
+    range: [usize; 2],
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct KeepingFixture {
+    name: String,
+    text: String,
+    words: Vec<LeadingEarWord>,
+    after_dictionary: String,
+    taught: Vec<TaughtEntry>,
+    kept: Option<Vec<usize>>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MayLeadFixture {
+    name: String,
+    mode: String,
+    allow_return: bool,
+    dict: Vec<TaughtEntry>,
+    first_text: String,
+    second_text: String,
+    may_lead: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HasContentFixture {
+    name: String,
+    dict: Vec<TaughtEntry>,
+    recognized: String,
+    has_content: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TaughtNearFixture {
+    name: String,
+    text: String,
+    first: Vec<String>,
+    is_near: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TaughtVoiceFixture {
+    name: String,
+    text: String,
+    lock_runs: Vec<Vec<f32>>,
+    likeness: Option<f64>,
+    is_somebody_elses: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MixedRuEnFixture {
+    name: String,
+    words: Vec<String>,
+    is_mixed: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LeadingEnglishFixtures {
+    takes: Vec<LeadingEnglishTakeFixture>,
+    parted: Vec<PartedFixture>,
+    place: Vec<PlaceFixture>,
+    keeping: Vec<KeepingFixture>,
+    may_lead: Vec<MayLeadFixture>,
+    has_content: Vec<HasContentFixture>,
+    #[serde(default)]
+    taught_near: Vec<TaughtNearFixture>,
+    #[serde(default)]
+    taught_voice: Vec<TaughtVoiceFixture>,
+    #[serde(default)]
+    mixed_ru_en: Vec<MixedRuEnFixture>,
+}
+
+#[test]
+fn the_leading_english_chain_matches_the_mac() {
+    let fixtures: LeadingEnglishFixtures = serde_json::from_str(include_str!(
+        "../../conformance/fixtures/text/leading-english.json"
+    ))
+    .expect("leading-english.json parses");
+
+    let total = fixtures.takes.len()
+        + fixtures.parted.len()
+        + fixtures.place.len()
+        + fixtures.keeping.len()
+        + fixtures.may_lead.len()
+        + fixtures.has_content.len();
+    assert!(total >= 135, "leading-english corpus shrank to {total}");
+
+    let to_heard = |words: &[LeadingEarWord]| -> Vec<HeardWord> {
+        words
+            .iter()
+            .map(|(text, start, end, certainty)| HeardWord {
+                text: text.clone(),
+                start: *start,
+                end: *end,
+                certainty: *certainty,
+            })
+            .collect()
+    };
+    let to_border = |raw: Option<&str>| match raw {
+        Some("sentence") => Border::Sentence,
+        Some("cut") => Border::Cut,
+        _ => Border::Open,
+    };
+    let reason_name = |r: Reason| match r {
+        Reason::Unlocked => "unlocked",
+        Reason::Silence => "silence",
+        Reason::Filled => "filled",
+        Reason::Stranger => "stranger",
+        Reason::Quiet => "quiet",
+        Reason::Led => "led",
+        Reason::Repaired => "repaired",
+    };
+
+    for fx in &fixtures.takes {
+        let name = &fx.take.name;
+        let first = to_heard(&fx.take.first);
+        let mut writer = LeadingEnglish::new(first, fx.take.length);
+        let mut piece_ranges = Vec::new();
+        for step in &fx.take.steps {
+            let locked = step.is_locked.unwrap_or(false);
+            let taught = step.is_taught.unwrap_or(false);
+            let ending = to_border(step.ending.as_deref());
+            match step.kind.as_str() {
+                "piece" => {
+                    if let Some(p) = writer.piece() {
+                        piece_ranges.push([p.words.start, p.words.end]);
+                        writer.take_with_taught(step.text.as_deref(), locked, taught, ending);
+                    }
+                }
+                "until" => {
+                    if let Some(t) = step.time {
+                        if let Some(r) = writer.piece_until(t) {
+                            piece_ranges.push([r.start, r.end]);
+                            writer.take_with_taught(step.text.as_deref(), locked, taught, ending);
+                        }
+                    }
+                }
+                "auto" => {
+                    let all_sec = step.all_second.as_deref().unwrap_or(&[]);
+                    let fail_idx = step.fail_index.unwrap_or(-1);
+                    let mut idx = 0i64;
+                    while let Some(p) = writer.piece() {
+                        piece_ranges.push([p.words.start, p.words.end]);
+                        let answer = if fail_idx == -2 || fail_idx == idx {
+                            None
+                        } else {
+                            let s = all_sec[p.words].join(" ");
+                            Some(if s.ends_with('.') { s } else { format!("{s}.") })
+                        };
+                        writer.take_with_taught(answer.as_deref(), locked, taught, Border::Open);
+                        idx += 1;
+                        if idx > 20 {
+                            break;
+                        }
+                    }
+                }
+                other => panic!("{name}: unknown step kind {other}"),
+            }
+        }
+        assert_eq!(piece_ranges, fx.piece_ranges, "{name}: pieceRanges");
+        let keeping: BTreeSet<usize> = fx.take.keeping.iter().copied().collect();
+        let outcome = writer.outcome(&keeping);
+        assert_eq!(
+            outcome.as_ref().map(|o| o.text.as_str()),
+            fx.text.as_deref(),
+            "{name}: text"
+        );
+        assert_eq!(
+            outcome.as_ref().map(|o| reason_name(o.reason)),
+            fx.reason.as_deref(),
+            "{name}: reason"
+        );
+        match (&outcome, &fx.words) {
+            (None, None) => {}
+            (Some(o), Some(exp)) => {
+                let expected = to_heard(exp);
+                assert_eq!(o.words.len(), expected.len(), "{name}: word count");
+                for (i, (g, e)) in o.words.iter().zip(expected.iter()).enumerate() {
+                    assert_eq!(g.text, e.text, "{name}: word[{i}].text");
+                    assert!(
+                        (g.start - e.start).abs() < 1e-6,
+                        "{name}: word[{i}].start rust={} swift={}",
+                        g.start,
+                        e.start
+                    );
+                    assert!(
+                        (g.end - e.end).abs() < 1e-6,
+                        "{name}: word[{i}].end rust={} swift={}",
+                        g.end,
+                        e.end
+                    );
+                    assert_eq!(g.certainty, e.certainty, "{name}: word[{i}].certainty");
+                }
+            }
+            (a, b) => panic!(
+                "{name}: words Option mismatch rust={} swift={}",
+                a.is_some(),
+                b.is_some()
+            ),
+        }
+    }
+
+    for pc in &fixtures.parted {
+        let res = leading_english::parted(&pc.text, &to_heard(&pc.first));
+        assert_eq!(
+            res.as_ref().map(|p| p.sentences.as_str()),
+            pc.sentences.as_deref(),
+            "{}: parted.sentences",
+            pc.name
+        );
+        assert_eq!(
+            res.as_ref().map(|p| p.rest.as_str()),
+            pc.rest.as_deref(),
+            "{}: parted.rest",
+            pc.name
+        );
+        match (res.as_ref().map(|p| p.at), pc.at) {
+            (None, None) => {}
+            (Some(a), Some(b)) => assert!(
+                (a - b).abs() < 1e-6,
+                "{}: parted.at rust={a} swift={b}",
+                pc.name
+            ),
+            (a, b) => panic!("{}: parted.at mismatch {a:?} vs {b:?}", pc.name),
+        }
+    }
+
+    for pc in &fixtures.place {
+        let got = leading_english::place(pc.start..pc.end, pc.count);
+        assert_eq!([got.start, got.end], pc.range, "{}: place", pc.name);
+    }
+
+    for kc in &fixtures.keeping {
+        let taught: Vec<DictionaryReplacement> = kc
+            .taught
+            .iter()
+            .map(|e| DictionaryReplacement {
+                id: String::new(),
+                spoken: e.spoken.clone(),
+                written: e.written.clone(),
+                inflects: e.inflects,
+                no_acoustic_boost: false,
+                allows_phonetic_matching: false,
+            })
+            .collect();
+        let got = leading_english::keeping_word_indices(
+            &kc.text,
+            &to_heard(&kc.words),
+            &kc.after_dictionary,
+            &taught,
+        )
+        .map(|s| s.into_iter().collect::<Vec<_>>());
+        assert_eq!(got, kc.kept, "{}: keeping", kc.name);
+    }
+
+    for mc in &fixtures.may_lead {
+        let replacements: Vec<DictionaryReplacement> = mc
+            .dict
+            .iter()
+            .map(|e| DictionaryReplacement {
+                id: String::new(),
+                spoken: e.spoken.clone(),
+                written: e.written.clone(),
+                inflects: e.inflects,
+                no_acoustic_boost: false,
+                allows_phonetic_matching: false,
+            })
+            .collect();
+        let pipe = TextPipeline {
+            replacements,
+            allow_press_return_command: mc.allow_return,
+            mode: match mc.mode.as_str() {
+                "prose" => ramble_text::PromptMode::Prose,
+                _ => ramble_text::PromptMode::Verbatim,
+            },
+            ..Default::default()
+        };
+        let first_run = pipe.run(&mc.first_text);
+        let second_run = pipe.run(&mc.second_text);
+        let unbroken_first = if mc.first_text.contains(PARAGRAPH_MARK) {
+            pipe.run(&mc.first_text.replace(PARAGRAPH_MARK, " "))
+        } else {
+            first_run.clone()
+        };
+        let unbroken_second = if mc.second_text.contains(PARAGRAPH_MARK) {
+            pipe.run(&mc.second_text.replace(PARAGRAPH_MARK, " "))
+        } else {
+            second_run.clone()
+        };
+        let ok = leading_english::may_lead(
+            &mc.first_text,
+            &first_run,
+            &second_run,
+            &unbroken_first,
+            &unbroken_second,
+        );
+        assert_eq!(ok, mc.may_lead, "{}: mayLead", mc.name);
+    }
+
+    for hc in &fixtures.has_content {
+        let replacements: Vec<DictionaryReplacement> = hc
+            .dict
+            .iter()
+            .map(|e| DictionaryReplacement {
+                id: String::new(),
+                spoken: e.spoken.clone(),
+                written: e.written.clone(),
+                inflects: e.inflects,
+                no_acoustic_boost: false,
+                allows_phonetic_matching: false,
+            })
+            .collect();
+        let pipe = TextPipeline {
+            replacements,
+            mode: ramble_text::PromptMode::Prose,
+            ..Default::default()
+        };
+        let run = pipe.run(&hc.recognized);
+        assert_eq!(
+            leading_english::cleaned_has_content(&run, &hc.recognized),
+            hc.has_content,
+            "{}: hasContent",
+            hc.name
+        );
+    }
+
+    for tc in &fixtures.taught_near {
+        let first_refs: Vec<&str> = tc.first.iter().map(String::as_str).collect();
+        assert_eq!(
+            leading_english::taught_is_near(&tc.text, &first_refs),
+            tc.is_near,
+            "{}: taught_is_near",
+            tc.name
+        );
+    }
+
+    for tc in &fixtures.taught_voice {
+        let lock: Vec<f32> = tc
+            .lock_runs
+            .iter()
+            .flat_map(|run| {
+                let count = run[0] as usize;
+                std::iter::repeat_n(run[1..].to_vec(), count).flatten()
+            })
+            .collect();
+        let got_like = leading_english::taught_likeness(&lock);
+        match (got_like, tc.likeness) {
+            (None, None) => {}
+            (Some(a), Some(b)) => assert!(
+                (a - b).abs() < 1e-6,
+                "{}: taught_likeness rust={a} swift={b}",
+                tc.name
+            ),
+            (a, b) => panic!("{}: taught_likeness mismatch {a:?} vs {b:?}", tc.name),
+        }
+        assert_eq!(
+            leading_english::taught_is_somebody_elses(&tc.text, &lock),
+            tc.is_somebody_elses,
+            "{}: taught_is_somebody_elses",
+            tc.name
+        );
+    }
+
+    for mc in &fixtures.mixed_ru_en {
+        let words: Vec<HeardWord> = mc
+            .words
+            .iter()
+            .enumerate()
+            .map(|(i, w)| HeardWord {
+                text: w.clone(),
+                start: i as f64 * 0.4,
+                end: i as f64 * 0.4 + 0.3,
+                certainty: None,
+            })
+            .collect();
+        assert_eq!(
+            leading_english::is_mixed_ru_en(&words),
+            mc.is_mixed,
+            "{}: is_mixed_ru_en",
+            mc.name
+        );
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct VoiceCleaningAuditFixture {
+    name: String,
+    plain_text: String,
+    cleaned_text: String,
+    audit_min_run: usize,
+    longest_lost_word_run: usize,
+    has_lost_word_run: bool,
+}
+
+#[test]
+fn voice_cleaning_audit_matches_the_mac() {
+    let fixtures: Vec<VoiceCleaningAuditFixture> = serde_json::from_str(include_str!(
+        "../../conformance/fixtures/voice-cleaning.json"
+    ))
+    .expect("voice-cleaning.json parses");
+    assert!(fixtures.len() >= 95);
+    for fx in &fixtures {
+        assert_eq!(
+            leading_english::longest_lost_word_run(&fx.plain_text, &fx.cleaned_text),
+            fx.longest_lost_word_run,
+            "{}: longestLostWordRun",
+            fx.name
+        );
+        assert_eq!(
+            leading_english::has_lost_word_run(&fx.plain_text, &fx.cleaned_text, fx.audit_min_run),
+            fx.has_lost_word_run,
+            "{}: hasLostWordRun",
+            fx.name
+        );
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ChainSettleTextFixtures {
+    english_writing: Vec<EWFixture>,
+    #[serde(default)]
+    policy: Vec<RussianPolicyFixture>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RussianPolicyFixture {
+    name: String,
+    kind: String,
+    samples: Option<usize>,
+    is_locked: Option<bool>,
+    has_leading_russian: Option<bool>,
+    text: Option<String>,
+    expected_bool: Option<bool>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EWEvent {
+    op: String,
+    text: Option<String>,
+    is_locked: Option<bool>,
+    is_final: Option<bool>,
+    is_from_lips: Option<bool>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EWFixture {
+    name: String,
+    events: Vec<EWEvent>,
+    second_text: Option<String>,
+    slow_ms: u64,
+    deadline_ms: u64,
+    accepted: bool,
+    text: Option<String>,
+    settled_words: Option<Vec<String>>,
+}
+
+#[test]
+fn english_writing_settle_guard_matches_the_mac() {
+    use ramble_core::chain::{EnglishWritingState, FirstSnapshot, SettleAction};
+
+    let fixtures: ChainSettleTextFixtures =
+        serde_json::from_str(include_str!("../../conformance/fixtures/chain-settle.json"))
+            .expect("chain-settle.json parses");
+    assert!(fixtures.english_writing.len() >= 25);
+
+    let is_english_lang = |text: &str| {
+        second_ear::language_of(text, |s| !s.to_lowercase().contains("oui"))
+            == Some(Language::English)
+    };
+    let make_words = |words: &[String]| -> Vec<HeardWord> {
+        words
+            .iter()
+            .enumerate()
+            .map(|(i, w)| HeardWord {
+                text: w.clone(),
+                start: i as f64 * 0.4,
+                end: i as f64 * 0.4 + 0.3,
+                certainty: None,
+            })
+            .collect()
+    };
+
+    for fx in &fixtures.english_writing {
+        let mut st = EnglishWritingState::new();
+        let mut last_outcome: Option<(u64, String)> = None;
+        let run_eval = |snap: &FirstSnapshot| -> Option<String> {
+            let mut writer = LeadingEnglish::new(make_words(&snap.words), 8.0);
+            while writer.piece().is_some() {
+                writer.take(
+                    fx.second_text.as_deref(),
+                    snap.used_speaker_conditioning,
+                    Border::Open,
+                );
+            }
+            let out = writer.outcome(&BTreeSet::new())?;
+            is_english_lang(&out.text).then_some(out.text)
+        };
+
+        let mut waited_since_start = false;
+        for ev in &fx.events {
+            match ev.op.as_str() {
+                "begin" => {
+                    let raw = ev.text.as_deref().unwrap_or("");
+                    let snap = FirstSnapshot {
+                        words: raw.split_whitespace().map(str::to_string).collect(),
+                        used_speaker_conditioning: ev.is_locked.unwrap_or(true),
+                        is_english: is_english_lang(raw),
+                    };
+                    if matches!(
+                        st.begin(snap, ev.is_final.unwrap_or(true)),
+                        SettleAction::StartReading
+                    ) {
+                        waited_since_start = false;
+                        last_outcome = None;
+                    }
+                }
+                "settle" => {
+                    let raw = ev.text.as_deref().unwrap_or("");
+                    let snap = FirstSnapshot {
+                        words: raw.split_whitespace().map(str::to_string).collect(),
+                        used_speaker_conditioning: ev.is_locked.unwrap_or(true),
+                        is_english: is_english_lang(raw),
+                    };
+                    if matches!(
+                        st.settle_with_source(snap, ev.is_from_lips.unwrap_or(false)),
+                        SettleAction::RevalidateAgainstLast
+                    ) {
+                        waited_since_start = false;
+                        last_outcome = None;
+                    }
+                }
+                "wait" => {
+                    if let Some(snap) = st.active_snapshot().cloned() {
+                        let gen = st.generation();
+                        let out = run_eval(&snap);
+                        st.mark_read(gen, out.is_some());
+                        last_outcome = out.map(|t| (gen, t));
+                        waited_since_start = true;
+                    }
+                }
+                "cancel" => {
+                    st.cancel();
+                    last_outcome = None;
+                }
+                other => panic!("{}: unknown event {other}", fx.name),
+            }
+        }
+
+        // Complete pending work if within deadline (simulating async finish(by:)).
+        if !waited_since_start && fx.slow_ms < fx.deadline_ms {
+            if let Some(snap) = st.active_snapshot().cloned() {
+                let gen = st.generation();
+                let out = run_eval(&snap);
+                st.mark_read(gen, out.is_some());
+                last_outcome = out.map(|t| (gen, t));
+            }
+        }
+
+        let now_ms = if waited_since_start { 0 } else { fx.slow_ms };
+        let gen = st.generation();
+        let finished = st.finish(now_ms, fx.deadline_ms);
+        let (got_accepted, got_text, got_words) = match finished {
+            Ok(snap) => {
+                let txt = last_outcome.filter(|(g, _)| *g == gen).map(|(_, t)| t);
+                (txt.is_some(), txt, Some(snap.words.clone()))
+            }
+            Err(_) => (false, None, None),
+        };
+        assert_eq!(got_accepted, fx.accepted, "{}: accepted", fx.name);
+        assert_eq!(got_text, fx.text, "{}: text", fx.name);
+        assert_eq!(got_words, fx.settled_words, "{}: settledWords", fx.name);
+    }
+
+    for pc in &fixtures.policy {
+        if pc.kind != "mayLeadRussian" {
+            continue;
+        }
+        let raw = pc.text.as_deref().unwrap_or("");
+        let words = make_words(
+            &raw.split_whitespace()
+                .map(str::to_string)
+                .collect::<Vec<_>>(),
+        );
+        let is_russian = second_ear::language_of(raw, |_| false) == Some(Language::Russian);
+        let is_for_or_mixed =
+            leading_ear::is_for(&words) || leading_english::is_mixed_ru_en(&words);
+        let got = ramble_core::chain::may_lead_russian(
+            pc.is_locked.unwrap_or(true),
+            pc.has_leading_russian.unwrap_or(true),
+            is_russian,
+            pc.samples.unwrap_or(0),
+            is_for_or_mixed,
+        );
+        assert_eq!(Some(got), pc.expected_bool, "{}: mayLeadRussian", pc.name);
     }
 }

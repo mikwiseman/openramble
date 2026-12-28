@@ -1,0 +1,206 @@
+import DictationCore
+import Foundation
+import LocalASR
+
+/// What a dictation may ask of `SecondEars`.
+extension AppState {
+    /// Whether this copy can fetch or already has anything beside the speech
+    /// models: an extra model, or the lesson files of "Learn my voice".
+    var offersExtraFiles: Bool { voicePack.canHaveAny || lessons != nil }
+
+    /// `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool YES`
+    /// has dictations over 30 seconds read again as well, piece by piece while
+    /// the person speaks. It is off: in the first count the pieces lost words
+    /// where a whole reading doesn't.
+    static let secondEarHearsLongTakesKey = "secondEarHearsLongTakes"
+
+    /// `defaults write is.waiwai.dictation secondEarAsksTheVoice -array russian english`
+    /// lets Voice 5.1 decide by ear which of the second one's words count, with
+    /// Voice Lock where that is on, one limit for both languages and no word of
+    /// Voice 5.1 lost. Each language stays off until its fresh recordings pass.
+    static let secondEarAsksTheVoiceKey = "secondEarAsksTheVoice"
+
+    /// `defaults write is.waiwai.dictation secondEarWritesEnglish -bool NO`
+    /// has the second recognizer only respell words again in an English dictation,
+    /// instead of writing it (`LeadingEnglish`).
+    static let secondEarWritesEnglishKey = "secondEarWritesEnglish"
+
+    /// `defaults write is.waiwai.dictation englishCafeAddonMode -string off|noisyNonWhisper|always`
+    /// controls when an optional English café `.orlora` sidecar beside Cohere
+    /// Scribe activates. Default `.noisyNonWhisper` stays off whenever no valid
+    /// sidecar is installed, in quiet rooms, and on whispered takes.
+    static let englishCafeAddonModeKey = "englishCafeAddonMode"
+
+    var englishCafeAddonMode: ScribeCafeAddonMode {
+        defaults.string(forKey: Self.englishCafeAddonModeKey).flatMap(ScribeCafeAddonMode.init(rawValue:))
+            ?? .noisyNonWhisper
+    }
+
+    /// Whether it writes at all.
+    var writesEnglish: Bool { cleanEnglish != nil }
+
+    /// The English one where it writes.
+    private var cleanEnglish: LeadingEnglishSource? {
+        guard defaults.object(forKey: Self.secondEarWritesEnglishKey) as? Bool ?? true else { return nil }
+        let voice: LeadingEarSource.Listener = { [weak self] samples in await self?.voice(in: samples) }
+        return secondEars.cleanEnglish(voice: isVoiceSampleProven ? voice : nil) { [weak self] mark in
+            await self?.unseenPerson(mark: mark)
+        }
+    }
+
+    private func unseenPerson(mark: [Float]) async -> SpeakerConditioning? {
+        guard let sample = voiceSampleInUse?.sample, let folder = diarizationModelDirectory else { return nil }
+        return await speakerDiarizer.unseen(sample, mark: mark, modelDirectory: folder)
+    }
+
+    /// Whether the person's sample fits what he dictates on this microphone, so that
+    /// words may be left out for it (`UsualVoice`).
+    var isVoiceSampleProven: Bool {
+        guard voiceLockEnabled, let (microphone, sample) = voiceSampleInUse else { return false }
+        return usualVoices[microphone]?.isProven(for: sample.updatedAt) == true
+    }
+
+    private var voiceSampleInUse: (microphone: String, sample: VoiceLockProfile)? {
+        let key = VoiceLockProfileStore.deviceKey(for: activeInputDeviceUID(preferredInputDeviceID))
+        return voiceSample(on: key).map { (key, $0) }
+    }
+
+    func voiceSample(on key: String) -> VoiceLockProfile? {
+        VoiceLockReference.choose(
+            from: voiceLockProfiles, key: key, requiredSeconds: voiceLockGate.requiredEnrolledSeconds
+        )
+    }
+
+    static let usualVoicesKey = UsualVoiceStore.olderKey
+
+    /// A take is over in which something was written: how like his sample the person
+    /// sounded in it, and how loud.
+    func noteUsualVoice(_ reading: UsualVoice.Reading) {
+        guard voiceLockEnabled else { return }
+        var usual = usualVoices
+        guard reading.teach(&usual, ifCurrent: voiceSample(on: reading.microphone)?.updatedAt) else { return }
+        usualVoices = usual
+    }
+
+    /// Tells the second recognizers whom they are for, and the first one that
+    /// it has to say how sure it is.
+    func connectSecondEars() {
+        secondEars.isEnabled = checksWordsTwice
+        secondEars.englishCafeAddonMode = englishCafeAddonMode
+        secondEars.person = { [weak self] in
+            guard let self else { return ([], []) }
+            let keyboards = keyboardLanguages().enabled
+            return (history.prefix(50).map(\.text), MacLanguages.preferred + keyboards)
+        }
+        var hadReadyModel = false
+        secondEars.onChange = { [weak self] in
+            guard let self else { return }
+            // A repair can make the first reader available
+            // after the switch came on, during the very same pause.
+            let ready = secondEars.isAnyReady
+            if checksWordsTwice && ready && !hadReadyModel { controller?.secondEarEnabled() }
+            hadReadyModel = ready
+            voicePack.updatePlan()
+            await transcriber?.setReportsCertainty((checksWordsTwice && ready) || (mayPersonalizeLips && lipLearningConfiguration().isActive))
+        }
+    }
+
+    /// Connects the unified helper pack store behind "Only my voice" and
+    /// "Also read my lips".
+    func connectVoicePack(modelsRoot: URL, downloader: any ModelDownloading) {
+        voicePack.computePlan = { [weak self] in
+            guard let self else {
+                return VoiceBundlePlan(onlyMyVoice: false, readsMyLips: false, languages: [], canRunLanguageHelpers: false)
+            }
+            let keyboards = keyboardLanguages().enabled
+            let knownFromSystem = SecondEarOffer.known(from: MacLanguages.preferred + keyboards)
+            let languages = secondEars.known.union(secondEars.spoken).union(knownFromSystem)
+            return VoiceBundlePlan(
+                onlyMyVoice: isVoiceLockActive,
+                readsMyLips: readsMyLips && lipReadingBuildEnabled,
+                languages: languages,
+                canRunLanguageHelpers: SecondEarModel.isPossible(memory: secondEars.memory),
+                cleansOtherVoicesAllowed: cleansOtherVoices,
+                languageHelpersAllowed: checksWordsTwice
+            )
+        }
+        voicePack.onExtraModelsRemoved = { [weak self] in
+            self?.clearVoiceCleanerOwner()
+        }
+        voicePack.onFilesChanged = { [weak self] lipsChanged in
+            guard let self else { return }
+            await secondEars.refresh()
+            refreshCleanerNeedsLesson()
+            if lipsChanged { requestEyesReload() }
+            syncLipLearningRuntime()
+        }
+        let cleanerOwnerURL = try? paths.support()
+            .appending(path: "voice-cleaner-owner.json", directoryHint: .notDirectory)
+        voicePack.open(modelsRoot: modelsRoot, downloader: downloader, cleanerOwnerFileURL: cleanerOwnerURL)
+    }
+
+    /// A dictation begins.
+    func prepareSecondEars() {
+        secondEars.englishCafeAddonMode = englishCafeAddonMode
+        secondEars.prepare()
+        takeVoice.want(
+            voiceLockEnabled
+                && (secondEars.canLead || secondEars.hearsVoicesInEnglish || hasWhisperedVoiceMark || findsLostWords
+                    || threeMicProvider?.isEnabled() == true)
+        )
+    }
+
+    /// Who the take that has just been recognized may ask.
+    func secondEarSource() -> SecondEarSource? {
+        secondEars.englishCafeAddonMode = englishCafeAddonMode
+        let readers = secondEars.readers
+        guard !readers.isEmpty else { return nil }
+        var source = SecondEarSource(
+            // The words that call a snippet are taught as well.
+            taught: replacements + snippets.map {
+                DictionaryReplacement(spoken: $0.trigger, written: $0.trigger, inflects: false)
+            },
+            leavesYoOut: writingHabits.leavesYoOut,
+            hearsLongTakes: defaults.bool(forKey: Self.secondEarHearsLongTakesKey),
+            asksTheVoice: Set(
+                (defaults.stringArray(forKey: Self.secondEarAsksTheVoiceKey) ?? [])
+                    .compactMap(SecondEar.Language.init(rawValue:))
+            ),
+            readers: readers,
+            isEnglish: SecondEars.isEnglish
+        )
+        source.whisperReaders = secondEars.whisperReaders
+        if let limit = secondEars.limit { source.limit = { _ in limit } }
+        if voiceLockEnabled {
+            source.leading = secondEars.leading { [weak self] samples in await self?.voice(in: samples) }
+            if hasWhisperedVoiceMark {
+                source.whisperVoice = { [weak self] samples in await self?.voice(in: samples) }
+            }
+        }
+        source.leadingEnglish = cleanEnglish
+        return source
+    }
+
+    /// What Voice Lock knows of a take: found already when the take was
+    /// recognized in one piece.
+    func voice(in samples: [Float]) async -> LeadingEarSource.Voice? {
+        let takeVoice = takeVoice
+        if let known = await Task.detached(priority: .userInitiated, operation: { takeVoice.voice(for: samples) }).value {
+            return known
+        }
+        return await prepareSpeakerConditioningForCurrentTake(samples: samples).map(LeadingEarSource.Voice.init)
+    }
+
+    /// Numbers only: never what was said, nor what became of it.
+    static func secondEarLine(_ report: SecondEarReport) -> String {
+        String(
+            format: "second ear language=%@ audio=%.2fs waited=%.2fs decided=%.3fs answered=%@ changes=%d",
+            report.language.rawValue, report.audio.appSeconds, report.waited.appSeconds,
+            // A bare "?? 0" is a whole number here, which an Intel Mac hands
+            // over in another place than a Double: all after it is misread.
+            (report.decided ?? .zero).appSeconds, report.answered ? "yes" : "no", report.changes
+        ) + (report.led.map { " led=\($0.rawValue)" } ?? "")
+            + (report.whisper.map { " whisper=\($0.rawValue)" } ?? "")
+            + (report.numbersLeftOut > 0 ? " numbers_left_out=\(report.numbersLeftOut)" : "")
+    }
+}

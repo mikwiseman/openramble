@@ -313,6 +313,9 @@ fn record_both(app: &AppHandle) {
             .stop(MeetingEndReason::StoppedByUser, changed)
             .map(|_| ())
     } else {
+        if let Some(game) = app.try_state::<Arc<crate::voice_game::VoiceGame>>() {
+            game.halt(None);
+        }
         let lost = crate::commands::microphone_lost(app);
         meetings.start(true, lost).map(|_| ())
     };

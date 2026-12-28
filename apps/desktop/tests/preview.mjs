@@ -69,6 +69,10 @@
 //             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
 //                                    rightAlt, rightShift, leftControl
+//             &game=missing          Reed aloud: missing (the radio isn't heard),
+//                                    lost (the goose wins), late (words come late),
+//                                    unplugged (the microphone goes away halfway),
+//                                    woke (both tries at the first whisper wake the goose)
 //   /take.html?block=recording       starting, recording, handsFree, closed, working,
 //                                    pasted, copied, kept, voiceLocked,
 //                                    voiceLockedHeld, failed, failedHeld,
@@ -86,7 +90,7 @@
 // was copied last.
 
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -111,6 +115,29 @@ const manifestTotalBytes =
   speechManifest.files.reduce((sum, file) => sum + file.byteCount, 0) +
   speakerManifest.files.reduce((sum, file) => sum + file.byteCount, 0);
 const policy = JSON.parse(readFileSync(join(tauri, "tauri.conf.json"), "utf8")).app.security.csp;
+const gameTexts = [
+  process.env.RAMBLE_GAME_TEXTS,
+  join(here, "../../../core/ramble-game/texts"),
+  join(here, "../../../ramble-game/texts"),
+  join(here, "../../../../ramble-game/texts"),
+].find((dir) => dir && existsSync(join(dir, "words.json")));
+const gameData = gameTexts
+  ? {
+      words: JSON.parse(readFileSync(join(gameTexts, "words.json"), "utf8")),
+      stories: {
+        en: JSON.parse(readFileSync(join(gameTexts, "stories-en.json"), "utf8")),
+        ru: JSON.parse(readFileSync(join(gameTexts, "stories-ru.json"), "utf8")),
+      },
+      whisper: {
+        en: JSON.parse(readFileSync(join(gameTexts, "whisper-en.json"), "utf8")),
+        ru: JSON.parse(readFileSync(join(gameTexts, "whisper-ru.json"), "utf8")),
+      },
+      two: {
+        "en-ru": JSON.parse(readFileSync(join(gameTexts, "two-en-ru.json"), "utf8")),
+        "ru-en": JSON.parse(readFileSync(join(gameTexts, "two-ru-en.json"), "utf8")),
+      },
+    }
+  : null;
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -125,7 +152,7 @@ const TYPES = {
 };
 
 // Runs in the page, before the page's own script.
-function standIn(languages, tables, manifestTotalBytes) {
+function standIn(languages, tables, manifestTotalBytes, gameData) {
   const asked = new URLSearchParams(location.search);
   const system = (asked.get("system") || "en-US").split(",");
   const spoken = (tag) => {
@@ -151,7 +178,18 @@ function standIn(languages, tables, manifestTotalBytes) {
 
   const sizes = { missing: manifestTotalBytes, ready: 0, previous: manifestTotalBytes, damaged: manifestTotalBytes };
   let model = asked.get("model") || "missing";
+  // A local file or a future published model, purely for the page tests.
+  const second = asked.get("second");
+  let secondReady = second === "ru";
+  let secondComing = false;
   const report = () => ({
+    hebrewPaused: asked.has("hebrewPaused"),
+    hebrewReady: asked.has("hebrewFiles"),
+    hebrewHears: asked.get("hebrewFiles") === "both",
+    cleanerReady: asked.has("cleaner"),
+    secondEars: second ? [{
+      language: second, ready: secondReady, offered: !secondReady, downloadBytes: second === "en" ? 971461408 : 0,
+    }] : [],
     ready: model === "ready",
     previousReady: model === "previous",
     detail:
@@ -209,7 +247,11 @@ function standIn(languages, tables, manifestTotalBytes) {
     coverHistory: false,
     keepDictations: asked.has("never") ? "never" : "forever",
     toneProfile: "auto",
+    hebrew: asked.get("hebrew") ?? "off",
     mediaAutoPause: false,
+    quieterSound: true,
+    checksWordsTwice: true,
+    cleansOtherVoices: false,
     windowSize: "normal",
   };
 
@@ -234,6 +276,9 @@ function standIn(languages, tables, manifestTotalBytes) {
     sample: { kind: "sample" },
     closed: { kind: "take", mark: "closed", elapsedMs: 7250 },
     working: { kind: "take", mark: "working", elapsedMs: 7250 },
+    hebrew: { kind: "hebrew", take: 8, retry: false },
+    hebrewRetry: { kind: "hebrew", take: 8, retry: true },
+    waitingHebrew: waiting({ hebrewTake: 9 }),
     waiting: waiting(),
     waitingLong: waiting({
       words:
@@ -291,6 +336,459 @@ function standIn(languages, tables, manifestTotalBytes) {
     microphoneName: "USB-C Microphone",
   };
   let teachTimer = null;
+  const GAME_GUESTS = ["radio", "cafe", "neighbours", "band", "goose"];
+  const gameMode = asked.get("game") || "";
+  let nextGameStory = 0;
+  let game = null;
+  const gameLanguage = () => (page().language === "ru" ? "ru" : "en");
+  const gameTwoPair = () => {
+    const unique = [];
+    for (const raw of system) {
+      const code = String(raw ?? "").split(/[-_]/)[0].toLowerCase();
+      if (code && !unique.includes(code)) unique.push(code);
+    }
+    if (unique.length < 2) return null;
+    for (let i = 0; i < unique.length; i += 1) {
+      for (let j = i + 1; j < unique.length; j += 1) {
+        const key = `${unique[i]}-${unique[j]}`;
+        if (gameData?.two?.[key]) return { from: unique[i], to: unique[j], key };
+      }
+    }
+    return null;
+  };
+  function gameStory({ story, round = "noise" }) {
+    if (!gameData) throw { id: "error.settings", with: { detail: "no game texts" } };
+    const lang = gameLanguage();
+    const pair = gameTwoPair();
+    const rounds = pair ? ["noise", "whisper", "twoLanguages"] : ["noise", "whisper"];
+    if (!rounds.includes(round)) throw { id: "error.settings", with: { detail: "round unavailable" } };
+    const list = round === "noise" ? gameData.stories[lang] : round === "whisper" ? gameData.whisper[lang] : gameData.two[pair.key];
+    const raw = Number(story ?? (round === "noise" ? nextGameStory : 0));
+    const index = ((raw % list.length) + list.length) % list.length;
+    const picked = list[index];
+    return {
+      round, rounds, dictationLanguages: system, index, count: list.length,
+      id: picked.id, title: picked.title, titles: list.map((one) => one.title),
+      pages: round === "noise" ? picked.pages : picked.pages.map((p) => p.text),
+      end: picked.end ?? [], words: gameData.words[lang],
+      from: picked.from, to: picked.to,
+    };
+  }
+  function gameSwitch({ text, switchWord: wordIndex }, from, to) {
+    const start = [...text.matchAll(/\S+/gu)][wordIndex].index;
+    const before = text.slice(0, start);
+    return { wordIndex, byteOffset: new TextEncoder().encode(before).length, charOffset: [...before].length, from, to };
+  }
+  const gameWordsCount = (text) => text.split(/\s+/).filter(Boolean).length;
+  const gameGuestsFor = (at) => GAME_GUESTS.slice(0, Math.min(GAME_GUESTS.length, Math.floor(at / 2)));
+  const gameComerFor = (at) => (at >= 2 && at % 2 === 0 ? gameGuestsFor(at).at(-1) : null);
+  function stopGameTimers() {
+    if (!game) return;
+    clearInterval(game.timer);
+    game.timer = null;
+    for (const pending of game.writes) clearTimeout(pending);
+    game.writes.clear();
+  }
+  function gameOutcome(run) {
+    if (run.round === "whisper") {
+      let slept = 0;
+      let spokenDone = 0;
+      let whisperedDone = 0;
+      let whisperWordsCaught = 0;
+      let spokenUnderstood = 0;
+      let spokenWords = 0;
+      for (const one of run.lines) {
+        if (one.delivery === "spoken") {
+          spokenDone += 1;
+          if (Array.isArray(one.understood)) {
+            spokenWords += one.understood.length;
+            spokenUnderstood += one.understood.filter(Boolean).length;
+          }
+        } else {
+          whisperedDone += 1;
+          if (one.verdict === "slept") slept += 1;
+          if (Array.isArray(one.understood)) whisperWordsCaught += one.understood.filter(Boolean).length;
+        }
+      }
+      return {
+        understood: spokenUnderstood,
+        words: spokenWords,
+        unwritten: 0,
+        writing: run.writes.size,
+        beaten: [],
+        slept,
+        totalPages: run.story.pages.length,
+        spokenDone,
+        whisperedDone,
+        whisperWordsCaught,
+        spokenUnderstood,
+        spokenWords,
+      };
+    }
+    if (run.round === "twoLanguages") {
+      let understood = 0;
+      let words = 0;
+      let unwritten = 0;
+      let writing = 0;
+      let switchesFollowed = 0;
+      let firstWords = 0;
+      let firstUnderstood = 0;
+      for (const one of run.lines) {
+        if (Array.isArray(one.understood)) {
+          words += one.understood.length;
+          understood += one.understood.filter(Boolean).length;
+          const first = one.understood.slice(0, one.switches[0].wordIndex);
+          firstWords += first.length;
+          firstUnderstood += first.filter(Boolean).length;
+          if (one.followedSwitch) switchesFollowed += 1;
+        } else if (one.failed) {
+          unwritten += 1;
+        } else {
+          writing += 1;
+        }
+      }
+      return {
+        pagesDone: run.lines.length,
+        totalPages: run.story.pages.length,
+        understood,
+        words,
+        unwritten,
+        writing,
+        switchesFollowed, firstWords, firstUnderstood,
+        secondWords: words - firstWords, secondUnderstood: understood - firstUnderstood,
+        from: run.story.from,
+        to: run.story.to,
+        beaten: [],
+      };
+    }
+    let understood = 0;
+    let words = 0;
+    let unwritten = 0;
+    let writing = 0;
+    for (const one of run.lines) {
+      if (Array.isArray(one.understood)) {
+        words += one.understood.length;
+        understood += one.understood.filter(Boolean).length;
+      } else if (one.failed) {
+        unwritten += 1;
+      } else {
+        writing += 1;
+      }
+    }
+    const beaten = GAME_GUESTS.filter((guest, turn) => {
+      const pair = run.lines.slice((turn + 1) * 2, (turn + 2) * 2).filter((one) => one.guests.includes(guest));
+      if (!pair.length) return false;
+      const written = pair.filter((one) => Array.isArray(one.understood));
+      if (written.length) {
+        const total = written.reduce((sum, one) => sum + one.understood.length, 0);
+        const right = written.reduce((sum, one) => sum + one.understood.filter(Boolean).length, 0);
+        return total > 0 && right * 3 >= total * 2;
+      }
+      return pair.some((one) => one.verdict === "through");
+    });
+    return { understood, words, unwritten, writing, beaten };
+  }
+  function emitGame(run) {
+    if (run.round === "whisper") {
+      const of = run.story.pages.length * 2;
+      const take = Math.min(run.take, of - 1);
+      const pageIdx = Math.floor(take / 2);
+      const delivery = take % 2 === 0 ? "spoken" : "whispered";
+      const reedsAsleep =
+        run.scene === "room" || run.scene === "over"
+          ? true
+          : run.scene === "done"
+            ? run.verdict === "slept"
+            : delivery === "whispered" && !run.woke;
+      emit("voice-game", {
+        round: "whisper",
+        scene: run.scene,
+        guest: null,
+        beaten: null,
+        verdict: run.verdict,
+        take: run.take,
+        page: pageIdx,
+        pageCount: run.story.pages.length,
+        of,
+        delivery,
+        reedsAsleep,
+        guests: [],
+        isNoisy: false,
+        inked: run.inked,
+        hint: run.hint,
+        wind: run.wind,
+        loud: {},
+        lines: run.lines.map(({ failed, ...one }) => one),
+        outcome: run.scene === "over" ? gameOutcome(run) : null,
+        problem: run.problem,
+      });
+      return;
+    }
+    if (run.round === "twoLanguages") {
+      const pageIdx = Math.min(run.page, run.story.pages.length - 1);
+      emit("voice-game", {
+        round: "twoLanguages",
+        scene: run.scene,
+        guest: null,
+        beaten: null,
+        verdict: run.verdict,
+        page: run.page,
+        of: run.story.pages.length,
+        from: run.story.from,
+        to: run.story.to,
+        switchWord: run.switches[pageIdx].wordIndex,
+        guests: [],
+        isNoisy: false,
+        inked: run.inked,
+        hint: run.hint,
+        wind: run.wind,
+        loud: {},
+        lines: run.lines.map(({ failed, ...one }) => one),
+        outcome: run.scene === "over" ? gameOutcome(run) : null,
+        problem: run.problem,
+      });
+      return;
+    }
+    const activeGuests = run.isAlone ? [] : gameGuestsFor(Math.min(run.page, run.story.pages.length - 1));
+    const isNoisy = ["comes", "missing", "page", "done"].includes(run.scene) && activeGuests.length > 0;
+    const shownGuests = run.scene === "over" ? (run.isAlone ? [] : GAME_GUESTS) : activeGuests;
+    emit("voice-game", {
+      round: "noise",
+      scene: run.scene,
+      guest: run.guest,
+      beaten: run.beaten,
+      verdict: run.verdict,
+      page: Math.min(run.page, run.story.pages.length - 1),
+      of: run.story.pages.length,
+      guests: shownGuests,
+      isNoisy,
+      inked: run.inked,
+      hint: run.hint,
+      wind: run.wind,
+      loud: isNoisy ? run.loud : {},
+      lines: run.lines.map(({ failed, ...one }) => one),
+      outcome: run.scene === "over" ? gameOutcome(run) : null,
+      problem: run.problem,
+    });
+  }
+  function finishGamePage(run, forcedVerdict = null) {
+    if (run.round !== "noise" && !run.inked) {
+      run.hint = "heardLittle";
+      return emitGame(run);
+    }
+    if (run.round === "whisper") {
+      if (run.woke && !run.retried) {
+        Object.assign(run, { retried: true, elapsed: 0, inked: 0, woke: false, hint: "whisperHint.woke" });
+        return emitGame(run);
+      }
+      const take = run.take;
+      const pageIdx = Math.floor(take / 2);
+      const delivery = take % 2 === 0 ? "spoken" : "whispered";
+      const verdict = delivery === "spoken" ? "spoken" : run.woke ? "woke" : "slept";
+      const height = delivery === "spoken" ? 0.85 : verdict === "slept" ? 0.92 : 0.45;
+      const line = { page: pageIdx, delivery, verdict, height, guests: [], voicingRatio: delivery === "spoken" ? 0.85 : verdict === "woke" ? 0.4 : 0.03, understood: null, failed: false };
+      run.lines[take] = line;
+      run.scene = "done";
+      run.verdict = verdict;
+      run.hint = null;
+      run.elapsed = 0;
+      run.wind = 0;
+      const count = gameWordsCount(run.story.pages[pageIdx]);
+      const write = setTimeout(() => {
+        run.writes.delete(write);
+        if (game !== run) return;
+        line.understood = Array.from({ length: count }, (_, word) => (delivery === "spoken" ? true : word < 3));
+        emitGame(run);
+      }, gameMode === "late" ? 2200 : 100);
+      run.writes.add(write);
+      emitGame(run);
+      return;
+    }
+    if (run.round === "twoLanguages") {
+      const at = run.page;
+      const verdict = forcedVerdict === "lost" ? "lost" : "through";
+      const line = { verdict, height: verdict === "lost" ? 0.2 : 0.88, guests: [], switches: [run.switches[at]], understood: null, followedSwitch: null, failed: false };
+      run.lines[at] = line;
+      run.scene = "done";
+      run.verdict = verdict;
+      run.hint = null;
+      run.elapsed = 0;
+      run.wind = 0;
+      const count = gameWordsCount(run.story.pages[at]);
+      const delay = gameMode === "late" ? 2200 : 120;
+      const write = setTimeout(() => {
+        run.writes.delete(write);
+        if (game !== run) return;
+        line.understood = Array.from({ length: count }, () => verdict === "through");
+        line.followedSwitch = verdict === "through";
+        line.height = verdict === "through" ? 0.95 : 0.2;
+        emitGame(run);
+      }, delay);
+      run.writes.add(write);
+      emitGame(run);
+      return;
+    }
+    const at = run.page;
+    const isLost = forcedVerdict ? forcedVerdict === "lost" : gameMode === "lost" && at >= 10;
+    const verdict = isLost ? "lost" : "through";
+    const guests = run.isAlone ? [] : gameGuestsFor(at);
+    const line = { verdict, height: isLost ? 0.18 : 0.78, guests, understood: null, failed: false };
+    run.lines[at] = line;
+    run.scene = "done";
+    run.verdict = verdict;
+    run.hint = null;
+    run.elapsed = 0;
+    run.wind = 0;
+    const count = gameWordsCount(run.story.pages[at]);
+    const delay = gameMode === "late" ? 2200 : 150;
+    const write = setTimeout(() => {
+      run.writes.delete(write);
+      if (game !== run) return;
+      const understood = Array.from({ length: count }, (_, word) => (isLost ? word % 3 === 0 : !(at >= 2 && word === Math.floor(count / 2))));
+      line.understood = understood;
+      line.height = count ? understood.filter(Boolean).length / count : 0.5;
+      emitGame(run);
+    }, delay);
+    run.writes.add(write);
+    emitGame(run);
+  }
+  function finishGame(run) {
+    clearInterval(run.timer);
+    if (run.round === "noise") nextGameStory = (run.story.index + 1) % run.story.count;
+    Object.assign(run, { timer: null, scene: "over", verdict: null, wind: 0, loud: {}, guest: null, beaten: null, hint: null });
+    emitGame(run);
+  }
+  function startGameLoop(run) {
+    clearInterval(run.timer);
+    run.timer = setInterval(() => {
+      if (game !== run) return clearInterval(run.timer);
+      run.elapsed += 50;
+      const t = run.elapsed / 1000;
+
+      if (run.round === "whisper") {
+        if (run.scene === "room") {
+          run.wind = 0;
+          if (run.elapsed >= 450) {
+            Object.assign(run, { scene: "page", elapsed: 0, inked: 0, hint: null, verdict: null, woke: false });
+          }
+          return emitGame(run);
+        }
+        if (run.scene === "page") {
+          const pageIdx = Math.floor(run.take / 2);
+          const isWhisper = run.take % 2 === 1;
+          const total = gameWordsCount(run.story.pages[pageIdx]);
+          if (gameMode === "woke" && run.take === 1 && run.elapsed >= 200) {
+            run.woke = true;
+            run.hint = "whisperHint.woke";
+          }
+          run.wind = isWhisper ? (run.woke ? 0.35 : 0.04) : 0.25 + 0.5 * Math.abs(Math.sin(t * 9));
+          run.inked = Math.min(Math.max(0, total - 1), Math.floor((run.elapsed / 500) * total));
+          if (run.elapsed >= 500) return finishGamePage(run);
+          return emitGame(run);
+        }
+        if (run.scene === "done") {
+          run.wind = 0;
+          if (run.elapsed < 250) return emitGame(run);
+          run.take += 1;
+          run.verdict = null;
+          run.woke = false;
+          run.retried = false;
+          if (run.take >= run.story.pages.length * 2) return finishGame(run);
+          Object.assign(run, { scene: "page", elapsed: 0, inked: 0, hint: null });
+          return emitGame(run);
+        }
+        return;
+      }
+
+      if (run.round === "twoLanguages") {
+        if (run.scene === "room") {
+          run.wind = 0;
+          if (run.elapsed >= 450) {
+            Object.assign(run, { scene: "page", elapsed: 0, inked: 0, hint: null, verdict: null });
+          }
+          return emitGame(run);
+        }
+        if (run.scene === "page") {
+          const total = gameWordsCount(run.story.pages[run.page]);
+          run.wind = 0.25 + 0.5 * Math.abs(Math.sin(t * 9));
+          run.inked = Math.min(Math.max(0, total - 1), Math.floor((run.elapsed / 600) * total));
+          if (run.elapsed >= 600) return finishGamePage(run);
+          return emitGame(run);
+        }
+        if (run.scene === "done") {
+          run.wind = 0;
+          if (run.elapsed < 300) return emitGame(run);
+          run.page += 1;
+          run.verdict = null;
+          if (run.page >= run.story.pages.length) return finishGame(run);
+          Object.assign(run, { scene: "page", elapsed: 0, inked: 0, hint: null });
+          return emitGame(run);
+        }
+        return;
+      }
+
+      const active = run.isAlone ? [] : gameGuestsFor(run.page);
+      run.loud = Object.fromEntries(active.map((name, idx) => [name, 0.28 + 0.52 * Math.abs(Math.sin(t * (7 + idx * 2)))]));
+
+      if (run.scene === "room") {
+        run.wind = 0;
+        if (run.elapsed >= 800) {
+          Object.assign(run, { scene: "page", elapsed: 0, inked: 0, hint: null, verdict: null, guest: null, beaten: null });
+        }
+        return emitGame(run);
+      }
+      if (run.scene === "comes") {
+        run.wind = 0;
+        if (gameMode === "missing" && run.guest === "radio" && !run.didMissing && run.elapsed >= 400) {
+          run.didMissing = true;
+          Object.assign(run, { scene: "missing", elapsed: 0, hint: null });
+          return emitGame(run);
+        }
+        if (run.elapsed >= 700) {
+          Object.assign(run, { scene: "page", elapsed: 0, inked: 0, hint: null, verdict: null, guest: null, beaten: null });
+        }
+        return emitGame(run);
+      }
+      if (run.scene === "missing") {
+        run.wind = 0;
+        if (run.elapsed >= 5000) {
+          Object.assign(run, { scene: "comes", elapsed: 0, hint: null });
+        }
+        return emitGame(run);
+      }
+      if (run.scene === "page") {
+        const total = gameWordsCount(run.story.pages[run.page]);
+        run.wind = 0.25 + 0.55 * Math.abs(Math.sin(t * 9));
+        run.inked = Math.min(Math.max(0, total - 1), Math.floor((run.elapsed / 900) * total));
+        run.hint = gameMode === "lost" && run.page === 2 && run.elapsed < 450 ? "lost.radio" : null;
+        if (gameMode === "unplugged" && run.page === 3 && !run.didUnplug && run.elapsed >= 400) {
+          run.didUnplug = true;
+          clearInterval(run.timer);
+          run.timer = null;
+          Object.assign(run, { scene: "paused", wind: 0, loud: {}, problem: { id: "teach.micMissing" }, hint: null });
+          return emitGame(run);
+        }
+        if (run.elapsed >= 900) return finishGamePage(run);
+        return emitGame(run);
+      }
+      if (run.scene === "done") {
+        run.wind = 0;
+        if (run.elapsed < 400) return emitGame(run);
+        run.page += 1;
+        run.verdict = null;
+        if (run.page >= run.story.pages.length) return finishGame(run);
+        const guest = run.isAlone ? null : gameComerFor(run.page);
+        if (guest) {
+          const prevPair = run.lines.slice(Math.max(0, run.page - 2), run.page);
+          const prevBeaten = prevPair.some((one) => one.verdict === "through") ? (gameGuestsFor(run.page).at(-2) ?? "quiet") : null;
+          Object.assign(run, { scene: "comes", guest, beaten: prevBeaten, elapsed: 0, hint: null });
+        } else {
+          Object.assign(run, { scene: "page", elapsed: 0, inked: 0, hint: null, guest: null, beaten: null });
+        }
+        return emitGame(run);
+      }
+    }, 50);
+  }
   let recordedSince = 0;
   let recordedBefore = 0;
   let marks = [];
@@ -428,6 +926,79 @@ function standIn(languages, tables, manifestTotalBytes) {
     stop_voice_lock_teaching: () => {
       clearInterval(teachTimer);
       teachTimer = null;
+    },
+    voice_game_story: gameStory,
+    start_voice_game: (args) => {
+      const story = gameStory(args);
+      if (game && game.scene !== "over") return;
+      if (microphone !== "ready") throw { id: microphone === "off" ? "teach.micDenied" : "teach.micMissing" };
+      stopGameTimers();
+      const bilingual = gameData.two[`${story.from}-${story.to}`]?.[story.index];
+      game = {
+        round: story.round,
+        story,
+        switches: bilingual?.pages.map((p) => gameSwitch(p, story.from, story.to)),
+        take: 0,
+        woke: false,
+        retried: false,
+        scene: "room",
+        guest: null,
+        beaten: null,
+        verdict: null,
+        page: 0,
+        inked: 0,
+        hint: null,
+        wind: 0,
+        loud: {},
+        lines: [],
+        problem: null,
+        isAlone: false,
+        didMissing: false,
+        didUnplug: false,
+        elapsed: 0,
+        timer: null,
+        writes: new Set(),
+      };
+      emitGame(game);
+      startGameLoop(game);
+    },
+    voice_game_says: ({ what }) => {
+      if (!game) return;
+      if (what === "again" && game.scene === "page") {
+        Object.assign(game, { elapsed: 0, inked: 0, hint: null, woke: false });
+        emitGame(game);
+      } else if (what === "next" && game.scene === "page") {
+        finishGamePage(game, game.inked > 0 ? "through" : "lost");
+      } else if (what === "alone" && game.round === "noise" && game.scene === "missing") {
+        Object.assign(game, { isAlone: true, scene: "page", elapsed: 0, inked: 0, guest: null, hint: null, loud: {} });
+        emitGame(game);
+      } else if (what === "halt" && ["room", "comes", "missing", "page", "done"].includes(game.scene)) {
+        clearInterval(game.timer);
+        game.timer = null;
+        Object.assign(game, { pausedFrom: game.scene, scene: "paused", wind: 0, loud: {}, hint: null });
+        emitGame(game);
+      } else if (what === "resume" && game.scene === "paused") {
+        if (microphone !== "ready") throw { id: microphone === "off" ? "teach.micDenied" : "teach.micMissing" };
+        const whisper = game.round === "whisper";
+        const at = whisper ? "take" : "page";
+        if (game.pausedFrom === "done") game[at] += 1;
+        if (game[at] >= game.story.pages.length * (whisper ? 2 : 1)) return finishGame(game);
+        const nextScene = game[at] === 0 ? "room" : "page";
+        Object.assign(game, { scene: nextScene, pausedFrom: null, elapsed: 0, inked: 0, problem: null,
+          hint: null, verdict: null, woke: false, retried: false });
+        emitGame(game);
+        startGameLoop(game);
+      }
+    },
+    voice_game_over_the_goose: () => {
+      if (!game || game.round !== "noise" || game.isAlone) return null;
+      const best = game.story.pages[10] ?? game.story.pages.at(-1) ?? "";
+      const without = gameMode === "lost" ? "" : `${best.split(/\s+/).slice(0, 3).join(" ")}.`;
+      return { withVoice: best, without };
+    },
+    leave_voice_game: () => {
+      stopGameTimers();
+      game = null;
     },
     meeting_status: () => ({ ...meetingRec, elapsedSeconds: recordedFor() }),
     start_meeting: () => {
@@ -619,7 +1190,11 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     set_keep_dictations: ({ retention }) => {
       prefs = { ...prefs, keepDictations: retention };
-      if (retention === "never") history = [];
+      if (retention === "never") {
+        refused("error.delete", "Access is denied. (os error 5)");
+        history = [];
+        emit("take-phase", "idle");
+      }
       return { ...prefs };
     },
     platform_surface: () => {
@@ -631,6 +1206,7 @@ function standIn(languages, tables, manifestTotalBytes) {
         transparencyEnabled: forced === "win11" && asked.get("solid") !== "1",
         solidSurfaces: Boolean(prefs.solidSurfaces),
         canPauseMedia: os === "linux" && !asked.has("noplayerctl"),
+        canTurnDownSound: os !== "macos",
         tray: !asked.has("notray"),
       };
     },
@@ -659,6 +1235,17 @@ function standIn(languages, tables, manifestTotalBytes) {
         emit("model-finished", null);
       }, 120);
     },
+    install_second_model: ({ language }) => {
+      if (language !== "en" || second !== "en") throw new Error("no published model");
+      secondComing = true;
+      emit("second-ear-progress", { received: 1048576, total: 971461408 });
+      if (asked.has("stall")) return;
+      download = setTimeout(() => {
+        secondReady = true;
+        secondComing = false;
+        emit("second-ear-finished", null);
+      }, 500);
+    },
     install_speaker_model: () => {
       setTimeout(() => {
         if (asked.has("broken")) emit("voice-lock-problem", { id: "download.unsaved", with: { detail: "There is not enough space on the disk. (os error 112)" } });
@@ -668,6 +1255,10 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     cancel_install: () => {
       clearInterval(download);
+      if (secondComing) {
+        secondComing = false;
+        return emit("second-ear-finished", null);
+      }
       emit("model-finished", null);
     },
     dictionary: () => terms.map((row) => ({ ...row })),
@@ -736,7 +1327,20 @@ function standIn(languages, tables, manifestTotalBytes) {
     take_block: block,
     take_block_fits: (size) => void (window.__preview.fits = size),
     take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted", size: "normal" }),
+    take_block_copy: ({ words }) => {
+      refused("error.copy", "the clipboard is in use by another application");
+      window.__preview.copied = words;
+      return true;
+    },
     take_block_later: () => emit("take-block", { kind: "hidden", size: "normal" }),
+    set_hebrew: ({ mode }) => {
+      prefs = { ...prefs, hebrew: mode };
+      return { ...prefs };
+    },
+    hebrew_action: (args) => {
+      window.__preview.hebrewAction = args;
+      emit("take-block", args.dismiss ? { kind: "hidden" } : blocks.waitingUnkept);
+    },
     set_tone_profile: ({ profile }) => {
       prefs = { ...prefs, toneProfile: profile };
       return { ...prefs };
@@ -747,6 +1351,18 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     set_media_auto_pause: ({ enabled }) => {
       prefs = { ...prefs, mediaAutoPause: Boolean(enabled) };
+      return { ...prefs };
+    },
+    set_checks_words_twice: ({ enabled }) => {
+      prefs = { ...prefs, checksWordsTwice: Boolean(enabled) };
+      return { ...prefs };
+    },
+    set_cleans_other_voices: ({ enabled }) => {
+      prefs = { ...prefs, cleansOtherVoices: Boolean(enabled) };
+      return { ...prefs };
+    },
+    set_quieter_sound: ({ enabled }) => {
+      prefs = { ...prefs, quieterSound: Boolean(enabled) };
       return { ...prefs };
     },
     search_everything: ({ query }) => {
@@ -847,7 +1463,7 @@ function standIn(languages, tables, manifestTotalBytes) {
   };
 }
 
-const script = `(${standIn})(${JSON.stringify(languages)}, ${JSON.stringify(tables)}, ${manifestTotalBytes});\n`;
+const script = `(${standIn})(${JSON.stringify(languages)}, ${JSON.stringify(tables)}, ${manifestTotalBytes}, ${JSON.stringify(gameData)});\n`;
 
 // The policy as the app completes it: every script and style sheet written
 // into a page is let in by name (here by its hash), and nothing else that is

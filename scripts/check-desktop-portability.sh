@@ -5,7 +5,7 @@
 # The engine carries its own kernels for AVX2 and AVX-512 and for processors
 # that have neither, and picks one set when a model is opened. That is only
 # safe if everything outside the kernel files is compiled for the first
-# x86-64 processors, so this reads what was compiled, file by file: the two
+# x86-64 processors, so this reads what was compiled, file by file: only
 # kernel files may use newer instructions, nothing else may. 0.37.0 for Linux
 # is why the build is read and not trusted: its runtime was tuned for the
 # build machine and needed AVX-512.
@@ -14,6 +14,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Cargo's integration test knows the exact directory cc wrote, including
+# in debug (build.rs always optimizes this C library). Keep the release
+# invocation and the Windows runtime check unchanged.
 TARGET="${1:-target}"
 
 # Build runners have Visual C++ installed; a clean Windows system may not.
@@ -26,8 +29,12 @@ if [[ -f "$WINDOWS_EXE" ]]; then
   fi
 fi
 
-OUT=$(find "$TARGET/release/build" -maxdepth 2 -type d -path '*/ramble-engine-*/out' | head -1)
-[[ -n "$OUT" ]] || { echo "No ramble-engine build under $TARGET/release/build." >&2; exit 1; }
+if [[ "$TARGET" == --objects ]]; then
+  OUT="${2:?missing ramble-engine object directory}"
+else
+  OUT=$(find "$TARGET/release/build" -maxdepth 2 -type d -path '*/ramble-engine-*/out' | head -1)
+  [[ -n "$OUT" ]] || { echo "No ramble-engine build under $TARGET/release/build." >&2; exit 1; }
+fi
 
 OBJECTS=()
 while IFS= read -r object; do OBJECTS+=("$object"); done < <(
@@ -60,19 +67,29 @@ for object in "${OBJECTS[@]}"; do
   read -r total avx later wide <<< "$counts"
   echo "$name: $total instructions, $avx with an AVX prefix ($wide on 512-bit registers), $later from SSSE3, SSE4 or the bit sets"
   case "$name" in
-    *ore_kernels_neon.*)
+    *ore_kernels_neon.*|*ore_eyes_neon.*|*ore_eyes_i8mm.*|*ore_eyes_sme2.*)
       # The Arm kernels: an empty file on this processor family.
       continue
       ;;
   esac
   [[ "$total" -gt 0 ]] || { echo "  The disassembler read nothing from $name." >&2; status=1; }
   case "$name" in
-    *ore_kernels_avx2.*)
+    *ore_kernels_avx2.*|*ore_kernels_voice_avx2.*)
       AVX=$((AVX + avx))
       WIDE=$((WIDE + wide))
       ;;
     *ore_kernels_sse.*)
       [[ "$avx" -eq 0 ]] || { echo "  The SSE kernels contain AVX instructions." >&2; status=1; }
+      ;;
+    *ore_kernels_eyes_x86.*)
+      # Only avx2_ functions may use the newer instructions. These
+      # are reached only through ore_eyes_x86_ops_pick, which asks the
+      # processor. Everything beside them must run on the first ones.
+      outside=$(objdump -d --no-show-raw-insn "$object" | awk -v newer="$NEWER" '
+        /^[0-9a-f]+ </      { name = $2 }
+        /^ *[0-9a-f]+:/ && ($2 ~ /^v/ || $2 ~ newer) && name !~ /^<_?avx2_/ { seen[name]++ }
+        END { for (n in seen) printf "%s ", n }')
+      [[ -z "$outside" ]] || { echo "  Newer instructions outside the avx2_ functions: $outside" >&2; status=1; }
       ;;
     *)
       guarded=$(objdump -t "$object" 2> /dev/null | grep -c '__isa_available' || true)

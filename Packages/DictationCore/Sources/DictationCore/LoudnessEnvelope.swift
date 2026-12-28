@@ -5,7 +5,8 @@ public struct LoudnessEnvelope: Sendable {
     /// Samples of 16 kHz audio in one frame.
     public static let frame = 320
 
-    private var frames: [Float] = []
+    /// The whole frames so far.
+    public private(set) var frames: [Float] = []
     private var sum: Float = 0
     private var count = 0
     private var x1: Float = 0, x2: Float = 0, y1: Float = 0, y2: Float = 0

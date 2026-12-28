@@ -16,16 +16,20 @@ final class StreamedDictationTests: XCTestCase {
         private let samples: [Float]
         private let fileBacked: Bool
         private let lostAudio: Duration?
+        private let isJoined: Bool
         /// Sample counts to ship as segments before the key comes up.
         private let segments: [Int]
         private var sink: (@Sendable ([Float]) -> Void)?
         private(set) var consumed = 0
 
-        init(samples: [Float], segments: [Int], fileBacked: Bool = false, lostAudio: Duration? = nil) {
+        init(
+            samples: [Float], segments: [Int], fileBacked: Bool = false, lostAudio: Duration? = nil, isJoined: Bool = false
+        ) {
             self.samples = samples
             self.segments = segments
             self.fileBacked = fileBacked
             self.lostAudio = lostAudio
+            self.isJoined = isJoined
         }
 
         func setSegmentSink(_ sink: (@Sendable ([Float]) -> Void)?) { self.sink = sink }
@@ -50,13 +54,15 @@ final class StreamedDictationTests: XCTestCase {
         func takeBufferedSamples() async -> [Float]? { samples }
 
         func freezeRecording() async throws -> CapturedRecording {
-            CapturedRecording(
+            var recording = CapturedRecording(
                 url: file,
                 duration: Double(samples.count) / 16_000,
                 samples: fileBacked ? nil : samples,
                 lostAudio: lostAudio,
                 consumedSampleCount: consumed
             )
+            recording.isJoinedAtRelease = isJoined
+            return recording
         }
 
         func abortRecording() async {}
@@ -317,6 +323,149 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(inserted.first, "One whole take.")
     }
 
+    func testAPauseInAStreamedTakeKeepsTheNamesWrittenFromText() async {
+        let loud = [Float](repeating: 0.2, count: 16_000)
+        let samples = loud + [Float](repeating: 0, count: 32_000) + [Float](repeating: 0.2, count: 14 * 16_000)
+        let capture = StreamingCapture(samples: samples, segments: [samples.count])
+        let inserter = FakeInserter()
+        let pipeline = TextPipeline(
+            replacements: [DictionaryReplacement(spoken: "Smurfit", written: "Smurfit")],
+            context: DictationContext(useBuiltInPack: true)
+        )
+        let decodes = UncheckedBox(0)
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in throw ASREngineError.cancelled },
+            transcribeSamples: { heard in
+                decodes.value += 1
+                let (text, starts) = heard.count == samples.count
+                    ? ("План готов. Мы открыли квен и смерфит вместе.", [0.1, 0.5, 3.1, 3.9, 5, 5.5, 6.1, 6.9])
+                    : ("готов. Мы", [0.5, 1.6])
+                let words = zip(text.split(separator: " "), starts).map {
+                    ASRResult.Word(text: String($0), start: $1, end: $1 + 0.3)
+                }
+                return ASRResult(text: text, words: words, audioDuration: Double(heard.count) / 16_000, processingDuration: 0.01)
+            },
+            readSamples: { _ in samples },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+            pipeline: { _ in pipeline },
+            scoreSpan: { _, _, _ in XCTFail("the sound belongs to a piece"); return nil }
+        )
+        await run(controller)
+        for _ in 0..<100 {
+            if !(await inserter.insertedTexts).isEmpty { break }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(decodes.value, 2)
+        XCTAssertEqual(inserted, ["План готов. Мы открыли Qwen и Smurfit вместе."])
+    }
+
+    /// Three microphones take the room out of the pauses, so the joined take
+    /// shows pauses that nobody saw while the person spoke. With one microphone
+    /// they are not heard again after the key either.
+    func testAPauseOnlyTheJoinedSoundShowsIsNotHeardAgainAfterTheKey() async {
+        let loud = [Float](repeating: 0.5, count: 2 * 16_000)
+        let samples = loud + [Float](repeating: 0.001, count: 24_000) + loud
+        for isJoined in [false, true] {
+            let capture = StreamingCapture(samples: samples, segments: [], isJoined: isJoined)
+            let inserter = FakeInserter()
+            let decodes = UncheckedBox(0)
+            let controller = DictationController(
+                capture: capture,
+                transcribe: { _ in throw ASREngineError.cancelled },
+                transcribeSamples: { heard in
+                    decodes.value += 1
+                    let isWhole = heard.count == samples.count
+                    let words = zip(
+                        isWhole ? ["План", "готов.", "Мы", "едем", "домой."] : ["готов.", "Мы"],
+                        isWhole ? [0.2, 1.5, 3.6, 4.2, 4.8] : [0.5, 1.6]
+                    ).map { ASRResult.Word(text: $0, start: $1, end: $1 + 0.3) }
+                    return ASRResult(
+                        text: words.map(\.text).joined(separator: " "), words: words,
+                        audioDuration: Double(heard.count) / 16_000, processingDuration: 0.01
+                    )
+                },
+                readSamples: { _ in samples },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), pipeline: { _ in TextPipeline() }
+            )
+            await run(controller)
+            for _ in 0..<200 where await inserter.insertedTexts.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+            let inserted = await inserter.insertedTexts
+            XCTAssertEqual(inserted, ["План готов. Мы едем домой."], "joined \(isJoined)")
+            XCTAssertEqual(decodes.value, isJoined ? 1 : 2, "joined \(isJoined)")
+        }
+    }
+
+    /// The engine can only say how a word sounded in the last thing it heard.
+    /// After a second listen at a pause that is another stretch of sound, so
+    /// nobody may ask it about the words of the take any more.
+    func testNobodyAsksHowAWordSoundedAfterASecondListen() async {
+        let pipeline = TextPipeline(replacements: [DictionaryReplacement(spoken: "Raycast", written: "Raycast")])
+        // The text alone would change the name. A displaced recording must
+        // not be treated as a request for text-only processing.
+        XCTAssertEqual(pipeline.process("Мы хотели открыть рейкост.").text, "Мы хотели открыть Raycast.")
+
+        func dictate(stop: String, next: String, rejects: Bool = false) async -> (inserted: [String], decodes: Int, questions: Int) {
+            let loud = [Float](repeating: 0.5, count: 2 * 16_000)
+            let samples = loud + [Float](repeating: 0.001, count: 24_000) + loud
+            let capture = StreamingCapture(samples: samples, segments: [])
+            let inserter = FakeInserter()
+            let decodes = UncheckedBox(0)
+            let questions = UncheckedBox(0)
+            let whole: [ASRResult.Word] = [
+                .init(text: "Мы", start: 0.1, end: 0.4), .init(text: "хотели" + stop, start: 1.0, end: 1.6),
+                .init(text: next, start: 3.6, end: 4.0), .init(text: "рейкост.", start: 4.2, end: 4.9),
+            ]
+            let again: [ASRResult.Word] = [
+                .init(text: "хотели", start: 1.0, end: 1.6), .init(text: "открыть", start: 2.6, end: 3.0),
+            ]
+            let controller = DictationController(
+                capture: capture,
+                transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+                transcribeSamples: { heard in
+                    decodes.value += 1
+                    let words = decodes.value == 1 ? whole : again
+                    return ASRResult(
+                        text: words.map(\.text).joined(separator: " "), words: words,
+                        audioDuration: Double(heard.count) / 16_000, processingDuration: 0.01
+                    )
+                },
+                readSamples: { _ in samples },
+                inserter: inserter,
+                overlay: FakeOverlay(),
+                sounds: FakeSounds(),
+                pipeline: { _ in pipeline },
+                scoreSpan: { text, _, _ in
+                    questions.value += 1
+                    if rejects { return text == "Raycast" ? -9.0 : -0.4 }
+                    return text == "Raycast" ? -0.5 : -0.6
+                }
+            )
+            await run(controller)
+            return (await inserter.insertedTexts, decodes.value, questions.value)
+        }
+
+        let paused = await dictate(stop: ".", next: "Открыть")
+        // Even a scorer that would approve the name can no longer be consulted.
+        XCTAssertEqual(paused.inserted, ["Мы хотели открыть рейкост."])
+        XCTAssertEqual(paused.decodes, 2)
+        XCTAssertEqual(paused.questions, 0)
+
+        let fluent = await dictate(stop: "", next: "открыть")
+        XCTAssertEqual(fluent.inserted, ["Мы хотели открыть Raycast."])
+        XCTAssertEqual(fluent.decodes, 1)
+        XCTAssertGreaterThan(fluent.questions, 0)
+
+        let veto = await dictate(stop: "", next: "открыть", rejects: true)
+        XCTAssertGreaterThan(veto.questions, 0)
+        XCTAssertEqual(veto.inserted, ["Мы хотели открыть рейкост."])
+        let lostSound = await dictate(stop: ".", next: "Открыть", rejects: true)
+        XCTAssertEqual(lostSound.decodes, 2)
+        XCTAssertEqual(lostSound.questions, 0)
+        XCTAssertEqual(lostSound.inserted, veto.inserted)
+    }
+
     /// A take short enough to need no cut is the ordinary path, not a
     /// fallback. It used to be journaled as `noSegments` on 234 of 273 takes in
     /// a week, which buried the one fallback worth reading: a failed segment.
@@ -559,6 +708,53 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(plain.shown.compactMap { $0 }, [])
         XCTAssertEqual(read.shown.compactMap { $0 }, ["chip this", "chip this take"], "a shown word stays")
         XCTAssertEqual(read.shown.last, .some(nil), "the words leave with the take")
+    }
+
+    /// Release in silence while the recognizer is checking the full stop.
+    /// The speculative words are ready even if the punctuation never comes back.
+    func testKeyUpKeepsTheSpeculativeWordsWhileThePauseIsStillBeingChecked() async {
+        let speech = [Float](repeating: 0.2, count: 16_000)
+        let piece = speech + [Float](repeating: 0, count: 32_000) + speech
+        let capture = LiveEventCapture(samples: piece + [Float](repeating: 0, count: 8_000)) { sink in
+            sink(.startSpeculative(samples: piece, baseOffset: 0))
+        }
+        let first = ASRResult(text: "Мы хотели. Поехать туда.", words: [
+            .init(text: "Мы", start: 0.1, end: 0.4), .init(text: "хотели.", start: 0.5, end: 0.8),
+            .init(text: "Поехать", start: 3.1, end: 3.4), .init(text: "туда.", start: 3.6, end: 3.9),
+        ], audioDuration: 4, processingDuration: 0.1)
+        let checking = expectation(description: "second listen started")
+        let expired = expectation(description: "pause check cancelled at the deadline")
+        let landed = expectation(description: "first reading inserted")
+        let reply = Gate()
+        let inserter = FakeInserter()
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in
+                XCTFail("reopened the recording")
+                throw CancellationError()
+            },
+            transcribeSamples: { samples in
+                if samples.count == piece.count { return first }
+                XCTAssertLessThan(samples.count, piece.count, "the silent tail needs no new decode")
+                await withTaskCancellationHandler {
+                    checking.fulfill()
+                    await reply.pass() // Native work may ignore cancellation.
+                } onCancel: {
+                    expired.fulfill()
+                }
+                return first
+            },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds()
+        )
+        controller.onTextInserted = { _ in landed.fulfill() }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await fulfillment(of: [checking], timeout: 5)
+        controller.stop()
+        await fulfillment(of: [expired], timeout: 0.8)
+        await fulfillment(of: [landed], timeout: 5)
+        let inserted = await inserter.insertedTexts
+        await reply.open()
+        XCTAssertEqual(inserted, [first.text])
     }
 
     /// 1. Speculative finish on a 5 s take followed by key-up -> instant hit,
@@ -937,5 +1133,101 @@ final class StreamedDictationTests: XCTestCase {
             [committedLen],
             "silent stub tail after committed cut must not trigger a full re-decode at key-up"
         )
+    }
+}
+
+/// Voice Lock let nothing through of the last piece when it was read once more.
+/// The second recognizer keeps out of that piece, and of nothing else.
+extension StreamedDictationTests {
+    private final class SurePerson: VoiceCleanerTakeRunning {
+        func hear(_: [Float]) {}
+        func cancel() {}
+        func finish(plainSamples _: [Float], plainResult _: ASRResult) async -> CleanedTakeReading? { nil }
+        func halfCleaned(_ samples: [Float]) async -> HalfCleanedTake? {
+            .init(sound: .init(samples: samples, voice: StreamedDictationTests.person(samples)), likeness: 0.6)
+        }
+    }
+
+    private nonisolated static func person(_ samples: [Float]) -> LeadingEarSource.Voice {
+        .init(mark: [], lock: (0..<samples.count / 1280).flatMap { _ in [0.6, 0.6, -0.5, 1] as [Float] })
+    }
+
+    private nonisolated static func say(_ text: String, at start: Double) -> [ASRResult.Word] {
+        text.split(separator: " ").enumerated().map {
+            .init(text: String($1), start: start + 0.5 * Double($0), end: start + 0.5 * Double($0) + 0.3, confidence: 0.9)
+        }
+    }
+
+    /// - Parameters:
+    ///   - pieces: how long each is, in seconds, and what the first one hears there.
+    ///   - second: what the second one hears in the whole take, with its times.
+    private func write(
+        _ pieces: [(seconds: Int, text: String)], second: [ASRResult.Word], cleaner: Bool,
+        decision: VoiceLockWordFilterResult?
+    ) async -> [String] {
+        let rate = 16_000, ends = pieces.reduce(into: [0]) { $0.append($0.last! + $1.seconds * rate) }
+        // Each place has its own number, so a reader knows which part it is given.
+        let samples = (0..<ends.last! + rate).map { 0.3 + Float($0 / 1_600) / 10_000 }
+        let place: @Sendable ([Float]) -> Double = { Double((($0.first! - 0.3) * 10_000).rounded()) / 10 }
+        let texts = pieces.map(\.text)
+        let paste = FakeInserter()
+        let controller = DictationController(
+            capture: StreamingCapture(samples: samples, segments: pieces.map { $0.seconds * rate }),
+            transcribe: { _ in throw ASREngineError.cancelled },
+            transcribeSamples: { audio in
+                let from = place(audio), index = ends.firstIndex { Double($0) / 16_000 == from }
+                let isWhole = index.map { $0 + 1 < ends.count && ends[$0] + audio.count == ends[$0 + 1] } ?? false
+                let words = isWhole ? Self.say(texts[index!], at: 0.5) : []
+                return ASRResult(
+                    text: words.map(\.text).joined(separator: " "), words: words,
+                    audioDuration: Double(audio.count) / 16_000, processingDuration: 0, usedSpeakerConditioning: true
+                )
+            }, inserter: paste, overlay: FakeOverlay(), sounds: FakeSounds()
+        )
+        if let decision { controller.filterVoiceLockWords = { _, _ in decision } }
+        if cleaner { controller.voiceCleaner = { VoiceCleanerSource { SurePerson() } } }
+        controller.secondEar = {
+            var source = SecondEarSource(taught: [], readers: [.russian: { _, _ in nil }])
+            source.limit = { _ in .seconds(20) }
+            var leading = LeadingEarSource(voice: { Self.person($0) }) { audio, asked, _ in
+                let from = Int((place(audio) * 16_000).rounded())
+                return asked.map { piece in
+                    second.within(from + piece.lowerBound..<from + piece.upperBound).shifted(by: piece.lowerBound)
+                }
+            }
+            leading.patience = .seconds(20)
+            source.leading = leading
+            return source
+        }
+        await run(controller)
+        return await paste.insertedTexts
+    }
+
+    func testTheSecondOneWritesWhatComesAfterARefusedPiece() async {
+        let refused = Self.say("лиловый маяк", at: 1), after = Self.say("завтра", at: 15.3)
+        for (decision, expected) in [
+            (.suppressAll(score: 0), "Завтра"), (.unavailable, "Завтра"), (nil, "Завтра"),
+            (.passThrough(.speakerMatched), "Лиловый маяк завтра"),
+        ] as [(VoiceLockWordFilterResult?, String)] {
+            let text = await write([(15, "лиловый маяк")], second: refused + after, cleaner: true, decision: decision)
+            XCTAssertEqual(text, [expected], "\(String(describing: decision))")
+        }
+        let nothing = await write([(15, "лиловый маяк")], second: refused, cleaner: true, decision: .suppressAll(score: 0))
+        XCTAssertEqual(nothing, [])
+    }
+
+    func testARefusedLastPieceLeavesTheRestToTheSecondOne() async {
+        for (one, two) in [(8, 15), (20, 18)] {
+            let end = Double(one + two)
+            let second = Self.say("Мы идём на выставку картин", at: 0.5) + Self.say("лиловый маяк", at: Double(one) + 0.5)
+                + Self.say("в субботу", at: end + 0.05)
+            let text = await write(
+                [(one, "Мы идем на высадку картин"), (two, "лиловый маяк")], second: second, cleaner: false,
+                decision: .suppressAll(score: 0)
+            )
+            XCTAssertEqual(text.count, 1)
+            XCTAssertEqual(text.first?.hasPrefix("Мы идём на выставку картин"), true, "\(one) s: \(text)")
+            XCTAssertEqual(text.first?.localizedCaseInsensitiveContains("маяк"), false, "\(one) s")
+        }
     }
 }

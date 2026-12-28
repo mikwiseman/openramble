@@ -180,31 +180,116 @@ final class TakeStore {
     }
 
     /// Nothing a person said is here, not even what no list names.
-    var isEmpty: Bool {
-        takes.isEmpty && names(in: audioFolder).isEmpty && names(in: timesFolder).isEmpty
-            && !names(in: root).contains { $0.hasPrefix(Self.asidePrefix) }
+    /// Never reports empty for a folder it could not read.
+    var isEmpty: Bool { isEmpty(except: nil) }
+
+    func isEmpty(except kept: Take.ID?) -> Bool {
+        if takes.contains(where: { $0.id != kept }) { return false }
+        let stay = kept.flatMap { list.take($0) }
+        let keptSounds = Set(
+            [stay?.audioFileName, stay?.pendingContinuation?.audioFileName]
+                .compactMap { $0 }
+                .flatMap(SoundPacking.names(for:))
+        )
+        let keptTime = stay.map { "\($0.id.uuidString).json" }
+        guard let audio = contentsIfExists(of: audioFolder),
+              !audio.contains(where: { !keptSounds.contains($0) }),
+              let times = contentsIfExists(of: timesFolder),
+              !times.contains(where: { $0 != keptTime }),
+              let rootNames = contentsIfExists(of: root),
+              !rootNames.contains(where: { $0.hasPrefix(Self.asidePrefix) })
+        else { return false }
+        return true
     }
 
     /// Removes every take and every sound and time from this device, also
     /// those no list names any more: they are the person's all the same.
-    func deleteAll() {
+    /// `kept` is an open recording still being spoken, which stays untouched.
+    /// `protectedSounds` are files still needed by an in-flight delivery when
+    /// moving them to temporary storage failed; the delivery removes them.
+    /// Returns `false` if any folder could not be read or any file stayed.
+    @discardableResult
+    func deleteAll(except kept: Take.ID? = nil, keepingSounds protectedSounds: Set<String> = []) -> Bool {
         if isUnread { load() }
-        for folder in [audioFolder, timesFolder] {
-            for name in names(in: folder) { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
+        let stay = kept.flatMap { list.take($0) }
+        let keptSounds = Set(
+            [stay?.audioFileName, stay?.pendingContinuation?.audioFileName]
+                .compactMap { $0 }
+                .flatMap(SoundPacking.names(for:))
+        ).union(protectedSounds)
+        let keptTime = stay.map { "\($0.id.uuidString).json" }
+        var failure: (any Error)?
+        do {
+            try removeEntries(in: audioFolder, keeping: keptSounds)
+        } catch {
+            if failure == nil { failure = error }
         }
-        removeAside()
+        do {
+            try removeEntries(in: timesFolder, keeping: keptTime.map { [$0] } ?? [])
+        } catch {
+            if failure == nil { failure = error }
+        }
+        do {
+            try removeAsideThrowing()
+        } catch {
+            if failure == nil { failure = error }
+        }
         list = SavedTakes()
+        if let stay { list.insert([stay]) }
         save()
+        if failure != nil {
+            if saveFailure == nil {
+                saveFailure = L10n.tr("Couldn’t delete the history.")
+            }
+            return false
+        }
+        return saveFailure == nil
     }
 
     /// A damaged list that was set aside holds words too. Its copy keeps the
     /// time of the last one.
     func removeAside(olderThan cutoff: Date = .distantFuture) {
-        for name in names(in: root) where name.hasPrefix(Self.asidePrefix) {
-            let copy = root.appending(path: name)
-            let written = (try? FileManager.default.attributesOfItem(atPath: copy.path))?[.modificationDate] as? Date
-            if let written, written < cutoff { try? FileManager.default.removeItem(at: copy) }
+        try? removeAsideThrowing(olderThan: cutoff)
+    }
+
+    private func contentsIfExists(of folder: URL) -> [String]? {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: folder.path) else { return [] }
+        return try? manager.contentsOfDirectory(atPath: folder.path)
+    }
+
+    private func removeEntries(in folder: URL, keeping kept: Set<String>) throws {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: folder.path) else { return }
+        let entries = try manager.contentsOfDirectory(atPath: folder.path)
+        var failure: (any Error)?
+        for name in entries where !kept.contains(name) {
+            do {
+                try manager.removeItem(at: folder.appending(path: name))
+            } catch {
+                if failure == nil { failure = error }
+            }
         }
+        if let failure { throw failure }
+    }
+
+    private func removeAsideThrowing(olderThan cutoff: Date = .distantFuture) throws {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: root.path) else { return }
+        let entries = try manager.contentsOfDirectory(atPath: root.path)
+        var failure: (any Error)?
+        for name in entries where name.hasPrefix(Self.asidePrefix) {
+            let copy = root.appending(path: name)
+            let written = (try? manager.attributesOfItem(atPath: copy.path))?[.modificationDate] as? Date
+            if cutoff == .distantFuture || (written.map { $0 < cutoff } ?? false) {
+                do {
+                    try manager.removeItem(at: copy)
+                } catch {
+                    if failure == nil { failure = error }
+                }
+            }
+        }
+        if let failure { throw failure }
     }
 
     /// Removes completed takes older than `maxAge` relative to `now`, and says

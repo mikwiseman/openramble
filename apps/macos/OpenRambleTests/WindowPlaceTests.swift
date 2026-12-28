@@ -103,7 +103,16 @@ final class WindowPlaceTests: XCTestCase {
 
     func testEverySettingIsFoundByItsName() {
         for setting in Setting.allCases {
-            XCTAssertTrue(Setting.matching(setting.title.uppercased()).contains(setting), setting.rawValue)
+            let query = setting.title.uppercased()
+            let all = Setting.matching(query, hasAudioProcesses: true)
+            let earlier = Setting.matching(query, hasAudioProcesses: false)
+            XCTAssertTrue(all.contains(setting), setting.rawValue)
+            XCTAssertEqual(earlier, all.filter { $0 != .quieterSound })
+            if #available(macOS 14.2, *) {
+                XCTAssertEqual(Setting.matching(query), all)
+            } else {
+                XCTAssertEqual(Setting.matching(query), earlier)
+            }
         }
         XCTAssertEqual(Setting.matching("  "), [])
     }
@@ -112,12 +121,25 @@ final class WindowPlaceTests: XCTestCase {
     func testSearchFindsWhoIsHeardByEitherMenuChoiceInEveryLanguage() {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
+        // English and Russian carry "Only me" / "Только я" as an extra word on .voice too.
+        let onlyMeIncludesVoice: Set<AppLanguage> = [.english, .russian]
         for language in AppLanguage.allCases {
             L10n.shared.language = language
-            for choice in [L10n.mac("Only me"), L10n.mac("Everyone here")] {
-                let results = ListFind.matching(" \(choice) ", words: [], snippets: [])
-                XCTAssertEqual(results, [.setting(.whoIsHeard)], "\(language.rawValue) · \(choice)")
-            }
+            let onlyMe = L10n.mac("Only me")
+            let expectedOnlyMe: [ListFind] = onlyMeIncludesVoice.contains(language)
+                ? [.setting(.whoIsHeard), .setting(.voice)]
+                : [.setting(.whoIsHeard)]
+            XCTAssertEqual(
+                ListFind.matching(" \(onlyMe) ", words: [], snippets: []),
+                expectedOnlyMe,
+                "\(language.rawValue) · \(onlyMe)"
+            )
+            let everyone = L10n.mac("Everyone here")
+            XCTAssertEqual(
+                ListFind.matching(" \(everyone) ", words: [], snippets: []),
+                [.setting(.whoIsHeard)],
+                "\(language.rawValue) · \(everyone)"
+            )
             XCTAssertEqual(Setting.matching(L10n.tr("Voice Lock")), [.whoIsHeard, .voice], language.rawValue)
         }
     }
@@ -126,13 +148,21 @@ final class WindowPlaceTests: XCTestCase {
     func testHandsFreeSearchFindsBothTheKeyAndThePause() {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
+        // In these languages the clicker hint uses the same hands-free wording.
+        let clickerUsesHandsFreeWording: Set<AppLanguage> = [
+            .english, .russian, .bulgarian, .croatian, .czech, .danish, .french, .german,
+            .italian, .polish, .portuguese, .slovak, .spanish, .swedish, .ukrainian,
+        ]
         for language in AppLanguage.allCases {
             L10n.shared.language = language
-            XCTAssertEqual(Setting.matching(L10n.mac("Hands-free")), [.key, .handsFreeEnd], language.rawValue)
+            let expected: [Setting] = clickerUsesHandsFreeWording.contains(language)
+                ? [.key, .handsFreeEnd, .clicker]
+                : [.key, .handsFreeEnd]
+            XCTAssertEqual(Setting.matching(L10n.mac("Hands-free")), expected, language.rawValue)
         }
         for (language, query) in [(AppLanguage.english, "hands-free"), (.english, "hands free"), (.russian, "без удержания")] {
             L10n.shared.language = language
-            XCTAssertEqual(Setting.matching(query), [.key, .handsFreeEnd], query)
+            XCTAssertEqual(Setting.matching(query), [.key, .handsFreeEnd, .clicker], query)
         }
     }
 

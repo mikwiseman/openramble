@@ -431,22 +431,7 @@ static void test_trie_weighted_session_and_benchmark_3000(void) {
 
     free(s.dec.raw);
     ore_boost_free(s.dec.boost);
-    free(s.dec.pm_slot);
-    ore_free(s.dec.enc_proj.p);
-    ore_free(s.dec.pred_proj.p);
-    ore_free(s.dec.state.p);
-    ore_free(s.dec.logits.p);
-    ore_free(s.dec.probs.p);
-    ore_free(s.dec.boosted.p);
-    ore_free(s.dec.gates.p);
-    ore_free(s.dec.recur.p);
-    ore_free(s.dec.act.p);
-    ore_free(s.dec.x.p);
-    ore_free(s.dec.span_act.p);
-    ore_free(s.dec.span_log.p);
-    ore_free(s.dec.span_pre_hc.p);
-    ore_free(s.dec.span_pre_p0.p);
-    ore_qact_free(&s.dec.span_qact);
+    ore_session_trim(&s);  // including the span scorer's word buffers
     free(zero_embed);
     free(zero_wx);
     free(zero_wh);

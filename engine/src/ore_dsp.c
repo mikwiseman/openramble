@@ -92,7 +92,7 @@ void ore_preroll_reset(ore_preroll * rb) {
 }
 
 void ore_preroll_push(ore_preroll * rb, const float * samples, int n_samples) {
-    if (!rb || !samples || n_samples <= 0) return;
+    if (!rb || !samples || n_samples <= 0 || rb->cap <= 0) return;
     const int      cap = rb->cap;
     const uint64_t s   = ore_atomic_load_u64(&rb->seq);
     ore_atomic_store_u64(&rb->seq, s + 1u);

@@ -17,6 +17,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** A phone without free space loses no words, and does not end the app. */
 class FullDiskTest {
@@ -234,5 +235,40 @@ class FullDiskTest {
             assertEquals(CaptureEnd.STOPPED, end)
         }
         assertEquals(16_000, WavFile.readAsFloats(file).size)
+    }
+
+    @Test
+    fun previewRingIsErasedWhenCaptureStopsAndPreservesNewerCapture() {
+        val recorder = AudioRecorder()
+        val ringField = AudioRecorder::class.java.getDeclaredField("previewRing").apply { isAccessible = true }
+        val posField = AudioRecorder::class.java.getDeclaredField("ringWritePos").apply { isAccessible = true }
+        val countField = AudioRecorder::class.java.getDeclaredField("ringCount").apply { isAccessible = true }
+        val recordingField = AudioRecorder::class.java.getDeclaredField("recording").apply { isAccessible = true }
+        val ring = ringField.get(recorder) as FloatArray
+
+        fun fillPreview() {
+            for (i in 0 until 160) ring[i] = 0.25f
+            posField.setInt(recorder, 160)
+            countField.setInt(recorder, 160)
+        }
+
+        fillPreview()
+        assertEquals(160, recorder.recentSamples().size)
+
+        recorder.stop()
+        assertTrue("stopped recorder must not expose deleted audio", recorder.recentSamples().isEmpty())
+        assertTrue("preview ring samples must be zeroed", ring.all { it == 0f })
+
+        // An active capture must not be wiped by an idle clear.
+        fillPreview()
+        val recording = recordingField.get(recorder) as AtomicBoolean
+        recording.set(true)
+        recorder.clearPreviewIfIdle()
+        assertEquals(160, recorder.recentSamples().size)
+
+        recording.set(false)
+        recorder.clearPreviewIfIdle()
+        assertTrue(recorder.recentSamples().isEmpty())
+        assertTrue(ring.all { it == 0f })
     }
 }

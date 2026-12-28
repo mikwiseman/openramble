@@ -11,6 +11,7 @@ use crate::commands::action_error;
 use crate::dictation::Dictation;
 use crate::l10n::Line;
 use crate::meetings::{MeetingService, MeetingStatus};
+use crate::runner::Runner;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -160,12 +161,27 @@ pub fn end_undo(app: &tauri::AppHandle) {
     remove_and_say(app);
 }
 
+/// Hide deleted rows for Undo and cancel any waiting delivery immediately.
+/// Undo brings the rows back, not their delivery.
+fn hide_deleted(dictation: &Dictation, runner: &Runner, ids: Vec<String>) -> u64 {
+    let cancelled = {
+        let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
+        dictation.cancel_delivery(&refs)
+    };
+    let turn = dictation.roadmap().just_deleted().hide(ids);
+    if cancelled {
+        runner.after_delete_all();
+    }
+    turn
+}
+
 /// Delete dictations and recordings. They can come back for a moment.
 #[tauri::command]
 pub fn delete_said(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
     meetings: State<'_, Arc<MeetingService>>,
+    runner: State<'_, Arc<Runner>>,
     player: State<'_, Player>,
     mut ids: Vec<String>,
 ) {
@@ -175,7 +191,7 @@ pub fn delete_said(
         return;
     }
     let until = Instant::now() + LASTS;
-    let turn = dictation.roadmap().just_deleted().hide(ids.clone());
+    let turn = hide_deleted(&dictation, &runner, ids.clone());
     tell(&app, ids.len());
     for id in &ids {
         player.let_go(id);
@@ -239,6 +255,9 @@ pub fn resume_meeting(
     app: tauri::AppHandle,
     meetings: State<'_, Arc<MeetingService>>,
 ) -> Result<MeetingStatus, Line> {
+    if let Some(game) = app.try_state::<Arc<crate::voice_game::VoiceGame>>() {
+        game.halt(None);
+    }
     let status = meetings
         .resume(crate::commands::microphone_lost(&app))
         .map_err(|error| action_error("error.meeting", &error))?;
@@ -428,5 +447,51 @@ mod tests {
 
         let mut look = lengths.look(&HashSet::new(), Duration::from_secs(60));
         assert_eq!(look.seconds("raw", || None), None, "it was deleted");
+    }
+
+    #[test]
+    fn hiding_a_waiting_dictation_cancels_its_delivery_and_refreshes_the_block_even_after_undo() {
+        use crate::adapters::hotkey::Hotkey;
+        use crate::adapters::inject::InjectError;
+        use crate::dictation::Delivery;
+        use crate::take::{Block, TakeBlock, Waiting};
+
+        let root = std::env::temp_dir().join(format!(
+            "openramble-said-waiting-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let dictation = Arc::new(Dictation::for_tests_in(
+            root.clone(),
+            Delivery {
+                paste: |_, _| Err(InjectError::Clipboard("busy".into())),
+                copy: |_| Ok(()),
+                types_for_you: true,
+            },
+        ));
+        dictation.set_waiting_for(
+            "take-a",
+            Waiting::after_paste(
+                &InjectError::Clipboard("busy".into()),
+                "Waiting words.".into(),
+                false,
+            ),
+        );
+        let block = TakeBlock::new(|_| {});
+        let runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
+        runner.set_hotkey(Hotkey::RightControl);
+        assert!(runner.block().shows_words());
+
+        hide_deleted(&dictation, &runner, ids(&["take-a"]));
+        assert_eq!(dictation.waiting(), None);
+        assert_eq!(runner.block(), Block::Hidden);
+        assert!(dictation.roadmap().just_deleted().has("take-a"));
+
+        // Undo brings the row back, not the delivery.
+        assert_eq!(dictation.roadmap().just_deleted().put_back(), ["take-a"]);
+        assert_eq!(dictation.waiting(), None);
+        assert_eq!(runner.block(), Block::Hidden);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

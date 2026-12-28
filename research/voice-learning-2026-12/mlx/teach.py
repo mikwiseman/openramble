@@ -5,7 +5,8 @@
 
 LESSONS.jsonl   {"id", "audio", "duration", "text"} a line, audio being a path inside WAVDIR; 16,000 values a second, at most 30 seconds each
 --blocks N      teach only what enters the last N of the 32 blocks (32: all of them, 0: a scale and a shift on what the encoder puts out); 4 if not given
---public DIR    WAV files of other people, on which the encoder's output is held to what it is now; without them nothing holds it
+--public DIR    WAV files of other people, on which the encoder's output is held to what it is now; without them nothing holds it. A file with an .npz beside
+                it is heard with Voice Lock on; where that says the lock's owner is silent, words cost something too. crowd.py makes such a folder
 OUT             s1.f16, s2.f16, s3.f16, one a training: for each block 1,024 scales and 1,024 shifts, half floats, zeros where nothing was taught. That is what
                 ../../daily-teach/fold.py writes into the model file. With N = 0 a file has 2,048 numbers alone; see README.md for their place.
 
@@ -21,6 +22,7 @@ import random
 import shutil
 import sys
 import time
+from collections import namedtuple
 from pathlib import Path
 
 import mlx.core as mx
@@ -30,11 +32,14 @@ from loss import tdt
 from model import Model, block, sound, table
 
 sys.path.append(str(Path(__file__).resolve().parents[2] / "daily-teach/server"))
-from learn import HOLD, PASSES, RATE, SEEDS, batches
+from learn import HOLD, PASSES, QUIET, RATE, SEEDS, batches
 
 WARM, MOST = 10, 1.0        # steps until the full rate, and the length a gradient is cut to
 NEAR = 1e-20                # cells of the loss that a smaller share of the ways passes the first time a lesson is seen are left out from then on
 KEPT = 33_000               # numbers a frame that each block keeps for the way back, measured; with checkpoints only one block does
+
+
+Clip = namedtuple("Clip", "x was who empty")    # of other people: what enters the first taught block, the encoder's output, who the lock listens to (or None)
 
 
 class Pupil:
@@ -46,55 +51,70 @@ class Pupil:
         mx.set_cache_limit(memory() // 32)      # else buffers of many sizes stay behind on a graphics processor
         self.model, self.taught, self.first = model, taught, model.blocks - taught
         self.weights = [model.block(i) for i in range(self.first, model.blocks)]
-        self.careful = False
+        self.careful, self.nothing = False, model.past([])
+        self.unit = mx.ones((max(1, taught), 1))        # what a shift of 1 means, for each block; see measured()
 
     def zeros(self):
         return {k: mx.zeros((max(1, self.taught), self.model.d)) for k in ("scale", "shift")}
 
-    def one(self, x, scale, shift, w):
+    def one(self, x, scale, shift, w, who):
         x = x.astype(mx.float32) * (1 + scale) + shift
-        return block(x.astype(self.model.dtype), w, self.model.heads) if w else x
+        return block(x.astype(self.model.dtype), w, self.model.heads, who) if w else x
 
-    def __call__(self, p, x, at_once=False):
+    def __call__(self, p, x, who=None, at_once=False):
         """From what enters the first taught block to the encoder's output. at_once: compute it block by block now, with no way back, in little memory."""
         for i, w in enumerate(self.weights or [None]):
             step = mx.checkpoint(self.one) if self.careful else self.one
-            x = step(x, p["scale"][i], p["shift"][i], w)
+            x = step(x, p["scale"][i], p["shift"][i] * self.unit[i], w, who)
             if at_once:
                 mx.eval(x)
         return x.astype(mx.float32)
 
     # ---- what is done once ----
 
-    def ready(self, sounds):
+    def ready(self, sounds, whos=None):
         """What enters the first taught block, for each clip, in half floats."""
         xs = []
         for s in sounds:
             xs.append(self.model.front(s))
             mx.eval(xs[-1])
-        xs = [x.astype(mx.float16) for x in self.model.through(xs, range(self.first))]
+        xs = [x.astype(mx.float16) for x in self.model.through(xs, range(self.first), whos)]
         mx.eval(xs)
         longest = max(map(len, xs))
         self.careful |= longest * KEPT * self.taught * self.model.dtype.size > memory() / 16
         return xs
 
+    def measured(self, lessons):
+        """From now on a shift counts in the size of the values it moves: the root of the mean square of all that enters the block, over the lessons."""
+        size, frames = [0] * len(self.unit), sum(len(r["x"]) for r, _ in lessons)
+        for r, _ in lessons:
+            x = r["x"].astype(mx.float32)
+            for i, w in enumerate(self.weights or [None]):
+                size[i] = size[i] + (x ** 2).sum()
+                x = block(x.astype(self.model.dtype), w, self.model.heads).astype(mx.float32) if w else x
+            mx.eval(size)
+        self.unit = mx.sqrt(mx.stack(size) / (frames * self.model.d))[:, None]
+
     def lessons(self, rows, folder):
-        """[(row, ids)] in the form batches() takes; the row also holds what the model needs. A text it cannot write teaches nothing."""
+        """[(row, ids)] in the form batches() takes; the row also holds what the model needs. A text it cannot write teaches nothing, nor does a clip that is too long."""
         rows = [(r, i) for r in rows if (i := self.model.ids(r["text"])) and r["duration"] <= 30]
+        if not rows:
+            raise SystemExit("no lesson can be used")
         for (r, ids), x in zip(rows, self.ready([sound(folder / r["audio"]) for r, _ in rows])):
             r["x"], r["past"], r["near"] = x, self.model.past(ids), None
             mx.eval(r["past"])
         return rows
 
     def public(self, paths):
-        xs = self.ready([sound(p) for p in paths])
-        return [(x, self(self.zeros(), x, True).astype(mx.float16)) for x in xs]
+        whos, empty = zip(*map(beside, paths))
+        xs = self.ready([sound(p) for p in paths], whos)
+        return [Clip(x, self(self.zeros(), x, who, True).astype(mx.float16), who, e) for x, who, e in zip(xs, whos, empty)]
 
     # ---- one clip: what it says and its gradient, not yet divided by the size of its batch, so that half floats do not run out of digits ----
 
     def said(self, p, r, ids):
         """Forward alone first, then forward and back. Done in one, everything the blocks compute would stay in memory while the loss is worked out."""
-        enc, kept = self(p, r["x"], True), {}
+        enc, kept = self(p, r["x"], at_once=True), {}
 
         def f(enc):
             out, kept["loss"], passed = tdt(self.model, enc, r["past"], ids, r["near"])
@@ -107,10 +127,27 @@ class Pupil:
         mx.eval(way)            # with the value, so that it goes forward first and drops on the way what the way back does not need
         return kept["loss"], way[1]
 
-    def moved(self, p, x, was):
-        far, g = mx.value_and_grad(lambda p: ((self(p, x) - was.astype(mx.float32)) ** 2).sum())(p)
-        mx.eval(far, g)
-        return float(far), g
+    def moved(self, p, c, price=0):
+        """The gradient of how far the output of a public clip is from what it was, squared, plus price times what words cost there."""
+        def f(p):
+            enc = self(p, c.x, c.who)
+            far = ((enc - c.was.astype(mx.float32)) ** 2).sum()
+            return far + price * self.words(enc)[0] if price else far
+        _, g = mx.value_and_grad(f)(p)
+        mx.eval(g)
+        return g
+
+    def words(self, enc):
+        """What it costs that words can be written at all: the loss of the empty text, as a number with its gradient and as it is."""
+        return tdt(self.model, enc, self.nothing, [])[:2]
+
+
+def beside(path):
+    """Who Voice Lock listens to in this clip and whether that person is silent in it; nobody if no file says so."""
+    if not (f := path.with_suffix(".npz")).exists():
+        return None, False
+    x = np.load(f)
+    return (mx.array(x["voice"]), mx.array(x["curve"])), bool(x["empty"])
 
 
 def memory():
@@ -145,7 +182,7 @@ def decks(public, rng, frames=750):
         now = []
         for c in rng.sample(public, len(public)):
             now.append(c)
-            if sum(len(x) for x, _ in now) >= frames:
+            if sum(len(c.x) for c in now) >= frames:
                 yield now
                 now = []
         if now:
@@ -164,9 +201,9 @@ def training(pupil, lessons, public, seed, tell=print):
                 one, slope = pupil.said(p, r, ids)
                 g, loss, size = add(g, slope, 1 / pieces), loss + one, size + len(ids)
             held = next(deck, [])
-            whole = sum(float((was.astype(mx.float32) ** 2).sum()) for _, was in held)
-            for x, was in held:
-                g = add(g, pupil.moved(p, x, was)[1], HOLD / whole)
+            whole, silent = sum(float((c.was.astype(mx.float32) ** 2).sum()) for c in held), sum(len(c.x) for c in held if c.empty)
+            for c in held:      # words are paid for by the frame of the silent clips, as in our training code (row_normalized_empty_label_loss)
+                g = add(g, pupil.moved(p, c, QUIET / silent * whole / HOLD if c.empty else 0), HOLD / whole)
             p = step(p, g)
         tell(f"training {seed}, pass {turn + 1}: {loss / size:.4f} a piece of text")
     return p
@@ -176,7 +213,7 @@ def score(pupil, p, lessons, keep=False):
     """The loss a piece of text over all lessons. keep: remember the cells that matter, as a training does; without it every cell is counted each time."""
     whole = 0
     for r, ids in lessons:
-        _, one, passed = tdt(pupil.model, pupil(p, r["x"], True), r["past"], ids, r["near"])
+        _, one, passed = tdt(pupil.model, pupil(p, r["x"], at_once=True), r["past"], ids, r["near"])
         whole += one
         if keep and r["near"] is None:
             r["near"] = passed > NEAR
@@ -185,7 +222,7 @@ def score(pupil, p, lessons, keep=False):
 
 def plain(pupil, p):
     """The numbers as fold.py reads them."""
-    each = np.stack([np.array(p["scale"]), np.array(p["shift"])], 1)
+    each = np.stack([np.array(p["scale"]), np.array(p["shift"] * pupil.unit)], 1)
     if pupil.taught:
         each = np.concatenate([np.zeros((pupil.first, *each.shape[1:])), each])
     return each.astype("<f2").tobytes()
@@ -218,19 +255,26 @@ def main():
         a.add_argument(name, type=Path)
     a.add_argument("--blocks", type=int, default=4)
     a.add_argument("--public", type=Path)
+    a.add_argument("--sized", action="store_true", help="a shift counts in the size of the values it moves, so that it learns as fast as a scale")
+    a.add_argument("--exact", action="store_true", help="float32 also on a graphics processor, to see what half floats change")
     a = a.parse_args()
     began = time.time()
-    pupil = Pupil(Model(a.model, device()), a.blocks)
-    lessons = pupil.lessons([json.loads(x) for x in a.lessons.read_text(encoding="utf-8").splitlines()], a.wavs)
-    if not lessons:
-        raise SystemExit("no lesson can be used")
+    files = sorted(a.public.glob("*.wav")) if a.public else []
+    if a.public and not files:
+        raise SystemExit("no WAV files in the folder of public clips; without them a lesson can break Voice Lock")
+    pupil = Pupil(Model(a.model, mx.float32 if a.exact else device()), a.blocks)
+    rows = [json.loads(x) for x in a.lessons.read_text(encoding="utf-8").splitlines()]
+    lessons = pupil.lessons(rows, a.wavs)
+    if a.sized:
+        pupil.measured(lessons)
     seconds, paths = sum(r["duration"] for r, _ in lessons), []
-    for f in random.Random(0).sample(files := sorted(a.public.glob("*.wav")) if a.public else [], len(files)):
+    for f in random.Random(0).sample(files, len(files)):
         paths.append(f)
         if sum(p.stat().st_size for p in paths) / 32000 >= seconds:       # as much as there are lessons
             break
     public = pupil.public(paths) if paths else []
-    print(f"{len(lessons)} lessons, {seconds / 60:.1f} min; {len(public)} public clips; ready after {time.time() - began:.0f} s")
+    print(f"{len(lessons)} lessons of {len(rows)}, {seconds / 60:.1f} min; {len(public)} public clips, {sum(c.who is not None for c in public)} with the lock on; "
+          f"ready after {time.time() - began:.0f} s")
     os.umask(0o077)         # what is learned from a voice is for its owner's eyes only
     a.out.mkdir(parents=True, exist_ok=True)
     for s in SEEDS:

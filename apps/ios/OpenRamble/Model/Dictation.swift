@@ -378,6 +378,9 @@ final class Dictation {
     private let spotlight: SpotlightShelf
     /// Copies of takes that older versions left inside the app.
     private let oldVault: URL
+    private let shareExports: URL
+    private let markdownExports: URL
+    private let workingTempDirectory: URL
     private let defaults: UserDefaults
     private var current: Take?
     private var listening: Task<Void, Never>?
@@ -412,13 +415,70 @@ final class Dictation {
     }
 
     private var noticeToken = 0
-    private var activeWrites: [Take.ID: Task<Writer.Words, any Error>] = [:]
+    /// Owns a stopped take's delivery from closed microphone (or queued write)
+    /// to completion. One owner per take ID prevents a duplicate file write
+    /// while live recognition is still finishing, and keeps single deletion
+    /// distinct from "Delete all" across recognition, Voice Lock, and merge.
+    private struct Delivery {
+        enum Disposition: Equatable {
+            case alive
+            case deletedAll
+            case deletedAlone
+        }
+
+        let token: UUID
+        let take: Take
+        let partAudioName: String?
+        let copies: Bool
+        let isForKeyboard: Bool
+        let keyboardField: UUID?
+        var disposition: Disposition = .alive
+        /// Temporary (or preserved) audio file kept readable after "Delete all"
+        /// so recognition and Voice Lock can finish once; removed when done.
+        var workingAudio: URL?
+        var cancelRecognition: (() -> Void)?
+        var cancelMerge: (() -> Void)?
+
+        var isContinuation: Bool { partAudioName != nil }
+
+        var deliversAfterDeleteAll: Bool {
+            if isContinuation { return copies }
+            return isForKeyboard
+                || (copies && take.source == .microphone
+                    && take.fromKeyboard != true && take.fromWatch != true)
+        }
+    }
+    @ObservationIgnored private var deliveries: [Take.ID: Delivery] = [:]
+    /// Waiting words placed on the Stage by "Delete all" (memory-only, cleared
+    /// once copied or dismissed).
+    @ObservationIgnored private var oneShotStageIDs: Set<Take.ID> = []
+    /// The take that last wrote `pending.json` during this run, and whether
+    /// its words were already copied to the clipboard.
+    @ObservationIgnored private var keyboardHandoff: (id: Take.ID, copied: Bool)?
+    /// Unsettled keyboard `.wav` files present when "Delete all" ran, persisted
+    /// so delayed scans and restarts drop recordings that stopped before deletion
+    /// while keeping any that kept recording after it.
+    @ObservationIgnored private var deletedKeyboardAudio: [UUID: KeyboardTakes.AudioMark] = [:]
+    /// Merges a continuation's audio onto its base file; overridable in tests.
+    @ObservationIgnored var mergeContinuationAudio: @Sendable (URL?, URL, URL) async throws -> WaveFileMerger.MergeResult = {
+        baseURL, segmentURL, destinationURL in
+        try Task.checkCancellation()
+        let work = Task.detached(priority: .userInitiated) {
+            try Task.checkCancellation()
+            return try WaveFileMerger.append(baseURL: baseURL, segmentURL: segmentURL, to: destinationURL)
+        }
+        return try await withTaskCancellationHandler {
+            try await work.value
+        } onCancel: {
+            work.cancel()
+        }
+    }
     /// Stopped while they were written, and not failed: they wait.
     private var backgroundPaused: Set<Take.ID> = []
     private var writeTail: Task<Void, Never>?
     private var drainingShared = false
     @ObservationIgnored private var pendingKeyboardImport: Task<Void, Never>?
-    /// A pending handoff from an older keyboard.
+    /// A pending handoff from an older keyboard while its microphone is open.
     private var keyboardTake: (id: Take.ID, field: UUID?)?
     private var cachedSnippets: [VoiceSnippet] = []
     /// The folder shared with the keyboard. Nil is the App Group's own.
@@ -448,6 +508,7 @@ final class Dictation {
     static let showWordsKey = "showWordsWhileTalking"
     static let keepDictationsKey = "keepDictations"
     static let spotlightKey = "spotlightIndexingEnabled"
+    static let deletedKeyboardAudioKey = "deletedKeyboardAudio"
     /// Shorter than this is a tap, not a take.
     static let shortestTake: TimeInterval = 0.5
 
@@ -481,6 +542,9 @@ final class Dictation {
         voiceLockBackend: VoiceLockBackend? = nil,
         spotlight: SpotlightShelf = SpotlightShelf(),
         oldVault: URL = MarkdownShareFile.oldVault,
+        shareExports: URL = TakeShare.defaultExportRoot,
+        markdownExports: URL = MarkdownShareFile.defaultExportRoot,
+        workingTempDirectory: URL = FileManager.default.temporaryDirectory,
         autoCopy: @escaping @MainActor (String) -> Void = { Clipboard.copy($0) }
     ) {
         self.keyboardContainer = keyboardContainer
@@ -492,6 +556,9 @@ final class Dictation {
         self.defaults = defaults
         self.spotlight = spotlight
         self.oldVault = oldVault
+        self.shareExports = shareExports
+        self.markdownExports = markdownExports
+        self.workingTempDirectory = workingTempDirectory
         let resolvedStore = voiceLockStore ?? VoiceLockProfileStore(
             fileURL: store.root.appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
         )
@@ -516,6 +583,7 @@ final class Dictation {
         voiceLockProfiles = resolvedStore.loadAll()
         voiceLockProfile = resolvedStore.load()
         spotlightIndexingEnabled = saved.spotlightIndexingEnabled
+        deletedKeyboardAudio = loadDeletedKeyboardAudio()
         startedLocked = store.isUnread || resolvedStore.isUnreadable
         recorder.preferBuiltInMicOverAirPods = preferBuiltInMicOverAirPods
         recorder.duckBackgroundAudio = duckBackgroundAudio
@@ -553,8 +621,9 @@ final class Dictation {
         ownNamesSearch?.cancel()
         ownNamesSearch = Task { [weak self] in
             let found = await Task.detached(priority: .utility) { OwnNames.found(in: texts) }.value
-            guard !Task.isCancelled else { return }
-            self?.polish.ownNames = found
+            guard !Task.isCancelled, let self, polish.ownNames != found else { return }
+            polish.ownNames = found
+            await writer.know(polish)
         }
     }
 
@@ -575,8 +644,32 @@ final class Dictation {
     private static let watchGrace: TimeInterval = 3600
 
     func clearStageResult() {
-        if staged != nil { staged = nil } else if !waitingForStage.isEmpty { waitingForStage.removeFirst() }
+        if let shown = staged {
+            staged = nil
+            oneShotStageIDs.remove(shown.id)
+        } else if !waitingForStage.isEmpty {
+            let shown = waitingForStage.removeFirst()
+            oneShotStageIDs.remove(shown.id)
+        }
         markShown()
+    }
+
+    private func removeFromStage(_ id: Take.ID) {
+        if staged?.id == id { staged = nil }
+        waitingForStage.removeAll { $0.id == id }
+        oneShotStageIDs.remove(id)
+        markShown()
+    }
+
+    private func stageOneShot(text: String, recordedAt: Date, id: Take.ID) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let waiting = Take(
+            id: id, recordedAt: recordedAt, duration: 0,
+            text: trimmed, state: .written, audioFileName: nil
+        )
+        oneShotStageIDs.insert(waiting.id)
+        stage(waiting, arrived: false)
     }
 
     /// Puts a take on the Stage. One that arrived by itself waits behind what
@@ -590,9 +683,26 @@ final class Dictation {
     /// Whether this choice deletes dictations that are here now.
     func deletesDictations(keeping choice: KeepDictations, now: Date = .now) -> Bool {
         guard choice != keepDictations, let maxAge = choice.maxAgeSeconds else { return false }
+        if choice == .never {
+            return hasAnythingToDelete(except: continuingID == nil ? current?.id : nil)
+        }
         return store.takes.contains {
-            $0.state != .writing && ($0.pendingContinuation == nil || choice == .never) && $0.id != current?.id
+            $0.state != .writing && $0.pendingContinuation == nil && $0.id != current?.id
                 && $0.agesFrom < now.addingTimeInterval(-maxAge)
+        }
+    }
+
+    /// Applies a retention choice from Settings. Choosing "Never" and
+    /// confirming "Delete all" runs the same deletion as "Delete all".
+    func chooseKeepDictations(_ choice: KeepDictations) {
+        guard choice != keepDictations else { return }
+        if choice == .never {
+            readsAgain = true
+            keepDictations = .never
+            readsAgain = false
+            deleteAllTakes()
+        } else {
+            keepDictations = choice
         }
     }
 
@@ -635,11 +745,107 @@ final class Dictation {
     }
 
     /// Whether "Delete all" has anything to delete, also when History is empty:
-    /// a damaged list set aside, a note about a take that was cut off, or
-    /// copies an earlier version made.
+    /// a damaged list set aside, a note about a take that was cut off, staged
+    /// shares, keyboard inbox files, or copies an earlier version made.
     var hasSomethingToDelete: Bool {
-        !store.isEmpty || stageResult != nil || !crashRecoveryStore.loadAll().isEmpty
+        hasAnythingToDelete(except: nil)
+    }
+
+    private func hasAnythingToDelete(except openID: Take.ID?) -> Bool {
+        !store.isEmpty(except: openID)
+            || stageResult != nil
+            || crashRecoveryStore.loadAll().contains { $0.id != openID }
             || FileManager.default.fileExists(atPath: oldVault.path)
+            || TakeShare.hasExports(in: shareExports)
+            || MarkdownShareFile.hasExports(in: markdownExports)
+            || KeyboardBridge.hasPendingInsertion(container: keyboardContainer)
+            || KeyboardTakes.existingFolder(container: keyboardContainer).map {
+                KeyboardTakes.hasPending(in: $0, ignoring: Set(deletedKeyboardAudio.keys))
+            } == true
+    }
+
+    private func beginDelivery(
+        for take: Take,
+        partAudioName: String?,
+        copies: Bool,
+        isForKeyboard: Bool = false,
+        keyboardField: UUID? = nil
+    ) -> UUID {
+        let token = UUID()
+        deliveries[take.id] = Delivery(
+            token: token,
+            take: take,
+            partAudioName: partAudioName,
+            copies: copies,
+            isForKeyboard: isForKeyboard,
+            keyboardField: keyboardField
+        )
+        return token
+    }
+
+    private func endDelivery(_ id: Take.ID, token: UUID) {
+        guard deliveries[id]?.token == token else { return }
+        if let audio = deliveries.removeValue(forKey: id)?.workingAudio {
+            try? FileManager.default.removeItem(at: audio)
+        }
+    }
+
+    private func stageWorkingAudio(from source: URL) -> URL? {
+        let ext = source.pathExtension.isEmpty ? "wav" : source.pathExtension
+        let temp = workingTempDirectory
+            .appending(path: "\(Self.ghostSoundPrefix)\(UUID().uuidString).\(ext)")
+        do {
+            try FileManager.default.moveItem(at: source, to: temp)
+            return temp
+        } catch {
+            do {
+                try FileManager.default.copyItem(at: source, to: temp)
+                return temp
+            } catch {
+                return nil
+            }
+        }
+    }
+
+    /// Delivers words once for a take whose History row was removed by
+    /// "Delete all". Copies when automatic copying is on; otherwise holds the
+    /// words in memory only on the Stage until taken once.
+    private func deliverAfterDeleteAll(_ text: String, for delivery: Delivery) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let canCopy = delivery.copies && copiesEachTake
+            && (delivery.isContinuation || (delivery.take.source == .microphone
+                && delivery.take.fromKeyboard != true && delivery.take.fromWatch != true))
+        if canCopy {
+            autoCopy(trimmed)
+            show(.copied)
+        } else {
+            stageOneShot(text: trimmed, recordedAt: delivery.take.recordedAt, id: delivery.take.id)
+            say(String(localized: "Done"))
+        }
+        wordsArrived += 1
+    }
+
+    private func loadDeletedKeyboardAudio() -> [UUID: KeyboardTakes.AudioMark] {
+        guard let data = defaults.data(forKey: Self.deletedKeyboardAudioKey),
+              let decoded = try? JSONDecoder().decode([String: KeyboardTakes.AudioMark].self, from: data)
+        else { return [:] }
+        var marks: [UUID: KeyboardTakes.AudioMark] = [:]
+        for (raw, mark) in decoded {
+            if let id = UUID(uuidString: raw) { marks[id] = mark }
+        }
+        return marks
+    }
+
+    private func saveDeletedKeyboardAudio() {
+        if deletedKeyboardAudio.isEmpty {
+            defaults.removeObject(forKey: Self.deletedKeyboardAudioKey)
+            return
+        }
+        let encoded = Dictionary(uniqueKeysWithValues: deletedKeyboardAudio.map { ($0.key.uuidString, $0.value) })
+        if let data = try? JSONEncoder().encode(encoded) {
+            defaults.set(data, forKey: Self.deletedKeyboardAudioKey)
+        }
     }
 
     func deleteAllTakes() {
@@ -647,25 +853,130 @@ final class Dictation {
         if notice == .discardUndo { dismissNotice() }
         staged = nil
         waitingForStage = []
+        oneShotStageIDs = []
         lastWritten = nil
         lastDictationSummary = nil
-        // One that is still being written goes with the others, and so does
-        // what the Lock Screen says about it.
-        if let cardTake { card(for: cardTake)?.cancel() }
-        for (id, work) in activeWrites {
-            work.cancel()
-            progress[id] = nil
-            drafts[id] = nil
+        heldTakeID = nil
+        packing?.cancel()
+        pendingKeyboardImport?.cancel()
+        pendingKeyboardImport = nil
+        let openID = continuingID == nil ? current?.id : nil
+        // Clear all visible progress and partial drafts immediately, including
+        // stopped takes still finishing live recognition before `writing`.
+        progress.removeAll()
+        drafts.removeAll()
+        // One that is still being written leaves the Lock Screen, and if it is
+        // a stopped microphone dictation waiting for its words it still
+        // delivers them once without keeping anything in History or on disk.
+        if let cardTake, cardTake != openID {
+            card(for: cardTake)?.cancel()
+            self.cardTake = nil
         }
-        activeWrites.removeAll()
+        if continuingID != current?.id {
+            continuingID = nil
+            pendingFlagsByTake.removeAll()
+        }
+        if let pending = keyboardTake, pending.id != openID {
+            keyboardTake = nil
+        }
+        let activeHandoff = keyboardHandoff
+        keyboardHandoff = nil
+        // Remove the shared handoff file now so nothing survives a restart.
+        // If this run wrote it and copying did not already deliver it, hold
+        // it in memory only on the Stage until taken once.
+        let claimedHandoff = KeyboardBridge.claimPendingInsertion(container: keyboardContainer)
+        if let claimedHandoff,
+           let activeHandoff,
+           !activeHandoff.copied,
+           claimedHandoff.take == activeHandoff.id {
+            stageOneShot(text: claimedHandoff.text, recordedAt: claimedHandoff.createdAt, id: activeHandoff.id)
+        }
+        var protectedSounds: Set<String> = []
+        for (id, var entry) in deliveries {
+            guard entry.disposition != .deletedAlone else { continue }
+            guard entry.deliversAfterDeleteAll else {
+                entry.disposition = .deletedAlone
+                entry.cancelRecognition?()
+                entry.cancelMerge?()
+                if let audio = entry.workingAudio {
+                    try? FileManager.default.removeItem(at: audio)
+                    entry.workingAudio = nil
+                }
+                deliveries[id] = entry
+                continue
+            }
+            entry.disposition = .deletedAll
+            // A continuation merge in flight no longer has a base row to commit
+            // to; cancel it and deliver the accepted addition directly.
+            entry.cancelMerge?()
+            if entry.workingAudio == nil {
+                let source = entry.partAudioName.map { store.audioFolder.appending(path: $0) }
+                    ?? store.audioURL(for: entry.take)
+                if let source, FileManager.default.fileExists(atPath: source.path) {
+                    if let moved = stageWorkingAudio(from: source) {
+                        entry.workingAudio = moved
+                    } else {
+                        entry.workingAudio = source
+                        protectedSounds.insert(source.lastPathComponent)
+                    }
+                }
+            }
+            deliveries[id] = entry
+        }
         clearings += 1
-        store.deleteAll()
-        // Words of takes that were cut off wait here for a rescue, and copies
-        // of older ones may still be inside the app: "Delete all" means them too.
-        try? crashRecoveryStore.removeAll()
-        try? FileManager.default.removeItem(at: oldVault)
+        var deletionFailed = false
+        // Remove crash drafts before emptying takes.json so a crash between
+        // them cannot resurrect a deleted draft's partial transcript.
+        do {
+            try crashRecoveryStore.removeAll(except: openID)
+        } catch {
+            deletionFailed = true
+        }
+        if !store.deleteAll(except: openID, keepingSounds: protectedSounds) {
+            deletionFailed = true
+        }
+        if KeyboardBridge.hasPendingInsertion(container: keyboardContainer) {
+            deletionFailed = true
+        }
+        if FileManager.default.fileExists(atPath: oldVault.path) {
+            do {
+                try FileManager.default.removeItem(at: oldVault)
+            } catch {
+                deletionFailed = true
+            }
+        }
+        do {
+            try TakeShare.removeAllExports(in: shareExports)
+        } catch {
+            deletionFailed = true
+        }
+        do {
+            try MarkdownShareFile.removeAllExports(in: markdownExports)
+        } catch {
+            deletionFailed = true
+        }
+        if let folder = KeyboardTakes.existingFolder(container: keyboardContainer) {
+            do {
+                let unsettled = try KeyboardTakes.deleteAll(in: folder)
+                if deletedKeyboardAudio != unsettled {
+                    deletedKeyboardAudio = unsettled
+                    saveDeletedKeyboardAudio()
+                }
+                if !unsettled.isEmpty {
+                    scheduleKeyboardSweep(in: folder)
+                }
+            } catch {
+                deletionFailed = true
+            }
+        } else if !deletedKeyboardAudio.isEmpty {
+            deletedKeyboardAudio = [:]
+            saveDeletedKeyboardAudio()
+        }
         spotlight.rebuild([])
         syncKeyboardSnapshot()
+        if deletionFailed {
+            show(.message(store.saveFailure ?? L10n.tr("Couldn’t delete the history.")), for: nil)
+        }
     }
 
     /// Deletes all locally learned Voice Lock profiles immediately.
@@ -821,7 +1132,8 @@ final class Dictation {
                     }
                     feedback = .silence
                 case .tooQuiet: feedback = .tooQuiet
-                case .tooNoisy: feedback = .tooNoisy
+                // Only a lesson in whispering asks for one, and the iPhone gives none.
+                case .tooNoisy, .notAWhisper: feedback = .tooNoisy
                 case .anotherVoice: feedback = .anotherVoice
                 }
                 rejected += 1
@@ -931,12 +1243,11 @@ final class Dictation {
         isModelOpen = false
         syncKeyboardSnapshot()
         // What is being written waits for the next model.
-        for (id, work) in activeWrites {
+        for (id, entry) in deliveries where entry.cancelRecognition != nil {
             backgroundPaused.insert(id)
             card(for: id)?.cancel()
-            work.cancel()
+            entry.cancelRecognition?()
         }
-        activeWrites.removeAll()
         await writer.unload()
     }
 
@@ -954,7 +1265,7 @@ final class Dictation {
             lookedForExpired = false
             packing?.cancel()
         }
-        guard active, !lookedForExpired, phase == .idle, writing.isEmpty else { return }
+        guard active, !lookedForExpired, phase == .idle, writing.isEmpty, deliveries.isEmpty else { return }
         lookedForExpired = true
         if keepDictations != .never {
             applyRetention()
@@ -1007,6 +1318,13 @@ final class Dictation {
         }
     }
 
+    /// The languages the person writes in: the engine writes a word or two in
+    /// their letters when it is a close call.
+    func expect(_ languages: [String]) {
+        Task { [writer] in await writer.expect(languages) }
+        KeyboardBridge.saveLanguages(languages, container: keyboardContainer)
+    }
+
     /// The person's own words and voice snippets changed: the cleanup applies
     /// them from now on, and the engine leans toward dictionary spellings.
     func learn(_ replacements: [DictionaryReplacement], snippets: [VoiceSnippet] = []) {
@@ -1014,8 +1332,7 @@ final class Dictation {
         let ownNames = polish.ownNames
         polish = Polish(replacements: replacements, snippets: snippets)
         polish.ownNames = ownNames
-        let terms = polish.vocabulary
-        Task { await writer.know(terms) }
+        Task { [writer, polish] in await writer.know(polish) }
         syncKeyboardSnapshot()
         // The keyboard writes words down itself, so it is given the same book.
         if let file = try? DictionaryTransfer.export(replacements, snippets: snippets) {
@@ -1342,7 +1659,7 @@ final class Dictation {
 
     /// Everything written here as one Markdown file, for the share sheet.
     /// Nothing when there are no words to take along.
-    func dictationsAsMarkdown() -> URL? { Self.markdownFile(of: store.takes) }
+    func dictationsAsMarkdown() -> URL? { Self.markdownFile(of: store.takes, in: markdownExports) }
 
     /// The same without holding the page, for a long History. A second tap
     /// while the first is under way gets nothing.
@@ -1350,14 +1667,25 @@ final class Dictation {
         guard !isExporting else { return nil }
         isExporting = true
         defer { isExporting = false }
+        let clearing = clearings
         let takes = store.takes
-        return await Task.detached(priority: .userInitiated) { Self.markdownFile(of: takes) }.value
+        let folder = markdownExports
+        let file = await Task.detached(priority: .userInitiated) {
+            Self.markdownFile(of: takes, in: folder)
+        }.value
+        guard clearings == clearing else {
+            try? MarkdownShareFile.removeAllExports(in: markdownExports)
+            return nil
+        }
+        return file
     }
 
-    private nonisolated static func markdownFile(of takes: [Take]) -> URL? {
+    private nonisolated static func markdownFile(of takes: [Take], in folder: URL) -> URL? {
         let entries = takes.filter { $0.hasWords && $0.voiceLockSuppressed != true }.map(\.markdownEntry)
         guard !entries.isEmpty else { return nil }
-        return try? MarkdownShareFile.write(MarkdownExport.file(entries), named: MarkdownExport.fileNameForAll())
+        return try? MarkdownShareFile.write(
+            MarkdownExport.file(entries), named: MarkdownExport.fileNameForAll(), in: folder
+        )
     }
 
     /// Saves what was dictated on the watch. True when the sound and the list
@@ -1457,6 +1785,7 @@ final class Dictation {
         let since = Date.now
         pauseState.start(sessionID: take.id, at: since)
         phase = .recording(since: since)
+        if let shown = staged { oneShotStageIDs.remove(shown.id) }
         staged = nil
         notice = nil
         cardTake = take.id
@@ -1529,6 +1858,7 @@ final class Dictation {
         pauseState.start(sessionID: updated.id, at: now)
         let since = now.addingTimeInterval(-max(0, updated.duration))
         phase = .recording(since: since)
+        if let shown = staged { oneShotStageIDs.remove(shown.id) }
         staged = nil
         finalizePendingDiscard()
         notice = nil
@@ -1593,6 +1923,7 @@ final class Dictation {
         try? crashRecoveryStore.markCleanFinish(id: take.id)
         guard segmentDuration >= Self.shortestTake else {
             live?.cancel()
+            if keyboardTake?.id == take.id { keyboardTake = nil }
             if isContinuation {
                 clearPendingContinuation(for: take.id, removeFile: true)
                 continuingID = nil
@@ -1605,29 +1936,55 @@ final class Dictation {
             return
         }
         if isContinuation {
+            let takeID = take.id
             if !capturedFlags.isEmpty {
-                pendingFlagsByTake[take.id] = capturedFlags
+                pendingFlagsByTake[takeID] = capturedFlags
+            }
+            let token = beginDelivery(
+                for: take, partAudioName: take.pendingContinuation?.audioFileName, copies: true
+            )
+            defer {
+                endDelivery(takeID, token: token)
+                if continuingID == takeID { continuingID = nil }
             }
             let baseDuration = take.pendingContinuation?.baseDuration ?? take.duration
             liveActivity?.writing(duration: baseDuration + segmentDuration)
             await listening?.value
-            if let shown = live?.text, !shown.isEmpty { drafts[take.id] = shown }
+            if let shown = live?.text, !shown.isEmpty,
+               deliveries[takeID]?.disposition == .alive, store.take(takeID) != nil {
+                drafts[takeID] = shown
+            }
             let heard = await live?.finish()
-            await finishContinuation(take.id, since: stoppedAt, heard: heard, capture: capture)
-            if continuingID == take.id { continuingID = nil }
+            guard deliveries[takeID]?.disposition != .deletedAlone else { return }
+            await finishOwnedContinuation(
+                takeID, since: stoppedAt, heard: heard, copies: true, capture: capture, token: token
+            )
         } else {
+            let takeID = take.id
             take.duration = segmentDuration
             if !capturedFlags.isEmpty {
                 take.momentFlags = capturedFlags
             }
             store.update(take)
+            let forKeyboard = keyboardTake?.id == takeID
+            let keyboardField = forKeyboard ? keyboardTake?.field : nil
+            if forKeyboard { keyboardTake = nil }
+            let token = beginDelivery(
+                for: take, partAudioName: nil, copies: true,
+                isForKeyboard: forKeyboard, keyboardField: keyboardField
+            )
+            defer { endDelivery(takeID, token: token) }
             liveActivity?.writing(duration: take.duration)
             // The recorder has stopped, so its stream ends: wait until the page
             // has heard all of it, then ask for the last words.
             await listening?.value
-            if let shown = live?.text, !shown.isEmpty { drafts[take.id] = shown }
+            if let shown = live?.text, !shown.isEmpty,
+               deliveries[takeID]?.disposition == .alive, store.take(takeID) != nil {
+                drafts[takeID] = shown
+            }
             let heard = await live?.finish()
-            await write(take.id, since: stoppedAt, heard: heard, capture: capture)
+            guard deliveries[takeID]?.disposition != .deletedAlone else { return }
+            await writeOwned(takeID, since: stoppedAt, heard: heard, copies: true, capture: capture, token: token)
         }
     }
 
@@ -1680,6 +2037,7 @@ final class Dictation {
         listening = nil
         current = nil
         continuingID = nil
+        if keyboardTake?.id == take.id { keyboardTake = nil }
         phase = .idle
         liveActivity?.cancel()
         try? crashRecoveryStore.remove(id: take.id)
@@ -1777,12 +2135,26 @@ final class Dictation {
 
     private func delete(_ ids: Set<Take.ID>) {
         guard !ids.isEmpty else { return }
-        while let shown = stageResult, ids.contains(shown.id) { clearStageResult() }
         for id in ids {
+            removeFromStage(id)
+            if keyboardTake?.id == id { keyboardTake = nil }
+            if keyboardHandoff?.id == id {
+                KeyboardBridge.discardPendingInsertion(for: id, container: keyboardContainer)
+                keyboardHandoff = nil
+            }
+            if var delivery = deliveries[id] {
+                delivery.disposition = .deletedAlone
+                delivery.cancelRecognition?()
+                delivery.cancelMerge?()
+                if let audio = delivery.workingAudio {
+                    try? FileManager.default.removeItem(at: audio)
+                    delivery.workingAudio = nil
+                }
+                deliveries[id] = delivery
+            }
+            pendingFlagsByTake.removeValue(forKey: id)
             if heldTakeID == id { endHoldSession() }
             card(for: id)?.cancel()
-            activeWrites[id]?.cancel()
-            activeWrites[id] = nil
             backgroundPaused.remove(id)
             progress[id] = nil
             drafts[id] = nil
@@ -1823,7 +2195,24 @@ final class Dictation {
         _ id: Take.ID, since stoppedAt: ContinuousClock.Instant = .now, heard: LiveWriting.Heard? = nil,
         copies: Bool = true, capture: UInt64? = nil
     ) async {
-        guard store.take(id) != nil, !writing.contains(id) else { return }
+        guard deliveries[id] == nil, !writing.contains(id), let take = store.take(id) else { return }
+        let forKeyboard = keyboardTake?.id == id
+        let keyboardField = forKeyboard ? keyboardTake?.field : nil
+        if forKeyboard { keyboardTake = nil }
+        let token = beginDelivery(
+            for: take, partAudioName: nil, copies: copies,
+            isForKeyboard: forKeyboard, keyboardField: keyboardField
+        )
+        defer { endDelivery(id, token: token) }
+        await writeOwned(id, since: stoppedAt, heard: heard, copies: copies, capture: capture, token: token)
+    }
+
+    private func writeOwned(
+        _ id: Take.ID, since stoppedAt: ContinuousClock.Instant, heard: LiveWriting.Heard?,
+        copies: Bool, capture: UInt64?, token: UUID
+    ) async {
+        guard deliveries[id]?.token == token, deliveries[id]?.disposition != .deletedAlone,
+              !writing.contains(id) else { return }
         if heard != nil {
             await performWrite(id, since: stoppedAt, heard: heard, copies: copies, capture: capture)
             return
@@ -1834,10 +2223,14 @@ final class Dictation {
         let previous = writeTail
         let job = Task { @MainActor [weak self] in
             await previous?.value
-            guard let self else { return }
+            guard let self, self.deliveries[id]?.token == token,
+                  self.deliveries[id]?.disposition != .deletedAlone else { return }
             // Asked for twice, it is written once: the person may have
             // changed the words since.
-            if unfinished, self.store.take(id)?.state != .writing { return }
+            if unfinished, self.store.take(id)?.state != .writing,
+               self.deliveries[id]?.disposition != .deletedAll {
+                return
+            }
             await self.performWrite(id, since: stoppedAt, heard: nil, copies: copies, capture: capture)
         }
         writeTail = job
@@ -1854,17 +2247,20 @@ final class Dictation {
         defer {
             drafts[id] = nil
             progress[id] = nil
-            activeWrites[id] = nil
+            deliveries[id]?.cancelRecognition = nil
             backgroundPaused.remove(id)
             updateIdleTimer()
         }
-        guard var take = store.take(id), !writing.contains(id), take.voiceLockSuppressed != true,
+        guard let initialDelivery = deliveries[id], initialDelivery.disposition != .deletedAlone,
+              var take = store.take(id) ?? (initialDelivery.disposition == .deletedAll ? initialDelivery.take : nil),
+              !writing.contains(id), take.voiceLockSuppressed != true,
               take.pendingContinuation == nil else { return }
         let before = take
         // Words it had before stay whatever comes of this: only new words may
         // take their place.
         let hadWords = !before.text.isEmpty
-        guard let audio = store.audioURL(for: take) else {
+        guard let audio = initialDelivery.workingAudio ?? store.audioURL(for: take) else {
+            if initialDelivery.disposition == .deletedAll { return }
             if hadWords { return keepWords(of: id) }
             take.state = .failed(String(localized: "The recording is missing."))
             store.update(take)
@@ -1877,8 +2273,10 @@ final class Dictation {
             writing.remove(id)
             updateIdleTimer()
         }
-        take.state = .writing
-        store.update(take)
+        if initialDelivery.disposition == .alive {
+            take.state = .writing
+            store.update(take)
+        }
 
         // Writing finishes if the person switches away briefly; if a long file
         // outlives iOS's background allowance, pause cleanly rather than letting
@@ -1903,20 +2301,55 @@ final class Dictation {
             isDictation: take.source == .microphone,
             isMicrophone: take.source == .microphone && take.fromKeyboard != true, onProgress: onProgress
         )
-        activeWrites[id] = work
+        deliveries[id]?.cancelRecognition = { work.cancel() }
 
         do {
-            let words = try await work.value
-            // Finish the decision before exposing a written take to the keyboard.
-            guard store.take(id) != nil else { return }
-            let microphone = lockedKey != nil || (take.source == .microphone && take.fromKeyboard != true)
-            let verdict: Verdict
-            if microphone {
-                verdict = await acceptedWords(
-                    words, audio: audio, deviceUID: recordedDeviceUID, capture: capture, locked: lockedKey != nil
+            let words: Writer.Words
+            do {
+                words = try await work.value
+            } catch {
+                // "Delete all" moved the store file before recognition opened it; retry from the temporary audio.
+                guard deliveries[id]?.disposition == .deletedAll, !Task.isCancelled, !backgroundPaused.contains(id),
+                      let fallback = deliveries[id]?.workingAudio, fallback != audio,
+                      FileManager.default.fileExists(atPath: fallback.path) else {
+                    throw error
+                }
+                let retry = recognition(
+                    of: fallback, heard: heard, duration: take.duration, deviceUID: recordedDeviceUID,
+                    isDictation: take.source == .microphone,
+                    isMicrophone: take.source == .microphone && take.fromKeyboard != true
                 )
+                deliveries[id]?.cancelRecognition = { retry.cancel() }
+                words = try await retry.value
+            }
+            // Finish the decision before exposing a written take to the keyboard.
+            guard let midDelivery = deliveries[id], midDelivery.disposition != .deletedAlone else { return }
+            guard midDelivery.disposition == .deletedAll || store.take(id) != nil else { return }
+            let microphone = lockedKey != nil || (take.source == .microphone && take.fromKeyboard != true)
+            var verdict: Verdict
+            if microphone {
+                let voiceAudio = midDelivery.workingAudio ?? audio
+                verdict = await acceptedWords(
+                    words, audio: voiceAudio, deviceUID: recordedDeviceUID,
+                    capture: midDelivery.disposition == .deletedAll ? nil : capture, locked: lockedKey != nil
+                )
+                if case .refused = verdict,
+                   deliveries[id]?.disposition == .deletedAll,
+                   let fallback = deliveries[id]?.workingAudio, fallback != voiceAudio,
+                   FileManager.default.fileExists(atPath: fallback.path) {
+                    verdict = await acceptedWords(
+                        words, audio: fallback, deviceUID: recordedDeviceUID,
+                        capture: nil, locked: lockedKey != nil
+                    )
+                }
             } else {
                 verdict = .accepted(words.text, words.heard)
+            }
+            guard let finalDelivery = deliveries[id], finalDelivery.disposition != .deletedAlone else { return }
+            if finalDelivery.disposition == .deletedAll {
+                guard case let .accepted(finalText, _) = verdict else { return }
+                deliverAfterDeleteAll(finalText, for: finalDelivery)
+                return
             }
             if case let .refused(reason?) = verdict { show(.message(reason), for: 3) }
             guard var current = store.take(id) else { return }
@@ -1941,7 +2374,6 @@ final class Dictation {
                 } else {
                     keepWords(of: id, says: reason == nil)
                 }
-                if keyboardTake?.id == id { keyboardTake = nil }
                 if heldTakeID == id { endHoldSession() }
                 syncKeyboardSnapshot()
                 if reason == nil { card(for: id)?.cancel() } else { card(for: id)?.failed(duration: current.duration) }
@@ -1949,7 +2381,6 @@ final class Dictation {
             }
             if finalText.isEmpty, hadWords {
                 keepWords(of: id)
-                if keyboardTake?.id == id { keyboardTake = nil }
                 syncKeyboardSnapshot()
                 card(for: id)?.cancel()
                 return
@@ -1962,14 +2393,16 @@ final class Dictation {
             store.setTimes(finalHeard, for: current.id)
             if before.state == .writing { tellWatch(current) }
             syncKeyboardSnapshot()
-            let forKeyboard = keyboardTake?.id == id && current.hasWords
-            let keyboardField = keyboardTake?.field
-            if keyboardTake?.id == id { keyboardTake = nil }
-            if forKeyboard {
-                KeyboardBridge.writePendingInsertion(current.text, container: keyboardContainer, field: keyboardField)
-            }
+            let forKeyboard = finalDelivery.isForKeyboard && current.hasWords
+            let keyboardField = finalDelivery.keyboardField
             let copied = copies && current.hasWords && copiesEachTake && current.source == .microphone
                 && current.fromKeyboard != true && current.fromWatch != true
+            if forKeyboard {
+                KeyboardBridge.writePendingInsertion(
+                    current.text, container: keyboardContainer, field: keyboardField, take: current.id
+                )
+                keyboardHandoff = (id: current.id, copied: copied)
+            }
             if copied {
                 autoCopy(current.text)
             }
@@ -2001,7 +2434,7 @@ final class Dictation {
         } catch {
             // If deleted mid-write or paused because iOS background time ran out,
             // keep the take quiet (.writing) so returning to the app resumes it.
-            guard var current = store.take(id) else { return }
+            guard deliveries[id]?.disposition == .alive, var current = store.take(id) else { return }
             if backgroundPaused.contains(id) {
                 current.state = .writing
                 store.update(current)
@@ -2056,7 +2489,7 @@ final class Dictation {
     private func pauseForBackground(_ id: Take.ID) {
         guard writing.contains(id) else { return }
         backgroundPaused.insert(id)
-        activeWrites[id]?.cancel()
+        deliveries[id]?.cancelRecognition?()
     }
 
     /// The words of a sound: cleaned from what the page heard while it was
@@ -2133,7 +2566,7 @@ final class Dictation {
     }
 
     private func applyProgress(_ update: FileTranscriptionProgress, to id: Take.ID) {
-        guard writing.contains(id) else { return }
+        guard writing.contains(id), deliveries[id]?.disposition == .alive else { return }
         card(for: id)?.stillGoing()
         if update.fraction > 0 {
             progress[id] = update.fraction
@@ -2212,11 +2645,17 @@ final class Dictation {
     /// already went where the person was typing.
     func importKeyboardTakes() async {
         pendingKeyboardImport?.cancel()
+        pendingKeyboardImport = nil
         await collectKeyboardTakes()
-        guard let folder = KeyboardTakes.folder(container: keyboardContainer),
+        guard let folder = KeyboardTakes.existingFolder(container: keyboardContainer),
               KeyboardTakes.hasUnfinishedAudio(in: folder) else { return }
+        scheduleKeyboardSweep(in: folder)
+    }
+
+    private func scheduleKeyboardSweep(in folder: URL) {
         // The keyboard can still be writing its note when History becomes
-        // active. Pick it up promptly, or recover a file after it settles.
+        // active. Pick it up promptly, or recover/drop a file after it settles.
+        pendingKeyboardImport?.cancel()
         pendingKeyboardImport = Task { [weak self] in
             for delay in [Duration.milliseconds(450), .seconds(KeyboardTakes.settled)] {
                 do { try await Task.sleep(for: delay) } catch { return }
@@ -2229,19 +2668,40 @@ final class Dictation {
 
     private func collectKeyboardTakes() async {
         // A list that is still locked may hold them already.
-        guard !isCollecting, let folder = KeyboardTakes.folder(container: keyboardContainer), !store.isUnread else { return }
+        guard !isCollecting, let folder = KeyboardTakes.existingFolder(container: keyboardContainer), !store.isUnread else { return }
         isCollecting = true
         let clearing = clearings
         let arrived = await Task.detached(priority: .userInitiated) {
             KeyboardTakes.removeLateNotes(in: folder)
             return KeyboardTakes.waiting(in: folder)
         }.value
+        guard clearings == clearing else {
+            for waiting in arrived { KeyboardTakes.remove(waiting.id, in: folder) }
+            isCollecting = false
+            syncKeyboardSnapshot()
+            return
+        }
+        var marksChanged = false
+        for id in Array(deletedKeyboardAudio.keys)
+        where !FileManager.default.fileExists(atPath: KeyboardTakes.audioURL(for: id, in: folder).path) {
+            deletedKeyboardAudio.removeValue(forKey: id)
+            marksChanged = true
+        }
         var unwritten: [Take.ID] = []
         var written: [(take: Take, landed: Bool)] = []
         for (count, waiting) in arrived.enumerated() {
             // Weeks of them do not hold up the screen.
             if count % 10 == 9 { await Task.yield() }
             if clearings != clearing { break }
+            if let mark = deletedKeyboardAudio[waiting.id] {
+                deletedKeyboardAudio.removeValue(forKey: waiting.id)
+                marksChanged = true
+                if !mark.grew(modifiedAt: waiting.modifiedAt, size: waiting.fileSize) {
+                    // Its recording had stopped before "Delete all".
+                    KeyboardTakes.remove(waiting.id, in: folder)
+                    continue
+                }
+            }
             guard store.take(waiting.id) == nil else {
                 KeyboardTakes.remove(waiting.id, in: folder)
                 continue
@@ -2286,6 +2746,7 @@ final class Dictation {
             syncKeyboardSnapshot()
             return
         }
+        if marksChanged { saveDeletedKeyboardAudio() }
         if !written.isEmpty {
             let ids = Set(written.map { $0.take.id })
             store.insert(written.map { $0.take })
@@ -2317,6 +2778,9 @@ final class Dictation {
         guard take.hasWords, take.voiceLockSuppressed != true else { return }
         Clipboard.copy(take.text)
         show(.copied)
+        if oneShotStageIDs.remove(take.id) != nil {
+            removeFromStage(take.id)
+        }
     }
 
     /// Writes a pending continuation segment, appends its audio to the take,
@@ -2327,7 +2791,25 @@ final class Dictation {
         heard: LiveWriting.Heard? = nil,
         copies: Bool = true, capture: UInt64? = nil
     ) async {
-        guard store.take(id)?.pendingContinuation != nil, !writing.contains(id), current?.id != id else { return }
+        guard deliveries[id] == nil, !writing.contains(id), current?.id != id,
+              let take = store.take(id), let partName = take.pendingContinuation?.audioFileName else { return }
+        let token = beginDelivery(for: take, partAudioName: partName, copies: copies)
+        defer { endDelivery(id, token: token) }
+        await finishOwnedContinuation(
+            id, since: stoppedAt, heard: heard, copies: copies, capture: capture, token: token
+        )
+    }
+
+    private func finishOwnedContinuation(
+        _ id: Take.ID,
+        since stoppedAt: ContinuousClock.Instant,
+        heard: LiveWriting.Heard?,
+        copies: Bool,
+        capture: UInt64?,
+        token: UUID
+    ) async {
+        guard deliveries[id]?.token == token, deliveries[id]?.disposition != .deletedAlone,
+              !writing.contains(id), current?.id != id else { return }
         if heard != nil {
             await performContinuationWrite(id, since: stoppedAt, heard: heard, copies: copies, capture: capture)
             return
@@ -2335,7 +2817,8 @@ final class Dictation {
         let previous = writeTail
         let job = Task { @MainActor [weak self] in
             await previous?.value
-            guard let self else { return }
+            guard let self, self.deliveries[id]?.token == token,
+                  self.deliveries[id]?.disposition != .deletedAlone else { return }
             await self.performContinuationWrite(id, since: stoppedAt, heard: nil, copies: copies, capture: capture)
         }
         writeTail = job
@@ -2352,12 +2835,16 @@ final class Dictation {
         defer {
             drafts[id] = nil
             progress[id] = nil
-            activeWrites[id] = nil
+            deliveries[id]?.cancelRecognition = nil
+            deliveries[id]?.cancelMerge = nil
             backgroundPaused.remove(id)
             updateIdleTimer()
         }
-        guard let take = store.take(id), take.pendingContinuation != nil, take.voiceLockSuppressed != true, !writing.contains(id) else { return }
-        guard let partURL = store.pendingAudioURL(for: take) else {
+        guard let initialDelivery = deliveries[id], initialDelivery.disposition != .deletedAlone,
+              let take = store.take(id) ?? (initialDelivery.disposition == .deletedAll ? initialDelivery.take : nil),
+              take.pendingContinuation != nil, take.voiceLockSuppressed != true, !writing.contains(id) else { return }
+        guard let partURL = initialDelivery.workingAudio ?? store.pendingAudioURL(for: take) else {
+            if initialDelivery.disposition == .deletedAll { return }
             clearPendingContinuation(for: id, removeFile: false)
             card(for: id)?.failed(duration: take.duration)
             show(.message(String(localized: "The new recording is missing.")), for: 3)
@@ -2387,14 +2874,41 @@ final class Dictation {
         let work = recognition(
             of: partURL, heard: heard, duration: 0, deviceUID: recordedDeviceUID, onProgress: onProgress
         )
-        activeWrites[id] = work
+        deliveries[id]?.cancelRecognition = { work.cancel() }
 
+        var acceptedAddition: String?
         do {
-            let added = try await work.value
-            let verdict = await acceptedWords(
-                added, audio: partURL, deviceUID: recordedDeviceUID, capture: capture, locked: lockedKey != nil
+            let added: Writer.Words
+            do {
+                added = try await work.value
+            } catch {
+                guard deliveries[id]?.disposition == .deletedAll, !Task.isCancelled, !backgroundPaused.contains(id),
+                      let fallback = deliveries[id]?.workingAudio, fallback != partURL,
+                      FileManager.default.fileExists(atPath: fallback.path) else {
+                    throw error
+                }
+                let retry = recognition(of: fallback, heard: heard, duration: 0, deviceUID: recordedDeviceUID)
+                deliveries[id]?.cancelRecognition = { retry.cancel() }
+                added = try await retry.value
+            }
+            guard let midDelivery = deliveries[id], midDelivery.disposition != .deletedAlone else { return }
+            let voiceAudio = midDelivery.workingAudio ?? partURL
+            var verdict = await acceptedWords(
+                added, audio: voiceAudio, deviceUID: recordedDeviceUID,
+                capture: midDelivery.disposition == .deletedAll ? nil : capture, locked: lockedKey != nil
             )
+            if case .refused = verdict,
+               deliveries[id]?.disposition == .deletedAll,
+               let fallback = deliveries[id]?.workingAudio, fallback != voiceAudio,
+               FileManager.default.fileExists(atPath: fallback.path) {
+                verdict = await acceptedWords(
+                    added, audio: fallback, deviceUID: recordedDeviceUID,
+                    capture: nil, locked: lockedKey != nil
+                )
+            }
+            guard let postVoiceDelivery = deliveries[id], postVoiceDelivery.disposition != .deletedAlone else { return }
             if case let .refused(reason?) = verdict {
+                if postVoiceDelivery.disposition == .deletedAll { return }
                 // Nobody can say whose words these are: the addition waits.
                 card(for: id)?.failed(duration: take.duration)
                 show(.message(reason), for: 3)
@@ -2405,6 +2919,10 @@ final class Dictation {
                 trimmedAdded = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 addedHeard = times
                 isOthers = false
+            }
+            if postVoiceDelivery.disposition == .deletedAll {
+                deliverAfterDeleteAll(trimmedAdded, for: postVoiceDelivery)
+                return
             }
             guard !trimmedAdded.isEmpty else {
                 // Without words the addition's sound stays as a recording of
@@ -2429,6 +2947,7 @@ final class Dictation {
                 card(for: id)?.cancel()
                 return
             }
+            acceptedAddition = trimmedAdded
 
             // Write to a new file. Keep both inputs until the index commits,
             // so a failed save or interrupted merge can be retried exactly once.
@@ -2438,9 +2957,21 @@ final class Dictation {
             let mergedURL = store.audioFolder.appending(path: "\(id.uuidString)-\(UUID().uuidString).wav")
             var committed = false
             defer { if !committed { try? FileManager.default.removeItem(at: mergedURL) } }
-            let merge = try await Task.detached(priority: .userInitiated) {
-                try WaveFileMerger.append(baseURL: baseAudioURL, segmentURL: partURL, to: mergedURL)
-            }.value
+            let mergeAudio = mergeContinuationAudio
+            let mergeTask = Task {
+                try await mergeAudio(baseAudioURL, partURL, mergedURL)
+            }
+            deliveries[id]?.cancelMerge = { mergeTask.cancel() }
+            let merge = try await mergeTask.value
+            deliveries[id]?.cancelMerge = nil
+
+            if let afterMerge = deliveries[id] {
+                if afterMerge.disposition == .deletedAlone { return }
+                if afterMerge.disposition == .deletedAll {
+                    deliverAfterDeleteAll(trimmedAdded, for: afterMerge)
+                    return
+                }
+            }
             try FileManager.default.setAttributes([
                 .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
             ], ofItemAtPath: mergedURL.path)
@@ -2508,6 +3039,15 @@ final class Dictation {
             }
             card(for: id)?.written(wordCount: Self.wordCount(latest.text), copied: copied, duration: latest.duration)
         } catch {
+            if let afterError = deliveries[id] {
+                if afterError.disposition == .deletedAlone { return }
+                if afterError.disposition == .deletedAll {
+                    if let acceptedAddition {
+                        deliverAfterDeleteAll(acceptedAddition, for: afterError)
+                    }
+                    return
+                }
+            }
             guard let current = store.take(id) else { return }
             if backgroundPaused.contains(id) {
                 return
@@ -2518,7 +3058,9 @@ final class Dictation {
     }
 
     func writeUnfinished() async {
-        for take in store.unfinished where take.id != current?.id && take.id != continuingID && !writing.contains(take.id) {
+        for take in store.unfinished
+        where take.id != current?.id && take.id != continuingID
+            && !writing.contains(take.id) && deliveries[take.id] == nil {
             // Deleted meanwhile, the model leaves the rest waiting for the next one.
             guard isModelOpen else { return }
             let copies = !fromEarlierRun.contains(take.id) && !store.found.contains(take.id)
@@ -2596,6 +3138,7 @@ final class Dictation {
         voiceLockProfiles = voiceLockStore.loadAll()
         voiceLockProfile = voiceLockStore.load()
         statsSnapshot = statsStore.load()
+        deletedKeyboardAudio = loadDeletedKeyboardAudio()
         let saved = SavedChoices(defaults)
         readsAgain = true
         adopt(\.copiesEachTake, saved.copiesEachTake)

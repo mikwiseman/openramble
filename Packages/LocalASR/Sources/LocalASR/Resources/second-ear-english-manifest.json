@@ -1,0 +1,21 @@
+{
+  "modelID": "second-ear-english-cohere-q3",
+  "repository": "PLACEHOLDER/openramble-second-ear-english",
+  "revision": "0000000000000000000000000000000000000000",
+  "runtimeVersion": "ore 1.0",
+  "quantization": "Q3_K_S",
+  "license": "Apache-2.0",
+  "isPlaceholder": true,
+  "files": [
+    {
+      "path": "second-ear-en-whisper-Q3_K_S.gguf",
+      "byteCount": 971461408,
+      "sha256": "57e6be6c3e037439ce16f7c141b15e0a9033f03d23dd12dd6d4f56ba9fb073a1"
+    },
+    {
+      "path": "second-ear-en-whisper-Q3_K_S.orearlk",
+      "byteCount": 23473536,
+      "sha256": "a0dbc30cc9635ebd6e72abbd671d875c356acbbff036968d72f96b3304f6a046"
+    }
+  ]
+}

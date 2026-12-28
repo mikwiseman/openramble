@@ -14,7 +14,10 @@
 use std::collections::HashSet;
 
 use crate::dictionary::DictionaryReplacement;
+use crate::heard_names::is_ordinary_russian_exact;
+use crate::little_words;
 use crate::span::ProtectedSpan;
+use crate::word_set::is_ordinary_english;
 
 /// Maximum replacements proposed from a single edit. More than this signals a
 /// rewritten or pasted passage rather than term corrections.
@@ -35,8 +38,8 @@ pub fn propose(
     existing: &[DictionaryReplacement],
     protecting: &[ProtectedSpan],
 ) -> Vec<DictionaryReplacement> {
-    let original_words = words(original);
-    let chars: Vec<char> = original.chars().collect();
+    let original_tokens = word_tokens(original);
+    let original_words: Vec<String> = original_tokens.iter().map(|t| t.word.clone()).collect();
     let edited_words = words(edited);
     if original_words.is_empty() || edited_words.is_empty() {
         return Vec::new();
@@ -57,62 +60,29 @@ pub fn propose(
     let mut seen: HashSet<String> = HashSet::new();
     let mut proposals: Vec<DictionaryReplacement> = Vec::new();
 
-    let mut starts = Vec::new();
-    let mut in_word = false;
-    for (i, &c) in chars.iter().enumerate() {
-        let word = c.is_alphanumeric() || c == '-';
-        if word && !in_word {
-            starts.push(i);
-        }
-        in_word = word;
-    }
     for pair in substitutions(&original_words, &edited_words) {
-        let mut spoken = pair.original.join(" ");
-        let mut written = pair.edited.join(" ");
+        let orig_slice = &original_words[pair.orig_start..pair.orig_end];
+        let edit_slice = &edited_words[pair.edit_start..pair.edit_end];
+        if orig_slice == edit_slice
+            || is_glued_or_contained(orig_slice, edit_slice)
+            || !looks_like_term(orig_slice, edit_slice)
+        {
+            continue;
+        }
+        let Some((spoken, written)) = resolve_pair(
+            &pair,
+            original,
+            &original_tokens,
+            edit_slice,
+            &protected_words,
+        ) else {
+            continue;
+        };
         let spoken_lower = spoken.to_lowercase();
-        let written_lower = written.to_lowercase();
-        if spoken_lower == written_lower && spoken == written {
-            continue;
-        }
-        if !looks_like_term(&spoken, &written) {
-            continue;
-        }
-        if crate::little_words::little(&spoken) {
-            // Keep the neighbour that made the term unambiguous.
-            if pair.start == 0 {
-                continue;
-            }
-            let i = starts[pair.start];
-            let mut left = original_words[pair.start - 1].clone();
-            let previous_end = starts[pair.start - 1] + left.chars().count();
-            if protected_words.contains(&left.to_lowercase())
-                || !chars[previous_end..i].iter().all(|c| c.is_whitespace())
-                || !crate::little_words::allows_match(
-                    &chars,
-                    i,
-                    i + spoken.chars().count(),
-                    &written,
-                )
-            {
-                continue;
-            }
-            if pair.start == 1
-                && crate::little_words::little(&left)
-                && left.chars().skip(1).all(char::is_lowercase)
-            {
-                left = left.to_lowercase();
-            }
-            spoken = format!("{left} {spoken}");
-            written = format!("{left} {written}");
-        }
-        let spoken_lower = spoken.to_lowercase();
-        if known.contains(&spoken_lower) {
-            continue;
-        }
-        if pair
-            .original
-            .iter()
-            .any(|w| protected_words.contains(&w.to_lowercase()))
+        if known.contains(&spoken_lower)
+            || words(&spoken)
+                .iter()
+                .any(|w| protected_words.contains(&w.to_lowercase()))
         {
             continue;
         }
@@ -131,10 +101,17 @@ pub fn propose(
     proposals
 }
 
-struct Substitution {
+struct WordToken {
+    word: String,
     start: usize,
-    original: Vec<String>,
-    edited: Vec<String>,
+    end: usize,
+}
+
+struct Substitution {
+    orig_start: usize,
+    orig_end: usize,
+    edit_start: usize,
+    edit_end: usize,
 }
 
 fn substitutions(original: &[String], edited: &[String]) -> Vec<Substitution> {
@@ -145,29 +122,26 @@ fn substitutions(original: &[String], edited: &[String]) -> Vec<Substitution> {
     let mut result: Vec<Substitution> = Vec::new();
     let mut i = original.len();
     let mut j = edited.len();
-    let mut pending_original: Vec<String> = Vec::new();
-    let mut pending_edited: Vec<String> = Vec::new();
+    let mut pending_orig: Vec<usize> = Vec::new();
+    let mut pending_edit: Vec<usize> = Vec::new();
 
-    let flush = |start: usize,
-                 pending_orig: &mut Vec<String>,
-                 pending_edit: &mut Vec<String>,
+    let flush = |pending_orig: &mut Vec<usize>,
+                 pending_edit: &mut Vec<usize>,
                  out: &mut Vec<Substitution>| {
         if !pending_orig.is_empty()
             && !pending_edit.is_empty()
             && pending_orig.len() <= 3
             && pending_edit.len() <= 3
         {
-            pending_orig.reverse();
-            pending_edit.reverse();
             out.push(Substitution {
-                start,
-                original: std::mem::take(pending_orig),
-                edited: std::mem::take(pending_edit),
+                orig_start: *pending_orig.last().unwrap(),
+                orig_end: pending_orig[0] + 1,
+                edit_start: *pending_edit.last().unwrap(),
+                edit_end: pending_edit[0] + 1,
             });
-        } else {
-            pending_orig.clear();
-            pending_edit.clear();
         }
+        pending_orig.clear();
+        pending_edit.clear();
     };
 
     while i > 0 || j > 0 {
@@ -176,23 +150,23 @@ fn substitutions(original: &[String], edited: &[String]) -> Vec<Substitution> {
             && orig_lower[i - 1] == edit_lower[j - 1]
             && original[i - 1] == edited[j - 1]
         {
-            flush(i, &mut pending_original, &mut pending_edited, &mut result);
+            flush(&mut pending_orig, &mut pending_edit, &mut result);
             i -= 1;
             j -= 1;
         } else if i > 0 && j > 0 && orig_lower[i - 1] == edit_lower[j - 1] {
-            pending_original.push(original[i - 1].clone());
-            pending_edited.push(edited[j - 1].clone());
+            pending_orig.push(i - 1);
+            pending_edit.push(j - 1);
             i -= 1;
             j -= 1;
         } else if j > 0 && (i == 0 || table[i][j - 1] >= table[i - 1][j]) {
-            pending_edited.push(edited[j - 1].clone());
+            pending_edit.push(j - 1);
             j -= 1;
         } else {
-            pending_original.push(original[i - 1].clone());
+            pending_orig.push(i - 1);
             i -= 1;
         }
     }
-    flush(i, &mut pending_original, &mut pending_edited, &mut result);
+    flush(&mut pending_orig, &mut pending_edit, &mut result);
     result.reverse();
     result
 }
@@ -212,31 +186,184 @@ fn lcs_table(a: &[String], b: &[String]) -> Vec<Vec<usize>> {
 }
 
 fn words(text: &str) -> Vec<String> {
-    text.split(|c: char| !c.is_alphanumeric() && c != '-')
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
-        .collect()
+    word_tokens(text).into_iter().map(|t| t.word).collect()
 }
 
-/// A correction looks like a term when either:
-/// 1. `written` carries a brand register (an uppercase letter after the first
-///    character of any word, in any alphabet) and has at least 2 letters; or
-/// 2. `spoken` has no ASCII Latin letters while `written` introduces at least
-///    2 ASCII Latin letters (Cyrillic heard form → Latin term).
-fn looks_like_term(spoken: &str, written: &str) -> bool {
-    let has_brand_register = words(written)
-        .iter()
-        .any(|word| word.chars().skip(1).any(char::is_uppercase));
-    if has_brand_register && written.chars().filter(|c| c.is_alphabetic()).count() >= 2 {
+fn word_tokens(text: &str) -> Vec<WordToken> {
+    let mut result = Vec::new();
+    let mut start: Option<usize> = None;
+    for (idx, ch) in text.char_indices() {
+        let is_word = ch.is_alphanumeric() || ch == '-';
+        match (start, is_word) {
+            (None, true) => start = Some(idx),
+            (Some(s), false) => {
+                result.push(WordToken {
+                    word: text[s..idx].to_string(),
+                    start: s,
+                    end: idx,
+                });
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    if let Some(s) = start {
+        result.push(WordToken {
+            word: text[s..].to_string(),
+            start: s,
+            end: text.len(),
+        });
+    }
+    result
+}
+
+fn is_glued_or_contained(original: &[String], edited: &[String]) -> bool {
+    let orig_low: Vec<String> = original.iter().map(|w| w.to_lowercase()).collect();
+    let edit_low: Vec<String> = edited.iter().map(|w| w.to_lowercase()).collect();
+    if edited.len() > original.len()
+        && edit_low
+            .windows(orig_low.len())
+            .any(|w| w == orig_low.as_slice())
+    {
         return true;
     }
-
-    if written.chars().filter(|c| c.is_ascii_alphabetic()).count() < 2 {
+    if edited.len() != 1 {
         return false;
     }
+    let glued = &edited[0];
+    if original.len() >= 2 && original.concat() == *glued {
+        return true;
+    }
+    if let Some(head) = original.first() {
+        if let Some(tail) = glued.strip_prefix(head.as_str()) {
+            let mut chars = tail.chars();
+            if chars.next().is_some_and(char::is_uppercase) && chars.any(char::is_lowercase) {
+                return true;
+            }
+        }
+    }
+    false
+}
 
-    let spoken_has_latin = spoken.chars().any(|c| c.is_ascii_alphabetic());
-    let written_has_latin = written.chars().any(|c| c.is_ascii_alphabetic());
+fn resolve_pair(
+    pair: &Substitution,
+    original: &str,
+    tokens: &[WordToken],
+    edited: &[String],
+    protected_words: &HashSet<String>,
+) -> Option<(String, String)> {
+    let orig_slice: Vec<&str> = tokens[pair.orig_start..pair.orig_end]
+        .iter()
+        .map(|t| t.word.as_str())
+        .collect();
+    let spoken = orig_slice.join(" ");
+    let written = edited.join(" ");
+    if orig_slice.len() > 1 {
+        return (!orig_slice.iter().all(|w| little_words::is_little(w)))
+            .then_some((spoken, written));
+    }
+
+    let word = orig_slice[0];
+    let idx = pair.orig_start;
+    let same_clause = |l: usize, r: usize| {
+        original[tokens[l].end..tokens[r].start]
+            .chars()
+            .all(char::is_whitespace)
+    };
+    let norm_left = |left_idx: usize| {
+        let w = &tokens[left_idx].word;
+        let mut chars = w.chars();
+        if left_idx == 0
+            && chars.next().is_some_and(char::is_uppercase)
+            && chars.all(char::is_lowercase)
+            && (little_words::is_little(w) || is_ordinary_word(w))
+        {
+            w.to_lowercase()
+        } else {
+            w.clone()
+        }
+    };
+
+    if little_words::is_little(word) {
+        if idx == 0
+            || !same_clause(idx - 1, idx)
+            || !little_words::allows_match_str(
+                word,
+                &written,
+                original,
+                tokens[idx].start..tokens[idx].end,
+            )
+        {
+            return None;
+        }
+        let left = norm_left(idx - 1);
+        return Some((format!("{left} {word}"), format!("{left} {written}")));
+    }
+
+    if !is_ordinary_word(word) {
+        return Some((spoken, written));
+    }
+    if word.to_lowercase() == written.to_lowercase()
+        && written.chars().any(char::is_lowercase)
+        && written.chars().skip(1).any(char::is_uppercase)
+    {
+        return Some((spoken, written));
+    }
+
+    let ok = |i: usize| {
+        !little_words::is_little(&tokens[i].word)
+            && !protected_words.contains(&tokens[i].word.to_lowercase())
+    };
+    if idx + 1 < tokens.len() && same_clause(idx, idx + 1) && ok(idx + 1) {
+        let right = &tokens[idx + 1].word;
+        return Some((format!("{word} {right}"), format!("{written} {right}")));
+    }
+    if idx > 0 && same_clause(idx - 1, idx) && ok(idx - 1) {
+        let left = norm_left(idx - 1);
+        return Some((format!("{left} {word}"), format!("{left} {written}")));
+    }
+    None
+}
+
+fn is_ordinary_word(word: &str) -> bool {
+    if word.chars().count() < 3 || !word.chars().all(char::is_alphabetic) {
+        return false;
+    }
+    let low = word.to_lowercase();
+    if low.bytes().all(|b| b.is_ascii_lowercase()) {
+        return is_ordinary_english(&low);
+    }
+    is_ordinary_russian_exact(&low)
+}
+
+fn looks_like_term(spoken: &[String], written: &[String]) -> bool {
+    let joined = written.join(" ");
+    let has_brand_register = written
+        .iter()
+        .any(|word| word.chars().skip(1).any(char::is_uppercase));
+    if has_brand_register && joined.chars().filter(|c| c.is_alphabetic()).count() >= 2 {
+        return true;
+    }
+    if written.len() >= 2
+        && written
+            .iter()
+            .all(|w| w.chars().next().is_some_and(char::is_uppercase))
+        && spoken
+            .iter()
+            .any(|w| w.chars().next().is_some_and(char::is_lowercase))
+        && written
+            .iter()
+            .any(|w| !is_ordinary_word(w) && !little_words::is_little(w))
+    {
+        return true;
+    }
+    if joined.chars().filter(|c| c.is_ascii_alphabetic()).count() < 2 {
+        return false;
+    }
+    let spoken_has_latin = spoken
+        .iter()
+        .any(|w| w.chars().any(|c| c.is_ascii_alphabetic()));
+    let written_has_latin = joined.chars().any(|c| c.is_ascii_alphabetic());
     !spoken_has_latin && written_has_latin
 }
 
@@ -273,5 +400,41 @@ mod tests {
         }
 
         assert!(propose("мы были в москве вчера", "мы были в Москве вчера", &[], &[]).is_empty());
+    }
+
+    #[test]
+    fn two_tier_learning_guards_little_ordinary_glued_and_contained_rules() {
+        assert!(propose("I think so.", "AI think so.", &[], &[]).is_empty());
+        assert!(propose("And I agree.", "And AI agree.", &[], &[]).is_empty());
+        let pair = propose("We built an I model.", "We built an AI model.", &[], &[]);
+        assert_eq!(pair.len(), 1);
+        assert_eq!(
+            (pair[0].spoken.as_str(), pair[0].written.as_str()),
+            ("an I", "an AI")
+        );
+
+        let cc = propose("Open cloud code now.", "Open Claude Code now.", &[], &[]);
+        assert_eq!(cc.len(), 1);
+        assert_eq!(
+            (cc[0].spoken.as_str(), cc[0].written.as_str()),
+            ("cloud code", "Claude Code")
+        );
+
+        let docs = propose("Open cloud docs now.", "Open CloudKit docs now.", &[], &[]);
+        assert_eq!(docs.len(), 1);
+        assert_eq!(
+            (docs[0].spoken.as_str(), docs[0].written.as_str()),
+            ("cloud docs", "CloudKit docs")
+        );
+
+        assert!(propose("The cloud is fast.", "The CloudKit is fast.", &[], &[]).is_empty());
+        assert!(propose(
+            "Я хочу попрограммировать. Это круто.",
+            "Я хочу попрограммироватьЭто круто.",
+            &[],
+            &[]
+        )
+        .is_empty());
+        assert!(propose("Open code now.", "Open OpenAI Code now.", &[], &[]).is_empty());
     }
 }

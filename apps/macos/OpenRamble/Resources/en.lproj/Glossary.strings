@@ -1,3 +1,8 @@
 "Appearance" = "Appearance";
 "Light" = "Light";
 "Dark" = "Dark";
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Whisper close to the mic in a quiet place. Keep going until Ramble stops listening.";
+"Now the same, whispered. It takes about 12 seconds." = "Now whisper each line until Ramble stops listening. You can repeat a line.";
+"Soft and steady, just a few more words until it knows me." = "I whisper softly and take my time with each word.";
+"Close to the microphone in a quiet room, one last line." = "The room is quiet and the microphone is close by.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "You can read aloud again first to help Ramble recognize your whisper.";

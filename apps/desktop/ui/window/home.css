@@ -49,7 +49,7 @@
 
 /* ---------- what needs the person ---------- */
 .home-need { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 620px; margin-top: 24px; padding: 20px 24px 18px; border-radius: 24px; background: var(--well); animation: come var(--move) var(--out); }
-.home-need p, .home-need ol { margin: 0; }
+.home-need p, .home-need ol, .home-need h2 { margin: 0; }
 .need-words { font: var(--w-long); letter-spacing: -.005em; text-wrap: pretty; overflow-wrap: anywhere; }
 .need-words.is-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; align-self: stretch; -webkit-user-select: text; user-select: text; }
 .need-note { font: var(--w-small); color: var(--secondary); text-wrap: pretty; }

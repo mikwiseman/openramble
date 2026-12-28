@@ -202,8 +202,17 @@ final class LocalRambleRecallTests: XCTestCase {
                 let related: [[Seen]]
             }
 
+            struct Recording: Decodable {
+                let typed: String
+                let lines: [String]
+                let text: String?
+                let line: Int
+                let firstWord: Int?
+            }
+
             let said: [String]
             let searches: [Search]
+            let recordings: [Recording]
         }
         let file = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // DictationCoreTests
@@ -225,6 +234,22 @@ final class LocalRambleRecallTests: XCTestCase {
             let found = index.find(search.typed)
             XCTAssertEqual(seen(found.exact), search.exact, search.typed)
             XCTAssertEqual(seen(found.related), search.related, search.typed)
+        }
+        for recording in cases.recordings {
+            let spans = recording.lines.enumerated().map { SpokenSpan(text: $1, startSeconds: Double($0)) }
+            let take = said(recording.text ?? recording.lines.joined(separator: "\n"), spans: spans)
+            let found = LocalRambleRecallIndex(documents: [take]).find(recording.typed)
+            let hit = try found.exact.first.required().passage
+            let line = recording.lines[recording.line].split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            XCTAssertEqual(hit.startSeconds, Double(recording.line), line)
+            XCTAssertTrue(hit.text.hasPrefix(line), hit.text)
+            let earlier = recording.lines.prefix(recording.line).joined(separator: " ")
+            let firstWord = recording.firstWord ?? 0
+            XCTAssertEqual(hit.wordsBefore, recording.line == 0 ? firstWord : earlier.split(whereSeparator: \.isWhitespace).count)
+            let untimed = said(take.text)
+            let history = try LocalRambleRecallIndex(documents: [untimed]).find(recording.typed).exact.first.required()
+            XCTAssertNil(history.passage.startSeconds)
+            XCTAssertEqual(history.passage.wordsBefore, firstWord)
         }
     }
 

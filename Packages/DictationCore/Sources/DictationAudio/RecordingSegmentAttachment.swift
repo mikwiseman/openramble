@@ -25,11 +25,20 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
     )
 
     private let lock = NSLock()
+    /// Session that owns this attachment when bound at admission.
+    let session: DictationSessionID?
+    private let boundAtInit: Bool
+    private var detached = false
     private var sink: (@Sendable ([Float]) -> Void)?
     private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
+    /// A better sound of the take's first samples, see `setEarlySound`.
+    private var earlySound: (@Sendable (_ heard: [Float]) -> [Float]?)?
     private var segmenter: SpeechSegmenter
-    /// Audio not yet shipped in a segment.
+    /// Audio for the next pause and live looks. Once the front has left this
+    /// window, the whole uncommitted range belongs to the frozen PCM or WAV.
+    private var pendingStart = 0
     private var pending: [Float] = []
+    var retainedSampleCount: Int { queue.sync { pending.count } }
     /// How much of the recording has left in completed segments.
     ///
     /// The controller needs exactly this number at freeze: everything past it is
@@ -51,26 +60,84 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
     /// is, so only the end matters, and a look costs the same in a long take.
     static let lookReach = 10 * 16_000
 
-    init(segmenter: SpeechSegmenter = SpeechSegmenter(), looks: LiveLooks.Parameters? = nil) {
+    /// Ends stretches of unbroken speech for the second recognizer.
+    private var quietest: QuietestPlace?
+    /// The sound since the last of them, where the first one has taken it already.
+    private var unended: (start: Int, samples: [Float]) = (0, [])
+    /// Ends shorter ones for the first recognizer, with some of the sound before
+    /// each, when `streamsUnbrokenSpeech` is on. Each reads best in pieces of its
+    /// own length: the second one writes the text and needs few seams.
+    private var places: QuietestPlace?
+    private let endsUnbrokenSpeech: Bool
+    private let streamsUnbrokenSpeech: Bool
+    private let streamsFrom: Int
+    /// Trailing samples retained across an unbroken valley cut so the next
+    /// piece overlaps by `OverlappedStreamPolicy.overlap` (2.0 s).
+    private var overlapTail: [Float] = []
+
+    init(
+        segmenter: SpeechSegmenter = SpeechSegmenter(),
+        looks: LiveLooks.Parameters? = nil,
+        endsUnbrokenSpeech: Bool = false,
+        streamsUnbrokenSpeech: Bool = false,
+        streamsFrom: Int = OverlappedStreamPolicy.begins,
+        session: DictationSessionID? = nil,
+        liveSink: (@Sendable (LiveSegmentEvent) -> Void)? = nil,
+        boundAtInit: Bool = false
+    ) {
+        self.session = session
+        self.boundAtInit = boundAtInit
+        self.liveSink = liveSink
         self.segmenter = segmenter
+        self.endsUnbrokenSpeech = endsUnbrokenSpeech
+        self.streamsUnbrokenSpeech = streamsUnbrokenSpeech
+        self.streamsFrom = streamsFrom
+        quietest = endsUnbrokenSpeech ? QuietestPlace() : nil
+        places = streamsUnbrokenSpeech ? OverlappedStreamPolicy.places : nil
         self.looks = looks.map { LiveLooks(parameters: $0) }
         voice = QuietVoice(
             ordinary: segmenter.parameters.speechPeak, faintest: segmenter.parameters.speechPeak / 10
         )
     }
 
+    /// Immediately detaches all sinks so any queued frames on `queue` emit
+    /// nothing after this take is cancelled, aborted, or superseded.
+    func close() {
+        lock.withLock {
+            detached = true
+            sink = nil
+            liveSink = nil
+        }
+    }
+
     /// Where completed segments go. Absent means "do not segment at all", which
     /// is the behaviour every existing caller gets for free.
+    /// Refused if this attachment is closed or bound to a session at admission.
     func setSink(_ sink: (@Sendable ([Float]) -> Void)?) {
-        lock.withLock { self.sink = sink }
+        lock.withLock {
+            if sink != nil, detached || boundAtInit { return }
+            self.sink = sink
+        }
     }
 
     /// Where both committed segments and speculative end-of-speech events go.
+    /// Refused if this attachment is closed or bound to a session at admission.
     func setLiveSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) {
-        lock.withLock { self.liveSink = sink }
+        lock.withLock {
+            if sink != nil, detached || boundAtInit { return }
+            self.liveSink = sink
+        }
     }
 
-    private var hasSink: Bool { lock.withLock { sink != nil || liveSink != nil } }
+    /// Where a reading that begins at a pause gets its sound, when the finished
+    /// take will be read from another one than it is heard with: the take may
+    /// end with that reading. Only the start of a take is asked for; after a
+    /// piece has left, the take stays as it is heard.
+    func setEarlySound(_ sound: @escaping @Sendable (_ heard: [Float]) -> [Float]?) {
+        lock.withLock { earlySound = sound }
+    }
+
+    private var hasSink: Bool { lock.withLock { !detached && (sink != nil || liveSink != nil) } }
 
     /// Called inside the sequenced lossless commit, on the audio thread.
     ///
@@ -82,7 +149,7 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
     }
 
     private func ingest(_ samples: [Float]) {
-        guard !closed else { return }
+        guard !closed, !lock.withLock({ detached }) else { return }
         var peak = unshownPeak
         for value in samples { peak = max(peak, abs(value)) }
 
@@ -93,17 +160,42 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         let count = unshownCount
         unshownCount = 0
         unshownPeak = 0
-        let paused = segmenter.isSpeculativeActive
-        let event = segmenter.observeEvent(peak: peak, count: count)
+        // Only a contiguous prefix can leave in primary segments. Never
+        // promote a helper cut in speech, or count retired audio as decoded.
+        let complete = pendingStart == consumed
+        let paused = complete && segmenter.isSpeculativeActive
+        let event = complete ? segmenter.observeEvent(peak: peak, count: count) : .none
         offerLook(peak: peak, count: count, unless: event, paused: paused)
+        quietest?.hear(pending.suffix(count))
+        places?.hear(pending.suffix(count))
+        if places != nil, quietest != nil { unended.samples += pending.suffix(count) }
+        pass(event)
+        endUnbrokenSpeech()
+        streamUnbrokenSpeech()
+
+        // Keep a full search window, including any overlap for the next
+        // stretch. Move it in batches, off the audio thread.
+        if pending.count > 2 * QuietestPlace.longest {
+            if complete, segmenter.isSpeculativeActive { pass(.cancelSpeculative) }
+            pendingStart += pending.count - QuietestPlace.longest
+            pending = Array(pending.suffix(QuietestPlace.longest))
+        }
+    }
+
+    private func pass(_ event: SpeechSegmenter.Event) {
         switch event {
         case .none:
             return
         case let .startSpeculative(endOffset):
+            // After an unbroken valley cut the next decode needs `overlapTail`
+            // prepended so its words splice cleanly across the seam; do not
+            // emit a zero-overlap speculative snapshot from that seam.
+            guard overlapTail.isEmpty else { return }
             guard endOffset > 0, endOffset <= pending.count else { return }
-            let liveSink = lock.withLock { self.liveSink }
+            let (liveSink, earlySound) = lock.withLock { (self.liveSink, self.earlySound) }
             guard let liveSink else { return }
-            let snapshot = Array(pending[0..<endOffset])
+            let heard = Array(pending[0..<endOffset]), better = consumed == 0 ? earlySound?(heard) : nil
+            let snapshot = better?.count == endOffset ? better! : heard
             liveSink(.startSpeculative(samples: snapshot, baseOffset: consumed))
         case .cancelSpeculative:
             let liveSink = lock.withLock { self.liveSink }
@@ -113,13 +205,68 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
             // segmenter counts exactly the frames handed to it.
             guard cut > 0, cut <= pending.count else { return }
 
+            let baseOffset = consumed
             let segment = Array(pending[0..<cut])
-            pending.removeFirst(cut)
+            pending = Array(pending.dropFirst(cut))
             consumed += cut
+            pendingStart = consumed
+            quietest?.paused(at: consumed)
+            places?.paused(at: consumed)
+            forget(before: consumed)
 
             let (sink, liveSink) = lock.withLock { (self.sink, self.liveSink) }
             sink?(segment)
-            liveSink?(.commit(segment))
+            if streamsUnbrokenSpeech, !overlapTail.isEmpty {
+                let overlap = overlapTail.count
+                let combined = overlapTail + segment
+                overlapTail = []
+                liveSink?(.commitOverlapped(
+                    samples: combined,
+                    baseOffset: baseOffset,
+                    coreCount: segment.count,
+                    overlap: overlap,
+                    endedUnbroken: false
+                ))
+            } else {
+                overlapTail = []
+                liveSink?(.commit(segment))
+            }
+        }
+    }
+
+    private func endUnbrokenSpeech() {
+        while let stretch = quietest?.ended() {
+            guard let liveSink = lock.withLock({ self.liveSink }) else { continue }
+            // It begins at or after the last cut, so all of it still waits here,
+            // or was kept when the first one took it.
+            let samples = places == nil
+                ? Array(pending[(stretch.lowerBound - pendingStart)..<(stretch.upperBound - pendingStart)])
+                : Array(unended.samples[(stretch.lowerBound - unended.start)..<(stretch.upperBound - unended.start)])
+            liveSink(.unbroken(samples: samples, baseOffset: stretch.lowerBound))
+            forget(before: stretch.upperBound)
+        }
+    }
+
+    private func forget(before cut: Int) {
+        guard cut > unended.start, places != nil else { return }
+        unended = (cut, Array(unended.samples.dropFirst(cut - unended.start)))
+    }
+
+    private func streamUnbrokenSpeech() {
+        guard pendingStart + pending.count >= streamsFrom else { return }
+        while let stretch = places?.ended() {
+            guard let liveSink = lock.withLock({ self.liveSink }) else { return }
+            let end = stretch.upperBound - consumed
+            guard pendingStart == consumed, stretch.lowerBound == consumed, end > 0, end <= pending.count else { continue }
+            let core = Array(pending[0..<end]), overlap = overlapTail.count, samples = overlapTail + core
+            pending.removeFirst(end)
+            consumed += end
+            pendingStart = consumed
+            segmenter.consumeExternally(end)
+            overlapTail = Array(samples.suffix(OverlappedStreamPolicy.overlap))
+            liveSink(.commitOverlapped(
+                samples: samples, baseOffset: stretch.lowerBound, coreCount: end, overlap: overlap, endedUnbroken: true
+            ))
         }
     }
 
@@ -136,10 +283,11 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         case .startSpeculative, .commit:
             looks?.spent()
         case .none, .cancelSpeculative:
-            let isTime = looks?.hear(speech: peak >= limit, count: count, waiting: pending.count, allowed: !paused)
+            let waiting = pendingStart + pending.count - consumed
+            let isTime = looks?.hear(speech: peak >= limit, count: count, waiting: waiting, allowed: !paused)
             guard isTime == true, let liveSink = lock.withLock({ self.liveSink }) else { return }
             let start = max(0, pending.count - Self.lookReach)
-            liveSink(.look(samples: Array(pending[start...]), baseOffset: consumed + start))
+            liveSink(.look(samples: Array(pending[start...]), baseOffset: pendingStart + start))
         }
     }
 
@@ -152,7 +300,7 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
     /// twice and none dropped between them.
     func drainConsumedSampleCount() -> Int {
         queue.sync {
-            if !closed,
+            if !closed, pendingStart == consumed,
                unshownCount > 0,
                unshownPeak >= segmenter.parameters.speechPeak,
                segmenter.isSpeculativeActive {

@@ -53,14 +53,89 @@ struct PressRule: Equatable, Sendable {
     }
 }
 
-/// The space a person would have typed before a take's words.
-enum Spacing {
-    /// `before` is what the field says stands before the cursor.
+/// Keep only the two spacing decisions for a take, never the field's words.
+/// Before and after are in document order, including for Hebrew.
+struct Spacing {
+    private let leading: Bool
+    private let trailing: Bool
+
+    init(before: String?, after: Character?) {
+        let left = before?.last
+        let rightWord = after.map(Self.word) == true
+        // Between two word characters assume an edit within one word.
+        // Also leave joins in links, paths and identifiers alone.
+        let connectors = "/\\@_-"
+        // A sign in a link can also end a take in prose, as in 45% or C++.
+        let signs = "#=+&%~"
+        // A dot or sign inside an address can look like the end of a take.
+        let inAddress = (after == "." || after == "?" || after == ":" || left.map(signs.contains) == true)
+            && before.map(Self.addressToken) == true
+        let withinToken = inAddress || (rightWord && (left.map(Self.word) == true || left == "." || left == ":" || left == "?"))
+            || left.map { connectors.contains($0) || (rightWord && signs.contains($0)) } == true
+            || after.map { connectors.contains($0) || signs.contains($0) } == true
+        guard before != nil, !withinToken,
+              left.map(Self.unspaced) != true, after.map(Self.unspaced) != true else {
+            leading = false
+            trailing = false
+            return
+        }
+
+        // Nordic and reversed guillemets can open on the same side as
+        // another language's closing mark.
+        var opener = left.map { "([{<«‹„‚“‘\"'¿¡״׳".contains($0) } == true
+            || (rightWord && left.map { "»›”’".contains($0) } == true)
+            || (left == "»" && after == "«") || (left == "›" && after == "‹")
+            || (left == "”" && after == "”") || (left == "’" && after == "’")
+            || left?.unicodeScalars.first?.properties.generalCategory == .openPunctuation
+        // A shared opening/closing mark after a word or stop closes it.
+        // Leave an apostrophe within a word attached.
+        if let left, "\"'“‘”’«‹»›״׳".contains(left), let prior = before?.dropLast().last {
+            opener = prior.isWhitespace || ":—–<«‹„‚“‘¿¡".contains(prior)
+                || prior.unicodeScalars.first?.properties.generalCategory == .openPunctuation
+                || (rightWord && "'’".contains(left))
+            // French spaces inside « … » can look like the start of Danish »…«.
+            if left == "»", prior.isWhitespace, before?.first(where: { "«»".contains($0) }) == "«" {
+                opener = false
+            }
+        }
+        leading = left?.isWhitespace == false && !opener
+        trailing = rightWord
+    }
+
+    func joined(_ words: String) -> String {
+        guard let first = words.first, let last = words.last else { return words }
+        let prefix = leading && !first.isWhitespace && !",.;:!?…%)]}»›”’".contains(first)
+            && words.first(where: Self.word).map(Self.unspaced) != true
+        let suffix = trailing && Self.spacedEnding(words, last)
+        return (prefix ? " " : "") + words + (suffix ? " " : "")
+    }
+
+    private static func addressToken(_ text: String) -> Bool {
+        text.reversed().prefix(while: { !$0.isWhitespace }).contains { "/\\@".contains($0) }
+    }
+
+    private static func spacedEnding(_ words: String, _ last: Character) -> Bool {
+        // Keep a mail tag (name+) or a dialling prefix (+) attached.
+        if last == "+" && !words.hasSuffix("++") { return false }
+        let sign = (last.isSymbol && last != "<") || "%#&".contains(last) || last.unicodeScalars.last?.value == 0x20E3
+        if sign && addressToken(words) { return false }
+        guard sign || word(last) || ".,;:!?…)]}»›”’\"'“«".contains(last) else { return false }
+        guard let edge = words.last(where: word) else { return sign }
+        return !unspaced(edge)
+    }
+
     static func joined(after before: String?, words: String) -> String {
-        guard !words.isEmpty, let last = before?.last, !last.isWhitespace,
-              words.first?.isWhitespace == false
-        else { return words }
-        return " " + words
+        Spacing(before: before, after: nil).joined(words)
+    }
+
+    private static func word(_ c: Character) -> Bool { c.isLetter || c.isNumber }
+
+    private static func unspaced(_ c: Character) -> Bool {
+        switch c.unicodeScalars.first!.value {
+        case 0x0E00...0x0E7F, 0x3000...0x30FF, 0x31F0...0x31FF, 0x3400...0x9FFF,
+             0xF900...0xFAFF, 0xFF61...0xFF9F, 0x20000...0x323AF: true
+        default: false
+        }
     }
 }
 
@@ -231,7 +306,10 @@ enum Stretches {
         var words: [ASRResult.Word] = []
         var processing = 0.0
         for piece in FilePiecePlanner.pieces(of: samples, atMost: maxSeconds) {
-            let heard = try await listen(Array(samples[piece]), shouldYield)
+            let cut = RecognitionCut.piece(before: piece.lowerBound > 0, after: piece.upperBound < samples.count)
+            let heard = try await RecognitionCut.$current.withValue(cut) {
+                try await listen(Array(samples[piece]), shouldYield)
+            }
             let shift = Double(piece.lowerBound) / Double(rate)
             let text = heard.text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty { texts.append(text) }

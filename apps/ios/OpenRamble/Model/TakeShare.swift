@@ -156,6 +156,32 @@ enum TakeShare {
         }
     }
 
+    /// True when Ramble has staged share files here, or the folder cannot be read.
+    static func hasExports(in root: URL = defaultExportRoot) -> Bool {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: root.path) else { return false }
+        guard let items = try? manager.contentsOfDirectory(atPath: root.path) else { return true }
+        return !items.isEmpty
+    }
+
+    /// Removes every share file Ramble staged inside `root`, including
+    /// cancelled shares. Throws if `root` cannot be read or any item stays.
+    static func removeAllExports(in root: URL = defaultExportRoot) throws {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: root.path) else { return }
+        let names = try manager.contentsOfDirectory(atPath: root.path)
+        var failure: (any Error)?
+        for name in names {
+            do {
+                try manager.removeItem(at: root.appending(path: name))
+            } catch {
+                if failure == nil { failure = error }
+            }
+        }
+        if let failure { throw failure }
+        try manager.removeItem(at: root)
+    }
+
     // MARK: - Helpers
 
     private static let forbiddenFileNameChars = CharacterSet(charactersIn: "/\\:*?\"<>|\r\n\t")

@@ -69,3 +69,8 @@ apps/android/app/src/main/jniLibs/
 
 # The browser version, built by scripts/build-web.sh
 web/ramble/dist/
+
+# The second recognizer for English, built by scripts/build-cohere-ear.sh
+/.build-cohere-ear/
+Packages/CohereEar/CohereEar.xcframework/
+Packages/CohereEar/Package@swift-*.swift

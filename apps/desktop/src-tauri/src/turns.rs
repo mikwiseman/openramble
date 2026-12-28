@@ -81,16 +81,24 @@ pub fn place_of(command: &str) -> Place {
         | "start_voice_lock_teaching"
         | "stop_voice_lock_teaching"
         | "forget_lesson"
+        | "start_voice_game"
+        | "voice_game_says"
+        | "leave_voice_game"
         | "install_speaker_model" => Place::Line(Line::Sound),
 
         "library_record" | "add_moment_flag" => Place::Line(Line::Recorder),
 
-        "copy_history_text" | "take_block_act" | "take_block_later" => Place::Line(Line::Words),
+        "copy_history_text"
+        | "hebrew_action"
+        | "take_block_act"
+        | "take_block_copy"
+        | "take_block_later" => Place::Line(Line::Words),
 
         "voice_of" => Place::Line(Line::Voices),
 
         "microphone" | "microphones" | "microphone_name" | "voice_lock_status" | "platform_surface"
-        | "retry_dictation" | "lesson_in_a_cafe" | "play_recording" | "play_dictation" | "pause_recording"
+        | "retry_dictation" | "lesson_in_a_cafe" | "voice_game_story" | "voice_game_over_the_goose"
+        | "play_recording" | "play_dictation" | "pause_recording"
         | "recording_loudness" | "delete_meeting" | "flag_meeting" | "fix_word" | "save_picture" => Place::Own,
 
         _ => Place::Line(Line::Files),
@@ -251,13 +259,19 @@ mod tests {
             ("stop_meeting", Line::Sound),
             ("meeting_status", Line::Sound),
             ("set_microphone", Line::Sound),
+            ("start_voice_game", Line::Sound),
+            ("voice_game_says", Line::Sound),
+            ("leave_voice_game", Line::Sound),
             ("library_record", Line::Recorder),
             ("add_moment_flag", Line::Recorder),
             ("copy_history_text", Line::Words),
+            ("take_block_copy", Line::Words),
             ("voice_of", Line::Voices),
         ] {
             assert_eq!(place_of(command), Place::Line(line), "{command}");
         }
+        assert_eq!(place_of("voice_game_story"), Place::Own);
+        assert_eq!(place_of("voice_game_over_the_goose"), Place::Own);
     }
 
     /// `command(async)` would run on the few threads that every answer needs.

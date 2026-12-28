@@ -43,32 +43,6 @@ fn introduction(lead: &[&str]) -> Option<usize> {
     })
 }
 
-// A stand-alone instruction at the start applies to the whole take.
-// "Quote this price" and a quote inside a sentence are ordinary dictation.
-pub(crate) fn whole_draft(text: &str) -> bool {
-    let Some((first, rest)) = text.split_once(['.', '!', '?', '…', '\u{2029}']) else {
-        return false;
-    };
-    if rest.trim().is_empty() {
-        return false;
-    }
-    let words: Vec<_> = first
-        .split(|c: char| c.is_whitespace() || c == ',')
-        .filter(|s| !s.is_empty())
-        .take(10)
-        .map(str::to_lowercase)
-        .collect();
-    let words: Vec<_> = words.iter().map(String::as_str).collect();
-    let lead = request(&words);
-    lead == ["quote", "this"]
-        || direct(lead).is_some_and(|len| {
-            matches!(
-                &lead[len..],
-                [] | ["the", "following", "words"] | ["следующие", "слова"]
-            )
-        })
-}
-
 // A stop inside an unfinished quotation does not authorize Return.
 // Check before cleanup, which can fold smart quotes into straight ones.
 pub(crate) fn includes_ending(prefix: &str) -> bool {
@@ -116,13 +90,39 @@ pub(crate) fn includes_ending(prefix: &str) -> bool {
     direct(lead).or_else(|| introduction(lead)) == Some(lead.len())
 }
 
-pub(crate) fn quoted<'a, T, W: AsRef<str>>(
+// A stand-alone instruction at the start applies to the whole take.
+// "Quote this price" and a quote inside a sentence are ordinary dictation.
+pub(crate) fn whole_draft(text: &str) -> bool {
+    let Some((first, rest)) = text.split_once(['.', '!', '?', '…', '\u{2029}']) else {
+        return false;
+    };
+    if rest.trim().is_empty() {
+        return false;
+    }
+    let words: Vec<_> = first
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|s| !s.is_empty())
+        .take(10)
+        .map(str::to_lowercase)
+        .collect();
+    let words: Vec<_> = words.iter().map(String::as_str).collect();
+    let lead = request(&words);
+    lead == ["quote", "this"]
+        || direct(lead).is_some_and(|len| {
+            matches!(
+                &lead[len..],
+                [] | ["the", "following", "words"] | ["следующие", "слова"]
+            )
+        })
+}
+
+pub(crate) fn quoted<'a, T>(
     before: &'a [T],
     first: &'a T,
     after: &'a [T],
     correcting_number: bool,
     text: impl Fn(&'a T) -> &'a str,
-    word: impl Fn(&'a T) -> W,
+    word: impl Fn(&'a T) -> &'a str,
 ) -> bool {
     let mark = |s: &str| s.contains(['"', '«', '»', '“', '”']);
     // A finished quotation must not protect the correction that follows it.
@@ -142,18 +142,16 @@ pub(crate) fn quoted<'a, T, W: AsRef<str>>(
             });
     }
 
-    // The cleaner computes a word on demand. Corrections already have it.
-    let head: Vec<_> = before.iter().take(8).map(&word).collect();
-    let words: Vec<_> = head.iter().map(AsRef::as_ref).collect();
+    let words: Vec<_> = before.iter().take(8).map(&word).collect();
     let lead = request(&words);
     let explicit = direct(lead);
     if explicit.is_none() && matches!(lead, ["скажи" | "запиши", ..]) {
-        return after.len() >= 3
-            && after
-                .iter()
-                .rev()
-                .zip(["написано", "как", "именно"])
-                .all(|(t, expected)| word(t).as_ref() == expected);
+        return after
+            .iter()
+            .rev()
+            .take(3)
+            .map(&word)
+            .eq(["написано", "как", "именно"]);
     }
     // "Quote this price" asks for a price. Require a colon or a fresh clause.
     let Some(n) = explicit.or_else(|| introduction(lead)) else {
@@ -162,12 +160,7 @@ pub(crate) fn quoted<'a, T, W: AsRef<str>>(
     let i = words.len() - lead.len() + n;
     let opening = before.get(i).unwrap_or(first);
     // Count "we'll" and "we’re" as clause openers, just like "we".
-    let opening_word = word(opening);
-    let stem = opening_word
-        .as_ref()
-        .split(['\'', '’'])
-        .next()
-        .unwrap_or_default();
+    let stem = word(opening).split(['\'', '’']).next().unwrap_or_default();
     if text(&before[i - 1]).ends_with(':') {
         return true;
     }
@@ -201,33 +194,31 @@ pub(crate) fn quoted<'a, T, W: AsRef<str>>(
         "номер",
         "строка",
     ];
-    if attachment.contains(&opening_word.as_ref()) {
+    if attachment.contains(&word(opening)) {
         // “В комнате пять, нет, семь книг” is a sentence. “В файл
         // пять, нет, семь раз” specifies a copy count. Expect a noun
         // after the number and a capitalized location before it.
         let Some(next) = after.first() else {
             return false;
         };
-        let unit = word(next);
-        let unit = unit.as_ref();
         if !correcting_number
             || (explicit.is_none() && !matches!(lead[0], "copy" | "скопируй"))
             || !text(opening).starts_with(char::is_uppercase)
             || before.len() - i < 2
-            || unit.chars().count() < 3
-            || !unit.chars().all(char::is_alphabetic)
+            || word(next).chars().count() < 3
+            || !word(next).chars().all(char::is_alphabetic)
             || matches!(
-                unit,
+                word(next),
                 "times" | "copies" | "раз" | "раза" | "копий" | "копии"
             )
         {
             return false;
         }
-        return match opening_word.as_ref() {
+        return match word(opening) {
             "в" | "во" | "на" => true,
             "in" | "at" | "on" => before[i..].iter().any(|t| {
                 matches!(
-                    word(t).as_ref(),
+                    word(t),
                     "is" | "are" | "were" | "was" | "have" | "has" | "had" | "saw"
                 )
             }),
@@ -256,17 +247,17 @@ pub(crate) fn quoted<'a, T, W: AsRef<str>>(
             "слайд",
             "номер",
         ];
-        if selector.contains(&word(first).as_ref())
+        if selector.contains(&word(first))
             || before[i..]
                 .last()
-                .is_some_and(|t| selector.contains(&word(t).as_ref()))
+                .is_some_and(|t| selector.contains(&word(t)))
         {
             return false;
         }
         if before.len() - i <= 1
             && after
                 .first()
-                .is_some_and(|t| matches!(word(t).as_ref(), "times" | "раз" | "раза"))
+                .is_some_and(|t| matches!(word(t), "times" | "раз" | "раза"))
         {
             return false;
         }
@@ -278,7 +269,7 @@ pub(crate) fn quoted<'a, T, W: AsRef<str>>(
             // A named phrase can still have a copy count or a destination.
             if after
                 .first()
-                .is_some_and(|t| matches!(word(t).as_ref(), "times" | "раз" | "раза"))
+                .is_some_and(|t| matches!(word(t), "times" | "раз" | "раза"))
             {
                 return false;
             }
@@ -286,22 +277,20 @@ pub(crate) fn quoted<'a, T, W: AsRef<str>>(
             if correcting_number
                 && before
                     .last()
-                    .is_some_and(|t| matches!(word(t).as_ref(), "to" | "into"))
+                    .is_some_and(|t| matches!(word(t), "to" | "into"))
             {
                 return false;
             }
-            if before[(i + 1)..].split_last().is_some_and(|(_, tail)| {
-                tail.iter().any(|t| attachment.contains(&word(t).as_ref()))
-            }) {
+            if before[(i + 1)..]
+                .split_last()
+                .is_some_and(|(_, tail)| tail.iter().any(|t| attachment.contains(&word(t))))
+            {
                 return false;
             }
-            if !attachment.contains(&word(next).as_ref()) {
+            if !attachment.contains(&word(next)) {
                 return true;
             }
-        } else if matches!(
-            word(next).as_ref(),
-            "the" | "a" | "an" | "my" | "our" | "your"
-        ) {
+        } else if matches!(word(next), "the" | "a" | "an" | "my" | "our" | "your") {
             return true;
         }
     }

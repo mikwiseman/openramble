@@ -354,6 +354,37 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(state.history, [entry])
     }
 
+    /// Where Voice Lock left a take empty, it stays in History and one action
+    /// writes its words down without the Lock while default retranscription
+    /// still holds it to the Lock.
+    func testOneActionWritesALockedWordlessTakeDownWithoutTheLock() async throws {
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setFileResult(
+            ASRResult(text: "send the draft tonight", audioDuration: 1, processingDuration: 0)
+        )
+        harness.recognizer = recognizer
+        let state = try seedWordlessTake(text: "", voiceLockDeviceKey: "mic")
+        try await waitUntil { state.isEngineReady }
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(entry.text, "")
+        XCTAssertEqual(entry.voiceLockDeviceKey, "mic")
+
+        // Default retranscription still enforces the Lock and keeps it empty.
+        state.retranscribeHistoryEntry(entry)
+        try await waitUntil { state.lastNotice != nil && !state.isRetranscribing }
+        XCTAssertEqual(state.history, [entry])
+
+        // One explicit unlock action writes it down without the Lock and clears the lock key.
+        state.retranscribeHistoryEntry(entry, withoutVoiceLock: true)
+        try await waitUntil { state.history.first?.text.isEmpty == false && !state.isRetranscribing }
+
+        let unlocked = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(unlocked.id, entry.id)
+        XCTAssertEqual(unlocked.text, "Send the draft tonight")
+        XCTAssertNil(unlocked.voiceLockDeviceKey, "unlocking clears the lock marker on disk")
+        XCTAssertNotNil(state.historyAudioURL(for: unlocked), "audio stays available")
+    }
+
     /// A sound brought back from a damaged list does not say whether the lock
     /// had left it out, so with the lock on its words are not shown unasked.
     func testASoundFromADamagedListIsNotReadPastTheLock() async throws {

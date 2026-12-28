@@ -35,12 +35,41 @@ enum KeyboardTakes {
         let note: Note?
         /// When the recording was started.
         let recordedAt: Date
+        /// When the recording file was last written (when recording stopped).
+        let modifiedAt: Date
+        let fileSize: Int64
+    }
+
+    /// Size and last-modified time of an unsettled keyboard recording seen when
+    /// "Delete all" ran, so later scans tell a genuinely open recording from
+    /// one whose recording had already stopped before deletion.
+    struct AudioMark: Codable, Equatable, Sendable {
+        let modifiedAt: TimeInterval
+        let size: Int64
+
+        init(modifiedAt: Date, size: Int64) {
+            self.modifiedAt = modifiedAt.timeIntervalSinceReferenceDate
+            self.size = size
+        }
+
+        func grew(modifiedAt newerModifiedAt: Date, size newerSize: Int64) -> Bool {
+            newerSize > size || newerModifiedAt.timeIntervalSinceReferenceDate > modifiedAt
+        }
     }
 
     static let folderName = "KeyboardTakes"
     /// A recording nothing has been added to for this long is over. One that
     /// is still being spoken grows several times a second.
     static let settled: TimeInterval = 5
+
+    /// The keyboard inbox folder if it already exists on disk (never creates it).
+    static func existingFolder(container: URL? = nil) -> URL? {
+        guard let root = container ?? FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: SharedImports.appGroupIdentifier
+        ) else { return nil }
+        let folder = root.appending(path: folderName, directoryHint: .isDirectory)
+        return FileManager.default.fileExists(atPath: folder.path) ? folder : nil
+    }
 
     static func folder(container: URL? = nil) -> URL? {
         guard let root = container ?? FileManager.default.containerURL(
@@ -92,7 +121,7 @@ enum KeyboardTakes {
     /// recording has lain untouched for `settled`.
     static func waiting(in folder: URL, now: Date = .now) -> [Waiting] {
         let manager = FileManager.default
-        let keys: [URLResourceKey] = [.creationDateKey, .contentModificationDateKey]
+        let keys: [URLResourceKey] = [.creationDateKey, .contentModificationDateKey, .fileSizeKey]
         let files = (try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
         return files.compactMap { audio -> Waiting? in
             guard audio.pathExtension == "wav",
@@ -100,10 +129,13 @@ enum KeyboardTakes {
             let values = try? audio.resourceValues(forKeys: Set(keys))
             let note = note(for: id, in: folder)
             let touched = values?.contentModificationDate ?? .distantPast
+            let size = Int64(values?.fileSize ?? 0)
             guard note != nil || now.timeIntervalSince(touched) >= settled else { return nil }
             return Waiting(
                 id: id, audio: audio, note: note,
-                recordedAt: note?.recordedAt ?? values?.creationDate ?? touched
+                recordedAt: note?.recordedAt ?? values?.creationDate ?? touched,
+                modifiedAt: touched,
+                fileSize: size
             )
         }
         .sorted { $0.recordedAt < $1.recordedAt }
@@ -146,6 +178,62 @@ enum KeyboardTakes {
     static func remove(_ id: UUID, in folder: URL) {
         try? FileManager.default.removeItem(at: audioURL(for: id, in: folder))
         try? FileManager.default.removeItem(at: noteURL(for: id, in: folder))
+    }
+
+    /// True when the inbox holds any file not already marked for deletion, or
+    /// when the folder cannot be read.
+    static func hasPending(in folder: URL, ignoring ignored: Set<UUID> = []) -> Bool {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: folder.path) else { return false }
+        guard let files = try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else {
+            return true
+        }
+        for file in files {
+            if file.pathExtension == "wav",
+               let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent),
+               ignored.contains(id) {
+                continue
+            }
+            return true
+        }
+        return false
+    }
+
+    /// Deletes every completed or settled take and every note in `folder`.
+    /// Recent `.wav` files without a note may still be recording in the
+    /// keyboard extension; returns their size and modification time so later
+    /// scans delete any whose recording had already stopped before deletion.
+    static func deleteAll(in folder: URL, now: Date = .now) throws -> [UUID: AudioMark] {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: folder.path) else { return [:] }
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey]
+        let files = try manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)
+        let notedIDs = Set(files.compactMap { file -> UUID? in
+            guard file.pathExtension == "json" else { return nil }
+            return UUID(uuidString: file.deletingPathExtension().lastPathComponent)
+        })
+        var unsettled: [UUID: AudioMark] = [:]
+        var failure: (any Error)?
+        for file in files {
+            if file.pathExtension == "wav",
+               let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent),
+               !notedIDs.contains(id) {
+                let values = try? file.resourceValues(forKeys: Set(keys))
+                let touched = values?.contentModificationDate ?? .distantPast
+                let size = Int64(values?.fileSize ?? 0)
+                if now.timeIntervalSince(touched) < settled {
+                    unsettled[id] = AudioMark(modifiedAt: touched, size: size)
+                    continue
+                }
+            }
+            do {
+                try manager.removeItem(at: file)
+            } catch {
+                if failure == nil { failure = error }
+            }
+        }
+        if let failure { throw failure }
+        return unsettled
     }
 }
 

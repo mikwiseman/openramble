@@ -5,6 +5,7 @@ import { app, attempt, complain, copy, downloadNews, invoke, line, refresh, setP
 import { announce, clock, copyPill, morePill, note, pill, scrollPage, textTabs } from "./controls.js";
 import { attribute, make, own, part, show } from "./dom.js";
 import { footLine, pageWithFoot } from "./foot.js";
+import { isActionKey, isPlainKey } from "./keys.mjs";
 import { begun } from "./list-index.mjs";
 import { canTranscribeAgain, isAsRead, momentsOf, momentsToCopy, pageHead, standOf, tabsOf, turnsOf, wordsToCopy } from "./recording-rules.mjs";
 import { lengthSaid, whenSaid } from "./said-rules.mjs";
@@ -25,6 +26,7 @@ async function makeFile(row) {
     tell("recordingFile");
   };
   turn("making");
+  if (open === row.id) announce(app.say.say("recording.makingPage"));
   try {
     await invoke("make_recording_page", { id: row.id, ...pageHead(row, app.say) });
     turn("made");
@@ -32,12 +34,18 @@ async function makeFile(row) {
     else files.delete(row.id);
   } catch (problem) {
     turn("failed", problem);
-    if (open === row.id) return;
+    if (open === row.id) {
+      announce(line(problem));
+      return;
+    }
     files.delete(row.id);
     complain(problem);
   }
 }
 const isMaking = () => [...files.values()].some(({ step }) => step === "making");
+
+/** The warnings that were said, by the id of their recording: the arrows of the list open its page each time they pass. */
+const told = new Map();
 
 /** How recordings are read, until the person reads them another way. */
 let tab = "said";
@@ -56,7 +64,7 @@ export function recordingPage(frame, page) {
   const over = make("p", { className: "said-over" });
   const titled = part(make("div", { className: "recording-title" }));
   const acts = part(make("div", { className: "recording-acts" }));
-  const news = part(make("div", { className: "recording-news", role: "status" }));
+  const news = part(make("div", { className: "recording-news" }));
   const tabs = part(make("div", { className: "recording-tabs" }));
   const body = part(make("div", { className: "recording-body" }));
   const scroller = scrollPage("recording", over, make("div", { className: "recording-head" }, titled.host, acts.host), news.host, tabs.host, body.host);
@@ -78,6 +86,7 @@ export function recordingPage(frame, page) {
     }
     if (isClosed || turn !== asked) return;
     problem = why;
+    if (why) announce(line(why));
     if (answer) {
       read = answer;
       turns = turnsOf(read.utterances ?? []);
@@ -108,7 +117,7 @@ export function recordingPage(frame, page) {
   function nameField() {
     const input = make("input", { type: "text", className: "well recording-field", value: name ?? "", placeholder: say.when(begun(row)), "aria-label": say.label("window.recordingName"), dir: "auto", autocomplete: "off", spellcheck: false, dataset: { does: "name" } });
     input.addEventListener("keydown", (event) => {
-      if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
+      if (!isActionKey(event) || !["Enter", "Escape"].includes(event.key)) return;
       event.preventDefault();
       event.stopPropagation();
       endNaming(event.key === "Enter");
@@ -144,6 +153,7 @@ export function recordingPage(frame, page) {
   function drawActs() {
     const isSaid = shownTab() === "said";
     const isBusy = isMaking();
+    const hadActs = acts.host.contains(document.activeElement);
     acts.draw([isSaid, turns.length > 0, isBusy, say], () => {
       const copies = copyPill({
         label: say.label("history.copy"), copied: say.label("history.copied"),
@@ -166,6 +176,9 @@ export function recordingPage(frame, page) {
         }),
       ];
     });
+    if (hadActs && (!acts.host.contains(document.activeElement) || document.activeElement?.disabled)) {
+      (acts.host.querySelector(".pill:not(:disabled)") ?? scroller).focus({ preventScroll: true });
+    }
   }
 
   // ---------- what goes on with it, and what went wrong ----------
@@ -176,6 +189,9 @@ export function recordingPage(frame, page) {
     const file = files.get(id);
     const stand = read && standOf(row, read, turns);
     const warnings = stand?.warnings ?? [];
+    const added = warnings.filter((one) => !told.get(id)?.includes(one));
+    if (added.length) announce(added.map((one) => say.say(one)).join(" "));
+    if (stand) told.set(id, warnings);
     news.draw([row.transcriptionState, warnings.join(), problem, file, say], () => [
       row.transcriptionState === "live" && work(say.label("meetings.transcribing")),
       file?.step === "making" && work(say.say("recording.makingPage")),
@@ -218,7 +234,7 @@ export function recordingPage(frame, page) {
     const waits = row.transcriptionState === "waitingForModel";
     const isMissing = waits && !app.model.ready && !app.model.previousReady;
     return make("div", { className: "recording-none" },
-      title && make("strong", {}, say.label(title)),
+      title && make("h2", {}, say.label(title)),
       (detail || (waits && app.download)) && make("p", {}, waits && app.download ? downloadNews() : say.say(detail)),
       isMissing && !app.download && pill({ label: say.label("voice.download"), does: "get-model", act: startDownload }),
       canTranscribeAgain(row) && againPill());
@@ -229,6 +245,7 @@ export function recordingPage(frame, page) {
     const chosen = shownTab();
     const { instead } = standOf(row, read, turns);
     const from = chosen === "moments" ? [chosen, moments, say] : instead ? [chosen, turns, row.transcriptionState, app.model, app.download, say] : [chosen, turns, say];
+    const hadBody = body.host.contains(document.activeElement);
     const isNew = body.draw(from, () => {
       if (chosen === "moments") return moments.map(momentRow);
       if (instead) return noWords(instead);
@@ -238,6 +255,9 @@ export function recordingPage(frame, page) {
       }
       return talk.node;
     });
+    if (hadBody && !body.host.contains(document.activeElement)) {
+      (body.host.querySelector("button:not(:disabled)") ?? scroller).focus({ preventScroll: true });
+    }
     if (isNew && talk?.isNew && talk.node.isConnected) {
       talk.isNew = false;
       talk.begin();
@@ -248,9 +268,13 @@ export function recordingPage(frame, page) {
     over.textContent = [name && whenSaid(say, begun(row)), lengthSaid(say, row.duration)].filter(Boolean).join(" · ");
     drawTitle();
     drawActs();
+    const hadNews = news.host.contains(document.activeElement);
     drawNews();
     drawTabs();
     drawBody();
+    if (hadNews && !news.host.contains(document.activeElement)) {
+      (news.host.querySelector("button:not(:disabled)") ?? body.host.querySelector("button:not(:disabled)") ?? scroller).focus({ preventScroll: true });
+    }
     for (const { host } of [news, tabs]) show(host, host.childElementCount > 0);
     attribute(scroller, "aria-busy", row.transcriptionState === "live" ? "true" : null);
   }
@@ -258,7 +282,7 @@ export function recordingPage(frame, page) {
   // What is marked with the pointer is copied through the app, as with the button:
   // the clipboard is told that these are private words.
   node.addEventListener("keydown", (event) => {
-    if (event.key !== " " || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented || event.target.closest("button, input, [role=slider]")) return;
+    if (event.key !== " " || !isPlainKey(event) || event.defaultPrevented || event.target.closest("button, input, [role=slider]")) return;
     event.preventDefault();
     // Held down it is still one press.
     if (!event.repeat) frame.playSaid(id);

@@ -364,6 +364,7 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
     s->dec.n_raw         = ore_drop_timeless_tail(m, s->dec.raw, s->dec.n_raw);
     const char   before  = r->text_len > 0 ? r->text[r->text_len - 1] : '.';
     const int    opens   = before == '.' || before == '?' || before == '!';
+    ore_usual_spelling(s);
     ore_drop_stray_letters(s);
     ore_cross_out(s, opens);
     ore_restore_marks(s, opens);
@@ -556,8 +557,16 @@ ore_model * ore_model_open_memory(const void * bytes, size_t size, const char **
 }
 
 void ore_model_read_ahead(const ore_model * m) {
-    if (m) ore_gguf_read_ahead(m->g);
+    if (!m) return;
+    ore_gguf_read_ahead(m->g);
+    ore_addon_read_ahead(m->addon);
 }
+
+void ore_session_set_addon(ore_session * s, int enabled) {
+    if (s) s->addon_enabled = enabled != 0;
+}
+
+int ore_session_addon_enabled(const ore_session * s) { return (s && s->addon_enabled != 0) ? 1 : 0; }
 
 void ore_model_close(ore_model * model) { ore_model_close_internal(model); }
 
@@ -569,9 +578,9 @@ ore_session * ore_session_open_kernels(const ore_model * model, int threads, con
 #if ORE_HAS_METAL
     const int want_metal = (kernels == NULL) || (strcmp(kernels, "metal") == 0);
     const int must_metal = (kernels != NULL && strcmp(kernels, "metal") == 0);
-    const ore_kernels * k = must_metal ? ore_kernels_pick() : (kernels ? ore_kernels_named(kernels) : ore_kernels_pick());
+    const ore_kernels * k = must_metal ? ore_voice_kernels() : (kernels ? ore_kernels_named(kernels) : ore_voice_kernels());
 #else
-    const ore_kernels * k = kernels ? ore_kernels_named(kernels) : ore_kernels_pick();
+    const ore_kernels * k = kernels ? ore_kernels_named(kernels) : ore_voice_kernels();
 #endif
     if (!k) return NULL;
     ore_session * s = (ore_session *) calloc(1, sizeof(*s));
@@ -584,7 +593,9 @@ ore_session * ore_session_open_kernels(const ore_model * model, int threads, con
         ore_session_close(s);
         return NULL;
     }
-    s->n_threads = ore_pool_threads(s->pool);
+    s->n_threads  = ore_pool_threads(s->pool);
+    s->n_enc_taps = 0;
+    for (int ti = 0; ti < ORE_ENC_TAP_MAX; ++ti) s->enc_tap_layers[ti] = ORE_ENC_TAP_OFF;
 #if ORE_HAS_METAL
     ore_atomic_store_i32(&s->gpu_enabled, want_metal ? 1 : 0);
     // On macOS (or when "metal" is requested explicitly), initialize Metal now
@@ -617,8 +628,20 @@ static void buf_reset(ore_buf * b) {
 static void free_session_scratch(ore_session * s) {
     ore_buf * bufs[] = { &s->mel, &s->flat, &s->x,   &s->xn, &s->h,  &s->y,  &s->q,  &s->kk,  &s->v,
                          &s->vt,  &s->p,    &s->qu,  &s->qv, &s->o,  &s->gl, &s->cv, &s->pos,
-                         &s->spk_h, &s->spk_gb };
+                         &s->pre_x, &s->spk_h, &s->spk_gb, &s->hint_eq, &s->addon_z };
     for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) buf_reset(bufs[i]);
+    for (int ti = 0; ti < ORE_ENC_TAP_MAX; ++ti) {
+        buf_reset(&s->enc_tap_bufs[ti]);
+        s->enc_tap_T[ti]   = 0;
+        s->enc_tap_dim[ti] = 0;
+    }
+    s->pre_x_T = s->pre_x_H3 = s->pre_x_T_mel = s->pre_x_samples = s->pre_x_on_metal = 0;
+    s->pre_x_hash = 0;
+    ore_mel_stream_free(&s->mel_stream);
+    s->mel_stream_active = 0;
+    s->last_mel_frames   = 0;
+    s->last_mel_samples  = 0;
+    s->last_mel_hash     = 0;
     s->pos_T = 0;
     free(s->pos_proj);
     s->pos_proj     = NULL;
@@ -631,6 +654,10 @@ static void free_session_scratch(ore_session * s) {
     ore_qact_free(&s->in_pos.q80);
     buf_reset(&s->in_pos.xp);
     s->in_pos.have_q8k = s->in_pos.have_q80 = s->in_pos.have_xp = 0;
+    ore_qact_free(&s->hint_in.q8k);
+    ore_qact_free(&s->hint_in.q80);
+    buf_reset(&s->hint_in.xp);
+    s->hint_in.have_q8k = s->hint_in.have_q80 = s->hint_in.have_xp = 0;
     for (int i = 0; i < ORE_MAX_THREADS; ++i) {
         ore_thread_scratch * t = &s->ts[i];
         buf_reset(&t->ac);
@@ -648,12 +675,18 @@ static void free_session_scratch(ore_session * s) {
     ore_qact_free(&d->span_qact);
     d->span_pre_valid = 0;
     d->span_pre_n     = 0;
+    ore_span_free(d);
     free(d->pm_slot);
-    d->pm_slot      = NULL;
-    d->pm_mask      = 0;
-    d->ext_enc_proj = NULL;
-    d->last_proj    = NULL;
-    d->last_T       = 0;
+    d->pm_slot        = NULL;
+    d->pm_mask        = 0;
+    d->ext_enc_proj   = NULL;
+    d->last_proj      = NULL;
+    d->last_T         = 0;
+    d->last_has_owner = 0;
+    free(s->pass_vad);
+    s->pass_vad     = NULL;
+    s->pass_vad_cap = 0;
+    s->pass_vad_n   = 0;
 }
 
 void ore_session_prepare(ore_session * s) {
@@ -668,6 +701,123 @@ void ore_session_trim(ore_session * s) {
     free_session_scratch(s);
 }
 
+ore_status ore_session_feed_audio(ore_session * s, const float * samples, int n_samples) {
+    if (!s || n_samples < 0 || (!samples && n_samples > 0)) return ORE_ERR_INVALID;
+    if (n_samples == 0) return ORE_OK;
+    if (!s->mel_stream.m) ore_mel_stream_init(&s->mel_stream, &s->m->mel);
+    if (!ore_mel_stream_feed(&s->mel_stream, samples, n_samples, s->pool)) return ORE_ERR_MEMORY;
+    s->mel_stream_active = 1;
+    return ORE_OK;
+}
+
+ore_status ore_session_feed_chunk(ore_session * s, const float * chunk, int n_chunk) {
+    if (!s || n_chunk < 0 || (!chunk && n_chunk > 0)) return ORE_ERR_INVALID;
+    if (n_chunk == 0) return ORE_OK;
+    // Cap incremental mel accumulation at 30 s (1.5 MB) so long dictations never grow scratch.
+    const int cap_samples = 30 * s->m->mel.sample_rate;
+    if (!s->mel_stream.m) ore_mel_stream_init(&s->mel_stream, &s->m->mel);
+    if (s->mel_stream.fed_samples + n_chunk > cap_samples) return ORE_OK;
+    if (!ore_mel_stream_feed_chunk(&s->mel_stream, chunk, n_chunk, NULL)) return ORE_ERR_MEMORY;
+    s->mel_stream_active = 1;
+    return ORE_OK;
+}
+
+const float * ore_session_last_mel(const ore_session * s, int * out_n_mels, int * out_n_frames, int * out_n_samples) {
+    if (!s || !s->mel.p || s->last_mel_frames <= 0 || s->last_mel_samples <= 0) {
+        if (out_n_mels) *out_n_mels = 0;
+        if (out_n_frames) *out_n_frames = 0;
+        if (out_n_samples) *out_n_samples = 0;
+        return NULL;
+    }
+    if (out_n_mels) *out_n_mels = s->m->n_mels;
+    if (out_n_frames) *out_n_frames = s->last_mel_frames;
+    if (out_n_samples) *out_n_samples = s->last_mel_samples;
+    return s->mel.p;
+}
+
+static ore_status failure(const ore_session * s);
+static ore_status decode_piece_window(ore_session * s, const float * samples, int n_samples, const float * enc, int T,
+                                      int frame_offset, double offset_ms, double end_ms, double keep_lo_ms,
+                                      double keep_hi_ms, int dedup_boundary, int depth);
+static ore_status listen_again(ore_session * s, const float * samples, int n_samples, double first_ms);
+
+void ore_session_reset_mel(ore_session * s) {
+    if (!s) return;
+    ore_mel_stream_reset(&s->mel_stream);
+    s->mel_stream_active = 0;
+}
+
+ore_status ore_session_encode_only(ore_session * s, const float * samples, int n_samples) {
+    if (!s || !samples || n_samples < 0) return ORE_ERR_INVALID;
+    ore_span_free(&s->dec);
+    s->dec.n_raw          = 0;
+    s->dec.other_from     = 0;
+    s->dec.other_to       = 0;
+    s->dec.last_proj      = NULL;
+    s->dec.ext_enc_proj   = NULL;
+    s->dec.last_T         = 0;
+    s->dec.last_stretch   = 0.0;
+    s->oom                = 0;
+    s->t_mel = s->t_encode = s->t_decode = 0.0;
+    s->enc_loaded_ptr     = NULL;
+    s->enc_loaded_pcm     = NULL;
+    s->enc_loaded_T       = 0;
+    s->enc_loaded_samples = n_samples;
+    for (int ti = 0; ti < ORE_ENC_TAP_MAX; ++ti) {
+        s->enc_tap_T[ti]   = 0;
+        s->enc_tap_dim[ti] = 0;
+    }
+    ore_heads_reset_session(s);
+    if (!result_clear((ore_result *) s->res)) return ORE_ERR_MEMORY;
+    const struct ore_model * m = s->m;
+    s->went_before             = s->cut_before;
+    s->goes_on                 = s->cut_after;
+    if (ore_mel_frames(&m->mel, n_samples) < 3) return ORE_OK;
+    if (ore_is_pure_tone(samples, n_samples, m->mel.hop_length)) return ORE_OK;
+    if (ore_is_isolated_click(samples, n_samples, m->mel.hop_length)) return ORE_OK;
+    if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
+    const float * enc            = NULL;
+    int           T              = 0;
+    const int     saved_hint_seg = s->hints_seg_offset;
+    s->fddt_frame_offset         = 0;
+    s->hints_seg_offset          = 0;
+    ore_atomic_store_i32(&s->in_flight, 1);
+    const int ok = ore_encode(s, samples, n_samples, &enc, &T);
+    ore_atomic_store_i32(&s->in_flight, 0);
+    s->fddt_frame_offset = 0;
+    s->hints_seg_offset  = saved_hint_seg;
+    if (!ok) return failure(s);
+    s->enc_loaded_ptr = enc;
+    s->enc_loaded_pcm = samples;
+    s->enc_loaded_T   = T;
+    return ORE_OK;
+}
+
+ore_status ore_session_decode_loaded(ore_session * s) {
+    if (!s) return ORE_ERR_INVALID;
+    if (s->enc_loaded_T <= 0 || (!s->enc_loaded_ptr && !s->dec.ext_enc_proj)) return ORE_OK;
+    if (s->enc_loaded_pcm) {
+        const ore_status st = decode_piece_window(s, s->enc_loaded_pcm, s->enc_loaded_samples, s->enc_loaded_ptr,
+                                                  s->enc_loaded_T, 0, 0.0, -1.0, -1.0, -1.0, 0, 0);
+        s->enc_loaded_pcm   = NULL;
+        return st;
+    }
+    const double t0 = ore_now_ms();
+    const int    ok = ore_decode(s, s->enc_loaded_ptr, s->enc_loaded_T, ORE_SCAN_NONE);
+    s->t_decode    += ore_now_ms() - t0;
+    if (!ok) return failure(s);
+    if (!result_append_window(s, 0.0, -1.0, -1.0, -1.0, 0)) return ORE_ERR_MEMORY;
+    return ORE_OK;
+}
+
+ore_status ore_session_listen_again_loaded(ore_session * s, const float * samples, int n_samples, double first_ms) {
+    if (!s || !samples || n_samples <= 0) return ORE_OK;
+    ore_atomic_store_i32(&s->in_flight, 1);
+    const ore_status st = listen_again(s, samples, n_samples, first_ms);
+    ore_atomic_store_i32(&s->in_flight, 0);
+    return st;
+}
+
 void ore_session_close(ore_session * s) {
     if (!s) return;
 #if ORE_HAS_METAL
@@ -679,11 +829,13 @@ void ore_session_close(ore_session * s) {
     s->owner_fddt   = NULL;
     s->owner_fddt_T = 0;
     s->has_owner    = 0;
+    ore_hints_session_clear(s);
     free(s->dec.raw);
+    free(s->letters);
     ore_boost_free(s->dec.boost);
+    ore_taught_free(s->taught);
     ore_heads_free_session(s);
     result_free((ore_result *) s->res);
-    ore_mel_free(&s->shorter_throat);
     free(s);
 }
 
@@ -695,6 +847,17 @@ ore_status ore_session_set_vocabulary(ore_session * s, const char * const * term
 ore_status ore_session_set_vocabulary_weighted(ore_session * s, const ore_vocab_entry * entries, int n_entries) {
     if (!s) return ORE_ERR_INVALID;
     return ore_boost_set_weighted(s, entries, n_entries) ? ORE_OK : ORE_ERR_MEMORY;
+}
+
+ore_status ore_session_set_taught(ore_session * s, const ore_taught_form * forms, int n) {
+    if (!s || n < 0 || (n > 0 && !forms)) return ORE_ERR_INVALID;
+    return ore_taught_set(s, forms, n) ? ORE_OK : ORE_ERR_MEMORY;
+}
+
+void ore_session_set_cut(ore_session * s, int before, int after) {
+    if (!s) return;
+    s->cut_before = before != 0;
+    s->cut_after  = after != 0;
 }
 
 int ore_session_set_speaker_cond(ore_session * s, const float * emb256, const float * fddt_4xT, int T) {
@@ -768,8 +931,19 @@ void ore_session_set_token_reward(ore_session * s, float reward) {
     s->token_reward = reward;
 }
 
+ore_status ore_session_set_languages(ore_session * s, const char * const * codes, int n) {
+    if (!s || n < 0 || (n > 0 && !codes)) return ORE_ERR_INVALID;
+    return ore_letters_set(s, codes, n) ? ORE_OK : ORE_ERR_MEMORY;
+}
+
 void ore_session_set_marks(ore_session * s, int enabled) {
     if (s) s->marks_off = !enabled;
+}
+
+int ore_session_set_spelling(ore_session * s, const void * table, size_t size) {
+    if (!s) return 0;
+    s->spelling = ore_spelling_valid((const uint8_t *) table, size) ? (const uint8_t *) table : NULL;
+    return s->spelling != NULL;
 }
 
 void ore_session_set_crossing_out(ore_session * s, int enabled) {
@@ -778,6 +952,12 @@ void ore_session_set_crossing_out(ore_session * s, int enabled) {
 
 void ore_session_set_listening_again(ore_session * s, int extra_ms) {
     if (s) s->listening_ms = extra_ms;
+}
+
+void ore_session_set_enough(ore_session * s, int (*callback)(const char * text, void * user), void * user) {
+    if (!s) return;
+    s->enough_fn   = callback;
+    s->enough_user = user;
 }
 
 void ore_session_set_awaited(ore_session * s, int awaited) {
@@ -1314,12 +1494,16 @@ static ore_status recover_isolated_window(ore_session * s, const float * samples
     const double ms           = 1000.0 / (double) s->m->mel.sample_rate;
     const double crop_off_ms  = offset_ms + (double) span.start * ms;
     const double enc_frame_ms = 1000.0 * 8.0 * (double) s->m->mel.hop_length / (double) s->m->mel.sample_rate;
-    const int    saved_offset = s->fddt_frame_offset;
-    s->fddt_frame_offset = (crop_off_ms > 0.0 && enc_frame_ms > 0.0) ? (int) llround(crop_off_ms / enc_frame_ms) : 0;
+    const int    saved_offset      = s->fddt_frame_offset;
+    const int    saved_hint_offset = s->hints_seg_offset;
+    const int    crop_off          = (crop_off_ms > 0.0 && enc_frame_ms > 0.0) ? (int) llround(crop_off_ms / enc_frame_ms) : 0;
+    s->fddt_frame_offset = crop_off;
+    s->hints_seg_offset  = crop_off;
     const float * enc    = NULL;
     int           T      = 0;
     const int     enc_ok = ore_encode(s, samples + span.start, length, &enc, &T);
     s->fddt_frame_offset = saved_offset;
+    s->hints_seg_offset  = saved_hint_offset;
     if (!enc_ok) return failure(s);
     const double td = ore_now_ms();
     if (!ore_decode(s, enc, T, ORE_SCAN_NONE)) {
@@ -1335,8 +1519,13 @@ static ore_status recover_isolated_window(ore_session * s, const float * samples
                    result_append_window(s, crop_off_ms, clamp_end_ms(offset_ms + (double) span.end * ms, end_ms),
                                         keep_lo_ms, keep_hi_ms, dedup_boundary);
     // These frames are relative to the crop, not to the full input.
-    s->dec.last_proj = NULL;
-    s->dec.last_T    = 0;
+    s->dec.last_proj      = NULL;
+    s->dec.last_T         = 0;
+    s->dec.last_has_owner = 0;
+    for (int ti = 0; ti < ORE_ENC_TAP_MAX; ++ti) {
+        s->enc_tap_T[ti]   = 0;
+        s->enc_tap_dim[ti] = 0;
+    }
     return ok ? ORE_OK : ORE_ERR_MEMORY;
 }
 
@@ -1396,6 +1585,7 @@ static void restore_projection(ore_session * s, ore_buf copy) {
     s->dec.ext_enc_proj = NULL;
     s->dec.last_proj = copy.p;
     s->dec.last_T = (int) (copy.cap / s->m->joint_hidden);
+    s->dec.last_has_owner = copy.p ? s->has_owner : 0;
 }
 
 // Give the same audio a quiet right boundary once. Never change a speaker
@@ -1443,8 +1633,9 @@ int ore_retry_tail(ore_session * s, const float * samples, int n, int original_f
     if (!use) {
         memcpy(s->dec.raw, saved, (size_t) count * sizeof(*saved));
         s->dec.n_raw = count;
-        s->dec.last_proj = NULL;
-        s->dec.last_T = 0;
+        s->dec.last_proj      = NULL;
+        s->dec.last_T         = 0;
+        s->dec.last_has_owner = 0;
         if (kept) {
             restore_projection(s, first_look);
             first_look.p = NULL;
@@ -1546,6 +1737,38 @@ int ore_read_passage(ore_session * s, int begin, int end) {
     return ok;
 }
 
+// Puts the first `added` tokens of the decoder between the words that were there
+// before, `split` tokens of them in front. Without room for them they stay out.
+static void put_in_gap(ore_session * s, const ore_raw_token * original, int count, int split, int added, int begin,
+                       int end, int anew) {
+    ore_dec * d = &s->dec;
+    if (added && count + added > d->cap_raw) {
+        ore_raw_token * larger = realloc(d->raw, (size_t) (count + added) * sizeof(*larger));
+        if (larger) {
+            d->raw = larger;
+            d->cap_raw = count + added;
+        } else {
+            added = 0;
+        }
+    }
+    if (added) {
+        memmove(d->raw + split, d->raw, (size_t) added * sizeof(*original));
+        for (int i = 0; i < added; ++i) {
+            ore_raw_token * token = &d->raw[split + i];
+            token->step += begin;
+            if (token->duration > end - token->step) token->duration = end - token->step;
+        }
+    }
+    memcpy(d->raw, original, (size_t) split * sizeof(*original));
+    memcpy(d->raw + split + added, original + split, (size_t) (count - split) * sizeof(*original));
+    d->n_raw = count + added;
+    // Gaps are filled from the last to the first, so this range only grows.
+    if (added && (anew || d->other_to > d->other_from)) {
+        d->other_to   = (d->other_to > d->other_from ? d->other_to : split) + added;
+        d->other_from = split;
+    }
+}
+
 // Open dictation reads the frames that are there. With a push it reads them
 // with every push, and if that gives nothing, the crop on its own. With Voice
 // Lock a competing speaker can suppress a whole passage in the encoder itself,
@@ -1575,9 +1798,12 @@ int ore_refill_gap(ore_session * s, int split, int begin, int end, const float *
         }
         const float * enc = NULL;
         int frames = 0;
+        const int saved_hint_seg = s->hints_seg_offset;
         s->fddt_frame_offset = offset + begin;
+        s->hints_seg_offset  = offset + begin;
         ok = ore_encode(s, crop, length, &enc, &frames);
         s->fddt_frame_offset = 0;
+        s->hints_seg_offset  = saved_hint_seg;
         const double t0 = ore_now_ms();
         ok = ok && ore_decode(s, enc, frames, ORE_SCAN_FRAGMENT);
         if (ok && !s->has_owner) ok = ore_read_passage(s, 0, frames);
@@ -1587,33 +1813,8 @@ int ore_refill_gap(ore_session * s, int split, int begin, int end, const float *
     }
 
     // Only insert complete new words. Never rewrite the neighbours.
-    int added = d->n_raw;
-    if (!ok || !ore_gap_candidate(s->m, d->raw, added, end - begin)) added = 0;
-    if (added && count + added > d->cap_raw) {
-        ore_raw_token * larger = realloc(d->raw, (size_t) (count + added) * sizeof(*larger));
-        if (larger) {
-            d->raw = larger;
-            d->cap_raw = count + added;
-        } else {
-            added = 0;
-        }
-    }
-    if (added) {
-        memmove(d->raw + split, d->raw, (size_t) added * sizeof(*original));
-        for (int i = 0; i < added; ++i) {
-            ore_raw_token * token = &d->raw[split + i];
-            token->step += begin;
-            if (token->duration > end - token->step) token->duration = end - token->step;
-        }
-    }
-    memcpy(d->raw, original, (size_t) split * sizeof(*original));
-    memcpy(d->raw + split + added, original + split, (size_t) (count - split) * sizeof(*original));
-    d->n_raw = count + added;
-    // Gaps are filled from the last to the first, so this range only grows.
-    if (added && (anew || d->other_to > d->other_from)) {
-        d->other_to   = (d->other_to > d->other_from ? d->other_to : split) + added;
-        d->other_from = split;
-    }
+    const int added = ok && ore_gap_candidate(s->m, d->raw, d->n_raw, end - begin) ? d->n_raw : 0;
+    put_in_gap(s, original, count, split, added, begin, end, anew);
     free(original);
     return ok;
 }
@@ -1664,6 +1865,134 @@ static ore_status retry_gap(ore_session * s, const float * samples, int n_sample
     if (speech == RECOVERY_ERROR) return failure(s);
     if (speech == RECOVERY_NONE) return ORE_OK;
     return ore_refill_gap(s, split, begin, end, samples + start, length, offset, 0) ? ORE_OK : failure(s);
+}
+
+// ---- the owner's gaps ---------------------------------------------------------------
+//
+// After a change of language the model can sit silent through what follows, in one
+// take of seven even without the voice lock. Read on its own, the same stretch is
+// written like any other sentence. With the voice lock it is known which parts of a
+// take are the owner's (`ore_speaker_build_fddt_multi`), so there, and only there, a
+// stretch of 0.8 s of voice without a word is read once more on its own.
+
+#define OWNER_GAP_VOICE 40    // loud moments of 20 ms: 0.8 s
+#define OWNER_GAP_ALIKE 0.45f // the middle likeness of its steps
+#define OWNER_GAP_FLOOR 0.75f // what every voiced step counts as once the stretch is the owner's
+
+static int owner_part_step(const float * row) { return row[3] >= ORE_SPEAKER_OWNER_PART; }
+
+// A step that belongs to somebody, and not to the owner.
+static int foreign_step(const float * row) {
+    return row[3] >= 0.5f && !owner_part_step(row);
+}
+
+// Whether the stretch sounds like the owner in the middle of its voiced steps.
+static int stretch_is_owners(const ore_session * s, int from, int to) {
+    int alike = 0, voiced = 0;
+    for (int t = ORE_MAX(from, 0); t < ORE_MIN(to, s->owner_fddt_T); ++t) {
+        const float * row = s->owner_fddt + (size_t) t * 4u;
+        if (!owner_part_step(row)) continue;
+        ++voiced;
+        alike += row[1] >= OWNER_GAP_ALIKE;
+    }
+    return voiced > 0 && 2 * alike >= voiced;
+}
+
+// The pause nearest to `at` in [lo, hi], or `at` itself.
+static int nearest_pause(const int * pause, int n_pause, int frames, int at, int lo, int hi) {
+    int best = -1;
+    for (int i = -1; i <= n_pause; ++i) {
+        const int p = i < 0 ? 0 : (i < n_pause ? pause[i] : frames);
+        if (p < lo || p > hi) continue;
+        if (best < 0 || abs(p - at) < abs(best - at)) best = p;
+    }
+    return best < 0 ? at : best;
+}
+
+// Steps [begin, end) of the piece read alone and put behind `split` tokens.
+static int read_owner_stretch(ore_session * s, const float * samples, int n_samples, int split, int begin, int end,
+                              int offset, int hop) {
+    ore_dec * d     = &s->dec;
+    const int count = d->n_raw;
+    // A tenth of a second on both sides, in whole steps to stay on the rows.
+    begin = ORE_MAX(0, begin - 1);
+    const int       start    = begin * hop;
+    const int       length   = ORE_MIN(n_samples, end * hop + hop) - start;
+    ore_raw_token * original = (ore_raw_token *) malloc(((size_t) count + 1u) * sizeof(*original));
+    ore_buf         copy     = { 0 };
+    if (!original || length <= 0 || !save_projection(s, &copy)) {
+        free(original);
+        return 1;
+    }
+    memcpy(original, d->raw, (size_t) count * sizeof(*original));
+    const float * enc            = NULL;
+    int           frames         = 0;
+    const int     saved_hint_seg = s->hints_seg_offset;
+    s->fddt_frame_offset         = offset + begin;
+    s->hints_seg_offset          = offset + begin;
+    s->owner_floor               = OWNER_GAP_FLOOR;
+    int ok = ore_encode(s, samples + start, length, &enc, &frames);
+    s->owner_floor       = 0.0f;
+    s->fddt_frame_offset = 0;
+    s->hints_seg_offset  = saved_hint_seg;
+    const double t0      = ore_now_ms();
+    const int    width   = narrow_search(s);
+    ok                   = ok && ore_decode(s, enc, frames, ORE_SCAN_FRAGMENT);
+    s->beam_width        = width;
+    s->t_decode += ore_now_ms() - t0;
+    restore_projection(s, copy);
+    int added = ok ? d->n_raw : 0, skip = 0;
+    // Words of its own, never the end of the word before.
+    while (skip < added && !ore_piece_starts_word(s->m, d->raw[skip].id)) ++skip;
+    memmove(d->raw, d->raw + skip, (size_t) (added - skip) * sizeof(*original));
+    put_in_gap(s, original, count, split, added - skip, begin, end + 1, 1);
+    free(original);
+    return ok;
+}
+
+int ore_read_owner_gaps(ore_session * s, const float * samples, int n_samples, int frames, double offset_ms) {
+    const ore_dec *   d   = &s->dec;
+    const ore_model * m   = s->m;
+    const int         hop = 8 * m->mel.hop_length, sr = m->mel.sample_rate;
+    if (!s->has_owner || !s->owner_fddt || s->bpe_lm || sr != 16000) return ORE_OK;
+    const int     offset = (int) llround(offset_ms * sr / (1000.0 * hop));
+    const float * row    = s->owner_fddt + (size_t) ORE_MIN(offset, s->owner_fddt_T) * 4u;
+    const int     rows   = ORE_MIN(frames, s->owner_fddt_T - offset);
+    int           owners = 0;
+    for (int t = 0; t < rows; ++t) owners += owner_part_step(row + (size_t) t * 4u);
+    if (!owners) return ORE_OK;
+    const int n_loud = n_samples / 320;
+    uint8_t * loud   = (uint8_t *) malloc((size_t) n_loud + 1u);
+    int *     pause  = (int *) malloc(((size_t) frames + 1u) * sizeof(int));
+    const int n_pause = loud && pause ? ore_pauses(samples, n_samples, pause, frames, loud) : -1;
+    ore_status status = n_pause < 0 ? ORE_ERR_MEMORY : ORE_OK;
+    // From the last to the first: filling one moves only the words behind it.
+    for (int i = d->n_raw; status == ORE_OK && i >= 0; --i) {
+        if (i < d->n_raw && !ore_piece_starts_word(m, d->raw[i].id)) continue;
+        const int lo = i ? d->raw[i - 1].step + ORE_MAX(1, d->raw[i - 1].duration) : 0;
+        const int hi = ORE_MIN(i < d->n_raw ? d->raw[i].step : frames, rows);
+        // Every run of the owner's steps in it, from the last to the first too.
+        for (int to = hi; status == ORE_OK && to > lo;) {
+            while (to > lo && !owner_part_step(row + (size_t) (to - 1) * 4u)) --to;
+            if (to <= lo) break;
+            int from = to;
+            while (from > lo && !foreign_step(row + (size_t) (from - 1) * 4u)) --from;
+            const int next = from;
+            int       stop = to;
+            while (stop < hi && !foreign_step(row + (size_t) stop * 4u)) ++stop;
+            // A word's own borders are rough, the pause beside it is exact.
+            const int a = from == lo && i ? nearest_pause(pause, n_pause, frames, from, from - 3, from + 7) : from;
+            const int b = stop == hi && i < d->n_raw ? nearest_pause(pause, n_pause, frames, stop, stop - 7, stop + 3) : stop;
+            int       voice = 0;
+            for (int k = ORE_MAX(0, a * 4); k < ORE_MIN(n_loud, b * 4); ++k) voice += loud[k];
+            if (voice >= OWNER_GAP_VOICE && stretch_is_owners(s, offset + a, offset + b) &&
+                !read_owner_stretch(s, samples, n_samples, i, a, b, offset, hop)) status = failure(s);
+            to = next;
+        }
+    }
+    free(loud);
+    free(pause);
+    return status;
 }
 
 // The mean power of the louder half of the sound in steps of 20 ms, and the
@@ -1745,6 +2074,8 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     const double             rate = (double) sr;
     s->dec.n_raw                  = 0;
     s->dec.other_from = s->dec.other_to = 0;
+    s->went_before = s->cut_before || r->text_len > 0;
+    s->goes_on     = s->cut_after || s->more_pieces;
     // Fewer than three mel frames cannot be normalized, and hold no word.
     if (ore_mel_frames(&m->mel, n_samples) < 3) return ORE_OK;
     if (ore_is_pure_tone(samples, n_samples, m->mel.hop_length)) return ORE_OK;
@@ -1755,10 +2086,24 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     int           T   = 0;
     const double  enc_frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / rate;
     const int frame_offset = offset_ms > 0.0 && enc_frame_ms > 0.0 ? (int) llround(offset_ms / enc_frame_ms) : 0;
+    const int saved_hint_seg = s->hints_seg_offset;
     s->fddt_frame_offset = frame_offset;
+    s->hints_seg_offset  = frame_offset;
     const int enc_ok = ore_encode(s, samples, n_samples, &enc, &T);
     s->fddt_frame_offset = 0;
+    s->hints_seg_offset  = saved_hint_seg;
     if (!enc_ok) return failure(s);
+    return decode_piece_window(s, samples, n_samples, enc, T, frame_offset, offset_ms, end_ms, keep_lo_ms, keep_hi_ms,
+                               dedup_boundary, depth);
+}
+
+static ore_status decode_piece_window(ore_session * s, const float * samples, int n_samples, const float * enc, int T,
+                                      int frame_offset, double offset_ms, double end_ms, double keep_lo_ms,
+                                      double keep_hi_ms, int dedup_boundary, int depth) {
+    const struct ore_model * m    = s->m;
+    ore_result *             r    = (ore_result *) s->res;
+    const int                sr   = m->mel.sample_rate;
+    const double             rate = (double) sr;
     if (m->side_head_mask != 0 && enc != NULL && T > 0) {
         ore_heads_eval_encoder(s, enc, T, offset_ms);
     }
@@ -1781,8 +2126,14 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
             return ORE_OK;
         }
     }
+    const int blank = !has_words;
+    if (blank && depth == 0 && s->has_owner) {
+        const ore_status status = (ore_status) ore_read_owner_gaps(s, samples, n_samples, T, offset_ms);
+        if (status != ORE_OK) return status;
+        has_words = count_non_special(m, &s->dec);
+    }
     ore_speech_span isolated  = { 0 };
-    ore_speech_span islands[MAX_VAD_ISLANDS];
+    ore_speech_span islands[MAX_VAD_ISLANDS] = { { 0 } };
     int             n_islands = 0;
     if (!has_words) {
         support = recovery_speech(s, samples, n_samples, offset_ms, depth == 0 ? &isolated : NULL,
@@ -1875,6 +2226,7 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
         if (depth == 0) {
             ore_status status = retry_gap(s, samples, n_samples, T, offset_ms);
             if (status == ORE_OK) status = retry_clear_gaps(s, samples, n_samples, T, offset_ms);
+            if (status == ORE_OK && !blank) status = (ore_status) ore_read_owner_gaps(s, samples, n_samples, T, offset_ms);
             if (status != ORE_OK) return status;
         }
         if (depth == 0 && !s->has_owner && s->beam_width <= 1 && n_samples <= 30 * sr &&
@@ -2025,8 +2377,9 @@ int ore_recover_blank(struct ore_session * s, const float * samples, int n_sampl
         result_restore(r, before);
     } else {
         // Span scoring is unavailable when the result came from multiple crops.
-        s->dec.last_proj = NULL;
-        s->dec.last_T    = 0;
+        s->dec.last_proj      = NULL;
+        s->dec.last_T         = 0;
+        s->dec.last_has_owner = 0;
     }
     return status;
 }
@@ -2054,20 +2407,18 @@ static ore_status run_piece(ore_session * s, const float * samples, int n_sample
 //
 // In a noisy room the same model writes other words when the same sound comes a
 // little changed, and the sum over a take of how sure it was tells the better text.
-// So a take it was not sure of is heard two more times, 7% slower and with a
-// shorter throat, and the surest text stays. A text that the other two contradict
-// has to be surer. On recordings that were not used to find this, 12 of 100 wrong
-// words went in made-up cafes and 2 of 100 in real meeting rooms. Quiet rooms
-// stayed as they were, because there almost every take is sure at once. Measured
-// in research/listen-again-2026-12.
+// So a take it was not sure of is heard once more, 7% slower, and the surer text
+// stays. A third listen with a shorter throat was here before: on 41 readers who
+// were not used to choose, one listen saved 76 wrong words and two saved 73, for
+// half the work. Quiet rooms stay as they are, because there almost every take is
+// sure at once. Measured in research/listen-again-2026-12.
 //
-// Every listen takes as long as the first one, so a slow device leaves them out.
+// It takes as long as the first listen, so a slow device leaves it out.
 
 #define ORE_SURE         (-0.02)  // mean log confidence of a take that needs no other listen
 #define ORE_BEAM_SCALE   3.75     // a beam gives the probability of a piece, which falls faster
 #define ORE_CONTRADICTED 0.2      // lost for words that the other listens heard otherwise
-#define ORE_THROAT       1.06
-#define ORE_LISTENS      3
+#define ORE_LISTENS      2
 
 // The sound at 107/100 of its length.
 float * ore_slower(const float * x, int n, int * out_n) {
@@ -2165,6 +2516,19 @@ static float * slower_owner(const float * fddt, int T, int * out_T) {
     return y;
 }
 
+static float * slower_hints(const float * hints, int T, int dim, int * out_T) {
+    const int count = (int) (((int64_t) T * 107 + 99) / 100);
+    float *   y     = (float *) malloc(sizeof(float) * (size_t) dim * (size_t) (count > 0 ? count : 1));
+    if (!y) return NULL;
+    for (int t = 0; t < count; ++t) {
+        const int src = t * 100 / 107;
+        memcpy(y + (size_t) t * (size_t) dim, hints + (size_t) ORE_MIN(src, T - 1) * (size_t) dim,
+               sizeof(float) * (size_t) dim);
+    }
+    *out_T = count;
+    return y;
+}
+
 // Whether another `ms` of listening again are allowed. It began at `start`.
 static int may_listen(const ore_session * s, double start, double ms, double clip_ms) {
     if (s->listening_ms < 0) return 1;
@@ -2180,13 +2544,17 @@ typedef struct {
     int (*caller)(void * user);
     void * user;
     double start, due, clip_ms;
-    int    stopped;  // the caller wants the whole run to end
+    int    is_timed;  // the clock may end a listen that has begun
+    int    stopped;   // the caller wants the whole run to end
 } again_watch;
+
+static int is_enough(ore_session * s) { return s->enough_fn && s->enough_fn(NULL, s->enough_user); }
 
 static int again_ends(void * user) {
     again_watch * w = (again_watch *) user;
     if (w->caller && w->caller(w->user)) w->stopped = 1;
-    return w->stopped || !may_listen(w->s, w->start, ORE_MAX(w->due - ore_now_ms(), 0.0), w->clip_ms);
+    if (w->stopped || is_enough(w->s)) return 1;
+    return w->is_timed && !may_listen(w->s, w->start, ORE_MAX(w->due - ore_now_ms(), 0.0), w->clip_ms);
 }
 
 static ore_status listen_again(ore_session * s, const float * samples, int n_samples, double first_ms) {
@@ -2196,30 +2564,31 @@ static ore_status listen_again(ore_session * s, const float * samples, int n_sam
     if (s->listening_ms == 0 || heard[0]->n_word == 0 || how_sure(s, heard[0]) >= ORE_SURE) return ORE_OK;
     // Outputs that belong to the frames of one listen cannot be put together.
     if (m->side_head_mask != 0) return ORE_OK;
+    if (s->enough_fn && s->enough_fn(ore_text(s), s->enough_user)) return ORE_OK;
     memset(frames, 0, sizeof(frames));
 
     int        n    = 1;
     int        long_n = 0;
     float *    longer = NULL;
     ore_status st     = ORE_OK;
-    // Only a run that began before anybody waited is looked at while it listens again.
+    // The clock ends a listen that has begun only where the run began before anybody waited.
     again_watch  watch = { .s = s, .caller = s->abort_fn, .user = s->abort_user, .start = ore_now_ms(),
                            .clip_ms = 1000.0 * (double) n_samples / (double) m->mel.sample_rate };
-    const int    early = s->nobody_waits || s->awaited_at > watch.start - first_ms;
+    watch.is_timed        = s->nobody_waits || s->awaited_at > watch.start - first_ms;
+    const int is_watched  = watch.is_timed || s->enough_fn != NULL;
     save_projection(s, &frames[0]);
     while (n < ORE_LISTENS && may_listen(s, watch.start, 1.1 * first_ms, watch.clip_ms)) {
         watch.due = ore_now_ms() + 1.1 * first_ms;
-        if (n == 1) longer = ore_slower(samples, n_samples, &long_n);
-        if (n == 2 && !s->shorter_throat.fb && !ore_mel_init_warped(&s->shorter_throat, &m->mel, ORE_THROAT)) break;
+        longer = ore_slower(samples, n_samples, &long_n);
         ore_result * r = (ore_result *) calloc(1, sizeof(*r));
-        if (!r || !result_clear(r) || (n == 1 && !longer) || (n == 1 && ore_needs_segments(m, long_n))) {
+        if (!r || !result_clear(r) || !longer || ore_needs_segments(m, long_n)) {
             result_free(r);
             break;
         }
-        float * const owner   = s->owner_fddt;
-        const int     owner_T = s->owner_fddt_T;
+        float * const owner     = s->owner_fddt;
+        const int     owner_T   = s->owner_fddt_T;
         float *       stretched = NULL;
-        if (n == 1 && owner_T > 0) {
+        if (owner_T > 0) {
             int T     = 0;
             stretched = slower_owner(owner, owner_T, &T);
             if (!stretched) {
@@ -2229,15 +2598,35 @@ static ore_status listen_again(ore_session * s, const float * samples, int n_sam
             s->owner_fddt   = stretched;
             s->owner_fddt_T = T;
         }
-        s->res       = r;
-        s->other_mel = n == 2 ? &s->shorter_throat : NULL;
-        if (early) ore_session_set_abort(s, again_ends, &watch);
-        st           = n == 1 ? run_piece(s, longer, long_n, 0.0, -1.0) : run_piece(s, samples, n_samples, 0.0, -1.0);
-        if (early) ore_session_set_abort(s, watch.caller, watch.user);
-        s->other_mel    = NULL;
-        s->owner_fddt   = owner;
-        s->owner_fddt_T = owner_T;
+        float * const orig_hints     = s->hints_buf;
+        const int     orig_hints_T   = s->hints_n_steps;
+        const int     orig_hints_off = s->hints_base_offset;
+        float *       stretched_h    = NULL;
+        if (s->hints_nonzero && orig_hints && orig_hints_T > 0 && s->hints_dim > 0) {
+            int Th      = 0;
+            stretched_h = slower_hints(orig_hints, orig_hints_T, s->hints_dim, &Th);
+            if (!stretched_h) {
+                s->owner_fddt   = owner;
+                s->owner_fddt_T = owner_T;
+                free(stretched);
+                result_free(r);
+                break;
+            }
+            s->hints_buf         = stretched_h;
+            s->hints_n_steps     = Th;
+            s->hints_base_offset = (int) (((int64_t) orig_hints_off * 107) / 100);
+        }
+        s->res = r;
+        if (is_watched) ore_session_set_abort(s, again_ends, &watch);
+        st = run_piece(s, longer, long_n, 0.0, -1.0);
+        if (is_watched) ore_session_set_abort(s, watch.caller, watch.user);
+        s->owner_fddt        = owner;
+        s->owner_fddt_T      = owner_T;
+        s->hints_buf         = orig_hints;
+        s->hints_n_steps     = orig_hints_T;
+        s->hints_base_offset = orig_hints_off;
         free(stretched);
+        free(stretched_h);
         if (st != ORE_OK) {
             result_free(r);
             break;
@@ -2276,16 +2665,22 @@ static ore_status listen_again(ore_session * s, const float * samples, int n_sam
         ore_free(frames[i].p);
     }
     // A later listen that could not be finished leaves the first one standing.
-    return st == ORE_ERR_ABORTED && (!early || watch.stopped) ? st : ORE_OK;
+    return st == ORE_ERR_ABORTED && (!is_watched || watch.stopped) ? st : ORE_OK;
 }
 
 ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
     if (!s || !samples || n_samples < 0) return ORE_ERR_INVALID;
+    ore_span_free(&s->dec);  // what was asked about the last take, up to 25 MB of it
     const struct ore_model * m = s->m;
     s->dec.n_raw               = 0;
     s->dec.last_proj           = NULL;
     s->dec.last_T              = 0;
+    s->dec.last_has_owner      = 0;
     s->dec.last_stretch        = 0.0;
+    for (int ti = 0; ti < ORE_ENC_TAP_MAX; ++ti) {
+        s->enc_tap_T[ti]   = 0;
+        s->enc_tap_dim[ti] = 0;
+    }
     s->oom                     = 0;
     s->t_mel = s->t_encode = s->t_decode = 0.0;
     ore_heads_reset_session(s);
@@ -2326,14 +2721,21 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
         const int    has_hi  = (i + 1 < n_seg && seg[i].core_end < seg[i].start + seg[i].n_samples);
         const double keep_lo = has_lo ? (1000.0 * (double) seg[i].core_start / rate) : -1.0;
         const double keep_hi = has_hi ? (1000.0 * (double) seg[i].core_end / rate) : -1.0;
+        s->more_pieces       = i + 1 < n_seg;
         st                   = run_piece_window(s, samples + seg[i].start, (int) seg[i].n_samples, off_ms, end_ms,
                                                 keep_lo, keep_hi, has_lo, 0);
     }
     free(seg);
+    s->more_pieces = 0;
     // Multi-segment runs overwrite per-piece encoder projections, so span
     // scoring cannot address clip-global timestamps after segmented decode.
-    s->dec.last_proj = NULL;
-    s->dec.last_T    = 0;
+    s->dec.last_proj      = NULL;
+    s->dec.last_T         = 0;
+    s->dec.last_has_owner = 0;
+    for (int ti = 0; ti < ORE_ENC_TAP_MAX; ++ti) {
+        s->enc_tap_T[ti]   = 0;
+        s->enc_tap_dim[ti] = 0;
+    }
     if (st != ORE_OK) result_clear((ore_result *) s->res);
     ore_atomic_store_i32(&s->in_flight, 0);
     return st;
@@ -2405,6 +2807,92 @@ int ore_token_at(const ore_session * s, int index, ore_token * out) {
 ore_status ore_score_span(ore_session * s, const char * text, int64_t t0_ms, int64_t t1_ms, float * out_score) {
     if (!s || !text || !out_score) return ORE_ERR_INVALID;
     return (ore_status) ore_score_span_internal(s, text, t0_ms, t1_ms, out_score);
+}
+
+ore_status ore_model_joint_info(const ore_model * m, ore_joint_info * out) {
+    if (!m || !out) return ORE_ERR_INVALID;
+    memset(out, 0, sizeof(*out));
+    out->pred_hidden  = m->pred_hidden;
+    out->pred_layers  = m->pred_layers;
+    out->joint_hidden = m->joint_hidden;
+    out->joint_n      = m->joint_n;
+    out->n_tokens     = m->n_token_cls;
+    out->blank_id     = m->blank_id;
+    out->n_durations  = m->n_dur;
+    for (int i = 0; i < m->n_dur && i < ORE_MAX_DURATIONS; ++i) {
+        out->durations[i] = m->durations[i];
+    }
+    return ORE_OK;
+}
+
+int ore_session_joint_frames(const ore_session * s) {
+    return (s && s->dec.last_proj && s->dec.last_T > 0) ? s->dec.last_T : 0;
+}
+
+double ore_session_joint_frame_ms(const ore_session * s) {
+    if (ore_session_joint_frames(s) == 0) return 0.0;
+    // Frames of a slowed listen are closer together in the clip's own time.
+    const double stretch = s->dec.last_stretch > 0.0 ? s->dec.last_stretch : 1.0;
+    return 1000.0 * 8.0 * (double) s->m->mel.hop_length / (double) s->m->mel.sample_rate / stretch;
+}
+
+const float * ore_session_joint_enc(const ore_session * s) {
+    return (s && s->dec.last_proj && s->dec.last_T > 0) ? s->dec.last_proj : NULL;
+}
+
+int ore_session_joint_has_speaker_cond(const ore_session * s) {
+    return (s && s->dec.last_proj && s->dec.last_T > 0) ? s->dec.last_has_owner : 0;
+}
+
+ore_status ore_session_set_enc_taps(ore_session * s, const int * layers, int n_taps) {
+    if (!s || n_taps < 0 || n_taps > ORE_ENC_TAP_MAX) return ORE_ERR_INVALID;
+    if (n_taps > 0 && !layers) return ORE_ERR_INVALID;
+    for (int ti = 0; ti < n_taps; ++ti) {
+        const int layer = layers[ti];
+        if (layer < ORE_ENC_TAP_JOINT || layer >= s->m->n_layers) return ORE_ERR_INVALID;
+    }
+    s->n_enc_taps = n_taps;
+    for (int ti = 0; ti < ORE_ENC_TAP_MAX; ++ti) {
+        s->enc_tap_layers[ti] = (ti < n_taps) ? layers[ti] : ORE_ENC_TAP_OFF;
+        s->enc_tap_T[ti]      = 0;
+        s->enc_tap_dim[ti]    = 0;
+        if (ti >= n_taps || s->enc_tap_layers[ti] == ORE_ENC_TAP_OFF || s->enc_tap_layers[ti] == ORE_ENC_TAP_JOINT) {
+            buf_reset(&s->enc_tap_bufs[ti]);
+        }
+    }
+    return ORE_OK;
+}
+
+int ore_session_enc_tap_count(const ore_session * s) { return s ? s->n_enc_taps : 0; }
+
+const float * ore_session_enc_tap_at(const ore_session * s, int tap_index, int * out_frames, int * out_dim) {
+    if (out_frames) *out_frames = 0;
+    if (out_dim) *out_dim = 0;
+    if (!s || tap_index < 0 || tap_index >= s->n_enc_taps) return NULL;
+    // Never expose time-warped frames from a slowed second listen.
+    if (s->dec.last_stretch > 0.0) return NULL;
+    const int layer = s->enc_tap_layers[tap_index];
+    if (layer == ORE_ENC_TAP_OFF) return NULL;
+    if (layer == ORE_ENC_TAP_JOINT) {
+        if (!s->dec.last_proj || s->dec.last_T <= 0) return NULL;
+        if (out_frames) *out_frames = s->dec.last_T;
+        if (out_dim) *out_dim = s->m->joint_hidden;
+        return s->dec.last_proj;
+    }
+    if (!s->enc_tap_bufs[tap_index].p || s->enc_tap_T[tap_index] <= 0 || s->enc_tap_dim[tap_index] <= 0) return NULL;
+    if (out_frames) *out_frames = s->enc_tap_T[tap_index];
+    if (out_dim) *out_dim = s->enc_tap_dim[tap_index];
+    return s->enc_tap_bufs[tap_index].p;
+}
+
+ore_status ore_session_set_enc_tap(ore_session * s, int layer) {
+    if (!s) return ORE_ERR_INVALID;
+    if (layer == ORE_ENC_TAP_OFF) return ore_session_set_enc_taps(s, NULL, 0);
+    return ore_session_set_enc_taps(s, &layer, 1);
+}
+
+const float * ore_session_enc_tap(const ore_session * s, int * out_frames, int * out_dim) {
+    return ore_session_enc_tap_at(s, 0, out_frames, out_dim);
 }
 
 void ore_last_timings(const ore_session * s, ore_timings * out) {

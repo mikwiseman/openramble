@@ -4,21 +4,20 @@
 import { app } from "./app.js";
 import { copyPill, pageTitle, pill, scrollPage } from "./controls.js";
 import { make, part, write } from "./dom.js";
-import { canCopy, stillChosen } from "./said-rules.mjs";
+import { canCopy } from "./said-rules.mjs";
+import { isCovered } from "./sound.js";
 
-export function chosenPage(frame, page) {
+export function chosenPage(frame) {
   const { say } = app;
-  /** A search or a tab may have taken some of them out of sight since. */
-  const ids = () => stillChosen(page.ids, frame.rowOf, frame.order);
   const title = pageTitle("");
   const actions = part(make("div", { className: "said-acts" }));
   function paint() {
-    const now = ids();
+    const now = frame.chosen;
     write(title, say.count("said.chosen", now.length));
-    const hasWords = now.map(frame.rowOf).some(canCopy);
+    const hasWords = !isCovered() && now.map(frame.rowOf).some(canCopy);
     actions.draw([hasWords, now.length > 0], () => [
-      hasWords && copyPill({ label: say.label("history.copy"), copied: say.label("history.copied"), act: () => frame.copySaid(ids()) }),
-      pill({ label: say.label("history.delete"), does: "delete", isDisabled: !now.length, act: () => frame.deleteSaid(ids()) }),
+      hasWords && copyPill({ label: say.label("history.copy"), copied: say.label("history.copied"), act: () => frame.copySaid(frame.chosen) }),
+      pill({ label: say.label("history.delete"), does: "delete", isDisabled: !now.length, act: () => frame.deleteSaid(frame.chosen) }),
     ]);
   }
   paint();

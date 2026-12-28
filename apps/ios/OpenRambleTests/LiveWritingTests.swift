@@ -521,4 +521,119 @@ final class LiveWritingTests: XCTestCase {
         let calls = await ear.calls
         XCTAssertEqual(calls.map(\.samples), [52_800], "the breath is found inside the chunk")
     }
+
+    // MARK: - Thinking pauses
+
+    /// Says the next of `answers` each time it hears something, and the last
+    /// one until it is told to stop when it `hangs`.
+    private actor Speaker {
+        private let answers: [[(String, Double)]]
+        private let hangs: Bool
+        private(set) var lengths: [Int] = []
+
+        init(_ answers: [[(String, Double)]], hangs: Bool = false) {
+            self.answers = answers
+            self.hangs = hangs
+        }
+
+        func hear(_ samples: [Float], _ shouldYield: @Sendable () -> Bool) async throws -> ASRResult {
+            lengths.append(samples.count)
+            let next = lengths.count - 1
+            if hangs, next >= answers.count {
+                while !shouldYield() { try await Task.sleep(for: .milliseconds(2)) }
+                throw ASREngineError.cancelled
+            }
+            let words = answers[min(next, answers.count - 1)].map {
+                ASRResult.Word(text: $0.0, start: $0.1, end: $0.1 + 0.3)
+            }
+            return ASRResult(
+                text: words.map(\.text).joined(separator: " "), words: words,
+                audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01
+            )
+        }
+    }
+
+    private func page(_ speaker: Speaker) -> LiveWriting {
+        let page = LiveWriting(listen: { samples, shouldYield in try await speaker.hear(samples, shouldYield) })
+        page.hasReader = false
+        return page
+    }
+
+    private let brokenInTwo = [("Мы", 0.1), ("хотели.", 1.4), ("Поехать", 4.1), ("туда.", 5.4)]
+
+    func testAShortTakeLosesTheStopOfAPause() async throws {
+        let speaker = Speaker([brokenInTwo, [("хотели", 1.4), ("поехать", 2.6), ("туда.", 3.9)]])
+        let page = page(speaker)
+        page.hear(speech(seconds: 2))
+        page.hear(quiet(seconds: 2))
+        page.hear(speech(seconds: 2))
+
+        let answer = await page.finish()
+        let heard = try XCTUnwrap(answer)
+
+        XCTAssertEqual(heard.text, "Мы хотели поехать туда.")
+        XCTAssertEqual(heard.words.map(\.start), [0.1, 1.4, 4.1, 5.4])
+        let lengths = await speaker.lengths
+        XCTAssertEqual(lengths, [96_000, 72_000], "the take, and once more with half a second of the pause")
+    }
+
+    func testNobodyWaitsLongForAPause() async throws {
+        let speaker = Speaker([brokenInTwo], hangs: true)
+        let page = page(speaker)
+        page.hear(speech(seconds: 2))
+        page.hear(quiet(seconds: 2))
+        page.hear(speech(seconds: 2))
+
+        let started = ContinuousClock.now
+        let answer = await page.finish()
+
+        XCTAssertEqual(answer?.text, "Мы хотели. Поехать туда.")
+        XCTAssertLessThan(started.duration(to: .now), .seconds(20))
+    }
+
+    /// The pause a piece was cut at is heard while the person still speaks.
+    func testThePauseBetweenTwoPiecesIsHeardBeforeTheEnd() async throws {
+        let speaker = Speaker([
+            [("Мы", 0.1), ("хотели.", 15.4)],
+            [("Поехать", 1.8), ("туда", 8.0), ("летом.", 17.2)],
+            [("хотели", 5.4), ("поехать", 6.6), ("туда", 12.0)],
+            [("Да.", 1.2)],
+        ])
+        let page = page(speaker)
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 2))
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 2))
+        // What is asked for while it waits, too.
+        for _ in 0..<4 { await page.idle() }
+        let before = await speaker.lengths
+        XCTAssertEqual(before.count, 3, "two pieces, and the pause between them")
+
+        page.hear(speech(seconds: 4))
+        let answer = await page.finish()
+        let heard = try XCTUnwrap(answer)
+
+        XCTAssertEqual(heard.text, "Мы хотели поехать туда летом. Да.")
+        let lengths = await speaker.lengths
+        XCTAssertEqual(lengths.count, 5, "the end, and the pause before it, which nobody had heard again")
+    }
+
+    /// The person stops while the piece before the last words is still being
+    /// recognized. The pause between the two is heard all the same.
+    func testThePauseBeforeTheLastWordsIsHeardWhenThePieceIsLate() async throws {
+        let speaker = Speaker([
+            [("Мы", 0.1), ("хотели.", 15.4)],
+            [("Поехать", 1.8), ("туда.", 5.0)],
+            [("хотели", 5.4), ("поехать", 6.6), ("туда.", 9.8)],
+        ])
+        let page = page(speaker)
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 2))
+        page.hear(speech(seconds: 4))
+
+        // Nothing has been recognized yet: this is all one turn of the page.
+        let answer = await page.finish()
+
+        XCTAssertEqual(answer?.text, "Мы хотели поехать туда.")
+    }
 }

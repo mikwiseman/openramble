@@ -26,11 +26,17 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         private var calls: [String] = []
         let handlerMayFollowStart: Bool
         let kind: MicrophoneKind
+        /// Core Audio's start returns only then, while sound arrives already.
+        let startGate: DispatchSemaphore?
 
-        init(format: AVAudioFormat, handlerMayFollowStart: Bool = false, kind: MicrophoneKind = .builtIn) {
+        init(
+            format: AVAudioFormat, handlerMayFollowStart: Bool = false, kind: MicrophoneKind = .builtIn,
+            startGate: DispatchSemaphore? = nil
+        ) {
             self.format = format
             self.handlerMayFollowStart = handlerMayFollowStart
             self.kind = kind
+            self.startGate = startGate
         }
 
         var starts: Int { lock.withLock { startCount } }
@@ -63,6 +69,7 @@ final class MicrophoneCaptureInputTests: XCTestCase {
                 startCount += 1
                 calls.append("start")
             }
+            startGate?.wait()
         }
 
         func stop() {
@@ -94,6 +101,7 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         var nextFormats: [AVAudioFormat] = []
         var handlerMayFollowStart = false
         var kind: MicrophoneKind = .builtIn
+        var startGate: DispatchSemaphore?
         private let lock = NSLock()
         private var inputs: [Int: FakeInput] = [:]
         private var devices: [AudioDeviceID?] = []
@@ -137,7 +145,9 @@ final class MicrophoneCaptureInputTests: XCTestCase {
             }
             wedge?.wait()
             if fails { throw AudioCaptureError.engineUnavailable("no microphone") }
-            let input = FakeInput(format: chosenFormat, handlerMayFollowStart: handlerMayFollowStart, kind: kind)
+            let input = FakeInput(
+                format: chosenFormat, handlerMayFollowStart: handlerMayFollowStart, kind: kind, startGate: startGate
+            )
             lock.withLock { inputs[call] = input }
             return input
         }
@@ -494,6 +504,44 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         XCTAssertEqual(opener.input(call: 1)?.starts, 0, "a contained take's microphone never starts")
     }
 
+    /// The watchdog and an interruption give a hanging start up and keep the take. The
+    /// cancelled task can be there before the message that says so, and the sound that
+    /// has arrived by then is kept all the same. A take that is deleted is not.
+    func testASlowStartThatIsGivenUpKeepsItsSoundUnlessItIsDeleted() async throws {
+        for isKept in [true, false] {
+            let gate = DispatchSemaphore(value: 0)
+            defer { gate.signal() }
+            let place = directory.appending(path: "\(isKept)", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+            let opener = Opener(format: interleavedStereo)
+            opener.startGate = gate
+            let capture = MicrophoneCapture(directory: place, openInput: opener.open)
+            let session = DictationSessionID(), disposition = RecordingDisposition()
+            let start = Task { try await capture.startRecording(session: session, disposition: disposition) }
+            try await waitUntil { opener.opened.first?.starts == 1 }
+            let input = try XCTUnwrap(opener.opened.first)
+            for n in 0..<100 {
+                input.deliver(cycle(from: n * 480, frames: 480, format: interleavedStereo), sampleTime: Int64(n * 480))
+            }
+            if isKept { disposition.keepInBackground() } else { disposition.requestDelete() }
+            start.cancel()
+            _ = try? await start.value
+            await capture.containRecording(session: session, expectedURL: nil)
+
+            func seconds() -> Double {
+                let files = (try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? []
+                return files.compactMap { try? AVAudioFile(forReading: $0) }
+                    .map { Double($0.length) / $0.processingFormat.sampleRate }.max() ?? 0
+            }
+            if isKept {
+                try await waitUntil { seconds() > 0.9 }
+            } else {
+                try await Task.sleep(for: .milliseconds(500))
+                XCTAssertEqual(seconds(), 0)
+            }
+        }
+    }
+
     /// A microphone that cannot be opened must give back everything its take
     /// reserved, or two such failures leave every later take refused with
     /// "previous microphone shutdowns are still in progress".
@@ -680,11 +728,13 @@ final class MicrophoneCaptureInputTests: XCTestCase {
                 sampleTime: AVAudioFramePosition(start)
             )
         }
+        let changeBegan = ContinuousClock.now
         firstInput.formatChanged()
         try await waitUntil { opener.input(call: 2)?.starts == 1 }
         XCTAssertEqual(firstInput.stops, 1, "superseded input is stopped cleanly")
 
         let secondInput = try XCTUnwrap(opener.input(call: 2))
+        let reopenWindow = changeBegan.duration(to: .now)
         // 0.5 s at 24 kHz mono on the reopened input (sampleTime restarts at 0).
         for start in stride(from: 0, to: 12_000, by: 480) {
             secondInput.deliver(
@@ -700,7 +750,11 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         XCTAssertTrue(failures.all.isEmpty, "format switch should not abort dictation: \(failures.all)")
         let samples = try XCTUnwrap(recording.samples)
         XCTAssertEqual(Double(samples.count), 16_000, accuracy: 256, "both halves preserved at 16 kHz")
-        XCTAssertEqual(recording.lostAudio, .zero, "sampleTime reset on reopen is not lost audio")
+        // Account for actual device downtime but never charge the 0.5 s sample-time reset.
+        let loss = try XCTUnwrap(recording.lostAudio)
+        XCTAssertGreaterThanOrEqual(loss, .zero)
+        XCTAssertLessThanOrEqual(loss, reopenWindow)
+        XCTAssertLessThan(loss, .milliseconds(500))
         XCTAssertEqual(recording.microphone, TakeMicrophone(kind: .bluetooth, sampleRate: 24_000))
     }
 

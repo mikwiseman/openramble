@@ -8,7 +8,7 @@
 //!
 //! | # | Stage | What it does |
 //! |---|---|---|
-//! | 0 | pauses | a full stop written for a pause inside a sentence goes; letters said one by one become an abbreviation; a paragraph mark becomes a blank line in prose, a space elsewhere |
+//! | 0 | pauses | a full stop written for a pause inside a sentence goes; letters said one by one become an abbreviation; split "to day" / "to night" / "to morrow" join in English; a paragraph mark becomes a blank line in prose, a space elsewhere |
 //! | 1 | command parser | splits off the trailing command — before any replacement, or the dictionary would touch it |
 //! | 2 | dictionary: exact pass | literal entries, with case endings |
 //! | 3 | span detection | the first computation of protected pieces |
@@ -20,7 +20,7 @@
 //! | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; a Russian number in digits: "сорок пять" → "45"; spans untouched |
 //! | 7 | typography fold | twelve characters, outside spans |
 //! | 8 | polisher | spaces, punctuation, first letter — outside spans |
-//! | 8.1 | names | capitalize app names in prose with the built-in pack |
+//! | 8.1 | names | everyday apps: "in telegram" → "in Telegram" where the ordinary word can't be meant |
 //! | 8.2 | ё | "еще" → "ещё" where a Russian word is never written with е; taught words and spans untouched |
 //! | 9 | materialize the newline | strictly last: the polisher trims `\n` |
 //!
@@ -37,9 +37,10 @@ use std::collections::HashSet;
 use crate::change_of_mind;
 use crate::clean;
 use crate::context_gate::{
-    self, AcousticSpanScorer, AcousticVerificationConfig, AcousticVerifier, DictationContext,
-    TimedWordSpan,
+    self, AcousticSpanScorer, AcousticVerificationConfig, AcousticVerifier, ContextAppCategory,
+    DictationContext, TimedWordSpan,
 };
+use crate::cyrillic::is_russian_letter;
 use crate::dictionary::{self, DictionaryReplacement};
 use crate::everyday_names;
 use crate::false_stops;
@@ -53,6 +54,7 @@ use crate::punctuation;
 use crate::snippets::{self, VoiceSnippet};
 use crate::span::{self, ProtectedSpan};
 use crate::spelled;
+use crate::split_time;
 use crate::tone::{self, ToneProfile};
 use crate::typography;
 use crate::written;
@@ -81,6 +83,7 @@ impl TrailingCommand {
                 "\u{044D}\u{043D}\u{0442}\u{0435}\u{0440}",
                 "send it",
                 "press enter",
+                LATIN_ENTER,
             ],
             TrailingCommand::NewLine => &[
                 "\u{043D}\u{043E}\u{0432}\u{0430}\u{044F} \u{0441}\u{0442}\u{0440}\u{043E}\u{043A}\u{0430}",
@@ -90,6 +93,10 @@ impl TrailingCommand {
         }
     }
 }
+
+/// The Russian "энтер" as the recognizer often writes it. Alone it is a command
+/// only after Russian words. It stands behind "press enter", which ends in it.
+const LATIN_ENTER: &str = "enter";
 
 /// What the parser made of the dictation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -149,6 +156,9 @@ pub fn parse_trailing_command(text: &str) -> ParsedCommand {
 
             let without_command = strip_suffix(phrase, &trimmed);
             let without_command = without_command.trim_matches(|c: char| " ,;:".contains(c));
+            if *phrase == LATIN_ENTER && !without_command.chars().any(is_russian_letter) {
+                continue;
+            }
 
             // A command spoken on its own is just a word.
             //
@@ -333,12 +343,37 @@ impl Default for TextPipeline {
     }
 }
 
+/// The words of a phrase without marks and capitals.
+pub(crate) fn bare_words(phrase: &str) -> Vec<String> {
+    // Match the dictionary's е/ё rule only when checking ownership.
+    yo::fold(phrase)
+        .split_whitespace()
+        .map(|word| word.trim_matches(|c| ".,!?;:…".contains(c)).to_lowercase())
+        .filter(|word| !word.is_empty())
+        .collect()
+}
+
 impl TextPipeline {
     pub fn with_replacements(replacements: Vec<DictionaryReplacement>) -> Self {
         Self {
             replacements,
             ..Default::default()
         }
+    }
+
+    /// The saved phrases with a "to night" of their own, in bare words.
+    fn saved_split_days(&self) -> Vec<Vec<String>> {
+        let shortcuts = self
+            .snippets
+            .iter()
+            .filter(|snippet| !snippet.expansion.is_empty())
+            .map(|snippet| &snippet.trigger);
+        let entries = self.replacements.iter().map(|entry| &entry.spoken);
+        shortcuts
+            .chain(entries)
+            .map(|phrase| bare_words(phrase))
+            .filter(|phrase| split_time::are_split(phrase))
+            .collect()
     }
 
     /// A shortcut can own just part of “press enter”, or even expand to
@@ -353,14 +388,7 @@ impl TextPipeline {
         if self.snippets.is_empty() && self.replacements.is_empty() {
             return false;
         }
-        fn words(phrase: &str) -> Vec<String> {
-            // Match the dictionary's е/ё rule only when checking ownership.
-            yo::fold(phrase)
-                .split_whitespace()
-                .map(|word| word.trim_matches(|c| ".,!?;:…".contains(c)).to_lowercase())
-                .filter(|word| !word.is_empty())
-                .collect()
-        }
+        let words = bare_words;
         let spoken = words(text);
         let command = spoken.get(words(before).len()..).unwrap_or_default();
         // Only a trigger ending in a command word can cross this boundary.
@@ -438,17 +466,11 @@ impl TextPipeline {
             return true;
         }
 
-        // One expansion may complete another trigger. Check each step, even
-        // when the final expansion puts the same command words back.
-        let mut consumed = false;
-        snippets::apply_after_spelling(
-            &self.snippets,
-            text,
-            &prepared,
-            &self.replacements,
-            |stage| consumed = consumed || claims_command(stage),
-        );
-        consumed
+        // Snippets expand once. A shortcut may leave what looks like
+        // another trigger at the end. Keep the draft without expanding it again.
+        let expanded =
+            snippets::apply_after_spelling(&self.snippets, text, &prepared, &self.replacements);
+        expanded != prepared && claims_command(&expanded)
     }
 
     fn transform(
@@ -460,13 +482,8 @@ impl TextPipeline {
     ) -> (String, String) {
         let (after_dictionary, toned) =
             self.prepare_snippets(text, timed_words, scorer, acoustic_config);
-        let expanded = snippets::apply_after_spelling(
-            &self.snippets,
-            text,
-            &toned,
-            &self.replacements,
-            |_| {},
-        );
+        let expanded =
+            snippets::apply_after_spelling(&self.snippets, text, &toned, &self.replacements);
         (after_dictionary, expanded)
     }
 
@@ -560,15 +577,17 @@ impl TextPipeline {
         // Stage 8: the polisher, which recomputes spans itself. The English "I"
         // gets its capital here, with the first letter of the take.
         let spelled = polish::polish(&pronoun::capitalize(&folded));
-        // Stage 8.1. Commands and literal dictation keep their spelling.
+        // Stage 8.1: names of everyday apps the recognizer left small. A
+        // terminal takes commands, where "codex" is small, and whoever wants the
+        // words as they were said gets them.
         let polished = if self.context.use_built_in_pack
-            && self.context.app_category != context_gate::ContextAppCategory::Terminal
+            && self.context.app_category != ContextAppCategory::Terminal
             && self.tone_profile != Some(ToneProfile::Literal)
         {
-            let taught: Vec<_> = self
+            let taught: Vec<&str> = self
                 .replacements
                 .iter()
-                .map(|entry| entry.written.as_str())
+                .map(|replacement| replacement.written.as_str())
                 .collect();
             everyday_names::capitalize(&spelled, &taught)
         } else {
@@ -625,7 +644,8 @@ impl TextPipeline {
     }
 
     /// Run the pipeline with optional acoustic span verification against the
-    /// recognizer's cached single-segment encoder frames.
+    /// recognizer's cached single-segment encoder frames. Timings with no
+    /// scorer indicate that a pause displaced the take. Use `run` for text alone.
     pub fn run_with_acoustic(
         &self,
         recognized: &str,
@@ -658,7 +678,13 @@ impl TextPipeline {
         let joined = if literal {
             recognized.to_string()
         } else {
-            spelled::join(&false_stops::join(recognized))
+            spelled::join(&false_stops::join(recognized, self.mode))
+        };
+        // A paragraph still separates "to" and "day" here, even in verbatim mode.
+        let joined = if literal {
+            joined
+        } else {
+            split_time::join(&joined, &self.saved_split_days())
         };
         let marked = joined.replace(
             PARAGRAPH_MARK,
@@ -743,8 +769,8 @@ impl TextPipeline {
         // Cleanup or a saved phrase can also expose a final “don't” or “не”.
         if let Some(command) = parsed.command {
             if stages.1.is_empty()
-                || (command == TrailingCommand::PressReturn
-                    && (ends_in_negation(&stages.1) || clean::is_only_hesitation(&stages.1)))
+                || clean::is_only_hesitation(&stages.1)
+                || (command == TrailingCommand::PressReturn && ends_in_negation(&stages.1))
             {
                 parsed = ParsedCommand {
                     text: recognized.to_string(),
@@ -812,6 +838,79 @@ mod tests {
     fn closing_punctuation_does_not_hide_the_command() {
         let parsed = parse_trailing_command("\u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442} \u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{044C}.");
         assert_eq!(parsed.command, Some(TrailingCommand::PressReturn));
+    }
+
+    #[test]
+    fn cleanup_cannot_hide_a_negation_before_return() {
+        let mut path = TextPipeline {
+            snippets: vec![VoiceSnippet {
+                id: "id".into(),
+                trigger: "veto".into(),
+                expansion: "Do not".into(),
+            }],
+            allow_press_return_command: true,
+            ..Default::default()
+        };
+        for (said, ending) in [
+            ("Draft. Don’t, um. Send it.", "Send it"),
+            ("План. Не, эм. Отправь.", "Отправь"),
+            ("Draft. Veto. Press enter.", "Press enter"),
+            ("Draft. Veto. Um, send it.", "send it"),
+        ] {
+            let result = path.process(said);
+            assert_eq!(result.command, None, "{said}");
+            assert!(
+                result.text.to_lowercase().contains(&ending.to_lowercase()),
+                "{said}"
+            );
+            path.allow_press_return_command = false;
+            assert_eq!(result.text, path.process(said).text, "{said}");
+            path.allow_press_return_command = true;
+        }
+        for said in [
+            "Ready? Send it.",
+            "Draft. Um, send it.",
+            "Не забудь. Отправь.",
+        ] {
+            assert_eq!(
+                path.process(said).command,
+                Some(TrailingCommand::PressReturn),
+                "{said}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_isolated_negation_before_return_stays_in_the_draft() {
+        let mut path = TextPipeline {
+            allow_press_return_command: true,
+            ..Default::default()
+        };
+        for said in [
+            "Draft. Don't. Send it.",
+            "Please don’t. Press enter.",
+            "Do not. Um, send it.",
+            "План. Не. Отправь.",
+            "Не. Отправить.",
+            "Никогда не. Энтер.",
+        ] {
+            let result = path.process(said);
+            assert_eq!(result.command, None, "{said}");
+            path.allow_press_return_command = false;
+            assert_eq!(result.text, path.process(said).text, "{said}");
+            path.allow_press_return_command = true;
+        }
+        for said in [
+            "I don't agree. Send it.",
+            "Ready? Send it.",
+            "Не забудь. Отправь.",
+        ] {
+            assert_eq!(
+                path.process(said).command,
+                Some(TrailingCommand::PressReturn),
+                "{said}"
+            );
+        }
     }
 
     #[test]
@@ -891,82 +990,15 @@ mod tests {
     }
 
     #[test]
-    fn cleanup_cannot_hide_a_negation_before_return() {
-        let mut path = TextPipeline {
-            snippets: vec![VoiceSnippet {
-                id: "id".into(),
-                trigger: "veto".into(),
-                expansion: "Do not".into(),
-            }],
-            allow_press_return_command: true,
-            ..Default::default()
-        };
-        for (said, ending) in [
-            ("Draft. Don’t, um. Send it.", "Send it"),
-            ("План. Не, эм. Отправь.", "Отправь"),
-            ("Draft. Veto. Press enter.", "Press enter"),
-            ("Draft. Veto. Um, send it.", "send it"),
-        ] {
-            let result = path.process(said);
-            assert_eq!(result.command, None, "{said}");
-            assert!(
-                result.text.to_lowercase().contains(&ending.to_lowercase()),
-                "{said}"
-            );
-            path.allow_press_return_command = false;
-            assert_eq!(result.text, path.process(said).text, "{said}");
-            path.allow_press_return_command = true;
-        }
-        for said in [
-            "Ready? Send it.",
-            "Draft. Um, send it.",
-            "Не забудь. Отправь.",
-        ] {
-            assert_eq!(
-                path.process(said).command,
-                Some(TrailingCommand::PressReturn),
-                "{said}"
-            );
-        }
-    }
-
-    #[test]
-    fn an_isolated_negation_before_return_stays_in_the_draft() {
-        let mut path = TextPipeline {
-            allow_press_return_command: true,
-            ..Default::default()
-        };
-        for said in [
-            "Draft. Don't. Send it.",
-            "Please don’t. Press enter.",
-            "Do not. Um, send it.",
-            "План. Не. Отправь.",
-            "Не. Отправить.",
-            "Никогда не. Энтер.",
-        ] {
-            let result = path.process(said);
-            assert_eq!(result.command, None, "{said}");
-            path.allow_press_return_command = false;
-            assert_eq!(result.text, path.process(said).text, "{said}");
-            path.allow_press_return_command = true;
-        }
-        for said in [
-            "I don't agree. Send it.",
-            "Ready? Send it.",
-            "Не забудь. Отправь.",
-        ] {
-            assert_eq!(
-                path.process(said).command,
-                Some(TrailingCommand::PressReturn),
-                "{said}"
-            );
-        }
-    }
-
-    #[test]
     fn question_belongs_to_the_last_phrase_only() {
-        for tail in ["Send it", "Press enter", "Отправь", "Отправить", "Энтер"]
-        {
+        for tail in [
+            "Send it",
+            "Press enter",
+            "Отправь",
+            "Отправить",
+            "Энтер",
+            "Enter",
+        ] {
             for ending in ["?", "?!", "!?", " ? !."] {
                 let text = format!("План готов. {tail}{ending}");
                 let parsed = parse_trailing_command(&text);
@@ -981,8 +1013,6 @@ mod tests {
             );
             assert_eq!(command.text, "План готов?");
         }
-        assert_eq!(parse_trailing_command("Draft. Enter.").command, None);
-        assert_eq!(parse_trailing_command("Draft. Enter?").command, None);
         assert_eq!(
             parse_trailing_command("Draft. New line?").command,
             Some(TrailingCommand::NewLine)
@@ -1035,6 +1065,277 @@ mod tests {
         // Mid-thought it stays words: Return submits irreversibly.
         assert_eq!(allowing.process("and then we send it").command, None);
         assert_eq!(allowing.process("Review the doc, send it.").command, None);
+    }
+
+    /// The recognizer writes a spoken "энтер" in Latin letters more often than
+    /// not. After Russian words it presses Return all the same.
+    #[test]
+    fn enter_in_latin_letters_is_a_command_after_russian_words() {
+        let terminal = TextPipeline {
+            allow_press_return_command: true,
+            ..Default::default()
+        };
+        for said in ["Проверь тесты. Энтер.", "Проверь тесты. Enter."]
+        {
+            let output = terminal.process(said);
+            assert_eq!(output.command, Some(TrailingCommand::PressReturn), "{said}");
+            assert_eq!(output.text, "Проверь тесты.", "{said}");
+        }
+        for words in [
+            "Проверь тесты и нажми Enter.",
+            "The key is this one. Enter.",
+            "Enter.",
+        ] {
+            let output = terminal.process(words);
+            assert_eq!(output.command, None, "{words}");
+            assert_eq!(output.text, words);
+        }
+        assert_eq!(plain().process("Проверь тесты. Enter.").command, None);
+    }
+
+    #[test]
+    fn lowercase_enter_keeps_its_stop() {
+        let terminal = TextPipeline {
+            allow_press_return_command: true,
+            ..Default::default()
+        };
+        let output = terminal.process("Проверь тесты. enter.");
+        assert_eq!(output.command, Some(TrailingCommand::PressReturn));
+        assert_eq!(output.text, "Проверь тесты.");
+        assert_eq!(
+            terminal.process("The key is this one. enter.").command,
+            None
+        );
+        assert_eq!(
+            terminal.process("Нажми. enter в окне.").text,
+            "Нажми enter в окне."
+        );
+    }
+
+    #[test]
+    fn a_cue_right_after_a_cue_and_a_pause() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            prose.process("Новый пункт.\u{2029}Новый пункт хлеб.").text,
+            "-\n- Хлеб."
+        );
+        assert_eq!(
+            prose.process("New bullet.\u{2029}New bullet bread.").text,
+            "-\n- Bread."
+        );
+    }
+
+    #[test]
+    fn lowercase_bullets_keep_their_stop() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        for cue in ["bullet", "булет"] {
+            assert_eq!(
+                prose
+                    .process(&format!("Вот список. {cue} купить молоко."))
+                    .text,
+                "Вот список.\n- Купить молоко."
+            );
+        }
+        assert_eq!(
+            prose.process("Take the. bullet train.").text,
+            "Take the bullet train."
+        );
+    }
+
+    #[test]
+    fn bullet_keeps_the_spelling_of_its_first_identifier() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            prose.process("Вот список. bullet eSIM для поездки.").text,
+            "Вот список.\n- eSIM для поездки."
+        );
+    }
+
+    #[test]
+    fn repeated_list_entries_on_separate_lines_are_not_restarts() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            prose
+                .process("bullet point ship\nbullet point ship\nend.")
+                .text,
+            "- Ship\n- Ship\nend."
+        );
+        let cues = "bullet point\r\n".repeat(12);
+        assert_eq!(
+            prose.process(&format!("{cues}end.")).text,
+            format!("{}- End.", "-\n".repeat(11))
+        );
+    }
+
+    #[test]
+    fn latin_bullet_before_a_quantity_or_product_in_russian() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            prose
+                .process("Вот список. Bullet 5 яиц. Bullet молоко.")
+                .text,
+            "Вот список.\n- 5 яиц.\n- Молоко."
+        );
+        assert_eq!(
+            prose.process("Вот задачи. bullet GitHub ревью.").text,
+            "Вот задачи.\n- GitHub ревью."
+        );
+        assert_eq!(
+            prose.process("Bullet 5 is wrong.").text,
+            "Bullet 5 is wrong."
+        );
+    }
+
+    /// "Bullet" before a quantity, a time or a loanword is unclear. A heading
+    /// and a second bullet make it a list.
+    #[test]
+    fn an_unclear_bullet_is_an_item_only_in_a_list() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        for (heard, list) in [
+            (
+                "Вот задачи. Bullet meeting в среду. Bullet купить молоко.",
+                "Вот задачи.\n- Meeting в среду.\n- Купить молоко.",
+            ),
+            (
+                "Вот задачи. Bullet email Ане. Bullet deploy в пятницу.",
+                "Вот задачи.\n- Email Ане.\n- Deploy в пятницу.",
+            ),
+            (
+                "Рецепт. Bullet 0,5 литра молока. Bullet 5-6 яиц. Bullet соль.",
+                "Рецепт.\n- 0,5 литра молока.\n- 5-6 яиц.\n- Соль.",
+            ),
+            (
+                "План на день. Bullet 15:30 созвон. Bullet 17:00 спортзал.",
+                "План на день.\n- 15:30 созвон.\n- 17:00 спортзал.",
+            ),
+            (
+                "Вот задачи. bullet meeting в среду. bullet купить молоко.",
+                "Вот задачи.\n- Meeting в среду.\n- Купить молоко.",
+            ),
+        ] {
+            assert_eq!(prose.process(heard).text, list);
+        }
+        for text in [
+            // One bullet is a name, with a heading or without one.
+            "Bullet meeting у нас каждый понедельник.",
+            "Вот план. Bullet 5-6 мм нужен для охоты.",
+            // Two are too, when no heading comes before them.
+            "Bullet email не доходит. Bullet deploy упал.",
+            "Наш план сорвался. Bullet email не доходит. Bullet deploy упал.",
+            // A version and a chess clock are no quantity and no time.
+            "Вот план. Bullet 2.0 выходит в среду. Bullet 2.1 выходит в мае.",
+            "Вот план. Bullet 1:0 играем в среду. Bullet 2:1 играем в мае.",
+            "Вот список. Bullet Journal для планов. Bullet Train для поездки.",
+        ] {
+            assert_eq!(prose.process(text).text, text);
+        }
+        assert_eq!(
+            prose.process("Вот план. bullet meeting в среду.").text,
+            "Вот план bullet meeting в среду."
+        );
+    }
+
+    #[test]
+    fn a_list_begins_at_its_own_heading_and_ends_with_its_items() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        for text in [
+            // No hour has 65 minutes, no day 24 hours: these are scores.
+            "Вот список. Bullet 78:65 обыграл Химки. Bullet 24:10 обыграл ЦСКА.",
+            // It says where the paper is, not what the list is for.
+            "Рецепт на столе. Bullet 0,5 мг мне не помог. Bullet 1,5 мг тоже не помог.",
+        ] {
+            assert_eq!(prose.process(text).text, text);
+        }
+        for (heard, written) in [
+            // The list is over, and then "Bullet" is a name again.
+            (
+                "Вот задачи. Bullet купить чай. Bullet 5-6 яиц. Теперь о приложении. Bullet 1,5 года стоит на месте.",
+                "Вот задачи.\n- Купить чай.\n- 5-6 яиц. Теперь о приложении. Bullet 1,5 года стоит на месте.",
+            ),
+            (
+                "Буллет взять ключи. Вот задачи. Bullet meeting в среду. Bullet email Ане.",
+                "- Взять ключи. Вот задачи.\n- Meeting в среду.\n- Email Ане.",
+            ),
+            (
+                "Заметки\r\nВот план. Bullet meeting в среду. Bullet email Ане.",
+                "Заметки\r\nВот план.\n- Meeting в среду.\n- Email Ане.",
+            ),
+            // Code is no second item, so the pause goes as before.
+            (
+                "Вот план. bullet meeting в среду `а. Bullet хлеб.`",
+                "Вот план bullet meeting в среду `а. Bullet хлеб.`",
+            ),
+        ] {
+            assert_eq!(prose.process(heard).text, written);
+        }
+        assert_eq!(
+            plain()
+                .process("Вот план. bullet meeting в среду. bullet email в пятницу.")
+                .text,
+            "Вот план bullet meeting в среду bullet email в пятницу."
+        );
+    }
+
+    #[test]
+    fn an_errand_makes_a_list_without_a_heading() {
+        let prose = TextPipeline {
+            mode: clean::PromptMode::Prose,
+            ..Default::default()
+        };
+        for (heard, list) in [
+            (
+                "Bullet meeting в среду, bullet call Anna.",
+                "- Meeting в среду\n- Call Anna.",
+            ),
+            (
+                "Bullet meeting в среду, bullet email Kate, bullet call Anna",
+                "- Meeting в среду\n- Email Kate\n- Call Anna",
+            ),
+            (
+                "Пункт первый купить хлеб, пункт второй позвонить Ане.",
+                "- Купить хлеб\n- Позвонить Ане.",
+            ),
+            (
+                "Пункт первый. Купить хлеб. Пункт второй. Буллет или маркер.",
+                "- Купить хлеб.\n- Буллет или маркер.",
+            ),
+        ] {
+            assert_eq!(prose.process(heard).text, list);
+        }
+        for text in [
+            "Bullet meeting у нас по средам, bullet review по пятницам.",
+            "Bullet review мне понравился, bullet call Zoom отменил.",
+            "Bullet call Anna.",
+            // Clauses of a contract, and the lawyer's words for changing them.
+            "Пункт первый исключить, пункт второй изложить в новой редакции.",
+            "Пункт первый разрешает звонить, пункт второй встретиться с адвокатом.",
+            "Вот план. Пункт первый мы обсудили. Пункт второй отложили.",
+            "Пункт первый купить хлеб.",
+            "Пункт второй купить хлеб, пункт первый позвонить Ане.",
+        ] {
+            assert_eq!(prose.process(text).text, text);
+        }
     }
 
     /// In a terminal a hesitation or stutter right before "Send it." is gone
@@ -1167,22 +1468,6 @@ mod tests {
         assert_eq!(output.command, None);
         assert!(output.text.ends_with('\n'), "got {:?}", output.text);
         assert!(!output.text.to_lowercase().contains("\u{043D}\u{043E}\u{0432}\u{0430}\u{044F} \u{0441}\u{0442}\u{0440}\u{043E}\u{043A}\u{0430}"));
-    }
-
-    #[test]
-    fn a_cue_right_after_a_cue_and_a_pause() {
-        let prose = TextPipeline {
-            mode: clean::PromptMode::Prose,
-            ..Default::default()
-        };
-        assert_eq!(
-            prose.process("Новый пункт.\u{2029}Новый пункт хлеб.").text,
-            "-\n- Хлеб."
-        );
-        assert_eq!(
-            prose.process("New bullet.\u{2029}New bullet bread.").text,
-            "-\n- Bread."
-        );
     }
 
     /// A person who pauses before saying "New line." still gets a line break,

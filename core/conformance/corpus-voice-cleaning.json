@@ -1,0 +1,2750 @@
+[
+  {
+    "name": "empty_marks",
+    "marksRuns": null,
+    "rawMarks": [],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "malformed_len_1",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "malformed_len_2",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1,
+      0.1
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "malformed_len_3",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "malformed_len_5",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "malformed_len_6",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "malformed_len_7",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "malformed_len_13",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "malformed_len_47",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_0_other_0_unvoiced_10",
+    "marksRuns": [
+      [
+        10,
+        0.0,
+        0.0,
+        -2.0,
+        0.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_1_other_1_unvoiced_0",
+    "marksRuns": [
+      [
+        1,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_5_other_5_unvoiced_0",
+    "marksRuns": [
+      [
+        5,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_11_other_0_unvoiced_0",
+    "marksRuns": [
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_11_other_5_unvoiced_0",
+    "marksRuns": [
+      [
+        5,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        6,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_11_other_11_unvoiced_5",
+    "marksRuns": [
+      [
+        11,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        5,
+        0.0,
+        0.0,
+        -2.0,
+        0.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_12_other_0_unvoiced_0",
+    "marksRuns": [
+      [
+        12,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_12_other_2_unvoiced_0",
+    "marksRuns": [
+      [
+        2,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_12_other_3_unvoiced_0",
+    "marksRuns": [
+      [
+        3,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        9,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_12_other_12_unvoiced_8",
+    "marksRuns": [
+      [
+        12,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        8,
+        0.0,
+        0.0,
+        -2.0,
+        0.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_14_other_2_unvoiced_0",
+    "marksRuns": [
+      [
+        2,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        12,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_14_other_3_unvoiced_0",
+    "marksRuns": [
+      [
+        3,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_15_other_2_unvoiced_0",
+    "marksRuns": [
+      [
+        2,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        13,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_15_other_3_unvoiced_0",
+    "marksRuns": [
+      [
+        3,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        12,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_15_other_3_unvoiced_25",
+    "marksRuns": [
+      [
+        3,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        12,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ],
+      [
+        25,
+        0.0,
+        0.0,
+        -2.0,
+        0.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_16_other_3_unvoiced_0",
+    "marksRuns": [
+      [
+        3,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        13,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_16_other_4_unvoiced_0",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        12,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_20_other_3_unvoiced_0",
+    "marksRuns": [
+      [
+        3,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        17,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_20_other_4_unvoiced_0",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        16,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_25_other_4_unvoiced_0",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        21,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_25_other_5_unvoiced_0",
+    "marksRuns": [
+      [
+        5,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        20,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_50_other_9_unvoiced_0",
+    "marksRuns": [
+      [
+        9,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        41,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_50_other_10_unvoiced_0",
+    "marksRuns": [
+      [
+        10,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        40,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_100_other_19_unvoiced_10",
+    "marksRuns": [
+      [
+        19,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        81,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ],
+      [
+        10,
+        0.0,
+        0.0,
+        -2.0,
+        0.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_100_other_20_unvoiced_10",
+    "marksRuns": [
+      [
+        20,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        80,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ],
+      [
+        10,
+        0.0,
+        0.0,
+        -2.0,
+        0.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_200_other_39_unvoiced_50",
+    "marksRuns": [
+      [
+        39,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        161,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ],
+      [
+        50,
+        0.0,
+        0.0,
+        -2.0,
+        0.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_200_other_40_unvoiced_50",
+    "marksRuns": [
+      [
+        40,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        160,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ],
+      [
+        50,
+        0.0,
+        0.0,
+        -2.0,
+        0.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_0.0",
+    "marksRuns": [
+      [
+        5,
+        0.1,
+        0.1,
+        0.0,
+        0.0
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        0.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_0.499",
+    "marksRuns": [
+      [
+        5,
+        0.1,
+        0.1,
+        0.0,
+        0.499
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        0.499
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_exact_0.5",
+    "marksRuns": [
+      [
+        5,
+        0.1,
+        0.1,
+        0.0,
+        0.5
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        0.5
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_0.5001",
+    "marksRuns": [
+      [
+        5,
+        0.1,
+        0.1,
+        0.0,
+        0.5001
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        0.5001
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "voiced_owner_part_2.0",
+    "marksRuns": [
+      [
+        5,
+        0.1,
+        0.1,
+        0.0,
+        2.0
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        2.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "sim_neg_1.0",
+    "marksRuns": [
+      [
+        5,
+        -1.0,
+        -1.0,
+        0.0,
+        1.0
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "sim_0.0",
+    "marksRuns": [
+      [
+        5,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "sim_0.2499",
+    "marksRuns": [
+      [
+        5,
+        0.2499,
+        0.2499,
+        0.0,
+        1.0
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "sim_exact_0.25",
+    "marksRuns": [
+      [
+        5,
+        0.25,
+        0.25,
+        0.0,
+        1.0
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "sim_0.2501",
+    "marksRuns": [
+      [
+        5,
+        0.2501,
+        0.2501,
+        0.0,
+        1.0
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "sim_1.0",
+    "marksRuns": [
+      [
+        5,
+        1.0,
+        1.0,
+        0.0,
+        1.0
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "nan_in_sim_short_drops_step",
+    "marksRuns": null,
+    "rawMarks": [
+      "NaN",
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "inf_in_sim_short_drops_step",
+    "marksRuns": null,
+    "rawMarks": [
+      "Inf",
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "neg_inf_in_sim_short_drops_step",
+    "marksRuns": null,
+    "rawMarks": [
+      "-Inf",
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "nan_in_voiced_drops_step",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1,
+      0.1,
+      0.0,
+      "NaN",
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "inf_in_voiced_drops_step",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1,
+      0.1,
+      0.0,
+      "Inf",
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.1,
+      0.1,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0,
+      0.8,
+      0.8,
+      0.0,
+      1.0
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "nan_in_unused_slots_keeps_step",
+    "marksRuns": null,
+    "rawMarks": [
+      0.1,
+      "NaN",
+      "Inf",
+      1.0,
+      0.1,
+      "NaN",
+      "Inf",
+      1.0,
+      0.1,
+      "NaN",
+      "Inf",
+      1.0,
+      0.8,
+      "-Inf",
+      "NaN",
+      1.0,
+      0.8,
+      "-Inf",
+      "NaN",
+      1.0,
+      0.8,
+      "-Inf",
+      "NaN",
+      1.0,
+      0.8,
+      "-Inf",
+      "NaN",
+      1.0,
+      0.8,
+      "-Inf",
+      "NaN",
+      1.0,
+      0.8,
+      "-Inf",
+      "NaN",
+      1.0,
+      0.8,
+      "-Inf",
+      "NaN",
+      1.0,
+      0.8,
+      "-Inf",
+      "NaN",
+      1.0,
+      0.8,
+      "-Inf",
+      "NaN",
+      1.0
+    ],
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "empty_plain",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "",
+    "cleanedText": "hello world",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "spaces_plain",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "   \t\n ",
+    "cleanedText": "hello world",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "empty_cleaned",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "hello world",
+    "cleanedText": "",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "spaces_cleaned",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "hello world",
+    "cleanedText": "  \r\n ",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "both_empty",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "",
+    "cleanedText": "",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "punct_only_plain_and_cleaned",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "...",
+    "cleanedText": "...",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "punct_only_cleaned_vs_words_plain",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "one two",
+    "cleanedText": "... ---",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "punct_only_plain_vs_words_cleaned",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "...",
+    "cleanedText": "one",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_plain_nil",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": null,
+    "cleanedLikeness": 0.5,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_cleaned_nil",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.5,
+    "cleanedLikeness": null,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_both_nil",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": null,
+    "cleanedLikeness": null,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_plain_nan",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": "NaN",
+    "cleanedLikeness": 0.5,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_cleaned_nan",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.5,
+    "cleanedLikeness": "NaN",
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_plain_inf",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": "Inf",
+    "cleanedLikeness": 0.5,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_cleaned_inf",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.5,
+    "cleanedLikeness": "Inf",
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_cleaned_neginf",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.5,
+    "cleanedLikeness": "-Inf",
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_equal_zero",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.0,
+    "cleanedLikeness": 0.0,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_equal_pos",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.45,
+    "cleanedLikeness": 0.45,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_equal_neg",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": -0.3,
+    "cleanedLikeness": -0.3,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_slightly_lower",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.5,
+    "cleanedLikeness": 0.499,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_slightly_higher",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.5,
+    "cleanedLikeness": 0.501,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_neg_lower",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": -0.3,
+    "cleanedLikeness": -0.31,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_neg_higher",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": -0.3,
+    "cleanedLikeness": -0.29,
+    "auditMinRun": 4
+  },
+  {
+    "name": "likeness_much_lower",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "we should ship this today",
+    "cleanedText": "we should ship this today",
+    "plainLikeness": 0.8,
+    "cleanedLikeness": 0.2,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_1_of_1",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "hello",
+    "cleanedText": "hello",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_1_of_2_exact",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "hello world",
+    "cleanedText": "hello",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_1_of_3_refused",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "one two three",
+    "cleanedText": "one",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_2_of_3_ok",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "one two three",
+    "cleanedText": "one three",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_1_of_4_refused",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "one two three four",
+    "cleanedText": "one",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_2_of_4_exact",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "one two three four",
+    "cleanedText": "one four",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_2_of_5_refused",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "one two three four five",
+    "cleanedText": "one five",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_3_of_5_ok",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "one two three four five",
+    "cleanedText": "one three five",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_2_of_6_refused",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "a b c d e f",
+    "cleanedText": "a f",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_3_of_6_exact",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "a b c d e f",
+    "cleanedText": "a c f",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_3_of_7_refused",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "a b c d e f g",
+    "cleanedText": "a d g",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_4_of_7_ok",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "a b c d e f g",
+    "cleanedText": "a b f g",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_4_of_10_refused",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "w1 w2 w3 w4 w5 w6 w7 w8 w9 w10",
+    "cleanedText": "w1 w2 w9 w10",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_5_of_10_exact",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "w1 w2 w3 w4 w5 w6 w7 w8 w9 w10",
+    "cleanedText": "w1 w2 w3 w9 w10",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_digits_count_as_words",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "order 42 items now",
+    "cleanedText": "42 now",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_punct_tokens_ignored",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "hello — world ... today !",
+    "cleanedText": "hello !",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_cyrillic_and_yo",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "мы ёлку купили вчера вечером дома",
+    "cleanedText": "мы елку купили",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_cleaned_longer_than_plain",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "hello world",
+    "cleanedText": "hello brave new world",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_lost_run_3_not_4",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "a b c d e",
+    "cleanedText": "a e",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_lost_run_4_flagged",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "a b c d e f g h",
+    "cleanedText": "a f g h",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_lost_run_2_plus_2",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "a b c d e f g h",
+    "cleanedText": "a d e h",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_lost_run_5_middle",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "start w1 w2 w3 w4 w5 end more words here",
+    "cleanedText": "start end more words here",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_reordered_words",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "one two three four five six",
+    "cleanedText": "four five six one two three",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_unicode_greek_accents",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "café naïve résumé Αθήνα",
+    "cleanedText": "café Αθήνα",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_tabs_and_newlines",
+    "marksRuns": [
+      [
+        4,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "one\ttwo\nthree\r\nfour",
+    "cleanedText": "one\nfour",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  },
+  {
+    "name": "share_diluted_summary_refuses_good_text",
+    "marksRuns": [
+      [
+        5,
+        0.1,
+        0.1,
+        0.0,
+        1.0
+      ],
+      [
+        25,
+        0.75,
+        0.75,
+        0.0,
+        1.0
+      ]
+    ],
+    "rawMarks": null,
+    "plainText": "one two three four",
+    "cleanedText": "one two three four",
+    "plainLikeness": 0.4,
+    "cleanedLikeness": 0.55,
+    "auditMinRun": 4
+  }
+]

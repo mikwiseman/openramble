@@ -595,7 +595,8 @@
 "Separates your voice from others on this Mac." = "Oddziela Twój głos od innych na tym Macu.";
 "Show Ramble in" = "Pokazuj Ramble";
 "Show support folder" = "Pokaż folder pomocniczy";
-"Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Mowa jest rozpoznawana na tym Macu. Ramble łączy się z internetem tylko po to, by pobrać model mowy i sprawdzić uaktualnienia.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Mowa jest rozpoznawana na tym Macu. Ramble łączy się z internetem tylko w celu aktualizacji oraz pobrania modeli mowy, dodatkowych modeli lub plików lekcji, o które poprosisz. Jeśli dodasz inne urządzenie, synchronizuje się ono wyłącznie w Twojej sieci lokalnej.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Mowa jest rozpoznawana na tym Macu. Ramble łączy się z internetem tylko w celu aktualizacji oraz pobrania modeli mowy, o które poprosisz. Jeśli dodasz inne urządzenie, synchronizuje się ono wyłącznie w Twojej sieci lokalnej.";
 "Speech model installation failed" = "Instalacja modelu nie powiodła się";
 "Speech model installation failed. %@" = "Instalacja modelu nie powiodła się. %@";
 "Speech model needs repair" = "Model wymaga naprawy";
@@ -608,9 +609,9 @@
 "Stop and insert" = "Zatrzymaj i wstaw";
 "Stop and quit" = "Zatrzymaj i zakończ";
 "Stopped when Ramble quit." = "Zatrzymano przy zamykaniu Ramble.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Dyktowanie nie powiodło się. Twoje nagranie jest zapisane. Gdy Ramble otworzy się następnym razem, znajdziesz je w menu w pozycji „Odzyskane nagrania”.";
+"If Ramble recovers this recording, you find it in the menu under Recovered Recordings." = "Jeśli Ramble odzyska to nagranie, znajdziesz je w menu w pozycji „Odzyskane nagrania”.";
 "The dictations and their audio are removed from this Mac." = "Dyktowania i ich nagrania zostaną usunięte z tego Maca.";
-"The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Ostatnie nagranie nie zarejestrowało dźwięku odtwarzanego przez tego Maca. Pozwól Ramble na dostęp w sekcji „Nagrywanie ekranu i dźwięku systemowego”, a potem uruchom aplikację ponownie.";
+"The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Na ostatnim nagraniu nie ma dźwięku z Maca. Zezwól na dostęp w sekcji „Nagrywanie ekranu i dźwięku systemowego” i uruchom Ramble ponownie.";
 "The speech model is being deleted." = "Trwa usuwanie modelu mowy.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Model przygotowuje się do pracy na tym Macu. Zwykle trwa to 20–40 sekund i dzieje się tylko raz.";
 "The speech model is still being checked." = "Pobrany model jest jeszcze weryfikowany.";
@@ -641,7 +642,7 @@
 "%@ of 12 s" = "%@ z 12 s";
 "A little louder, or closer to the microphone." = "Trochę głośniej albo bliżej mikrofonu.";
 "Read in your normal voice. If it’s noisy, try a quieter spot." = "Czytaj swoim zwykłym głosem. Jeśli jest głośno, spróbuj w cichszym miejscu.";
-"Ramble heard someone else too. Read the line on your own." = "Ramble usłyszał też kogoś innego. Przeczytaj zdanie, gdy nikt inny nie mówi.";
+"Ramble heard someone else too. Read the line on your own." = "Ramble słyszał też inny głos. Przeczytaj zdanie, gdy inni milczą.";
 "Ramble cannot hear you. Check the microphone." = "Ramble Cię nie słyszy. Sprawdź mikrofon.";
 "The microphone is off for Ramble." = "Mikrofon jest wyłączony dla Ramble.";
 "Ramble cannot find a microphone." = "Ramble nie może znaleźć mikrofonu.";
@@ -737,10 +738,127 @@
 "This is my voice on an ordinary day, at an ordinary pace." = "To mój głos w zwykły dzień, w zwykłym tempie.";
 "When someone else speaks, leave their words where they are." = "Gdy mówi ktoś inny, zostaw jego słowa tam, gdzie są.";
 " (Settings → General → Show support folder)." = " (Ustawienia → Ogólne → Pokaż folder pomocniczy).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble nie umie teraz odróżnić Twojego głosu od innych. Zajrzyj w Ustawieniach do pozycji „Mój głos”.";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble nie odróżnia Twojego głosu od innych. Sprawdź „Mój głos” w Ustawieniach.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nic nie rozpoznano. Nagranie zniknie, gdy zakończysz Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nic nie rozpoznano. Nagranie jest w Ramble.";
 "General" = "Ogólne";
 " Its sound is in your list, where you can transcribe it again." = " Nagranie jest na liście. Tam możesz je ponownie transkrybować.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Twoje nagranie jest zapisane. Gdy Ramble otworzy się następnym razem, znajdziesz je na liście.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Dyktowanie nie powiodło się. Twoje nagranie jest zapisane. Gdy Ramble otworzy się następnym razem, znajdziesz je na liście.";
+"If Ramble recovers this recording, you find it in your list." = "Jeśli Ramble odzyska to nagranie, znajdziesz je na liście.";
+"%@ of 10 s" = "%@ z 10 s";
+"A few more seconds in your other language." = "Jeszcze kilka sekund w drugim języku.";
+"Close to the microphone in a quiet room, one last line." = "Blisko mikrofonu w cichym pokoju, już ostatnie zdanie.";
+"Keep talking in that language at your normal pace." = "Mów dalej w tym języku w swoim zwykłym tempie.";
+"Now whisper it" = "Teraz szeptem";
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Teraz szepcz, bliżej mikrofonu i w cichym miejscu. To zajmie około 12 sekund.";
+"Now whisper it…" = "Teraz szeptem…";
+"Ramble knows your other language too." = "Ramble zna też Twój drugi język.";
+"Ramble knows your whisper too." = "Ramble zna też Twój szept.";
+"Ramble still heard your voice. Whisper with breath only." = "Ramble nadal słyszał Twój głos. Szepcz bez głosu, samym oddechem.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble lepiej odróżnia szept, jeśli najpierw jeszcze raz będziesz czytać na głos. To zajmie około 15 sekund.";
+"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Ramble najlepiej zapisuje szept z drugim modelem mowy. Nie ma go na tym Macu.";
+"Read aloud first" = "Najpierw czytaj na głos";
+"Read in your other language, the way you usually talk. It takes about 10 seconds." = "Czytaj w swoim drugim języku tak, jak zwykle mówisz. To zajmie około 10 sekund.";
+"Read it in your other language" = "Czytaj w drugim języku";
+"Read your other language again" = "Czytaj w drugim języku ponownie";
+"Remove other language" = "Usuń drugi język";
+"Remove whisper" = "Usuń szept";
+"Skip" = "Pomiń";
+"Soft and steady, just a few more words until it knows me." = "Cicho i równo, jeszcze kilka słów, aż mnie rozpozna.";
+"Speak in your other language — read anything nearby, or say what you did today." = "Mów w swoim drugim języku: przeczytaj coś z otoczenia albo opowiedz o dzisiejszym dniu.";
+"This is my quiet voice, late at night or close to the screen." = "To mój cichy głos, późno w nocy albo blisko ekranu.";
+"To take other voices out, Ramble needs to hear you once more. 15 seconds." = "Aby usuwać cudze głosy, Ramble musi usłyszeć Cię jeszcze raz. 15 sekund.";
+"Voice and other language. Kept only on this Mac." = "Głos i drugi język. Zachowane tylko na tym Macu.";
+"Voice and whisper. Kept only on this Mac." = "Głos i szept. Zachowane tylko na tym Macu.";
+"Voice, whisper and other language. Kept only on this Mac." = "Głos, szept i drugi język. Zachowane tylko na tym Macu.";
+"When I whisper to myself, keep my words and leave the room out." = "Gdy szepczę do siebie, zachowaj moje słowa, a hałas w pokoju zostaw z boku.";
+"Whisper a little closer to the microphone." = "Szepcz trochę bliżej mikrofonu.";
+"Whisper again" = "Szepcz ponownie";
+"Whisper again…" = "Szepcz ponownie…";
+"Whisper once more, closer to the microphone and in a quiet place." = "Szepcz jeszcze raz, bliżej mikrofonu i w cichym miejscu.";
+"Also read my lips" = "Czytaj też z ruchu warg";
+"Camera pictures stay in memory on this Mac and are never saved." = "Obrazy z kamery zostają w pamięci tego Maca i nigdy nie są zapisywane.";
+"Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble patrzy na usta przed Makiem, bez względu na to, czyje są.";
+"Extra models" = "Dodatkowe modele";
+"Missing: %@" = "Brakuje: %@";
+"sound cleaner" = "czyszczenie dźwięku";
+"English" = "angielski";
+"Russian" = "rosyjski";
+"lip reading" = "czytanie z ruchu warg";
+"Downloading extra models" = "Pobieranie dodatkowych modeli";
+"Removing extra models" = "Usuwanie dodatkowych modeli";
+"Remove extra models?" = "Usunąć dodatkowe modele?";
+"Learn my lips" = "Ucz się ruchu moich warg";
+"Keeps numbers about how your lips move on this Mac." = "Zachowuje na tym Macu pomiary ruchu Twoich warg.";
+
+/* Download and repair details */
+"unapproved address: %@" = "niedozwolony adres: %@";
+"%@ bytes instead of %@" = "%@ B zamiast %@ B";
+"unknown address" = "nieznany adres";
+"invalid Content-Range header" = "nieprawidłowy zakres danych";
+"server resumed at byte %@ instead of %@" = "serwer wznowił pobieranie od bajtu %@ zamiast %@";
+"couldn't create temporary download file" = "nie można utworzyć pliku tymczasowego do pobierania";
+"temporary download file was not open" = "tymczasowy plik pobierania nie był otwarty";
+"couldn't recover an interrupted model update" = "nie można wznowić przerwanej aktualizacji modelu";
+"the model's ready marker is missing" = "brak oznaczenia gotowości modelu";
+"the model marker is incompatible with this app version" = "oznaczenie modelu jest niezgodne z tą wersją aplikacji";
+"the model marker is damaged" = "oznaczenie modelu jest uszkodzone";
+"%@ is a symbolic link" = "%@ to dowiązanie symboliczne";
+"the model folder is missing" = "brak folderu modelu";
+"couldn't read the model files" = "nie udało się odczytać plików modelu";
+"a model file escaped the install directory" = "plik modelu jest poza folderem instalacji";
+"unexpected file %@" = "nieoczekiwany plik %@";
+"wrong size for %@" = "błędny rozmiar pliku %@";
+"%@ is damaged" = "plik %@ jest uszkodzony";
+"missing files: %@" = "brakujące pliki: %@";
+"download cancelled, but the partial files weren't deleted: %@" = "anulowano pobieranie, ale nie udało się usunąć niepełnych plików: %@";
+"%@; staging wasn't deleted: %@" = "%@. Nie usunięto folderu tymczasowego: %@";
+"no public address is published yet for %@" = "nie ma jeszcze publicznego adresu pliku %@";
+"couldn't build a URL for %@" = "nie można utworzyć adresu URL pliku %@";
+"couldn't store %@: %@" = "nie udało się zachować pliku %@: %@";
+"couldn't delete the model: %@" = "nie udało się usunąć modelu: %@";
+"no public download address is published yet" = "nie ma jeszcze publicznego adresu do pobrania";
+
+/* Recording errors */
+"already running" = "nagrywanie już trwa";
+"microphone unavailable" = "mikrofon jest niedostępny";
+"another app has exclusive access to the microphone" = "inna aplikacja ma wyłączny dostęp do mikrofonu";
+"couldn't create the recording format" = "nie udało się utworzyć formatu nagrania";
+"no input unit to choose a microphone on" = "brak wejścia do wyboru mikrofonu";
+"the chosen microphone didn't accept the recording (%@)" = "wybrany mikrofon odrzucił nagrywanie (%@)";
+"the audio tap could not be created (%@)" = "nie udało się ustawić nagrywania dźwięku systemu (%@)";
+"the audio tap device could not be created (%@)" = "nie można utworzyć urządzenia do nagrywania dźwięku (%@)";
+"couldn't describe the tap's audio format" = "nie rozpoznano formatu dźwięku systemu";
+"the audio tap could not be read (%@)" = "nie udało się odczytać dźwięku systemu (%@)";
+"the audio tap could not be started (%@)" = "nie udało się rozpocząć nagrywania dźwięku systemu (%@)";
+"couldn't convert %@ Hz / %@ ch to 16 kHz mono" = "nie można zmienić %@ Hz / %@ kan. na 16 kHz mono";
+"another audio disk write is still in progress" = "trwa jeszcze zapis innego dźwięku na dysku";
+"the audio disk queue couldn't keep up" = "nie udało się na czas zapisać dźwięku na dysku";
+"audio conversion failed: %@" = "konwersja dźwięku nie powiodła się: %@";
+"the microphone didn't provide Float32 PCM" = "mikrofon nie dostarczył dźwięku Float32 PCM";
+"couldn't create a 16 kHz mono buffer" = "nie można utworzyć bufora mono 16 kHz";
+"the converter rejected an audio frame" = "konwerter odrzucił ramkę dźwięku";
+"the converter didn't return Float32 PCM" = "konwerter nie zwrócił dźwięku Float32 PCM";
+
+/* otherVoiceWaits */
+"Your voice wasn't heard. Not pasted." = "Nie wykryto Twojego głosu. Nic nie wklejono.";
+
+/* LoudEmptyTake */
+"Too loud to be sure. Your recording is in History." = "Zbyt głośno, by mieć pewność. Twoje nagranie jest w Historii.";
+"Read it again" = "Rozpoznaj ponownie";
+"Read again without the Lock" = "Rozpoznaj ponownie bez Voice Lock";
+
+/* WhisperLessonFlow & UntaughtWhisperTake */
+"Later" = "Później";
+"Now the same, whispered. It takes about 12 seconds." = "Teraz to samo, szeptem. To zajmie około 12 sekund.";
+"Your voice is saved. You can add your whisper later in Settings." = "Twój głos został zapisany. Swój szept możesz dodać później w Ustawieniach.";
+"Your whisper isn’t taught yet." = "Twój szept nie jest jeszcze nauczony.";
+"Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble nie zna jeszcze Twojego szeptu. Twoje nagranie jest w Historii.";
+
+/* DraftHoldRule */
+"Held for review" = "Wstrzymano do sprawdzenia";
+"Your voice wasn't clear enough. Held for review." = "Twój głos nie był wystarczająco wyraźny. Wstrzymano do sprawdzenia.";
+"Short take wasn't confirmed as your voice. Held for review." = "Krótkie nagranie nie zostało potwierdzone jako twój głos. Wstrzymano do sprawdzenia.";
+"Whispered take wasn't confirmed as your voice. Held for review." = "Szept nie został potwierdzony jako twój głos. Wstrzymano do sprawdzenia.";
+"Microphone changed and voice wasn't confirmed. Held for review." = "Mikrofon się zmienił, a głos nie został potwierdzony. Wstrzymano do sprawdzenia.";
+"Quiet take wasn't confirmed as your voice. Held for review." = "Ciche nagranie nie zostało potwierdzone jako twój głos. Wstrzymano do sprawdzenia.";

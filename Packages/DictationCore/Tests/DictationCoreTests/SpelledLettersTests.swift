@@ -20,6 +20,8 @@ final class SpelledLettersTests: XCTestCase {
             ("The window has a new u.i.", "The window has a new UI."),
             ("The fund has l. p. s, which grow.", "The fund has LPs, which grow."),
             ("We host the d. n. s here.", "We host the DNS here."),
+            ("We build a i. based tools with them.", "We build AI based tools with them."),
+            ("This is about chips and a i. Then we eat.", "This is about chips and AI. Then we eat."),
             ("They drove at ten m. p. h. all day.", "They drove at ten mph all day."),
             ("Send me the f. a. q.!", "Send me the FAQ!"),
             ("Open the u. r. l. scratch that.", "Open the URL. scratch that."),
@@ -63,12 +65,5 @@ final class SpelledLettersTests: XCTestCase {
         ] {
             XCTAssertEqual(pipeline.run(heard).output.text, written)
         }
-    }
-}
-
-extension SpelledLettersTests {
-    func testAIWithJustTheLastStop() {
-        XCTAssertEqual(SpelledLetters.join("We build a i. based tools with them."), "We build AI based tools with them.")
-        XCTAssertEqual(SpelledLetters.join("This is about chips and a i. Then we eat."), "This is about chips and AI. Then we eat.")
     }
 }

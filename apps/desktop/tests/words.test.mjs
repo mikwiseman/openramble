@@ -126,8 +126,14 @@ test("every language uses its own quotes", () => {
 
 test("a button says it as briefly as its language allows", () => {
   // In the desktop app `pill` makes them, and in the browser they stand in the page.
-  const window = readdirSync(new URL("../ui/window/", import.meta.url)).filter((name) => name.endsWith(".js")).map((name) => read(`apps/desktop/ui/window/${name}`)).join("\n");
-  const made = [...window.matchAll(/\b(?:pill|copyPill)\(\{[^{}]*?\blabel: ((?:app\.)?say\.label\([^()]*\))/g)].flatMap(([, label]) => [...label.matchAll(/"([a-z][A-Za-z]*(?:\.[A-Za-z]+)?)"/g)]);
+  // Some stand in a constant first, because what a screen reader says begins with the same word.
+  const made = readdirSync(new URL("../ui/window/", import.meta.url)).filter((name) => name.endsWith(".js")).flatMap((name) => {
+    const code = read(`apps/desktop/ui/window/${name}`);
+    const kept = [...code.matchAll(/\bconst (\w+) = ((?:app\.)?say\.label\([^()]*\));/g)];
+    return [...code.matchAll(/\b(?:pill|copyPill)\(\{[^{}]*?\blabel: ((?:app\.)?say\.label\([^()]*\)|\w+\b)/g)]
+      .flatMap(([, label]) => (/^\w+$/.test(label) ? kept.filter(([, one]) => one === label).map(([, , said]) => said) : [label]))
+      .flatMap((label) => [...label.matchAll(/"([a-z][A-Za-z]*(?:\.[A-Za-z]+)?)"/g)]);
+  });
   const standing = [...read("web/ramble/index.html").matchAll(/<button[^>]*data-(?:label|say)="([^"]+)"/g)];
   const buttons = new Set([...made, ...standing].map(([, id]) => id));
   assert.ok(made.length > 40 && standing.length > 5, `the scan no longer finds the buttons: ${made.length} and ${standing.length}`);

@@ -3,6 +3,7 @@
 //! Ported from `VoiceSnippets.swift`.
 
 use crate::span::{self, ProtectedSpan};
+use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 
 /// A spoken phrase that expands into exact text, such as a link or template.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -14,15 +15,6 @@ pub struct VoiceSnippet {
 
 /// Expands matching snippet triggers outside protected spans.
 pub fn apply(snippets: &[VoiceSnippet], text: &str, spans: &[ProtectedSpan]) -> String {
-    expanding(snippets, text, spans, |_| {})
-}
-
-fn expanding(
-    snippets: &[VoiceSnippet],
-    text: &str,
-    spans: &[ProtectedSpan],
-    mut changed: impl FnMut(&str),
-) -> String {
     let mut active: Vec<VoiceSnippet> = snippets
         .iter()
         .map(|snippet| VoiceSnippet {
@@ -37,6 +29,26 @@ fn expanding(
         return text.to_string();
     }
 
+    let explicit = active.len();
+    crate::snippet_spelling::add_aliases(&mut active, text);
+    let single_aliases: std::collections::HashSet<_> = active[explicit..]
+        .iter()
+        .filter(|s| !s.trigger.contains(' '))
+        .map(|s| s.trigger.clone())
+        .collect();
+    // A brand like GitHub looks like code. Only allow the entire Russian
+    // shortcut, with that exact product name as a separate word.
+    if let [name] = spans {
+        if is_product(name) && text.chars().any(|c| ('\u{400}'..='\u{4ff}').contains(&c)) {
+            let input = strip_trailing_sentence_dot(text.trim());
+            if input.split_whitespace().any(|word| word == name.text) {
+                let input = composed(input);
+                if let Some(found) = active.iter().find(|s| composed(&s.trigger) == input) {
+                    return found.expansion.clone();
+                }
+            }
+        }
+    }
     active.sort_by(|lhs, rhs| {
         rhs.trigger
             .chars()
@@ -49,95 +61,85 @@ fn expanding(
     let trimmed = text.trim();
     let stripped_standalone = strip_trailing_sentence_dot(trimmed);
     if spans.is_empty() {
-        let normalized_input = normalized_words(stripped_standalone);
+        let input = composed(stripped_standalone);
         for snippet in &active {
-            if normalized_input == normalized_words(&snippet.trigger) {
-                changed(&snippet.expansion);
+            if input == composed(&snippet.trigger) {
                 return snippet.expansion.clone();
             }
         }
     }
 
-    let mut result = text.to_string();
-    let mut current_spans = spans.to_vec();
-    for snippet in &active {
-        let replaced = replace_outside_spans(
-            &snippet.trigger,
-            &snippet.expansion,
-            &result,
-            &current_spans,
-        );
-        if replaced != result {
-            changed(&replaced);
-            result = replaced;
-            current_spans = span::detect(&result);
-        }
-    }
-    result
-}
-
-fn replace_outside_spans(
-    trigger: &str,
-    expansion: &str,
-    text: &str,
-    spans: &[ProtectedSpan],
-) -> String {
-    let trigger_words: Vec<Vec<char>> = trigger
-        .split_whitespace()
-        .map(|w| w.to_lowercase().chars().collect())
-        .collect();
-    if trigger_words.is_empty() {
-        return text.to_string();
-    }
-
+    // Reserve character ranges in the original utterance, longest trigger
+    // first. Neither a saved phrase nor its edges can create new matches.
     let chars: Vec<char> = text.chars().collect();
     let lower_chars: Vec<Vec<char>> = chars.iter().map(|c| c.to_lowercase().collect()).collect();
     let n = chars.len();
-
-    let mut matches: Vec<(usize, usize)> = Vec::new();
-    let mut idx = 0;
-    while idx < n {
-        // Word boundary before trigger: previous char must not be alphanumeric.
-        if idx > 0 && is_word_char(chars[idx - 1]) {
-            idx += 1;
-            continue;
+    let mut occupied = vec![false; n];
+    for span in spans {
+        if span.start < span.end && span.start < n {
+            occupied[span.start..span.end.min(n)].fill(true);
         }
-        if let Some(end) = match_phrase_at(&chars, &lower_chars, idx, &trigger_words) {
-            // Word boundary after trigger: next char must not be alphanumeric.
-            if end == n || !is_word_char(chars[end]) {
-                let overlaps_span = spans.iter().any(|span| span.start < end && idx < span.end);
-                if !overlaps_span {
-                    matches.push((idx, end));
-                    idx = end;
-                    continue;
-                }
-            }
-        }
-        idx += 1;
     }
 
-    if matches.is_empty() {
+    // A standalone alias was handled above. In running text a single
+    // borrowed word needs Russian in its own sentence.
+    let mut russian = Vec::new();
+    if !single_aliases.is_empty() {
+        for sentence in chars.split_inclusive(|c| ".!?…。！？\r\n".contains(*c)) {
+            let has_russian = sentence
+                .iter()
+                .copied()
+                .any(crate::cyrillic::is_russian_letter);
+            russian.resize(russian.len() + sentence.len(), has_russian);
+        }
+    }
+    let mut edits = Vec::new();
+    for snippet in &active {
+        let words: Vec<Vec<char>> = snippet
+            .trigger
+            .split_whitespace()
+            .map(|w| w.to_lowercase().chars().collect())
+            .collect();
+        let needs_russian = single_aliases.contains(&snippet.trigger);
+        let clean = expansion_ends_cleanly(&snippet.expansion);
+        for start in 0..n {
+            if occupied[start]
+                || (needs_russian && !russian[start])
+                || (start > 0 && is_word_char(chars[start - 1]) && !is_sign_mark(chars[start - 1]))
+            {
+                continue;
+            }
+            let Some(mut end) = match_phrase_at(&chars, &lower_chars, start, &words) else {
+                continue;
+            };
+            if (end < n && is_word_char(chars[end])) || occupied[start..end].contains(&true) {
+                continue;
+            }
+            if clean
+                && end < n
+                && !occupied[end]
+                && chars[end] == '.'
+                && (end + 1 == n || chars[end + 1].is_whitespace())
+            {
+                end += 1;
+            }
+            occupied[start..end].fill(true);
+            edits.push((start, end, snippet.expansion.as_str()));
+        }
+    }
+
+    if edits.is_empty() {
         return text.to_string();
     }
-
+    edits.sort_unstable_by_key(|edit| edit.0);
     let mut out = String::with_capacity(text.len());
     let mut cursor = 0;
-    for (start, mut end) in matches {
-        for &c in &chars[cursor..start] {
-            out.push(c);
-        }
-        if expansion_ends_cleanly(expansion) && end < n && chars[end] == '.' {
-            let after_dot = end + 1;
-            if after_dot == n || chars[after_dot].is_whitespace() {
-                end = after_dot;
-            }
-        }
+    for (start, end, expansion) in edits {
+        out.extend(&chars[cursor..start]);
         out.push_str(expansion);
         cursor = end;
     }
-    for &c in &chars[cursor..] {
-        out.push(c);
-    }
+    out.extend(&chars[cursor..]);
     out
 }
 
@@ -171,8 +173,15 @@ fn match_phrase_at(
     Some(pos)
 }
 
+/// A letter, a digit, or a mark or joiner that belongs to the letter before
+/// it: й as и and a breve, é as e and an accent, the vowels of Hebrew.
 fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric()
+    c.is_alphanumeric() || is_combining_mark(c) || matches!(c, '\u{200C}' | '\u{200D}')
+}
+
+/// A mark that ends a sign and no word: ❤️, 1️⃣.
+fn is_sign_mark(c: char) -> bool {
+    matches!(c, '\u{FE00}'..='\u{FE0F}' | '\u{20D0}'..='\u{20FF}')
 }
 
 fn strip_trailing_sentence_dot(text: &str) -> &str {
@@ -194,6 +203,11 @@ fn normalized_words(text: &str) -> String {
         .join(" ")
 }
 
+/// The same with every letter and its marks in one sign, as Swift compares.
+pub(crate) fn composed(text: &str) -> String {
+    normalized_words(text).nfc().collect()
+}
+
 fn expansion_ends_cleanly(expansion: &str) -> bool {
     let Some(last) = expansion.chars().last() else {
         return false;
@@ -209,23 +223,22 @@ pub(crate) fn apply_after_spelling(
     source: &str,
     text: &str,
     replacements: &[crate::dictionary::DictionaryReplacement],
-    changed: impl FnMut(&str),
 ) -> String {
     if snippets.is_empty() || text.is_empty() {
         return text.to_owned();
     }
     let mut spans = span::detect(text);
-    let spoken = normalized_words(source).replace('’', "'").replace('ё', "е");
-    let written = normalized_words(text);
+    let spoken = composed(source).replace('’', "'").replace('ё', "е");
+    let written = composed(text);
     let names: std::collections::HashSet<_> = snippets
         .iter()
         .filter(|s| !s.expansion.is_empty())
-        .map(|s| normalized_words(&s.trigger))
+        .map(|s| composed(&s.trigger))
         .collect();
     let mut rules = std::borrow::Cow::Borrowed(snippets);
     for snippet in snippets {
         let name = normalized_words(&snippet.trigger);
-        let key = name.replace('’', "'").replace('ё', "е");
+        let key = composed(&name).replace('’', "'").replace('ё', "е");
         if key.is_empty() || snippet.expansion.is_empty() || !spoken.contains(&key) {
             continue;
         }
@@ -236,7 +249,8 @@ pub(crate) fn apply_after_spelling(
         let exact = crate::dictionary::apply_exact(replacements, &name);
         let form = crate::written::write(&exact);
         let folded = crate::typography::fold(&form, &span::detect(&form));
-        let alias = normalized_words(&crate::yo::restore(&folded, &Default::default()));
+        let trigger = normalized_words(&crate::yo::restore(&folded, &Default::default()));
+        let alias = composed(&trigger);
         if alias.is_empty() || names.contains(&alias) || !written.contains(&alias) {
             continue;
         }
@@ -258,11 +272,11 @@ pub(crate) fn apply_after_spelling(
                 && written.matches(&product).count() == 1)
         });
         rules.to_mut().push(VoiceSnippet {
-            trigger: alias,
+            trigger,
             ..snippet.clone()
         });
     }
-    expanding(&rules, text, &spans, changed)
+    apply(&rules, text, &spans)
 }
 
 fn is_product(span: &ProtectedSpan) -> bool {
@@ -375,6 +389,95 @@ mod tests {
                 ..Default::default()
             };
             assert_eq!(pipeline.process(heard).text, expected, "{heard}");
+        }
+    }
+
+    #[test]
+    fn only_spoken_triggers_expand() {
+        let pipeline = TextPipeline {
+            snippets: vec![
+                snippet("my signoff", "working from home today"),
+                snippet("home", "ADDRESS"),
+            ],
+            mode: PromptMode::Prose,
+            ..Default::default()
+        };
+        assert_eq!(
+            pipeline.process("Please add my signoff.").text,
+            "Please add working from home today."
+        );
+    }
+
+    /// й as и and a breve, é as e and an accent: the mark is part of the word.
+    #[test]
+    fn a_mark_written_apart_belongs_to_its_letter() {
+        for (text, trigger, expected) in [
+            (
+                "Эти дома\u{301}шние дела и дома.",
+                "дома",
+                "Эти дома\u{301}шние дела и DONE.",
+            ),
+            (
+                "Ask Jose\u{301} to call Jose.",
+                "Jose",
+                "Ask Jose\u{301} to call DONE.",
+            ),
+            (
+                "Позови Анну\u{301} на встречу.",
+                "Анну",
+                "Позови Анну\u{301} на встречу.",
+            ),
+            (
+                "Пишем и\u{306}од на банке.",
+                "од",
+                "Пишем и\u{306}од на банке.",
+            ),
+            ("Скажи мои\u{306} адрес.", "мои", "Скажи мои\u{306} адрес."),
+            (
+                "Возьми мои\u{306} адрес сейчас.",
+                "мои\u{306} адрес",
+                "Возьми DONE сейчас.",
+            ),
+            ("Люблю ❤\u{FE0F}дома.", "дома", "Люблю ❤\u{FE0F}DONE."),
+            ("1\u{FE0F}\u{20E3}дома.", "дома", "1\u{FE0F}\u{20E3}DONE."),
+            // Hebrew vowels, a mark outside the usual block, a Persian joiner.
+            ("אני או\u{5B9}כל כל יום.", "כל", "אני או\u{5B9}כל DONE יום."),
+            (
+                "Это дома\u{1AB0}шние дела и дома.",
+                "дома",
+                "Это дома\u{1AB0}шние дела и DONE.",
+            ),
+            ("این می\u{200C}شود.", "شود", "این می\u{200C}شود."),
+        ] {
+            assert_eq!(apply(&[snippet(trigger, "DONE")], text, &[]), expected);
+        }
+    }
+
+    /// й in one sign or in two: said alone, it is the same shortcut.
+    #[test]
+    fn a_shortcut_said_alone_may_be_saved_in_the_other_spelling() {
+        for (saved, said) in [
+            ("мои\u{306} адрес", "Мой адрес."),
+            ("мой адрес", "Мои\u{306} адрес."),
+            ("Jose\u{301}", "José."),
+            ("José", "Jose\u{301}."),
+            ("мои\u{306} имеи\u{306}л", "Мой email."),
+        ] {
+            assert_eq!(apply(&[snippet(saved, "DONE")], said, &[]), "DONE");
+        }
+    }
+
+    #[test]
+    fn a_windows_line_break_takes_the_full_stop_too() {
+        for ending in ["\n", "\r\n", "\r\n\r\n", ".\r\n"] {
+            let rules = [snippet("urgent note", &format!("home{ending}"))];
+            for (text, rest) in [
+                ("Add the urgent note.", ""),
+                ("Add the urgent note. Then go.", " Then go."),
+            ] {
+                let expected = format!("Add the home{ending}{rest}");
+                assert_eq!(apply(&rules, text, &[]), expected);
+            }
         }
     }
 

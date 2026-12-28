@@ -143,12 +143,14 @@ fn abbreviation(items: &[Piece], index: usize) -> Option<(usize, usize, String)>
     let mut start = 0;
     let mut end = run.len();
     let is_known = |run: &[Letters]| KNOWN.contains(&spelled(run).to_uppercase().as_str());
-    // The recognizer sometimes supplies only the last stop in "a i.".
+    // "based on a i. and": the first full stop is often missing, and no word
+    // "i." can follow an article.
     let is_ai = run.len() == 2
         && run[0].stops == 0
         && run[0].text == "a"
         && run[1].text == "i"
-        && run[1].stops == 1;
+        && run[1].stops == 1
+        && run[0].marks.is_empty();
     if !is_ai && !is_known(&run) {
         let is_bare =
             |part: &Letters| part.stops == 0 && matches!(part.text.as_str(), "a" | "A" | "i" | "I");
@@ -290,6 +292,14 @@ mod tests {
             ("The c. e. o. no longer calls.", "The CEO no longer calls."),
             ("Look in the s. r. c. folder.", "Look in the src folder."),
             ("Отправь p. d. f. клиенту.", "Отправь PDF клиенту."),
+            (
+                "We build a i. based tools with them.",
+                "We build AI based tools with them.",
+            ),
+            (
+                "This is about chips and a i. Then we eat.",
+                "This is about chips and AI. Then we eat.",
+            ),
         ] {
             assert_eq!(join(heard), written);
             assert_eq!(join(written), written, "twice is the same as once");

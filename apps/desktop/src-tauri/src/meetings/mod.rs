@@ -256,6 +256,7 @@ impl MeetingService {
             capture,
         });
         self.is_recording.store(true, Ordering::SeqCst);
+        self.dictation.sound_is_recorded(system_audio_active);
         let transcribing_count = self.transcribing_count();
 
         Ok(MeetingStatus {
@@ -349,6 +350,7 @@ impl MeetingService {
         // button is pressed finds it, as the one that runs or in the list.
         let mut active = self.active();
         self.is_recording.store(false, Ordering::SeqCst);
+        self.dictation.sound_is_recorded(false);
         let session = active.take().ok_or_else(nothing_runs)?;
 
         let summary = session.capture.stop(reason);

@@ -219,8 +219,9 @@ enum PhoneticMatching {
         var ambiguousInflected: Set<String> = []
 
         for replacement in replacements {
-            guard replacement.allowsPhoneticMatching, !replacement.needsWordContext else { continue }
+            guard replacement.allowsPhoneticMatching else { continue }
             let spoken = replacement.spoken.trimmingCharacters(in: .whitespaces)
+            guard !replacement.needsWordContext else { continue }
             // The empty right side is a way to cross out a filler word. Accurate
             // coincidence is capable of this, phonetic selection is not: deletion is not possible
             // visible in the text, and a person will not notice the mistake here at all.

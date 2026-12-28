@@ -1,6 +1,6 @@
 //! The cases that the Swift search is held to as well.
 
-use ramble_recall::{find, Document, Hit};
+use ramble_recall::{find, Document, Hit, Span};
 use serde_json::{json, Value};
 
 /// The number of the text, then the words that are marked in it.
@@ -35,5 +35,35 @@ fn a_search_finds_what_the_swift_one_finds() {
         let found = find(&library, case["typed"].as_str().unwrap());
         assert_eq!(seen(&found.exact), case["exact"], "{}", case["typed"]);
         assert_eq!(seen(&found.related), case["related"], "{}", case["typed"]);
+    }
+    for case in cases["recordings"].as_array().unwrap() {
+        let lines: Vec<String> = serde_json::from_value(case["lines"].clone()).unwrap();
+        let mut recording = Document {
+            text: case["text"]
+                .as_str()
+                .map_or_else(|| lines.join("\n"), String::from),
+            spans: lines
+                .iter()
+                .enumerate()
+                .map(|(i, text)| Span {
+                    text: text.clone(),
+                    start_ms: i as u64 * 1000,
+                })
+                .collect(),
+            ..Document::default()
+        };
+        let typed = case["typed"].as_str().unwrap();
+        let hit = &find(std::slice::from_ref(&recording), typed).exact[0];
+        let line = case["line"].as_u64().unwrap();
+        assert_eq!(hit.start_ms, Some(line * 1000), "{lines:?}");
+        let prefix = lines[line as usize]
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(hit.snippet.starts_with(&prefix), "{}", hit.snippet);
+        recording.spans.clear();
+        let history = &find(&[recording], typed).exact[0];
+        assert_eq!(history.start_ms, None);
+        assert!(history.snippet.starts_with(&lines[0]));
     }
 }

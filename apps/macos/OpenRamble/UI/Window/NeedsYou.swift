@@ -298,9 +298,16 @@ private struct WaitingNeed: View {
                 isNoteUrgent: waiting.isKeptNowhereElse,
                 lines: 4
             ) {
-                Button(L10n.tr("Copy")) { state.copyLastDictation() }
-                    .buttonStyle(.pill(waiting.isCopied ? .soft : .ink))
-                if waiting.isCopied {
+                Button(waiting.action == .retry ? waiting.actionVerb : L10n.tr("Copy")) {
+                    if waiting.action == .retry { state.retryRecoveredText() }
+                    else if waiting.isUnsavedHold { state.copyWords(waiting.words) }
+                    else { state.copyWaitingWords() }
+                }
+                .buttonStyle(.pill(waiting.isCopied ? .soft : .ink))
+                if waiting.isUnsavedHold {
+                    Button(L10n.tr("Delete"), role: .destructive) { state.discardWaitingWords(waiting) }
+                        .buttonStyle(.pill(.quiet))
+                } else if waiting.isCopied {
                     Button(L10n.tr("Dismiss")) { state.keepWaitingWordsForLater() }.buttonStyle(.pill(.quiet))
                 } else if waiting.canKeepForLater {
                     Button(L10n.tr("Not now")) { state.keepWaitingWordsForLater() }

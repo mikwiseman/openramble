@@ -17,6 +17,8 @@ use crate::pipeline::PARAGRAPH_MARK;
 
 /// Estimated silence beyond the word itself that starts a new paragraph.
 const MINIMUM_PAUSE_MS: i64 = 1000;
+/// Same threshold in seconds (`ParagraphBreaks.minimumPause`).
+pub const MINIMUM_PAUSE_SECS: f64 = 1.0;
 
 /// Put a [`PARAGRAPH_MARK`] into `text` at every long pause after a sentence.
 pub fn mark(text: &str, words: &[TimedWordSpan]) -> String {
@@ -57,6 +59,13 @@ fn spoken_length_ms(word: &str) -> i64 {
     let letters = word.chars().filter(|c| c.is_alphabetic()).count();
     let digits = word.chars().filter(char::is_ascii_digit).count();
     250 + 70 * (letters + 4 * digits) as i64
+}
+
+/// Same estimate in seconds (`ParagraphBreaks.spokenLength(of:)`).
+pub fn spoken_length_secs(word: &str) -> f64 {
+    let letters = word.chars().filter(|c| c.is_alphabetic()).count();
+    let digits = word.chars().filter(char::is_ascii_digit).count();
+    0.25 + 0.07 * (letters + 4 * digits) as f64
 }
 
 fn ends_sentence(token: &str) -> bool {

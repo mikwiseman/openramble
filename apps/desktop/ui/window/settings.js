@@ -139,6 +139,7 @@ export function settingsPage(frame) {
   function askAboutMicrophones() {
     refresh.microphone();
     refresh.microphones();
+    refresh.model();
   }
 
   mark(0);

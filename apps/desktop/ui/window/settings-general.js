@@ -53,7 +53,7 @@ function language() {
     const title = app.say.label("settings.language");
     return settingRow({
       id: "language", title,
-      // Hebrew is read here but not yet heard on Windows and Linux.
+      // Changing menus never changes the dictation choice.
       hint: hint(app.say.say("language.note"), app.say.language === "he" && app.say.say("language.hebrew")),
       control: choiceWord({
         name: title, does: "language", choice: app.say.language,
@@ -95,21 +95,27 @@ function speechModel() {
 
   function paint() {
     const now = state();
+    const hadFocus = drawn.host.contains(document.activeElement);
     drawn.draw([now, line(app.model.detail), app.model.downloadBytes, app.download?.isStalled], () => {
       const title = app.say.label("voice.title");
       if (now === "coming") {
         bar = progress(app.say.say("voice.progressLabel"));
         figure = make("span", { className: "figure" });
-        const stop = pill({ label: app.say.label("cancel"), does: "speechModel", act: () => attempt("cancel_install") });
+        const stopLabel = app.say.label("cancel");
+        const stop = pill({ label: stopLabel, "aria-label": `${stopLabel}: ${title}`, does: "speechModel", act: () => attempt("cancel_install") });
         return settingRow({ id: "speechModel", title, hint: app.say.say(app.download.isStalled ? "voice.stalled" : "voice.downloading"), control: [figure, bar, stop] });
       }
       if (now === "ready") return settingRow({ id: "speechModel", title, hint: app.say.label("guide.languages"), control: fact(app.say.label("tray.statusReady")) });
+      const actionLabel = app.say.label(modelAction(now));
       return settingRow({
         id: "speechModel", title,
         hint: hint(line(app.model.detail), app.model.downloadBytes > 0 && app.say.say("voice.size", { size: app.say.size(app.model.downloadBytes) })),
-        control: pill({ label: app.say.label(modelAction(now)), does: "speechModel", act: startDownload }),
+        control: pill({ label: actionLabel, "aria-label": `${actionLabel}: ${title}`, does: "speechModel", act: startDownload }),
       });
     });
+    if (hadFocus && !drawn.host.contains(document.activeElement)) {
+      (drawn.host.querySelector("button:not(:disabled)") ?? drawn.host.querySelector(".setting"))?.focus({ preventScroll: true });
+    }
     if (now === "coming") {
       const { received, total, isStalled } = app.download;
       bar.fill(total ? received / total : 0, isStalled);
@@ -147,7 +153,7 @@ const version = () =>
 
 const quit = () =>
   drawnRow(() => [], () =>
-    settingRow({ id: "quit", title: app.say.label("tray.quit"), control: pill({ label: app.say.label("settings.quit"), does: "quit", act: () => attempt("quit") }) }));
+    settingRow({ id: "quit", title: app.say.label("tray.quit"), control: pill({ label: app.say.label("settings.quit"), "aria-label": app.say.label("tray.quit"), does: "quit", act: () => attempt("quit") }) }));
 
 export const generalRows = {
   appearance, solid, language, login, speechModel, limits,

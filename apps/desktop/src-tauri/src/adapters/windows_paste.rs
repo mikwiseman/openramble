@@ -281,6 +281,138 @@ pub(super) fn send_paste(
     Ok(())
 }
 
+/// Only ordinary editable controls have the range and selection contract
+/// below. Never read a password control or replace in a custom text view.
+pub(crate) struct Field {
+    window: PasteTarget,
+    process: u32,
+    control: usize,
+}
+
+impl Field {
+    pub(crate) fn focused(target: &super::inject::Target) -> Option<Self> {
+        let process = target.window.process();
+        if process == 0 || process == std::process::id() {
+            return None;
+        }
+        let mut field = Self {
+            window: target.window,
+            process,
+            control: 0,
+        };
+        field.control = field.current()?;
+        Some(field)
+    }
+
+    fn current(&self) -> Option<usize> {
+        use winapi::um::winuser::{
+            GetGUIThreadInfo, GetWindowLongW, ES_PASSWORD, ES_READONLY, GUITHREADINFO, GWL_STYLE,
+        };
+        // SAFETY: handles are opaque and the structure is initialized with
+        // its required size. No pointer into the other process is used.
+        unsafe {
+            let hwnd = self.window.0 as HWND;
+            if GetForegroundWindow() != hwnd || self.window.process() != self.process {
+                return None;
+            }
+            let thread = GetWindowThreadProcessId(hwnd, null_mut());
+            let mut info: GUITHREADINFO = zeroed();
+            info.cbSize = size_of::<GUITHREADINFO>() as DWORD;
+            if thread == 0 || GetGUIThreadInfo(thread, &mut info) == 0 {
+                return None;
+            }
+            let edit = info.hwndFocus;
+            if edit.is_null()
+                || process_of(edit) != self.process
+                || !window_class_name(edit).eq_ignore_ascii_case("Edit")
+            {
+                return None;
+            }
+            let style = GetWindowLongW(edit, GWL_STYLE) as DWORD;
+            if style == 0 || style & (ES_PASSWORD | ES_READONLY) != 0 {
+                return None;
+            }
+            Some(edit as usize)
+        }
+    }
+
+    // SAFETY: caller supplies the corresponding system message parameters.
+    unsafe fn send(&self, msg: UINT, w: usize, l: isize) -> Option<usize> {
+        if self.current()? != self.control {
+            return None;
+        }
+        let mut result = 0;
+        // SAFETY: the target has just been checked and the result lives for the call.
+        let sent = unsafe {
+            SendMessageTimeoutW(
+                self.control as HWND,
+                msg,
+                w,
+                l,
+                SMTO_BLOCK | SMTO_ABORTIFHUNG,
+                100,
+                &mut result,
+            )
+        };
+        (sent != 0).then_some(result)
+    }
+
+    pub(crate) fn units(words: &str) -> Option<i32> {
+        i32::try_from(words.encode_utf16().count()).ok()
+    }
+
+    pub(crate) fn position(&self) -> Option<super::inject::receipt::Position> {
+        use winapi::um::winuser::{EM_GETSEL, WM_GETTEXTLENGTH};
+        // SAFETY: neither message has a pointer parameter here. The packed
+        // return is sufficient for the short controls accepted below.
+        let (length, selection) = unsafe {
+            (
+                self.send(WM_GETTEXTLENGTH, 0, 0)?,
+                self.send(EM_GETSEL.into(), 0, 0)?,
+            )
+        };
+        if length >= 65535 || selection >= u32::MAX as usize {
+            return None;
+        }
+        let start = (selection & 65535) as i32;
+        let caret = (selection >> 16) as i32;
+        Some(super::inject::receipt::Position {
+            length: length as i32,
+            caret,
+            selection: (start != caret).then_some((start, caret)),
+        })
+    }
+
+    pub(crate) fn matches(&self, start: i32, end: i32, words: &str) -> bool {
+        use winapi::um::winuser::WM_GETTEXT;
+        if end >= 65535 {
+            return false;
+        }
+        let mut text = vec![0u16; end as usize + 1];
+        // SAFETY: WM_GETTEXT is marshalled by the system and writes at
+        // most the buffer's length, including the terminating zero.
+        let result = unsafe { self.send(WM_GETTEXT, text.len(), text.as_mut_ptr() as isize) };
+        result == Some(end as usize)
+            && text[start as usize..end as usize]
+                .iter()
+                .copied()
+                .eq(words.encode_utf16())
+    }
+
+    pub(crate) fn select(&self, start: i32, end: i32) -> bool {
+        use winapi::um::winuser::EM_SETSEL;
+        // SAFETY: both parameters are character indices, verified again before paste.
+        unsafe {
+            self.send(EM_SETSEL.into(), start as usize, end as isize)
+                .is_some()
+        }
+    }
+
+    pub(crate) fn unselect(&self, end: i32) {
+        self.select(end, end);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

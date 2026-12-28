@@ -34,6 +34,29 @@ public struct DictationSessionID: Sendable, Hashable, Comparable {
     }
 }
 
+extension URL {
+    /// One name for one file. A folder's listing resolves links on the way
+    /// (`/var` becomes `/private/var`), so its URLs may differ from ours. The
+    /// file itself may be gone or not there yet, so only its folder is resolved.
+    var nameThroughLinks: String {
+        deletingLastPathComponent().resolvingSymlinksInPath().appending(path: lastPathComponent).path
+    }
+}
+
+final class RecordingDispositionSequence: @unchecked Sendable {
+    private static let shared = RecordingDispositionSequence()
+    private let lock = NSLock()
+    private var nextValue: UInt64 = 1
+
+    static func next() -> UInt64 {
+        shared.lock.withLock {
+            precondition(shared.nextValue < UInt64.max, "recording disposition sequence exhausted")
+            defer { shared.nextValue += 1 }
+            return shared.nextValue
+        }
+    }
+}
+
 /// Durable intent for every file that may be created by one dictation.
 ///
 /// Task cancellation and controller identity are deliberately not used as the
@@ -49,8 +72,39 @@ public final class RecordingDisposition: @unchecked Sendable {
         case published
     }
 
+    let creationSequence: UInt64 = RecordingDispositionSequence.next()
     private let lock = NSLock()
     private var current: State = .active
+    private var historyOff = false
+    private var inWork = false
+    private var deletedAfterWork = false
+
+    /// The controller still waits for this take's words. Until then recovery
+    /// neither moves nor removes its files.
+    var isInWork: Bool { lock.withLock { inWork } }
+    func beginWork() { lock.withLock { inWork = true } }
+    func endWork() { lock.withLock { inWork = false } }
+
+    /// Whether this take was cancelled or covered by Delete all.
+    /// Leaving `.active` intact keeps the original file readable while its
+    /// words finish, while forbidding any recovery copy from being published.
+    public var isDeleted: Bool {
+        lock.withLock { current == .deleteRequested || deletedAfterWork }
+    }
+
+    /// Marks a stopped take as deleted once its words finish and returns every
+    /// path already registered. Later rebuild registrations are refused.
+    @discardableResult
+    public func markDeletedAfterWork() -> [URL] {
+        lock.withLock {
+            deletedAfterWork = true
+            return paths
+        }
+    }
+
+    /// With History off a failed rebuild must be discarded as before.
+    public var mayKeepFailedCopy: Bool { lock.withLock { !historyOff } }
+    func disableFailedCopies() { lock.withLock { historyOff = true } }
     private var paths: [URL] = []
     private var pathSet: Set<URL> = []
     private let dispose: @Sendable ([URL]) -> Void
@@ -66,6 +120,29 @@ public final class RecordingDisposition: @unchecked Sendable {
 
     public var state: State { lock.withLock { current } }
 
+    var registeredPaths: [URL] { lock.withLock { paths } }
+
+    public func owns(_ url: URL) -> Bool {
+        let name = url.nameThroughLinks
+        return registeredPaths.contains { $0 == url || $0.nameThroughLinks == name }
+    }
+
+    func moved(from source: URL, to destination: URL) {
+        let name = source.nameThroughLinks
+        let deleted: Bool = lock.withLock {
+            let known = paths.filter { $0 == source || $0.nameThroughLinks == name }
+            guard !known.isEmpty else { return false }
+            pathSet.subtract(known)
+            paths.removeAll(where: known.contains)
+            if pathSet.insert(destination).inserted { paths.append(destination) }
+            return current == .deleteRequested
+        }
+        if deleted { dispose([destination]) }
+    }
+
+    /// Whether any file of this take holds enough sound to come back.
+    var isOnDisk: Bool { registeredPaths.contains(where: TakeFile.holdsSpeech) }
+
     /// Register before the corresponding create/open/move begins.
     public func register(_ urls: [URL]) {
         let lateDelete: [URL] = lock.withLock {
@@ -76,67 +153,38 @@ public final class RecordingDisposition: @unchecked Sendable {
             // Escape may attempt deletion while the path does not exist, and
             // the cancellation-deaf create may then return. Its post-create
             // registration must schedule deletion again.
-            guard current == .deleteRequested else { return [] }
+            guard current == .deleteRequested || deletedAfterWork else { return [] }
             var seen: Set<URL> = []
             return urls.filter { seen.insert($0).inserted }
         }
         if !lateDelete.isEmpty { dispose(lateDelete) }
     }
 
-    /// Capture and a recovery scan can spell the parent folder differently
-    /// (for example /var and /private/var). Only the parent needs to exist.
-    public func owns(_ url: URL) -> Bool { !matchingPaths(url).isEmpty }
-
-    private func matchingPaths(_ url: URL) -> [URL] {
-        let candidates = lock.withLock { paths.filter { $0.lastPathComponent == url.lastPathComponent } }
-        return candidates.filter { path in
-            path == url || path.deletingLastPathComponent().resolvingSymlinksInPath().path
-                == url.deletingLastPathComponent().resolvingSymlinksInPath().path
-        }
-    }
-
-    func moved(from source: URL, to destination: URL) {
-        let old = Set(matchingPaths(source))
-        let deleted = lock.withLock {
-            guard !pathSet.isDisjoint(with: old) else { return false }
-            // A later take may use the old name. Transfer ownership, leaving
-            // no interval in which a concurrent deletion can miss both names.
-            pathSet.subtract(old)
-            paths.removeAll(where: old.contains)
-            if pathSet.insert(destination).inserted { paths.append(destination) }
-            return current == .deleteRequested
-        }
-        if deleted { dispose([destination]) }
-    }
-
-    /// Read file sizes off the main actor, including a rebuild that only
-    /// missed its rename. Never ask the filesystem while holding the lock.
-    func hasRecoverableAudio() -> Bool {
-        let files = lock.withLock { paths }
-        return files.contains(where: TakeFile.holdsSpeech)
-    }
-
-    private func pathsToDelete() -> [URL]? {
+    /// Register rebuild paths only while this take has not been deleted.
+    /// Shares `lock` with `markDeletedAfterWork()`, so either Delete all marks
+    /// these paths or the rebuild stops before touching disk.
+    @discardableResult
+    public func registerForRebuild(_ urls: [URL]) -> Bool {
         lock.withLock {
-            guard current != .published else { return nil }
-            current = .deleteRequested
-            return paths
+            guard current != .deleteRequested, !deletedAfterWork else { return false }
+            for url in urls where pathSet.insert(url).inserted {
+                paths.append(url)
+            }
+            return true
         }
-    }
-
-    /// Quit must wait for a retired recording's durable deletion intent.
-    func retire() -> RecordingDeletionIntentReceipt? {
-        guard let paths = pathsToDelete() else { return nil }
-        return RecordingFileDisposer.shared.submitAcknowledged(paths)
     }
 
     /// User cancellation wins over active/background recovery, but never over
     /// an already published Retry item (that item has its own explicit Delete).
     @discardableResult
     public func requestDelete() -> Bool {
-        guard let paths = pathsToDelete() else { return false }
-        if !paths.isEmpty { dispose(paths) }
-        return true
+        let result: (Bool, [URL]) = lock.withLock {
+            guard current != .published else { return (false, []) }
+            current = .deleteRequested
+            return (true, paths)
+        }
+        if !result.1.isEmpty { dispose(result.1) }
+        return result.0
     }
 
     /// A technical failure transfers ownership from the foreground UI to the
@@ -234,9 +282,20 @@ public struct CapturedRecording: Sendable {
     /// from a capture that does not know its device.
     public let microphone: TakeMicrophone?
     public let disposition: RecordingDisposition
+    /// Whether `samples` were joined from several microphones at key release, or
+    /// joined better than while the take ran (`ThreeMicLookBack`). Their pauses
+    /// are more silent than those of the sound that was followed meanwhile.
+    public var isJoinedAtRelease = false
+    /// Whether several microphones make up its sound, or a part of it. That is softer
+    /// than one of them, so its loudness can't be held against what one of them heard.
+    public var holdsSeveralMicrophones = false
+    /// One-shot in-memory enroller attached only to an unbroken, unpaused, quiet,
+    /// non-whispered built-in three-microphone take so verified solo owner speech
+    /// can update the stored numeric direction prior (~51 KB POD, zero audio saved).
+    public var quietThreeMicDirection: ThreeMicQuietDirectionEnroller? = nil
 
     private let readableTask: Task<URL, Error>
-    // Quit follows this writer without retaining a take’s samples.
+    // Quit can follow the writer without retaining the samples or their recovery closure.
     let durableTask: Task<URL, Error>
     private let materializeRecovery: (@Sendable () async throws -> URL)?
 
@@ -333,6 +392,56 @@ public enum LiveSegmentEvent: Sendable {
     /// The last seconds of speech that has not paused, for whoever shows the
     /// words of a running take (`LiveWords`). It says nothing about the take.
     case look(samples: [Float], baseOffset: Int)
+    /// Speech went on so long without a pause that a stretch of it ended for
+    /// the second recognizer alone (`EarlyReadings`). It says nothing about the
+    /// take either, and does not advance `consumedSampleCount`.
+    case unbroken(samples: [Float], baseOffset: Int)
+    /// A permanent overlapped piece committed when unbroken-speech streaming is
+    /// enabled (`OverlappedStreamPolicy`). `samples` holds `overlap + coreCount`
+    /// floats covering `[baseOffset - overlap ..< baseOffset + coreCount)`;
+    /// advances `consumedSampleCount` by `coreCount`. `endedUnbroken` is `true`
+    /// when the right edge landed at a loudness valley rather than true silence.
+    /// Never emitted when the overlapped-streaming switch is off.
+    case commitOverlapped(samples: [Float], baseOffset: Int, coreCount: Int, overlap: Int, endedUnbroken: Bool)
+}
+
+/// Callbacks and segmentation options bound to one dictation at capture
+/// admission. Passing them together with `startRecording` ensures a new take
+/// never mutates an older active take's callbacks, and every event carries the
+/// session ID that emitted it so foreign events are refused.
+public struct CaptureCallbacks: Sendable {
+    public let liveSegmentSink: (@Sendable (DictationSessionID, LiveSegmentEvent) -> Void)?
+    public let liveAudioSink: (@Sendable (DictationSessionID, [Float]) -> Void)?
+    public let liveLooks: LiveLooks.Parameters?
+    public let endsUnbrokenSpeech: Bool
+    public let streamsUnbrokenSpeech: Bool
+    /// How long a take is before its unbroken speech is cut, in samples.
+    public let streamsFrom: Int
+
+    public init(
+        liveSegmentSink: (@Sendable (DictationSessionID, LiveSegmentEvent) -> Void)? = nil,
+        liveAudioSink: (@Sendable (DictationSessionID, [Float]) -> Void)? = nil,
+        liveLooks: LiveLooks.Parameters? = nil,
+        endsUnbrokenSpeech: Bool = false,
+        streamsUnbrokenSpeech: Bool = false,
+        streamsFrom: Int = OverlappedStreamPolicy.begins
+    ) {
+        self.liveSegmentSink = liveSegmentSink
+        self.liveAudioSink = liveAudioSink
+        self.liveLooks = liveLooks
+        self.endsUnbrokenSpeech = endsUnbrokenSpeech
+        self.streamsUnbrokenSpeech = streamsUnbrokenSpeech
+        self.streamsFrom = streamsFrom
+    }
+}
+
+/// Outcome of waiting for one dictation's first committed hardware audio frame.
+public enum FirstFrameArrival: Sendable, Equatable {
+    /// The first frame arrived, with its monotonic host-clock timestamp in
+    /// `LipMonotonicClock` seconds (or `nil` for synthetic test captures).
+    case arrived(hostTimeSeconds: Double?)
+    /// The session ended, failed, or was superseded before any frame arrived.
+    case ended
 }
 
 /// Record from a microphone to a file.
@@ -350,14 +459,34 @@ public protocol AudioCapturing: Sendable {
     /// `.commit` events through `setSegmentSink(_:)`.
     func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async
 
+    /// Ask for each ordered, lossless 16 kHz mono PCM frame as it is committed
+    /// while the key is held (for incremental mel feature extraction).
+    func setLiveAudioSink(_ sink: (@Sendable ([Float]) -> Void)?) async
+
     /// When to offer `.look` events in the takes from here on. Nil, which is
     /// the default, offers none and copies nothing.
     func setLiveLooks(_ looks: LiveLooks.Parameters?) async
+
+    /// Whether to offer `.unbroken` events in the takes from here on. Off by
+    /// default: a capture that offers none leaves the second recognizer the
+    /// pieces between pauses.
+    func setEndsUnbrokenSpeech(_ ends: Bool) async
+
+    /// Whether to cut unbroken noisy speech in overlapped valley pieces for the
+    /// primary recognizer (`OverlappedStreamPolicy`). Off by default.
+    func setStreamsUnbrokenSpeech(_ enabled: Bool) async
 
     /// Keep what is heard from now on out of the running take, or let it in
     /// again. Takes effect at once. `false` means this capture cannot pause, and
     /// nothing may then tell the person that it did.
     func setPaused(_ paused: Bool) -> Bool
+
+    /// Approximate committed sample count so far in the running take (for
+    /// aligning camera pictures across omitted hands-free pauses). Defaults to 0.
+    var recordedSampleCount: Int { get }
+
+    /// Synthetic silence seam samples inserted when pausing (`6_400` = 400 ms).
+    var pauseSeamSamples: Int { get }
 
     /// Start recording. Returns the address of the file it goes to.
     ///
@@ -380,13 +509,13 @@ public protocol AudioCapturing: Sendable {
         disposition: RecordingDisposition
     ) async throws -> URL
 
-    /// Admit the stream and its callbacks together. An earlier session
-    /// can still be unwinding when this one asks for the microphone.
+    /// Start with the session's file disposition and live callbacks bound
+    /// atomically at admission so a new take can never rebind a previous take's
+    /// still-draining segment or audio attachments.
     func startRecording(
         session: DictationSessionID,
         disposition: RecordingDisposition,
-        liveSink: (@Sendable (LiveSegmentEvent) -> Void)?,
-        looks: LiveLooks.Parameters?
+        callbacks: CaptureCallbacks
     ) async throws -> URL
 
     /// Wait for the first actually recorded frame of sound.
@@ -401,6 +530,17 @@ public protocol AudioCapturing: Sendable {
     /// the session is already closed. Promise “speak” where nothing is written,
     /// this is not possible, so there will be no signal for `false`.
     func waitForFirstFrame() async -> Bool
+
+    /// Host-clock monotonic timestamp (in `LipMonotonicClock` seconds) of audio
+    /// sample 0 from the first captured hardware buffer (`AVAudioTime.hostTime`),
+    /// or `nil` when unavailable (e.g. synthetic audio test doubles).
+    func firstFrameHostTimeSeconds() async -> Double?
+
+    /// Wait for the first actually recorded frame belonging to `session` and
+    /// return its host-clock timestamp atomically. Queries for `session` never
+    /// observe a prior take's stale clock, and an early query before `session`
+    /// enters capture waits for `session` rather than returning `.ended`.
+    func firstFrame(for session: DictationSessionID) async -> FirstFrameArrival
 
     /// Wait until the microphone really hears the room (`MicrophoneWake`).
     ///
@@ -465,12 +605,18 @@ public protocol AudioCapturing: Sendable {
     /// operation must never unlink `expectedURL` when no active context exists.
     func containRecording(session: DictationSessionID, expectedURL: URL?) async
 
+    /// A detached capture may still own the only samples after containment returns.
+    var hasPendingPreservation: Bool { get }
+
     /// How long the microphone was raised before the first frame. `nil` - not measured.
     func startupLatency() async -> Duration?
 }
 
 extension AudioCapturing {
+    public var hasPendingPreservation: Bool { false }
     public func setPaused(_ paused: Bool) -> Bool { false }
+    public var recordedSampleCount: Int { 0 }
+    public var pauseSeamSamples: Int { 6_400 }
 
     /// Not segmenting is a complete implementation of this protocol.
     ///
@@ -481,11 +627,17 @@ extension AudioCapturing {
 
     public func setLiveLooks(_ looks: LiveLooks.Parameters?) async {}
 
+    public func setEndsUnbrokenSpeech(_ ends: Bool) async {}
+
+    public func setStreamsUnbrokenSpeech(_ enabled: Bool) async {}
+
     public func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async {
         await setSegmentSink(sink.map { eventSink in
             { @Sendable samples in eventSink(.commit(samples)) }
         })
     }
+
+    public func setLiveAudioSink(_ sink: (@Sendable ([Float]) -> Void)?) async {}
 
     /// Compatibility for capture doubles whose calls cannot overlap sessions.
     public func startRecording(session: DictationSessionID) async throws -> URL {
@@ -501,15 +653,23 @@ extension AudioCapturing {
         return url
     }
 
-    /// Compatibility for captures with no overlapping streams.
+    /// Compatibility fallback for capture doubles that do not override atomic
+    /// callback admission. Production `MicrophoneCapture` binds callbacks inside
+    /// `startRecording` without touching any prior recording context.
     public func startRecording(
         session: DictationSessionID,
         disposition: RecordingDisposition,
-        liveSink: (@Sendable (LiveSegmentEvent) -> Void)?,
-        looks: LiveLooks.Parameters?
+        callbacks: CaptureCallbacks
     ) async throws -> URL {
-        await setLiveSegmentSink(liveSink)
-        await setLiveLooks(looks)
+        await setLiveSegmentSink(callbacks.liveSegmentSink.map { sink in
+            { @Sendable event in sink(session, event) }
+        })
+        await setLiveAudioSink(callbacks.liveAudioSink.map { sink in
+            { @Sendable samples in sink(session, samples) }
+        })
+        await setLiveLooks(callbacks.liveLooks)
+        await setEndsUnbrokenSpeech(callbacks.endsUnbrokenSpeech)
+        await setStreamsUnbrokenSpeech(callbacks.streamsUnbrokenSpeech)
         return try await startRecording(session: session, disposition: disposition)
     }
 
@@ -517,6 +677,13 @@ extension AudioCapturing {
     /// The default implementation is needed both for this and for adding a wait
     /// did not require touching each implementation at once.
     public func waitForFirstFrame() async -> Bool { true }
+
+    public func firstFrameHostTimeSeconds() async -> Double? { nil }
+
+    public func firstFrame(for session: DictationSessionID) async -> FirstFrameArrival {
+        guard await waitForFirstFrame() else { return .ended }
+        return .arrived(hostTimeSeconds: await firstFrameHostTimeSeconds())
+    }
 
     /// A capture that does not measure its microphone takes it at its word.
     public func waitUntilAwake() async -> Bool { true }
@@ -586,6 +753,9 @@ public enum AudioCaptureError: Error, Sendable, Equatable {
     /// Carries no detail on purpose: the application shows its own localized
     /// sentence and keeps the take, exactly as for an engine route change.
     case deviceDisconnected
+    /// The Mac was too busy to take in every piece of the sound, so the take has
+    /// a hole. The microphone is still there. What was heard is kept.
+    case soundLost
     /// The microphone stopped delivering audio (callbacks stalled or delivered
     /// only digital zeros continuously, e.g. a Bluetooth headset whose call
     /// link dropped or stayed attached to another device).
@@ -836,6 +1006,14 @@ public struct DictationNotice: Sendable, Equatable {
     /// offer the action that works now: copy while typing is protected, paste
     /// once focus is in a field. `nil` for every other notice.
     public let insertionFailure: TextInsertionError?
+    /// `recoverableText` wasn't typed on purpose: `OtherVoice` / `DraftHoldRule`.
+    public let isOtherVoice: Bool
+    /// Specific reason why `DraftHoldRule` held this draft for 1-click review,
+    /// when known.
+    public let holdReason: DraftHoldReason?
+    /// Non-nil when the card offers a "Read it again" button for this wordless
+    /// take kept in History (`LoudEmptyTake`).
+    public let readAgainSession: DictationSessionID?
 
     public init(
         kind: Kind,
@@ -844,7 +1022,10 @@ public struct DictationNotice: Sendable, Equatable {
         recoveryAudio: URL? = nil,
         wordsDidNotLand: Bool? = nil,
         reason: DictationFailureReason? = nil,
-        insertionFailure: TextInsertionError? = nil
+        insertionFailure: TextInsertionError? = nil,
+        isOtherVoice: Bool = false,
+        holdReason: DraftHoldReason? = nil,
+        readAgainSession: DictationSessionID? = nil
     ) {
         self.kind = kind
         self.message = message
@@ -855,6 +1036,9 @@ public struct DictationNotice: Sendable, Equatable {
         self.wordsDidNotLand = wordsDidNotLand ?? (kind == .failure)
         self.reason = reason
         self.insertionFailure = insertionFailure
+        self.isOtherVoice = isOtherVoice || holdReason != nil
+        self.holdReason = holdReason
+        self.readAgainSession = readAgainSession
     }
 }
 

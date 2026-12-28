@@ -22,15 +22,6 @@
 "Download again · %@ MB" = "Retélécharger · %@ Mo";
 "Learning your voice: %@ of %@ seconds." = "Apprentissage de votre voix : %@ sur %@ secondes.";
 "Think out loud in a loud room." = "Pensez à voix haute dans un endroit bruyant.";
-"Try an example" = "Essayer un exemple";
-"Give feedback on GitHub…" = "Donner son avis sur GitHub…";
-"Let’s meet at five." = "On se retrouve à cinq heures.";
-"Two coffees, please." = "Deux cafés, s’il vous plaît.";
-"Preview “%@”" = "Aperçu « %@ »";
-"Choose “Only me” to help keep nearby voices out of your text." = "Choisissez « Moi seulement » pour limiter les paroles des autres dans votre texte.";
-"Click “%@” below to start a voice note." = "Cliquez sur « %@ » en bas pour commencer une note vocale.";
-"For a call, click the arrow and choose “%@”." = "Pour un appel, cliquez sur la flèche et choisissez « %@ ».";
-"For a group, first choose “%@”." = "Pour un groupe, choisissez d’abord « %@ ».";
 "Only me" = "Moi seulement";
 "Everyone here" = "Tout le monde ici";
 "Appearance" = "Apparence";
@@ -48,6 +39,7 @@
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Le fichier de vos dictées était endommagé. Ramble a récupéré ce qu’il a pu. Les dictées sans texte peuvent être retranscrites.";
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Votre voix n’a pas été entendue. L’enregistrement disparaîtra quand vous quitterez Ramble.";
 "This dictation couldn’t be saved." = "Impossible d’enregistrer cette dictée.";
+"Only in memory. Paste or delete these words before quitting." = "Uniquement en mémoire. Collez ou supprimez ces mots avant de quitter.";
 "Saved in Ramble." = "Enregistré dans Ramble.";
 "It is no longer in Ramble." = "Ce n’est plus dans Ramble.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble a d’abord besoin de son modèle vocal. Vous le trouverez dans Réglages.";
@@ -61,6 +53,7 @@
 "Record with this Mac’s sound" = "Enregistrer avec le son de ce Mac";
 "Search" = "Rechercher";
 "Home" = "Accueil";
+"Give feedback on GitHub…" = "Donner son avis sur GitHub…";
 
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Conserve les mots dans le presse-papiers et dans Ramble";
@@ -89,7 +82,6 @@
 "Hear you" = "Vous entendre";
 "Type for you" = "Écrire pour vous";
 "Know the words" = "Connaître les mots";
-"Know your voice" = "Connaître votre voix";
 "Optional. In a loud room, Ramble helps filter out other speakers." = "Facultatif. Dans un endroit bruyant, Ramble aide à filtrer les autres voix.";
 
 /* HomePage */
@@ -101,12 +93,11 @@
 "Clear search" = "Effacer la recherche";
 
 /* SettingsPage */
-"Hands-free" = "Mains libres";
 "Press twice to start hands-free. Press once more to finish." = "Appuyez deux fois pour dicter les mains libres. Appuyez encore une fois pour terminer.";
 "Only with your hands free" = "Seulement en mode mains libres";
 "Sound in a browser keeps playing" = "Le son d’un navigateur continue";
 "Even if you look at another window" = "Même si vous regardez une autre fenêtre";
-"Nothing is recorded until you press Record" = "Rien n’est enregistré tant que vous n’avez pas appuyé sur « Enregistrer »";
+"Nothing is recorded until you press Record" = "Rien n’est enregistré avant le clic sur Enregistrer";
 "Only on this Mac" = "Uniquement sur ce Mac";
 "Never your words" = "Jamais vos mots";
 
@@ -119,7 +110,8 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Supprimer les anciennes dictées ?";
-"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Toutes les dictées et leur audio seront supprimés de ce Mac, même les dictées épinglées. Les nouvelles ne seront pas gardées.";
+"Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder." = "L’audio sans texte peut rester jusqu’à ce que vous quittiez Ramble. Les dictées inachevées peuvent rester dans « Enregistrements récupérés ». Quand Ramble est ouvert, il y supprime les fichiers de plus de 7 jours.";
+"This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Les dictées enregistrées et leur audio seront supprimés, y compris les dictées épinglées et l’audio du dossier « Enregistrements récupérés ».";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Les dictées de plus de %@ et leur audio seront supprimés de ce Mac. Les dictées épinglées restent.";
 "On this Mac" = "Sur ce Mac";
 "Nothing yet" = "Rien pour l’instant";
@@ -231,6 +223,8 @@
 /* Setting */
 "Key to hold" = "Touche à maintenir";
 "Ramble hears" = "Ramble entend";
+"“%@” helps keep other voices out of the text. Saved audio can still include them." = "« %@ » aide à écarter du texte les paroles des autres. On peut toujours entendre leurs voix sur l’enregistrement.";
+"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Votre profil vocal reste sur ce Mac. « %@ » s’active à la fin de la lecture à voix haute. Dans les réglages, vous pouvez choisir « %@ » ou supprimer votre profil.";
 "My voice" = "Ma voix";
 "Where the words show" = "Où s’affichent les mots";
 "Size of the listening window" = "Taille de la fenêtre de dictée";
@@ -240,7 +234,10 @@
 "Like this" = "Comme ça";
 "It still grows when something needs you" = "S’agrandit quand même si quelque chose demande de l’attention";
 "Finish when I stop talking" = "Terminer quand j’arrête de parler";
+"Hands-free" = "Mains libres";
 "Pause music while I talk" = "Suspendre la musique pendant que je parle";
+"Turn sound down while I talk" = "Baisser le son quand je parle";
+"Only on built-in speakers, unless Ramble detects a call" = "Sur les haut-parleurs intégrés, sauf si Ramble détecte un appel";
 "Write in the app I started in" = "Écrire dans l’app où j’ai commencé";
 "Space after each dictation" = "Espace après chaque dictée";
 "Sound when words did not land" = "Un son si les mots n’arrivent pas";
@@ -314,17 +311,17 @@
 
 /* SettingsDictation */
 "Forget my voice" = "Oublier ma voix";
-"Ramble hears everyone again until you teach it your voice." = "Ramble entendra de nouveau tout le monde, jusqu’à ce que vous lui réappreniez votre voix.";
+"Ramble hears everyone again until you teach it your voice." = "Ramble entend tout le monde tant que vous ne lui réapprenez pas votre voix.";
 "Ramble knows it" = "Ramble la connaît";
 "Teach again…" = "Réapprendre…";
 "Forget my voice…" = "Oublier ma voix…";
 "Getting what tells voices apart" = "Téléchargement du nécessaire pour distinguer les voix";
 "Telling voices apart needs one more small download" = "Pour distinguer les voix, il faut encore un petit téléchargement";
 "The download for telling voices apart failed" = "Le téléchargement pour distinguer les voix a échoué";
-"They stay hidden while Ramble hears only you." = "Ils restent masqués tant que Ramble n’entend que vous.";
+"They stay hidden while Voice Lock is on." = "Ils restent masqués tant que Voice Lock est activé.";
 
 /* VoiceRules */
-"Ramble knows your voice." = "Ramble connaît votre voix.";
+"Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble connaît votre voix. Dans un endroit bruyant, Ramble aide désormais à filtrer les autres voix.";
 "Learned from your latest dictations on this Mac." = "Apprise à partir de vos dernières dictées sur ce Mac.";
 "Read it aloud instead" = "Lire plutôt à voix haute";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lisez ceci à voix haute, comme vous parlez d’habitude. Environ 15 secondes, une seule fois.";
@@ -348,6 +345,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Sous macOS 15, traduisez dans la fenêtre de Ramble.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Apprendre ma voix";
+"Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac." = "Ramble peut apprendre à partir des dictées enregistrées pendant que votre Mac se recharge la nuit. Tout reste sur ce Mac.";
+"Needs one download of %@ MB." = "Un téléchargement de %@ Mo est nécessaire.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble utilise le modèle standard. Ce qu’il a appris reste sur ce Mac jusqu’à ce que vous le supprimiez.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Il n’y a rien à apprendre tant que « %@ » est réglé sur « %@ ».";
+"Downloading, %@" = "Téléchargement, %@";
+"%@ of %@ minutes of your dictations so far." = "Vos dictées jusqu’ici : %@ min sur %@.";
+"%@ of %@ new minutes of your dictations so far." = "Nouvelles dictées : %@ min sur %@.";
+"Learns tonight, while your Mac is charging." = "Apprend cette nuit, pendant que votre Mac se recharge.";
+"Learn now" = "Apprendre maintenant";
+"Learning, %@" = "Apprentissage, %@";
+"Learning, %@. It goes on when Ramble is free." = "Apprentissage, %@. Il reprend dès que Ramble est libre.";
+"Ramble has learned from your dictations." = "Ramble a appris de vos dictées.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Après %@ min d’apprentissage, %@ d’erreurs en moins sur des dictées inédites.";
+"The last lesson made nothing better, so nothing changed." = "La dernière leçon n’a rien amélioré, donc rien n’a changé.";
+"The last lesson broke off. Ramble tries again another night." = "La dernière leçon s’est interrompue. Ramble réessaiera une autre nuit.";
+"A lesson needs %@ GB of free space on this Mac." = "Une leçon demande %@ Go d’espace libre sur ce Mac.";
+"Ramble does not learn in Low Power Mode." = "Ramble n’apprend pas en mode économie d’énergie.";
+"Deleting what Ramble learned" = "Suppression de ce que Ramble a appris";
+"Delete what it learned…" = "Supprimer ce qu’il a appris…";
+"Delete what Ramble learned?" = "Supprimer ce que Ramble a appris ?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble écrira de nouveau avec le modèle standard. Ce qu’il a appris et le téléchargement associé sont supprimés, ce qui libère jusqu’à %@. Vos dictées restent.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Le professeur facultatif pour « Apprendre ma voix » est TheWhisper large-v3-turbo © TheStage AI, sous licence CC BY 4.0, créé à partir de Whisper © OpenAI (MIT). Conversion MLX par EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Votre voix";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Cette version du modèle vocal a appris de vos propres dictées. Quand elle est désactivée, Ramble utilise le modèle standard.";
@@ -361,3 +383,98 @@
 "Not written down yet" = "Pas encore transcrite";
 "An unfinished dictation is in your list again, with its sound." = "Une dictée inachevée est de retour dans votre liste, avec son audio.";
 "Unfinished dictations in your list again, with their sound: %@" = "Dictées inachevées de retour dans votre liste, avec leur audio : %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Russe plus précis";
+"More accurate English" = "Anglais plus précis";
+"More accurate Russian and English" = "Russe et anglais plus précis";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Un deuxième modèle vocal vérifie les mots dont Ramble n’est pas sûr. Le texte arrive un instant plus tard.";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Vous pouvez continuer à dicter. Pour rétablir les modèles, il faudra retélécharger %@ Mo.";
+
+/* LearnLips */
+"Learned %@ min · your version is in use" = "Apprentissage : %@ min · votre version est active";
+"Learned %@ min · not in use yet" = "Apprentissage : %@ min · version pas encore active";
+"Forget what Ramble learned about your lips?" = "Oublier ce que Ramble a appris de vos lèvres ?";
+"The saved lip sums are removed from this Mac." = "Les données de mouvement des lèvres sont effacées du Mac.";
+
+/* LittleWords */
+"Ramble uses this word only where it fits." = "Ramble n’utilise ce mot que là où il convient.";
+
+/* Privacy & Credits */
+"Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay." = "Votre profil vocal, votre modèle personnel, les enregistrements distincts, les fichiers importés, les statistiques et le dictionnaire sont conservés.";
+"Your voice profile, separate recordings, imported files, statistics and dictionary stay." = "Votre profil vocal, les enregistrements distincts, les fichiers importés, les statistiques et le dictionnaire sont conservés.";
+"Couldn’t forget your voice completely. Ramble will try again next time it starts." = "Impossible d’oublier complètement votre voix. Ramble réessaiera au prochain démarrage.";
+"Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Impossible d’oublier ce que Ramble a appris sur vos lèvres. Ramble réessaiera au prochain démarrage.";
+"Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Impossible de supprimer tout ce que Ramble a appris. Ramble réessaiera au prochain démarrage.";
+"Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Les modèles supplémentaires facultatifs utilisent WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) et des poids de lecture labiale (CC BY-SA 4.0).";
+"Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Les listes de mots incluses utilisent FineWeb-2 (ODC-By 1.0), Habr Q&A et Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) et CMUdict (BSD-2-Clause).";
+"Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Les boucles sonores incluses utilisent DEMAND et Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox et US Marine Band (domaine public). L’app utilise aussi transcribe.cpp, ggml et MLX Swift (MIT), Swift Numerics (Apache 2.0) et UniFFI (MPL-2.0).";
+"Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Quelque chose a changé après votre demande de suppression, donc rien n’a été supprimé. Veuillez supprimer à nouveau.";
+"The voices you named in recordings stay." = "Les voix que vous avez nommées dans les enregistrements restent.";
+
+/* Welcome examples */
+"In a café" = "Au café";
+"Whisper one line" = "Chuchoter une phrase";
+"Read one line aloud, then whisper it. See what Ramble hears." = "Lisez une phrase à voix haute, puis chuchotez-la. Voyez ce que Ramble entend.";
+"Try whispering a little closer to the microphone." = "Essayez de chuchoter un peu plus près du micro.";
+"Aloud" = "À voix haute";
+"Last whisper" = "Dernier chuchotement";
+"Whisper" = "Chuchoter";
+"Choose “Only me” to help keep nearby voices out of your text." = "Choisissez « Moi seulement » pour limiter les paroles des autres dans votre texte.";
+"Try three built-in microphones" = "Essayer les trois micros intégrés";
+"With “%@” until you quit Ramble" = "Avec « %@ » jusqu’à la fermeture de Ramble";
+
+/* Optional lessons */
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Installez-vous au calme. Chuchotez près du micro tant que Ramble écoute.";
+"Now the same, whispered. It takes about 12 seconds." = "Lisez maintenant en chuchotant tant que Ramble écoute. Vous pouvez répéter une ligne.";
+"Soft and steady, just a few more words until it knows me." = "Je chuchote doucement et prends le temps de prononcer chaque mot.";
+"Close to the microphone in a quiet room, one last line." = "La pièce est silencieuse et le micro est tout près de moi.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Vous pouvez d’abord relire le texte à voix haute pour aider Ramble à reconnaître vos chuchotements.";
+"Personalize on this Mac" = "Personnaliser sur ce Mac";
+
+/* Voice Lock and Record examples */
+
+/* Onboarding try-it and versioned What's New */
+"Try it" = "Essayer";
+"Back" = "Retour";
+"Clear" = "Effacer";
+"Speak your first sentence." = "Dites votre première phrase.";
+"Hold the key, say a sentence, and let go. Your words appear below." = "Maintenez la touche, dites une phrase puis relâchez. Vos mots s’affichent ci-dessous.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Accessibilité est désactivé : faites un essai rapide ici. Vous pourrez autoriser la saisie dans d’autres apps à tout moment.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Voilà comment ça marche. Activez Accessibilité dans les réglages pour écrire dans n’importe quelle app.";
+"Try saying" = "Essayez de dire";
+"Your first sentence" = "Votre première phrase";
+"“Hello Ramble, this is my first sentence.”" = "« Bonjour Ramble, voici ma première phrase. »";
+"Speak a test sentence" = "Dire une phrase d’essai";
+"Allow typing" = "Autoriser la saisie";
+"What’s New in Ramble" = "Nouveautés de Ramble";
+"What’s new" = "Nouveautés";
+"See what’s new" = "Voir les nouveautés";
+"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Écoutez Voice Lock au café, testez le chuchotement et essayez les commandes vocales.";
+"Try what’s new in Ramble, right on this Mac." = "Essayez les nouveautés de Ramble, directement sur ce Mac.";
+"Every demo runs locally on this Mac." = "Chaque démo fonctionne localement sur ce Mac.";
+"Find this anytime in the Help menu." = "Retrouvez ceci à tout moment dans le menu Aide.";
+"Try it now" = "Essayer maintenant";
+"Hide demo" = "Masquer la démo";
+"Café Voice Lock" = "Voice Lock au café";
+"Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Écoutez comment Ramble garde votre voix et filtre un inconnu qui parle à côté.";
+"Read this line aloud, then press Stop to hear the café mix." = "Lisez cette ligne à voix haute, puis cliquez sur Arrêter pour entendre le mix café.";
+"Mixing with the café…" = "Mixage avec le café…";
+"Speak for about 4 seconds so the café mix can run." = "Parlez environ 4 secondes pour que le mix café puisse se lancer.";
+"Open Voice Lock" = "Ouvrir Voice Lock";
+"Sleeping Goose whisper check" = "Test de chuchotement";
+"Read one line aloud, then whisper it, and compare what Ramble hears." = "Lisez une ligne à voix haute, puis chuchotez-la et comparez ce que Ramble entend.";
+"Voice controls" = "Commandes vocales";
+"Open a local command sheet to jump to settings or switch who Ramble hears." = "Ouvrez un panneau local pour aller aux réglages ou choisir qui Ramble écoute.";
+"Voice note or meeting" = "Note vocale ou réunion";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Appuyez sur %@ pour une note vocale au micro seul. Utilisez la flèche près d’Enregistrer pour une réunion avec le son de ce Mac.";
+"Meeting or call" = "Réunion ou appel";
+"Recorded" = "Enregistré";
+"How to start" = "Comment démarrer";
+"Your microphone only" = "Votre micro uniquement";
+"Your microphone and this Mac’s sound" = "Votre micro et le son de ce Mac";
+"Press %@ or click Record. Starts right away." = "Appuyez sur %@ ou cliquez sur Enregistrer. Démarre tout de suite.";
+"Click the arrow beside Record, then “%@”." = "Cliquez sur la flèche près d’Enregistrer, puis sur « %@ ».";
+"Start voice note" = "Démarrer une note vocale";
+"Start meeting recording" = "Enregistrer une réunion";
+"For a group, first choose “%@”." = "Pour un groupe, choisissez d’abord « %@ ».";

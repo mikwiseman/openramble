@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// Upload one file.
@@ -37,13 +38,6 @@ public enum ModelDownloadError: Error, Sendable, Equatable {
     /// as a reason to try the mirror, which is exactly what the mirror is for.
     case corruptContent(String)
     case cancelled
-
-    static func placing(_ path: String, failure: any Error) -> ModelDownloadError {
-        if URLSessionModelDownloader.isLocalWriteFailure(failure) {
-            return .localWriteFailed(failure.localizedDescription)
-        }
-        return .network("couldn't store \(path): \(failure.localizedDescription)")
-    }
 }
 
 /// What a person reads on the card: the reason, not Swift's name for it.
@@ -52,27 +46,50 @@ extension ModelDownloadError: CustomStringConvertible {
         switch self {
         case let .network(reason), let .localWriteFailed(reason), let .corruptContent(reason): reason
         case let .httpStatus(code): "HTTP \(code)"
-        case let .unapprovedURL(address): "unapproved address: \(address)"
-        case let .unexpectedSize(expected, actual): "\(actual) bytes instead of \(expected)"
+        case let .unapprovedURL(address): L10n.tr("unapproved address: %@", address)
+        case let .unexpectedSize(expected, actual): L10n.tr(
+            "%@ bytes instead of %@", String(actual), String(expected)
+        )
         case .cancelled: "cancelled"
         }
     }
 }
 
-/// A dropped transfer plus whatever the system saved of it.
+/// A dropped transfer plus whatever bytes were already written to disk.
 ///
-/// Internal on purpose: callers see a plain `ModelDownloadError`. Resume data
-/// is a detail of how this downloader recovers, not part of the contract.
+/// Internal on purpose: callers see a plain `ModelDownloadError`. Partial-file
+/// continuation is a detail of how this downloader recovers, not part of the
+/// contract.
 private struct ResumableFailure: Error {
     let underlying: any Error
-    let resumeData: Data?
+    let bytesOnDisk: Int64
+    let validator: String?
 }
 
 /// Clean network surface policy model download.
 public struct ModelDownloadPolicy: Sendable {
-    public init() {}
+    private let testLoopbackPort: Int?
+
+    public init() {
+        self.testLoopbackPort = nil
+    }
+
+    private init(testLoopbackPort: Int?) {
+        self.testLoopbackPort = testLoopbackPort
+    }
+
+    /// Loopback-only test policy restricted to `http://127.0.0.1:<port>/...`
+    /// for offline integration tests against a local server inside `LocalASRTests`.
+    static func loopbackForTesting(port: Int) -> ModelDownloadPolicy {
+        ModelDownloadPolicy(testLoopbackPort: port)
+    }
 
     public func allows(_ url: URL) -> Bool {
+        if let port = testLoopbackPort {
+            return url.scheme?.lowercased() == "http"
+                && url.host()?.lowercased() == "127.0.0.1"
+                && url.port == port
+        }
         guard url.scheme?.lowercased() == "https", let host = url.host()?.lowercased() else {
             return false
         }
@@ -97,18 +114,28 @@ public struct ModelDownloadPolicy: Sendable {
 /// The only place in the project - together with the Sparkle wrapper - where at all
 /// allow network call. This is checked in CI.
 ///
-/// The file is written to disk by the system itself, in large chunks and without keeping it in memory.
-/// Previously, there was a cycle of one byte: on the model encoder this is 445 million
-/// passes of the asynchronous loop, and the loading rested not on the network, but on it.
+/// The file is streamed directly to disk in chunks without keeping it in memory.
+/// When a connection drops mid-transfer, the next attempt resumes from the exact
+/// byte offset already on disk with HTTP `Range` + `If-Range`.
 public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unchecked Sendable {
     private let configuration: URLSessionConfiguration
     private let policy: ModelDownloadPolicy
+    private let temporaryDirectory: URL?
 
-    public init(
+    public convenience init(
         configuration: URLSessionConfiguration? = nil,
         policy: ModelDownloadPolicy = ModelDownloadPolicy()
     ) {
+        self.init(configuration: configuration, policy: policy, temporaryDirectory: nil)
+    }
+
+    init(
+        configuration: URLSessionConfiguration? = nil,
+        policy: ModelDownloadPolicy = ModelDownloadPolicy(),
+        temporaryDirectory: URL? = nil
+    ) {
         self.policy = policy
+        self.temporaryDirectory = temporaryDirectory
         if let configuration {
             self.configuration = configuration
         } else {
@@ -124,6 +151,22 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
             self.configuration = configuration
         }
         super.init()
+    }
+
+    private func resolvedTemporaryDirectory() -> URL {
+        if let temporaryDirectory {
+            return temporaryDirectory
+        }
+        let systemTemp = FileManager.default.temporaryDirectory
+        if FileManager.default.isWritableFile(atPath: systemTemp.path) {
+            return systemTemp
+        }
+        if let envTemp = ProcessInfo.processInfo.environment["TMPDIR"],
+           !envTemp.isEmpty,
+           FileManager.default.isWritableFile(atPath: envTemp) {
+            return URL(fileURLWithPath: envTemp, isDirectory: true)
+        }
+        return systemTemp
     }
 
     /// Did this fail because the bytes could not be written here?
@@ -150,11 +193,37 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
         return false
     }
 
+    /// Parse an RFC 9110 `Content-Range: bytes <start>-<end>/<total|*>` header.
+    static func parseContentRange(_ header: String) -> (start: Int64, end: Int64, total: Int64?)? {
+        let trimmed = header.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.lowercased().hasPrefix("bytes ") else { return nil }
+        let spec = trimmed.dropFirst(6).trimmingCharacters(in: .whitespaces)
+        let slashParts = spec.split(separator: "/", maxSplits: 1)
+        guard slashParts.count == 2 else { return nil }
+        let rangeParts = slashParts[0].split(separator: "-", maxSplits: 1)
+        guard rangeParts.count == 2,
+              let start = Int64(rangeParts[0]),
+              let end = Int64(rangeParts[1]),
+              start >= 0,
+              end >= start
+        else { return nil }
+        let totalToken = String(slashParts[1])
+        let total: Int64?
+        if totalToken == "*" {
+            total = nil
+        } else if let parsedTotal = Int64(totalToken), parsedTotal > end {
+            total = parsedTotal
+        } else {
+            return nil
+        }
+        return (start, end, total)
+    }
+
     /// How many times a dropped transfer is picked up again.
     ///
-    /// Only ever used when the system handed us resume data, i.e. when bytes
-    /// were actually on disk. Blind re-dialling belongs to the layer above,
-    /// which also knows about the mirror.
+    /// Only ever used when bytes were actually saved to disk so the next
+    /// request can ask for `Range: bytes=<offset>-`. Blind re-dialling belongs
+    /// to the layer above, which also knows about the mirror.
     private static let resumeAttempts = 3
 
     public func download(
@@ -167,57 +236,91 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
             throw ModelDownloadError.unexpectedSize(expected: expectedBytes, actual: 0)
         }
 
-        // The encoder is 445 MB. Measured on a real flaky link: the transfer
-        // reached 415 MB, dropped, and the retry above started from zero —
-        // throwing away six minutes of download and, on a link that drops
-        // regularly, never finishing at all. Resume data lets the next attempt
-        // continue from where the bytes stopped instead of from nothing.
-        var resumeData: Data?
+        let tempDir = resolvedTemporaryDirectory()
+        do {
+            try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        } catch {
+            throw ModelDownloadError.localWriteFailed(error.localizedDescription)
+        }
+
+        let partialURL = tempDir
+            .appending(path: "wai-model-\(UUID().uuidString)", directoryHint: .notDirectory)
+
+        // The encoder is 445 MB and language helpers are ~900 MB. Measured on a
+        // real flaky link: a transfer dropped near the end, and starting from
+        // zero threw away minutes of download. Keeping the partial file on disk
+        // lets the next attempt send `Range: bytes=<offset>-` and pick up where
+        // the bytes stopped instead of from nothing.
+        var bytesOnDisk: Int64 = 0
+        var validator: String?
         var lastError: any Error = ModelDownloadError.network("the download never started")
 
         for _ in 1...Self.resumeAttempts {
+            if Task.isCancelled {
+                try? FileManager.default.removeItem(at: partialURL)
+                throw ModelDownloadError.cancelled
+            }
             do {
                 return try await attempt(
                     url: url,
                     expectedBytes: expectedBytes,
-                    resumeData: resumeData,
+                    partialURL: partialURL,
+                    resumeOffset: bytesOnDisk,
+                    validator: validator,
                     onProgress: onProgress
                 )
             } catch let error as ResumableFailure {
                 lastError = error.underlying
-                // No resume data means nothing is on disk to continue from.
-                // Re-dialling here would duplicate the retry above without
-                // saving a single byte, so hand the failure over instead.
-                guard let data = error.resumeData else { throw error.underlying }
-                resumeData = data
+                // No bytes on disk means nothing to continue from. Re-dialling
+                // here would duplicate the retry above without saving a single
+                // byte, so remove any empty file and hand the failure over.
+                guard error.bytesOnDisk > 0, error.bytesOnDisk < expectedBytes else {
+                    try? FileManager.default.removeItem(at: partialURL)
+                    throw error.underlying
+                }
+                bytesOnDisk = error.bytesOnDisk
+                validator = error.validator
+            } catch {
+                try? FileManager.default.removeItem(at: partialURL)
+                throw error
             }
         }
 
+        try? FileManager.default.removeItem(at: partialURL)
         throw lastError
     }
 
-    /// One transfer: either from scratch, or continuing a dropped one.
+    /// One transfer: either from scratch, or continuing a dropped one via HTTP Range.
     private func attempt(
         url: URL,
         expectedBytes: Int64,
-        resumeData: Data?,
+        partialURL: URL,
+        resumeOffset: Int64,
+        validator: String?,
         onProgress: @escaping @Sendable (Int64) -> Void
     ) async throws -> URL {
-        // The delegate is assigned to the session, not to the task. The difference is not cosmetic:
-        // the system gives only a rounded share to the task (measured - two updates
-        // with the number "100" per file), and sessions are real bytes (89 updates per
-        // the same 23 MB). Without this, the indicator freezes on the largest file,
-        // and he is 92% of the entire installation.
+        // The delegate is assigned to the session, not to the task, so progress
+        // tracks real bytes received in every chunk.
         let observer = DownloadObserver(
             expectedBytes: expectedBytes,
+            partialURL: partialURL,
+            resumeOffset: resumeOffset,
             policy: policy,
             onProgress: onProgress
         )
         let session = URLSession(configuration: configuration, delegate: observer, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
 
-        let task = resumeData.map(session.downloadTask(withResumeData:))
-            ?? session.downloadTask(with: url)
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        if resumeOffset > 0 {
+            request.setValue("bytes=\(resumeOffset)-", forHTTPHeaderField: "Range")
+            if let validator {
+                request.setValue(validator, forHTTPHeaderField: "If-Range")
+            }
+        }
+
+        let task = session.dataTask(with: request)
 
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -230,62 +333,78 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
     }
 }
 
-/// Receiver of single boot events.
-private final class DownloadObserver: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+/// Streams one HTTP transfer directly into `partialURL`.
+private final class DownloadObserver: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let expectedBytes: Int64
+    private let partialURL: URL
+    private let resumeOffset: Int64
     private let policy: ModelDownloadPolicy
     private let onProgress: @Sendable (Int64) -> Void
     private let lock = NSLock()
     private var continuation: CheckedContinuation<URL, any Error>?
+    private var pendingResult: Result<URL, any Error>?
+    private var finished = false
+
+    // Touched strictly on URLSession's serial delegate queue.
+    private var fileHandle: FileHandle?
+    private var bytesWritten: Int64
+    private var validator: String?
 
     init(
         expectedBytes: Int64,
+        partialURL: URL,
+        resumeOffset: Int64,
         policy: ModelDownloadPolicy,
         onProgress: @escaping @Sendable (Int64) -> Void
     ) {
         self.expectedBytes = expectedBytes
+        self.partialURL = partialURL
+        self.resumeOffset = resumeOffset
         self.policy = policy
         self.onProgress = onProgress
+        self.bytesWritten = resumeOffset
     }
 
     func attach(_ continuation: CheckedContinuation<URL, any Error>) {
         lock.lock()
-        defer { lock.unlock() }
+        if let pendingResult {
+            self.pendingResult = nil
+            lock.unlock()
+            continuation.resume(with: pendingResult)
+            return
+        }
         self.continuation = continuation
+        lock.unlock()
     }
 
-    /// Return the result exactly once.
-    ///
-    /// There are two events - “file downloaded” and “task completed” - and on
-    /// successful loading, they are both successful. Resuming the wait twice means
-    /// drop the process.
-    /// Failures that are not worth continuing carry no resume data, so the
-    /// loop above hands them straight to the caller.
+    private func closeFileHandle() {
+        if let handle = fileHandle {
+            try? handle.close()
+            fileHandle = nil
+        }
+    }
+
+    /// Return a terminal failure with zero resumable bytes so the caller hands
+    /// it straight up without retrying.
     private func finishTerminal(_ error: any Error) {
-        finish(.failure(ResumableFailure(underlying: error, resumeData: nil)))
+        closeFileHandle()
+        finish(.failure(ResumableFailure(underlying: error, bytesOnDisk: 0, validator: nil)))
     }
 
     private func finish(_ result: Result<URL, any Error>) {
         lock.lock()
-        let continuation = self.continuation
-        self.continuation = nil
-        lock.unlock()
-        continuation?.resume(with: result)
-    }
-
-    func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didWriteData bytesWritten: Int64,
-        totalBytesWritten: Int64,
-        totalBytesExpectedToWrite: Int64
-    ) {
-        guard totalBytesWritten <= expectedBytes else {
-            downloadTask.cancel()
-            finishTerminal(ModelDownloadError.unexpectedSize(expected: expectedBytes, actual: totalBytesWritten))
+        guard !finished else {
+            lock.unlock()
             return
         }
-        onProgress(totalBytesWritten)
+        finished = true
+        let continuation = self.continuation
+        self.continuation = nil
+        if continuation == nil {
+            self.pendingResult = result
+        }
+        lock.unlock()
+        continuation?.resume(with: result)
     }
 
     func urlSession(
@@ -296,7 +415,7 @@ private final class DownloadObserver: NSObject, URLSessionDownloadDelegate, @unc
         completionHandler: @escaping (URLRequest?) -> Void
     ) {
         guard let url = request.url, policy.allows(url) else {
-            finishTerminal(ModelDownloadError.unapprovedURL(request.url?.host() ?? "unknown address"))
+            finishTerminal(ModelDownloadError.unapprovedURL(request.url?.host() ?? L10n.tr("unknown address")))
             completionHandler(nil)
             return
         }
@@ -305,27 +424,158 @@ private final class DownloadObserver: NSObject, URLSessionDownloadDelegate, @unc
 
     func urlSession(
         _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didFinishDownloadingTo location: URL
+        dataTask: URLSessionDataTask,
+        willCacheResponse proposedResponse: CachedURLResponse,
+        completionHandler: @escaping (CachedURLResponse?) -> Void
     ) {
-        // The response with an error also arrives as a file - with an error page inside.
-        // Without checking the status, it would have gone to the installation and would have failed already
-        // checking checksums, but with an unclear reason.
-        if let http = downloadTask.response as? HTTPURLResponse,
-           !(200...299).contains(http.statusCode) {
+        completionHandler(nil)
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        dataTask: URLSessionDataTask,
+        didReceive response: URLResponse,
+        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+    ) {
+        let http = response as? HTTPURLResponse
+        if let http, !(200...299).contains(http.statusCode) {
             finishTerminal(ModelDownloadError.httpStatus(http.statusCode))
+            completionHandler(.cancel)
             return
         }
-        if let expected = downloadTask.response?.expectedContentLength,
-           expected >= 0,
-           expected != expectedBytes {
-            finishTerminal(ModelDownloadError.unexpectedSize(expected: expectedBytes, actual: expected))
+
+        if let http {
+            if let etag = http.value(forHTTPHeaderField: "ETag"), !etag.isEmpty {
+                validator = etag
+            } else if let modified = http.value(forHTTPHeaderField: "Last-Modified"), !modified.isEmpty {
+                validator = modified
+            }
+        }
+
+        let isPartial = http?.statusCode == 206
+        if !isPartial,
+           response.expectedContentLength >= 0,
+           response.expectedContentLength != expectedBytes {
+            finishTerminal(ModelDownloadError.unexpectedSize(
+                expected: expectedBytes,
+                actual: response.expectedContentLength
+            ))
+            completionHandler(.cancel)
+            return
+        }
+
+        if isPartial, resumeOffset > 0,
+           let contentRange = http?.value(forHTTPHeaderField: "Content-Range") {
+            guard let parsed = URLSessionModelDownloader.parseContentRange(contentRange) else {
+                finishTerminal(ModelDownloadError.network(L10n.tr("invalid Content-Range header")))
+                completionHandler(.cancel)
+                return
+            }
+            if let total = parsed.total, total != expectedBytes {
+                finishTerminal(ModelDownloadError.unexpectedSize(expected: expectedBytes, actual: total))
+                completionHandler(.cancel)
+                return
+            }
+            guard parsed.start == resumeOffset else {
+                finishTerminal(ModelDownloadError.network(L10n.tr(
+                    "server resumed at byte %@ instead of %@", String(parsed.start), String(resumeOffset)
+                )))
+                completionHandler(.cancel)
+                return
+            }
+        }
+
+        do {
+            try prepareOutputFile(appending: isPartial && resumeOffset > 0)
+        } catch {
+            finishTerminal(ModelDownloadError.localWriteFailed(error.localizedDescription))
+            completionHandler(.cancel)
+            return
+        }
+
+        completionHandler(.allow)
+    }
+
+    private func prepareOutputFile(appending: Bool) throws {
+        let fm = FileManager.default
+        if appending, fm.fileExists(atPath: partialURL.path) {
+            let handle = try FileHandle(forUpdating: partialURL)
+            try handle.truncate(atOffset: UInt64(resumeOffset))
+            try handle.seek(toOffset: UInt64(resumeOffset))
+            fileHandle = handle
+            bytesWritten = resumeOffset
+        } else {
+            if !fm.fileExists(atPath: partialURL.path) {
+                guard fm.createFile(atPath: partialURL.path, contents: nil) else {
+                    throw NSError(
+                        domain: NSCocoaErrorDomain,
+                        code: NSFileWriteNoPermissionError,
+                        userInfo: [NSLocalizedDescriptionKey: L10n.tr("couldn't create temporary download file")]
+                    )
+                }
+            }
+            let handle = try FileHandle(forWritingTo: partialURL)
+            try handle.truncate(atOffset: 0)
+            fileHandle = handle
+            bytesWritten = 0
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        dataTask: URLSessionDataTask,
+        didReceive data: Data
+    ) {
+        guard !data.isEmpty else { return }
+        let nextTotal = bytesWritten + Int64(data.count)
+        guard nextTotal <= expectedBytes else {
+            dataTask.cancel()
+            finishTerminal(ModelDownloadError.unexpectedSize(expected: expectedBytes, actual: nextTotal))
+            return
+        }
+        guard let handle = fileHandle else {
+            dataTask.cancel()
+            finishTerminal(ModelDownloadError.localWriteFailed(L10n.tr("temporary download file was not open")))
+            return
+        }
+        do {
+            try handle.write(contentsOf: data)
+        } catch {
+            dataTask.cancel()
+            finishTerminal(ModelDownloadError.localWriteFailed(error.localizedDescription))
+            return
+        }
+        bytesWritten = nextTotal
+        onProgress(bytesWritten)
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didCompleteWithError error: (any Error)?
+    ) {
+        closeFileHandle()
+
+        if let error {
+            if (error as? URLError)?.code == .cancelled {
+                finishTerminal(ModelDownloadError.cancelled)
+                return
+            }
+            if URLSessionModelDownloader.isLocalWriteFailure(error) {
+                finishTerminal(ModelDownloadError.localWriteFailed(error.localizedDescription))
+                return
+            }
+            finish(.failure(ResumableFailure(
+                underlying: ModelDownloadError.network(error.localizedDescription),
+                bytesOnDisk: bytesWritten,
+                validator: validator
+            )))
             return
         }
 
         let actual: Int64
         do {
-            let values = try location.resourceValues(forKeys: [.fileSizeKey])
+            let values = try partialURL.resourceValues(forKeys: [.fileSizeKey])
             actual = Int64(values.fileSize ?? -1)
         } catch {
             finishTerminal(ModelDownloadError.network(error.localizedDescription))
@@ -335,55 +585,11 @@ private final class DownloadObserver: NSObject, URLSessionDownloadDelegate, @unc
             finishTerminal(ModelDownloadError.unexpectedSize(expected: expectedBytes, actual: actual))
             return
         }
-
-        // The system deletes the file as soon as this method returns control -
-        // move it here.
-        let destination = FileManager.default.temporaryDirectory
-            .appending(path: "wai-model-\(UUID().uuidString)", directoryHint: .notDirectory)
-        do {
-            try FileManager.default.moveItem(at: location, to: destination)
-            finish(.success(destination))
-        } catch {
-            // The download succeeded and this Mac could not store it — a full
-            // disk, not a bad connection.
-            finishTerminal(ModelDownloadError.localWriteFailed(error.localizedDescription))
-        }
+        finish(.success(partialURL))
     }
+}
 
-    func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
-        didCompleteWithError error: (any Error)?
-    ) {
-        guard let error else {
-            // Success has already been given higher; We get here only if there is no file
-            // it happened - you can’t hang on to it in silence.
-            finishTerminal(ModelDownloadError.network("the download finished without a file"))
-            return
-        }
-
-        if (error as? URLError)?.code == .cancelled {
-            // A cancel is the user's, and it carries no resume data forward:
-            // continuing later would be continuing against their command.
-            finishTerminal(ModelDownloadError.cancelled)
-            return
-        }
-
-        // A failure to WRITE is this Mac's problem, not the network's, and the
-        // two want opposite responses. Retrying a full disk just refills it.
-        if URLSessionModelDownloader.isLocalWriteFailure(error) {
-            finishTerminal(ModelDownloadError.localWriteFailed(error.localizedDescription))
-            return
-        }
-
-        // The system hands back what it managed to write when a transfer drops,
-        // so the next attempt can continue from those bytes rather than from
-        // nothing.
-        let resumeData = (error as NSError)
-            .userInfo[NSURLSessionDownloadTaskResumeData] as? Data
-        finish(.failure(ResumableFailure(
-            underlying: ModelDownloadError.network(error.localizedDescription),
-            resumeData: resumeData
-        )))
-    }
+extension Error {
+    /// For the store, which must not name anything that reaches the network.
+    var isLocalWriteFailure: Bool { URLSessionModelDownloader.isLocalWriteFailure(self) }
 }

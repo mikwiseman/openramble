@@ -253,15 +253,15 @@ fn make_index(replacements: &[DictionaryReplacement]) -> Index {
     let mut ambiguous_inflected: HashSet<String> = HashSet::new();
 
     for replacement in replacements {
-        if !replacement.allows_phonetic_matching
-            || !crate::little_words::guarded_positions(&replacement.spoken, &replacement.written)
-                .is_empty()
-        {
+        if !replacement.allows_phonetic_matching {
             continue;
         }
         let spoken = replacement
             .spoken
             .trim_matches(|c: char| c == ' ' || c == '\t');
+        if replacement.needs_word_context() {
+            continue;
+        }
         // An empty written side is how a filler word gets struck out. An exact
         // match can do that; phonetic matching must not, because a deletion is
         // invisible in the text and a person would never spot the mistake.
@@ -704,5 +704,11 @@ mod tests {
     fn hyphenated_words_are_one_word() {
         let characters: Vec<char> = "\u{043A}\u{043E}\u{0434}-\u{0440}\u{0435}\u{0432}\u{044C}\u{044E} \u{0442}\u{0443}\u{0442}".chars().collect();
         assert_eq!(word_ranges(&characters), vec![(0, 9), (10, 13)]);
+    }
+
+    #[test]
+    fn guarded_phrases_stay_out_of_phonetic_guesses() {
+        let dictionary = vec![entry("новое по", "новое ПО")];
+        assert_eq!(matched(&dictionary, "новае по"), "новае по");
     }
 }

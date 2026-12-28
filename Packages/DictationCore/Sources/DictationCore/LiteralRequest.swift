@@ -23,21 +23,6 @@ enum LiteralRequest {
         "приведи цитату", "привести цитату", "впиши цитату", "буквальный текст", "вот точная формулировка"
     ].map { $0.split(separator: " ").map(String.init) }
 
-    /// A stand-alone instruction at the start applies to the whole take.
-    /// "Quote this price" and a quote inside a sentence are ordinary dictation.
-    static func wholeDraft(_ text: String) -> Bool {
-        guard let stop = text.firstIndex(where: { CleanVerbatim.sentenceEnding.contains($0) || $0 == ParagraphBreaks.marker }),
-              text[text.index(after: stop)...].contains(where: { !$0.isWhitespace }) else { return false }
-        let words = text[..<stop].split(maxSplits: 9) { $0.isWhitespace || $0 == "," }.map { $0.lowercased() }
-        let lead = Array(request(words))
-        if lead == ["quote", "this"] { return true }
-        return direct.contains { opening in
-            guard lead.starts(with: opening) else { return false }
-            let rest = Array(lead.dropFirst(opening.count))
-            return rest.isEmpty || rest == ["the", "following", "words"] || rest == ["следующие", "слова"]
-        }
-    }
-
     // A stop inside an unfinished quotation does not authorize Return.
     // Check before cleanup, which can fold smart quotes into straight ones.
     static func includesEnding(_ prefix: String) -> Bool {
@@ -73,6 +58,21 @@ enum LiteralRequest {
         let words = last.lowercased().split { $0.isWhitespace || $0 == "," }.map(String.init)
         let lead = Array(request(words))
         return direct.contains(lead) || introductions.contains(lead)
+    }
+
+    /// A stand-alone instruction at the start applies to the whole take.
+    /// "Quote this price" and a quote inside a sentence are ordinary dictation.
+    static func wholeDraft(_ text: String) -> Bool {
+        guard let stop = text.firstIndex(where: { CleanVerbatim.sentenceEnding.contains($0) || $0 == ParagraphBreaks.marker }),
+              text[text.index(after: stop)...].contains(where: { !$0.isWhitespace }) else { return false }
+        let words = text[..<stop].split(maxSplits: 9) { $0.isWhitespace || $0 == "," }.map { $0.lowercased() }
+        let lead = Array(request(words))
+        if lead == ["quote", "this"] { return true }
+        return direct.contains { opening in
+            guard lead.starts(with: opening) else { return false }
+            let rest = Array(lead.dropFirst(opening.count))
+            return rest.isEmpty || rest == ["the", "following", "words"] || rest == ["следующие", "слова"]
+        }
     }
 
     static func quoted<T>(

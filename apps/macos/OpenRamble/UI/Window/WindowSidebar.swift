@@ -18,9 +18,19 @@ struct WindowSidebar: View {
         VStack(spacing: 0) {
             // The window's own three buttons and the one that hides the list.
             Color.clear.frame(height: WindowSize.bar)
-            SearchWell(search: window.search, focus: $focus) {
-                list.openFirst(state, window, player) { focus = .list }
-            }
+            SearchWell(
+                text: Binding(get: { window.search.query }, set: { window.search.query = $0 }),
+                focus: $focus,
+                focusedValue: .search,
+                // On Settings the keys lead to the search there.
+                showsKeys: window.page != .settings,
+                onSubmit: { list.openFirst(state, window, player) { focus = .list } },
+                onDownArrow: {
+                    focus = .list
+                    return .handled
+                },
+                onEscapeWhenEmpty: { focus = .list }
+            )
             .padding(.horizontal, 12)
             PlaceRows(window: window)
                 .padding(.horizontal, 12)
@@ -64,8 +74,8 @@ private struct TakesTheKeyboard: ViewModifier {
                     window.answeredSearchCalls = window.searchCalls
                 }
             }
-            .onChange(of: focus.wrappedValue) { _, now in window.isTypingSearch = now == .search }
-            .onDisappear { window.isTypingSearch = false }
+            .onChange(of: focus.wrappedValue) { _, now in window.isTypingSidebarSearch = now == .search }
+            .onDisappear { window.isTypingSidebarSearch = false }
             .onChange(of: window.searchCalls) { _, calls in
                 window.answeredSearchCalls = calls
                 focus.wrappedValue = .search
@@ -80,11 +90,19 @@ private struct TakesTheKeyboard: ViewModifier {
 
 // MARK: - Search
 
-private struct SearchWell: View {
-    @Bindable var search: RecallSearch
-    let focus: FocusState<ListFocus?>.Binding
+/// The search field shared by the sidebar and the Settings page.
+struct SearchWell<Focus: Hashable>: View {
+    @Binding var text: String
+    let focus: FocusState<Focus>.Binding
+    let focusedValue: Focus
+    /// ⌘F leads to this field.
+    var showsKeys = true
     /// Return.
-    let openFirst: () -> Void
+    var onSubmit: (() -> Void)?
+    /// Down arrow while the caret is in the field.
+    var onDownArrow: (() -> KeyPress.Result)?
+    /// Escape once the field is already empty.
+    var onEscapeWhenEmpty: (() -> Void)?
 
     var body: some View {
         let title = L10n.mac("Search")
@@ -93,41 +111,38 @@ private struct SearchWell: View {
             ToolIcon(symbol: "magnifyingglass", size: 18)
                 .foregroundStyle(Bauspiel.Palette.secondary)
             TextField(
-                title, text: $search.query,
+                title, text: $text,
                 prompt: Text(title).foregroundStyle(Bauspiel.Palette.secondary)
             )
             .textFieldStyle(.plain)
             .written(WindowType.row)
-            .focused(focus, equals: .search)
-            .onSubmit(openFirst)
-            .onKeyPress(.downArrow) {
-                focus.wrappedValue = .list
-                return .handled
-            }
+            .focused(focus, equals: focusedValue)
+            .onSubmit { onSubmit?() }
+            .onKeyPress(.downArrow) { onDownArrow?() ?? .ignored }
             .onExitCommand { leave() }
             .accessibilityLabel(title)
-            if search.query.isEmpty {
+            if text.isEmpty, showsKeys {
                 Text(verbatim: "⌘F")
                     .written(WindowType.tiny, Bauspiel.Palette.secondary)
                     .accessibilityHidden(true)
-            } else {
+            } else if !text.isEmpty {
                 ClearSearch {
-                    search.query = ""
-                    focus.wrappedValue = .search
+                    text = ""
+                    focus.wrappedValue = focusedValue
                 }
             }
         }
         .padding(.horizontal, 12)
         .frame(height: WindowSize.row)
         .background(Bauspiel.Palette.well, in: shape)
-        .modifier(FocusRing(shape: shape, isShown: focus.wrappedValue == .search))
+        .modifier(FocusRing(shape: shape, isShown: focus.wrappedValue == focusedValue))
         .contentShape(.rect)
-        .onTapGesture { focus.wrappedValue = .search }
+        .onTapGesture { focus.wrappedValue = focusedValue }
     }
 
     /// The first Escape empties the field, the second one leaves it.
     private func leave() {
-        if search.query.isEmpty { focus.wrappedValue = .list } else { search.query = "" }
+        if text.isEmpty { onEscapeWhenEmpty?() } else { text = "" }
     }
 }
 

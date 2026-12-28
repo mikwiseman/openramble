@@ -36,6 +36,43 @@ impl std::error::Error for ResampleError {}
 /// per-chunk overhead matter.
 const CHUNK: usize = 1024;
 
+/// Continuous conversion for a reader following a live take. Only completed
+/// chunks are exposed. A final partial chunk and the filter delay belong to
+/// the tail, which comes from the authoritative whole recording on release.
+pub struct LiveResampler {
+    filter: Option<SincFixedIn<f32>>,
+    pending: Vec<f32>,
+}
+
+impl LiveResampler {
+    pub fn new(from_rate: u32) -> Result<Self, ResampleError> {
+        Ok(Self {
+            filter: (from_rate != ENGINE_SAMPLE_RATE)
+                .then(|| filter(from_rate))
+                .transpose()?,
+            pending: Vec::new(),
+        })
+    }
+
+    pub fn push(&mut self, input: &[f32]) -> Result<Vec<f32>, ResampleError> {
+        let Some(filter) = &mut self.filter else {
+            return Ok(input.to_vec());
+        };
+        self.pending.extend_from_slice(input);
+        let mut out = Vec::new();
+        let mut chunks = self.pending.chunks_exact(CHUNK);
+        for chunk in &mut chunks {
+            let block = filter
+                .process(&[chunk], None)
+                .map_err(|error| ResampleError::Process(error.to_string()))?;
+            out.extend_from_slice(&block[0]);
+        }
+        let used = self.pending.len() - chunks.remainder().len();
+        self.pending.drain(..used);
+        Ok(out)
+    }
+}
+
 /// Convert mono samples to the engine's rate.
 ///
 /// Returns the input unchanged when it is already at the right rate — the common
@@ -45,30 +82,11 @@ pub fn resample(samples: &[f32], from_rate: u32) -> Result<Vec<f32>, ResampleErr
     if from_rate == ENGINE_SAMPLE_RATE {
         return Ok(samples.to_vec());
     }
-    if from_rate == 0 {
-        return Err(ResampleError::Setup(
-            "the device reported no sample rate".into(),
-        ));
-    }
-    if samples.is_empty() {
+    if samples.is_empty() && from_rate != 0 {
         return Ok(Vec::new());
     }
-
     let ratio = ENGINE_SAMPLE_RATE as f64 / from_rate as f64;
-    let parameters = SincInterpolationParameters {
-        // 256 taps and a Blackman-Harris window: this runs once per take on a
-        // buffer of seconds, so the cost is invisible and the anti-aliasing is
-        // worth having. Downsampling 48 kHz to 16 kHz folds everything above
-        // 8 kHz back into the speech band if the filter is sloppy.
-        sinc_len: 256,
-        f_cutoff: 0.95,
-        interpolation: SincInterpolationType::Linear,
-        oversampling_factor: 256,
-        window: WindowFunction::BlackmanHarris2,
-    };
-
-    let mut resampler = SincFixedIn::<f32>::new(ratio, 2.0, parameters, CHUNK, 1)
-        .map_err(|error| ResampleError::Setup(error.to_string()))?;
+    let mut resampler = filter(from_rate)?;
 
     let mut output = Vec::with_capacity((samples.len() as f64 * ratio) as usize + CHUNK);
     let mut position = 0;
@@ -101,6 +119,26 @@ pub fn resample(samples: &[f32], from_rate: u32) -> Result<Vec<f32>, ResampleErr
     Ok(output)
 }
 
+fn filter(from_rate: u32) -> Result<SincFixedIn<f32>, ResampleError> {
+    if from_rate == 0 {
+        return Err(ResampleError::Setup(
+            "the device reported no sample rate".into(),
+        ));
+    }
+    let ratio = ENGINE_SAMPLE_RATE as f64 / from_rate as f64;
+    let parameters = SincInterpolationParameters {
+        // Downsampling 48 kHz to 16 kHz folds everything above 8 kHz back
+        // into the speech band if the filter is sloppy.
+        sinc_len: 256,
+        f_cutoff: 0.95,
+        interpolation: SincInterpolationType::Linear,
+        oversampling_factor: 256,
+        window: WindowFunction::BlackmanHarris2,
+    };
+    SincFixedIn::<f32>::new(ratio, 2.0, parameters, CHUNK, 1)
+        .map_err(|error| ResampleError::Setup(error.to_string()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -110,6 +148,23 @@ mod tests {
         (0..count)
             .map(|index| (index as f32 / rate as f32 * hz * std::f32::consts::TAU).sin() * 0.5)
             .collect()
+    }
+
+    #[test]
+    fn live_samples_are_an_exact_prefix_even_at_uneven_boundaries() {
+        for rate in [8_000, 16_000, 44_100, 48_000, 96_000] {
+            let input = tone(rate, 1.15, 617.0);
+            let whole = resample(&input, rate).unwrap();
+            let mut converter = LiveResampler::new(rate).unwrap();
+            let mut offset = 0;
+            for block in input.chunks(1777) {
+                let part = converter.push(block).unwrap();
+                assert!(whole[offset..].starts_with(&part));
+                offset += part.len();
+            }
+            assert!(offset > 15_000);
+        }
+        assert!(LiveResampler::new(0).is_err());
     }
 
     #[test]

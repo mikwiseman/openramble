@@ -59,4 +59,49 @@ final class TaughtWordsTests: XCTestCase {
         _ = harness.makeState()
         try await wait("the stored word") { await self.harness.importEngine.vocabularies.contains(["Tauri"]) }
     }
+
+    /// A dictionary as it lies in the settings, with the rule that once turned every
+    /// "I" into "AI". A take goes the whole way: the rule stays, and works only where
+    /// "I" can't be the word.
+    func testALearnedRuleForAnOrdinaryWordWorksOnlyWhereItFits() async throws {
+        try harness.installModelMarker()
+        harness.defaults.set(Data("""
+        {"version":1,"items":[{"id":"\(UUID().uuidString)","spoken":"I","written":"AI","inflects":true}]}
+        """.utf8), forKey: "replacements")
+        let state = harness.makeState()
+        await state.refreshModelState()
+        XCTAssertEqual(state.replacements.map(\.written), ["AI"])
+        for (said, written) in [
+            ("I think I should ask an I model", "I think I should ask an AI model"),
+            ("Yes, I am sure I can. Do I need it?", "Yes, I am sure I can. Do I need it?"),
+        ] {
+            harness.transcription.text = said
+            let before = await harness.inserter.insertedTexts.count
+            harness.monitor.onPress?()
+            try await wait("listening") { state.dictationState == .listening }
+            harness.monitor.onRelease?()
+            try await wait("the text") { await self.harness.inserter.insertedTexts.count > before && state.dictationState == .idle }
+            let inserted = await harness.inserter.insertedTexts.last
+            XCTAssertEqual(inserted?.trimmingCharacters(in: CharacterSet(charactersIn: " .")), written.trimmingCharacters(in: CharacterSet(charactersIn: ".")))
+        }
+    }
+
+    /// Nobody is asked for their languages: the keyboards say them, and a
+    /// keyboard added later says one more. A file can hold anybody's voice, so
+    /// the recognizer for files hears nothing about them.
+    func testTheKeyboardsSayWhichLanguagesDictationExpects() async throws {
+        let recognizer = ScriptedImportRecognizer()
+        harness.recognizer = recognizer
+        harness.keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en", "ru"], preferred: ["en-GB"])
+        let state = harness.makeState()
+        try await wait("the languages at launch") { await recognizer.languages == ["en", "ru"] }
+
+        harness.keyboardLanguages.enabled.append("uk")
+        harness.keyboardNotifications.post(name: KeyboardLanguages.changes[1], object: nil)
+        try await wait("the new keyboard") { await recognizer.languages == ["en", "ru", "uk"] }
+
+        let forFiles = await harness.importEngine.languages
+        XCTAssertNil(forFiles)
+        withExtendedLifetime(state) {}
+    }
 }

@@ -203,11 +203,15 @@ impl Runner {
 
     /// Update the dictation key used on waiting blocks.
     pub fn set_hotkey(&self, key: Hotkey) {
+        let _take = self.take();
         *self
             .hotkey
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = key;
-        if self.dictation.waiting().is_some() {
+        if self.key().recording_since.is_none()
+            && self.after().unwritten == 0
+            && self.dictation.waiting().is_some()
+        {
             self.show_waiting(false);
         }
     }
@@ -291,6 +295,7 @@ impl Runner {
     /// The dictation key came up. A tap waits `after` for a second press; a
     /// hold ends at once, and `after` is zero.
     pub fn key_up(self: &Arc<Self>, after: Duration) {
+        let released = Instant::now();
         let _take = self.take();
         let tap = {
             let mut key = self.key();
@@ -305,7 +310,7 @@ impl Runner {
             })
         };
         let Some(tap) = tap else {
-            return self.finish_take();
+            return self.finish_at(released);
         };
         let this = Arc::clone(self);
         std::thread::spawn(move || {
@@ -417,6 +422,10 @@ impl Runner {
     /// The take is over: close the microphone, and have it turned into words.
     /// Called with the take held.
     fn finish_take(&self) {
+        self.finish_at(Instant::now());
+    }
+
+    fn finish_at(&self, released: Instant) {
         let (was_tap, pressed_at, recorded, target) = {
             let mut key = self.key();
             key.tapped = None;
@@ -443,7 +452,9 @@ impl Runner {
         }
         let is_lost = self.dictation.microphone_is_lost();
         let over = Over {
-            ended: self.dictation.end(pressed_at.elapsed(), target),
+            ended: self
+                .dictation
+                .end_at(pressed_at.elapsed(), target, released),
             recorded,
             is_lost,
         };
@@ -519,9 +530,15 @@ impl Runner {
     /// A tap of the dictation key over waiting words, or a click on the
     /// block's own button: the same paste again.
     pub fn act(&self) {
-        self.act_at(inject::target());
+        let target = inject::target();
+        let _take = self.take();
+        if self.key().recording_since.is_some() {
+            return;
+        }
+        self.act_at(target);
     }
 
+    /// Called with `take` held.
     fn act_at(&self, target: Option<Target>) {
         if self.dictation.waiting().is_none() {
             return;
@@ -532,16 +549,83 @@ impl Runner {
         }
     }
 
-    /// Later: the block leaves and the words stay in History.
-    pub fn later(&self) {
-        if self.dictation.waiting().is_none() {
+    /// Only the take named by the button can be recovered. The command
+    /// queue does the reread, leaving the hotkey and the window free.
+    pub fn hebrew_action(&self, take: u64, dismiss: bool) {
+        let history_only = !dismiss && self.dictation.hebrew_history_pending(take);
+        let changed = if dismiss {
+            self.dictation.dismiss_hebrew(take)
+        } else {
+            self.dictation.not_hebrew(take)
+        };
+        if !changed {
             return;
         }
+        let _take = self.take();
+        if self.key().recording_since.is_some() || self.after().unwritten > 0 {
+            return;
+        }
+        if self.dictation.waiting().is_some() {
+            self.show_waiting(false);
+        } else if let Some((take, retry)) = self.dictation.hebrew_offer() {
+            self.block.show(Block::Hebrew { take, retry });
+        } else if dismiss || history_only {
+            self.block.show(Block::Hidden);
+        } else {
+            self.block.show(Block::Ending {
+                ending: crate::take::Ending::Pasted,
+            });
+        }
+    }
+
+    /// Offer retry on the block after a queued History replacement failed.
+    pub fn show_hebrew_retry(&self, take: u64) {
+        let _take = self.take();
+        if self.key().recording_since.is_some() || self.after().unwritten > 0 {
+            return;
+        }
+        if self.dictation.waiting().is_none() && self.dictation.hebrew_offer() == Some((take, true))
+        {
+            self.block.show(Block::Hebrew { take, retry: true });
+        }
+    }
+
+    /// Later: the block leaves and the words stay in History.
+    pub fn later(&self) {
+        let _take = self.take();
+        if self.key().recording_since.is_some() || self.dictation.waiting().is_none() {
+            return;
+        }
+        let correction = self.dictation.hebrew_offer();
         match self.dictation.release_waiting() {
-            Some(ending) => self.block.show(Block::Ending { ending }),
+            Some(ending) => {
+                if let Some((id, _)) = correction {
+                    self.dictation.dismiss_hebrew(id);
+                }
+                self.block.show(Block::Ending { ending });
+            }
             // History never had them and the clipboard refused them: the
             // block is the only place they are, so it stays.
             None => self.show_waiting(false),
+        }
+    }
+
+    /// Refresh the block after Delete all retired waiting words or Hebrew
+    /// recovery, without disturbing a take whose microphone is still open.
+    pub fn after_delete_all(&self) {
+        let _take = self.take();
+        self.after().owed = None;
+        if self.key().recording_since.is_some() {
+            return;
+        }
+        if self.key().undecided.is_some() && self.dictation.waiting().is_none() {
+            self.key().clear();
+        }
+        if matches!(
+            self.block.current(),
+            Block::Waiting { .. } | Block::Hebrew { .. }
+        ) {
+            self.show_what_is_left();
         }
     }
 
@@ -594,6 +678,7 @@ impl Runner {
     fn show_waiting(&self, key_down: bool) {
         match self.dictation.waiting() {
             Some(waiting) => self.block.show(Block::Waiting {
+                correction: self.dictation.waiting_correction(&waiting),
                 waiting,
                 key: self.hotkey(),
                 key_down,
@@ -618,7 +703,10 @@ impl Runner {
             // losing.
             _ if self.dictation.waiting().is_some() => self.show_waiting(false),
             Some(left) => self.block.show(left),
-            None => self.block.show(Block::Hidden),
+            None => match self.dictation.hebrew_offer() {
+                Some((take, retry)) => self.block.show(Block::Hebrew { take, retry }),
+                None => self.block.show(Block::Hidden),
+            },
         }
     }
 
@@ -1407,5 +1495,244 @@ mod tests {
         desk.write_one();
         until("the words", || desk.runner.block() == Block::Hidden);
         assert!(desk.all_is_written());
+    }
+
+    /// Delete all clears waiting words from the block (and returns Home's
+    /// phase to Idle), without disturbing a take whose microphone is still open.
+    #[test]
+    fn delete_all_hides_a_waiting_block_and_leaves_a_live_take_alone() {
+        let root = std::env::temp_dir().join(format!(
+            "openramble-runner-delete-all-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let mut dictation = Dictation::for_tests_in(
+            root.clone(),
+            Delivery {
+                paste: |words, _| clipboard_unusable(words),
+                copy: pastes,
+                types_for_you: true,
+            },
+        );
+        assert!(!dictation.land("Ship it Friday.".into(), |_, _| true, None));
+        dictation.delivery.paste = |words, _| pastes(words);
+        let dictation = Arc::new(dictation);
+        let block = TakeBlock::new(|_| {});
+        let runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
+
+        runner.show_waiting(false);
+        assert!(runner.block().shows_words());
+        assert_eq!(
+            crate::take::Phase::of(&runner.block()),
+            crate::take::Phase::Waiting
+        );
+
+        dictation.delete_all().unwrap();
+        runner.after_delete_all();
+        assert_eq!(runner.block(), Block::Hidden);
+        assert_eq!(
+            crate::take::Phase::of(&runner.block()),
+            crate::take::Phase::Idle
+        );
+        runner.act();
+        runner.later();
+        assert_eq!(runner.block(), Block::Hidden);
+
+        let (live, _) = runner_with_a_take();
+        live.block
+            .show(Block::take(Mark::Recording, Duration::ZERO));
+        live.after_delete_all();
+        assert!(live.block().is_listening());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Button-driven updates (`act`, `later`) serialize with `after_delete_all`
+    /// under `take`, so a failed retry cannot republish deleted words after
+    /// Delete all has cleared the block.
+    #[test]
+    fn button_actions_serialize_with_delete_all_refresh() {
+        type Gate = (Sender<()>, std::sync::mpsc::Receiver<()>);
+        static ACT_GATE: Mutex<Option<Gate>> = Mutex::new(None);
+
+        fn blocking_unusable(_: &str, _: Option<Target>) -> Result<(), InjectError> {
+            let gate = ACT_GATE.lock().unwrap().take();
+            if let Some((entered, release)) = gate {
+                let _ = entered.send(());
+                let _ = release.recv_timeout(Duration::from_secs(5));
+            }
+            Err(InjectError::Clipboard("busy".into()))
+        }
+
+        let make = |name: &str, paste: fn(&str, Option<Target>) -> Result<(), InjectError>| {
+            let root = std::env::temp_dir().join(format!(
+                "openramble-runner-{name}-{}-{:?}",
+                std::process::id(),
+                std::thread::current().id()
+            ));
+            let _ = std::fs::remove_dir_all(&root);
+            let mut dictation = Dictation::for_tests_in(
+                root.clone(),
+                Delivery {
+                    paste: |words, _| clipboard_unusable(words),
+                    copy: clipboard_unusable,
+                    types_for_you: true,
+                },
+            );
+            assert!(!dictation.land("Ship it Friday.".into(), |_, _| false, None));
+            dictation.delivery.paste = paste;
+            let dictation = Arc::new(dictation);
+            let block = TakeBlock::new(|_| {});
+            let runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
+            runner.show_waiting(false);
+            (root, runner, dictation)
+        };
+
+        // `act` waits behind `take`; once Delete all clears waiting words it
+        // cannot republish them.
+        let (root_a, runner_a, dictation_a) =
+            make("act-after-delete", |words, _| clipboard_unusable(words));
+        let refresh = runner_a.take();
+        let (started_tx, started_rx) = channel();
+        let (done_tx, done_rx) = channel();
+        let worker = {
+            let runner = Arc::clone(&runner_a);
+            std::thread::spawn(move || {
+                started_tx.send(()).unwrap();
+                runner.act();
+                let _ = done_tx.send(());
+            })
+        };
+        started_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let blocked = done_rx.recv_timeout(Duration::from_millis(80)).is_err();
+        dictation_a.delete_all().unwrap();
+        runner_a.block.show(Block::Hidden);
+        drop(refresh);
+        worker.join().unwrap();
+        assert!(blocked, "act must wait for the runner refresh lock");
+        assert_eq!(runner_a.block(), Block::Hidden);
+        assert_eq!(dictation_a.waiting(), None);
+        let _ = std::fs::remove_dir_all(&root_a);
+
+        // `later` waits behind `take` in the same way.
+        let (root_b, runner_b, dictation_b) =
+            make("later-after-delete", |words, _| clipboard_unusable(words));
+        let refresh = runner_b.take();
+        let (started_tx, started_rx) = channel();
+        let (done_tx, done_rx) = channel();
+        let worker = {
+            let runner = Arc::clone(&runner_b);
+            std::thread::spawn(move || {
+                started_tx.send(()).unwrap();
+                runner.later();
+                let _ = done_tx.send(());
+            })
+        };
+        started_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let blocked = done_rx.recv_timeout(Duration::from_millis(80)).is_err();
+        dictation_b.delete_all().unwrap();
+        runner_b.block.show(Block::Hidden);
+        drop(refresh);
+        worker.join().unwrap();
+        assert!(blocked, "later must wait for the runner refresh lock");
+        assert_eq!(runner_b.block(), Block::Hidden);
+        assert_eq!(dictation_b.waiting(), None);
+        let _ = std::fs::remove_dir_all(&root_b);
+
+        // Conversely, `after_delete_all` waits for an in-progress `act` so the
+        // refresh runs last and cannot be overtaken by a stale `show_waiting`.
+        let (root_c, runner_c, _) = make("delete-after-act", blocking_unusable);
+        let (entered_tx, entered_rx) = channel();
+        let (release_tx, release_rx) = channel();
+        *ACT_GATE.lock().unwrap() = Some((entered_tx, release_rx));
+        let act_worker = {
+            let runner = Arc::clone(&runner_c);
+            std::thread::spawn(move || runner.act())
+        };
+        let entered = entered_rx.recv_timeout(Duration::from_secs(5)).is_ok();
+        let (refresh_tx, refresh_rx) = channel();
+        let refresh_worker = {
+            let runner = Arc::clone(&runner_c);
+            std::thread::spawn(move || {
+                runner.after_delete_all();
+                let _ = refresh_tx.send(());
+            })
+        };
+        let waited = refresh_rx.recv_timeout(Duration::from_millis(80)).is_err();
+        let _ = release_tx.send(());
+        act_worker.join().unwrap();
+        refresh_worker.join().unwrap();
+        assert!(entered, "act should reach retry_waiting");
+        assert!(waited, "after_delete_all must wait for an in-progress act");
+        let _ = std::fs::remove_dir_all(&root_c);
+    }
+
+    /// Delete all during an actual open take clears an earlier take's History
+    /// and owed ending while letting the live microphone finish, land and save;
+    /// a pending press over deleted waiting words is cleared so neither release
+    /// nor the hold timer acts on it.
+    #[test]
+    fn delete_all_during_an_open_take_keeps_it_and_clears_pending_runner_state() {
+        let nothing = Block::Ending {
+            ending: Ending::NothingRecognized,
+        };
+        let live = desk(&["", "Osprey two."]);
+        live.say("Letter");
+        live.press("Letter");
+        assert_eq!(live.opened(), 2);
+        assert!(live.is_marked(Mark::Recording));
+
+        // The first take finishes wordless while the second microphone is open,
+        // queuing an owed NothingRecognized ending and a History row.
+        live.write_one();
+        until("the first take to finish", || live.all_is_written());
+        assert_eq!(live.dictation.history().load().len(), 1);
+        assert_eq!(live.runner.after().owed, Some(nothing.clone()));
+
+        live.dictation.delete_all().unwrap();
+        live.runner.after_delete_all();
+        assert!(live.is_marked(Mark::Recording));
+        assert!(live.runner.key().recording_since.is_some());
+        assert_eq!(live.runner.after().owed, None);
+        assert!(live.dictation.history().load().is_empty());
+
+        live.release();
+        live.write_one();
+        until("the open take to finish", || {
+            live.all_is_written() && live.runner.block() == Block::Hidden
+        });
+        assert_eq!(pasted("Osprey"), [("Osprey two.".into(), "Letter".into())]);
+        let rows = live.dictation.history().load();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].text, "Osprey two.");
+        assert_eq!(
+            live.dictation.last_dictation_text().as_deref(),
+            Some("Osprey two.")
+        );
+        assert!(!live.drawn.lock().unwrap().contains(&nothing));
+
+        // Pending press (`undecided`) over waiting words is cleared by Delete all.
+        let pending = desk(&["Kestrel one.", "Kestrel two."]);
+        pending.runner.key_down(false, None, Instant::now());
+        pending.release();
+        pending.write_one();
+        until("waiting words", || pending.runner.block().shows_words());
+
+        pending.press("Letter");
+        assert!(pending.runner.key().undecided.is_some());
+        assert!(key_is_drawn_down(&pending.runner.block()));
+
+        pending.dictation.delete_all().unwrap();
+        pending.runner.after_delete_all();
+        assert_eq!(pending.runner.block(), Block::Hidden);
+        assert!(pending.runner.key().undecided.is_none());
+        assert!(pending.runner.key().pressed_at.is_none());
+
+        pending.release();
+        std::thread::sleep(TAP_LIMIT + Duration::from_millis(80));
+        assert_eq!(pending.opened(), 1);
+        assert!(pasted("Kestrel").is_empty());
+        assert_eq!(pending.runner.block(), Block::Hidden);
     }
 }

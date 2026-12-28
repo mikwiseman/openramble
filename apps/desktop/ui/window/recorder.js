@@ -18,6 +18,9 @@ let clock = null;
 let chain = Promise.resolve();
 /** The id of the recording with the computer's sound that runs, as the app names it. */
 let running = null;
+/** Number of each microphone-only recording, so Delete all clears only earlier results. */
+let takes = 0;
+let activeTake = 0;
 
 export const recorder = {
   /** idle, starting, live, paused, or saving while the words are written. */
@@ -59,6 +62,7 @@ export const recorder = {
       if (recorder.phase === "idle") complain({ id: "voice.missing" });
       return;
     }
+    if (kind === "voice") activeTake = (takes += 1);
     Object.assign(recorder, { kind, continuing, flags: [], left: null, hearsComputer: null, startedAt: Date.now() / 1000 });
     app.liveWords = "";
     elapsed = 0;
@@ -107,9 +111,10 @@ export const recorder = {
         turn("idle");
         recorder.ended(id);
       } else {
+        const take = activeTake;
         const taken = await invoke("library_record", { action: "finish" });
         const note = noteOf(taken);
-        recorder.left = taken.unkept || note ? { words: taken.unkept ?? "", note } : null;
+        recorder.left = taken.unkept || note ? { take, words: taken.unkept ?? "", note } : null;
         const isNowhere = Boolean(taken.unkept) || taken.nothingToInsert;
         const before = new Set(app.history.map(({ id }) => id));
         const continued = recorder.continuing?.id;
@@ -145,8 +150,10 @@ export const recorder = {
     tell("recorder");
     return true;
   },
-  /** What was left to say was read. */
-  putAway() {
+  /** What was left to say was read, or cleared when it is still `only`. */
+  putAway(only = null) {
+    if (!recorder.left) return;
+    if (only && recorder.left !== only && (only.take == null || recorder.left.take !== only.take)) return;
     recorder.left = null;
     tell("recorder");
   },

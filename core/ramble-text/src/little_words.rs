@@ -1,135 +1,232 @@
-//! The same exact-match and learning checks as LittleWords.swift.
-//! Use character offsets throughout, including for mixed-script phrases.
-use std::collections::HashSet;
-use std::sync::LazyLock;
+//! Tier A: words of one or two letters and the ~150 most frequent function
+//! words of English and Russian. A single-word rule for one of these is never
+//! applied blindly and never learned alone from one edit.
+//!
+//! Ported from `Packages/DictationCore/Sources/DictationCore/LittleWords.swift`.
 
-static LISTED: LazyLock<HashSet<&str>> = LazyLock::new(|| {
-    include_str!("../../../Packages/DictationCore/Sources/DictationCore/Resources/little-words.txt")
-        .lines()
-        .collect()
-});
+use std::ops::Range;
 
-fn fold(word: &str) -> String {
-    word.to_lowercase()
-        .replace('ё', "е")
-        .replace("е\u{0308}", "е")
-        .replace('’', "'")
+/// Whether `spoken` is a single Tier A word.
+pub fn is_little(spoken: &str) -> bool {
+    let trimmed = spoken.trim();
+    if trimmed.is_empty() || trimmed.chars().any(char::is_whitespace) {
+        return false;
+    }
+    (trimmed.chars().all(char::is_alphabetic) && trimmed.chars().count() <= 2) || is_listed(trimmed)
 }
 
-pub(crate) fn little(word: &str) -> bool {
-    let word = word.trim();
-    !word.is_empty()
-        && ((word.chars().count() <= 2 && word.chars().all(char::is_alphabetic))
-            || LISTED.contains(fold(word).as_str()))
+pub(crate) fn is_listed(word: &str) -> bool {
+    let key = fold(word);
+    ENGLISH.binary_search(&key.as_str()).is_ok() || RUSSIAN.binary_search(&key.as_str()).is_ok()
 }
 
-/// A phrase may be a learned correction padded with unchanged neighbours.
-/// Only changed slots require grammatical evidence in the new sentence.
+/// A learned rule can include unchanged neighbours. Check the word it changes,
+/// wherever that word occurs in the phrase.
 pub(crate) fn guarded_positions(spoken: &str, written: &str) -> Vec<usize> {
-    if little(spoken) {
+    if is_little(spoken) {
         return vec![0];
     }
-    if !spoken.contains(char::is_whitespace) {
-        return vec![];
+    if !spoken.chars().any(char::is_whitespace) {
+        return Vec::new();
     }
-    let before: Vec<_> = spoken.split_whitespace().collect();
-    let after: Vec<_> = written.split_whitespace().collect();
+    let before: Vec<&str> = spoken.split_whitespace().collect();
+    let after: Vec<&str> = written.split_whitespace().collect();
     if before.len() == after.len() {
-        let context = before.iter().zip(&after).any(|(a, b)| a == b);
+        // A whole name such as "The The" or "Hmm Labs" has no unchanged
+        // neighbour. An acronym can still change "I" even in "The AI".
+        let has_context = before.iter().zip(after.iter()).any(|(b, a)| b == a);
         return (0..before.len())
             .filter(|&i| {
                 before[i] != after[i]
-                    && (context || after[i].chars().skip(1).any(char::is_uppercase))
-                    && little(before[i])
+                    && (has_context || after[i].chars().skip(1).any(char::is_uppercase))
+                    && is_little(before[i])
             })
             .collect();
     }
-    if after.len() > before.len() {
-        let i = before
-            .iter()
-            .zip(&after)
-            .take_while(|(a, b)| a == b)
-            .count();
-        if i < before.len() && little(before[i]) && after.ends_with(&before[i + 1..]) {
-            return vec![i];
-        }
+    // One little word may expand into several. A whole phrase that contracts
+    // to a name ("open a" → "OpenAI") has no such slot.
+    if after.len() <= before.len() {
+        return Vec::new();
     }
-    vec![]
+    let index = before
+        .iter()
+        .zip(after.iter())
+        .take_while(|(b, a)| b == a)
+        .count();
+    if index >= before.len() || !is_little(before[index]) {
+        return Vec::new();
+    }
+    let rest = &before[index + 1..];
+    if after[after.len() - rest.len()..] == *rest {
+        vec![index]
+    } else {
+        Vec::new()
+    }
 }
 
-pub(crate) fn allows_phrase(
-    positions: &[usize],
+/// Whether a match of a Tier A single-word rule over `text[start..end]` stands
+/// in a grammatical slot that excludes its ordinary reading. In doubt, `false`.
+pub(crate) fn allows_match(
+    spoken: &str,
     written: &str,
     text: &[char],
     start: usize,
     end: usize,
 ) -> bool {
-    if positions.is_empty() {
+    if touches_joining(text, start, end, false) {
+        return false;
+    }
+    let key = fold(spoken.trim());
+    let prev_span = neighbor_span(true, start, end, text);
+    let next_span = neighbor_span(false, start, end, text);
+    let prev = prev_span.map(|(s, e)| fold_slice(&text[s..e]));
+    let next = next_span.map(|(s, e)| fold_slice(&text[s..e]));
+    let next2 = next_span
+        .and_then(|(s, e)| neighbor_span(false, s, e, text))
+        .map(|(s, e)| fold_slice(&text[s..e]));
+    // An entry that deletes a hesitation is carried out however often it was
+    // said, but not beside a mark, which would stay alone. "Да ну" and "ну и
+    // ну" say something.
+    if written.is_empty() && HESITATIONS.contains(&key.as_str()) {
+        let is_a_saying = key == "ну"
+            && (matches!(prev.as_deref(), Some("да" | "и"))
+                || (next.as_deref() == Some("и") && next2.as_deref() == Some("ну")));
+        return (prev.is_some() || next.is_some())
+            && (prev.is_some() || start == 0)
+            && (next.is_some() || end == text.len())
+            && !is_a_saying;
+    }
+    if prev.as_deref() == Some(key.as_str()) {
+        return false;
+    }
+
+    let listed = is_listed(&key);
+    let key_len = key.chars().count();
+    if !listed && key_len == 2 {
+        if written.is_empty() {
+            return true;
+        }
+        if prev.is_none()
+            && next.is_none()
+            && !has_vowel(&key)
+            && text.iter().filter(|c| !c.is_whitespace()).count() == end - start
+        {
+            return true;
+        }
+        if is_ascii_word(&key)
+            && prev.as_deref().is_some_and(is_cyrillic_word)
+            && next.as_deref().is_none_or(is_cyrillic_word)
+        {
+            return true;
+        }
+    }
+
+    // "written by I assistants": nobody says "I" of an assistant, only "am I
+    // assistant".
+    if key == "i"
+        && matches!(next.as_deref(), Some("assistant" | "assistants"))
+        && !matches!(prev.as_deref(), Some("am" | "was"))
+    {
         return true;
     }
-    let mut cursor = start;
-    let mut index = 0;
-    for &position in positions {
-        loop {
-            while cursor < end && text[cursor].is_whitespace() {
-                cursor += 1;
+    if let Some(prev) = prev.as_deref() {
+        if ENGLISH_DETERMINERS.contains(&prev)
+            && ((!listed && key_len == 2) || ENGLISH_TARGETS.contains(&key.as_str()))
+        {
+            if key == "i" {
+                if let Some(next) = next.as_deref() {
+                    if next == "in"
+                        || ENGLISH_FIRST_PERSON_VERBS.contains(&next)
+                        || ENGLISH_SYMBOL_NOUNS.contains(&next)
+                    {
+                        return false;
+                    }
+                    if prev == "the" && ENGLISH_LOCATIVE_PREPOSITIONS.contains(&next) {
+                        return false;
+                    }
+                    if prev == "the"
+                        && next == "and"
+                        && next2.as_deref().is_some_and(is_english_letter_or_roman)
+                    {
+                        return false;
+                    }
+                    // "remove the I from IT", "the I of API": the letter,
+                    // beside the word that holds it. "The AI from IBM" is not
+                    // taken out of anything.
+                    let taken_out = next == "from"
+                        && prev_span
+                            .and_then(|(s, e)| neighbor_span(true, s, e, text))
+                            .is_some_and(|(s, e)| {
+                                ENGLISH_REMOVALS.contains(&fold_slice(&text[s..e]).as_str())
+                            });
+                    let whole = next_span
+                        .and_then(|(s, e)| neighbor_span(false, s, e, text))
+                        .map_or(&[][..], |(s, e)| &text[s..e]);
+                    if (next == "of" || taken_out)
+                        && whole.len() >= 2
+                        && whole.contains(&'I')
+                        && whole.iter().all(|c| c.is_uppercase())
+                    {
+                        return false;
+                    }
+                }
             }
-            if cursor == end {
+            if key == "it" && next.as_deref().is_some_and(english_starts_it_clause) {
                 return false;
             }
-            let word = cursor;
-            while cursor < end && !text[cursor].is_whitespace() {
-                cursor += 1;
+            if key == "us"
+                && next
+                    .as_deref()
+                    .is_some_and(|w| english_starts_us_phrase(w, next2.as_deref()))
+            {
+                return false;
             }
-            index += 1;
-            if index == position + 1 {
-                if !allows_match(text, word, cursor, written) {
-                    return false;
-                }
-                break;
+            if key == "or" && next.as_deref().is_some_and(english_names_or_keyword) {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    if ENGLISH_CROSS_SCRIPT.contains(&key.as_str())
+        && prev.as_deref().is_some_and(is_cyrillic_word)
+        && next.as_deref().is_some_and(is_cyrillic_word)
+    {
+        if key == "i" && prev.as_deref().is_some_and(is_russian_numbered_noun) {
+            return false;
+        }
+        return true;
+    }
+
+    if key == "по" {
+        if let Some(prev) = prev.as_deref() {
+            if RUSSIAN_OBLIQUE.contains(&prev) || RUSSIAN_NEUTER.contains(&prev) {
+                return next.as_deref().is_none_or(|w| !russian_po_governs(w));
             }
         }
     }
-    true
+
+    if RUSSIAN_PREPOSITIONS.contains(&key.as_str()) {
+        if let Some(prev) = prev.as_deref() {
+            return RUSSIAN_OBLIQUE.contains(&prev)
+                || (next.is_none() && RUSSIAN_NEUTER.contains(&prev));
+        }
+    }
+
+    false
 }
 
-fn neighbor(text: &[char], edge: usize, before: bool) -> Option<(usize, usize)> {
-    let mut cursor = edge;
-    let step = |i: usize| {
-        if before {
-            i.checked_sub(1)
-        } else {
-            (i < text.len()).then_some(i)
-        }
-    };
-    while let Some(i) = step(cursor) {
-        if !matches!(text[i], ' ' | '\t') {
-            break;
-        }
-        cursor = if before { i } else { i + 1 };
-    }
-    if cursor == edge {
-        return None;
-    }
-    let edge = cursor;
-    while let Some(i) = step(cursor) {
-        // The two dots in a decomposed ё belong to the preceding letter.
-        let dots = text[i] == '\u{0308}' && i > 0 && matches!(text[i - 1], 'е' | 'Е');
-        if !text[i].is_alphanumeric() && !dots {
-            break;
-        }
-        cursor = if before { i } else { i + 1 };
-    }
-    let (start, end) = if before {
-        (cursor, edge)
-    } else {
-        (edge, cursor)
-    };
-    (start < end).then_some((start, end))
-}
-
-fn cyrillic(s: &str) -> bool {
-    !s.is_empty() && s.chars().all(|c| ('а'..='я').contains(&c))
+/// Convenience wrapper for byte ranges inside a `&str`.
+pub(crate) fn allows_match_str(
+    spoken: &str,
+    written: &str,
+    text: &str,
+    range: Range<usize>,
+) -> bool {
+    let chars: Vec<char> = text.chars().collect();
+    let start = text[..range.start].chars().count();
+    let end = start + text[range].chars().count();
+    allows_match(spoken, written, &chars, start, end)
 }
 
 pub(crate) fn touches_joining(text: &[char], start: usize, end: usize, deleting: bool) -> bool {
@@ -154,131 +251,71 @@ pub(crate) fn touches_joining(text: &[char], start: usize, end: usize, deleting:
     if end >= text.len() {
         return false;
     }
-    let after = text[end];
-    if matches!(after, '\'' | '\u{2019}' | '-' | '/') {
-        return true;
-    }
-    if after == '.' {
-        if text.get(end + 1).is_some_and(|c| c.is_alphanumeric()) {
-            return true;
+    match text[end] {
+        '\'' | '\u{2019}' | '-' | '/' => true,
+        '.' => {
+            let next = text.get(end + 1);
+            if next.is_some_and(|c| c.is_alphabetic() || c.is_numeric()) {
+                return true;
+            }
+            // "my i. s. version", "all your i. and x": a letter that was
+            // spelled, for a sentence does not go on in small letters.
+            end - start == 1
+                && text[end + 1..]
+                    .iter()
+                    .find(|&&c| c != ' ' && c != '\t')
+                    .is_some_and(|c| c.is_lowercase())
         }
-        // A single letter followed by a stop and more lowercase text is being spelled.
-        if end - start == 1
-            && text[end + 1..]
-                .iter()
-                .find(|&&c| c != ' ' && c != '\t')
-                .is_some_and(|c| c.is_lowercase())
-        {
-            return true;
-        }
+        _ => false,
     }
-    false
 }
 
-pub(crate) fn allows_match(text: &[char], start: usize, end: usize, written: &str) -> bool {
-    if touches_joining(text, start, end, false) {
-        return false;
-    }
-    let key = fold(&text[start..end].iter().collect::<String>());
-    let word = |(s, e): (usize, usize)| fold(&text[s..e].iter().collect::<String>());
-    let prev_span = neighbor(text, start, true);
-    let prev = prev_span.map(word).unwrap_or_default();
-    let next_span = neighbor(text, end, false);
-    let next = next_span.map(word).unwrap_or_default();
-    let next2_span = next_span.and_then(|(_, e)| neighbor(text, e, false));
-    let next2 = next2_span.map(word);
-    // Do not strand punctuation. Cleanup handles pauses between commas.
-    if written.is_empty() && HESITATIONS.contains(&key.as_str()) {
-        let saying = key == "ну"
-            && (matches!(prev.as_str(), "да" | "и")
-                || (next == "и" && next2.as_deref() == Some("ну")));
-        return (prev_span.is_some() || next_span.is_some())
-            && (prev_span.is_some() || start == 0)
-            && (next_span.is_some() || end == text.len())
-            && !saying;
-    }
-    if prev == key {
-        return false;
-    }
-    let pair = !LISTED.contains(key.as_str()) && key.chars().count() == 2;
-    if pair
-        && (written.is_empty()
-            || (!key.contains(|c: char| "aeiouyаеиоуыэюя".contains(c))
-                && text[..start]
-                    .iter()
-                    .chain(&text[end..])
-                    .all(|c| c.is_whitespace()))
-            || (key.chars().all(|c| c.is_ascii_lowercase())
-                && cyrillic(&prev)
-                && (next.is_empty() || cyrillic(&next))))
-    {
-        return true;
-    }
-    if key == "i"
-        && matches!(next.as_str(), "assistant" | "assistants")
-        && !matches!(prev.as_str(), "am" | "was")
-    {
-        return true;
-    }
-    if ENGLISH_DETERMINERS.contains(&prev.as_str())
-        && (pair || ENGLISH_TARGETS.contains(&key.as_str()))
-    {
-        let next = next.as_str();
-        if key == "i" {
-            if next == "in"
-                || ENGLISH_FIRST_PERSON_VERBS.contains(&next)
-                || ENGLISH_SYMBOL_NOUNS.contains(&next)
-            {
-                return false;
-            }
-            if prev == "the"
-                && (ENGLISH_LOCATIVE_PREPOSITIONS.contains(&next)
-                    || (next == "and" && next2.as_deref().is_some_and(is_english_letter_or_roman)))
-            {
-                return false;
-            }
-            // "Remove the I from IT" and "the I of API" name the letter.
-            if matches!(next, "of" | "from") {
-                let whole = next2_span.map_or(&[][..], |(s, e)| &text[s..e]);
-                if whole.len() >= 2
-                    && whole.contains(&'I')
-                    && whole.iter().all(|c| c.is_uppercase())
-                {
-                    let taken_out = prev_span
-                        .and_then(|(s, _)| neighbor(text, s, true))
-                        .is_some_and(|span| ENGLISH_REMOVALS.contains(&word(span).as_str()));
-                    if next == "of" || taken_out {
-                        return false;
-                    }
-                }
-            }
+fn neighbor_span(before: bool, start: usize, end: usize, text: &[char]) -> Option<(usize, usize)> {
+    let mut cursor = if before { start } else { end };
+    let mut saw_space = false;
+    while if before {
+        cursor > 0
+    } else {
+        cursor < text.len()
+    } {
+        let step = if before { cursor - 1 } else { cursor };
+        if text[step] != ' ' && text[step] != '\t' {
+            break;
         }
-        if key == "it" && english_starts_it_clause(next) {
-            return false;
-        }
-        if key == "us" && english_starts_us_phrase(next, next2.as_deref()) {
-            return false;
-        }
-        if key == "or" && english_names_or_keyword(next) {
-            return false;
-        }
-        return true;
+        saw_space = true;
+        cursor = if before { step } else { cursor + 1 };
     }
-    if ENGLISH_CROSS_SCRIPT.contains(&key.as_str()) && cyrillic(&prev) && cyrillic(&next) {
-        return key != "i" || !is_russian_numbered_noun(&prev);
+    if !saw_space {
+        return None;
     }
-    if key == "по"
-        && (RUSSIAN_OBLIQUE.contains(&prev.as_str()) || RUSSIAN_NEUTER.contains(&prev.as_str()))
-    {
-        return !russian_po_governs(&next);
+    // "ё" can come as "е" and its two dots.
+    let in_word = |at: usize| {
+        text[at].is_alphabetic()
+            || text[at].is_numeric()
+            || (text[at] == '\u{0308}' && at > 0 && matches!(text[at - 1], 'е' | 'Е'))
+    };
+    let edge = cursor;
+    while if before {
+        cursor > 0
+    } else {
+        cursor < text.len()
+    } {
+        let step = if before { cursor - 1 } else { cursor };
+        if !in_word(step) {
+            break;
+        }
+        cursor = if before { step } else { cursor + 1 };
     }
-    RUSSIAN_PREPOSITIONS.contains(&key.as_str())
-        && (RUSSIAN_OBLIQUE.contains(&prev.as_str())
-            || (next.is_empty() && RUSSIAN_NEUTER.contains(&prev.as_str())))
+    let (s, e) = if before {
+        (cursor, edge)
+    } else {
+        (edge, cursor)
+    };
+    (s < e).then_some((s, e))
 }
 
 fn is_english_letter_or_roman(word: &str) -> bool {
-    (word.len() == 1 && word.bytes().all(|c| c.is_ascii_lowercase()))
+    (word.len() == 1 && is_ascii_word(word))
         || matches!(word, "ii" | "iii" | "iv" | "vi" | "vii" | "viii" | "ix")
 }
 
@@ -329,11 +366,12 @@ fn english_starts_us_phrase(next: &str, next2: Option<&str>) -> bool {
 }
 
 fn english_names_or_keyword(next: &str) -> bool {
-    LISTED.contains(next) || ENGLISH_OR_KEYWORD_NOUNS.contains(&next)
+    is_listed(next) || ENGLISH_OR_KEYWORD_NOUNS.contains(&next)
 }
 
 fn russian_po_governs(word: &str) -> bool {
-    if !cyrillic(word) || word.chars().count() < 2 || RUSSIAN_PO_UNGOVERNED.contains(&word) {
+    if !is_cyrillic_word(word) || word.chars().count() < 2 || RUSSIAN_PO_UNGOVERNED.contains(&word)
+    {
         return false;
     }
     if word.ends_with("ое") {
@@ -400,23 +438,43 @@ pub(crate) fn is_russian_numbered_noun(word: &str) -> bool {
     has(&["римск"], &["ая", "ой", "ую", "ий", "ого", "ое"])
 }
 
+fn fold_slice(chars: &[char]) -> String {
+    let s: String = chars.iter().collect();
+    fold(&s)
+}
+
+fn fold(word: &str) -> String {
+    word.to_lowercase()
+        .replace('\u{0451}', "\u{0435}")
+        .replace("\u{0435}\u{0308}", "\u{0435}")
+        .replace('\u{2019}', "'")
+}
+
+fn is_ascii_word(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_lowercase())
+}
+
+fn is_cyrillic_word(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| ('\u{0430}'..='\u{044F}').contains(&c))
+}
+
+fn has_vowel(s: &str) -> bool {
+    s.chars().any(|c| "aeiouyаеиоуыэюя".contains(c))
+}
+
 const ENGLISH_DETERMINERS: &[&str] = &[
     "a", "an", "every", "its", "my", "our", "the", "their", "your",
 ];
-
 const ENGLISH_TARGETS: &[&str] = &[
     "he", "him", "i", "it", "me", "or", "she", "them", "they", "us", "we", "you",
 ];
-
 const ENGLISH_CROSS_SCRIPT: &[&str] = &["i", "it", "us"];
-
 const ENGLISH_FIRST_PERSON_VERBS: &[&str] = &[
     "ain", "am", "believe", "can", "could", "couldn", "did", "didn", "do", "don", "feel", "got",
     "had", "hadn", "have", "haven", "hope", "know", "like", "love", "made", "may", "mean", "might",
     "must", "need", "said", "see", "shall", "should", "shouldn", "think", "told", "want", "was",
     "went", "will", "wish", "won", "would", "wouldn",
 ];
-
 const HESITATIONS: &[&str] = &["hm", "uh", "ну", "хм", "э", "эм", "ээ"];
 const ENGLISH_REMOVALS: &[&str] = &[
     "cut", "delete", "deleted", "deleting", "drop", "dropped", "dropping", "erase", "erased",
@@ -443,7 +501,6 @@ const ENGLISH_LOCATIVE_PREPOSITIONS: &[&str] = &[
     "under",
     "underneath",
 ];
-
 const ENGLISH_SYMBOL_NOUNS: &[&str] = &[
     "axes",
     "axis",
@@ -493,19 +550,16 @@ const ENGLISH_SYMBOL_NOUNS: &[&str] = &[
     "vowel",
     "vowels",
 ];
-
 const ENGLISH_AUXILIARIES: &[&str] = &[
     "ain", "can", "could", "couldn", "did", "didn", "does", "doesn", "had", "hadn", "has", "hasn",
     "is", "isn", "may", "might", "must", "should", "shouldn", "was", "wasn", "will", "won",
     "would", "wouldn",
 ];
-
 const ENGLISH_CLAUSE_ADVERBS: &[&str] = &[
     "almost", "already", "also", "always", "barely", "even", "ever", "hardly", "just", "maybe",
     "nearly", "never", "not", "often", "only", "rarely", "really", "seldom", "soon", "still",
     "too", "usually",
 ];
-
 const ENGLISH_NON_CLAUSE_LY: &[&str] = &[
     "anomaly",
     "assembly",
@@ -523,7 +577,6 @@ const ENGLISH_NON_CLAUSE_LY: &[&str] = &[
     "weekly",
     "yearly",
 ];
-
 const ENGLISH_IRREGULAR_PAST_VERBS: &[&str] = &[
     "became",
     "began",
@@ -589,12 +642,10 @@ const ENGLISH_IRREGULAR_PAST_VERBS: &[&str] = &[
     "wore",
     "wrote",
 ];
-
 const ENGLISH_PLURAL_NOUN_SUFFIXES: &[&str] = &[
     "ss", "us", "is", "ions", "ments", "ics", "ices", "ities", "cies", "ries", "gies", "nies",
     "isms", "ships", "nesses", "ists", "tors", "eers",
 ];
-
 const ENGLISH_IT_PLURAL_NOUNS: &[&str] = &[
     "accounts",
     "admins",
@@ -683,9 +734,7 @@ const ENGLISH_IT_PLURAL_NOUNS: &[&str] = &[
     "workers",
     "years",
 ];
-
 const ENGLISH_US_FOCUS_ADVERBS: &[&str] = &["alone", "first", "not", "only", "together", "too"];
-
 const ENGLISH_US_OPPONENTS: &[&str] = &[
     "all",
     "everybody",
@@ -700,7 +749,6 @@ const ENGLISH_US_OPPONENTS: &[&str] = &[
     "world",
     "you",
 ];
-
 const ENGLISH_OR_KEYWORD_NOUNS: &[&str] = &[
     "block",
     "blocks",
@@ -757,7 +805,6 @@ const ENGLISH_OR_KEYWORD_NOUNS: &[&str] = &[
     "word",
     "words",
 ];
-
 const RUSSIAN_PREPOSITIONS: &[&str] = &[
     "без",
     "в",
@@ -776,7 +823,6 @@ const RUSSIAN_PREPOSITIONS: &[&str] = &[
     "у",
     "через",
 ];
-
 const RUSSIAN_OBLIQUE: &[&str] = &[
     "вашего",
     "вашем",
@@ -804,7 +850,6 @@ const RUSSIAN_OBLIQUE: &[&str] = &[
     "своем",
     "своему",
 ];
-
 const RUSSIAN_NEUTER: &[&str] = &[
     "ваше",
     "локальное",
@@ -817,11 +862,9 @@ const RUSSIAN_NEUTER: &[&str] = &[
     "российское",
     "свое",
 ];
-
 const RUSSIAN_PO_CASE_SUFFIXES: &[&str] = &[
     "у", "ю", "е", "и", "ам", "ям", "ым", "им", "ем", "ум", "ой", "ей",
 ];
-
 const RUSSIAN_PO_UNGOVERNED: &[&str] = &[
     "более",
     "больше",
@@ -871,7 +914,6 @@ const RUSSIAN_PO_UNGOVERNED: &[&str] = &[
     "чаще",
     "чем",
 ];
-
 const RUSSIAN_PO_LI_NOUNS: &[&str] = &[
     "боли",
     "вертикали",
@@ -896,7 +938,6 @@ const RUSSIAN_PO_LI_NOUNS: &[&str] = &[
     "спирали",
     "цели",
 ];
-
 const RUSSIAN_NUMBERED_MASC: &[&str] = &[
     "акт",
     "блок",
@@ -922,7 +963,6 @@ const RUSSIAN_NUMBERED_MASC: &[&str] = &[
     "эпизод",
     "этап",
 ];
-
 const RUSSIAN_NUMBERED_FEM_A: &[&str] = &[
     "балк",
     "букв",
@@ -940,7 +980,367 @@ const RUSSIAN_NUMBERED_FEM_A: &[&str] = &[
     "форм",
     "цифр",
 ];
-
 const RUSSIAN_NUMBERED_FEM_IYA: &[&str] = &["верси", "категори", "лини", "секци", "сери", "стади"];
-
 const RUSSIAN_NUMBERED_FEM_SOFT: &[&str] = &["степен", "ступен", "част"];
+
+/// Most frequent English function words, strictly sorted in UTF-8 order.
+pub(crate) const ENGLISH: &[&str] = &[
+    "a", "about", "above", "across", "after", "again", "against", "all", "almost", "along",
+    "already", "also", "although", "always", "am", "among", "an", "and", "another", "any", "are",
+    "around", "as", "at", "be", "because", "been", "before", "behind", "being", "below", "between",
+    "both", "but", "by", "can", "cannot", "could", "did", "do", "does", "doing", "done", "down",
+    "during", "each", "either", "else", "enough", "even", "ever", "every", "few", "for", "from",
+    "had", "has", "have", "having", "he", "her", "here", "hers", "him", "his", "how", "however",
+    "i", "if", "in", "into", "is", "it", "its", "just", "less", "may", "me", "might", "more",
+    "most", "much", "must", "my", "neither", "never", "no", "none", "nor", "not", "now", "of",
+    "off", "often", "on", "once", "one", "only", "or", "other", "our", "out", "over", "own",
+    "perhaps", "quite", "rather", "really", "same", "shall", "she", "should", "since", "so",
+    "some", "still", "such", "than", "that", "the", "their", "them", "then", "there", "these",
+    "they", "this", "those", "though", "through", "to", "too", "toward", "under", "unless",
+    "until", "up", "us", "very", "was", "we", "were", "what", "when", "where", "whether", "which",
+    "while", "who", "whom", "whose", "why", "will", "with", "within", "without", "would", "yes",
+    "yet", "you", "your",
+];
+
+/// Most frequent Russian function words ("ё" folded to "е"), strictly sorted in UTF-8 order.
+pub(crate) const RUSSIAN: &[&str] = &[
+    "а",
+    "б",
+    "без",
+    "более",
+    "будем",
+    "будет",
+    "буду",
+    "будут",
+    "бы",
+    "был",
+    "была",
+    "были",
+    "было",
+    "быть",
+    "в",
+    "вам",
+    "вас",
+    "ваш",
+    "ваша",
+    "ваше",
+    "ведь",
+    "весь",
+    "во",
+    "вот",
+    "все",
+    "всегда",
+    "всего",
+    "всей",
+    "всем",
+    "всех",
+    "вся",
+    "вы",
+    "где",
+    "да",
+    "даже",
+    "для",
+    "до",
+    "его",
+    "ее",
+    "ей",
+    "ему",
+    "если",
+    "есть",
+    "еще",
+    "ж",
+    "же",
+    "за",
+    "здесь",
+    "и",
+    "из",
+    "или",
+    "им",
+    "их",
+    "к",
+    "каждый",
+    "как",
+    "какая",
+    "какие",
+    "какой",
+    "кем",
+    "ко",
+    "когда",
+    "кого",
+    "кому",
+    "которая",
+    "которое",
+    "которые",
+    "который",
+    "кроме",
+    "кто",
+    "куда",
+    "ли",
+    "либо",
+    "лишь",
+    "между",
+    "меня",
+    "мне",
+    "мог",
+    "могут",
+    "может",
+    "можно",
+    "мои",
+    "мой",
+    "моя",
+    "мы",
+    "на",
+    "над",
+    "надо",
+    "нам",
+    "нас",
+    "наш",
+    "наша",
+    "наше",
+    "не",
+    "него",
+    "нее",
+    "ней",
+    "нельзя",
+    "нему",
+    "нет",
+    "ни",
+    "никогда",
+    "ним",
+    "них",
+    "ничего",
+    "но",
+    "ну",
+    "нужно",
+    "о",
+    "об",
+    "однако",
+    "около",
+    "он",
+    "она",
+    "они",
+    "оно",
+    "от",
+    "очень",
+    "перед",
+    "по",
+    "под",
+    "пока",
+    "после",
+    "потом",
+    "потому",
+    "почему",
+    "почти",
+    "поэтому",
+    "при",
+    "про",
+    "просто",
+    "пусть",
+    "разве",
+    "с",
+    "сам",
+    "сама",
+    "сами",
+    "свои",
+    "свой",
+    "своя",
+    "себе",
+    "себя",
+    "сейчас",
+    "сколько",
+    "со",
+    "совсем",
+    "среди",
+    "так",
+    "также",
+    "такой",
+    "там",
+    "те",
+    "тебе",
+    "тебя",
+    "тем",
+    "теперь",
+    "тех",
+    "то",
+    "тогда",
+    "того",
+    "тоже",
+    "той",
+    "только",
+    "том",
+    "тот",
+    "ту",
+    "тут",
+    "ты",
+    "у",
+    "уж",
+    "уже",
+    "хотя",
+    "чего",
+    "чем",
+    "чему",
+    "через",
+    "что",
+    "чтоб",
+    "чтобы",
+    "эта",
+    "эти",
+    "этим",
+    "этих",
+    "это",
+    "этого",
+    "этой",
+    "этом",
+    "этот",
+    "я",
+];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lists_are_strictly_sorted_and_unique() {
+        for list in [ENGLISH, RUSSIAN] {
+            assert!(list.len() >= 140);
+            for pair in list.windows(2) {
+                assert!(
+                    pair[0] < pair[1],
+                    "out of order: {} >= {}",
+                    pair[0],
+                    pair[1]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn tier_a_vs_tier_b_classification() {
+        for w in [
+            "I", "a", "the", "to", "and", "и", "я", "не", "это", "как", "ещё", "PR",
+        ] {
+            assert!(is_little(w), "expected Tier A: {w}");
+        }
+        for w in [
+            "код",
+            "цена",
+            "cat",
+            "cloud",
+            "sentry",
+            "комет",
+            "короче",
+            "an I",
+            "c++",
+            ":)",
+        ] {
+            assert!(!is_little(w), "expected Tier B: {w}");
+        }
+    }
+
+    #[test]
+    fn grammatical_gate_protects_pronoun_and_repairs_noun_slot() {
+        let check = |spoken: &str, written: &str, text: &str, target: &str| {
+            let start = text.find(target).unwrap();
+            allows_match_str(spoken, written, text, start..start + target.len())
+        };
+        assert!(!check("I", "AI", "I think so.", "I"));
+        assert!(!check("I", "AI", "I'm ready.", "I"));
+        assert!(!check("I", "AI", "My friend and I left.", "I"));
+        assert!(!check("I", "AI", "So I waited.", "I"));
+        assert!(!check("I", "AI", "The book I read.", "I"));
+        assert!(check("I", "AI", "We built an I model.", "I"));
+        assert!(check("I", "AI", "Join the I startup.", "I"));
+        assert!(!check("I", "AI", "Look at the I in ITEM", "I"));
+        assert!(check("I", "AI", "Про I модели.", "I"));
+        assert!(check("I", "AI", "это I модель", "I"));
+        assert!(!check("I", "AI", "это I think", "I"));
+        assert!(!check("I", "AI", "this I think", "I"));
+        assert!(check("PR", "пиар", "открой PR", "PR"));
+        assert!(check("пр", "PR", "пр", "пр"));
+        assert!(check("ээ", "", "ну ээ да", "ээ"));
+        assert!(check("по", "ПО", "Обновление нашего по прошло.", "по"));
+        assert!(!check("по", "ПО", "Это наше по праву.", "по"));
+    }
+
+    #[test]
+    fn guarded_positions_match_changed_little_words_only() {
+        assert_eq!(guarded_positions("I", "AI"), vec![0]);
+        assert_eq!(guarded_positions("the I", "the AI"), vec![1]);
+        assert_eq!(guarded_positions("the I", "The AI"), vec![1]);
+        assert_eq!(guarded_positions("это I", "это AI Lab"), vec![1]);
+        assert_eq!(guarded_positions("новое по", "новое ПО"), vec![1]);
+        assert!(guarded_positions("the the", "The The").is_empty());
+        assert!(guarded_positions("hm labs", "Hmm Labs").is_empty());
+        assert!(guarded_positions("in the cloud", "in the CloudKit").is_empty());
+        assert!(guarded_positions("open a", "OpenAI").is_empty());
+    }
+
+    /// "my i. s." is no AI, and nobody but AI is an "I assistant".
+    #[test]
+    fn an_i_spelled_as_a_letter_is_no_ai() {
+        let allowed = |text: &str, at: usize| allows_match_str("i", "AI", text, at..at + 1);
+        assert!(allowed("written by i assistants", 11));
+        assert!(allowed("ask the I assistant", 8));
+        assert!(!allowed("Am I assistant coach now?", 3));
+        assert!(!allowed("open it in my i. s. version", 14));
+        assert!(!allowed("all your i. and the colors", 9));
+        assert!(allowed("Then we ask the I. It knows.", 16));
+    }
+
+    /// An entry that deletes a hesitation deletes it, and only that.
+    #[test]
+    fn an_entry_that_deletes_a_hesitation_is_carried_out() {
+        let check = |spoken: &str, text: &str, at: usize| {
+            let start = text.char_indices().nth(at).unwrap().0;
+            allows_match_str(spoken, "", text, start..start + spoken.len())
+        };
+        assert!(check("ну", "Выбери ну сегодня.", 7));
+        assert!(check("э", "Это э важно.", 4));
+        assert!(check("ээ", "Это ээ ээ важно.", 7));
+        assert!(check("ну", "Это ну ну ну важно.", 4));
+        assert!(!check("ну", "Ну и ну!", 0));
+        assert!(!check("ну", "Ну, выбери сегодня.", 0));
+        assert!(!check("ээ", "Ээ, напиши завтра.", 0));
+        assert!(!check("ээ", "Это, ээ, важно.", 5));
+        assert!(check("ээ", "Это важно ээ", 10));
+        assert!(!check("ну", "Ну", 0));
+        assert!(!check("ну", "Это важно, ну, для всех.", 11));
+        assert!(!check("ну", "Да ну его.", 3));
+        assert!(!check("ну", "Ну и ну!", 5));
+        assert!(!check("не", "Он не пришёл.", 3));
+    }
+
+    /// "ё" as one character and as "е" with its dots are the same word.
+    #[test]
+    fn both_spellings_of_yo_are_the_same_neighbour() {
+        for text in ["Добавь ещё I модель.", "Добавь еще\u{0308} I модель."]
+        {
+            let at = text.find('I').unwrap();
+            assert!(allows_match_str("I", "AI", text, at..at + 1), "{text}");
+        }
+    }
+
+    /// A letter taken out of the word that holds it, or named as its letter.
+    #[test]
+    fn a_letter_named_beside_its_word_stays_a_letter() {
+        let allowed = |text: &str| {
+            let at = text.find(" I ").unwrap() + 1;
+            allows_match_str("i", "AI", text, at..at + 1)
+        };
+        for text in [
+            "Remove the I from IT before you print it.",
+            "Please drop the I from ITEM and read it again.",
+            "The I of API stands for interface.",
+        ] {
+            assert!(!allowed(text), "{text}");
+        }
+        for text in [
+            "We tried the I from IBM last week.",
+            "Remove the I from our website.",
+            "Compare the I from Intel with ours.",
+            "The I of tomorrow is small.",
+        ] {
+            assert!(allowed(text), "{text}");
+        }
+    }
+}

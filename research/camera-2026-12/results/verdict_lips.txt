@@ -1,0 +1,35 @@
+258 clips with a cleaned text of 258 | 219 places changed
+
+CLEANED TEXTS (the verdict)
+cafe, both levels, 516 takes
+   today -> with lips        19.1 ->  13.8  gap  -5.3 (-6.6 to -4.0)  fewer 28% (22 to 33)
+   wrong lips -> own lips    20.6 ->  13.8  gap  -6.8 (-8.4 to -5.4)  fewer 33% (29 to 38)
+   search without lips -> own  19.2 ->  13.8  gap  -5.4 (-6.8 to -4.1)  fewer 28% (23 to 33)
+as loud as the room, 258 takes
+   today -> with lips        27.3 ->  19.0  gap  -8.4 (-10.2 to -6.5)  fewer 31% (25 to 37)
+   wrong lips -> own lips    28.5 ->  19.0  gap  -9.5 (-11.7 to -7.6)  fewer 33% (29 to 39)
+   search without lips -> own  26.9 ->  19.0  gap  -7.9 (-9.9 to -6.1)  fewer 30% (24 to 35)
+5 dB louder, 258 takes
+   today -> with lips        10.9 ->   8.6  gap  -2.3 (-3.4 to -1.2)  fewer 21% (13 to 28)
+   wrong lips -> own lips    12.7 ->   8.6  gap  -4.1 (-5.4 to -2.9)  fewer 32% (26 to 38)
+   search without lips -> own  11.5 ->   8.6  gap  -2.9 (-4.1 to -1.8)  fewer 25% (18 to 32)
+quiet, 258 takes
+   today -> with lips         3.6 ->   4.1  gap  +0.5 (-0.1 to +1.2)  fewer -14% (-35 to 3)
+   wrong lips -> own lips     4.7 ->   4.1  gap  -0.6 (-1.5 to +0.2)  fewer 13% (-5 to 29)
+
+the typist's own texts
+cafe, both levels, 516 takes
+   today -> with lips        25.1 ->  19.8  gap  -5.3 (-6.5 to -4.1)  fewer 21% (17 to 25)
+   wrong lips -> own lips    25.8 ->  19.8  gap  -6.0 (-7.6 to -4.6)  fewer 23% (19 to 28)
+   search without lips -> own  24.7 ->  19.8  gap  -4.9 (-6.3 to -3.5)  fewer 20% (15 to 24)
+as loud as the room, 258 takes
+   today -> with lips        32.6 ->  24.5  gap  -8.1 (-9.8 to -6.4)  fewer 25% (20 to 30)
+   wrong lips -> own lips    32.9 ->  24.5  gap  -8.4 (-10.7 to -6.3)  fewer 26% (21 to 31)
+   search without lips -> own  31.7 ->  24.5  gap  -7.2 (-9.2 to -5.3)  fewer 23% (18 to 28)
+5 dB louder, 258 takes
+   today -> with lips        17.6 ->  15.2  gap  -2.5 (-3.6 to -1.5)  fewer 14% (9 to 19)
+   wrong lips -> own lips    18.8 ->  15.2  gap  -3.6 (-4.9 to -2.4)  fewer 19% (14 to 25)
+   search without lips -> own  17.8 ->  15.2  gap  -2.6 (-3.8 to -1.5)  fewer 15% (9 to 20)
+quiet, 258 takes
+   today -> with lips        11.8 ->  11.9  gap  +0.1 (-0.5 to +0.6)  fewer -0% (-6 to 4)
+   wrong lips -> own lips    12.3 ->  11.9  gap  -0.4 (-1.1 to +0.2)  fewer 3% (-2 to 9)

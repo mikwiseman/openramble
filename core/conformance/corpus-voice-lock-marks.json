@@ -1,0 +1,224 @@
+{
+  "soundCases": [
+    { "name": "whisper_in_a_quiet_room", "hum": 0.0, "breath": 0.01, "voice": 0.0 },
+    { "name": "whisper_in_the_hum_of_a_macbook", "hum": 0.01, "breath": 0.01, "voice": 0.0 },
+    { "name": "speech_in_the_same_hum", "hum": 0.01, "breath": 0.01, "voice": 0.15 },
+    { "name": "nobody_in_the_same_hum", "hum": 0.01, "breath": 0.0, "voice": 0.0 }
+  ],
+  "stepCases": [
+    {
+      "name": "single_mark_zero_handicap_unchanged",
+      "shortSimilarities": [0.7125],
+      "longSimilarities": [0.6875],
+      "handicaps": [0.0]
+    },
+    {
+      "name": "whispered_mark_handicap_015_applied_to_both",
+      "shortSimilarities": [0.18, 0.72],
+      "longSimilarities": [0.16, 0.78],
+      "handicaps": [0.0, 0.15]
+    },
+    {
+      "name": "whispered_stranger_blocked_by_015_handicap",
+      "shortSimilarities": [0.10, 0.22],
+      "longSimilarities": [0.10, 0.22],
+      "handicaps": [0.0, 0.15]
+    },
+    {
+      "name": "larger_sum_winner_gives_both_numbers_tie_keeps_first",
+      "shortSimilarities": [0.55, 0.45],
+      "longSimilarities": [0.20, 0.60],
+      "handicaps": [0.0, 0.15]
+    },
+    {
+      "name": "larger_sum_winner_gives_both_numbers_second_wins",
+      "shortSimilarities": [0.55, 0.48],
+      "longSimilarities": [0.20, 0.65],
+      "handicaps": [0.0, 0.15]
+    },
+    {
+      "name": "second_language_no_handicap_wins_cleanly",
+      "shortSimilarities": [0.42, 0.76],
+      "longSimilarities": [0.44, 0.80],
+      "handicaps": [0.0, 0.0]
+    },
+    {
+      "name": "handicap_clamps_floor_at_minus_one",
+      "shortSimilarities": [-0.95],
+      "longSimilarities": [-0.92],
+      "handicaps": [0.15]
+    }
+  ],
+  "enrollmentCases": [
+    {
+      "name": "whisper_clean_same_person_enrolls_at_12s",
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -42.0, "voicingRatio": 0.40, "spectralFlatness": 0.34, "voicedSeconds": 3.5 }, "cosAnchor": 0.35, "axis": 1 },
+        { "stats": { "rmsDBFS": -44.0, "voicingRatio": 0.38, "spectralFlatness": 0.36, "voicedSeconds": 3.5 }, "cosAnchor": 0.34, "axis": 1 },
+        { "stats": { "rmsDBFS": -43.0, "voicingRatio": 0.42, "spectralFlatness": 0.35, "voicedSeconds": 3.5 }, "cosAnchor": 0.36, "axis": 1 },
+        { "stats": { "rmsDBFS": -43.0, "voicingRatio": 0.41, "spectralFlatness": 0.35, "voicedSeconds": 3.5 }, "cosAnchor": 0.33, "axis": 1 }
+      ]
+    },
+    {
+      "name": "whisper_ten_seconds_still_accumulating_before_12s",
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -42.0, "voicingRatio": 0.40, "spectralFlatness": 0.34, "voicedSeconds": 3.5 }, "cosAnchor": 0.35, "axis": 1 },
+        { "stats": { "rmsDBFS": -44.0, "voicingRatio": 0.38, "spectralFlatness": 0.36, "voicedSeconds": 3.5 }, "cosAnchor": 0.34, "axis": 1 },
+        { "stats": { "rmsDBFS": -43.0, "voicingRatio": 0.42, "spectralFlatness": 0.35, "voicedSeconds": 3.5 }, "cosAnchor": 0.36, "axis": 1 }
+      ]
+    },
+    {
+      "name": "whisper_spoken_voice_rejected_as_not_a_whisper",
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -24.0, "voicingRatio": 9.5, "spectralFlatness": 0.07, "voicedSeconds": 3.5 }, "cosAnchor": 0.85, "axis": 1 }
+      ]
+    },
+    {
+      "name": "whisper_too_short_rejected",
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -42.0, "voicingRatio": 0.35, "spectralFlatness": 0.35, "voicedSeconds": 1.2 }, "cosAnchor": 0.35, "axis": 1 }
+      ]
+    },
+    {
+      "name": "whisper_too_quiet_rejected",
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -65.0, "voicingRatio": 0.35, "spectralFlatness": 0.35, "voicedSeconds": 3.5 }, "cosAnchor": 0.35, "axis": 1 }
+      ]
+    },
+    {
+      "name": "whisper_quiet_at_minus_55_accepted",
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -55.0, "voicingRatio": 0.45, "spectralFlatness": 0.32, "voicedSeconds": 3.5 }, "cosAnchor": 0.34, "axis": 1 }
+      ]
+    },
+    {
+      "name": "whisper_stranger_below_030_floor_rejected",
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -42.0, "voicingRatio": 0.35, "spectralFlatness": 0.35, "voicedSeconds": 3.5 }, "cosAnchor": 0.25, "axis": 1 }
+      ]
+    },
+    {
+      "name": "whisper_at_exact_floor_030_accepted",
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -42.0, "voicingRatio": 0.35, "spectralFlatness": 0.35, "voicedSeconds": 3.5 }, "cosAnchor": 0.30, "axis": 1 }
+      ]
+    },
+    {
+      "name": "whisper_mid_enrollment_bystander_rejected",
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -42.0, "voicingRatio": 0.35, "spectralFlatness": 0.35, "voicedSeconds": 3.5 }, "cosAnchor": 0.35, "axis": 1 },
+        { "stats": { "rmsDBFS": -42.0, "voicingRatio": 0.35, "spectralFlatness": 0.35, "voicedSeconds": 3.5 }, "cosAnchor": 0.35, "axis": 2 }
+      ]
+    },
+    {
+      "name": "real_whisper_middle_of_20_people_enrolls",
+      "spokenVoicingRatio": 90.0,
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -48.2, "voicingRatio": 1.45, "spectralFlatness": 0.155, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -69.0, "voicingRatio": 1.4, "breathRiseDB": 43.5 }, "cosAnchor": 0.35, "axis": 1 },
+        { "stats": { "rmsDBFS": -48.2, "voicingRatio": 1.45, "spectralFlatness": 0.155, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -69.0, "voicingRatio": 1.4, "breathRiseDB": 43.5 }, "cosAnchor": 0.35, "axis": 1 },
+        { "stats": { "rmsDBFS": -48.2, "voicingRatio": 1.45, "spectralFlatness": 0.155, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -69.0, "voicingRatio": 1.4, "breathRiseDB": 43.5 }, "cosAnchor": 0.35, "axis": 1 },
+        { "stats": { "rmsDBFS": -48.2, "voicingRatio": 1.45, "spectralFlatness": 0.155, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -69.0, "voicingRatio": 1.4, "breathRiseDB": 43.5 }, "cosAnchor": 0.35, "axis": 1 }
+      ]
+    },
+    {
+      "name": "real_whisper_in_the_hum_of_a_macbook_enrolls",
+      "spokenVoicingRatio": 246.0,
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -50.1, "voicingRatio": 161.4, "spectralFlatness": 0.092, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -52.4, "voicingRatio": 22.7, "breathRiseDB": 7.4 }, "cosAnchor": 0.35, "axis": 1 },
+        { "stats": { "rmsDBFS": -50.1, "voicingRatio": 161.4, "spectralFlatness": 0.092, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -52.4, "voicingRatio": 22.7, "breathRiseDB": 7.4 }, "cosAnchor": 0.35, "axis": 1 },
+        { "stats": { "rmsDBFS": -50.1, "voicingRatio": 161.4, "spectralFlatness": 0.092, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -52.4, "voicingRatio": 22.7, "breathRiseDB": 7.4 }, "cosAnchor": 0.35, "axis": 1 },
+        { "stats": { "rmsDBFS": -50.1, "voicingRatio": 161.4, "spectralFlatness": 0.092, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -52.4, "voicingRatio": 22.7, "breathRiseDB": 7.4 }, "cosAnchor": 0.35, "axis": 1 }
+      ]
+    },
+    {
+      "name": "real_speech_12_db_softer_is_not_a_whisper",
+      "spokenVoicingRatio": 90.0,
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -48.0, "voicingRatio": 90.0, "spectralFlatness": 0.06, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -51.0, "voicingRatio": 75.4, "breathRiseDB": 9.0 }, "cosAnchor": 0.35, "axis": 1 }
+      ]
+    },
+    {
+      "name": "soft_speech_is_not_a_whisper_even_without_the_persons_own_ratio",
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -50.0, "voicingRatio": 90.0, "spectralFlatness": 0.06, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -53.0, "voicingRatio": 75.4, "breathRiseDB": 9.0 }, "cosAnchor": 0.35, "axis": 1 }
+      ]
+    },
+    {
+      "name": "silent_lips_in_the_hum_ask_to_come_closer",
+      "spokenVoicingRatio": 246.0,
+      "mode": "whispered",
+      "chunks": [
+        { "stats": { "rmsDBFS": -50.4, "voicingRatio": 314.6, "spectralFlatness": 0.078, "voicedSeconds": 3.5 }, "signs": { "voiceBandDBFS": -52.5, "voicingRatio": 36.1, "breathRiseDB": 2.9 }, "cosAnchor": 0.35, "axis": 1 }
+      ]
+    },
+    {
+      "name": "other_language_clean_same_person_enrolls_without_handicap",
+      "mode": "otherLanguage",
+      "chunks": [
+        { "stats": { "rmsDBFS": -24.0, "voicingRatio": 8.5, "spectralFlatness": 0.08, "voicedSeconds": 3.5 }, "cosAnchor": 0.45, "axis": 3 },
+        { "stats": { "rmsDBFS": -23.0, "voicingRatio": 9.0, "spectralFlatness": 0.07, "voicedSeconds": 3.5 }, "cosAnchor": 0.46, "axis": 3 },
+        { "stats": { "rmsDBFS": -25.0, "voicingRatio": 8.2, "spectralFlatness": 0.09, "voicedSeconds": 3.5 }, "cosAnchor": 0.44, "axis": 3 }
+      ]
+    },
+    {
+      "name": "other_language_whisper_rejected_as_too_noisy",
+      "mode": "otherLanguage",
+      "chunks": [
+        { "stats": { "rmsDBFS": -40.0, "voicingRatio": 0.40, "spectralFlatness": 0.35, "voicedSeconds": 3.5 }, "cosAnchor": 0.50, "axis": 3 }
+      ]
+    },
+    {
+      "name": "other_language_stranger_below_035_rejected",
+      "mode": "otherLanguage",
+      "chunks": [
+        { "stats": { "rmsDBFS": -24.0, "voicingRatio": 8.5, "spectralFlatness": 0.08, "voicedSeconds": 3.5 }, "cosAnchor": 0.28, "axis": 3 }
+      ]
+    },
+    {
+      "name": "other_language_at_038_accepted",
+      "mode": "otherLanguage",
+      "chunks": [
+        { "stats": { "rmsDBFS": -24.0, "voicingRatio": 8.5, "spectralFlatness": 0.08, "voicedSeconds": 3.5 }, "cosAnchor": 0.38, "axis": 3 }
+      ]
+    }
+  ],
+  "viterbiWhisperCases": [
+    {
+      "name": "whisper_passes_through_without_whispered_mark",
+      "hasWhisperedMark": false,
+      "stats": { "rmsDBFS": -40.0, "voicingRatio": 0.45, "spectralFlatness": 0.34, "voicedSeconds": 2.4 },
+      "words": [[0.2, 0.8], [0.8, 1.6]],
+      "wholeSimilarity": 0.05,
+      "stepSimilarities": [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05]
+    },
+    {
+      "name": "whisper_stranger_suppressed_with_whispered_mark",
+      "hasWhisperedMark": true,
+      "stats": { "rmsDBFS": -40.0, "voicingRatio": 0.45, "spectralFlatness": 0.34, "voicedSeconds": 2.4 },
+      "words": [[0.2, 0.8], [0.8, 1.6]],
+      "wholeSimilarity": 0.05,
+      "stepSimilarities": [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05]
+    },
+    {
+      "name": "whisper_owner_kept_with_whispered_mark",
+      "hasWhisperedMark": true,
+      "stats": { "rmsDBFS": -40.0, "voicingRatio": 0.45, "spectralFlatness": 0.34, "voicedSeconds": 2.4 },
+      "words": [[0.2, 0.8], [0.8, 1.6]],
+      "wholeSimilarity": 0.62,
+      "stepSimilarities": [0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62]
+    }
+  ]
+}

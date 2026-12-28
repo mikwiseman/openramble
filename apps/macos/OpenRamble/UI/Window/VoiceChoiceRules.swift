@@ -1,0 +1,170 @@
+import DictationCore
+import Foundation
+
+/// Plain copy and visibility rules for the unified Voice page choice, the
+/// "Also read my lips" camera row, and the one quiet missing-files row.
+///
+/// Pure value types with no SwiftUI or `AppState` dependency so every rule is
+/// directly unit-testable.
+enum ReadsMyLipsCopy {
+    static var title: String { title(language: nil) }
+
+    static func title(language: AppLanguage?) -> String {
+        L10n.mac("Also read my lips", language: language)
+    }
+
+    static var privacyNote: String { privacyNote(language: nil) }
+
+    static func privacyNote(language: AppLanguage?) -> String {
+        L10n.mac("Camera pictures stay in memory on this Mac and are never saved.", language: language)
+    }
+
+    /// The camera knows no faces, so another person in front of the Mac is watched, too.
+    static func whoseMouth(language: AppLanguage? = nil) -> String {
+        L10n.mac("Ramble watches the mouth in front of the Mac, whoever it belongs to.", language: language)
+    }
+
+    static var hint: String { "\(privacyNote)\n\(whoseMouth())" }
+
+    static func missing(_ name: String) -> String {
+        "\(L10n.mac("Missing: %@", name)). \(L10n.tr("Dictation keeps working without it."))"
+    }
+}
+
+/// Plain copy for the separate "Learn my lips" row directly under "Also read my
+/// lips" (off by default, visible only while the camera row is on).
+enum LearnMyLipsCopy {
+    static var title: String { title(language: nil) }
+
+    static func title(language: AppLanguage?) -> String {
+        L10n.mac("Learn my lips", language: language)
+    }
+
+    static var whatIsKept: String { whatIsKept(language: nil) }
+
+    static func whatIsKept(language: AppLanguage?) -> String {
+        L10n.mac("Keeps numbers about how your lips move on this Mac.", language: language)
+    }
+
+    static func settingsHint(for summary: LearnLipsSummary) -> String {
+        guard let learned = LipLearningWords.hint(for: summary) else { return whatIsKept }
+        return "\(whatIsKept)\n\(learned)"
+    }
+}
+
+/// View plan for both the quiet row on VoicePage / VoiceRow and the single
+/// "Extra models" row under Settings -> Speech model.
+struct VoicePackRowPlan: Equatable {
+    enum Action: Equatable {
+        case download(megabytes: Int)
+        case cancel
+        case retry(megabytes: Int)
+
+        var title: String {
+            switch self {
+            case let .download(megabytes): L10n.mac("Download · %@ MB", String(megabytes))
+            case .cancel: L10n.tr("Cancel download")
+            case .retry: L10n.tr("Try again")
+            }
+        }
+    }
+
+    let title: String
+    let hint: String?
+    let progress: Double?
+    let progressLabel: String?
+    let action: Action?
+    let isReady: Bool
+    let canRemove: Bool
+    let removableMegabytes: Int
+    let isFailure: Bool
+
+    init(_ summary: VoiceBundleSummary) {
+        self.title = L10n.mac("Extra models")
+        self.removableMegabytes = summary.removableMegabytes
+        self.canRemove = !summary.removableItems.isEmpty && !summary.phase.isBusy
+
+        switch summary.phase {
+        case .idle:
+            self.hint = nil
+            self.progress = nil
+            self.progressLabel = nil
+            self.action = nil
+            self.isReady = !summary.removableItems.isEmpty
+            self.isFailure = false
+
+        case .ready:
+            self.hint = nil
+            self.progress = nil
+            self.progressLabel = nil
+            self.action = nil
+            self.isReady = true
+            self.isFailure = false
+
+        case let .missing(megabytes, canDownload):
+            let missingNames = Self.missingNames(for: summary.missingItems)
+            self.hint = ReadsMyLipsCopy.missing(missingNames)
+            self.progress = nil
+            self.progressLabel = nil
+            self.action = canDownload ? .download(megabytes: megabytes) : nil
+            self.isReady = false
+            self.isFailure = false
+
+        case let .downloading(received, total):
+            let receivedMB = VoiceBundleSummary.megabytes(received)
+            let totalMB = VoiceBundleSummary.megabytes(total)
+            self.hint = "\(L10n.mac("Downloading extra models"))\n\(L10n.tr("Dictation keeps working while it downloads."))"
+            self.progress = summary.progress
+            self.progressLabel = L10n.tr("%@ of %@ MB", String(receivedMB), String(totalMB))
+            self.action = .cancel
+            self.isReady = false
+            self.isFailure = false
+
+        case .verifying:
+            self.hint = L10n.tr("Verifying download")
+            self.progress = nil
+            self.progressLabel = nil
+            self.action = nil
+            self.isReady = false
+            self.isFailure = false
+
+        case let .failed(reason, canRetry):
+            self.hint = "\(reason)\n\(L10n.tr("Dictation keeps working without it."))"
+            self.progress = nil
+            self.progressLabel = nil
+            self.action = canRetry ? .retry(megabytes: summary.missingMegabytes) : nil
+            self.isReady = false
+            self.isFailure = true
+
+        case .deleting:
+            self.hint = L10n.mac("Removing extra models")
+            self.progress = nil
+            self.progressLabel = nil
+            self.action = nil
+            self.isReady = false
+            self.isFailure = false
+        }
+    }
+
+    static func itemName(_ item: VoiceBundleItem) -> String {
+        switch item {
+        case .cleaner: L10n.mac("sound cleaner")
+        case .englishHelper: L10n.mac("English")
+        case .russianHelper: L10n.mac("Russian")
+        case .lips: L10n.mac("lip reading")
+        }
+    }
+
+    static func missingNames(for items: [VoiceBundleItem]) -> String {
+        items.map(itemName).joined(separator: ", ")
+    }
+}
+
+private extension VoiceBundleSummary.Phase {
+    var isBusy: Bool {
+        switch self {
+        case .downloading, .verifying, .deleting: true
+        case .idle, .ready, .missing, .failed: false
+        }
+    }
+}

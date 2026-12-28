@@ -2543,7 +2543,7 @@
     "spans" : [
 
     ],
-    "text" : ""
+    "text" : "Uh, uh."
   },
   {
     "afterDictionary" : "Um fünf Uhr treffen wir uns.",
@@ -4679,7 +4679,7 @@
     "spans" : [
 
     ],
-    "text" : "Is it ready?"
+    "text" : "Is it ready? Hmm."
   },
   {
     "afterDictionary" : "She asked, \"Is it ready?\" No, scratch that, yes.",
@@ -8812,7 +8812,7 @@
     "spans" : [
 
     ],
-    "text" : "Um. Send it."
+    "text" : "Hmm. Send it."
   },
   {
     "afterDictionary" : "Э. Э, отправь.",
@@ -20162,7 +20162,7 @@
     "text" : "Гранада и ковалевской"
   },
   {
-    "afterDictionary" : "открой рейкост",
+    "afterDictionary" : "открой Raycast",
     "allowPressReturnCommand" : false,
     "dictionary" : [
       {
@@ -20179,12 +20179,220 @@
       }
     ],
     "input" : "открой рейкост",
-    "name" : "heard name: its own Russian spelling is left to it",
+    "name" : "heard name: its own Russian spelling catches the others",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Открой рейкост"
+    "text" : "Открой Raycast"
+  },
+  {
+    "afterDictionary" : "почини сборку Molti",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "молти",
+        "written" : "Molti"
+      }
+    ],
+    "input" : "почини сборку моллти",
+    "name" : "heard name: a taught spelling catches a doubled letter",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Почини сборку Molti"
+  },
+  {
+    "afterDictionary" : "напиши про моллти",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : false,
+        "inflects" : false,
+        "spoken" : "молти",
+        "written" : "Molti"
+      }
+    ],
+    "input" : "напиши про моллти",
+    "name" : "heard name: a taught spelling that only counts as it stands",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши про моллти"
+  },
+  {
+    "afterDictionary" : "сатира Свифта смешная",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "свифт лай",
+        "written" : "SwiftLie"
+      }
+    ],
+    "input" : "сатира Свифта смешная",
+    "name" : "heard name: a taught spelling and not the letters of the name",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сатира Свифта смешная"
+  },
+  {
+    "afterDictionary" : "Про Raycast пока ни слова",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "Прорейкаст пока ни слова",
+    "name" : "heard name: glued to its preposition",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Про Raycast пока ни слова"
+  },
+  {
+    "afterDictionary" : "настройки для Bitrise лежат тут",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Bitrise",
+        "written" : "Bitrise"
+      }
+    ],
+    "input" : "настройки длябитрайз лежат тут",
+    "name" : "heard name: glued to another preposition",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Настройки для Bitrise лежат тут"
+  },
+  {
+    "afterDictionary" : "приношенье, пронизан и продрейф",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Notion",
+        "written" : "Notion"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Drive",
+        "written" : "Drive"
+      }
+    ],
+    "input" : "приношенье, пронизан и продрейф",
+    "name" : "heard name: a word that begins like a preposition stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Приношенье, пронизан и продрейф"
+  },
+  {
+    "afterDictionary" : "он взял кредл и флешку Сандиск, сборка в Gradle, ответ в Zendesk",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Gradle",
+        "written" : "Gradle"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Zendesk",
+        "written" : "Zendesk"
+      }
+    ],
+    "input" : "он взял кредл и флешку Сандиск, сборка в градле, ответ в Зендыск",
+    "name" : "heard name: another first sound is another word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он взял кредл и флешку Сандиск, сборка в Gradle, ответ в Zendesk"
+  },
+  {
+    "afterDictionary" : "Клод Моне писал пруды, спроси у Claude",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Claude",
+        "written" : "Claude"
+      }
+    ],
+    "input" : "Клод Моне писал пруды, спроси у клода",
+    "name" : "heard name: a painter stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Клод Моне писал пруды, спроси у Claude"
+  },
+  {
+    "afterDictionary" : "включи фильм с Жан-Клодом",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Claude",
+        "written" : "Claude"
+      }
+    ],
+    "input" : "включи фильм с Жан-Клодом",
+    "name" : "heard name: a man with a double name stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Включи фильм с Жан-Клодом"
+  },
+  {
+    "afterDictionary" : "Клаудия и Клаудию, обои клеют",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Claude",
+        "written" : "Claude"
+      }
+    ],
+    "input" : "Клаудия и Клаудию, обои клеют",
+    "name" : "heard name: a woman stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Клаудия и Клаудию, обои клеют"
   },
   {
     "afterDictionary" : "доска в мыро",
@@ -21639,6 +21847,132 @@
 
     ],
     "text" : "GPT 5 точнее 4."
+  },
+  {
+    "afterDictionary" : "0,08 умножу на 20. Нет, 1,6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "0,08 умножу на 20. Нет, 1,6.",
+    "name" : "change of mind kept: 0,08 умножу на 20. Нет, 1,6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "0,08 умножу на 20. Нет, 1,6."
+  },
+  {
+    "afterDictionary" : "48 плюс 12, нет, 60.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "48 плюс 12, нет, 60.",
+    "name" : "change of mind kept: 48 плюс 12, нет, 60.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "48 плюс 12, нет, 60."
+  },
+  {
+    "afterDictionary" : "6 на 8, ой, 48.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "6 на 8, ой, 48.",
+    "name" : "change of mind kept: 6 на 8, ой, 48.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "6 на 8, ой, 48."
+  },
+  {
+    "afterDictionary" : "It is 5 times 3, sorry, 15.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is 5 times 3, sorry, 15.",
+    "name" : "change of mind kept: It is 5 times 3, sorry, 15.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is 5 times 3, sorry, 15."
+  },
+  {
+    "afterDictionary" : "100 divided by 4, sorry, 25.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "100 divided by 4, sorry, 25.",
+    "name" : "change of mind kept: 100 divided by 4, sorry, 25.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "100 divided by 4, sorry, 25."
+  },
+  {
+    "afterDictionary" : "Перенеси звонок с 3 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси звонок с 3 на 5, нет, 6.",
+    "name" : "change of mind settled: Перенеси звонок с 3 на 5, нет, 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси звонок с 3 на 6."
+  },
+  {
+    "afterDictionary" : "Перенеси дела на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси дела на 5, нет, 6.",
+    "name" : "change of mind settled: Перенеси дела на 5, нет, 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси дела на 6."
+  },
+  {
+    "afterDictionary" : "Умножь на 6, нет, на 7.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Умножь на 6, нет, на 7.",
+    "name" : "change of mind settled: Умножь на 6, нет, на 7.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Умножь на 7."
+  },
+  {
+    "afterDictionary" : "Скидка минус 5, ой, 10 процентов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Скидка минус 5, ой, 10 процентов.",
+    "name" : "change of mind settled: Скидка минус 5, ой, 10 процентов.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Скидка -10%."
   },
   {
     "afterDictionary" : "We had one hundred and twenty, no, one hundred and thirty.",
@@ -27728,6 +28062,265 @@
     "text" : "Fix the test."
   },
   {
+    "afterDictionary" : "How may I help you today?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "How may I help you to day?",
+    "name" : "today in two parts",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "How may I help you today?"
+  },
+  {
+    "afterDictionary" : "They come either today or tomorrow, but before that I call.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "They come either to day or to morrow, but before that I call.",
+    "name" : "today and tomorrow in two parts",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "They come either today or tomorrow, but before that I call."
+  },
+  {
+    "afterDictionary" : "Tonight we ship it. Tell them.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "To night we ship it. Tell them.",
+    "name" : "tonight in two parts at the start",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tonight we ship it. Tell them."
+  },
+  {
+    "afterDictionary" : "The office is closed today, and tomorrow too.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The office is closed to-day, and to-morrow too.",
+    "name" : "today and tomorrow with a hyphen",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The office is closed today, and tomorrow too."
+  },
+  {
+    "afterDictionary" : "Then we rest. Tomorrow we'll see today's plan.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Then we rest. To morrow we'll see to day's plan.",
+    "mode" : "prose",
+    "name" : "today in two parts, prose",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Then we rest. Tomorrow we'll see today's plan."
+  },
+  {
+    "afterDictionary" : "How may I help you to day?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "How may I help you to day?",
+    "name" : "today in two parts, literal",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "How may I help you to day?",
+    "toneProfile" : "literal"
+  },
+  {
+    "afterDictionary" : "When it comes to day to day work, this changes from day to day.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "When it comes to day to day work, this changes from day to day.",
+    "name" : "day to day stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "When it comes to day to day work, this changes from day to day."
+  },
+  {
+    "afterDictionary" : "The answer is from day four to day",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The answer is from day four to day",
+    "name" : "a numbered range may continue in the next stretch",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The answer is from day four to day"
+  },
+  {
+    "afterDictionary" : "Skip to day 3 of the plan, then go back to day one.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Skip to day 3 of the plan, then go back to day one.",
+    "name" : "to day three stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Skip to day 3 of the plan, then go back to day one."
+  },
+  {
+    "afterDictionary" : "What you give yourself to day in and day out matters.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "What you give yourself to day in and day out matters.",
+    "name" : "to day in and day out stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "What you give yourself to day in and day out matters."
+  },
+  {
+    "afterDictionary" : "Switch the phone to night mode before their night shift, she moved to night shift.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Switch the phone to night mode before their night shift, she moved to night shift.",
+    "name" : "to night mode stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Switch the phone to night mode before their night shift, she moved to night shift."
+  },
+  {
+    "afterDictionary" : "He's used to day and she is looking forward to night.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He's used to day and she is looking forward to night.",
+    "name" : "used to day stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He's used to day and she is looking forward to night."
+  },
+  {
+    "afterDictionary" : "What do they listen to, day after day?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "What do they listen to, day after day?",
+    "name" : "to, day with a comma stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "What do they listen to, day after day?"
+  },
+  {
+    "afterDictionary" : "That is what we came to. Day by day it grows.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "That is what we came to. Day by day it grows.",
+    "name" : "to. Day with a full stop stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "That is what we came to. Day by day it grows."
+  },
+  {
+    "afterDictionary" : "How can I help you today?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "How can I help you to. day?",
+    "name" : "to. day with a small letter",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "How can I help you today?"
+  },
+  {
+    "afterDictionary" : "To day jest po angielsku.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "To day jest po angielsku.",
+    "name" : "to day in a Polish text stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "To day jest po angielsku."
+  },
+  {
+    "afterDictionary" : "Das Lied heißt to night und ist schön.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Das Lied heißt to night und ist schön.",
+    "name" : "to night in a German text stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Das Lied heißt to night und ist schön."
+  },
+  {
+    "afterDictionary" : "Run `move to day` with this flag.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Run `move to day` with this flag.",
+    "name" : "to day in code stays",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 17,
+        "kind" : "backticks",
+        "start" : 4,
+        "text" : "`move to day`"
+      }
+    ],
+    "text" : "Run `move to day` with this flag."
+  },
+  {
     "afterDictionary" : "Open the URL. scratch that. Open the file.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
@@ -27883,156 +28476,4569 @@
     "text" : "It is six dot. Two dots, not three."
   },
   {
-    "afterDictionary" : "I think I'll build an AI model.",
-    "allowPressReturnCommand" : false,
+    "afterDictionary" : "Проверь тесты.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
     "dictionary" : [
-      {
-        "allowsPhoneticMatching" : true,
-        "inflects" : false,
-        "spoken" : "I",
-        "written" : "AI"
-      }
+
     ],
-    "input" : "I think I'll build an I model.",
-    "name" : "little-word-pronoun-and-term",
+    "input" : "Проверь тесты. Enter.",
+    "name" : "command-enter in latin letters",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "I think I'll build an AI model."
+    "text" : "Проверь тесты."
   },
   {
-    "afterDictionary" : "Look at the I in ITEM and the AI model.",
+    "afterDictionary" : "Проверь тесты. Enter.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
-      {
-        "allowsPhoneticMatching" : true,
-        "inflects" : false,
-        "spoken" : "the I",
-        "written" : "the AI"
-      }
+
     ],
-    "input" : "Look at the I in ITEM and the I model.",
-    "name" : "little-word-in-phrase",
+    "input" : "Проверь тесты. Enter.",
+    "name" : "command-enter in latin letters, where return is off",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Look at the I in ITEM and the AI model."
+    "text" : "Проверь тесты. Enter."
   },
   {
-    "afterDictionary" : "Идём по плану нового ПО.",
-    "allowPressReturnCommand" : false,
+    "afterDictionary" : "Проверь тесты и нажми Enter.",
+    "allowPressReturnCommand" : true,
     "dictionary" : [
-      {
-        "allowsPhoneticMatching" : true,
-        "inflects" : false,
-        "spoken" : "по",
-        "written" : "ПО"
-      }
+
     ],
-    "input" : "Идём по плану нового по.",
-    "name" : "little-word-russian",
+    "input" : "Проверь тесты и нажми Enter.",
+    "name" : "command-enter in latin letters, inside a sentence",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Идём по плану нового ПО."
+    "text" : "Проверь тесты и нажми Enter."
   },
   {
-    "afterDictionary" : "это I think",
-    "allowPressReturnCommand" : false,
+    "afterDictionary" : "The key is this one. Enter.",
+    "allowPressReturnCommand" : true,
     "dictionary" : [
-      {
-        "allowsPhoneticMatching" : true,
-        "inflects" : false,
-        "spoken" : "это I",
-        "written" : "это AI"
-      }
+
     ],
-    "input" : "это I think",
-    "name" : "little-word-mixed",
+    "input" : "The key is this one. Enter.",
+    "name" : "command-enter in latin letters, english before it",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Это I think"
+    "text" : "The key is this one. Enter."
   },
   {
-    "afterDictionary" : "Tap the I key on the AI model.",
-    "allowPressReturnCommand" : false,
+    "afterDictionary" : "Проверь тесты.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
     "dictionary" : [
-      {
-        "allowsPhoneticMatching" : true,
-        "inflects" : false,
-        "spoken" : "the I",
-        "written" : "the AI"
-      }
+
     ],
-    "input" : "Tap the I key on the I model.",
-    "name" : "little-word-letter",
+    "input" : "Проверь тесты. Press enter.",
+    "name" : "command-press-enter after russian words",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Tap the I key on the AI model."
+    "text" : "Проверь тесты."
   },
   {
-    "afterDictionary" : "Раздел I описывает это AI решение.",
+    "afterDictionary" : "Вот задачи. Bullet meeting в среду. Bullet купить молоко.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
-      {
-        "allowsPhoneticMatching" : true,
-        "inflects" : false,
-        "spoken" : "I",
-        "written" : "AI"
-      }
+
     ],
-    "input" : "Раздел I описывает это I решение.",
-    "name" : "little-word-number",
+    "input" : "Вот задачи. Bullet meeting в среду. Bullet купить молоко.",
+    "mode" : "prose",
+    "name" : "unclear bullets under a heading, a loanword first",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Раздел I описывает это AI решение."
+    "text" : "Вот задачи.\n- Meeting в среду.\n- Купить молоко."
   },
   {
-    "afterDictionary" : "Установка нового по плану и новое ПО работает.",
+    "afterDictionary" : "Вот задачи. Bullet email Ане. Bullet deploy в пятницу.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
-      {
-        "allowsPhoneticMatching" : true,
-        "inflects" : false,
-        "spoken" : "по",
-        "written" : "ПО"
-      }
+
     ],
-    "input" : "Установка нового по плану и новое по работает.",
-    "name" : "little-word-preposition",
+    "input" : "Вот задачи. Bullet email Ане. Bullet deploy в пятницу.",
+    "mode" : "prose",
+    "name" : "unclear bullets under a heading, loanwords only",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Установка нового по плану и новое ПО работает."
+    "text" : "Вот задачи.\n- Email Ане.\n- Deploy в пятницу."
   },
   {
-    "afterDictionary" : "Skip the us versus them debate in the US market.",
+    "afterDictionary" : "Рецепт. Bullet 0,5 литра молока. Bullet 5-6 яиц. Bullet соль.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
-      {
-        "allowsPhoneticMatching" : true,
-        "inflects" : false,
-        "spoken" : "us",
-        "written" : "US"
-      }
+
     ],
-    "input" : "Skip the us versus them debate in the us market.",
-    "name" : "little-word-opponents",
+    "input" : "Рецепт. Bullet 0,5 литра молока. Bullet 5-6 яиц. Bullet соль.",
+    "mode" : "prose",
+    "name" : "unclear bullets under a heading, quantities",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Skip the us versus them debate in the US market."
+    "text" : "Рецепт.\n- 0,5 литра молока.\n- 5-6 яиц.\n- Соль."
+  },
+  {
+    "afterDictionary" : "План на день. Bullet 15:30 созвон. Bullet 17:00 спортзал.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План на день. Bullet 15:30 созвон. Bullet 17:00 спортзал.",
+    "mode" : "prose",
+    "name" : "unclear bullets under a heading, times",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "План на день.\n- 15:30 созвон.\n- 17:00 спортзал."
+  },
+  {
+    "afterDictionary" : "Вот задачи. bullet meeting в среду. bullet купить молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот задачи. bullet meeting в среду. bullet купить молоко.",
+    "mode" : "prose",
+    "name" : "unclear lowercase bullets under a heading keep their stops",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот задачи.\n- Meeting в среду.\n- Купить молоко."
+  },
+  {
+    "afterDictionary" : "Вот план. Bullet 5-6 мм нужен для охоты.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот план. Bullet 5-6 мм нужен для охоты.",
+    "mode" : "prose",
+    "name" : "one unclear bullet under a heading stays a name",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот план. Bullet 5-6 мм нужен для охоты."
+  },
+  {
+    "afterDictionary" : "Вот план bullet meeting в среду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот план. bullet meeting в среду.",
+    "mode" : "prose",
+    "name" : "one unclear lowercase bullet still loses a false stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот план bullet meeting в среду."
+  },
+  {
+    "afterDictionary" : "Bullet email не доходит. Bullet deploy упал.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bullet email не доходит. Bullet deploy упал.",
+    "mode" : "prose",
+    "name" : "two unclear bullets without a heading stay names",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Bullet email не доходит. Bullet deploy упал."
+  },
+  {
+    "afterDictionary" : "Наш план сорвался. Bullet email не доходит. Bullet deploy упал.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Наш план сорвался. Bullet email не доходит. Bullet deploy упал.",
+    "mode" : "prose",
+    "name" : "a sentence about a plan is no heading",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Наш план сорвался. Bullet email не доходит. Bullet deploy упал."
+  },
+  {
+    "afterDictionary" : "Вот план. Bullet 2.0 выходит в среду. Bullet 2.1 выходит в мае.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот план. Bullet 2.0 выходит в среду. Bullet 2.1 выходит в мае.",
+    "mode" : "prose",
+    "name" : "bullet versions under a heading stay names",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот план. Bullet 2.0 выходит в среду. Bullet 2.1 выходит в мае."
+  },
+  {
+    "afterDictionary" : "Вот план. Bullet 1:0 играем в среду. Bullet 2:1 играем в мае.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот план. Bullet 1:0 играем в среду. Bullet 2:1 играем в мае.",
+    "mode" : "prose",
+    "name" : "bullet chess clocks under a heading stay names",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот план. Bullet 1:0 играем в среду. Bullet 2:1 играем в мае."
+  },
+  {
+    "afterDictionary" : "Вот список. Bullet 78:65 обыграл Химки. Bullet 24:10 обыграл ЦСКА.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. Bullet 78:65 обыграл Химки. Bullet 24:10 обыграл ЦСКА.",
+    "mode" : "prose",
+    "name" : "scores with more minutes than an hour are no times",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список. Bullet 78:65 обыграл Химки. Bullet 24:10 обыграл ЦСКА."
+  },
+  {
+    "afterDictionary" : "Рецепт на столе. Bullet 0,5 мг мне не помог. Bullet 1,5 мг тоже не помог.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Рецепт на столе. Bullet 0,5 мг мне не помог. Bullet 1,5 мг тоже не помог.",
+    "mode" : "prose",
+    "name" : "a prescription on the table is no heading",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Рецепт на столе. Bullet 0,5 мг мне не помог. Bullet 1,5 мг тоже не помог."
+  },
+  {
+    "afterDictionary" : "Вот задачи. Bullet купить молоко. Bullet позвонить маме.\n\nКонец списка. Теперь о приложении. Bullet 1,5 года не получал обновлений.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот задачи. Bullet купить молоко. Bullet позвонить маме. Конец списка. Теперь о приложении. Bullet 1,5 года не получал обновлений.",
+    "mode" : "prose",
+    "name" : "a list ends with its items",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот задачи.\n- Купить молоко.\n- Позвонить маме.\n\nКонец списка. Теперь о приложении. Bullet 1,5 года не получал обновлений."
+  },
+  {
+    "afterDictionary" : "Буллет взять ключи. Буллет закрыть дверь.\n\nВот задачи. Bullet meeting в среду. Bullet email Ане.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Буллет взять ключи. Буллет закрыть дверь. Вот задачи. Bullet meeting в среду. Bullet email Ане.",
+    "mode" : "prose",
+    "name" : "a list after another list has its own heading",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "- Взять ключи.\n- Закрыть дверь.\n\nВот задачи.\n- Meeting в среду.\n- Email Ане."
+  },
+  {
+    "afterDictionary" : "Вот план bullet meeting в среду `а. Bullet хлеб.`",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот план. bullet meeting в среду `а. Bullet хлеб.`",
+    "mode" : "prose",
+    "name" : "a bullet inside code is no second item",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 49,
+        "kind" : "backticks",
+        "start" : 32,
+        "text" : "`а. Bullet хлеб.`"
+      }
+    ],
+    "text" : "Вот план bullet meeting в среду `а. Bullet хлеб.`"
+  },
+  {
+    "afterDictionary" : "Вот план bullet meeting в среду bullet email в пятницу.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот план. bullet meeting в среду. bullet email в пятницу.",
+    "name" : "unclear lowercase bullets lose false stops where no list is made",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот план bullet meeting в среду bullet email в пятницу."
+  },
+  {
+    "afterDictionary" : "Заметки\r\nВот план. Bullet meeting в среду. Bullet email Ане.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Заметки\r\nВот план. Bullet meeting в среду. Bullet email Ане.",
+    "mode" : "prose",
+    "name" : "a heading after a Windows line break",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Заметки\r\nВот план.\n- Meeting в среду.\n- Email Ане."
+  },
+  {
+    "afterDictionary" : "Bullet meeting в среду, bullet call Anna.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bullet meeting в среду, bullet call Anna.",
+    "mode" : "prose",
+    "name" : "two bullets in one sentence with a call",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "- Meeting в среду\n- Call Anna."
+  },
+  {
+    "afterDictionary" : "Bullet meeting в среду, bullet email Kate, bullet call Anna",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bullet meeting в среду, bullet email Kate, bullet call Anna",
+    "mode" : "prose",
+    "name" : "three bullets in one sentence with a call and a mail",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "- Meeting в среду\n- Email Kate\n- Call Anna"
+  },
+  {
+    "afterDictionary" : "Bullet meeting у нас по средам, bullet review по пятницам.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bullet meeting у нас по средам, bullet review по пятницам.",
+    "mode" : "prose",
+    "name" : "two bullets in one sentence without a call stay names",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Bullet meeting у нас по средам, bullet review по пятницам."
+  },
+  {
+    "afterDictionary" : "Bullet review мне понравился, bullet call Zoom отменил.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bullet review мне понравился, bullet call Zoom отменил.",
+    "mode" : "prose",
+    "name" : "a call that somebody cancelled is no errand",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Bullet review мне понравился, bullet call Zoom отменил."
+  },
+  {
+    "afterDictionary" : "Пункт первый купить хлеб, пункт второй позвонить Ане.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Пункт первый купить хлеб, пункт второй позвонить Ане.",
+    "mode" : "prose",
+    "name" : "numbered errands",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "- Купить хлеб\n- Позвонить Ане."
+  },
+  {
+    "afterDictionary" : "Пункт первый. Купить хлеб. Пункт второй. Буллет или маркер.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Пункт первый. Купить хлеб. Пункт второй. Буллет или маркер.",
+    "mode" : "prose",
+    "name" : "numbered errands in sentences of their own",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "- Купить хлеб.\n- Буллет или маркер."
+  },
+  {
+    "afterDictionary" : "Пункт первый исключить, пункт второй изложить в новой редакции.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Пункт первый исключить, пункт второй изложить в новой редакции.",
+    "mode" : "prose",
+    "name" : "numbered clauses of a contract",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Пункт первый исключить, пункт второй изложить в новой редакции."
+  },
+  {
+    "afterDictionary" : "Вот план. Пункт первый мы обсудили. Пункт второй отложили.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот план. Пункт первый мы обсудили. Пункт второй отложили.",
+    "mode" : "prose",
+    "name" : "numbered clauses under a heading",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот план. Пункт первый мы обсудили. Пункт второй отложили."
+  },
+  {
+    "afterDictionary" : "Пункт второй купить хлеб, пункт первый позвонить Ане.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Пункт второй купить хлеб, пункт первый позвонить Ане.",
+    "mode" : "prose",
+    "name" : "numbers that do not count up",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Пункт второй купить хлеб, пункт первый позвонить Ане."
+  },
+  {
+    "afterDictionary" : "Пункт первый купить хлеб, пункт второй позвонить Ане.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Пункт первый купить хлеб, пункт второй позвонить Ане.",
+    "name" : "numbered errands where no list is made",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Пункт первый купить хлеб, пункт второй позвонить Ане."
+  },
+  {
+    "afterDictionary" : "bullet point ship\nbullet point ship\nend.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "bullet point ship\nbullet point ship\nend.",
+    "mode" : "prose",
+    "name" : "same errand on two lines",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "- Ship\n- Ship\nend."
+  },
+  {
+    "afterDictionary" : "Вот список. Bullet купить молоко. Булет позвонить маме.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. Bullet купить молоко. Булет позвонить маме.",
+    "mode" : "prose",
+    "name" : "bullets as the recognizer writes them",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко.\n- Позвонить маме."
+  },
+  {
+    "afterDictionary" : "Вот книга. Bullet Journal мне нравится.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот книга. Bullet Journal мне нравится.",
+    "mode" : "prose",
+    "name" : "bullet before an english word stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот книга. Bullet Journal мне нравится."
+  },
+  {
+    "afterDictionary" : "Открой гитхаб точка ком slash рамбл.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой гитхаб точка ком slash рамбл.",
+    "name" : "a path with slash in latin letters",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 24,
+        "kind" : "path",
+        "start" : 7,
+        "text" : "github.com/ramble"
+      }
+    ],
+    "text" : "Открой github.com/ramble."
+  },
+  {
+    "afterDictionary" : "Открой Local Host, двоеточие 3000 slash API slash users.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой Local Host, двоеточие 3000 slash API slash users.",
+    "name" : "localhost in two latin words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой localhost:3000/API/users."
+  },
+  {
+    "afterDictionary" : "Это наш local host и всё.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это наш local host и всё.",
+    "name" : "local host with nothing after it stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это наш local host и всё."
+  },
+  {
+    "afterDictionary" : "Эти дома́шние дела и дома.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Эти дома́шние дела и дома.",
+    "mode" : "prose",
+    "name" : "a shortcut stops before an accent written apart",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "дома"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Эти дома́шние дела и АДРЕС."
+  },
+  {
+    "afterDictionary" : "Пишем йод на банке.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Пишем йод на банке.",
+    "mode" : "prose",
+    "name" : "a shortcut does not begin behind a mark written apart",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "КОД",
+        "trigger" : "од"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Пишем йод на банке."
+  },
+  {
+    "afterDictionary" : "Ask José to call Jose.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Ask José to call Jose.",
+    "mode" : "prose",
+    "name" : "a name with an accent written apart is another name",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ZZ77",
+        "trigger" : "Jose"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Ask José to call ZZ77."
+  },
+  {
+    "afterDictionary" : "Add the urgent note.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Add the urgent note.",
+    "mode" : "prose",
+    "name" : "a full stop goes after a saved Windows line break",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "home\r\n",
+        "trigger" : "urgent note"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Add the home\r\n"
+  },
+  {
+    "afterDictionary" : "Please add my signoff.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Please add my signoff.",
+    "mode" : "prose",
+    "name" : "snippet-nested",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "working from home today",
+        "trigger" : "my signoff"
+      },
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Please add working from home today."
+  },
+  {
+    "afterDictionary" : "Добавь мою подпись.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Добавь мою подпись.",
+    "mode" : "prose",
+    "name" : "snippet-nested-ru",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "работаю дома сегодня",
+        "trigger" : "мою подпись"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "дома"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Добавь работаю дома сегодня."
+  },
+  {
+    "afterDictionary" : "Use my signoff and HOME.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use my signoff and HOME.",
+    "mode" : "prose",
+    "name" : "snippet-spoken-and-saved",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      },
+      {
+        "expansion" : "from Home",
+        "trigger" : "my signoff"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use from Home and ADDRESS."
+  },
+  {
+    "afterDictionary" : "Say alpha beta and gamma delta.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Say alpha beta and gamma delta.",
+    "mode" : "prose",
+    "name" : "snippet-two-nested",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "one two",
+        "trigger" : "alpha beta"
+      },
+      {
+        "expansion" : "two one",
+        "trigger" : "gamma delta"
+      },
+      {
+        "expansion" : "1",
+        "trigger" : "one"
+      },
+      {
+        "expansion" : "2",
+        "trigger" : "two"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Say one two and two one."
+  },
+  {
+    "afterDictionary" : "Use echo and echo.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use echo and echo.",
+    "mode" : "prose",
+    "name" : "snippet-self",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "echo echo",
+        "trigger" : "echo"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use echo echo and echo echo."
+  },
+  {
+    "afterDictionary" : "Try alpha and beta.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try alpha and beta.",
+    "mode" : "prose",
+    "name" : "snippet-cycle",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "beta",
+        "trigger" : "alpha"
+      },
+      {
+        "expansion" : "alpha",
+        "trigger" : "beta"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Try beta and alpha."
+  },
+  {
+    "afterDictionary" : "Use long signoff today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use long signoff today.",
+    "mode" : "prose",
+    "name" : "snippet-cross-boundary",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "from home",
+        "trigger" : "long signoff"
+      },
+      {
+        "expansion" : "BAD",
+        "trigger" : "home today"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use from home today."
+  },
+  {
+    "afterDictionary" : "Use red sky tonight.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use red sky tonight.",
+    "mode" : "prose",
+    "name" : "snippet-longest-later",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "short",
+        "trigger" : "red sky"
+      },
+      {
+        "expansion" : "long",
+        "trigger" : "sky tonight"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use red long."
+  },
+  {
+    "afterDictionary" : "Use red sky tonight.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use red sky tonight.",
+    "mode" : "prose",
+    "name" : "snippet-longest-same-start",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "short",
+        "trigger" : "red sky"
+      },
+      {
+        "expansion" : "long",
+        "trigger" : "red sky tonight"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use long."
+  },
+  {
+    "afterDictionary" : "Say sun red sky.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Say sun red sky.",
+    "mode" : "prose",
+    "name" : "snippet-equal-lexical",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "late",
+        "trigger" : "sun red"
+      },
+      {
+        "expansion" : "early",
+        "trigger" : "red sky"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Say sun early."
+  },
+  {
+    "afterDictionary" : "Try HOME today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try HOME today.",
+    "mode" : "prose",
+    "name" : "snippet-equal-case",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "first",
+        "trigger" : "Home"
+      },
+      {
+        "expansion" : "second",
+        "trigger" : "HOME"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Try first today."
+  },
+  {
+    "afterDictionary" : "Try home today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try home today.",
+    "mode" : "prose",
+    "name" : "snippet-equal-identical",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "first",
+        "trigger" : "home"
+      },
+      {
+        "expansion" : "second",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Try first today."
+  },
+  {
+    "afterDictionary" : "Say blue go go go.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Say blue go go go.",
+    "mode" : "prose",
+    "name" : "snippet-blocked-first-overlap",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "pair",
+        "trigger" : "go go"
+      },
+      {
+        "expansion" : "start",
+        "trigger" : "blue go"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Say start pair."
+  },
+  {
+    "afterDictionary" : "Use `home` and home.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use `home` and home.",
+    "mode" : "prose",
+    "name" : "snippet-protected",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+      {
+        "end" : 10,
+        "kind" : "backticks",
+        "start" : 4,
+        "text" : "`home`"
+      }
+    ],
+    "text" : "Use `home` and ADDRESS."
+  },
+  {
+    "afterDictionary" : "Visit https://example.org/home and home.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Visit https://example.org/home and home.",
+    "mode" : "prose",
+    "name" : "snippet-protected-path",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+      {
+        "end" : 30,
+        "kind" : "path",
+        "start" : 6,
+        "text" : "https://example.org/home"
+      }
+    ],
+    "text" : "Visit https://example.org/home and ADDRESS."
+  },
+  {
+    "afterDictionary" : "Try my signoff. Then home.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try my signoff. Then home.",
+    "mode" : "prose",
+    "name" : "snippet-punctuation",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "home!",
+        "trigger" : "my signoff"
+      },
+      {
+        "expansion" : "address.",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Try home! Then address."
+  },
+  {
+    "afterDictionary" : "MY SIGNOFF?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "MY SIGNOFF?",
+    "mode" : "prose",
+    "name" : "snippet-standalone",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "home",
+        "trigger" : "my signoff"
+      },
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "home"
+  },
+  {
+    "afterDictionary" : "Use long signoff.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use long signoff.",
+    "mode" : "prose",
+    "name" : "snippet-literal",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "$1 home\\xyz\n",
+        "trigger" : "long signoff"
+      },
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use $1 home\\xyz\n"
+  },
+  {
+    "afterDictionary" : "Try homeowner and home.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try homeowner and home.",
+    "mode" : "prose",
+    "name" : "snippet-word-boundary",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ADDRESS",
+        "trigger" : "home"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Try homeowner and ADDRESS."
+  },
+  {
+    "afterDictionary" : "Use sign here today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use sign here today.",
+    "mode" : "prose",
+    "name" : "snippet-equal-expansion",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "sign here",
+        "trigger" : "sign here"
+      },
+      {
+        "expansion" : "BAD",
+        "trigger" : "here"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Use sign here today."
+  },
+  {
+    "afterDictionary" : "🙂 До моей подписи и дома.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "🙂 До моей подписи и дома.",
+    "mode" : "prose",
+    "name" : "snippet-unicode",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "дома",
+        "trigger" : "моей подписи"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "дома"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "🙂 До дома и АДРЕС."
+  },
+  {
+    "afterDictionary" : "Встреча в десять. Договор готов. Удали последнее.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Встреча в десять. Договор готов. Удали последнее.",
+    "name" : "a second listen cannot extend a take-back",
+    "pause" : {
+      "again" : "десять, договор",
+      "againStarts" : [
+        800,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        800,
+        3100,
+        3500,
+        4000,
+        4500
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встреча в 10."
+  },
+  {
+    "afterDictionary" : "Удали последнее. Мы хотели поехать туда.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Удали последнее. Мы хотели. Поехать туда.",
+    "name" : "a false stop after a take-back still goes",
+    "pause" : {
+      "again" : "хотели поехать",
+      "againStarts" : [
+        700,
+        1600
+      ],
+      "starts" : [
+        0,
+        200,
+        400,
+        700,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели поехать туда."
+  },
+  {
+    "afterDictionary" : "План готов. Договор подписан. Можно идти. Забудь это. Сотри эм последнее.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Договор подписан. Можно идти. Забудь это. Сотри эм последнее.",
+    "name" : "successive take-backs with a hesitation",
+    "pause" : {
+      "again" : "готов договор",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3300,
+        3500,
+        3700,
+        3900,
+        4100,
+        4300,
+        4500,
+        4700
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "План готов."
+  },
+  {
+    "afterDictionary" : "План готов. Первое, позвонить.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Первое, позвонить.",
+    "name" : "a capitalized list opener keeps its stop at a pause",
+    "pause" : {
+      "again" : "готов первое,",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "План готов. Первое, позвонить."
+  },
+  {
+    "afterDictionary" : "Проверка проекта. Проект готов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверка проекта. Проект готов.",
+    "name" : "a similar pair before the pause cannot take its stop",
+    "pause" : {
+      "again" : "Проверка проекта. Проект готов.",
+      "againStarts" : [
+        100,
+        500,
+        1600,
+        2100
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверка проекта. Проект готов."
+  },
+  {
+    "afterDictionary" : "Проверка проекта проект готов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Проверка проекта. Проект готов.",
+    "name" : "a similar pair before the pause cannot hide a join",
+    "pause" : {
+      "again" : "Проверка. проекта проект готов.",
+      "againStarts" : [
+        100,
+        500,
+        1600,
+        2100
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверка проекта проект готов."
+  },
+  {
+    "afterDictionary" : "Проверь тесты.",
+    "allowPressReturnCommand" : true,
+    "command" : "pressReturn",
+    "dictionary" : [
+
+    ],
+    "input" : "Проверь тесты. enter.",
+    "name" : "lowercase enter after a Russian stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Проверь тесты."
+  },
+  {
+    "afterDictionary" : "Вот список. bullet купить молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. bullet купить молоко.",
+    "mode" : "prose",
+    "name" : "lowercase Latin list cue after a stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко."
+  },
+  {
+    "afterDictionary" : "Вот список. булет купить молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. булет купить молоко.",
+    "mode" : "prose",
+    "name" : "lowercase single-l list cue after a stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- Купить молоко."
+  },
+  {
+    "afterDictionary" : "We should enter the room.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+
+    ],
+    "input" : "We should. enter the room.",
+    "name" : "ordinary English enter still joins",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We should enter the room."
+  },
+  {
+    "afterDictionary" : "Перенеси встречу в 12 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси встречу в 12 на 5, нет, 6.",
+    "name" : "move an appointment at twelve",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси встречу в 12 на 6."
+  },
+  {
+    "afterDictionary" : "Переставь задачу 12 на 5, нет, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Переставь задачу 12 на 5, нет, 6.",
+    "name" : "move a numbered task",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Переставь задачу 12 на 6."
+  },
+  {
+    "afterDictionary" : "Подели счёт на 3, нет, 4.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Подели счёт на 3, нет, 4.",
+    "name" : "split a bill",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Подели счёт на 4."
+  },
+  {
+    "afterDictionary" : "Раздели 12 на 3, нет, 4.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Раздели 12 на 3, нет, 4.",
+    "name" : "a division and its result stay",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Раздели 12 на 3, нет, 4."
+  },
+  {
+    "afterDictionary" : "Вот список. Bullet 5 яиц. Bullet молоко.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот список. Bullet 5 яиц. Bullet молоко.",
+    "mode" : "prose",
+    "name" : "bullet with a quantity",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот список.\n- 5 яиц.\n- Молоко."
+  },
+  {
+    "afterDictionary" : "Вот задачи. bullet GitHub ревью.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот задачи. bullet GitHub ревью.",
+    "mode" : "prose",
+    "name" : "lowercase bullet with product name",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 20,
+        "kind" : "identifier",
+        "start" : 14,
+        "text" : "GitHub"
+      }
+    ],
+    "text" : "Вот задачи.\n- GitHub ревью."
+  },
+  {
+    "afterDictionary" : "Bullet 5 is wrong.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bullet 5 is wrong.",
+    "mode" : "prose",
+    "name" : "a numbered English bullet stays prose",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Bullet 5 is wrong."
+  },
+  {
+    "afterDictionary" : "Мы хотели открыть рейкост.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "Мы хотели. Открыть рейкост.",
+    "name" : "a second listen leaves an unverified name alone",
+    "pause" : {
+      "again" : "хотели открыть",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3800
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели открыть рейкост."
+  },
+  {
+    "afterDictionary" : "Мы хотели. Поехать туда.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы хотели. Поехать туда.",
+    "name" : "an empty second reading leaves the original stop",
+    "pause" : {
+      "again" : "",
+      "againStarts" : [
+
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели. Поехать туда."
+  },
+  {
+    "afterDictionary" : "Мы хотели открыть Raycast.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "рейкост",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "Мы хотели. Открыть рейкост.",
+    "name" : "an exact taught name still applies after a second listen",
+    "pause" : {
+      "again" : "хотели открыть",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3800
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели открыть Raycast."
+  },
+  {
+    "afterDictionary" : "Выбери RealTime сегодня.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "реал тайм",
+        "written" : "RealTime"
+      }
+    ],
+    "input" : "Выбери реал. Тайм сегодня.",
+    "name" : "a taught phrase spans a thinking pause",
+    "pause" : {
+      "again" : "реал тайм",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3800
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 15,
+        "kind" : "identifier",
+        "start" : 7,
+        "text" : "RealTime"
+      }
+    ],
+    "text" : "Выбери RealTime сегодня."
+  },
+  {
+    "afterDictionary" : "План готов. Договор подписан. Удали последнее. Мой GitHub.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Договор подписан. Удали последнее. Мой GitHub.",
+    "name" : "a surviving sentence keeps the CamelCase brand protected",
+    "pause" : {
+      "again" : "готов договор",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300,
+        4600
+      ]
+    },
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+      {
+        "end" : 22,
+        "kind" : "identifier",
+        "start" : 16,
+        "text" : "GitHub"
+      }
+    ],
+    "text" : "План готов. Мой GitHub."
+  },
+  {
+    "afterDictionary" : "Мой GitHub и моя подпись.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой GitHub и моя подпись.",
+    "name" : "a protected brand beside an independent shortcut",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+      {
+        "end" : 10,
+        "kind" : "identifier",
+        "start" : 4,
+        "text" : "GitHub"
+      }
+    ],
+    "text" : "Мой GitHub и АДРЕС."
+  },
+  {
+    "afterDictionary" : "Договор подписан. Удали последнее. Мой GitHub.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Договор подписан. Удали последнее. Мой GitHub.",
+    "name" : "a whole GitHub shortcut left after a take-back expands only once",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "моя подпись"
+  },
+  {
+    "afterDictionary" : "План готов. Договор подписан. Удали последнее. Мой email.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "План готов. Договор подписан. Удали последнее. Мой email.",
+    "name" : "a spelled shortcut after a paused take-back expands only once",
+    "pause" : {
+      "again" : "готов договор",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300,
+        4600
+      ]
+    },
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой имейл"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "План готов. моя подпись."
+  },
+  {
+    "afterDictionary" : "Мой email и моя подпись.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой email и моя подпись.",
+    "name" : "a spelled shortcut beside its spoken expansion",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "моя подпись",
+        "trigger" : "мой имейл"
+      },
+      {
+        "expansion" : "АДРЕС",
+        "trigger" : "моя подпись"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "моя подпись и АДРЕС."
+  },
+  {
+    "afterDictionary" : "Мой GitHub.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой GitHub.",
+    "name" : "an explicit mixed script shortcut wins over a spelling",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "АЛЬТЕРНАТИВА",
+        "trigger" : "мой гитхаб"
+      },
+      {
+        "expansion" : "ПРОФИЛЬ",
+        "trigger" : "мой GitHub"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "ПРОФИЛЬ"
+  },
+  {
+    "afterDictionary" : "Мой email.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой email.",
+    "name" : "a Latin spelling cannot choose between two Russian shortcuts",
+    "phoneticMatching" : true,
+    "snippets" : [
+      {
+        "expansion" : "ЛИЧНЫЙ",
+        "trigger" : "мой имейл"
+      },
+      {
+        "expansion" : "РАБОЧИЙ",
+        "trigger" : "мой емейл"
+      }
+    ],
+    "spans" : [
+
+    ],
+    "text" : "Мой email."
+  },
+  {
+    "afterDictionary" : "Мы хотели поехать туда. Удали последнее сообщение.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы хотели. Поехать туда. Удали последнее сообщение.",
+    "name" : "a request about the last message leaves an earlier pause free",
+    "pause" : {
+      "again" : "хотели поехать",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели поехать туда. Удали последнее сообщение."
+  },
+  {
+    "afterDictionary" : "Мы хотели поехать туда. Не забудь это.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы хотели. Поехать туда. Не забудь это.",
+    "name" : "a reminder leaves an earlier pause free",
+    "pause" : {
+      "again" : "хотели поехать",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели поехать туда. Не забудь это."
+  },
+  {
+    "afterDictionary" : "Мы хотели. Поехать туда. Удали, эм, последнее.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы хотели. Поехать туда. Удали, эм, последнее.",
+    "name" : "a hesitant take-back still protects the first stop",
+    "pause" : {
+      "again" : "хотели поехать",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3400,
+        3700,
+        4000,
+        4300
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы хотели."
+  },
+  {
+    "afterDictionary" : "And of these these two cars the first stopped.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And of these these two cars the first stopped.",
+    "name" : "said twice goes: And of these these two cars the first stopped.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And of these two cars the first stopped."
+  },
+  {
+    "afterDictionary" : "This accident was was not my fault.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "This accident was was not my fault.",
+    "name" : "said twice goes: This accident was was not my fault.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "This accident was not my fault."
+  },
+  {
+    "afterDictionary" : "My case number is is seventeen, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "My case number is is seventeen, you know.",
+    "name" : "said twice goes: My case number is is seventeen, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "My case number is 17, you know."
+  },
+  {
+    "afterDictionary" : "The car behind him didn't didn't react quickly.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The car behind him didn't didn't react quickly.",
+    "name" : "said twice goes: The car behind him didn't didn't react quickly.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The car behind him didn't react quickly."
+  },
+  {
+    "afterDictionary" : "They went into into the garage.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "They went into into the garage.",
+    "name" : "said twice goes: They went into into the garage.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "They went into the garage."
+  },
+  {
+    "afterDictionary" : "So there there was a family with a dog.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "So there there was a family with a dog.",
+    "name" : "said twice goes: So there there was a family with a dog.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "So there was a family with a dog."
+  },
+  {
+    "afterDictionary" : "He came down that road and in in the corner he stopped.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He came down that road and in in the corner he stopped.",
+    "name" : "said twice goes: He came down that road and in in the corner he stopped.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He came down that road and in the corner he stopped."
+  },
+  {
+    "afterDictionary" : "It will be decided by by the court.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It will be decided by by the court.",
+    "name" : "said twice goes: It will be decided by by the court.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It will be decided by the court."
+  },
+  {
+    "afterDictionary" : "Then the dog saw saw it and the man stopped stopped the car.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Then the dog saw saw it and the man stopped stopped the car.",
+    "name" : "said twice goes: Then the dog saw saw it and the man stopped stopped the car.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Then the dog saw it and the man stopped the car."
+  },
+  {
+    "afterDictionary" : "I saw the ball rolling rolling across the street.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I saw the ball rolling rolling across the street.",
+    "name" : "said twice goes: I saw the ball rolling rolling across the street.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I saw the ball rolling across the street."
+  },
+  {
+    "afterDictionary" : "I need need to get get the report to you.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I need need to get get the report to you.",
+    "name" : "said twice goes: I need need to get get the report to you.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I need to get the report to you."
+  },
+  {
+    "afterDictionary" : "And the dog the dog started barking at them.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And the dog the dog started barking at them.",
+    "name" : "said twice goes: And the dog the dog started barking at them.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And the dog started barking at them."
+  },
+  {
+    "afterDictionary" : "And a and a white car came with it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And a and a white car came with it.",
+    "name" : "said twice goes: And a and a white car came with it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And a white car came with it."
+  },
+  {
+    "afterDictionary" : "It is in the middle of the in the middle of the parking lot, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is in the middle of the in the middle of the parking lot, you know.",
+    "name" : "said twice goes: It is in the middle of the in the middle of the parking lot, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is in the middle of the parking lot, you know."
+  },
+  {
+    "afterDictionary" : "And they were going and they were going really fast.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And they were going and they were going really fast.",
+    "name" : "said twice goes: And they were going and they were going really fast.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And they were going really fast."
+  },
+  {
+    "afterDictionary" : "And I saw I saw one of them there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And I saw I saw one of them there.",
+    "name" : "said twice goes: And I saw I saw one of them there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And I saw one of them there."
+  },
+  {
+    "afterDictionary" : "And he misplaced the he dropped the ball there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And he misplaced the he dropped the ball there.",
+    "name" : "said twice goes: And he misplaced the he dropped the ball there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And he dropped the ball there."
+  },
+  {
+    "afterDictionary" : "I was walking towards the I was walking to the store.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I was walking towards the I was walking to the store.",
+    "name" : "said twice goes: I was walking towards the I was walking to the store.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I was walking to the store."
+  },
+  {
+    "afterDictionary" : "There was there were just two cars.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "There was there were just two cars.",
+    "name" : "said twice goes: There was there were just two cars.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "There were just two cars."
+  },
+  {
+    "afterDictionary" : "I want I would like to order a table with that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I want I would like to order a table with that.",
+    "name" : "said twice goes: I want I would like to order a table with that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I would like to order a table with that."
+  },
+  {
+    "afterDictionary" : "And it was just it was crazy, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And it was just it was crazy, you know.",
+    "name" : "said twice goes: And it was just it was crazy, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And it was crazy, you know."
+  },
+  {
+    "afterDictionary" : "It was basically it was like a family of three.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It was basically it was like a family of three.",
+    "name" : "said twice goes: It was basically it was like a family of three.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It was like a family of three."
+  },
+  {
+    "afterDictionary" : "Walking with a with an older woman, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Walking with a with an older woman, you know.",
+    "name" : "said twice goes: Walking with a with an older woman, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Walking with an older woman, you know."
+  },
+  {
+    "afterDictionary" : "And the ball hit the the ball hit his shoe.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And the ball hit the the ball hit his shoe.",
+    "name" : "said twice goes: And the ball hit the the ball hit his shoe.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And the ball hit his shoe."
+  },
+  {
+    "afterDictionary" : "The report report is late, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The report report is late, you know.",
+    "name" : "said twice goes: The report report is late, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The report is late, you know."
+  },
+  {
+    "afterDictionary" : "And basically, this, this man dropped a ball there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And basically, this, this man dropped a ball there.",
+    "name" : "said twice goes: And basically, this, this man dropped a ball there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And basically, this man dropped a ball there."
+  },
+  {
+    "afterDictionary" : "It is a minor car, ca, car crash, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is a minor car, ca, car crash, you know.",
+    "name" : "said twice goes: It is a minor car, ca, car crash, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is a minor car crash, you know."
+  },
+  {
+    "afterDictionary" : "Two cars have, just, rounded the, just rounded the corner there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Two cars have, just, rounded the, just rounded the corner there.",
+    "name" : "said twice goes: Two cars have, just, rounded the, just rounded the corner there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Two cars have, just rounded the corner there."
+  },
+  {
+    "afterDictionary" : "They drove without, without slowing down there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "They drove without, without slowing down there.",
+    "name" : "said twice goes: They drove without, without slowing down there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "They drove without slowing down there."
+  },
+  {
+    "afterDictionary" : "The car was, was coming from there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The car was, was coming from there.",
+    "name" : "said twice goes: The car was, was coming from there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The car was coming from there."
+  },
+  {
+    "afterDictionary" : "Move the -- move the budget section above the timeline.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Move the -- move the budget section above the timeline.",
+    "name" : "said twice goes: Move the -- move the budget section above the timeline.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Move the budget section above the timeline."
+  },
+  {
+    "afterDictionary" : "And I, you know, I you know I think that is it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And I, you know, I you know I think that is it.",
+    "name" : "said twice goes: And I, you know, I you know I think that is it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And I think that is it."
+  },
+  {
+    "afterDictionary" : "То есть я не не мог распознать.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "То есть я не не мог распознать.",
+    "name" : "said twice goes: То есть я не не мог распознать.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "То есть я не мог распознать."
+  },
+  {
+    "afterDictionary" : "Он упал об об землю.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Он упал об об землю.",
+    "name" : "said twice goes: Он упал об об землю.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он упал об землю."
+  },
+  {
+    "afterDictionary" : "Там был был слышен удар.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Там был был слышен удар.",
+    "name" : "said twice goes: Там был был слышен удар.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Там был слышен удар."
+  },
+  {
+    "afterDictionary" : "А потом потом собака побежала.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "А потом потом собака побежала.",
+    "name" : "said twice goes: А потом потом собака побежала.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "А потом собака побежала."
+  },
+  {
+    "afterDictionary" : "Это выглядело так как как будто бы люди ушли.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это выглядело так как как будто бы люди ушли.",
+    "name" : "said twice goes: Это выглядело так как как будто бы люди ушли.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это выглядело так как будто бы люди ушли."
+  },
+  {
+    "afterDictionary" : "Мне сказать что что произошло?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мне сказать что что произошло?",
+    "name" : "said twice goes: Мне сказать что что произошло?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мне сказать что произошло?"
+  },
+  {
+    "afterDictionary" : "И она сразу она сразу остановилась.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "И она сразу она сразу остановилась.",
+    "name" : "said twice goes: И она сразу она сразу остановилась.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "И она сразу остановилась."
+  },
+  {
+    "afterDictionary" : "И мужчина мужчина играл в футбол.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "И мужчина мужчина играл в футбол.",
+    "name" : "said twice goes: И мужчина мужчина играл в футбол.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "И мужчина играл в футбол."
+  },
+  {
+    "afterDictionary" : "Она выгружала свои свои покупки.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Она выгружала свои свои покупки.",
+    "name" : "said twice goes: Она выгружала свои свои покупки.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Она выгружала свои покупки."
+  },
+  {
+    "afterDictionary" : "В этом в этом же доме есть кафе.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "В этом в этом же доме есть кафе.",
+    "name" : "said twice goes: В этом в этом же доме есть кафе.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "В этом же доме есть кафе."
+  },
+  {
+    "afterDictionary" : "Он набрал набрал номер.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Он набрал набрал номер.",
+    "name" : "said twice goes: Он набрал набрал номер.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он набрал номер."
+  },
+  {
+    "afterDictionary" : "Мы встретимся с другой стороны на другой стороне улицы.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы встретимся с другой стороны на другой стороне улицы.",
+    "name" : "said twice goes: Мы встретимся с другой стороны на другой стороне улицы.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы встретимся с другой стороны на другой стороне улицы."
+  },
+  {
+    "afterDictionary" : "И, и потом мы пошли домой.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "И, и потом мы пошли домой.",
+    "name" : "said twice goes: И, и потом мы пошли домой.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "И потом мы пошли домой."
+  },
+  {
+    "afterDictionary" : "That is very very good, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "That is very very good, you know.",
+    "name" : "said twice stays: That is very very good, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "That is very very good, you know."
+  },
+  {
+    "afterDictionary" : "Да да, я приду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Да да, я приду.",
+    "name" : "said twice stays: Да да, я приду.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Да да, я приду."
+  },
+  {
+    "afterDictionary" : "Он да да приходил.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Он да да приходил.",
+    "name" : "said twice stays: Он да да приходил.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он да да приходил."
+  },
+  {
+    "afterDictionary" : "I know that that works.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I know that that works.",
+    "name" : "said twice stays: I know that that works.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I know that that works."
+  },
+  {
+    "afterDictionary" : "I had had enough of that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I had had enough of that.",
+    "name" : "said twice stays: I had had enough of that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I had had enough of that."
+  },
+  {
+    "afterDictionary" : "All the faith he had had had had no effect.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "All the faith he had had had had no effect.",
+    "name" : "said twice stays: All the faith he had had had had no effect.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "All the faith he had had had had no effect."
+  },
+  {
+    "afterDictionary" : "What it is is a test.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "What it is is a test.",
+    "name" : "said twice stays: What it is is a test.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "What it is is a test."
+  },
+  {
+    "afterDictionary" : "The way it is is fine with me.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The way it is is fine with me.",
+    "name" : "said twice stays: The way it is is fine with me.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The way it is is fine with me."
+  },
+  {
+    "afterDictionary" : "The man he was was gone when they came.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The man he was was gone when they came.",
+    "name" : "said twice stays: The man he was was gone when they came.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The man he was was gone when they came."
+  },
+  {
+    "afterDictionary" : "The best there is is yours.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The best there is is yours.",
+    "name" : "said twice stays: The best there is is yours.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The best there is is yours."
+  },
+  {
+    "afterDictionary" : "How old she is is not your business.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "How old she is is not your business.",
+    "name" : "said twice stays: How old she is is not your business.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "How old she is is not your business."
+  },
+  {
+    "afterDictionary" : "Those who left left early.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Those who left left early.",
+    "name" : "said twice stays: Those who left left early.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Those who left left early."
+  },
+  {
+    "afterDictionary" : "The man I saw saw me too.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The man I saw saw me too.",
+    "name" : "said twice stays: The man I saw saw me too.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The man I saw saw me too."
+  },
+  {
+    "afterDictionary" : "The changes the team made made things worse, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The changes the team made made things worse, you know.",
+    "name" : "said twice stays: The changes the team made made things worse, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The changes the team made made things worse, you know."
+  },
+  {
+    "afterDictionary" : "The file they sent sent me into a rage.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The file they sent sent me into a rage.",
+    "name" : "said twice stays: The file they sent sent me into a rage.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The file they sent sent me into a rage."
+  },
+  {
+    "afterDictionary" : "The ones that didn't didn't matter.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The ones that didn't didn't matter.",
+    "name" : "said twice stays: The ones that didn't didn't matter.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The ones that didn't didn't matter."
+  },
+  {
+    "afterDictionary" : "If they don't, don't worry about it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "If they don't, don't worry about it.",
+    "name" : "said twice stays: If they don't, don't worry about it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "If they don't, don't worry about it."
+  },
+  {
+    "afterDictionary" : "He is, is he?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He is, is he?",
+    "name" : "said twice stays: He is, is he?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He is, is he?"
+  },
+  {
+    "afterDictionary" : "I don't want to, to be honest.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I don't want to, to be honest.",
+    "name" : "said twice stays: I don't want to, to be honest.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I don't want to, to be honest."
+  },
+  {
+    "afterDictionary" : "What is it made of, of course I know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "What is it made of, of course I know.",
+    "name" : "said twice stays: What is it made of, of course I know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "What is it made of, of course I know."
+  },
+  {
+    "afterDictionary" : "The one I'm thinking of of course is yours.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The one I'm thinking of of course is yours.",
+    "name" : "said twice stays: The one I'm thinking of of course is yours.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The one I'm thinking of of course is yours."
+  },
+  {
+    "afterDictionary" : "When I open the app the app crashes.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "When I open the app the app crashes.",
+    "name" : "said twice stays: When I open the app the app crashes.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "When I open the app the app crashes."
+  },
+  {
+    "afterDictionary" : "When you open the app, the app crashes.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "When you open the app, the app crashes.",
+    "name" : "said twice stays: When you open the app, the app crashes.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "When you open the app, the app crashes."
+  },
+  {
+    "afterDictionary" : "I opened the door the door squeaked, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I opened the door the door squeaked, you know.",
+    "name" : "said twice stays: I opened the door the door squeaked, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I opened the door the door squeaked, you know."
+  },
+  {
+    "afterDictionary" : "Send the client the client report, please.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Send the client the client report, please.",
+    "name" : "said twice stays: Send the client the client report, please.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Send the client the client report, please."
+  },
+  {
+    "afterDictionary" : "Show the user the user settings there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Show the user the user settings there.",
+    "name" : "said twice stays: Show the user the user settings there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Show the user the user settings there."
+  },
+  {
+    "afterDictionary" : "I gave her her purse.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I gave her her purse.",
+    "name" : "said twice stays: I gave her her purse.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I gave her her purse."
+  },
+  {
+    "afterDictionary" : "I'll tell you when when I know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I'll tell you when when I know.",
+    "name" : "said twice stays: I'll tell you when when I know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I'll tell you when when I know."
+  },
+  {
+    "afterDictionary" : "Tell me me and my brother can come, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Tell me me and my brother can come, you know.",
+    "name" : "said twice stays: Tell me me and my brother can come, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tell me me and my brother can come, you know."
+  },
+  {
+    "afterDictionary" : "Maybe maybe not, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Maybe maybe not, you know.",
+    "name" : "said twice stays: Maybe maybe not, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Maybe maybe not, you know."
+  },
+  {
+    "afterDictionary" : "Here and there there are trees.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Here and there there are trees.",
+    "name" : "said twice stays: Here and there there are trees.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Here and there there are trees."
+  },
+  {
+    "afterDictionary" : "When we got there there was nobody.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "When we got there there was nobody.",
+    "name" : "said twice stays: When we got there there was nobody.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "When we got there there was nobody."
+  },
+  {
+    "afterDictionary" : "Log in in the morning, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Log in in the morning, you know.",
+    "name" : "said twice stays: Log in in the morning, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Log in in the morning, you know."
+  },
+  {
+    "afterDictionary" : "They moved in in June, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "They moved in in June, you know.",
+    "name" : "said twice stays: They moved in in June, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "They moved in in June, you know."
+  },
+  {
+    "afterDictionary" : "Search for for loops in that file.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Search for for loops in that file.",
+    "name" : "said twice stays: Search for for loops in that file.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Search for for loops in that file."
+  },
+  {
+    "afterDictionary" : "She came by by car, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "She came by by car, you know.",
+    "name" : "said twice stays: She came by by car, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "She came by by car, you know."
+  },
+  {
+    "afterDictionary" : "We stand by by default, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We stand by by default, you know.",
+    "name" : "said twice stays: We stand by by default, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We stand by by default, you know."
+  },
+  {
+    "afterDictionary" : "It was a long long road, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It was a long long road, you know.",
+    "name" : "said twice stays: It was a long long road, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It was a long long road, you know."
+  },
+  {
+    "afterDictionary" : "The no no list is what you see.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The no no list is what you see.",
+    "name" : "said twice stays: The no no list is what you see.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The no no list is what you see."
+  },
+  {
+    "afterDictionary" : "It is a win win situation, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is a win win situation, you know.",
+    "name" : "said twice stays: It is a win win situation, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is a win win situation, you know."
+  },
+  {
+    "afterDictionary" : "The big big problem is that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The big big problem is that.",
+    "name" : "said twice stays: The big big problem is that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The big big problem is that."
+  },
+  {
+    "afterDictionary" : "Go go go, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Go go go, you know.",
+    "name" : "said twice stays: Go go go, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Go go go, you know."
+  },
+  {
+    "afterDictionary" : "Call four one two four one two seven, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Call four one two four one two seven, you know.",
+    "name" : "said twice stays: Call four one two four one two seven, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Call 412-4127, you know."
+  },
+  {
+    "afterDictionary" : "Call five five five, five five five, one two three, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Call five five five, five five five, one two three, you know.",
+    "name" : "said twice stays: Call five five five, five five five, one two three, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Call 555555123, you know."
+  },
+  {
+    "afterDictionary" : "The code is one two one two three, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The code is one two one two three, you know.",
+    "name" : "said twice stays: The code is one two one two three, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The code is 12123, you know."
+  },
+  {
+    "afterDictionary" : "Twenty twenty was a year they know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Twenty twenty was a year they know.",
+    "name" : "said twice stays: Twenty twenty was a year they know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "2020 was a year they know."
+  },
+  {
+    "afterDictionary" : "C plus plus is what they use.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "C plus plus is what they use.",
+    "name" : "said twice stays: C plus plus is what they use.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "C plus plus is what they use."
+  },
+  {
+    "afterDictionary" : "Type dash dash help there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Type dash dash help there.",
+    "name" : "said twice stays: Type dash dash help there.",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 11,
+        "kind" : "flag",
+        "start" : 5,
+        "text" : "--help"
+      }
+    ],
+    "text" : "Type --help there."
+  },
+  {
+    "afterDictionary" : "The Who who they saw was good.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The Who who they saw was good.",
+    "name" : "said twice stays: The Who who they saw was good.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The Who who they saw was good."
+  },
+  {
+    "afterDictionary" : "I love New York New York is what they sing.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I love New York New York is what they sing.",
+    "name" : "said twice stays: I love New York New York is what they sing.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I love New York New York is what they sing."
+  },
+  {
+    "afterDictionary" : "Duran Duran are what you hear there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Duran Duran are what you hear there.",
+    "name" : "said twice stays: Duran Duran are what you hear there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Duran Duran are what you hear there."
+  },
+  {
+    "afterDictionary" : "Tom Tom Club is what they play.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Tom Tom Club is what they play.",
+    "name" : "said twice stays: Tom Tom Club is what they play.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tom Tom Club is what they play."
+  },
+  {
+    "afterDictionary" : "\"No, no, no,\" she said, \"you know.\"",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "\"No, no, no,\" she said, \"you know.\"",
+    "name" : "said twice stays: \"No, no, no,\" she said, \"you know.\"",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "\"No, no, no,\" she said, \"you know.\""
+  },
+  {
+    "afterDictionary" : "We tried it again and again and it still crashes.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We tried it again and again and it still crashes.",
+    "name" : "said twice stays: We tried it again and again and it still crashes.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We tried it again and again and it still crashes."
+  },
+  {
+    "afterDictionary" : "More and more people know, and less and less time is there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "More and more people know, and less and less time is there.",
+    "name" : "said twice stays: More and more people know, and less and less time is there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "More and more people know, and less and less time is there."
+  },
+  {
+    "afterDictionary" : "He said he said it, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He said he said it, you know.",
+    "name" : "said twice stays: He said he said it, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He said he said it, you know."
+  },
+  {
+    "afterDictionary" : "And he said he said it, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And he said he said it, you know.",
+    "name" : "said twice stays: And he said he said it, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And he said he said it, you know."
+  },
+  {
+    "afterDictionary" : "He walked and walked and walked there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He walked and walked and walked there.",
+    "name" : "said twice stays: He walked and walked and walked there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He walked and walked and walked there."
+  },
+  {
+    "afterDictionary" : "You and I and I mean you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "You and I and I mean you know.",
+    "name" : "said twice stays: You and I and I mean you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "You and I and I mean you know."
+  },
+  {
+    "afterDictionary" : "On and on and on we go, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "On and on and on we go, you know.",
+    "name" : "said twice stays: On and on and on we go, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "On and on and on we go, you know."
+  },
+  {
+    "afterDictionary" : "What I need need not be new.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "What I need need not be new.",
+    "name" : "said twice stays: What I need need not be new.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "What I need need not be new."
+  },
+  {
+    "afterDictionary" : "The tools I need need a home, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The tools I need need a home, you know.",
+    "name" : "said twice stays: The tools I need need a home, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The tools I need need a home, you know."
+  },
+  {
+    "afterDictionary" : "I'll do what I can I will be there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I'll do what I can I will be there.",
+    "name" : "said twice stays: I'll do what I can I will be there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I'll do what I can I will be there."
+  },
+  {
+    "afterDictionary" : "If you can you should come there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "If you can you should come there.",
+    "name" : "said twice stays: If you can you should come there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "If you can you should come there."
+  },
+  {
+    "afterDictionary" : "Whenever I can I will help, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Whenever I can I will help, you know.",
+    "name" : "said twice stays: Whenever I can I will help, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Whenever I can I will help, you know."
+  },
+  {
+    "afterDictionary" : "As it was it is still there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "As it was it is still there.",
+    "name" : "said twice stays: As it was it is still there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "As it was it is still there."
+  },
+  {
+    "afterDictionary" : "I love you I love her, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I love you I love her, you know.",
+    "name" : "said twice stays: I love you I love her, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I love you I love her, you know."
+  },
+  {
+    "afterDictionary" : "Is it a he or a she, you know?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Is it a he or a she, you know?",
+    "name" : "said twice stays: Is it a he or a she, you know?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Is it a he or a she, you know?"
+  },
+  {
+    "afterDictionary" : "Hello hello, can you hear me there?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Hello hello, can you hear me there?",
+    "name" : "said twice stays: Hello hello, can you hear me there?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Hello hello, can you hear me there?"
+  },
+  {
+    "afterDictionary" : "Bye bye, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bye bye, you know.",
+    "name" : "said twice stays: Bye bye, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Bye bye, you know."
+  },
+  {
+    "afterDictionary" : "There, there, it will be fine.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "There, there, it will be fine.",
+    "name" : "said twice stays: There, there, it will be fine.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "There, there, it will be fine."
+  },
+  {
+    "afterDictionary" : "Knock knock, who's there?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Knock knock, who's there?",
+    "name" : "said twice stays: Knock knock, who's there?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Knock knock, who's there?"
+  },
+  {
+    "afterDictionary" : "Ha ha ha, that is good.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Ha ha ha, that is good.",
+    "name" : "said twice stays: Ha ha ha, that is good.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ha ha ha, that is good."
+  },
+  {
+    "afterDictionary" : "We shall fight on the beaches, we shall fight on the landing grounds, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We shall fight on the beaches, we shall fight on the landing grounds, you know.",
+    "name" : "said twice stays: We shall fight on the beaches, we shall fight on the landing grounds, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We shall fight on the beaches, we shall fight on the landing grounds, you know."
+  },
+  {
+    "afterDictionary" : "It takes two to tango, two to fight, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It takes two to tango, two to fight, you know.",
+    "name" : "said twice stays: It takes two to tango, two to fight, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It takes two to tango, two to fight, you know."
+  },
+  {
+    "afterDictionary" : "To be or not to be, that is the question.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "To be or not to be, that is the question.",
+    "name" : "said twice stays: To be or not to be, that is the question.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "To be or not to be, that is the question."
+  },
+  {
+    "afterDictionary" : "Testing testing one two three, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Testing testing one two three, you know.",
+    "name" : "said twice stays: Testing testing one two three, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Testing testing one two three, you know."
+  },
+  {
+    "afterDictionary" : "Take it from the from field, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Take it from the from field, you know.",
+    "name" : "said twice stays: Take it from the from field, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Take it from the from field, you know."
+  },
+  {
+    "afterDictionary" : "Copy the list the list is long, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Copy the list the list is long, you know.",
+    "name" : "said twice stays: Copy the list the list is long, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Copy the list the list is long, you know."
+  },
+  {
+    "afterDictionary" : "The cat in the hat the cat came back, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The cat in the hat the cat came back, you know.",
+    "name" : "said twice stays: The cat in the hat the cat came back, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The cat in the hat the cat came back, you know."
+  },
+  {
+    "afterDictionary" : "They need new running running shoes, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "They need new running running shoes, you know.",
+    "name" : "said twice stays: They need new running running shoes, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "They need new running running shoes, you know."
+  },
+  {
+    "afterDictionary" : "Очень очень хорошо.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Очень очень хорошо.",
+    "name" : "said twice stays: Очень очень хорошо.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Очень очень хорошо."
+  },
+  {
+    "afterDictionary" : "Это очень очень важно.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это очень очень важно.",
+    "name" : "said twice stays: Это очень очень важно.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это очень очень важно."
+  },
+  {
+    "afterDictionary" : "Быстро быстро побежал домой.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Быстро быстро побежал домой.",
+    "name" : "said twice stays: Быстро быстро побежал домой.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Быстро быстро побежал домой."
+  },
+  {
+    "afterDictionary" : "Я ждал ждал тебя весь день.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Я ждал ждал тебя весь день.",
+    "name" : "said twice stays: Я ждал ждал тебя весь день.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Я ждал ждал тебя весь день."
+  },
+  {
+    "afterDictionary" : "Ну и что, что дождь?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Ну и что, что дождь?",
+    "name" : "said twice stays: Ну и что, что дождь?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ну и что, что дождь?"
+  },
+  {
+    "afterDictionary" : "Так что что хочу, то и делаю.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Так что что хочу, то и делаю.",
+    "name" : "said twice stays: Так что что хочу, то и делаю.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Так что что хочу, то и делаю."
+  },
+  {
+    "afterDictionary" : "Без меня меня женили.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Без меня меня женили.",
+    "name" : "said twice stays: Без меня меня женили.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Без меня меня женили."
+  },
+  {
+    "afterDictionary" : "Позвони мне мне нужно поговорить.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Позвони мне мне нужно поговорить.",
+    "name" : "said twice stays: Позвони мне мне нужно поговорить.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Позвони мне мне нужно поговорить."
+  },
+  {
+    "afterDictionary" : "Я видел его его брат приехал.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Я видел его его брат приехал.",
+    "name" : "said twice stays: Я видел его его брат приехал.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Я видел его его брат приехал."
+  },
+  {
+    "afterDictionary" : "Я не не хочу, а не могу.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Я не не хочу, а не могу.",
+    "name" : "said twice stays: Я не не хочу, а не могу.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Я не не хочу, а не могу."
+  },
+  {
+    "afterDictionary" : "Надеюсь, я не не вовремя.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Надеюсь, я не не вовремя.",
+    "name" : "said twice stays: Надеюсь, я не не вовремя.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Надеюсь, я не не вовремя."
+  },
+  {
+    "afterDictionary" : "Не надо надо мной смеяться.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Не надо надо мной смеяться.",
+    "name" : "said twice stays: Не надо надо мной смеяться.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Не надо надо мной смеяться."
+  },
+  {
+    "afterDictionary" : "То есть есть ещё один вариант.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "То есть есть ещё один вариант.",
+    "name" : "said twice stays: То есть есть ещё один вариант.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "То есть есть ещё один вариант."
+  },
+  {
+    "afterDictionary" : "Вот вот начнётся.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вот вот начнётся.",
+    "name" : "said twice stays: Вот вот начнётся.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот вот начнётся."
+  },
+  {
+    "afterDictionary" : "Только только пришёл.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Только только пришёл.",
+    "name" : "said twice stays: Только только пришёл.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Только только пришёл."
+  },
+  {
+    "afterDictionary" : "Так так, что тут у нас.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Так так, что тут у нас.",
+    "name" : "said twice stays: Так так, что тут у нас.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Так так, что тут у нас."
+  },
+  {
+    "afterDictionary" : "Не этот, этот тоже не очень.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Не этот, этот тоже не очень.",
+    "name" : "said twice stays: Не этот, этот тоже не очень.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Не этот, этот тоже не очень."
+  },
+  {
+    "afterDictionary" : "Мне, пожалуйста, эту, эту и вон ту.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мне, пожалуйста, эту, эту и вон ту.",
+    "name" : "said twice stays: Мне, пожалуйста, эту, эту и вон ту.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мне, пожалуйста, эту, эту и вон ту."
+  },
+  {
+    "afterDictionary" : "Ехали ехали и приехали.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Ехали ехали и приехали.",
+    "name" : "said twice stays: Ехали ехали и приехали.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ехали ехали и приехали."
+  },
+  {
+    "afterDictionary" : "Один два один два три.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Один два один два три.",
+    "name" : "said twice stays: Один два один два три.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "12123."
+  },
+  {
+    "afterDictionary" : "Номер пять пять пять.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Номер пять пять пять.",
+    "name" : "said twice stays: Номер пять пять пять.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Номер 555."
+  },
+  {
+    "afterDictionary" : "Чуть чуть подвинь.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Чуть чуть подвинь.",
+    "name" : "said twice stays: Чуть чуть подвинь.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Чуть чуть подвинь."
+  },
+  {
+    "afterDictionary" : "Еле еле успел.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Еле еле успел.",
+    "name" : "said twice stays: Еле еле успел.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Еле еле успел."
+  },
+  {
+    "afterDictionary" : "Вариант а а потом вариант б.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вариант а а потом вариант б.",
+    "name" : "said twice stays: Вариант а а потом вариант б.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вариант а а потом вариант б."
+  },
+  {
+    "afterDictionary" : "Не знаю как как раз это сделать.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Не знаю как как раз это сделать.",
+    "name" : "said twice stays: Не знаю как как раз это сделать.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Не знаю как как раз это сделать."
+  },
+  {
+    "afterDictionary" : "Шёл шёл упал.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Шёл шёл упал.",
+    "name" : "said twice stays: Шёл шёл упал.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Шёл шёл упал."
+  },
+  {
+    "afterDictionary" : "Мы шли по улице, улица была пустой.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы шли по улице, улица была пустой.",
+    "name" : "said twice stays: Мы шли по улице, улица была пустой.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы шли по улице, улица была пустой."
+  },
+  {
+    "afterDictionary" : "Кто кто в теремочке живёт?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Кто кто в теремочке живёт?",
+    "name" : "said twice stays: Кто кто в теремочке живёт?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Кто кто в теремочке живёт?"
+  },
+  {
+    "afterDictionary" : "Он сказал он сказал правду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Он сказал он сказал правду.",
+    "name" : "said twice stays: Он сказал он сказал правду.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он сказал он сказал правду."
+  },
+  {
+    "afterDictionary" : "Тихо тихо ползи.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Тихо тихо ползи.",
+    "name" : "said twice stays: Тихо тихо ползи.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Тихо тихо ползи."
+  },
+  {
+    "afterDictionary" : "Жили были дед и баба.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Жили были дед и баба.",
+    "name" : "said twice stays: Жили были дед и баба.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Жили были дед и баба."
+  },
+  {
+    "afterDictionary" : "Синий синий иней.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Синий синий иней.",
+    "name" : "said twice stays: Синий синий иней.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Синий синий иней."
+  },
+  {
+    "afterDictionary" : "For these things I weep, my eyes, my eyes shed tears.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "For these things I weep, my eyes, my eyes shed tears.",
+    "name" : "said twice stays: For these things I weep, my eyes, my eyes shed tears.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "For these things I weep, my eyes, my eyes shed tears."
+  },
+  {
+    "afterDictionary" : "Я видела это в такой-то такой-то день.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Я видела это в такой-то такой-то день.",
+    "name" : "said twice stays: Я видела это в такой-то такой-то день.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Я видела это в такой-то такой-то день."
+  },
+  {
+    "afterDictionary" : "Hm.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Hm.",
+    "name" : "hm stays alone: Hm.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Hm."
+  },
+  {
+    "afterDictionary" : "Hmm.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Hmm.",
+    "name" : "hm stays alone: Hmm.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Hmm."
+  },
+  {
+    "afterDictionary" : "Hmm?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Hmm?",
+    "name" : "hm stays alone: Hmm?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Hmm?"
+  },
+  {
+    "afterDictionary" : "Хм.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Хм.",
+    "name" : "hm stays alone: Хм.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Хм."
+  },
+  {
+    "afterDictionary" : "Хмм?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Хмм?",
+    "name" : "hm stays alone: Хмм?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Хмм?"
+  },
+  {
+    "afterDictionary" : "Хм...",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Хм...",
+    "name" : "hm stays alone: Хм...",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Хм..."
+  },
+  {
+    "afterDictionary" : "Хм. Я тоже так думаю.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Хм. Я тоже так думаю.",
+    "name" : "hm stays own sentence: Хм. Я тоже так думаю.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Хм. Я тоже так думаю."
+  },
+  {
+    "afterDictionary" : "Хм! Вы правы!",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Хм! Вы правы!",
+    "name" : "hm stays own sentence: Хм! Вы правы!",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Хм! Вы правы!"
+  },
+  {
+    "afterDictionary" : "Hm, interesting.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Hm, interesting.",
+    "name" : "hm stays opening comma: Hm, interesting.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Hm, interesting."
+  },
+  {
+    "afterDictionary" : "Hmm, I think so.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Hmm, I think so.",
+    "name" : "hm stays opening comma: Hmm, I think so.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Hmm, I think so."
+  },
+  {
+    "afterDictionary" : "Хм, интересно.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Хм, интересно.",
+    "name" : "hm stays opening comma: Хм, интересно.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Хм, интересно."
+  },
+  {
+    "afterDictionary" : "— Хм, интересно.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "— Хм, интересно.",
+    "name" : "hm stays dialogue dash: — Хм, интересно.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "— Хм, интересно."
+  },
+  {
+    "afterDictionary" : "Что думаешь, хм?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Что думаешь, хм?",
+    "name" : "hm stays trailing question: Что думаешь, хм?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Что думаешь, хм?"
+  },
+  {
+    "afterDictionary" : "It is hmm fine.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is hmm fine.",
+    "name" : "hm goes inside: It is hmm fine.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is fine."
+  },
+  {
+    "afterDictionary" : "We should, hm, wait.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We should, hm, wait.",
+    "name" : "hm goes inside: We should, hm, wait.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We should wait."
+  },
+  {
+    "afterDictionary" : "Слушай, хм, я хотел спросить, что вы делаете?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Слушай, хм, я хотел спросить, что вы делаете?",
+    "name" : "hm goes inside: Слушай, хм, я хотел спросить, что вы делаете?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Слушай, я хотел спросить, что вы делаете?"
+  },
+  {
+    "afterDictionary" : "Мы, хм, не уверены.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы, хм, не уверены.",
+    "name" : "hm goes inside: Мы, хм, не уверены.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы не уверены."
+  },
+  {
+    "afterDictionary" : "Он так хм играл с ним.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Он так хм играл с ним.",
+    "name" : "hm goes inside: Он так хм играл с ним.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он так играл с ним."
+  },
+  {
+    "afterDictionary" : "Uh.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Uh.",
+    "name" : "non-empty hesitation: Uh.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Uh."
+  },
+  {
+    "afterDictionary" : "Uh, uhm.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Uh, uhm.",
+    "name" : "non-empty hesitation: Uh, uhm.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Uh, uhm."
+  },
+  {
+    "afterDictionary" : "Uh, um.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Uh, um.",
+    "name" : "non-empty hesitation: Uh, um.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Um."
+  },
+  {
+    "afterDictionary" : "Ээ.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Ээ.",
+    "name" : "non-empty hesitation: Ээ.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ээ."
+  },
+  {
+    "afterDictionary" : "New paragraph.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "New paragraph.",
+    "mode" : "prose",
+    "name" : "non-empty prose command: New paragraph.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "New paragraph."
+  },
+  {
+    "afterDictionary" : "Мы поехали МГУ открыт.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы поехали. МГУ открыт.",
+    "name" : "a thinking pause keeps an acronym in capitals",
+    "pause" : {
+      "again" : "поехали мгу",
+      "againStarts" : [
+        500,
+        1600
+      ],
+      "starts" : [
+        100,
+        500,
+        3100,
+        3600
+      ]
+    },
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы поехали МГУ открыт."
   },
   {
     "afterDictionary" : "Double check the build and uh uh send it when you can.",
@@ -28435,6 +33441,25 @@
     "text" : "The I of API stands for interface."
   },
   {
+    "afterDictionary" : "We tried the AI from IBM last week.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "I",
+        "written" : "AI"
+      }
+    ],
+    "input" : "We tried the I from IBM last week.",
+    "name" : "little words: from a company",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We tried the AI from IBM last week."
+  },
+  {
     "afterDictionary" : "Please skip the it depends answer.",
     "allowPressReturnCommand" : false,
     "context" : {
@@ -28681,6 +33706,1292 @@
     "text" : "Добавь ещё AI модель."
   },
   {
+    "afterDictionary" : "Ээ, напиши завтра.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ээ",
+        "written" : ""
+      }
+    ],
+    "input" : "Ээ, напиши завтра.",
+    "name" : "little words: a hesitation of two letters before a comma",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши завтра."
+  },
+  {
+    "afterDictionary" : "Это, ээ, важно.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ээ",
+        "written" : ""
+      }
+    ],
+    "input" : "Это, ээ, важно.",
+    "name" : "little words: a hesitation of two letters between commas",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это важно."
+  },
+  {
+    "afterDictionary" : "Это важно ",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ээ",
+        "written" : ""
+      }
+    ],
+    "input" : "Это важно ээ",
+    "name" : "little words: a hesitation of two letters at the end",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это важно"
+  },
+  {
+    "afterDictionary" : "Открой ещё telegram.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Открой ещё telegram.",
+    "name" : "names: beside ё as one character",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой ещё Telegram."
+  },
+  {
+    "afterDictionary" : "Открой ещё telegram.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Открой ещё telegram.",
+    "name" : "names: beside ё as е with its dots",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой ещё Telegram."
+  },
+  {
+    "afterDictionary" : "Наш проект на product hunt.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "поиск",
+        "written" : "hunt"
+      }
+    ],
+    "input" : "Наш проект на product поиск.",
+    "name" : "names: the second word of a name was taught",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Наш проект на product hunt."
+  },
+  {
+    "afterDictionary" : " Напиши завтра.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Короче, напиши завтра.",
+    "name" : "deletion: the comma after the word goes",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши завтра."
+  },
+  {
+    "afterDictionary" : "Напиши завтра.  Я жду ответа.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Напиши завтра. Короче, я жду ответа.",
+    "name" : "deletion: inside the take the next word gets the capital",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши завтра. Я жду ответа."
+  },
+  {
+    "afterDictionary" : "Это важно.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Это важно, короче.",
+    "name" : "deletion: the comma before the word goes at the end",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это важно."
+  },
+  {
+    "afterDictionary" : "Это важно",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Это важно, короче",
+    "name" : "deletion: at the end without a mark",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это важно"
+  },
+  {
+    "afterDictionary" : "Мы решили,  что встреча завтра.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Мы решили, короче, что встреча завтра.",
+    "name" : "deletion: one of two commas stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы решили, что встреча завтра."
+  },
+  {
+    "afterDictionary" : "  Напиши завтра.   Жду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Как бы, короче, напиши завтра. Короче, короче, жду.",
+    "name" : "deletion: two entries after each other",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши завтра. Жду."
+  },
+  {
+    "afterDictionary" : " Как хорошо.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Ох, как хорошо.",
+    "name" : "deletion: a word of two letters",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Как хорошо."
+  },
+  {
+    "afterDictionary" : "Это важно.  Напиши завтра.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Это важно. Короче... Напиши завтра.",
+    "name" : "deletion: a sentence that was only the word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это важно. Напиши завтра."
+  },
+  {
+    "afterDictionary" : "Это важно!  Напиши завтра. Ты придёшь?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Это важно! Короче, напиши завтра. Ты придёшь, короче?",
+    "name" : "deletion: the sentence before keeps its end",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это важно! Напиши завтра. Ты придёшь?"
+  },
+  {
+    "afterDictionary" : " Напиши завтра. Ответ простой — напиши. Это важно.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Короче — напиши завтра. Ответ простой, короче — напиши. Это важно — короче.",
+    "name" : "deletion: beside a dash",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши завтра. Ответ простой — напиши. Это важно."
+  },
+  {
+    "afterDictionary" : "Он сказал,  напиши завтра. Он сказал , что напишет.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Он сказал, короче напиши завтра. Он сказал короче, что напишет.",
+    "name" : "deletion: the comma of the words around stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он сказал, напиши завтра. Он сказал, что напишет."
+  },
+  {
+    "afterDictionary" : "Это важно.  wai.computer работает.  iPhone тоже.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Это важно. Короче, wai.computer работает. Короче, iPhone тоже.",
+    "name" : "deletion: names keep their letters",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 40,
+        "kind" : "identifier",
+        "start" : 34,
+        "text" : "iPhone"
+      }
+    ],
+    "text" : "Это важно. wai.computer работает. iPhone тоже."
+  },
+  {
+    "afterDictionary" : "Короче-то некуда.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Короче-то некуда.",
+    "name" : "deletion: part of a longer word stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Короче-то некуда."
+  },
+  {
+    "afterDictionary" : "Он сказал: « Жду». Это важно\n Напиши завтра.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Он сказал: «Короче, жду». Это важно, короче\nКороче, напиши завтра.",
+    "name" : "deletion: in quotes and on two lines",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он сказал: « Жду». Это важно\nНапиши завтра."
+  },
+  {
+    "afterDictionary" : " Send it tomorrow. It is ready. We can  ship it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Actually, send it tomorrow. It is ready, actually. We can actually ship it.",
+    "name" : "deletion: an English word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Send it tomorrow. It is ready. We can ship it."
+  },
+  {
+    "afterDictionary" : "Открой раздел I I'll explain the rest.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой раздел I I'll explain the rest.",
+    "name" : "numerals: a section number before I'll",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой раздел I I'll explain the rest."
+  },
+  {
+    "afterDictionary" : "Открой главу I I'm on the next page.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой главу I I'm on the next page.",
+    "name" : "numerals: a chapter number before I'm",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой главу I I'm on the next page."
+  },
+  {
+    "afterDictionary" : "Открой раздел I I know the rest.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой раздел I I know the rest.",
+    "name" : "numerals: a section number before I",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой раздел I I know the rest."
+  },
+  {
+    "afterDictionary" : "Открой раздел i i know the rest.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Открой раздел i i know the rest.",
+    "name" : "numerals: a small section number before i",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой раздел I I know the rest."
+  },
+  {
+    "afterDictionary" : "Это был раздел, I I think that is all.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это был раздел, I I think that is all.",
+    "name" : "numerals: a comma after the noun, so a word said twice",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это был раздел, I think that is all."
+  },
+  {
+    "afterDictionary" : "Ну вот ...я жду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Ну вот ...короче ...я жду.",
+    "name" : "hesitation after dots: Ну вот ...короче ...я жду.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вот...я жду."
+  },
+  {
+    "afterDictionary" : "We could ...keep it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "We could ...actually ...keep it.",
+    "name" : "hesitation after dots: We could ...actually ...keep it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We could...keep it."
+  },
+  {
+    "afterDictionary" : "We could ... keep it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "We could ...actually keep it.",
+    "name" : "hesitation after dots: We could ...actually keep it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We could... keep it."
+  },
+  {
+    "afterDictionary" : "wai.actually",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "wai.actually",
+    "name" : "hesitation after dots: wai.actually",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 12,
+        "kind" : "identifier",
+        "start" : 0,
+        "text" : "Wai.actually"
+      }
+    ],
+    "text" : "Wai.actually"
+  },
+  {
+    "afterDictionary" : "cd ../actually",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "cd ../actually",
+    "name" : "hesitation after dots: cd ../actually",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 14,
+        "kind" : "path",
+        "start" : 3,
+        "text" : "../actually"
+      }
+    ],
+    "text" : "Cd ../actually"
+  },
+  {
+    "afterDictionary" : "See a..actually/file",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "See a..actually/file",
+    "name" : "hesitation after dots: See a..actually/file",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 20,
+        "kind" : "path",
+        "start" : 4,
+        "text" : "a..actually/file"
+      }
+    ],
+    "text" : "See a..actually/file"
+  },
+  {
+    "afterDictionary" : "www.actually.com",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "www.actually.com",
+    "name" : "hesitation after dots: www.actually.com",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 16,
+        "kind" : "identifier",
+        "start" : 0,
+        "text" : "Www.actually.com"
+      }
+    ],
+    "text" : "Www.actually.com"
+  },
+  {
+    "afterDictionary" : "v1.2.actually",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "v1.2.actually",
+    "name" : "hesitation after dots: v1.2.actually",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "V1.2.actually"
+  },
+  {
+    "afterDictionary" : "a...actually.7",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "a...actually.7",
+    "name" : "hesitation after dots: a...actually.7",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "A...actually.7"
+  },
+  {
+    "afterDictionary" : "Set /...actually to zero.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "Set /...actually to zero.",
+    "name" : "hesitation after dots: Set /...actually to zero.",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 16,
+        "kind" : "path",
+        "start" : 4,
+        "text" : "/...actually"
+      }
+    ],
+    "text" : "Set /...actually to zero."
+  },
+  {
+    "afterDictionary" : "An identifier file..actually stays.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "An identifier file..actually stays.",
+    "name" : "hesitation after dots: An identifier file..actually stays.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "An identifier file..actually stays."
+  },
+  {
+    "afterDictionary" : "I meant .. this room.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "I meant ..actually this room.",
+    "name" : "hesitation after dots: I meant ..actually this room.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I meant.. this room."
+  },
+  {
+    "afterDictionary" : "... we could.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "...actually, we could.",
+    "name" : "hesitation after dots: ...actually, we could.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "... we could."
+  },
+  {
+    "afterDictionary" : "I would … keep it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "ох",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "как бы",
+        "written" : ""
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "I would …actually keep it.",
+    "name" : "hesitation after dots: I would …actually keep it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I would… keep it."
+  },
+  {
     "afterDictionary" : "Quote this we meet on Friday, sorry, Saturday.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
@@ -28688,7 +34999,7 @@
     ],
     "input" : "Quote this we meet on Friday, sorry, Saturday.",
     "mode" : "prose",
-    "name" : "literal-en-quote-direct",
+    "name" : "literal-146-en-quote-direct",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28703,7 +35014,7 @@
     ],
     "input" : "Скажи понедельник, точнее, среда, именно как написано.",
     "mode" : "prose",
-    "name" : "literal-ru-quote-exact",
+    "name" : "literal-146-ru-quote-exact",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28718,7 +35029,7 @@
     ],
     "input" : "Пожалуйста, запиши дословно мы созвонимся в четверг, вернее, в воскресенье.",
     "mode" : "prose",
-    "name" : "literal-ru-quote-lead",
+    "name" : "literal-146-ru-quote-lead",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28733,7 +35044,7 @@
     ],
     "input" : "Quote this Can we move the, can we move the table outside?",
     "mode" : "prose",
-    "name" : "literal-en-quote-repeat",
+    "name" : "literal-146-en-quote-repeat",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28748,7 +35059,7 @@
     ],
     "input" : "Скажи дословно Нам нужно посмотреть на, нам нужно посмотреть на последний чертёж.",
     "mode" : "prose",
-    "name" : "literal-ru-quote-repeat",
+    "name" : "literal-146-ru-quote-repeat",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28763,7 +35074,7 @@
     ],
     "input" : "I need both dates in the record. Move the call to Wednesday, sorry, Friday.",
     "mode" : "prose",
-    "name" : "literal-en-both",
+    "name" : "literal-146-en-both",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28778,7 +35089,7 @@
     ],
     "input" : "Мне нужны обе даты в записи. Перенеси встречу на четверг, вернее, на субботу.",
     "mode" : "prose",
-    "name" : "literal-ru-both",
+    "name" : "literal-146-ru-both",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28793,7 +35104,7 @@
     ],
     "input" : "“We travel on Friday, sorry, on Monday after lunch.”",
     "mode" : "prose",
-    "name" : "literal-en-quote-pair",
+    "name" : "literal-146-en-quote-pair",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28808,7 +35119,7 @@
     ],
     "input" : "Quote this I I need the ladder now.",
     "mode" : "prose",
-    "name" : "literal-en-stutter",
+    "name" : "literal-146-en-stutter",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28823,7 +35134,7 @@
     ],
     "input" : "«Мы отдадим два, нет, три листа завтра».",
     "mode" : "prose",
-    "name" : "literal-ru-quoted-number",
+    "name" : "literal-146-ru-quoted-number",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28838,7 +35149,7 @@
     ],
     "input" : "Quote this “Good morning,” then leave on Friday, sorry, Saturday.",
     "mode" : "prose",
-    "name" : "literal-en-quote-closed",
+    "name" : "literal-146-en-quote-closed",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28853,7 +35164,7 @@
     ],
     "input" : "Quote this price for Friday, sorry, Tuesday.",
     "mode" : "prose",
-    "name" : "literal-en-quote-sum",
+    "name" : "literal-146-en-quote-sum",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28868,7 +35179,7 @@
     ],
     "input" : "I need both dates corrected. Move it to Wednesday, sorry, Friday.",
     "mode" : "prose",
-    "name" : "literal-en-correct-dates",
+    "name" : "literal-146-en-correct-dates",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28883,7 +35194,7 @@
     ],
     "input" : "Оставь обе даты? Мы пойдём в среду, точнее, в пятницу.",
     "mode" : "prose",
-    "name" : "literal-ru-question",
+    "name" : "literal-146-ru-question",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28898,7 +35209,7 @@
     ],
     "input" : "«Мы уезжаем в четверг, точнее, в пятницу утром».",
     "mode" : "prose",
-    "name" : "literal-ru-quote-pair",
+    "name" : "literal-146-ru-quote-pair",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28913,7 +35224,7 @@
     ],
     "input" : "Quote this We meet on Friday, sorry, Saturday. Move the call to Wednesday, sorry, Friday.",
     "mode" : "prose",
-    "name" : "literal-en-quote-next",
+    "name" : "literal-146-en-quote-next",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28928,7 +35239,7 @@
     ],
     "input" : "Сохрани обе даты. Я нашёл шесть, нет, восемь книг в шкафу.",
     "mode" : "prose",
-    "name" : "literal-ru-quote-other",
+    "name" : "literal-146-ru-quote-other",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28943,7 +35254,7 @@
     ],
     "input" : "I can quote the price. Book a table for six, no, eight.",
     "mode" : "prose",
-    "name" : "literal-en-price",
+    "name" : "literal-146-en-price",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28958,7 +35269,7 @@
     ],
     "input" : "Перенеси встречу на четверг, вернее, на субботу.",
     "mode" : "prose",
-    "name" : "literal-ru-plain",
+    "name" : "literal-146-ru-plain",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28973,7 +35284,7 @@
     ],
     "input" : "Do not keep both dates. Move it to Wednesday, sorry, Friday.",
     "mode" : "prose",
-    "name" : "literal-en-not-both",
+    "name" : "literal-146-en-not-both",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -28988,7 +35299,7 @@
     ],
     "input" : "Мне нужны обе даты. Встреча прошла. Мы пойдём в среду, точнее, в пятницу.",
     "mode" : "prose",
-    "name" : "literal-ru-distant",
+    "name" : "literal-146-ru-distant",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29003,7 +35314,7 @@
     ],
     "input" : "Can we move the, can we move the table outside?",
     "mode" : "prose",
-    "name" : "literal-en-request",
+    "name" : "literal-146-en-request",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29018,7 +35329,7 @@
     ],
     "input" : "Write exactly five, no, ten lines.",
     "mode" : "prose",
-    "name" : "literal-en-exact-qty",
+    "name" : "literal-146-en-exact-qty",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29033,7 +35344,7 @@
     ],
     "input" : "Keep the phrase for Saturday, sorry, for Sunday.",
     "mode" : "prose",
-    "name" : "literal-en-phrase-modified",
+    "name" : "literal-146-en-phrase-modified",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29048,7 +35359,7 @@
     ],
     "input" : "Сохрани слова в файле в среду, точнее, в пятницу.",
     "mode" : "prose",
-    "name" : "literal-ru-not-a-quote",
+    "name" : "literal-146-ru-not-a-quote",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29063,7 +35374,7 @@
     ],
     "input" : "Оставь слова до четверга, точнее, до пятницы.",
     "mode" : "prose",
-    "name" : "literal-ru-until",
+    "name" : "literal-146-ru-until",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29078,7 +35389,7 @@
     ],
     "input" : "Copy the phrase Lunch costs five, no, eight pounds per person.",
     "mode" : "prose",
-    "name" : "literal-en-phrase-subject",
+    "name" : "literal-146-en-phrase-subject",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29093,7 +35404,7 @@
     ],
     "input" : "Скопируй фразу Самолёты летят в субботу, точнее, в среду до рассвета.",
     "mode" : "prose",
-    "name" : "literal-ru-phrase-subject",
+    "name" : "literal-146-ru-phrase-subject",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29108,7 +35419,7 @@
     ],
     "input" : "Copy the phrase to the report on Wednesday, sorry, on Friday.",
     "mode" : "prose",
-    "name" : "literal-en-phrase-into",
+    "name" : "literal-146-en-phrase-into",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29123,7 +35434,7 @@
     ],
     "input" : "Copy the phrase from our list on Sunday, sorry, on Wednesday.",
     "mode" : "prose",
-    "name" : "literal-en-phrase-from",
+    "name" : "literal-146-en-phrase-from",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29138,7 +35449,7 @@
     ],
     "input" : "Скопируй фразу Анны в среду, вернее, в четверг.",
     "mode" : "prose",
-    "name" : "literal-ru-phrase-source",
+    "name" : "literal-146-ru-phrase-source",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29153,7 +35464,7 @@
     ],
     "input" : "Скопируй фразу номер три, нет, семь.",
     "mode" : "prose",
-    "name" : "literal-ru-phrase-index",
+    "name" : "literal-146-ru-phrase-index",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29168,7 +35479,7 @@
     ],
     "input" : "Copy the phrase five, no, seven times.",
     "mode" : "prose",
-    "name" : "literal-en-phrase-times",
+    "name" : "literal-146-en-phrase-times",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29183,7 +35494,7 @@
     ],
     "input" : "Скопируй фразу в письмо в среду, точнее, в пятницу.",
     "mode" : "prose",
-    "name" : "literal-ru-phrase-into",
+    "name" : "literal-146-ru-phrase-into",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29198,7 +35509,7 @@
     ],
     "input" : "Copy this phrase Hello five, no, eight times.",
     "mode" : "prose",
-    "name" : "literal-en-named-phrase-count",
+    "name" : "literal-146-en-named-phrase-count",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29213,7 +35524,7 @@
     ],
     "input" : "Скопируй фразу Привет два, нет, пять раз.",
     "mode" : "prose",
-    "name" : "literal-ru-named-phrase-count",
+    "name" : "literal-146-ru-named-phrase-count",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29228,7 +35539,7 @@
     ],
     "input" : "Copy this phrase Great results into my file on Sunday, sorry, on Thursday.",
     "mode" : "prose",
-    "name" : "literal-en-named-phrase-where",
+    "name" : "literal-146-en-named-phrase-where",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29243,7 +35554,7 @@
     ],
     "input" : "Скопируй фразу Доброе утро на плакат в среду, вернее, в пятницу.",
     "mode" : "prose",
-    "name" : "literal-ru-named-phrase-where",
+    "name" : "literal-146-ru-named-phrase-where",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29258,7 +35569,7 @@
     ],
     "input" : "Transcribe verbatim from page six, no, page nine.",
     "mode" : "prose",
-    "name" : "literal-en-source-page",
+    "name" : "literal-146-en-source-page",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29273,7 +35584,7 @@
     ],
     "input" : "Copy verbatim chapter five, no, seven.",
     "mode" : "prose",
-    "name" : "literal-en-source-chapter",
+    "name" : "literal-146-en-source-chapter",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29288,7 +35599,7 @@
     ],
     "input" : "Repeat verbatim two, no, three times.",
     "mode" : "prose",
-    "name" : "literal-en-repeat-how-many",
+    "name" : "literal-146-en-repeat-how-many",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29303,7 +35614,7 @@
     ],
     "input" : "Скажи дословно два, нет, три раза.",
     "mode" : "prose",
-    "name" : "literal-ru-repeat-how-many",
+    "name" : "literal-146-ru-repeat-how-many",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29318,7 +35629,7 @@
     ],
     "input" : "Запиши дословно в книгу в среду, вернее, в пятницу.",
     "mode" : "prose",
-    "name" : "literal-ru-destination",
+    "name" : "literal-146-ru-destination",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29333,7 +35644,7 @@
     ],
     "input" : "Запиши слово в слово со страницы три, нет, семь.",
     "mode" : "prose",
-    "name" : "literal-ru-source-page",
+    "name" : "literal-146-ru-source-page",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29348,7 +35659,7 @@
     ],
     "input" : "Transcribe verbatim We visited five, no, nine times.",
     "mode" : "prose",
-    "name" : "literal-en-count-quoted",
+    "name" : "literal-146-en-count-quoted",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29363,7 +35674,7 @@
     ],
     "input" : "Повтори дословно Мы были там два, нет, три раза.",
     "mode" : "prose",
-    "name" : "literal-ru-count-quoted",
+    "name" : "literal-146-ru-count-quoted",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29378,7 +35689,7 @@
     ],
     "input" : "Повтори дословно В комнате пять, нет, семь растений.",
     "mode" : "prose",
-    "name" : "literal-ru-location-content",
+    "name" : "literal-146-ru-location-content",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29393,7 +35704,7 @@
     ],
     "input" : "Скопируй фразу На столе пять, нет, семь книг.",
     "mode" : "prose",
-    "name" : "literal-ru-location-copy",
+    "name" : "literal-146-ru-location-copy",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29408,7 +35719,7 @@
     ],
     "input" : "Copy the phrase On stage there are five, no, eight chairs.",
     "mode" : "prose",
-    "name" : "literal-en-location-content",
+    "name" : "literal-146-en-location-content",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29423,7 +35734,7 @@
     ],
     "input" : "Повтори дословно В файл пять, нет, семь раз.",
     "mode" : "prose",
-    "name" : "literal-ru-location-count",
+    "name" : "literal-146-ru-location-count",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29438,7 +35749,7 @@
     ],
     "input" : "Повтори дословно В строку пять, нет, семь из списка.",
     "mode" : "prose",
-    "name" : "literal-ru-location-index",
+    "name" : "literal-146-ru-location-index",
     "phoneticMatching" : true,
     "spans" : [
 
@@ -29453,12 +35764,164 @@
     ],
     "input" : "Transcribe verbatim On page five, no, eight of the report.",
     "mode" : "prose",
-    "name" : "literal-en-location-page",
+    "name" : "literal-146-en-location-page",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
     "text" : "Transcribe verbatim On page 8 of the report."
+  },
+  {
+    "afterDictionary" : "I think I'll build an AI model.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "I",
+        "written" : "AI"
+      }
+    ],
+    "input" : "I think I'll build an I model.",
+    "name" : "little-word-pronoun-and-term",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think I'll build an AI model."
+  },
+  {
+    "afterDictionary" : "Look at the I in ITEM and the AI model.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "the I",
+        "written" : "the AI"
+      }
+    ],
+    "input" : "Look at the I in ITEM and the I model.",
+    "name" : "little-word-in-phrase",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Look at the I in ITEM and the AI model."
+  },
+  {
+    "afterDictionary" : "Идём по плану нового ПО.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "по",
+        "written" : "ПО"
+      }
+    ],
+    "input" : "Идём по плану нового по.",
+    "name" : "little-word-russian",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Идём по плану нового ПО."
+  },
+  {
+    "afterDictionary" : "это I think",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "это I",
+        "written" : "это AI"
+      }
+    ],
+    "input" : "это I think",
+    "name" : "little-word-mixed",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это I think"
+  },
+  {
+    "afterDictionary" : "Tap the I key on the AI model.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "the I",
+        "written" : "the AI"
+      }
+    ],
+    "input" : "Tap the I key on the I model.",
+    "name" : "little-word-letter",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tap the I key on the AI model."
+  },
+  {
+    "afterDictionary" : "Раздел I описывает это AI решение.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "I",
+        "written" : "AI"
+      }
+    ],
+    "input" : "Раздел I описывает это I решение.",
+    "name" : "little-word-number",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Раздел I описывает это AI решение."
+  },
+  {
+    "afterDictionary" : "Установка нового по плану и новое ПО работает.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "по",
+        "written" : "ПО"
+      }
+    ],
+    "input" : "Установка нового по плану и новое по работает.",
+    "name" : "little-word-preposition",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Установка нового по плану и новое ПО работает."
+  },
+  {
+    "afterDictionary" : "Skip the us versus them debate in the US market.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "us",
+        "written" : "US"
+      }
+    ],
+    "input" : "Skip the us versus them debate in the us market.",
+    "name" : "little-word-opponents",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Skip the us versus them debate in the US market."
   },
   {
     "afterDictionary" : "Draft ready. Send it?",
@@ -29689,6 +36152,49 @@
     "text" : "Quote this price for Tuesday."
   },
   {
+    "afterDictionary" : "Это важно.  Напиши завтра.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "короче",
+        "written" : ""
+      }
+    ],
+    "input" : "Это важно. Короче, напиши завтра.",
+    "name" : "deletion-capital-transfer-ru",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это важно. Напиши завтра."
+  },
+  {
+    "afterDictionary" : "See file..actually now and cd ../actually.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "actually",
+        "written" : ""
+      }
+    ],
+    "input" : "See file..actually now and cd ../actually.",
+    "name" : "deletion-identifier-protected-en",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 41,
+        "kind" : "path",
+        "start" : 30,
+        "text" : "../actually"
+      }
+    ],
+    "text" : "See file..actually now and cd ../actually."
+  },
+  {
     "afterDictionary" : "Мы решили,  что встреча завтра.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
@@ -29712,25 +36218,6 @@
 
     ],
     "text" : "Мы решили, что встреча завтра."
-  },
-  {
-    "afterDictionary" : "Это важно.  Напиши завтра.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-      {
-        "allowsPhoneticMatching" : true,
-        "inflects" : false,
-        "spoken" : "короче",
-        "written" : ""
-      }
-    ],
-    "input" : "Это важно. Короче, напиши завтра.",
-    "name" : "deletion-capital-transfer-ru",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "Это важно. Напиши завтра."
   },
   {
     "afterDictionary" : "Ну вот ...я жду.",
@@ -29769,43 +36256,5 @@
 
     ],
     "text" : "We could...keep it."
-  },
-  {
-    "afterDictionary" : "See file..actually now and cd ../actually.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-      {
-        "allowsPhoneticMatching" : true,
-        "inflects" : false,
-        "spoken" : "actually",
-        "written" : ""
-      }
-    ],
-    "input" : "See file..actually now and cd ../actually.",
-    "name" : "deletion-identifier-protected-en",
-    "phoneticMatching" : true,
-    "spans" : [
-      {
-        "end" : 41,
-        "kind" : "path",
-        "start" : 30,
-        "text" : "../actually"
-      }
-    ],
-    "text" : "See file..actually now and cd ../actually."
-  },
-  {
-    "afterDictionary" : "Открой раздел I I'll explain the rest.",
-    "allowPressReturnCommand" : false,
-    "dictionary" : [
-
-    ],
-    "input" : "Открой раздел I I'll explain the rest.",
-    "name" : "russian-section-numeral-before-ill",
-    "phoneticMatching" : true,
-    "spans" : [
-
-    ],
-    "text" : "Открой раздел I I'll explain the rest."
   }
 ]

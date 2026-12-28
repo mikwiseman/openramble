@@ -4,11 +4,11 @@
 
 import { grow } from "../field.js";
 import { app, invoke, isVoiceLockComing, listen, on, refresh, setMicrophone, setVoiceLock, tell, VOICE_LOCK_BYTES, whoIsHeard } from "./app.js";
-import { changeWord, closeMenu } from "./controls.js";
+import { changeWord } from "./controls.js";
 import { make, part, show, write } from "./dom.js";
 import { homeKey } from "./home-key.js";
 import { aboutVoice, capital, dayOf, isKeyDown, isOpen, isTaking, liveTail, needsLesson, sentenceWords, underSentence } from "./home-rules.mjs";
-import { isNewerPutAway, madeOf, needCard } from "./needs.js";
+import { isNewerPutAway, madeOf, needCard, secondOffer } from "./needs.js";
 import { needs } from "./needs.mjs";
 import { numbersFoot } from "./numbers-field.js";
 
@@ -128,13 +128,7 @@ export function homePage(frame) {
   function paintSentence() {
     show(hold, Boolean(app.hotkey));
     parts.hold.draw([app.hotkey?.id], () => (app.hotkey ? sentence("home.hold", { key: theKey }) : []));
-    // Another list comes a moment after its menu was opened: then it is opened again.
-    const isAsked = hears.querySelector('[data-does="microphone"][aria-expanded="true"]');
-    const isNew = parts.hears.draw([app.microphones, whoIsHeard()], () => sentence("home.hears", { microphone: theMicrophone, who: whoIsMeant }));
-    if (isNew && isAsked) {
-      closeMenu();
-      hears.querySelector('[data-does="microphone"]').click();
-    }
+    parts.hears.draw([app.microphones, whoIsHeard()], () => sentence("home.hears", { microphone: theMicrophone, who: whoIsMeant }));
   }
 
   // ---------- the real key: while this window has the keyboard, the drawn one goes down with it at once ----------
@@ -154,6 +148,7 @@ export function homePage(frame) {
   addEventListener("blur", onBlur);
 
   // ---------- under the sentence ----------
+  const firstControl = () => top.querySelector('[data-does="key"], [data-does="microphone"]') ?? frame.host.querySelector("#sheet");
   function paintTake() {
     const taking = isTaking(app.phase);
     cap?.setDown(isKeyDown({ phase: app.phase, isHeld, isHandsFree: isHandsFree() || app.notices.includes("notice.toggleOnly") }));
@@ -166,6 +161,8 @@ export function homePage(frame) {
     show(words, hasWords);
     show(lines, !hasWords);
     node.classList.toggle("is-taking", taking);
+    if (taking && (foot.node.contains(document.activeElement) || cards.contains(document.activeElement))) firstControl()?.focus({ preventScroll: true });
+    foot.node.inert = taking;
     show(cards, !taking);
 
     const { voiceLock } = app;
@@ -189,12 +186,16 @@ export function homePage(frame) {
     need = needs({
       microphone: app.microphone, model: app.model, isDownloading: app.download !== null, notices: app.notices, hasKey: Boolean(app.hotkey),
       voiceLock: app.voiceLock, isVoiceLockComing: isVoiceLockComing(), waiting: app.waiting, isNewerPutAway: isNewerPutAway(),
-    })[0] ?? null;
+    })[0] ?? secondOffer();
+    const hadFocus = cards.contains(document.activeElement);
     node.classList.toggle("has-need", need !== null);
     parts.cards.draw(need ? madeOf(need) : [], () => {
       card = need && needCard(frame, need);
       return card?.node;
     });
+    if (hadFocus && !cards.contains(document.activeElement)) {
+      (cards.querySelector("button:not(:disabled)") ?? firstControl())?.focus({ preventScroll: true });
+    }
     card?.paint();
   }
 

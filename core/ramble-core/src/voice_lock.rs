@@ -90,8 +90,38 @@ pub const DEFAULT_VITERBI_MIN_WORD_DURATION_SECONDS: f64 = 0.15;
 pub const DEFAULT_VITERBI_MAX_WORD_DURATION_SECONDS: f64 = 0.50;
 
 /// Maximum owner prototypes stored per microphone profile (1 immutable clean
-/// anchor + up to 3 adaptive acoustic-regime prototypes).
+/// anchor + up to 3 adaptive/optional regime marks).
 pub const MAX_PROTOTYPES: usize = 4;
+/// Likeness subtracted from both short and long similarity of a whispered mark
+/// so whispering strangers stay rejected while owner whispers pass.
+pub const DEFAULT_WHISPERED_HANDICAP: f32 = 0.15;
+/// Target duration (~10 s) for teaching an optional second-language mark.
+pub const DEFAULT_REQUIRED_ADDITIONAL_MARK_SECONDS: f64 = 10.0;
+/// Measured required duration for teaching a whispered mark at setup (12 s;
+/// at 5 s the Lock gains only half as much).
+pub const DEFAULT_REQUIRED_WHISPERED_MARK_SECONDS: f64 = 12.0;
+/// Minimum active RMS (dBFS) accepted during whisper teaching (14 dB below
+/// spoken enrollment, still 16 dB above the -78 dBFS digital floor).
+pub const DEFAULT_MIN_WHISPER_ENROLLMENT_RMS_DBFS: f64 = -62.0;
+/// Measured same-person floor comparing a whispered chunk against the spoken
+/// anchor (`Slot 0`). This is a check against a mix-up, not a lock on the
+/// door: in a quiet room it refuses 1.9% of owners and lets in 4.2% of
+/// others of the same sex; in a noisy room it refuses 17%, so setup asks
+/// the person to whisper closer and in a quiet place.
+pub const DEFAULT_MIN_WHISPER_ANCHOR_CONSISTENCY: f32 = 0.30;
+/// How far under the loudness of the spoken mark the voice band of a whisper
+/// lies at least. Real whispers of 20 people lie 24 to 42 dB under it (5 to 95
+/// of 100 pieces), those at a MacBook 29 to 31, their speech -3 to 9.
+pub const DEFAULT_WHISPER_UNDER_SPOKEN_DB: f64 = 15.0;
+/// The most voice a whisper may have, against the person's own speech.
+pub const DEFAULT_WHISPER_SHARE_OF_SPOKEN_VOICING: f64 = 0.3;
+/// And for everybody. Whispers in the hum of a MacBook reach 45.
+pub const DEFAULT_WHISPER_VOICING_WALL: f64 = 60.0;
+/// With less than this nothing is whispered, or too far from the microphone.
+pub const DEFAULT_MIN_WHISPER_BREATH_RISE_DB: f64 = 4.0;
+/// Same-person floor comparing a second-language spoken chunk against the primary spoken anchor.
+pub const DEFAULT_MIN_OTHER_LANGUAGE_ANCHOR_CONSISTENCY: f32 =
+    DEFAULT_MIN_ANCHOR_MANUAL_CONSISTENCY;
 /// Rule 1: minimum active voiced duration (seconds) for adaptive prototype admission.
 pub const DEFAULT_MIN_ADAPTATION_VOICED_SECONDS: f64 = 2.0;
 /// Rule 1: maximum 300–6000 Hz spectral flatness for adaptive prototype admission.
@@ -115,7 +145,17 @@ pub const DEFAULT_NOISY_SLOT_SNR_CEILING_DB: f64 = 12.0;
 /// Rule 5: maximum similarity to existing prototypes allowed when replacing an occupied slot.
 pub const DEFAULT_MAX_REDUNDANCY_SIMILARITY: f32 = 0.85;
 
-/// Acoustic regime slot inside a `K=4` multi-prototype Voice Lock profile.
+/// How a stored Voice Lock mark was spoken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VoiceLockPrototypeKind {
+    /// Normal voiced speech (no similarity handicap).
+    Spoken,
+    /// Whispered speech (`DEFAULT_WHISPERED_HANDICAP` subtracted from similarity).
+    Whispered,
+}
+
+/// Acoustic regime slot inside a multi-prototype Voice Lock profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum VoiceLockPrototypeSlot {
@@ -125,23 +165,106 @@ pub enum VoiceLockPrototypeSlot {
     QuietClose,
     /// Slot 2: noisy / café room speech (`snr_db < 12.0`).
     NoisyRoom,
-    /// Slot 3: normal-level alternate speaking style or cadence.
+    /// Slot 3: normal-level alternate speaking style or second language.
     AltStyle,
+    /// Whispered voice mark with a `0.15` similarity handicap.
+    Whispered,
+}
+
+impl VoiceLockPrototypeSlot {
+    /// Default speaking kind for this slot when omitted by an older profile file.
+    pub const fn default_kind(self) -> VoiceLockPrototypeKind {
+        match self {
+            Self::Whispered => VoiceLockPrototypeKind::Whispered,
+            Self::AnchorClean | Self::QuietClose | Self::NoisyRoom | Self::AltStyle => {
+                VoiceLockPrototypeKind::Spoken
+            }
+        }
+    }
+
+    /// Default likeness handicap subtracted from short and long similarities.
+    pub const fn default_handicap(self) -> f32 {
+        match self {
+            Self::Whispered => DEFAULT_WHISPERED_HANDICAP,
+            Self::AnchorClean | Self::QuietClose | Self::NoisyRoom | Self::AltStyle => 0.0,
+        }
+    }
+
+    /// True for slots recognized by pre-whisper readers (`v2` schema).
+    pub const fn is_legacy_slot(self) -> bool {
+        !matches!(self, Self::Whispered)
+    }
 }
 
 /// One L2-normalized 256-dim prototype inside a `version: 2` Voice Lock profile.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq)]
 pub struct VoiceLockPrototype {
     pub slot: VoiceLockPrototypeSlot,
+    pub kind: VoiceLockPrototypeKind,
+    pub handicap: f32,
     pub embedding: Vec<f32>,
     pub voiced_seconds: f64,
-    #[serde(rename = "rmsDBFS")]
     pub rms_dbfs: f64,
-    #[serde(rename = "snrDB", default, skip_serializing_if = "Option::is_none")]
     pub snr_db: Option<f64>,
     pub immutable: bool,
     pub updated_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct VoiceLockPrototypeWire {
+    slot: VoiceLockPrototypeSlot,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    kind: Option<VoiceLockPrototypeKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    handicap: Option<f32>,
+    embedding: Vec<f32>,
+    voiced_seconds: f64,
+    #[serde(rename = "rmsDBFS")]
+    rms_dbfs: f64,
+    #[serde(rename = "snrDB", default, skip_serializing_if = "Option::is_none")]
+    snr_db: Option<f64>,
+    immutable: bool,
+    updated_at: String,
+}
+
+impl Serialize for VoiceLockPrototype {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let wire = VoiceLockPrototypeWire {
+            slot: self.slot,
+            kind: (!self.slot.is_legacy_slot() || self.kind != self.slot.default_kind())
+                .then_some(self.kind),
+            handicap: (!self.slot.is_legacy_slot()
+                || self.handicap != self.slot.default_handicap())
+            .then_some(self.handicap),
+            embedding: self.embedding.clone(),
+            voiced_seconds: self.voiced_seconds,
+            rms_dbfs: self.rms_dbfs,
+            snr_db: self.snr_db,
+            immutable: self.immutable,
+            updated_at: self.updated_at.clone(),
+        };
+        wire.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for VoiceLockPrototype {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let wire = VoiceLockPrototypeWire::deserialize(deserializer)?;
+        Ok(Self {
+            slot: wire.slot,
+            kind: wire.kind.unwrap_or_else(|| wire.slot.default_kind()),
+            handicap: wire
+                .handicap
+                .unwrap_or_else(|| wire.slot.default_handicap()),
+            embedding: wire.embedding,
+            voiced_seconds: wire.voiced_seconds,
+            rms_dbfs: wire.rms_dbfs,
+            snr_db: wire.snr_db,
+            immutable: wire.immutable,
+            updated_at: wire.updated_at,
+        })
+    }
 }
 
 impl VoiceLockPrototype {
@@ -150,29 +273,121 @@ impl VoiceLockPrototype {
             && self.embedding.iter().all(|v| v.is_finite())
             && self.voiced_seconds.is_finite()
             && self.rms_dbfs.is_finite()
+            && self.handicap.is_finite()
+            && self.handicap >= 0.0
     }
 }
 
 /// Locally learned on-device voiceprint for Voice Lock (`version: 2` schema,
-/// backward compatible with `version: 1` JSON lacking `prototypes`).
+/// backward compatible with `version: 1` JSON lacking `prototypes` and
+/// forward compatible with older `version: 2` readers that only recognize
+/// legacy slot names inside `prototypes`).
 ///
-/// `embedding` always holds the 256-float L2-normalized centroid (for global
-/// FiLM conditioning and `v1` fallback). `prototypes` holds up to `K = 4`
-/// regime prototypes with an immutable Slot 0 (`anchorClean`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// `embedding` holds the 256-float L2-normalized spoken anchor/centroid (for
+/// `v1` fallback). `prototypes` holds up to `K = 4` regime marks with an
+/// immutable Slot 0 (`anchorClean`). Non-legacy slots (such as `whispered`)
+/// serialize under `extraPrototypes` so older readers ignore them instead of
+/// failing to decode the profile.
+#[derive(Debug, Clone, PartialEq)]
 pub struct VoiceLockProfile {
     pub embedding: Vec<f32>,
     pub enrolled_seconds: f64,
     pub sample_count: usize,
-    #[serde(rename = "enrolledDeviceUID")]
     pub enrolled_device_uid: Option<String>,
     pub updated_at: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub prototypes: Vec<VoiceLockPrototype>,
+    /// The person's own ordinary speech: energy of 80 to 450 Hz against 1.5 to
+    /// 6 kHz, the geometric middle of the lesson. A whisper is judged against
+    /// it. `None` for a voice taught before this was kept.
+    pub spoken_voicing_ratio: Option<f64>,
+}
+
+fn usable_ratio(ratio: f64) -> Option<f64> {
+    (ratio.is_finite() && ratio > 0.0).then_some(ratio)
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct VoiceLockProfileWire {
+    embedding: Vec<f32>,
+    enrolled_seconds: f64,
+    sample_count: usize,
+    #[serde(rename = "enrolledDeviceUID")]
+    enrolled_device_uid: Option<String>,
+    updated_at: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    prototypes: Vec<VoiceLockPrototype>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    extra_prototypes: Vec<VoiceLockPrototype>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    spoken_voicing_ratio: Option<f64>,
+}
+
+impl Serialize for VoiceLockProfile {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let legacy: Vec<VoiceLockPrototype> = self
+            .prototypes
+            .iter()
+            .filter(|p| p.slot.is_legacy_slot())
+            .cloned()
+            .collect();
+        let extra: Vec<VoiceLockPrototype> = self
+            .prototypes
+            .iter()
+            .filter(|p| !p.slot.is_legacy_slot())
+            .cloned()
+            .collect();
+        let wire = VoiceLockProfileWire {
+            embedding: self.embedding.clone(),
+            enrolled_seconds: self.enrolled_seconds,
+            sample_count: self.sample_count,
+            enrolled_device_uid: self.enrolled_device_uid.clone(),
+            updated_at: self.updated_at.clone(),
+            prototypes: legacy,
+            extra_prototypes: extra,
+            spoken_voicing_ratio: self.spoken_voicing_ratio,
+        };
+        wire.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for VoiceLockProfile {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let wire = VoiceLockProfileWire::deserialize(deserializer)?;
+        let prototypes = Self::merge_prototypes(wire.prototypes, wire.extra_prototypes);
+        Ok(Self {
+            embedding: wire.embedding,
+            enrolled_seconds: wire.enrolled_seconds,
+            sample_count: wire.sample_count,
+            enrolled_device_uid: wire.enrolled_device_uid,
+            updated_at: wire.updated_at,
+            prototypes,
+            spoken_voicing_ratio: wire.spoken_voicing_ratio.and_then(usable_ratio),
+        })
+    }
 }
 
 impl VoiceLockProfile {
+    fn merge_prototypes(
+        legacy: Vec<VoiceLockPrototype>,
+        extra: Vec<VoiceLockPrototype>,
+    ) -> Vec<VoiceLockPrototype> {
+        if extra.is_empty() {
+            return legacy;
+        }
+        let mut merged: Vec<VoiceLockPrototype> = Vec::with_capacity(legacy.len() + extra.len());
+        for proto in legacy.into_iter().chain(extra) {
+            if let Some(existing) = merged.iter_mut().find(|p| p.slot == proto.slot) {
+                if !existing.immutable {
+                    *existing = proto;
+                }
+            } else {
+                merged.push(proto);
+            }
+        }
+        merged
+    }
+
     pub fn is_ready(&self) -> bool {
         self.is_ready_with(DEFAULT_REQUIRED_ENROLLED_SECONDS)
     }
@@ -203,6 +418,8 @@ impl VoiceLockProfile {
         {
             valid.push(VoiceLockPrototype {
                 slot: VoiceLockPrototypeSlot::AnchorClean,
+                kind: VoiceLockPrototypeKind::Spoken,
+                handicap: 0.0,
                 embedding: self.embedding.clone(),
                 voiced_seconds: self.enrolled_seconds,
                 rms_dbfs: -24.0,
@@ -220,6 +437,158 @@ impl VoiceLockProfile {
             .into_iter()
             .map(|p| p.embedding)
             .collect()
+    }
+
+    /// Returns per-mark likeness handicaps aligned with [`Self::prototype_embeddings`].
+    pub fn prototype_handicaps(&self) -> Vec<f32> {
+        self.effective_prototypes()
+            .into_iter()
+            .map(|p| p.handicap)
+            .collect()
+    }
+
+    /// True when the profile holds a whispered voice mark.
+    pub fn has_whispered_mark(&self) -> bool {
+        self.effective_prototypes().iter().any(|p| {
+            p.slot == VoiceLockPrototypeSlot::Whispered
+                || p.kind == VoiceLockPrototypeKind::Whispered
+        })
+    }
+
+    /// True when the profile holds a second-language / alternate spoken mark.
+    pub fn has_other_language_mark(&self) -> bool {
+        self.effective_prototypes()
+            .iter()
+            .any(|p| p.slot == VoiceLockPrototypeSlot::AltStyle)
+    }
+
+    /// Returns the active mark in `slot`, if present.
+    pub fn mark(&self, slot: VoiceLockPrototypeSlot) -> Option<VoiceLockPrototype> {
+        self.effective_prototypes()
+            .into_iter()
+            .find(|p| p.slot == slot)
+    }
+
+    /// Returns a copy with `mark` installed or updated in its slot while
+    /// keeping Slot 0 (`anchorClean`) strictly immutable and legacy slots
+    /// ordered before non-legacy slots for exact JSON round-trips.
+    pub fn with_mark(&self, mark: VoiceLockPrototype, updated_at: impl Into<String>) -> Self {
+        if mark.slot == VoiceLockPrototypeSlot::AnchorClean || !mark.is_valid() {
+            return self.clone();
+        }
+        let Some(anchor_raw) = self.anchor_embedding() else {
+            return self.clone();
+        };
+        let Some(norm_anchor) = l2_normalize(anchor_raw) else {
+            return self.clone();
+        };
+        let mut list = self.effective_prototypes();
+        if let Some(pos) = list
+            .iter()
+            .position(|p| p.slot == VoiceLockPrototypeSlot::AnchorClean)
+        {
+            if pos != 0 {
+                let anchor = list.remove(pos);
+                list.insert(0, anchor);
+            }
+            list[0].immutable = true;
+            list[0].embedding = norm_anchor.clone();
+        } else {
+            list.insert(
+                0,
+                VoiceLockPrototype {
+                    slot: VoiceLockPrototypeSlot::AnchorClean,
+                    kind: VoiceLockPrototypeKind::Spoken,
+                    handicap: 0.0,
+                    embedding: norm_anchor.clone(),
+                    voiced_seconds: self.enrolled_seconds,
+                    rms_dbfs: -24.0,
+                    snr_db: None,
+                    immutable: true,
+                    updated_at: self.updated_at.clone(),
+                },
+            );
+        }
+
+        if let Some(idx) = list
+            .iter()
+            .position(|p| p.slot == mark.slot && !p.immutable)
+        {
+            list[idx] = mark;
+        } else {
+            while list.len() >= MAX_PROTOTYPES {
+                let evict = list
+                    .iter()
+                    .rposition(|p| {
+                        !p.immutable
+                            && matches!(
+                                p.slot,
+                                VoiceLockPrototypeSlot::NoisyRoom
+                                    | VoiceLockPrototypeSlot::QuietClose
+                            )
+                    })
+                    .or_else(|| list.iter().rposition(|p| !p.immutable));
+                if let Some(idx) = evict {
+                    list.remove(idx);
+                } else {
+                    break;
+                }
+            }
+            list.push(mark);
+        }
+
+        let mut ordered: Vec<VoiceLockPrototype> = list
+            .iter()
+            .filter(|p| p.slot.is_legacy_slot())
+            .cloned()
+            .collect();
+        ordered.extend(list.into_iter().filter(|p| !p.slot.is_legacy_slot()));
+
+        Self {
+            embedding: norm_anchor,
+            enrolled_seconds: self.enrolled_seconds,
+            sample_count: self.sample_count,
+            enrolled_device_uid: self.enrolled_device_uid.clone(),
+            updated_at: updated_at.into(),
+            prototypes: ordered,
+            spoken_voicing_ratio: self.spoken_voicing_ratio,
+        }
+    }
+
+    /// Returns a copy with any non-immutable mark in `slot` removed.
+    /// The immutable `anchorClean` mark cannot be removed here; delete the
+    /// whole profile to forget the voice.
+    pub fn removing_mark(
+        &self,
+        slot: VoiceLockPrototypeSlot,
+        updated_at: impl Into<String>,
+    ) -> Self {
+        if slot == VoiceLockPrototypeSlot::AnchorClean {
+            return self.clone();
+        }
+        let current = self.effective_prototypes();
+        let remaining: Vec<VoiceLockPrototype> = current
+            .iter()
+            .filter(|p| p.immutable || p.slot != slot)
+            .cloned()
+            .collect();
+        if remaining.len() == current.len() {
+            return self.clone();
+        }
+        let anchor = remaining
+            .iter()
+            .find(|p| p.slot == VoiceLockPrototypeSlot::AnchorClean)
+            .map(|p| p.embedding.clone())
+            .unwrap_or_else(|| self.embedding.clone());
+        Self {
+            embedding: anchor,
+            enrolled_seconds: self.enrolled_seconds,
+            sample_count: self.sample_count,
+            enrolled_device_uid: self.enrolled_device_uid.clone(),
+            updated_at: updated_at.into(),
+            prototypes: remaining,
+            spoken_voicing_ratio: self.spoken_voicing_ratio,
+        }
     }
 
     /// Returns the immutable Slot 0 (`anchorClean`) embedding, falling back to
@@ -349,6 +718,48 @@ impl VoiceLockAudioStats {
             ..self
         }
     }
+}
+
+/// What tells a whisper from a voice in one piece of a lesson.
+///
+/// A whisper has no vocal folds in it, so the band where they are (80 to
+/// 450 Hz) falls far below the person's own speech, and what is left is breath
+/// (1.5 to 6 kHz). A MacBook hums in the first band, louder than a whisper is
+/// there. So a band counts only in the steps where it rises over its own
+/// quietest tenth.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VoiceLockWhisperSigns {
+    /// Loudness of 80 to 450 Hz over the active steps, with the room in it.
+    pub voice_band_dbfs: f64,
+    /// Energy of 80 to 450 Hz against 1.5 to 6 kHz, each without the room.
+    pub voicing_ratio: f64,
+    /// How far 1.5 to 6 kHz rises over its quietest tenth. In a silent room
+    /// with nobody whispering it stays at about 3 dB.
+    pub breath_rise_db: f64,
+}
+
+impl From<&VoiceLockAudioStats> for VoiceLockWhisperSigns {
+    /// Where only the plain statistics are known: all the sound could be voice,
+    /// and the breath is taken for granted.
+    fn from(stats: &VoiceLockAudioStats) -> Self {
+        Self {
+            voice_band_dbfs: stats.rms_dbfs,
+            voicing_ratio: stats.voicing_ratio,
+            breath_rise_db: f64::INFINITY,
+        }
+    }
+}
+
+/// The geometric middle of the lesson so far and one more piece. A lesson that
+/// began before the ratio was kept stays without one.
+fn blended_ratio(known: Option<f64>, weight: f64, stats: &VoiceLockAudioStats) -> Option<f64> {
+    let known = known?;
+    let Some(ratio) = usable_ratio(stats.voicing_ratio) else {
+        return Some(known);
+    };
+    let before = weight.max(0.1);
+    let new = stats.voiced_seconds.max(0.1);
+    Some(((known.ln() * before + ratio.ln() * new) / (before + new)).exp())
 }
 
 /// Pure cross-platform policy deciding whether Voice Lock runs natively inside
@@ -505,6 +916,20 @@ pub trait VoiceEmbedder: Send + Sync {
         None
     }
 
+    /// Runs a single-pass variable-length dense scan against multiple `K`
+    /// normalized 256-dim prototypes with per-mark handicaps (`max_k clamp(cos - h_k, -1, 1)`).
+    fn scan_marks(
+        &self,
+        samples: &[f32],
+        prototypes: &[Vec<f32>],
+        handicaps: &[f32],
+    ) -> Option<VoiceSpeakerScan> {
+        if prototypes.len() == 1 && handicaps.first().copied().unwrap_or(0.0) == 0.0 {
+            return self.scan(samples, &prototypes[0]);
+        }
+        None
+    }
+
     /// Runs a single-pass 80 ms frame-aligned `[T][4]` FDDT extraction against
     /// `voiceprint` for native `TS-FastConformer` conditioning. Returns
     /// `(row_major_features, steps)` or `None` when unavailable.
@@ -512,9 +937,19 @@ pub trait VoiceEmbedder: Send + Sync {
         None
     }
 
+    /// Like [`Self::build_fddt`] for a recognition that may be cancelled.
+    fn build_fddt_watching(
+        &self,
+        samples: &[f32],
+        voiceprint: &[f32],
+        _stop: Option<&std::sync::atomic::AtomicBool>,
+    ) -> Option<(Vec<f32>, usize)> {
+        self.build_fddt(samples, voiceprint)
+    }
+
     /// Runs a single-pass 80 ms `[T][4]` FDDT extraction against `1..=K`
-    /// normalized 256-dim prototypes (`max_k` per step). Defaults to delegating
-    /// single-prototype inputs to [`Self::build_fddt`].
+    /// normalized 256-dim prototypes. Defaults to delegating single-prototype
+    /// inputs to [`Self::build_fddt`].
     fn build_fddt_multi(
         &self,
         samples: &[f32],
@@ -524,6 +959,55 @@ pub trait VoiceEmbedder: Send + Sync {
             return self.build_fddt(samples, &prototypes[0]);
         }
         None
+    }
+
+    /// Runs a single-pass 80 ms `[T][4]` FDDT extraction against `1..=K`
+    /// marks with per-mark handicaps, returning `(features, steps, best_mark)`.
+    fn build_fddt_marks(
+        &self,
+        samples: &[f32],
+        prototypes: &[Vec<f32>],
+        handicaps: &[f32],
+        stop: Option<&std::sync::atomic::AtomicBool>,
+    ) -> Option<(Vec<f32>, usize, usize)> {
+        if prototypes.len() == 1 && handicaps.first().copied().unwrap_or(0.0) == 0.0 {
+            let (features, steps) = self.build_fddt_watching(samples, &prototypes[0], stop)?;
+            return Some((features, steps, 0));
+        }
+        None
+    }
+
+    /// Computes whole-clip and max active 2.0 s sub-window handicapped
+    /// similarity across all active marks of `profile`.
+    fn similarity_for_profile(
+        &self,
+        samples: &[f32],
+        profile: &VoiceLockProfile,
+    ) -> Option<VoiceSimilarity> {
+        let protos = profile.effective_prototypes();
+        if protos.is_empty() {
+            return None;
+        }
+        if protos.len() == 1 && protos[0].handicap == 0.0 {
+            return self.similarity(samples, &protos[0].embedding);
+        }
+        if !self.is_available() || samples.len() < MINIMUM_VOICE_EMBEDDING_SAMPLES {
+            return None;
+        }
+        let whole_emb = self.embed(samples).and_then(|v| l2_normalize(&v))?;
+        let (whole_sim, _) = VoiceLockGate::best_similarity(&whole_emb, &protos)?;
+        let mut max_sub = whole_sim;
+        for range in active_sub_window_ranges(samples, SAMPLE_RATE as usize) {
+            if let Some(sub_emb) = self.embed(&samples[range]).and_then(|v| l2_normalize(&v)) {
+                if let Some((sim, _)) = VoiceLockGate::best_similarity(&sub_emb, &protos) {
+                    max_sub = max_sub.max(sim);
+                }
+            }
+        }
+        Some(VoiceSimilarity {
+            whole: whole_sim,
+            max_sub_window: max_sub,
+        })
     }
 
     /// Computes whole-clip and max active 2.0 s sub-window cosine similarity
@@ -673,6 +1157,77 @@ pub enum VoiceLockEnrollmentRejection {
     TooQuiet,
     TooNoisy,
     AnotherVoice,
+    NotAWhisper,
+}
+
+/// Optional extra speaking mode taught on top of the primary spoken anchor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VoiceLockExtraMark {
+    /// Whispered speech (`slot: Whispered`, `kind: Whispered`, handicap `0.15`).
+    Whispered,
+    /// A second spoken language (`slot: AltStyle`, `kind: Spoken`, handicap `0.0`).
+    OtherLanguage,
+}
+
+impl VoiceLockExtraMark {
+    pub const fn slot(self) -> VoiceLockPrototypeSlot {
+        match self {
+            Self::Whispered => VoiceLockPrototypeSlot::Whispered,
+            Self::OtherLanguage => VoiceLockPrototypeSlot::AltStyle,
+        }
+    }
+
+    pub const fn kind(self) -> VoiceLockPrototypeKind {
+        match self {
+            Self::Whispered => VoiceLockPrototypeKind::Whispered,
+            Self::OtherLanguage => VoiceLockPrototypeKind::Spoken,
+        }
+    }
+
+    pub const fn handicap(self) -> f32 {
+        match self {
+            Self::Whispered => DEFAULT_WHISPERED_HANDICAP,
+            Self::OtherLanguage => 0.0,
+        }
+    }
+
+    /// Required duration for active setup (12 s for whisper, 10 s for other language).
+    pub const fn required_seconds(self) -> f64 {
+        match self {
+            Self::Whispered => DEFAULT_REQUIRED_WHISPERED_MARK_SECONDS,
+            Self::OtherLanguage => DEFAULT_REQUIRED_ADDITIONAL_MARK_SECONDS,
+        }
+    }
+}
+
+/// In-progress accumulation of an optional extra mark (whispered or second
+/// language) before it reaches `required_seconds` and is committed onto a
+/// ready [`VoiceLockProfile`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct VoiceLockPendingMark {
+    pub mode: VoiceLockExtraMark,
+    pub embedding: Vec<f32>,
+    pub enrolled_seconds: f64,
+    pub weighted_rms_dbfs: f64,
+    pub sample_count: usize,
+}
+
+impl VoiceLockPendingMark {
+    pub fn average_rms_dbfs(&self) -> f64 {
+        if self.enrolled_seconds > 0.0 {
+            self.weighted_rms_dbfs / self.enrolled_seconds
+        } else {
+            -36.0
+        }
+    }
+
+    pub fn is_ready_with(&self, required_seconds: f64) -> bool {
+        self.enrolled_seconds.is_finite()
+            && self.enrolled_seconds >= required_seconds
+            && self.embedding.len() == EMBEDDING_DIMENSION
+            && self.embedding.iter().all(|v| v.is_finite())
+    }
 }
 
 /// How much sound of a lesson is judged at once. A piece with too little voice
@@ -756,6 +1311,271 @@ impl VoiceLockGate {
         Self::default()
     }
 
+    /// True when active-frame audio statistics match whispered speech.
+    pub fn is_whisper_audio(&self, stats: &VoiceLockAudioStats) -> bool {
+        stats.voicing_ratio.is_finite()
+            && stats.spectral_flatness.is_finite()
+            && stats.voicing_ratio < self.whisper_voicing_ceiling
+            && stats.spectral_flatness > self.whisper_flatness_floor
+    }
+
+    /// Subtracts `handicap` from a raw cosine similarity and clamps to `[-1, 1]`.
+    /// A zero handicap returns `raw_similarity` bit-identically.
+    pub fn handicapped_similarity(raw_similarity: f32, handicap: f32) -> f32 {
+        if handicap == 0.0 {
+            return raw_similarity;
+        }
+        (raw_similarity - handicap).clamp(-1.0, 1.0)
+    }
+
+    /// Best handicapped similarity and winning mark index across `prototypes`.
+    /// Lower index breaks ties so Slot 0 (`anchorClean`) wins on equality.
+    pub fn best_similarity(
+        embedding: &[f32],
+        prototypes: &[VoiceLockPrototype],
+    ) -> Option<(f32, usize)> {
+        if embedding.len() != EMBEDDING_DIMENSION || prototypes.is_empty() {
+            return None;
+        }
+        let norm_emb = l2_normalize(embedding)?;
+        let mut best_sim = f32::NEG_INFINITY;
+        let mut best_idx: Option<usize> = None;
+        for (idx, proto) in prototypes.iter().enumerate() {
+            if !proto.is_valid() {
+                continue;
+            }
+            let Some(norm_proto) = l2_normalize(&proto.embedding) else {
+                continue;
+            };
+            let raw = cosine_similarity(&norm_emb, &norm_proto);
+            let score = Self::handicapped_similarity(raw, proto.handicap);
+            if best_idx.is_none() || score > best_sim {
+                best_sim = score;
+                best_idx = Some(idx);
+            }
+        }
+        best_idx
+            .filter(|_| best_sim.is_finite())
+            .map(|i| (best_sim, i))
+    }
+
+    /// Per 80 ms step, picks the mark whose sum `sim_short + sim_long` (after
+    /// subtracting its handicap from both) is largest, and returns BOTH numbers
+    /// from that winning mark. Mirrors `ore_speaker_build_fddt_marks` bit-for-bit.
+    pub fn select_step_marks(
+        short_similarities: &[f32],
+        long_similarities: &[f32],
+        handicaps: &[f32],
+    ) -> Option<(f32, f32, usize)> {
+        let count = short_similarities.len();
+        if count == 0 || long_similarities.len() != count || handicaps.len() != count {
+            return None;
+        }
+        let mut best_short = 0.0_f32;
+        let mut best_long = 0.0_f32;
+        let mut best_sum = f32::NEG_INFINITY;
+        let mut best_idx = 0_usize;
+        for k in 0..count {
+            let h = handicaps[k];
+            if !short_similarities[k].is_finite()
+                || !long_similarities[k].is_finite()
+                || !h.is_finite()
+                || h < 0.0
+            {
+                return None;
+            }
+            let s = Self::handicapped_similarity(short_similarities[k], h);
+            let l = Self::handicapped_similarity(long_similarities[k], h);
+            let sum = s + l;
+            if k == 0 || sum > best_sum {
+                best_sum = sum;
+                best_short = s;
+                best_long = l;
+                best_idx = k;
+            }
+        }
+        Some((best_short, best_long, best_idx))
+    }
+
+    /// Selects the mark nearest (after handicap) to the loud-half embedding
+    /// for the whole-take voice print.
+    pub fn select_whole_take_mark(
+        loud_half_embedding: &[f32],
+        prototypes: &[VoiceLockPrototype],
+    ) -> Option<usize> {
+        Self::best_similarity(loud_half_embedding, prototypes).map(|(_, idx)| idx)
+    }
+
+    /// Whether a piece of a lesson is whispered, judged against the same
+    /// person's ordinary speech at the same microphone.
+    ///
+    /// Counted on pieces of 3.5 s: 176 of 180 real whispers of 20 people pass
+    /// and all 7 at a MacBook; of their ordinary speech 0 of 148, made 12 dB
+    /// softer 2 of 95, silent lips 0 of 5.
+    pub fn is_whispered(&self, signs: &VoiceLockWhisperSigns, spoken: &VoiceLockProfile) -> bool {
+        if !signs.voice_band_dbfs.is_finite() || !signs.voicing_ratio.is_finite() {
+            return false;
+        }
+        let marks = spoken.effective_prototypes();
+        let Some(anchor) = marks
+            .iter()
+            .find(|p| p.slot == VoiceLockPrototypeSlot::AnchorClean)
+            .or_else(|| marks.first())
+        else {
+            return false;
+        };
+        let under = anchor.rms_dbfs - signs.voice_band_dbfs;
+        if under.is_nan() || under < DEFAULT_WHISPER_UNDER_SPOKEN_DB {
+            return false;
+        }
+        let own = spoken.spoken_voicing_ratio.map_or(f64::INFINITY, |r| {
+            r * DEFAULT_WHISPER_SHARE_OF_SPOKEN_VOICING
+        });
+        signs.voicing_ratio < own.min(DEFAULT_WHISPER_VOICING_WALL)
+    }
+
+    /// Diagnoses why a sample cannot be added to an optional extra mark
+    /// (`Whispered` or `OtherLanguage`), or returns `None` when acceptable.
+    /// `signs` are needed for a whisper only: without them nothing is one.
+    pub fn diagnose_extra_mark(
+        &self,
+        mode: VoiceLockExtraMark,
+        stats: &VoiceLockAudioStats,
+        signs: Option<&VoiceLockWhisperSigns>,
+        anchor_profile: &VoiceLockProfile,
+    ) -> Option<VoiceLockEnrollmentRejection> {
+        match mode {
+            VoiceLockExtraMark::OtherLanguage => self.diagnose_enrollment(stats),
+            VoiceLockExtraMark::Whispered => {
+                if !stats.voiced_seconds.is_finite()
+                    || stats.voiced_seconds < self.min_enrollment_voiced_seconds
+                {
+                    return Some(VoiceLockEnrollmentRejection::TooShort);
+                }
+                if !stats.rms_dbfs.is_finite()
+                    || stats.rms_dbfs < DEFAULT_MIN_WHISPER_ENROLLMENT_RMS_DBFS
+                {
+                    return Some(VoiceLockEnrollmentRejection::TooQuiet);
+                }
+                let Some(signs) = signs else {
+                    return Some(VoiceLockEnrollmentRejection::NotAWhisper);
+                };
+                if signs.breath_rise_db.is_nan()
+                    || signs.breath_rise_db < DEFAULT_MIN_WHISPER_BREATH_RISE_DB
+                {
+                    return Some(VoiceLockEnrollmentRejection::TooQuiet);
+                }
+                (!self.is_whispered(signs, anchor_profile))
+                    .then_some(VoiceLockEnrollmentRejection::NotAWhisper)
+            }
+        }
+    }
+
+    /// Accumulates one chunk toward an optional extra mark (`Whispered` or
+    /// `OtherLanguage`) on top of an already-ready spoken `anchor_profile`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn enroll_extra_mark_checked(
+        &self,
+        mode: VoiceLockExtraMark,
+        anchor_profile: &VoiceLockProfile,
+        pending: Option<&VoiceLockPendingMark>,
+        embedding: &[f32],
+        stats: &VoiceLockAudioStats,
+        signs: Option<&VoiceLockWhisperSigns>,
+        required_seconds: f64,
+        updated_at: impl Into<String>,
+    ) -> Result<(VoiceLockPendingMark, Option<VoiceLockProfile>), VoiceLockEnrollmentRejection>
+    {
+        if !anchor_profile.is_ready_with(self.required_enrolled_seconds) {
+            return Err(VoiceLockEnrollmentRejection::TooShort);
+        }
+        let Some(anchor_raw) = anchor_profile.anchor_embedding() else {
+            return Err(VoiceLockEnrollmentRejection::TooShort);
+        };
+        let Some(norm_anchor) = l2_normalize(anchor_raw) else {
+            return Err(VoiceLockEnrollmentRejection::TooShort);
+        };
+        if let Some(reason) = self.diagnose_extra_mark(mode, stats, signs, anchor_profile) {
+            return Err(reason);
+        }
+        if embedding.len() != EMBEDDING_DIMENSION {
+            return Err(VoiceLockEnrollmentRejection::TooShort);
+        }
+        let Some(normalized) = l2_normalize(embedding) else {
+            return Err(VoiceLockEnrollmentRejection::TooQuiet);
+        };
+
+        let anchor_floor = match mode {
+            VoiceLockExtraMark::Whispered => DEFAULT_MIN_WHISPER_ANCHOR_CONSISTENCY,
+            VoiceLockExtraMark::OtherLanguage => DEFAULT_MIN_OTHER_LANGUAGE_ANCHOR_CONSISTENCY,
+        };
+        let anchor_sim = cosine_similarity(&norm_anchor, &normalized);
+        if !anchor_sim.is_finite() || anchor_sim < anchor_floor {
+            return Err(VoiceLockEnrollmentRejection::AnotherVoice);
+        }
+
+        let updated_pending = if let Some(existing) = pending.filter(|p| {
+            p.mode == mode
+                && p.embedding.len() == EMBEDDING_DIMENSION
+                && p.embedding.iter().all(|v| v.is_finite())
+        }) {
+            let self_sim = cosine_similarity(&existing.embedding, &normalized);
+            if !self_sim.is_finite() || self_sim < self.min_enrollment_consistency {
+                return Err(VoiceLockEnrollmentRejection::AnotherVoice);
+            }
+            let prev_weight = existing.enrolled_seconds.max(0.1) as f32;
+            let new_weight = stats.voiced_seconds.max(0.1) as f32;
+            let total_weight = prev_weight + new_weight;
+            let mut blended = vec![0.0_f32; EMBEDDING_DIMENSION];
+            for i in 0..EMBEDDING_DIMENSION {
+                blended[i] = (existing.embedding[i] * prev_weight + normalized[i] * new_weight)
+                    / total_weight;
+            }
+            let Some(updated_embedding) = l2_normalize(&blended) else {
+                return Err(VoiceLockEnrollmentRejection::TooQuiet);
+            };
+            let blended_anchor_sim = cosine_similarity(&norm_anchor, &updated_embedding);
+            if !blended_anchor_sim.is_finite() || blended_anchor_sim < anchor_floor {
+                return Err(VoiceLockEnrollmentRejection::AnotherVoice);
+            }
+            VoiceLockPendingMark {
+                mode,
+                embedding: updated_embedding,
+                enrolled_seconds: existing.enrolled_seconds + stats.voiced_seconds,
+                weighted_rms_dbfs: existing.weighted_rms_dbfs
+                    + stats.rms_dbfs * stats.voiced_seconds,
+                sample_count: existing.sample_count + 1,
+            }
+        } else {
+            VoiceLockPendingMark {
+                mode,
+                embedding: normalized,
+                enrolled_seconds: stats.voiced_seconds,
+                weighted_rms_dbfs: stats.rms_dbfs * stats.voiced_seconds,
+                sample_count: 1,
+            }
+        };
+
+        if !updated_pending.is_ready_with(required_seconds) {
+            return Ok((updated_pending, None));
+        }
+
+        let updated_at = updated_at.into();
+        let mark = VoiceLockPrototype {
+            slot: mode.slot(),
+            kind: mode.kind(),
+            handicap: mode.handicap(),
+            embedding: updated_pending.embedding.clone(),
+            voiced_seconds: updated_pending.enrolled_seconds,
+            rms_dbfs: updated_pending.average_rms_dbfs(),
+            snr_db: None,
+            immutable: false,
+            updated_at: updated_at.clone(),
+        };
+        let completed = anchor_profile.with_mark(mark, updated_at);
+        Ok((updated_pending, Some(completed)))
+    }
+
     /// Diagnoses why a sample cannot be added to a Voice Lock profile during
     /// active teaching, or returns `None` when it is clean enough to embed.
     pub fn diagnose_enrollment(
@@ -770,13 +1590,9 @@ impl VoiceLockGate {
         if !stats.rms_dbfs.is_finite() || stats.rms_dbfs < self.min_enrollment_rms_dbfs {
             return Some(VoiceLockEnrollmentRejection::TooQuiet);
         }
-        let is_whisper = stats.voicing_ratio.is_finite()
-            && stats.spectral_flatness.is_finite()
-            && stats.voicing_ratio < self.whisper_voicing_ceiling
-            && stats.spectral_flatness > self.whisper_flatness_floor;
         if !stats.spectral_flatness.is_finite()
             || stats.spectral_flatness > self.max_enrollment_spectral_flatness
-            || is_whisper
+            || self.is_whisper_audio(stats)
         {
             return Some(VoiceLockEnrollmentRejection::TooNoisy);
         }
@@ -837,6 +1653,8 @@ impl VoiceLockGate {
                 let prototypes = if new_enrolled_seconds >= self.required_enrolled_seconds {
                     vec![VoiceLockPrototype {
                         slot: VoiceLockPrototypeSlot::AnchorClean,
+                        kind: VoiceLockPrototypeKind::Spoken,
+                        handicap: 0.0,
                         embedding: updated_embedding.clone(),
                         voiced_seconds: new_enrolled_seconds,
                         rms_dbfs: stats.rms_dbfs,
@@ -854,6 +1672,11 @@ impl VoiceLockGate {
                     enrolled_device_uid: active_device_uid.map(str::to_string),
                     updated_at,
                     prototypes,
+                    spoken_voicing_ratio: blended_ratio(
+                        existing.spoken_voicing_ratio,
+                        existing.enrolled_seconds,
+                        stats,
+                    ),
                 });
             }
         }
@@ -861,6 +1684,8 @@ impl VoiceLockGate {
         let prototypes = if stats.voiced_seconds >= self.required_enrolled_seconds {
             vec![VoiceLockPrototype {
                 slot: VoiceLockPrototypeSlot::AnchorClean,
+                kind: VoiceLockPrototypeKind::Spoken,
+                handicap: 0.0,
                 embedding: normalized.clone(),
                 voiced_seconds: stats.voiced_seconds,
                 rms_dbfs: stats.rms_dbfs,
@@ -878,6 +1703,7 @@ impl VoiceLockGate {
             enrolled_device_uid: active_device_uid.map(str::to_string),
             updated_at,
             prototypes,
+            spoken_voicing_ratio: usable_ratio(stats.voicing_ratio),
         })
     }
 
@@ -999,6 +1825,8 @@ impl VoiceLockGate {
                 0,
                 VoiceLockPrototype {
                     slot: VoiceLockPrototypeSlot::AnchorClean,
+                    kind: VoiceLockPrototypeKind::Spoken,
+                    handicap: 0.0,
                     embedding: norm_anchor.clone(),
                     voiced_seconds: profile.enrolled_seconds,
                     rms_dbfs: -24.0,
@@ -1028,6 +1856,8 @@ impl VoiceLockGate {
         let updated_at = updated_at.into();
         let entry = VoiceLockPrototype {
             slot: target_slot,
+            kind: target_slot.default_kind(),
+            handicap: target_slot.default_handicap(),
             embedding: norm_cand,
             voiced_seconds: stats.voiced_seconds,
             rms_dbfs: stats.rms_dbfs,
@@ -1063,6 +1893,7 @@ impl VoiceLockGate {
             enrolled_device_uid: profile.enrolled_device_uid.clone(),
             updated_at,
             prototypes: protos,
+            spoken_voicing_ratio: profile.spoken_voicing_ratio,
         };
 
         Ok(VoiceLockAdaptationOutcome {
@@ -1117,11 +1948,7 @@ impl VoiceLockGate {
         if !stats.rms_dbfs.is_finite() || stats.rms_dbfs < self.quiet_floor_dbfs {
             return Some(VoiceLockKeepReason::TooQuiet);
         }
-        if stats.voicing_ratio.is_finite()
-            && stats.spectral_flatness.is_finite()
-            && stats.voicing_ratio < self.whisper_voicing_ceiling
-            && stats.spectral_flatness > self.whisper_flatness_floor
-        {
+        if !profile.has_whispered_mark() && self.is_whisper_audio(stats) {
             return Some(VoiceLockKeepReason::WhisperProfile);
         }
         None
@@ -1504,15 +2331,131 @@ impl VoiceLockGate {
             voiced_seconds,
         }
     }
+
+    /// The signs of a whisper in one piece of a lesson, of at most 8 s: a longer
+    /// one is looked at in 800 steps spread over it. The steps are those of
+    /// `analyze_audio`: 25 ms, one every 10 ms.
+    /// Mirrors `VoiceLockGate.whisperSigns` in `DictationCore`.
+    pub fn whisper_signs(samples: &[f32], sample_rate: u32) -> VoiceLockWhisperSigns {
+        const MOST: usize = 800;
+        let none = VoiceLockWhisperSigns {
+            voice_band_dbfs: -90.0,
+            voicing_ratio: 0.0,
+            breath_rise_db: 0.0,
+        };
+        let sr = f64::from(sample_rate);
+        let frame_length = (0.025 * sr) as usize;
+        let hop_length = ((0.010 * sr) as usize).max(1);
+        if frame_length <= 1 || samples.len() < frame_length {
+            return none;
+        }
+        let frame_count = 1 + (samples.len() - frame_length) / hop_length;
+        let loudness: Vec<f64> = (0..frame_count)
+            .map(|f| {
+                let frame = &samples[f * hop_length..f * hop_length + frame_length];
+                let sum: f64 = frame.iter().map(|&s| f64::from(s) * f64::from(s)).sum();
+                (sum / frame_length as f64 + 1e-12).sqrt()
+            })
+            .collect();
+        let active_threshold = (percentile95(&loudness) * 0.20).max(1e-4);
+
+        let steps: Vec<usize> = if frame_count <= MOST {
+            (0..frame_count).collect()
+        } else {
+            (0..MOST)
+                .map(|i| (i as f64 * (frame_count - 1) as f64 / (MOST - 1) as f64).round() as usize)
+                .collect()
+        };
+
+        let mut fft_size = 512_usize;
+        while fft_size < frame_length {
+            fft_size <<= 1;
+        }
+        let window: Vec<f64> = (0..frame_length)
+            .map(|n| {
+                0.5 - 0.5
+                    * (2.0 * std::f64::consts::PI * n as f64 / (frame_length - 1) as f64).cos()
+            })
+            .collect();
+        let bin_hz = sr / fft_size as f64;
+        let bins = |low: f64, high: f64| -> Vec<usize> {
+            (0..=fft_size / 2)
+                .filter(|&k| (low..=high).contains(&(k as f64 * bin_hz)))
+                .collect()
+        };
+        let voice_bins = bins(80.0, 450.0);
+        let breath_bins = bins(1500.0, 6000.0);
+        if voice_bins.is_empty() || breath_bins.is_empty() {
+            return none;
+        }
+
+        let plan = Radix2Fft::new(fft_size);
+        let mut re = vec![0.0_f64; fft_size];
+        let mut im = vec![0.0_f64; fft_size];
+        let mut voice = Vec::with_capacity(steps.len());
+        let mut breath = Vec::with_capacity(steps.len());
+        for &step in &steps {
+            for n in 0..fft_size {
+                re[n] = if n < frame_length {
+                    f64::from(samples[step * hop_length + n]) * window[n]
+                } else {
+                    0.0
+                };
+                im[n] = 0.0;
+            }
+            plan.forward(&mut re, &mut im);
+            let mean = |bins: &[usize]| -> f64 {
+                bins.iter()
+                    .fold(0.0, |sum, &k| sum + re[k] * re[k] + im[k] * im[k] + 1e-12)
+                    / bins.len() as f64
+            };
+            voice.push(mean(&voice_bins));
+            breath.push(mean(&breath_bins));
+        }
+
+        let quiet_voice = percentile_at(&voice, 0.10);
+        let quiet_breath = percentile_at(&breath, 0.10);
+        let mut active: Vec<usize> = (0..steps.len())
+            .filter(|&i| loudness[steps[i]] >= active_threshold)
+            .collect();
+        if active.len() < 3 {
+            active = (0..steps.len()).collect();
+        }
+        let count = active.len() as f64;
+        let voice_mean = active.iter().map(|&i| voice[i]).sum::<f64>() / count;
+        // The hum of a room changes by 3 dB from step to step, so a voice has to
+        // stand 6 dB over it; breath is steadier in its wider band.
+        let above = |band: &[f64], floor: f64| -> f64 {
+            active
+                .iter()
+                .map(|&i| band[i])
+                .filter(|&e| e > floor)
+                .sum::<f64>()
+                / count
+        };
+        let voice_above = above(&voice, 4.0 * quiet_voice);
+        let breath_above = above(&breath, 2.0 * quiet_breath);
+        // Both halves of the spectrum, over the energy of the window.
+        let scale = 2.0 / (fft_size as f64 * window.iter().map(|w| w * w).sum::<f64>());
+        VoiceLockWhisperSigns {
+            voice_band_dbfs: 10.0 * (voice_mean * voice_bins.len() as f64 * scale + 1e-12).log10(),
+            voicing_ratio: voice_above / breath_above.max(1e-12),
+            breath_rise_db: 10.0 * (percentile_at(&breath, 0.90) / quiet_breath).log10(),
+        }
+    }
 }
 
 fn percentile95(values: &[f64]) -> f64 {
+    percentile_at(values, 0.95)
+}
+
+fn percentile_at(values: &[f64], share: f64) -> f64 {
     if values.is_empty() {
         return 0.0;
     }
     let mut sorted = values.to_vec();
     sorted.sort_by(|a, b| a.total_cmp(b));
-    let position = 0.95 * (sorted.len() - 1) as f64;
+    let position = share * (sorted.len() - 1) as f64;
     let lower = position.floor() as usize;
     let upper = (lower + 1).min(sorted.len() - 1);
     let fraction = position - lower as f64;
@@ -1890,6 +2833,7 @@ mod tests {
             enrolled_device_uid: device_uid.map(str::to_string),
             updated_at: "2026-12-10T00:00:00Z".into(),
             prototypes: Vec::new(),
+            spoken_voicing_ratio: None,
         };
         let normal = VoiceLockAudioStats {
             rms_dbfs: -26.0,
@@ -1936,6 +2880,7 @@ mod tests {
             enrolled_device_uid: built_in.map(str::to_string),
             updated_at: "2026-12-10T00:00:00Z".into(),
             prototypes: Vec::new(),
+            spoken_voicing_ratio: None,
         };
         let normal = VoiceLockAudioStats {
             rms_dbfs: -25.0,
@@ -2078,6 +3023,7 @@ mod tests {
             enrolled_device_uid: Some("BuiltInMicrophoneDevice".into()),
             updated_at: "2026-12-10T17:00:00Z".into(),
             prototypes: Vec::new(),
+            spoken_voicing_ratio: None,
         };
         let value = serde_json::to_value(&profile).expect("serializes");
         assert_eq!(value["enrolledDeviceUID"], "BuiltInMicrophoneDevice");
@@ -2140,5 +3086,359 @@ mod tests {
             .enroll_checked(Some(&p2), &owner, &clean, Some("MicA"), "t4")
             .expect("third owner sample finishes 12s");
         assert!(p3.is_ready_with(gate.required_enrolled_seconds));
+    }
+
+    #[test]
+    fn handicapped_marks_step_selection_and_one_mark_bit_identity() {
+        assert!((DEFAULT_WHISPERED_HANDICAP - 0.15).abs() < 1e-7);
+
+        let s_raw: f32 = 0.43125;
+        let l_raw: f32 = -0.1875;
+        let (s1, l1, idx1) =
+            VoiceLockGate::select_step_marks(&[s_raw], &[l_raw], &[0.0]).expect("one mark");
+        assert_eq!(idx1, 0);
+        assert_eq!(s1.to_bits(), s_raw.to_bits());
+        assert_eq!(l1.to_bits(), l_raw.to_bits());
+
+        let (ws, wl, widx) = VoiceLockGate::select_step_marks(
+            &[0.40, 0.60],
+            &[0.50, 0.62],
+            &[0.0, DEFAULT_WHISPERED_HANDICAP],
+        )
+        .expect("two marks");
+        assert_eq!(widx, 1);
+        assert!((ws - 0.45).abs() < 1e-6);
+        assert!((wl - 0.47).abs() < 1e-6);
+
+        let (cs, cl, cidx) =
+            VoiceLockGate::select_step_marks(&[0.40, 0.60], &[0.50, 0.25], &[0.0, 0.0])
+                .expect("coupled");
+        assert_eq!(cidx, 0);
+        assert!((cs - 0.40).abs() < 1e-6);
+        assert!((cl - 0.50).abs() < 1e-6);
+
+        // Whole-take loud-half mark selection with whispered 0.15 handicap.
+        let p0 = VoiceLockPrototype {
+            slot: VoiceLockPrototypeSlot::AnchorClean,
+            kind: VoiceLockPrototypeKind::Spoken,
+            handicap: 0.0,
+            embedding: unit_vector(0, 0.0),
+            voiced_seconds: 12.0,
+            rms_dbfs: -24.0,
+            snr_db: None,
+            immutable: true,
+            updated_at: "t0".into(),
+        };
+        let p1 = VoiceLockPrototype {
+            slot: VoiceLockPrototypeSlot::Whispered,
+            kind: VoiceLockPrototypeKind::Whispered,
+            handicap: DEFAULT_WHISPERED_HANDICAP,
+            embedding: unit_vector(1, 0.0),
+            voiced_seconds: 10.5,
+            rms_dbfs: -42.0,
+            snr_db: None,
+            immutable: false,
+            updated_at: "t0".into(),
+        };
+        let protos = [p0, p1];
+        // Slightly closer to p1 raw (cos 0.78 vs 0.63), but after 0.15 handicap p1 = 0.63 == p0 -> tie goes to 0.
+        let mut emb_near0 = vec![0.0_f32; EMBEDDING_DIMENSION];
+        emb_near0[0] = 0.75;
+        emb_near0[1] = (1.0 - 0.75_f32 * 0.75).sqrt();
+        assert_eq!(
+            VoiceLockGate::select_whole_take_mark(&emb_near0, &protos),
+            Some(0)
+        );
+        // Much closer to p1 raw (cos 0.95 vs 0.31) -> after 0.15 handicap p1 = 0.80 > 0.31 -> picks 1.
+        let mut emb_near1 = vec![0.0_f32; EMBEDDING_DIMENSION];
+        emb_near1[1] = 0.95;
+        emb_near1[0] = (1.0 - 0.95_f32 * 0.95).sqrt();
+        let (best_sim, best_idx) =
+            VoiceLockGate::best_similarity(&emb_near1, &protos).expect("best sim");
+        assert_eq!(best_idx, 1);
+        assert!((best_sim - (0.95 - DEFAULT_WHISPERED_HANDICAP)).abs() < 1e-5);
+        assert_eq!(
+            VoiceLockGate::select_whole_take_mark(&emb_near1, &protos),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn extra_marks_whisper_and_other_language_enroll_remove_and_two_mics() {
+        let gate = VoiceLockGate::new();
+        let anchor = unit_vector(0, 0.0);
+        let base = VoiceLockProfile {
+            embedding: anchor.clone(),
+            enrolled_seconds: 12.0,
+            sample_count: 4,
+            enrolled_device_uid: Some("BuiltInMic".into()),
+            updated_at: "t0".into(),
+            prototypes: Vec::new(),
+            spoken_voicing_ratio: None,
+        };
+
+        let whisper_stats = VoiceLockAudioStats {
+            rms_dbfs: -45.0,
+            voicing_ratio: 0.35,
+            spectral_flatness: 0.35,
+            voiced_seconds: 3.5,
+        };
+        let spoken_stats = VoiceLockAudioStats {
+            rms_dbfs: -24.0,
+            voicing_ratio: 8.5,
+            spectral_flatness: 0.08,
+            voiced_seconds: 3.5,
+        };
+
+        // Spoken rejected as NotAWhisper for whispered mode; whisper fails open only without whispered mark.
+        assert_eq!(
+            gate.diagnose_extra_mark(
+                VoiceLockExtraMark::Whispered,
+                &spoken_stats,
+                Some(&(&spoken_stats).into()),
+                &base,
+            ),
+            Some(VoiceLockEnrollmentRejection::NotAWhisper)
+        );
+        assert_eq!(
+            gate.precheck_fail_open(&whisper_stats, Some("BuiltInMic"), Some(&base)),
+            Some(VoiceLockKeepReason::WhisperProfile)
+        );
+
+        let vec_cos = |axis: usize, cos: f32| {
+            let mut v = vec![0.0_f32; EMBEDDING_DIMENSION];
+            v[0] = cos;
+            v[axis] = (1.0 - cos * cos).max(0.0).sqrt();
+            v
+        };
+
+        // Below same-person whisper mix-up floor (0.30) rejected as AnotherVoice.
+        assert_eq!(
+            gate.enroll_extra_mark_checked(
+                VoiceLockExtraMark::Whispered,
+                &base,
+                None,
+                &vec_cos(1, 0.25),
+                &whisper_stats,
+                Some(&(&whisper_stats).into()),
+                VoiceLockExtraMark::Whispered.required_seconds(),
+                "t1",
+            ),
+            Err(VoiceLockEnrollmentRejection::AnotherVoice)
+        );
+
+        // Enroll 12 s whisper mark cleanly (3 chunks = 10.5 s still accumulating; 4th completes).
+        let mut pending = None;
+        let mut with_whisper = None;
+        for (idx, c) in [0.35_f32, 0.34, 0.36, 0.33].into_iter().enumerate() {
+            let (p, done) = gate
+                .enroll_extra_mark_checked(
+                    VoiceLockExtraMark::Whispered,
+                    &base,
+                    pending.as_ref(),
+                    &vec_cos(1, c),
+                    &whisper_stats,
+                    Some(&(&whisper_stats).into()),
+                    VoiceLockExtraMark::Whispered.required_seconds(),
+                    "t2",
+                )
+                .expect("whisper chunk accepted");
+            if idx < 3 {
+                assert!(
+                    done.is_none(),
+                    "whisper must require 12 s, not complete early"
+                );
+            }
+            pending = Some(p);
+            with_whisper = done;
+        }
+        let with_whisper = with_whisper.expect("whisper mark completed");
+        assert!(with_whisper.has_whispered_mark());
+        assert_eq!(
+            with_whisper.prototype_handicaps(),
+            vec![0.0, DEFAULT_WHISPERED_HANDICAP]
+        );
+        assert_eq!(
+            gate.precheck_fail_open(&whisper_stats, Some("BuiltInMic"), Some(&with_whisper)),
+            None
+        );
+
+        // Same enrollment path adds second language (AltStyle, Spoken, 0.0 handicap).
+        let mut lang_pending = None;
+        let mut with_both = None;
+        for c in [0.55_f32, 0.56, 0.54] {
+            let (p, done) = gate
+                .enroll_extra_mark_checked(
+                    VoiceLockExtraMark::OtherLanguage,
+                    &with_whisper,
+                    lang_pending.as_ref(),
+                    &vec_cos(3, c),
+                    &spoken_stats,
+                    None,
+                    DEFAULT_REQUIRED_ADDITIONAL_MARK_SECONDS,
+                    "t3",
+                )
+                .expect("other language chunk accepted");
+            lang_pending = Some(p);
+            with_both = done;
+        }
+        let with_both = with_both.expect("other language mark completed");
+        assert!(with_both.has_whispered_mark());
+        assert!(with_both.has_other_language_mark());
+        assert_eq!(with_both.prototypes.len(), 3);
+
+        // Individual removal leaves remaining marks and anchor intact; anchor is immutable.
+        let no_whisper = with_both.removing_mark(VoiceLockPrototypeSlot::Whispered, "t4");
+        assert!(!no_whisper.has_whispered_mark());
+        assert!(no_whisper.has_other_language_mark());
+        let anchor_only = no_whisper.removing_mark(VoiceLockPrototypeSlot::AltStyle, "t5");
+        assert_eq!(anchor_only.prototypes.len(), 1);
+        let still_anchor = anchor_only.removing_mark(VoiceLockPrototypeSlot::AnchorClean, "t6");
+        assert_eq!(still_anchor.prototypes.len(), 1);
+
+        // Two microphones maintain distinct profiles via choose_reference.
+        let mic_b = VoiceLockProfile {
+            embedding: unit_vector(5, 0.0),
+            enrolled_seconds: 12.0,
+            sample_count: 4,
+            enrolled_device_uid: Some("AirPodsPro".into()),
+            updated_at: "t7".into(),
+            prototypes: Vec::new(),
+            spoken_voicing_ratio: None,
+        };
+        let mut by_mic = std::collections::BTreeMap::new();
+        by_mic.insert("BuiltInMic".to_string(), with_whisper.clone());
+        by_mic.insert("AirPodsPro".to_string(), mic_b.clone());
+        assert!(choose_reference(&by_mic, Some("BuiltInMic"), 12.0)
+            .expect("mic A")
+            .has_whispered_mark());
+        assert!(!choose_reference(&by_mic, Some("AirPodsPro"), 12.0)
+            .expect("mic B")
+            .has_whispered_mark());
+    }
+
+    /// The limits were first set on made noise and refused every real whisper.
+    /// These are the numbers of real ones: the middle and the edges of 180
+    /// pieces of 20 people, and those at a MacBook with its hum.
+    #[test]
+    fn real_whispers_count_and_ordinary_speech_does_not() {
+        let gate = VoiceLockGate::new();
+        let person = |loudness: f64, ratio: Option<f64>| VoiceLockProfile {
+            embedding: unit_vector(0, 0.0),
+            enrolled_seconds: 14.0,
+            sample_count: 4,
+            enrolled_device_uid: Some("BuiltInMic".into()),
+            updated_at: "t0".into(),
+            prototypes: vec![VoiceLockPrototype {
+                slot: VoiceLockPrototypeSlot::AnchorClean,
+                kind: VoiceLockPrototypeKind::Spoken,
+                handicap: 0.0,
+                embedding: unit_vector(0, 0.0),
+                voiced_seconds: 14.0,
+                rms_dbfs: loudness,
+                snr_db: None,
+                immutable: true,
+                updated_at: "t0".into(),
+            }],
+            spoken_voicing_ratio: ratio,
+        };
+        let stats = VoiceLockAudioStats {
+            rms_dbfs: -49.0,
+            voicing_ratio: 150.0,
+            spectral_flatness: 0.1,
+            voiced_seconds: 3.4,
+        };
+        let verdict = |band: f64, ratio: f64, breath: f64, of: &VoiceLockProfile| {
+            let signs = VoiceLockWhisperSigns {
+                voice_band_dbfs: band,
+                voicing_ratio: ratio,
+                breath_rise_db: breath,
+            };
+            gate.diagnose_extra_mark(VoiceLockExtraMark::Whispered, &stats, Some(&signs), of)
+        };
+        let not = Some(VoiceLockEnrollmentRejection::NotAWhisper);
+        let reader = person(-36.0, Some(90.0));
+        assert_eq!(verdict(-69.0, 1.4, 43.0, &reader), None);
+        assert_eq!(verdict(-60.0, 7.7, 35.0, &reader), None);
+        let at_macbook = person(-22.0, Some(246.0));
+        assert_eq!(verdict(-52.0, 45.0, 4.6, &at_macbook), None);
+        assert_eq!(verdict(-52.0, 45.0, 4.6, &person(-22.0, None)), None);
+
+        // The same people speaking, and speaking softly.
+        assert_eq!(verdict(-39.0, 90.0, 51.0, &reader), not);
+        assert_eq!(verdict(-53.0, 75.0, 20.0, &reader), not);
+        assert_eq!(verdict(-59.0, 40.0, 9.0, &reader), not);
+        assert_eq!(verdict(-25.0, 164.0, 14.0, &at_macbook), not);
+        // Moving lips without a sound: the hum alone is no whisper.
+        assert_eq!(
+            verdict(-52.0, 36.0, 2.9, &at_macbook),
+            Some(VoiceLockEnrollmentRejection::TooQuiet)
+        );
+        // Without its signs nothing counts as a whisper.
+        assert_eq!(
+            gate.diagnose_extra_mark(VoiceLockExtraMark::Whispered, &stats, None, &reader),
+            not
+        );
+    }
+
+    #[test]
+    fn the_lesson_keeps_how_much_voice_the_person_has_and_marks_do_not_lose_it() {
+        let gate = VoiceLockGate::new();
+        let piece = |ratio: f64| VoiceLockAudioStats {
+            rms_dbfs: -30.0,
+            voicing_ratio: ratio,
+            spectral_flatness: 0.05,
+            voiced_seconds: 3.5,
+        };
+        let mut taught: Option<VoiceLockProfile> = None;
+        for ratio in [40.0, 90.0, 160.0, 90.0] {
+            taught = Some(
+                gate.enroll_checked(
+                    taught.as_ref(),
+                    &unit_vector(0, 0.0),
+                    &piece(ratio),
+                    Some("BuiltInMic"),
+                    "t1",
+                )
+                .expect("a clean piece"),
+            );
+        }
+        let profile = taught.expect("taught");
+        let middle = (40.0_f64 * 90.0 * 160.0 * 90.0).powf(0.25);
+        assert!((profile.spoken_voicing_ratio.expect("kept") - middle).abs() < 1e-6);
+
+        let mark = VoiceLockPrototype {
+            slot: VoiceLockPrototypeSlot::Whispered,
+            kind: VoiceLockPrototypeKind::Whispered,
+            handicap: DEFAULT_WHISPERED_HANDICAP,
+            embedding: unit_vector(1, 0.0),
+            voiced_seconds: 12.0,
+            rms_dbfs: -48.0,
+            snr_db: None,
+            immutable: false,
+            updated_at: "t2".into(),
+        };
+        let with = profile.with_mark(mark, "t2");
+        let without = with.removing_mark(VoiceLockPrototypeSlot::Whispered, "t3");
+        assert_eq!(with.spoken_voicing_ratio, profile.spoken_voicing_ratio);
+        assert_eq!(without.spoken_voicing_ratio, profile.spoken_voicing_ratio);
+        let read: VoiceLockProfile =
+            serde_json::from_str(&serde_json::to_string(&with).expect("json")).expect("json");
+        assert_eq!(read, with);
+
+        // A voice taught before this was kept has none, and gets none halfway.
+        let mut old = profile;
+        old.spoken_voicing_ratio = None;
+        old.enrolled_seconds = 3.5;
+        let more = gate
+            .enroll_checked(
+                Some(&old),
+                &unit_vector(0, 0.0),
+                &piece(90.0),
+                Some("BuiltInMic"),
+                "t4",
+            )
+            .expect("a clean piece");
+        assert_eq!(more.spoken_voicing_ratio, None);
     }
 }

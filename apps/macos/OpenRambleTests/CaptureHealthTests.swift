@@ -28,6 +28,24 @@ final class CaptureHealthTests: XCTestCase {
         )
     }
 
+    func testSpokenRecordingErrorsKeepCodesAndUnknownDetails() {
+        let reason = "couldn't convert 44100 Hz / 2 ch to 16 kHz mono"
+        let wrapped = String(describing: AudioCaptureError.unsupportedAudioFormat(reason))
+        let status = "the audio tap could not be started (-107)"
+        let other = "system 100% (124)"
+        XCTAssertEqual(CaptureHealth.localizedDetail(wrapped, language: .english), wrapped)
+        for language in AppLanguage.allCases where language != .english {
+            let format = CaptureHealth.localizedDetail(wrapped, language: language)
+            XCTAssertEqual(format, CaptureHealth.localizedDetail(reason, language: language))
+            XCTAssertFalse(format.contains("couldn't convert"))
+            XCTAssertTrue(format.contains("44100") && format.contains("2"))
+            let failure = CaptureHealth.localizedDetail(status, language: language)
+            XCTAssertNotEqual(failure, status)
+            XCTAssertTrue(failure.contains("-107"))
+            XCTAssertEqual(CaptureHealth.localizedDetail(other, language: language), other)
+        }
+    }
+
     func testAnOldMacAndAVoiceNoteAreNotFailures() {
         XCTAssertEqual(make(supported: false, elapsed: 100, health: health(buffers: false)), .unsupported)
         XCTAssertEqual(make(requested: false, elapsed: 100, health: health(buffers: false)), .notRequested)

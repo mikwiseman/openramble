@@ -182,8 +182,8 @@
 "Recording stopped, waiting for the speech model to load" = "Înregistrare oprită, se așteaptă încărcarea modelului de vorbire";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Înregistrarea s-a oprit: nu mai putea fi scrisă. Tot ce s-a înregistrat până atunci a fost păstrat.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Înregistrarea s-a oprit: acest Mac a rămas fără spațiu. Tot ce s-a înregistrat până atunci a fost păstrat.";
-"Recording what you hear needs macOS 14.2 or later. Dictation and voice notes are unaffected." = "Pentru a înregistra ce auziți, este necesar macOS 14.2 sau o versiune ulterioară. Dictarea și notițele vocale nu sunt afectate.";
-"Recording what you hear needs macOS 14.2 or later. Everything else works." = "Pentru a înregistra ce auziți, este necesar macOS 14.2 sau o versiune ulterioară. Restul funcționează.";
+"Recording what you hear needs macOS 14.2 or later. Dictation and voice notes are unaffected." = "Pentru a înregistra ce auziți, aveți nevoie de macOS 14.2 sau mai nou. Dictarea și notițele vocale funcționează.";
+"Recording what you hear needs macOS 14.2 or later. Everything else works." = "Înregistrarea sunetului de pe Mac necesită macOS 14.2 sau mai nou. Restul funcționează.";
 "Recording, paused" = "Înregistrare, în pauză";
 "Recordings" = "Înregistrări";
 "Records you and the other side until you stop" = "Vă înregistrează pe dvs. și pe ceilalți până când opriți înregistrarea";
@@ -326,7 +326,7 @@
 " The recording couldn't be kept: %@" = " Înregistrarea nu a putut fi păstrată: %@";
 " The recording couldn't be kept." = " Înregistrarea nu a putut fi păstrată.";
 " The recording is kept on this Mac for a few days" = " Înregistrarea este păstrată pe acest Mac câteva zile";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Microfonul nu a înregistrat nimic. Verificați dacă este selectat dispozitivul de intrare corect și dacă sunetul nu este dezactivat.";
+"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Microfonul nu a înregistrat nimic. Verificați dacă ați ales microfonul corect și dacă sunetul e activat.";
 "The speech model is still getting ready. This dictation was kept." = "Modelul de vorbire încă se pregătește. Această dictare a fost păstrată.";
 "Transcribing took too long and was stopped." = "Transcrierea a durat prea mult și a fost oprită.";
 "Nothing was recognized, so nothing was inserted." = "Nu s-a recunoscut nimic, deci nu s-a inserat nimic.";
@@ -394,9 +394,9 @@
 "To stop this, turn off Secure Keyboard Entry in %@'s menu." = "Pentru a evita asta, dezactivați „Introducere securizată de la tastatură” din meniul aplicației %@.";
 "Shortcuts" = "Scurtături";
 "History" = "Istoric";
-"Downloads about %@ MB. This is the only download the app needs." = "Se descarcă aproximativ %@ MB. Este singura descărcare de care are nevoie aplicația.";
+"Downloads about %@ MB. This is the only download the app needs." = "Se descarcă circa %@ MB. E singura descărcare necesară aplicației.";
 "Downloading Hebrew" = "Se descarcă ebraica";
-"Dictation keeps working while it downloads." = "Dictarea funcționează în continuare în timpul descărcării.";
+"Dictation keeps working while it downloads." = "Puteți dicta și în timpul descărcării.";
 "Checking Hebrew" = "Se verifică ebraica";
 "Hebrew is ready" = "Ebraica este gata";
 "Hebrew didn't download" = "Ebraica nu s-a descărcat";
@@ -405,7 +405,7 @@
 "Removing Hebrew" = "Se elimină ebraica";
 "Hebrew" = "Ebraică";
 "Remove" = "Eliminați";
-"Downloads about %@ MB. Dictation keeps working meanwhile." = "Se descarcă aproximativ %@ MB. Între timp, dictarea funcționează în continuare.";
+"Downloads about %@ MB. Dictation keeps working meanwhile." = "Se descarcă aproximativ %@ MB. Puteți dicta în continuare.";
 "Frees up disk space. Dictation in other languages is not affected." = "Eliberează spațiu pe disc. Dictarea în alte limbi nu este afectată.";
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Modelul opțional pentru ebraică este Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, sub licența CC BY 4.0, antrenat pe înregistrări de la ivrit.ai. Conversie GGUF de vladkens.";
 "Remove Hebrew?" = "Eliminați ebraica?";
@@ -469,7 +469,7 @@
 "Retry %@ update" = "Reîncercați actualizarea la %@";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Descarcă aproximativ %@ MB în fundal. Între timp, dictarea funcționează în continuare.";
 "Dictation keeps using the current model until verification finishes." = "Dictarea folosește modelul curent până la încheierea verificării.";
-"Dictation keeps working without it." = "Dictarea funcționează și fără ea.";
+"Dictation keeps working without it." = "Puteți dicta în continuare.";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Identificarea vorbitorilor folosește pyannote segmentation (MIT) și WeSpeaker ResNet34 (CC BY 4.0), conversii CoreML de FluidInference.";
 "Share…" = "Partajați…";
 
@@ -557,7 +557,7 @@
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Fișierul audio a fost mutat sau șters în afara Ramble. Intrarea poate fi eliminată.";
 "Jump to latest" = "Salt la final";
 "Keyboard settings…" = "Configurări tastatură…";
-"Lets Ramble record the other people in a call. Used only while you are recording." = "Permite aplicației Ramble să-i înregistreze pe ceilalți participanți la un apel. Se folosește doar cât timp înregistrați.";
+"Lets Ramble record the other people in a call. Used only while you are recording." = "Permite aplicației Ramble să înregistreze interlocutorii. Se folosește doar în timpul înregistrării.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Mai întâi mutați Ramble în dosarul Aplicații: altfel, linkul ar indica o locație care dispare.";
 "No dictations yet" = "Încă nu există dictări";
 "Not now" = "Nu acum";
@@ -568,7 +568,7 @@
 "Pin" = "Fixați";
 "Pinned" = "Fixată";
 "Preparing the speech model" = "Se pregătește modelul de vorbire";
-"Preparing the speech model for this Mac. This happens once." = "Se pregătește modelul de vorbire pentru acest Mac. Se întâmplă o singură dată.";
+"Preparing the speech model for this Mac. This happens once." = "Modelul de vorbire se pregătește o singură dată pentru acest Mac.";
 "Preparing the speech model, step %@ of %@" = "Se pregătește modelul de vorbire, pasul %@ din %@";
 "Ramble Dictionary" = "Dicționar Ramble";
 "Ramble needs microphone access for your voice." = "Ramble are nevoie de acces la microfon pentru a vă auzi vocea.";
@@ -595,7 +595,8 @@
 "Separates your voice from others on this Mac." = "Vă separă vocea de celelalte, pe acest Mac.";
 "Show Ramble in" = "Afișați Ramble";
 "Show support folder" = "Afișați dosarul de suport";
-"Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Vorbirea este recunoscută pe acest Mac. Ramble se conectează la internet doar pentru a descărca modelul de vorbire și pentru a căuta actualizări.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Vorbirea este recunoscută pe acest Mac. Ramble se conectează la internet doar pentru actualizări și pentru a descărca modelele de vorbire, modelele suplimentare sau fișierele de lecții pe care le solicitați. Dacă adăugați un alt dispozitiv, acesta se sincronizează numai în rețeaua dvs. locală.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Vorbirea este recunoscută pe acest Mac. Ramble se conectează la internet doar pentru actualizări și pentru a descărca modelele de vorbire pe care le solicitați. Dacă adăugați un alt dispozitiv, acesta se sincronizează numai în rețeaua dvs. locală.";
 "Speech model installation failed" = "Instalarea modelului de vorbire a eșuat";
 "Speech model installation failed. %@" = "Instalarea modelului de vorbire a eșuat. %@";
 "Speech model needs repair" = "Modelul de vorbire trebuie reparat";
@@ -608,7 +609,7 @@
 "Stop and insert" = "Opriți și inserați";
 "Stop and quit" = "Opriți și ieșiți";
 "Stopped when Ramble quit." = "Oprită la ieșirea din Ramble.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Dictarea a eșuat. Sunetul este salvat. La următoarea deschidere a Ramble, îl găsiți în meniu, la „Înregistrări recuperate”.";
+"If Ramble recovers this recording, you find it in the menu under Recovered Recordings." = "Dacă Ramble recuperează această înregistrare, o veți găsi în meniu, la „Înregistrări recuperate”.";
 "The dictations and their audio are removed from this Mac." = "Dictările și sunetul lor vor fi șterse de pe acest Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Ultima înregistrare nu a captat nimic din ce redă acest Mac. Permiteți Ramble în „Înregistrare ecran și audio sistem”, apoi reporniți aplicația.";
 "The speech model is being deleted." = "Modelul de vorbire se șterge.";
@@ -702,7 +703,7 @@
 "Forget" = "Ignorați";
 "Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Pe celălalt dispozitiv, deschideți Ramble și alegeți și acolo „%@” în configurări. Ambele trebuie să fie în aceeași rețea.";
 "The connection was lost. Try again." = "Conexiunea s-a pierdut. Încercați din nou.";
-"Update Ramble on both devices, then try again." = "Actualizați Ramble pe ambele dispozitive, apoi încercați din nou.";
+"Update Ramble on both devices, then try again." = "Actualizați Ramble pe ambele dispozitive și reîncercați.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble nu vede rețeaua dvs. Conectați ambele dispozitive la același Wi-Fi și încercați din nou.";
 "The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Dicționarul și cifrele dvs. sunt aceleași pe toate, prin rețeaua dvs. și fără internet.";
 "Yes, the same" = "Da, același";
@@ -743,4 +744,121 @@
 "General" = "General";
 " Its sound is in your list, where you can transcribe it again." = " Sunetul este în listă, de unde îl puteți transcrie din nou.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Sunetul este salvat. La următoarea deschidere a Ramble, îl găsiți în listă.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Dictarea a eșuat. Sunetul este salvat. La următoarea deschidere a Ramble, îl găsiți în listă.";
+"If Ramble recovers this recording, you find it in your list." = "Dacă Ramble recuperează această înregistrare, o veți găsi în listă.";
+"%@ of 10 s" = "%@ din 10 s";
+"A few more seconds in your other language." = "Încă câteva secunde în cealaltă limbă a dvs.";
+"Close to the microphone in a quiet room, one last line." = "Aproape de microfon, într-o cameră liniștită, un ultim rând.";
+"Keep talking in that language at your normal pace." = "Continuați să vorbiți în acea limbă, în ritmul dvs. obișnuit.";
+"Now whisper it" = "Acum șoptiți";
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Acum șoptiți mai aproape de microfon, într-un loc liniștit. Durează cam 12 secunde.";
+"Now whisper it…" = "Acum șoptiți…";
+"Ramble knows your other language too." = "Ramble vă cunoaște și cealaltă limbă.";
+"Ramble knows your whisper too." = "Ramble vă cunoaște și șoapta.";
+"Ramble still heard your voice. Whisper with breath only." = "Ramble încă vă auzea vocea. Șoptiți fără voce, doar cu respirația.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble deosebește mai bine șoapta dacă citiți mai întâi cu voce tare încă o dată. Durează aproximativ 15 secunde.";
+"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Ramble scrie cel mai bine șoaptele cu un al doilea model de vorbire. Nu este pe acest Mac.";
+"Read aloud first" = "Citiți mai întâi cu voce tare";
+"Read in your other language, the way you usually talk. It takes about 10 seconds." = "Citiți în cealaltă limbă a dvs., așa cum vorbiți de obicei. Durează aproximativ 10 secunde.";
+"Read it in your other language" = "Citiți în cealaltă limbă";
+"Read your other language again" = "Citiți din nou în cealaltă limbă";
+"Remove other language" = "Eliminați cealaltă limbă";
+"Remove whisper" = "Eliminați șoapta";
+"Skip" = "Omiteți";
+"Soft and steady, just a few more words until it knows me." = "Încet și liniștit, doar încă câteva cuvinte până mă cunoaște.";
+"Speak in your other language — read anything nearby, or say what you did today." = "Vorbiți în cealaltă limbă a dvs.: citiți orice aveți la îndemână sau spuneți ce ați făcut astăzi.";
+"This is my quiet voice, late at night or close to the screen." = "Aceasta este vocea mea joasă, târziu în noapte sau aproape de ecran.";
+"To take other voices out, Ramble needs to hear you once more. 15 seconds." = "Ca să excludă celelalte voci, Ramble trebuie să vă audă încă o dată. 15 secunde.";
+"Voice and other language. Kept only on this Mac." = "Voce și altă limbă. Păstrate doar pe acest Mac.";
+"Voice and whisper. Kept only on this Mac." = "Voce și șoaptă. Păstrate doar pe acest Mac.";
+"Voice, whisper and other language. Kept only on this Mac." = "Voce, șoaptă și altă limbă. Păstrate doar pe acest Mac.";
+"When I whisper to myself, keep my words and leave the room out." = "Când șoptesc pentru mine, păstrează-mi cuvintele fără zgomotul din cameră.";
+"Whisper a little closer to the microphone." = "Șoptiți puțin mai aproape de microfon.";
+"Whisper again" = "Șoptiți din nou";
+"Whisper again…" = "Șoptiți din nou…";
+"Whisper once more, closer to the microphone and in a quiet place." = "Șoptiți încă o dată, mai aproape de microfon și într-un loc liniștit.";
+"Also read my lips" = "Citiți și pe buzele mele";
+"Camera pictures stay in memory on this Mac and are never saved." = "Imaginile camerei rămân în memorie pe acest Mac și nu sunt salvate niciodată.";
+"Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble urmărește gura din fața Macului, oricui i-ar aparține.";
+"Extra models" = "Modele suplimentare";
+"Missing: %@" = "Lipsă: %@";
+"sound cleaner" = "curățarea sunetului";
+"English" = "engleză";
+"Russian" = "rusă";
+"lip reading" = "citirea pe buze";
+"Downloading extra models" = "Se descarcă modelele suplimentare";
+"Removing extra models" = "Se elimină modelele suplimentare";
+"Remove extra models?" = "Eliminați modelele suplimentare?";
+"Learn my lips" = "Învățați mișcarea buzelor mele";
+"Keeps numbers about how your lips move on this Mac." = "Păstrează pe acest Mac măsurători ale mișcărilor buzelor dvs.";
+
+/* Download and repair details */
+"unapproved address: %@" = "adresă nepermisă: %@";
+"%@ bytes instead of %@" = "%@ B în loc de %@ B";
+"unknown address" = "adresă necunoscută";
+"invalid Content-Range header" = "interval de date nevalid";
+"server resumed at byte %@ instead of %@" = "serverul a reluat de la octetul %@ în loc de %@";
+"couldn't create temporary download file" = "nu s-a putut crea fișierul temporar pentru descărcare";
+"temporary download file was not open" = "fișierul temporar pentru descărcare nu era deschis";
+"couldn't recover an interrupted model update" = "actualizarea întreruptă a modelului nu a putut fi reluată";
+"the model's ready marker is missing" = "lipsește confirmarea că modelul este gata";
+"the model marker is incompatible with this app version" = "marcajul modelului e incompatibil cu această versiune a aplicației";
+"the model marker is damaged" = "marcajul modelului este deteriorat";
+"%@ is a symbolic link" = "%@ este o legătură simbolică";
+"the model folder is missing" = "lipsește dosarul modelului";
+"couldn't read the model files" = "nu s-au putut citi fișierele modelului";
+"a model file escaped the install directory" = "fișier al modelului în afara dosarului de instalare";
+"unexpected file %@" = "fișier neașteptat: %@";
+"wrong size for %@" = "dimensiune incorectă pentru %@";
+"%@ is damaged" = "%@ este deteriorat";
+"missing files: %@" = "fișiere lipsă: %@";
+"download cancelled, but the partial files weren't deleted: %@" = "descărcarea a fost anulată, dar fișierele incomplete nu au fost șterse: %@";
+"%@; staging wasn't deleted: %@" = "%@. Dosarul temporar nu a fost șters: %@";
+"no public address is published yet for %@" = "nu există încă o adresă publică pentru %@";
+"couldn't build a URL for %@" = "nu s-a putut crea un URL pentru %@";
+"couldn't store %@: %@" = "nu s-a putut salva %@: %@";
+"couldn't delete the model: %@" = "nu s-a putut șterge modelul: %@";
+"no public download address is published yet" = "nu există încă o adresă publică de descărcare";
+
+/* Recording errors */
+"already running" = "înregistrarea este deja în curs";
+"microphone unavailable" = "microfonul nu este disponibil";
+"another app has exclusive access to the microphone" = "altă aplicație are acces exclusiv la microfon";
+"couldn't create the recording format" = "nu s-a putut crea formatul de înregistrare";
+"no input unit to choose a microphone on" = "nu există o intrare pentru alegerea microfonului";
+"the chosen microphone didn't accept the recording (%@)" = "microfonul ales a refuzat înregistrarea (%@)";
+"the audio tap could not be created (%@)" = "nu s-a putut configura captarea sunetului sistemului (%@)";
+"the audio tap device could not be created (%@)" = "nu s-a putut crea dispozitivul de captare audio (%@)";
+"couldn't describe the tap's audio format" = "nu s-a putut determina formatul sunetului sistemului";
+"the audio tap could not be read (%@)" = "nu s-a putut citi sunetul sistemului (%@)";
+"the audio tap could not be started (%@)" = "nu s-a putut porni captarea sunetului sistemului (%@)";
+"couldn't convert %@ Hz / %@ ch to 16 kHz mono" = "conversia din %@ Hz / %@ can. în 16 kHz mono a eșuat";
+"another audio disk write is still in progress" = "alt sunet este încă în curs de scriere pe disc";
+"the audio disk queue couldn't keep up" = "sunetul nu a putut fi scris pe disc la timp";
+"audio conversion failed: %@" = "conversia audio a eșuat: %@";
+"the microphone didn't provide Float32 PCM" = "microfonul nu a furnizat sunet în Float32 PCM";
+"couldn't create a 16 kHz mono buffer" = "nu s-a putut crea o memorie tampon mono la 16 kHz";
+"the converter rejected an audio frame" = "convertorul a respins un cadru audio";
+"the converter didn't return Float32 PCM" = "convertorul nu a returnat sunet în Float32 PCM";
+
+/* otherVoiceWaits */
+"Your voice wasn't heard. Not pasted." = "Vocea dvs. nu s-a auzit. Nu s-a lipit nimic.";
+
+/* LoudEmptyTake */
+"Too loud to be sure. Your recording is in History." = "Prea mult zgomot pentru certitudine. Înregistrarea dvs. este în Istoric.";
+"Read it again" = "Recunoașteți din nou";
+"Read again without the Lock" = "Recunoașteți din nou fără Voice Lock";
+
+/* WhisperLessonFlow & UntaughtWhisperTake */
+"Later" = "Mai târziu";
+"Now the same, whispered. It takes about 12 seconds." = "Acum la fel, în șoaptă. Durează cam 12 secunde.";
+"Your voice is saved. You can add your whisper later in Settings." = "Vocea dvs. este salvată. Puteți adăuga șoapta mai târziu din Configurări.";
+"Your whisper isn’t taught yet." = "Șoapta dvs. nu este încă învățată.";
+"Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble nu vă cunoaște încă șoapta. Înregistrarea dvs. este în Istoric.";
+
+/* DraftHoldRule */
+"Held for review" = "Reținut pentru verificare";
+"Your voice wasn't clear enough. Held for review." = "Vocea ta nu a fost suficient de clară. Reținut pentru verificare.";
+"Short take wasn't confirmed as your voice. Held for review." = "Înregistrarea scurtă nu a fost confirmată ca fiind vocea ta. Reținut pentru verificare.";
+"Whispered take wasn't confirmed as your voice. Held for review." = "Șoapta nu a fost confirmată ca fiind vocea ta. Reținut pentru verificare.";
+"Microphone changed and voice wasn't confirmed. Held for review." = "Microfonul s-a schimbat și vocea nu a fost confirmată. Reținut pentru verificare.";
+"Quiet take wasn't confirmed as your voice. Held for review." = "Înregistrarea încetă nu a fost confirmată ca fiind vocea ta. Reținut pentru verificare.";

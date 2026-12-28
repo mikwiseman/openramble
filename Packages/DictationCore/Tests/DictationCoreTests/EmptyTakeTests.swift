@@ -335,7 +335,8 @@ final class EmptyTakeTests: XCTestCase {
         let notices = await overlay.notices
         XCTAssertEqual(notices.map(\.message), [
             "Nothing was recognized, so nothing was inserted. The recording couldn’t be kept."
-        ], "neither the original nor a rebuild is available")
+        ], "the person hears it too")
+        XCTAssertNil(notices.first?.recoveryAudio)
         XCTAssertEqual(notices.first?.kind, .info)
     }
 

@@ -10,7 +10,7 @@ import SwiftUI
 /// ends a line, so it looks like one `Text`.
 struct Paragraph: View, Equatable {
     /// With fewer words, about two screens, it is one `Text`.
-    static let leastWords = 400
+    nonisolated static let leastWords = 400
 
     let line: Reading.Line
     /// The width its lines are broken at.
@@ -18,10 +18,14 @@ struct Paragraph: View, Equatable {
     let player: AudioPlayer
     /// There is a sound to play a word from.
     let hasSound: Bool
+    /// The page it stands on, which has measured it. Without one all of it is
+    /// drawn.
+    var page: PageSetting?
+    var strips: [PageSetting.Strip] = []
     /// Under this no page is a page yet: iOS first lays one out as wide as the
-    /// bar under it asks to be, and cutting an hour's text for that is half a
-    /// second for nothing.
-    private static let leastWidth: CGFloat = 200
+    /// bar under it asks to be, and setting an hour's text for that is work for
+    /// nothing.
+    static let leastWidth: CGFloat = 200
     /// The width at which the screen broke the lines elsewhere than here.
     @State private var wholeAt: CGFloat?
     /// A width that small which stayed is the page's own.
@@ -32,59 +36,71 @@ struct Paragraph: View, Equatable {
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
-        if line.words.count >= Self.leastWords, width < Self.leastWidth, narrowAt != width {
+        if page == nil, line.words.count >= Self.leastWords, width < Self.leastWidth, narrowAt != width {
             Color.clear.onAppear { narrowAt = width }
         } else {
-            words
-        }
-    }
-
-    @ViewBuilder private var words: some View {
-        let pieces = self.pieces
-        if pieces.count == 1 {
-            SpokenLine(line: line, player: player, hasSound: hasSound)
-        } else {
-            // Not lazy: the page has to know how high the paragraph is, or a
-            // word a search found is not where the page opens.
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(pieces.dropLast()) { piece in
-                    JoinsTheNext(spacing: lineSpacing) { text(piece) }
+                ForEach(page == nil ? alone : strips) { strip in
+                    StripView(strip: strip, player: player, hasSound: hasSound) { height in
+                        if let page { page.correct(line.id, to: height) } else { wholeAt = width }
+                    }
                 }
-                pieces.last.map(text)
             }
-            // VoiceOver reads the paragraph, as it does a short one.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(line.words.joined(separator: " "))
         }
     }
 
-    private func text(_ piece: Piece) -> some View {
-        let height = piece.height, doubt = piece.doubt
-        return SpokenLine(line: piece.words, after: piece.after, player: player, hasSound: hasSound)
-            .onGeometryChange(for: Bool.self) { abs($0.size.height - height) > doubt } action: {
-                if $0 { wholeAt = width }
-            }
-    }
-
-    private var pieces: [Piece] {
-        guard line.words.count >= Self.leastWords, wholeAt != width else { return [Piece(words: line)] }
+    private var alone: [PageSetting.Strip] {
+        guard line.words.count >= Self.leastWords, wholeAt != width else { return [.init(Piece(words: line), height: nil)] }
         let set = (font ?? .body).resolve(in: fontContext).ctFont
-        return Piece.cut(line, font: set, lineSpacing: lineSpacing, width: width, direction: direction)
+        return Piece.cut(line, font: set, lineSpacing: lineSpacing, width: width, direction: direction).map {
+            .init($0, height: $0.isLast ? nil : ($0.height + lineSpacing).rounded())
+        }
     }
 
     nonisolated static func == (one: Paragraph, other: Paragraph) -> Bool {
         one.line == other.line && one.width == other.width && one.player === other.player && one.hasSound == other.hasSound
+            && one.page === other.page && one.strips.elementsEqual(other.strips, by: ===)
+    }
+}
+
+/// A part of a paragraph, or the room it will take.
+private struct StripView: View {
+    let strip: PageSetting.Strip
+    let player: AudioPlayer
+    let hasSound: Bool
+    /// The text is not as high as it was measured, but this.
+    let isOtherwise: (CGFloat) -> Void
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if strip.isNear {
+                let measured = strip.piece.height, doubt = strip.piece.doubt
+                SpokenLine(line: strip.piece.words, after: strip.piece.after, player: player, hasSound: hasSound)
+                    .onGeometryChange(for: CGFloat?.self) { abs($0.size.height - measured) > doubt ? $0.size.height : nil } action: {
+                        if let height = $0 { isOtherwise(height) }
+                    }
+            } else {
+                Color.clear
+            }
+        }
+        .frame(height: strip.height, alignment: .top)
+        // VoiceOver reads the words as a sentence, not as a list of links, and
+        // reaches them whether they are drawn yet or not.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(strip.piece.words.words.joined(separator: " "))
     }
 }
 
 /// Some lines of a long paragraph.
-struct Piece: Identifiable {
+struct Piece: Identifiable, Equatable, Sendable {
     var id = 0
     /// The words, numbered as in the whole text. A long word that a line ends
     /// in is the last of one piece and the first of the next.
     var words: Reading.Line
     /// The space before the next piece, if a word ends here.
     var after = ""
+    /// The paragraph ends with it.
+    var isLast = true
     /// How high its lines are together, and how far a `Text` may be from that
     /// and still have the same lines.
     var height: CGFloat = 0
@@ -103,9 +119,11 @@ struct Piece: Identifiable {
 
     /// Cuts a paragraph where Core Text, and so SwiftUI, breaks its lines. All
     /// pieces but the last have as many. A paragraph whose letters run both
-    /// ways stays whole.
+    /// ways stays whole. With `upTo` only the first pieces that are so high
+    /// together.
     static func cut(
-        _ line: Reading.Line, font: CTFont, lineSpacing: CGFloat, width: CGFloat, direction: LayoutDirection
+        _ line: Reading.Line, font: CTFont, lineSpacing: CGFloat, width: CGFloat, direction: LayoutDirection,
+        upTo height: CGFloat = .infinity
     ) -> [Piece] {
         let words = line.words, whole = [Piece(words: line)]
         let lineHeight = CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font)
@@ -121,7 +139,7 @@ struct Piece: Identifiable {
         // Core Text takes four hundred milliseconds for the lines of sixty
         // thousand characters at once, and twenty a piece at a time.
         var length = lines * 50
-        while start != end {
+        while start != end, CGFloat(parts.count * lines) * (lineHeight + lineSpacing) < height {
             let ends = lineEnds(words, from: start, characters: length, font: font, width: max(width, 100))
             if ends.count >= lines, ends[lines - 1] != end {
                 start = ends[lines - 1]
@@ -134,7 +152,7 @@ struct Piece: Identifiable {
                 guard length <= mostCharacters else { return whole }
             }
         }
-        if parts.count > 1, let last = parts.last, last.lines < lastLines {
+        if parts.count > 1, let last = parts.last, last.end == end, last.lines < lastLines {
             parts.removeLast()
             parts[parts.count - 1] = (last.end, lines + last.lines)
         }
@@ -148,10 +166,21 @@ struct Piece: Identifiable {
                 id: number,
                 words: Reading.Line(id: line.first + start.word, first: line.first + start.word, words: held),
                 after: part.end.unit > 0 || part.end == end ? "" : " ",
+                isLast: part.end == end,
                 height: CGFloat(part.lines) * (lineHeight + lineSpacing) - lineSpacing,
                 doubt: lineHeight / 2
             )
         }
+    }
+
+    /// The same piece of the same words, further on in the text.
+    func moved(from old: Reading.Line, to new: Reading.Line) -> Piece {
+        let by = new.first - old.first
+        guard by != 0 || new.id != old.id else { return self }
+        var piece = self
+        piece.words = words.words.count == new.words.count ? new
+            : Reading.Line(id: words.id + by, first: words.first + by, words: words.words)
+        return piece
     }
 
     /// Where a line ends: before a word, or so many UTF-16 units into it.
@@ -209,22 +238,6 @@ struct Piece: Identifiable {
     }
 }
 
-/// Puts the next piece where the next line of one `Text` would stand. The
-/// height of a `Text` is rounded up to a pixel; with the air under them, the
-/// lines of a piece come to whole points.
-private struct JoinsTheNext: Layout {
-    let spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let size = subviews.first?.sizeThatFits(proposal) ?? .zero
-        return CGSize(width: size.width, height: (size.height + spacing).rounded(.down))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, proposal: proposal)
-    }
-}
-
 /// A line in ink as far as the voice has come: all of it without playback.
 struct SpokenLine: View {
     let line: Reading.Line
@@ -253,9 +266,6 @@ struct ReaderLine: View, Equatable {
         let _ = Drawn.count("line")
         Text(attributed)
             .fixedSize(horizontal: false, vertical: true)
-            // VoiceOver reads the line as a sentence, not as a list of links.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(line.words.joined(separator: " "))
     }
 
     /// One run for the ink and one for the grey. A link for every word is

@@ -28,6 +28,7 @@ public actor LocalTranscriber {
     /// Recognition calls in flight. Residency's polite unload refuses while
     /// this is non-zero; only the forced unload (wedge recovery) ignores it.
     private var activeOperations = 0
+    private var reportsCertainty = false
     /// A silence inference that materializes Core ML/ANE execution state. It is
     /// single-flight, and a real dictation waits for it instead of competing for
     /// the same compute resources after the key is released.
@@ -119,7 +120,7 @@ public actor LocalTranscriber {
     /// ordinary speech passes through untouched. Stretches between pauses are
     /// intentionally not levelled — raising a quieter stretch amplifies
     /// background talkers in pauses.
-    static func levelled(_ samples: [Float]) -> [Float] {
+    public static func levelled(_ samples: [Float]) -> [Float] {
         QuietSpeech.raised(samples)
     }
 
@@ -147,6 +148,7 @@ public actor LocalTranscriber {
         timestamps: Bool = false,
         speakerConditioning: SpeakerConditioning?,
         marks: Bool = true,
+        certainty: Bool = false,
         isDictation: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
@@ -163,12 +165,13 @@ public actor LocalTranscriber {
         guard generation == expectedGeneration, loadedDirectory != nil else { throw CancellationError() }
         defer { lastRunEnded = .now }
         let result: [Result<ASRResult, ASREngineError>]
-        if let ore = engine as? OreAdapter {
-            result = try await ore.transcribe(
+        if let directed = engine as? any DirectedASREngineAdapting {
+            result = try await directed.transcribe(
                 batch: batch,
                 timestamps: timestamps,
                 speakerConditioning: speakerConditioning,
                 marks: marks,
+                certainty: certainty,
                 isDictation: isDictation,
                 shouldYield: shouldYield
             )
@@ -330,7 +333,8 @@ public actor LocalTranscriber {
                 if timed {
                     result = try await self.transcribeTimed(
                         samples: samples,
-                        speakerConditioning: speakerConditioning
+                        speakerConditioning: speakerConditioning,
+                        certainty: false
                     )
                 } else if let speakerConditioning {
                     result = try await self.transcribe(
@@ -518,6 +522,22 @@ public actor LocalTranscriber {
         marks: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> ASRResult {
+        try await transcribeTimed(
+            samples: samples,
+            speakerConditioning: speakerConditioning,
+            marks: marks,
+            certainty: marks && reportsCertainty,
+            shouldYield: shouldYield
+        )
+    }
+
+    private func transcribeTimed(
+        samples: [Float],
+        speakerConditioning: SpeakerConditioning?,
+        marks: Bool = true,
+        certainty: Bool,
+        shouldYield: @escaping @Sendable () -> Bool = { false }
+    ) async throws -> ASRResult {
         guard loadedDirectory != nil else { throw ASREngineError.modelsNotLoaded }
         guard !samples.isEmpty else {
             throw ASREngineError.unsupportedAudioFormat("empty recording")
@@ -531,6 +551,7 @@ public actor LocalTranscriber {
             timestamps: true,
             speakerConditioning: speakerConditioning,
             marks: marks,
+            certainty: certainty,
             shouldYield: shouldYield
         )
         guard results.count == 1, let result = results.first else {
@@ -548,7 +569,8 @@ public actor LocalTranscriber {
             melDuration: heard.melDuration,
             encodeDuration: heard.encodeDuration,
             decodeDuration: heard.decodeDuration,
-            usedSpeakerConditioning: heard.usedSpeakerConditioning
+            usedSpeakerConditioning: heard.usedSpeakerConditioning,
+            engineRun: heard.engineRun
         )
     }
 
@@ -599,10 +621,102 @@ public actor LocalTranscriber {
         await engine.setVocabulary(terms)
     }
 
+    /// Replaces the forms protected during spelling, also on an open model.
+    public func setTaught(_ forms: [TaughtForm]) async {
+        await engine.setTaught(forms)
+    }
+
+    /// Whether the timed words of a finished short take say how sure the
+    /// engine was of them, which `SecondEar` needs. A look at a running one,
+    /// a file and a take over 30 seconds never do.
+    public func setReportsCertainty(_ reports: Bool) {
+        reportsCertainty = reports
+    }
+
+    /// Tell the engine which languages the person writes in; see `PersonLanguages`.
+    public func setLanguages(_ codes: [String]) async {
+        await engine.setLanguages(codes)
+    }
+
     /// Lock-safe nonisolated check for whether the currently loaded model
     /// supports native `TS-FastConformer` speaker conditioning.
     public nonisolated var hasSpeakerConditioning: Bool {
         (engine as? OreAdapter)?.hasSpeakerConditioningImmediately ?? false
+    }
+
+    /// Lock-safe nonisolated check for whether the currently loaded model
+    /// carries an `ORHINT01` encoder hints file. When `false`, Eyes never even
+    /// opens the camera.
+    public nonisolated var hasEncoderHints: Bool {
+        (engine as? OreAdapter)?.hasEncoderHintsImmediately ?? false
+    }
+
+    /// Width `D` expected by the loaded model's `ORHINT01` hints file (`0` when absent).
+    public nonisolated var encoderHintDimension: Int {
+        (engine as? OreAdapter)?.encoderHintDimensionImmediately ?? 0
+    }
+
+    /// Validated `.eyes` model file paired with the loaded voice model's `.orhint`
+    /// (`nil` when no valid pair exists beside the voice model or in `Models/Eyes`).
+    public nonisolated var resolvedEyesModelPath: LipReadingPolicy.LocalModelPath? {
+        (engine as? OreAdapter)?.resolvedEyesModelPathImmediately
+    }
+
+    /// Opens an independent Eyes encoder handle when the loaded voice model
+    /// carries compatible `ORHINT01` hints (`dimension == encoderHintDimension`).
+    /// Returns `nil` without opening anything when the voice model has no hints.
+    public nonisolated func openEyesEngine(
+        at modelPath: LipReadingPolicy.LocalModelPath
+    ) -> (any EyesEngineRunning)? {
+        guard hasEncoderHints else { return nil }
+        let expectedDim = encoderHintDimension
+        guard expectedDim > 0,
+              let eyes = try? OreAdapter.openEyesEngine(at: modelPath),
+              eyes.dimension == expectedDim else {
+            return nil
+        }
+        return eyes
+    }
+
+    /// Whether the underlying engine exposes transducer inner steps for
+    /// audiovisual lattice joining (`OreAdapter`).
+    public nonisolated var isLipJointAvailable: Bool {
+        engine is OreAdapter
+    }
+
+    /// Configures which 1 or 2 encoder layers the engine retains after a
+    /// single-segment run for personal lip learning (`[]` disables with zero cost).
+    public nonisolated func setEncoderTapLayers(_ layers: [Int]) {
+        (engine as? OreAdapter)?.setEncoderTapLayersImmediately(layers)
+    }
+
+    /// Snapshots retained 1 or 2 encoder tap tensors for `run` without a second run.
+    public nonisolated func encoderTapFrames(run: UInt64) async -> [EncoderTapFrames]? {
+        await (engine as? OreAdapter)?.encoderTapFrames(run: run)
+    }
+
+    #if os(macOS)
+    /// No loading or warmup. Only an already open voice can participate.
+    public nonisolated func whisperSeparation(strict: Bool) -> WhisperSeparation? {
+        (engine as? OreAdapter)?.whisperSeparation(strict: strict)
+    }
+
+    /// A spoken comparison on the currently active recognizer only.
+    public nonisolated func mixedMouthCheck(
+        allowed: @escaping @MainActor @Sendable () -> Bool
+    ) -> MixedMouthCheck? {
+        (engine as? OreAdapter)?.mixedMouthCheck(allowed: allowed)
+    }
+    #endif
+
+    /// What the engine heard in run `run`, for the lips to be joined with; see
+    /// `OreAdapter.lipJointContext`.
+    public nonisolated func lipJointContext(
+        run: UInt64,
+        seconds: Range<Double>?,
+        shouldAbort: @escaping @Sendable () -> Bool
+    ) async -> OreAdapter.LipJointContext? {
+        await (engine as? OreAdapter)?.lipJointContext(run: run, seconds: seconds, shouldAbort: shouldAbort)
     }
 
     /// Immediately enables or disables GPU acceleration on `OreAdapter`
@@ -630,6 +744,22 @@ public actor LocalTranscriber {
     public nonisolated func prewarmGPUImmediately() {
         if let ore = engine as? OreAdapter {
             ore.prewarmGPUImmediately()
+        }
+    }
+
+    /// Feeds ordered 16 kHz mono audio chunks into the engine's incremental mel
+    /// stream while the key is held so FFT/mel work finishes before key-up.
+    public nonisolated func feedLiveAudioImmediately(_ samples: [Float]) {
+        if let ore = engine as? OreAdapter {
+            ore.feedLiveAudioImmediately(samples)
+        }
+    }
+
+    /// Clears pending live audio chunks and resets incremental mel state for a
+    /// new take without disturbing the previous take's span scorer.
+    public nonisolated func resetLiveAudioImmediately() {
+        if let ore = engine as? OreAdapter {
+            ore.resetLiveAudioImmediately()
         }
     }
 
@@ -668,6 +798,7 @@ public actor LocalTranscriber {
         inferenceWarmupEpoch &+= 1
         inferenceWarmupTask?.cancel()
         inferenceWarmupTask = nil
+        resetLiveAudioImmediately()
         await engine.unload()
         loadedDirectory = nil
     }

@@ -238,7 +238,7 @@ test("the folder opens, and a failure of it is said", { skip }, async () => {
 
 test("words that failed are written again, and come onto the page", { skip }, async () => {
   const page = await recording("recording=failed");
-  await shows(page, ".recording-none strong", "Transcription didn’t finish");
+  await shows(page, ".recording-none h2", "Transcription didn’t finish");
   assert.ok(await page.isDisabled(at("copy")));
   await page.click(at("again"));
   await page.waitForSelector('.page.recording[aria-busy="true"] .dots3');
@@ -770,4 +770,63 @@ test("a page that fails does not keep the others from hearing the news", { skip 
   });
   assert.deepEqual(heard, ["history"]);
   assert.deepEqual(errors, ["broken on purpose"]);
+});
+
+test("delete all clears an earlier window result and keeps a delivery still in progress", { skip }, async () => {
+  // With Never and a held failed take, an earlier window result is cleared on Delete all.
+  const page = await record("never=1&failed=1&silent=1");
+  await recorder(page, "(one) => one.stop()");
+  await page.waitForSelector(".live-left");
+  assert.equal(await count(page, "#row-live"), 1);
+  await page.click(does("place-settings"));
+  await isOn(page, "settings");
+  await page.click(does("everything"));
+  await page.click(does("yes"));
+  await isGone(page, "#row-live");
+  assert.equal(await recorder(page, "(one) => one.left"), null);
+
+  // A failed Delete all leaves the earlier window result intact.
+  const refused = await record("never=1&failed=1&silent=1");
+  await recorder(refused, "(one) => one.stop()");
+  await refused.waitForSelector(".live-left");
+  await refuses(refused, "clear_history");
+  await refused.click(does("place-settings"));
+  await isOn(refused, "settings");
+  await refused.click(does("everything"));
+  await refused.click(does("yes"));
+  await refused.waitForSelector(".record-note.is-problem");
+  assert.equal(await count(refused, "#row-live"), 1);
+  assert.ok(await recorder(refused, "(one) => Boolean(one.left?.words)"));
+
+  // A finished recording still transcribing when Delete all runs keeps its permitted delivery.
+  const inFlight = await record("never=1&failed=1&silent=1");
+  await inFlight.evaluate(() => {
+    window.__preview.holds.library_record = new Promise((done) => (window.finishTake = done));
+    window.__preview.holds.clear_history = new Promise((done) => (window.finishClear = done));
+  });
+  await recorder(inFlight, "(one) => one.stop()");
+  await phase(inFlight, "saving");
+  await inFlight.click(does("place-settings"));
+  await isOn(inFlight, "settings");
+  await inFlight.click(does("everything"));
+  await inFlight.click(does("yes"));
+  await inFlight.waitForFunction(() => (window.__preview.asked.clear_history ?? 0) === 1);
+  await inFlight.evaluate(() => window.finishTake());
+  await inFlight.waitForFunction(() => import("/window/recorder.js").then(({ recorder }) => Boolean(recorder.left?.words)));
+  await inFlight.evaluate(() => window.finishClear());
+  await inFlight.waitForFunction(() => document.querySelector('[data-setting="everything"]')?.textContent.includes("Nothing yet"));
+  assert.equal(await count(inFlight, "#row-live"), 1);
+  assert.equal(await recorder(inFlight, "(one) => one.left?.words"), "Let’s meet on Wednesday at ten.");
+
+  // Confirming Keep dictations: Never clears an earlier window result too.
+  const nevered = await record("emptied=1&silent=1");
+  await recorder(nevered, "(one) => one.stop()");
+  await nevered.waitForSelector(".live-left");
+  await nevered.click(does("place-settings"));
+  await isOn(nevered, "settings");
+  await nevered.click(does("keep"));
+  await nevered.click('.menu-item:has-text("Never")');
+  await nevered.click(does("yes"));
+  await isGone(nevered, "#row-live");
+  assert.equal(await recorder(nevered, "(one) => one.left"), null);
 });

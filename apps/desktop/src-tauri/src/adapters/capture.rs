@@ -414,6 +414,26 @@ impl Capture {
         self.sample_rate
     }
 
+    /// A reader can fall behind without queuing audio on the microphone
+    /// thread. Never drain capture or keep a cancelled take's buffer alive.
+    pub(crate) fn follow(&self) -> impl FnMut() -> Vec<f32> + Send + 'static {
+        let buffer = Arc::downgrade(&self.buffer);
+        let limit = self.sample_rate as usize;
+        let mut offset = 0;
+        move || {
+            let Some(buffer) = buffer.upgrade() else {
+                return Vec::new();
+            };
+            let Ok(take) = buffer.try_lock() else {
+                return Vec::new();
+            };
+            let next = take.samples().get(offset..).unwrap_or_default();
+            let part = next[..limit.min(next.len())].to_vec();
+            offset += part.len();
+            part
+        }
+    }
+
     pub fn channels(&self) -> u16 {
         self.channels
     }
@@ -486,6 +506,23 @@ impl Capture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn following_never_drains_capture_or_waits_for_a_busy_microphone() {
+        let capture = Capture::that_heard(&[0.1; 19_000]);
+        let mut follow = capture.follow();
+        let mut guard = capture.buffer.lock().unwrap();
+        assert!(follow().is_empty());
+        guard.push(&[0.2; 300]);
+        drop(guard);
+        let mut got = follow();
+        assert_eq!(got.len(), 16_000);
+        got.extend(follow());
+        assert_eq!(got.len(), 19_300);
+        assert!(follow().is_empty());
+        assert!(got == capture.finish().0);
+        assert!(follow().is_empty());
+    }
 
     #[test]
     fn denied_microphone_explains_how_to_continue() {

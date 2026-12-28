@@ -30,6 +30,16 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    func testHistoryOffDoesNotStartKeepingFailedMemoryPartials() async throws {
+        let capture = RefusedHeaderCapture(directory: directory)
+        let controller = makeController(capture: capture, historyKeeps: false)
+        controller.historyEndsWithApp = { true }
+
+        _ = try await dictate(controller)
+        let files = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        XCTAssertFalse(files.contains { $0.hasSuffix(".wav.partial") })
+    }
+
     /// A disk a second slow is a busy disk, not a broken one. The take
     /// reaches History whole once its writer is done, and the person is free
     /// to speak again long before that.
@@ -43,7 +53,10 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         try await waitUntil(.seconds(5)) { !self.archived.isEmpty }
         XCTAssertEqual(archived, [32_001], "History gets the whole take")
         XCTAssertEqual(failures, [], "a slow disk did not lose the take")
-        XCTAssertEqual(notices, ["Nothing was recognized, so nothing was inserted."], "no claim the take was lost")
+        XCTAssertEqual(notices, [
+            "Nothing was recognized, so nothing was inserted. Saving recording",
+            "Nothing was recognized. The recording is in Ramble."
+        ], "no claim the take was lost")
         try await waitUntil(.seconds(2)) {
             !FileManager.default.fileExists(atPath: self.directory.appending(path: "take.wav").path)
         }
@@ -61,7 +74,10 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         try await waitUntil(.seconds(5)) { !self.failures.isEmpty }
         XCTAssertEqual(failures, [.readableFile])
         XCTAssertEqual(archived, [])
-        XCTAssertEqual(notices, ["Nothing was recognized, so nothing was inserted."])
+        XCTAssertEqual(notices, [
+            "Nothing was recognized, so nothing was inserted. Saving recording",
+            "Nothing was recognized, so nothing was inserted. The recording couldn’t be kept."
+        ])
         // The writer finishes after everyone gave up on it; its file stays.
         try await Task.sleep(for: .seconds(2))
         let take = directory.appending(path: "take.wav")
@@ -283,4 +299,32 @@ private final class NullOverlay: OverlayPresenting, @unchecked Sendable {
 
 private final class NullSounds: Sounding, @unchecked Sendable {
     func playAttention() async {}
+}
+
+private struct RefusedHeaderCapture: AudioCapturing {
+    let directory: URL
+    func startRecording() async throws -> URL { directory.appending(path: "take-off.wav") }
+    func stopRecording() async throws -> (url: URL, duration: TimeInterval) { throw CancellationError() }
+    func abortRecording() async {}
+
+    func freezeRecording() async throws -> CapturedRecording {
+        let url = try await startRecording()
+        let samples = [Float](repeating: 0.1, count: 32_000)
+        let disposition = RecordingDisposition()
+        let file = Task<URL, Error> { throw CocoaError(.fileWriteOutOfSpace) }
+        let copy = MemoryRecoveryWAV(
+            originalURL: url, samples: samples, sampleRate: 16_000, disposition: disposition,
+            writerFactory: { url, rate in
+                WAVWriter(url: url, sampleRate: rate, dataWriter: { handle, data in
+                    guard data.count > 44 else { throw CocoaError(.fileWriteOutOfSpace) }
+                    try handle.write(contentsOf: data)
+                })
+            },
+            disposer: { try? FileManager.default.removeItem(at: $0) }
+        )
+        return CapturedRecording(
+            url: url, duration: 2, samples: samples, disposition: disposition,
+            readableTask: file, durableTask: file, materializeRecovery: { try await copy.materialize() }
+        )
+    }
 }

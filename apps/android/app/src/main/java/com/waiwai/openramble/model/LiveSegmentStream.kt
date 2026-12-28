@@ -13,6 +13,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The words of a recording that were recognized while it went on, a phrase at a time and in order. */
 internal data class StreamedResult(
@@ -23,6 +24,8 @@ internal data class StreamedResult(
     val failed: Boolean,
     /** The same, and after it what was recognized early. Only good when nobody spoke after that. */
     val withEarly: StreamedResult? = null,
+    /** What was heard at its pauses until now. Whoever has the words closes it. */
+    val pauses: ThinkingPauses? = null,
 ) {
     /** How much of the recording these words are from. */
     val samples: Int get() = sampleCounts.sum()
@@ -104,6 +107,8 @@ internal class LiveSegmentStream(
     private val close: () -> Unit,
     /** So many times as long as a draft took to write, nothing is written after it. A test takes the rest away. */
     private val restAfterDraft: Long = 4,
+    /** Its pauses are heard again whenever there is nothing else to recognize. */
+    private val pauses: ThinkingPauses? = null,
 ) {
     interface Engine {
         /** [samples] are the engine's own from now on. */
@@ -125,7 +130,8 @@ internal class LiveSegmentStream(
 
     private class Phrase(val samples: FloatArray, val early: Early?) : Waiting
 
-    private class Early(val samples: FloatArray, val begunAt: Long) : EngineWork(), Waiting {
+    private class Early(val samples: FloatArray, val begunAt: Long, cutBefore: Boolean) :
+        EngineWork(cutBefore, cutAfter = true), Waiting {
         @Volatile
         var result: RecognizeResult? = null
     }
@@ -134,8 +140,15 @@ internal class LiveSegmentStream(
     private val phrases = PhraseBuffer(decide = decide)
     private val queue = Channel<Waiting>(Channel.UNLIMITED)
 
-    /** Whose work every phrase is. */
-    private val phraseWork = EngineWork()
+    /** Whose work every phrase is. Only the first one has nothing before it. */
+    @Volatile
+    private var phraseWork = EngineWork(cutAfter = true)
+
+    /** Whose work a second listen to a pause is. It ends with the recording. */
+    private val pauseWork = EngineWork()
+
+    /** How much waits to be recognized. */
+    private val ahead = AtomicInteger()
 
     @Volatile
     private var early: Early? = null
@@ -163,11 +176,13 @@ internal class LiveSegmentStream(
 
     private val worker: Job = scope.launch(Dispatchers.Default) {
         for (next in queue) {
+            ahead.decrementAndGet()
             if (cancelled || failed) continue
             when (next) {
                 is Early -> recognizeEarly(next)
                 is Phrase -> recognizePhrase(next)
             }
+            pauses?.listen({ !cancelled && !pauseWork.isOver && ahead.get() == 0 }) { recognize(it, pauseWork) }
         }
     }
 
@@ -199,13 +214,13 @@ internal class LiveSegmentStream(
                 val before = early.also { early = null }
                 if (!hasPhrase) engine.makeRoom(forPhrase = true)
                 hasPhrase = true
-                queue.trySend(Phrase(waited.samples, before))
+                enqueue(Phrase(waited.samples, before))
             }
             Pause.MAY_BE_THE_END -> if (isWorthIt(waited.samples.size)) {
-                val work = Early(waited.samples, begunAt = heard)
+                val work = Early(waited.samples, begunAt = heard, cutBefore = hasPhrase)
                 early = work
                 engine.makeRoom(forPhrase = false)
-                queue.trySend(work)
+                enqueue(work)
             }
             Pause.GOES_ON -> early?.let {
                 early = null
@@ -213,6 +228,11 @@ internal class LiveSegmentStream(
                 if (it.result == null) inVain += heard - it.begunAt
             }
         }
+    }
+
+    private fun enqueue(next: Waiting) {
+        ahead.incrementAndGet()
+        queue.trySend(next)
     }
 
     /**
@@ -228,7 +248,9 @@ internal class LiveSegmentStream(
         // Without words it is as good as nothing: the end is heard again as it always was.
         val result = recognize(work.samples, work)?.takeIf { it.text.isNotBlank() } ?: return
         work.result = result
-        if (!work.isOver) drafts.trySend(recognized.plus(result, work.samples.size))
+        if (work.isOver) return
+        drafts.trySend(recognized.plus(result, work.samples.size))
+        runCatching { pauses?.hear(result.words, work.samples, recognized.samples, isKept = false) }
     }
 
     /** The pause it ends with is often known from early work already, only not that it is so long. */
@@ -241,8 +263,11 @@ internal class LiveSegmentStream(
             failed = true
             return
         }
+        val base = recognized.samples
+        if (base == 0) phraseWork = EngineWork(cutBefore = true, cutAfter = true)
         recognized = recognized.plus(result, phrase.samples.size)
         drafts.trySend(recognized)
+        runCatching { pauses?.hear(result.words, phrase.samples, base, isKept = true) }
     }
 
     private suspend fun recognize(samples: FloatArray, work: EngineWork): RecognizeResult? {
@@ -258,12 +283,16 @@ internal class LiveSegmentStream(
     suspend fun finish(): StreamedResult {
         writer.cancel()
         queue.close()
+        // The words are waited for, and a pause is not. What is left of them is heard with the end.
+        pauseWork.isOver = true
+        if (running === pauseWork) engine.callOff(pauseWork)
         worker.join()
         synchronized(lock) { close() }
         val last = early
         return recognized.copy(
             failed = failed || cancelled,
             withEarly = last?.result?.let { recognized.plus(it, last.samples.size) },
+            pauses = pauses,
         )
     }
 
@@ -275,6 +304,7 @@ internal class LiveSegmentStream(
         writer.cancel()
         // Early work can have become a phrase meanwhile, and still run.
         setOfNotNull(running, early, phraseWork).forEach(engine::callOff)
+        pauses?.close()
         synchronized(lock) { close() }
     }
 }

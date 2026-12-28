@@ -1,0 +1,26 @@
+decide 382 heard 382 outside 0
+382 takes, 36 people, with a face 283 {'alone': 81, 'only': 108, 'over': 102, 'turns': 91}
+
+BOTH (the verdict)
+  only others       114.8 ->  32.7 a minute, fewer 71% (60 to 84), takes with words 92 -> 30 of 108
+   with a face      108.7 ->   5.7 a minute, fewer 95% (89 to 99), takes with words 72 -> 10 of 86
+  owner, all        36.3 ->  26.9  gap -9.4 (-13.5 to -5.8), emptied 3 of 274
+    alone            9.4 ->   9.4  gap +0.1 (+0.0 to +0.2), emptied 0 of 81
+    over            54.2 ->  42.7  gap -11.5 (-16.3 to -6.9), emptied 3 of 102
+    turns           50.1 ->  30.7  gap -19.4 (-30.1 to -10.2), emptied 0 of 91
+
+voice alone 0.30
+  only others       114.8 ->  12.7 a minute, fewer 89% (82 to 95), takes with words 92 -> 26 of 108
+   with a face      108.7 ->  12.5 a minute, fewer 88% (80 to 95), takes with words 72 -> 18 of 86
+  owner, all        36.3 ->  26.3  gap -10.0 (-14.2 to -6.1), emptied 10 of 274
+    alone            9.4 ->   9.7  gap +0.3 (+0.1 to +0.6), emptied 0 of 81
+    over            54.2 ->  44.8  gap -9.4 (-15.6 to -3.7), emptied 9 of 102
+    turns           50.1 ->  25.6  gap -24.5 (-35.9 to -14.7), emptied 1 of 91
+
+mouth alone
+  only others       114.8 ->  31.6 a minute, fewer 73% (60 to 85), takes with words 92 -> 24 of 108
+   with a face      108.7 ->   4.2 a minute, fewer 96% (90 to 100), takes with words 72 -> 4 of 86
+  owner, all        36.3 ->  30.4  gap -5.9 (-11.4 to +0.6), emptied 15 of 274
+    alone            9.4 ->  15.7  gap +6.3 (+0.7 to +14.8), emptied 5 of 81
+    over            54.2 ->  44.2  gap -10.0 (-15.6 to -4.3), emptied 5 of 102
+    turns           50.1 ->  33.1  gap -17.0 (-29.0 to -6.6), emptied 5 of 91

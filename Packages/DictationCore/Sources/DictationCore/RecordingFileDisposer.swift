@@ -273,6 +273,8 @@ public final class RecordingFileDisposer: @unchecked Sendable {
     private var deletionInFlight = false
     private var pendingDeletionBatches: [[URL]] = []
     private var storageFaultDirectories: Set<URL> = []
+    private var intentIdleWaiters: [CheckedContinuation<Void, Never>] = []
+    private var idleWaiters: [CheckedContinuation<Void, Never>] = []
 
     public init(
         maximumPendingBatches: Int = 128,
@@ -397,13 +399,17 @@ public final class RecordingFileDisposer: @unchecked Sendable {
             }
 
             persistStorageFaults()
-            let next: IntentBatch? = lock.withLock {
+            let (next, waiters): (IntentBatch?, [CheckedContinuation<Void, Never>]) = lock.withLock {
                 guard !pendingIntentBatches.isEmpty else {
                     intentInFlight = false
-                    return nil
+                    return (
+                        nil,
+                        takeIntentIdleWaitersIfIdleLocked() + takeIdleWaitersIfIdleLocked()
+                    )
                 }
-                return pendingIntentBatches.removeFirst()
+                return (pendingIntentBatches.removeFirst(), [])
             }
+            for waiter in waiters { waiter.resume() }
             guard let next else { return }
             batch = next
         }
@@ -454,11 +460,13 @@ public final class RecordingFileDisposer: @unchecked Sendable {
             }
         }
         if !persisted.isEmpty {
-            lock.withLock {
+            let waiters: [CheckedContinuation<Void, Never>] = lock.withLock {
                 for directory in persisted {
                     storageFaultDirectories.remove(directory)
                 }
+                return takeIntentIdleWaitersIfIdleLocked() + takeIdleWaitersIfIdleLocked()
             }
+            for waiter in waiters { waiter.resume() }
         }
     }
 
@@ -534,13 +542,14 @@ public final class RecordingFileDisposer: @unchecked Sendable {
                 remove(marker)
             }
 
-            let next: [URL]? = lock.withLock {
+            let (next, waiters): ([URL]?, [CheckedContinuation<Void, Never>]) = lock.withLock {
                 guard !pendingDeletionBatches.isEmpty else {
                     deletionInFlight = false
-                    return nil
+                    return (nil, takeIdleWaitersIfIdleLocked())
                 }
-                return pendingDeletionBatches.removeFirst()
+                return (pendingDeletionBatches.removeFirst(), [])
             }
+            for waiter in waiters { waiter.resume() }
             guard let next else { return }
             batch = next
         }
@@ -549,6 +558,58 @@ public final class RecordingFileDisposer: @unchecked Sendable {
     private static func orderedUnique(_ urls: [URL]) -> [URL] {
         var seen: Set<URL> = []
         return urls.filter { seen.insert($0).inserted }
+    }
+
+    private func isIntentsIdleLocked() -> Bool {
+        !intentInFlight
+            && pendingIntentBatches.isEmpty
+            && storageFaultDirectories.isEmpty
+    }
+
+    private func isIdleLocked() -> Bool {
+        isIntentsIdleLocked()
+            && !deletionInFlight
+            && pendingDeletionBatches.isEmpty
+    }
+
+    private func takeIntentIdleWaitersIfIdleLocked() -> [CheckedContinuation<Void, Never>] {
+        guard isIntentsIdleLocked(), !intentIdleWaiters.isEmpty else { return [] }
+        let waiters = intentIdleWaiters
+        intentIdleWaiters.removeAll()
+        return waiters
+    }
+
+    private func takeIdleWaitersIfIdleLocked() -> [CheckedContinuation<Void, Never>] {
+        guard isIdleLocked(), !idleWaiters.isEmpty else { return [] }
+        let waiters = idleWaiters
+        idleWaiters.removeAll()
+        return waiters
+    }
+
+    /// Wait until the intent-persistence lane has drained and no storage-fault
+    /// directories remain unpersisted in memory (even while unlink is wedged).
+    func waitUntilIntentsIdle() async {
+        await withCheckedContinuation { continuation in
+            let immediate: Bool = lock.withLock {
+                if isIntentsIdleLocked() { return true }
+                intentIdleWaiters.append(continuation)
+                return false
+            }
+            if immediate { continuation.resume() }
+        }
+    }
+
+    /// Wait until both lanes have drained and no storage-fault directories
+    /// remain unpersisted in memory.
+    func waitUntilIdle() async {
+        await withCheckedContinuation { continuation in
+            let immediate: Bool = lock.withLock {
+                if isIdleLocked() { return true }
+                idleWaiters.append(continuation)
+                return false
+            }
+            if immediate { continuation.resume() }
+        }
     }
 
     /// Test/diagnostic snapshot; contains counts only, never paths.
@@ -587,8 +648,9 @@ struct CountedFileDisposer: Sendable {
     func submit(_ urls: [URL]) {
         writing.enter()
         let receipt = disposer.submitAcknowledged(urls)
-        Task.detached(priority: .userInitiated) { [writing] in
-            _ = await receipt.value()
+        Task.detached(priority: .userInitiated) { [writing, disposer] in
+            // Pushed out of a full queue, it has only the folder's mark, and that is written later.
+            if await !receipt.value() { await disposer.waitUntilIntentsIdle() }
             writing.leave()
         }
     }

@@ -22,15 +22,6 @@
 "Download again · %@ MB" = "Újbóli letöltés · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Tanulja a hangját: %@ / %@ másodperc.";
 "Think out loud in a loud room." = "Gondolkodjon hangosan egy zajos szobában.";
-"Try an example" = "Példa kipróbálása";
-"Give feedback on GitHub…" = "Visszajelzés a GitHubon…";
-"Let’s meet at five." = "Találkozzunk ötkor.";
-"Two coffees, please." = "Két kávét kérek.";
-"Preview “%@”" = "„%@” előnézete";
-"Choose “Only me” to help keep nearby voices out of your text." = "A „Csak én” beállítással kiszűrheti a környezetében beszélők hangját.";
-"Click “%@” below to start a voice note." = "Hangjegyzet indításához kattintson alul a(z) „%@” gombra.";
-"For a call, click the arrow and choose “%@”." = "Híváshoz kattintson a nyílra, és válassza a „%@” lehetőséget.";
-"For a group, first choose “%@”." = "Csoport esetén először válassza a „%@” lehetőséget.";
 "Only me" = "Csak én";
 "Everyone here" = "Mindenki itt";
 "Appearance" = "Megjelenés";
@@ -48,6 +39,7 @@
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "A diktálásait tartalmazó fájl megsérült. A Ramble visszahozta, amit lehetett. A szöveg nélküli diktálások újra felismerhetők.";
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "A hangja nem hallatszott. A felvétel csak addig marad meg, amíg ki nem lép a Ramble-ből.";
 "This dictation couldn’t be saved." = "Nem sikerült menteni ezt a diktálást.";
+"Only in memory. Paste or delete these words before quitting." = "Csak a memóriában van. Kilépés előtt illeszd be vagy töröld a szöveget.";
 "Saved in Ramble." = "Mentve a Ramble-ben.";
 "It is no longer in Ramble." = "Ez már nincs meg a Ramble-ben.";
 "Ramble needs its speech model first. It is in Settings." = "A Ramble-nek előbb szüksége van a beszédmodellre. A Beállításokban találja.";
@@ -61,6 +53,7 @@
 "Record with this Mac’s sound" = "Felvétel a Mac hangjával";
 "Search" = "Keresés";
 "Home" = "Kezdőlap";
+"Give feedback on GitHub…" = "Visszajelzés a GitHubon…";
 
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "A szavakat a vágólapon és a Ramble-ben tartja";
@@ -89,7 +82,6 @@
 "Hear you" = "Hogy hallja Önt";
 "Type for you" = "Hogy írjon Ön helyett";
 "Know the words" = "Hogy értse a szavakat";
-"Know your voice" = "Hogy ismerje a hangját";
 "Optional. In a loud room, Ramble helps filter out other speakers." = "Nem kötelező. Zajos szobában a Ramble segít kiszűrni más beszélőket.";
 
 /* HomePage */
@@ -101,12 +93,11 @@
 "Clear search" = "Keresés törlése";
 
 /* SettingsPage */
-"Hands-free" = "Kéz nélkül";
 "Press twice to start hands-free. Press once more to finish." = "Nyomja meg kétszer a diktáláshoz. A billentyűt nem kell nyomva tartania. A befejezéshez nyomja meg újra.";
 "Only with your hands free" = "Csak szabadkezes módban";
 "Sound in a browser keeps playing" = "A böngésző hangja tovább szól";
 "Even if you look at another window" = "Akkor is, ha közben másik ablakot néz";
-"Nothing is recorded until you press Record" = "Semmi sem rögzül, amíg meg nem nyomja a Felvétel gombot";
+"Nothing is recorded until you press Record" = "A rögzítés a Felvétel gomb megnyomásakor indul";
 "Only on this Mac" = "Csak ezen a Macen";
 "Never your words" = "A szavai sosem kerülnek bele";
 
@@ -119,7 +110,8 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Törli a régebbi diktálásokat?";
-"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Minden diktálás a hangjával együtt törlődik erről a Macről, a kitűzöttek is. Az újakat a Ramble nem őrzi meg.";
+"Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder." = "A szöveg nélküli hanganyag a kilépésig megmaradhat. A befejezetlen diktálások a „Helyreállított felvételek” mappában maradhatnak. A Ramble futás közben törli innen a 7 napnál régebbi fájlokat.";
+"This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "A mentett diktálások és hanganyaguk törlődnek, a rögzített diktálások és a „Helyreállított felvételek” mappában lévő hanganyagok is.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "A diktálások és a hangjuk %@ maradnak ezen a Macen, a régebbiek törlődnek. A kitűzöttek megmaradnak.";
 "On this Mac" = "Ezen a Macen";
 "Nothing yet" = "Még semmi";
@@ -231,6 +223,8 @@
 /* Setting */
 "Key to hold" = "Diktálóbillentyű";
 "Ramble hears" = "Kire figyel a Ramble";
+"“%@” helps keep other voices out of the text. Saved audio can still include them." = "A „%@” beállítással mások szavai ritkábban kerülnek a szövegbe. A mentett felvételen továbbra is hallható lehet a hangjuk.";
+"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "A hangprofil ezen a Macen marad. A hangos olvasás befejezésekor bekapcsol a „%@” mód. A beállításokban választhatja a „%@” lehetőséget, vagy törölheti a profilját.";
 "My voice" = "A hangom";
 "Where the words show" = "Hol jelenjenek meg a szavak";
 "Size of the listening window" = "A diktálóablak mérete";
@@ -240,7 +234,10 @@
 "Like this" = "Így";
 "It still grows when something needs you" = "Így is megnő, ha valami figyelmet kér";
 "Finish when I stop talking" = "Befejezés, ha elhallgatok";
+"Hands-free" = "Kéz nélkül";
 "Pause music while I talk" = "Zene szüneteltetése, amíg beszélek";
+"Turn sound down while I talk" = "Hang halkítása, amíg beszélek";
+"Only on built-in speakers, unless Ramble detects a call" = "Csak a beépített hangszórókon, ha a Ramble nem észlel hívást";
 "Write in the app I started in" = "Írás abba az alkalmazásba, ahol elkezdtem";
 "Space after each dictation" = "Szóköz minden diktálás után";
 "Sound when words did not land" = "Hangjelzés, ha a szavak nem értek célba";
@@ -321,10 +318,10 @@
 "Getting what tells voices apart" = "A hangokat megkülönböztető modell letöltése";
 "Telling voices apart needs one more small download" = "A hangok megkülönböztetéséhez még egy kis letöltés kell";
 "The download for telling voices apart failed" = "Nem sikerült letölteni a hangokat megkülönböztető modellt";
-"They stay hidden while Ramble hears only you." = "Rejtve maradnak, amíg a Ramble csak Önre figyel.";
+"They stay hidden while Voice Lock is on." = "Rejtve maradnak, amíg a Voice Lock be van kapcsolva.";
 
 /* VoiceRules */
-"Ramble knows your voice." = "A Ramble ismeri a hangját.";
+"Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "A Ramble ismeri a hangját. Zajos szobában a Ramble mostantól segít kiszűrni más beszélőket.";
 "Learned from your latest dictations on this Mac." = "A legutóbbi diktálásaiból tanulta meg ezen a Macen.";
 "Read it aloud instead" = "Inkább felolvasás";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Olvassa fel ezt hangosan, ahogy beszélni szokott. Körülbelül 15 másodperc, és elég egyszer.";
@@ -348,6 +345,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "macOS 15 alatt a Ramble ablakában fordíthat.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Hangom megtanulása";
+"Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac." = "Éjszaka, a Mac töltése közben a Ramble tanulhat a mentett diktálásokból. Minden ezen a Macen marad.";
+"Needs one download of %@ MB." = "Egyszer le kell tölteni hozzá %@ MB-ot.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "A Ramble a szokásos modellt használja. Amit megtanult, ezen a Macen marad, amíg Ön nem törli.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Nincs miből tanulni, amíg a „%@” beállítása „%@”.";
+"Downloading, %@" = "Letöltés, %@";
+"%@ of %@ minutes of your dictations so far." = "Az Ön diktálásaiból eddig %@ / %@ perc van meg.";
+"%@ of %@ new minutes of your dictations so far." = "Az Ön új diktálásaiból eddig %@ / %@ perc van meg.";
+"Learns tonight, while your Mac is charging." = "Ma éjjel tanul, amíg a Mac töltődik.";
+"Learn now" = "Tanulás most";
+"Learning, %@" = "Tanulás, %@";
+"Learning, %@. It goes on when Ramble is free." = "Tanulás, %@. Folytatódik, amint a Ramble szabad.";
+"Ramble has learned from your dictations." = "A Ramble tanult az Ön diktálásaiból.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "%@ percből tanult: %@-kal kevesebb hiba olyan diktálásokban, amelyeket sosem hallott.";
+"The last lesson made nothing better, so nothing changed." = "Az utolsó lecke semmin sem javított, ezért semmi sem változott.";
+"The last lesson broke off. Ramble tries again another night." = "Az utolsó lecke megszakadt. A Ramble egy másik éjjel újra megpróbálja.";
+"A lesson needs %@ GB of free space on this Mac." = "Egy leckéhez %@ GB szabad hely kell ezen a Macen.";
+"Ramble does not learn in Low Power Mode." = "A Ramble alacsony energiaellátású módban nem tanul.";
+"Deleting what Ramble learned" = "A megtanultak törlése";
+"Delete what it learned…" = "A megtanultak törlése…";
+"Delete what Ramble learned?" = "Törli, amit a Ramble megtanult?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "A Ramble újra a szokásos modellel ír. A megtanultak és a hozzájuk letöltött fájlok törlődnek, ezzel legfeljebb %@ szabadul fel. A diktálásai megmaradnak.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "A „Hangom megtanulása” opcionális tanítója a TheWhisper large-v3-turbo © TheStage AI, CC BY 4.0 licenc alatt, amely a Whisper © OpenAI (MIT) modellből készült. MLX-konverzió: EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Az Ön hangja";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "A beszédmodellnek ez a változata az Ön diktálásaiból tanult. Ha ki van kapcsolva, a Ramble a szokásos modellt használja.";
@@ -361,3 +383,98 @@
 "Not written down yet" = "Még nincs leírva";
 "An unfinished dictation is in your list again, with its sound." = "Egy befejezetlen diktálás a hangjával együtt újra a listában van.";
 "Unfinished dictations in your list again, with their sound: %@" = "Befejezetlen diktálások újra a listában, a hangjukkal együtt: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Pontosabb orosz";
+"More accurate English" = "Pontosabb angol";
+"More accurate Russian and English" = "Pontosabb orosz és angol";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Egy második beszédmodell ellenőrzi a Ramble számára bizonytalan szavakat. A szöveg kicsit később jelenik meg.";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Továbbra is diktálhat. A modellek visszaállításához újra le kell tölteni %@ MB-ot.";
+
+/* LearnLips */
+"Learned %@ min · your version is in use" = "Tanulás: %@ perc · saját verzió aktív";
+"Learned %@ min · not in use yet" = "Tanulás: %@ perc · még nem aktív";
+"Forget what Ramble learned about your lips?" = "Elfelejti, amit a Ramble az Ön ajkairól tanult?";
+"The saved lip sums are removed from this Mac." = "A szájmozgás adatai törlődnek erről a Macről.";
+
+/* LittleWords */
+"Ramble uses this word only where it fits." = "A Ramble csak ott használja ezt a szót, ahol illik.";
+
+/* Privacy & Credits */
+"Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay." = "A hangprofil, a személyes modell, a különálló felvételek, az importált fájlok, a statisztikák és a szótár megmaradnak.";
+"Your voice profile, separate recordings, imported files, statistics and dictionary stay." = "A hangprofil, a különálló felvételek, az importált fájlok, a statisztikák és a szótár megmaradnak.";
+"Couldn’t forget your voice completely. Ramble will try again next time it starts." = "Nem sikerült teljesen elfelejteni a hangját. A Ramble a következő indításkor újra próbálja.";
+"Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Nem sikerült elfelejteni, amit a Ramble az ajkairól tanult. A Ramble a következő indításkor újra próbálja.";
+"Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Nem sikerült mindent törölni, amit a Ramble tanult. A Ramble a következő indításkor újra próbálja.";
+"Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "A választható további modellek a WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) és szájról olvasó súlyokat (CC BY-SA 4.0) használnak.";
+"Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "A beépített szólisták a FineWeb-2 (ODC-By 1.0), Habr Q&A és Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) és CMUdict (BSD-2-Clause) adatait használják.";
+"Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "A beépített hanghurkok a DEMAND és Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox és US Marine Band (közkincs) anyagait használják. Az alkalmazás a transcribe.cpp, ggml és MLX Swift (MIT), Swift Numerics (Apache 2.0) és UniFFI (MPL-2.0) könyvtárakat is használja.";
+"Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Valami megváltozott azóta, hogy a törlést kérte, ezért semmi sem törlődött. Kérjük, törölje újra.";
+"The voices you named in recordings stay." = "A felvételeken elnevezett hangok megmaradnak.";
+
+/* Welcome examples */
+"In a café" = "Kávézóban";
+"Whisper one line" = "Suttogj egy sort";
+"Read one line aloud, then whisper it. See what Ramble hears." = "Olvass fel egy sort hangosan, majd suttogd el. Nézd meg, mit hall a Ramble.";
+"Try whispering a little closer to the microphone." = "Próbálj egy kicsit közelebb suttogni a mikrofonhoz.";
+"Aloud" = "Hangosan";
+"Last whisper" = "Előző suttogás";
+"Whisper" = "Suttogás";
+"Choose “Only me” to help keep nearby voices out of your text." = "A „Csak én” beállítással kiszűrheti a környezetében beszélők hangját.";
+"Try three built-in microphones" = "Három beépített mikrofon kipróbálása";
+"With “%@” until you quit Ramble" = "„%@” módban a Ramble bezárásáig";
+
+/* Optional lessons */
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Keressen egy csendes helyet. Suttogjon a mikrofon közelében, amíg a Ramble figyel.";
+"Now the same, whispered. It takes about 12 seconds." = "Most olvasson suttogva, amíg a Ramble figyel. Egy sort többször is elolvashat.";
+"Soft and steady, just a few more words until it knows me." = "Halkan suttogok, és minden szót lassan, érthetően ejtek ki.";
+"Close to the microphone in a quiet room, one last line." = "A szobában csend van, a mikrofon pedig egészen közel van hozzám.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Előbb újra felolvashatja a szöveget, hogy a Ramble könnyebben felismerje a suttogását.";
+"Personalize on this Mac" = "Személyre szabás ezen a Macen";
+
+/* Voice Lock and Record examples */
+
+/* Onboarding try-it and versioned What's New */
+"Try it" = "Kipróbálás";
+"Back" = "Vissza";
+"Clear" = "Törlés";
+"Speak your first sentence." = "Mondja ki az első mondatát.";
+"Hold the key, say a sentence, and let go. Your words appear below." = "Tartsa nyomva a billentyűt, mondjon egy mondatot, majd engedje fel. A szavai lent jelennek meg.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "A Kisegítő lehetőségek ki van kapcsolva, így itt próbálhatja ki. Más alkalmazásokban való gépelést bármikor engedélyezhet.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Így működik. Kapcsolja be a Kisegítő lehetőségeket a Beállításokban, hogy bármelyik alkalmazásban írjon.";
+"Try saying" = "Próbálja ezt mondani";
+"Your first sentence" = "Az első mondata";
+"“Hello Ramble, this is my first sentence.”" = "„Szia Ramble, ez az első mondatom.”";
+"Speak a test sentence" = "Próbamondat kimondása";
+"Allow typing" = "Gépelés engedélyezése";
+"What’s New in Ramble" = "Újdonságok a Ramble-ben";
+"What’s new" = "Újdonságok";
+"See what’s new" = "Újdonságok megnyitása";
+"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Hallgassa meg a Voice Lockot egy kávézóban, tesztelje a suttogást és a hangvezérlést.";
+"Try what’s new in Ramble, right on this Mac." = "Próbálja ki a Ramble újdonságait közvetlenül ezen a Macen.";
+"Every demo runs locally on this Mac." = "Minden bemutató helyben fut ezen a Macen.";
+"Find this anytime in the Help menu." = "Bármikor megtalálja a Súgó menüben.";
+"Try it now" = "Kipróbálás most";
+"Hide demo" = "Bemutató elrejtése";
+"Café Voice Lock" = "Kávézói Voice Lock";
+"Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hallgassa meg, hogyan tartja meg a Ramble az Ön hangját és szűri ki a mellette beszélő idegent.";
+"Read this line aloud, then press Stop to hear the café mix." = "Olvassa fel ezt a sort hangosan, majd nyomja meg a Leállítás gombot a kávézói keveréshez.";
+"Mixing with the café…" = "Keverés a kávézóval…";
+"Speak for about 4 seconds so the café mix can run." = "Beszéljen körülbelül 4 másodpercig, hogy elkészülhessen a kávézói keverés.";
+"Open Voice Lock" = "Voice Lock megnyitása";
+"Sleeping Goose whisper check" = "Suttogásteszt";
+"Read one line aloud, then whisper it, and compare what Ramble hears." = "Olvasson fel egy sort hangosan, majd suttogva, és hasonlítsa össze, mit hall a Ramble.";
+"Voice controls" = "Hangvezérlés";
+"Open a local command sheet to jump to settings or switch who Ramble hears." = "Nyisson meg egy helyi parancsablakot a beállításokhoz vagy a hallgatási mód váltásához.";
+"Voice note or meeting" = "Hangjegyzet vagy megbeszélés";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Nyomja meg a %@ billentyűt egy csak mikrofonos hangjegyzethez. Megbeszéléshez a Mac hangjával használja a Felvétel melletti nyilat.";
+"Meeting or call" = "Megbeszélés vagy hívás";
+"Recorded" = "Mit rögzít";
+"How to start" = "Hogyan indítsa";
+"Your microphone only" = "Csak a mikrofonja";
+"Your microphone and this Mac’s sound" = "A mikrofonja és ennek a Macnek a hangja";
+"Press %@ or click Record. Starts right away." = "Nyomja meg a %@ gombot vagy kattintson a Felvételre. Azonnal indul.";
+"Click the arrow beside Record, then “%@”." = "Kattintson a Felvétel melletti nyílra, majd a „%@” elemre.";
+"Start voice note" = "Hangjegyzet indítása";
+"Start meeting recording" = "Megbeszélés rögzítése";
+"For a group, first choose “%@”." = "Csoport esetén először válassza a „%@” lehetőséget.";

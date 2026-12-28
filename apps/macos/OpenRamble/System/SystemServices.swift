@@ -3,6 +3,7 @@ import AppKit
 import DictationCore
 import Darwin
 import Foundation
+import LocalASR
 
 // MARK: - Active application snapshot
 
@@ -641,6 +642,16 @@ public struct AppPaths: Sendable {
         try support().appending(path: "Models", directoryHint: .isDirectory)
     }
 
+    /// Numeric sums kept for personal lip adaptation (`ORMSUM01`).
+    /// The directory itself is created lazily only when the first lesson saves;
+    /// when it already exists, owner-only permissions (`0700`/`0600`) and backup
+    /// exclusion are enforced on it and its files.
+    public func lipSums() throws -> URL {
+        let dir = try support().appending(path: "LipSums", directoryHint: .isDirectory)
+        LocalFile.hardenPrivateDirectoryContents(at: dir)
+        return dir
+    }
+
     /// Where notes are written during dictation.
     ///
     /// The file lives exactly until the end of recognition and is immediately deleted - voice
@@ -678,7 +689,14 @@ public struct AppPaths: Sendable {
     /// the file the command-line tool probes to step aside; under a test
     /// root it is the test's own, never the installed app's.
     public func dictationPriorityLock() throws -> URL {
-        try support().appending(path: "dictation-priority.lock")
+        _ = try support()
+        return DictationPriority.location(under: root)
+    }
+
+    /// The volume that was found while the sound is turned down for a
+    /// dictation. A test root has its own, like the lock.
+    func volumeNote() throws -> URL {
+        try support().appending(path: "volume.json")
     }
 
 

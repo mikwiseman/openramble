@@ -10,6 +10,8 @@ struct JustDeleted {
     var entries: [HistoryEntry] = []
     var flags: [HistoryEntry.ID: MomentFlagTimeline] = [:]
     var chains: [HistoryEntry.ID: RollingRambleChain] = [:]
+    var recoveryFiles: [HistoryEntry.ID: RecordingDisposition] = [:]
+    var laidAsideFiles: [DictationHistoryStore.LaidAsideFile] = []
 
     var title: String {
         entries.count == 1 ? L10n.mac("Deleted.") : L10n.mac("Deleted %lld items.", entries.count)

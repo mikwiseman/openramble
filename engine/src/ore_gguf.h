@@ -23,6 +23,9 @@ typedef struct {
 // Opens and validates a file. Returns NULL on any failure; `err` (may be NULL)
 // receives a short static description.
 ore_gguf * ore_gguf_open(const char * path, const char ** err);
+// The same for a file that may hold Q3_K and Q6_K tensors. The other readers
+// don't know these types, so a file with one doesn't open for them.
+ore_gguf * ore_gguf_open_packed(const char * path, const char ** err);
 // The same for a file that is already in memory. The bytes stay the caller's
 // and must stay in place, unchanged, until the file is closed.
 ore_gguf * ore_gguf_open_memory(const void * bytes, size_t size, const char ** err);
@@ -42,10 +45,16 @@ int ore_gguf_str(const ore_gguf * g, const char * key, const char ** s, size_t *
 // Array of strings: count, then item i.
 int ore_gguf_str_array(const ore_gguf * g, const char * key, uint64_t * count);
 int ore_gguf_str_array_item(const ore_gguf * g, const char * key, uint64_t i, const char ** s, size_t * len);
-// Array of u32/i32 values copied out (up to cap). Returns the count or -1.
+// Array of u32/i32 values copied out (up to cap; out may be NULL to query count). Returns the count or -1.
 int ore_gguf_u32_array(const ore_gguf * g, const char * key, uint32_t * out, int cap);
+// Array of f32/f64 values copied out (up to cap; out may be NULL to query count). Returns the count or -1.
+int ore_gguf_f32_array(const ore_gguf * g, const char * key, float * out, int cap);
 
 size_t          ore_gguf_file_bytes(const ore_gguf * g);
 const uint8_t * ore_gguf_base(const ore_gguf * g);
+// Returns 1 when opened via ore_gguf_open_memory (caller-owned buffer, not mmap).
+int             ore_gguf_is_borrowed(const ore_gguf * g);
+// Raw tensor-table bytes inside the GGUF header (names, shapes, types, offsets).
+const uint8_t * ore_gguf_tensor_table(const ore_gguf * g, size_t * bytes);
 
 #endif  // ORE_GGUF_H

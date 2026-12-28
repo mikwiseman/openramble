@@ -19,9 +19,12 @@ pub mod linux_tray;
 #[allow(unsafe_code)]
 pub mod linux_x11;
 pub mod media;
+pub(crate) mod memory;
 pub mod microphone;
 pub mod nearby;
+pub mod noise;
 pub mod player;
+pub mod volume;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 pub mod windows_keyboard;

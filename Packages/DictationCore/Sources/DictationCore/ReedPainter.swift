@@ -55,14 +55,16 @@ public final class ReedPainter {
     public init() {}
 
     /// Clears the sheet and paints the field on it.
-    public func paint(_ field: ReedField, on sheet: Sheet, at place: Place, in colours: Colours) {
+    public func paint(
+        _ field: ReedField, on sheet: Sheet, at place: Place, in colours: Colours, layer: ReedField.Layer = .all
+    ) {
         guard sheet.width > 0, sheet.height > 0 else { return }
         if stencil.width != sheet.width || stencil.height != sheet.height {
             stencil = Stencil(width: sheet.width, height: sheet.height)
         }
         for row in 0..<sheet.height { (sheet.pixels + row * sheet.stride).update(repeating: 0, count: sheet.width) }
 
-        if field.size == .stage, let sun = field.sunNow, let low = colours.sun, let high = colours.sunHigh {
+        if layer != .near, field.size == .stage, let sun = field.sunNow, let low = colours.sun, let high = colours.sunHigh {
             paint(sun, low: low, high: high, on: sheet, at: place)
         }
         var last: (reed: ReedField.Reed, pose: ReedField.Pose)?
@@ -71,7 +73,7 @@ public final class ReedPainter {
             stencil.fill(sheet, with: colours.ink, strength: Double(shade) / ReedField.shades)
             last = nil
         }
-        for (index, reed) in field.reeds.enumerated() {
+        for (index, reed) in field.reeds.enumerated() where layer.holds(reed.depth) {
             guard let pose = field.pose(reed, isChosen: index == field.chosen) else { continue }
             // Reeds that lie down as one word become one stroke. Filled one
             // after the other they would be darker than the words around them.

@@ -35,9 +35,20 @@ export const attribute = (node, name, value) => {
 /** Draws `host` again with `draw`, and gives the keyboard back to the control with the same `data-does`. */
 export function redraw(host, draw) {
   const focused = host.contains(document.activeElement) && host !== document.activeElement ? document.activeElement : null;
-  const does = focused?.dataset.does;
+  // While a menu has focus, its button can change too (a microphone was plugged in).
+  const expanded = host.querySelector('[aria-haspopup="menu"][aria-expanded="true"]');
+  const before = expanded ?? focused;
+  const does = before?.dataset.does;
   draw();
-  if (does && !focused.isConnected) host.querySelector(`[data-does="${CSS.escape(does)}"]`)?.focus({ preventScroll: true });
+  if (!does || before.isConnected) return;
+  const next = host.querySelector(`[data-does="${CSS.escape(does)}"]`);
+  if (!expanded) return next?.focus({ preventScroll: true });
+  // A menu whose button has none any more keeps the keyboard until it is left.
+  if (next?.getAttribute("aria-haspopup") !== "menu") return;
+  const stood = document.activeElement.closest(".menu-item")?.textContent;
+  next.click();
+  // The arrows go on from the same choice, wherever it stands now.
+  [...document.querySelectorAll(".menu-item:not(:disabled)")].find((one) => one.textContent === stood)?.focus();
 }
 
 /**

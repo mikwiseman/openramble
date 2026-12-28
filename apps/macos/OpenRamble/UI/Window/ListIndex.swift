@@ -48,6 +48,17 @@ enum ListLine: Identifiable, Equatable {
     enum ID: Hashable {
         case heading(ListPart.Kind)
         case item(UUID)
+        case resultHeading(ListPart.Kind)
+        case result(UUID)
+    }
+
+    /// A search result can return far down the list when the search ends.
+    /// Moving the same row there makes the table reenter its delegate.
+    var resultID: ID {
+        switch self {
+        case let .heading(kind): .resultHeading(kind)
+        case let .item(item): .result(item.id)
+        }
     }
 
     var id: ID {
@@ -266,14 +277,23 @@ enum ListFind: Hashable, Identifiable {
     /// Settings first, then the dictionary, and no more than `most`: they stand
     /// above what was said, which is what a search is mostly for.
     static func matching(
-        _ query: String, words: [DictionaryReplacement], snippets: [VoiceSnippet], most: Int = 5
+        _ query: String, words: [DictionaryReplacement], snippets: [VoiceSnippet],
+        showsReadsMyLips: Bool = true,
+        showsLearnMyLips: Bool = true,
+        showsForgetLips: Bool = false,
+        most: Int = 5
     ) -> [ListFind] {
         let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return [] }
         func holds(_ text: String) -> Bool {
             text.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
-        var finds = Setting.matching(query).prefix(most).map(ListFind.setting)
+        var finds = Setting.matching(
+            query,
+            showsReadsMyLips: showsReadsMyLips,
+            showsLearnMyLips: showsLearnMyLips,
+            showsForgetLips: showsForgetLips
+        ).prefix(most).map(ListFind.setting)
         func add(_ written: String) {
             let find = ListFind.word(ListIndex.line(of: written))
             if !finds.contains(find) { finds.append(find) }
@@ -322,6 +342,7 @@ struct RowWords: Equatable {
             RecordingTime.moment(entry.date),
             Self.length(entry.durationSeconds).map { RecordingTime.spoken($0) },
             entry.isKept ? L10n.tr("Pinned") : nil,
+            entry.isHeldForReview ? L10n.tr("Held for review") : nil,
             // The name of an app can be long, so it comes last.
             place,
         ])

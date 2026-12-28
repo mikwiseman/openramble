@@ -1,0 +1,238 @@
+{
+  "decisionCases": [
+    {
+      "name": "no_whispered_mark_never_enters_whisper_mode",
+      "hasWhisperedMark": false,
+      "steps": [
+        { "spokenLong": 0.12, "whisperedLong": 0.56, "loudness": -0.4, "isVoiced": true },
+        { "spokenLong": 0.14, "whisperedLong": 0.58, "loudness": 0.4, "isVoiced": true },
+        { "spokenLong": 0.13, "whisperedLong": 0.57, "loudness": 0.9, "isVoiced": true }
+      ],
+      "firstText": "voice five words",
+      "secondText": "second model words"
+    },
+    {
+      "name": "ordinary_spoken_take_stays_outside_whisper_mode",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.72, "whisperedLong": 0.35, "loudness": -0.6, "isVoiced": true },
+        { "spokenLong": 0.74, "whisperedLong": 0.34, "loudness": 0.1, "isVoiced": true },
+        { "spokenLong": 0.75, "whisperedLong": 0.33, "loudness": 0.7, "isVoiced": true },
+        { "spokenLong": 0.73, "whisperedLong": 0.36, "loudness": 1.0, "isVoiced": true }
+      ],
+      "firstText": "good morning everyone",
+      "secondText": "good morning everyone else"
+    },
+    {
+      "name": "exact_007_margin_stays_outside_whisper_mode",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.30, "whisperedLong": 0.37, "loudness": -0.3, "isVoiced": true },
+        { "spokenLong": 0.30, "whisperedLong": 0.37, "loudness": 0.6, "isVoiced": true }
+      ],
+      "firstText": "regular take",
+      "secondText": "unlocked second take"
+    },
+    {
+      "name": "above_007_margin_second_model_leads",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.25, "whisperedLong": 0.34, "loudness": -0.4, "isVoiced": true },
+        { "spokenLong": 0.25, "whisperedLong": 0.34, "loudness": 0.5, "isVoiced": true },
+        { "spokenLong": 0.25, "whisperedLong": 0.34, "loudness": 0.9, "isVoiced": true }
+      ],
+      "firstText": "send the notes",
+      "secondText": "send the notes tomorrow morning"
+    },
+    {
+      "name": "a_whisper_among_colleagues_as_loud_is_found",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.24, "whisperedLong": 0.52, "loudness": -0.9, "isVoiced": true },
+        { "spokenLong": 0.25, "whisperedLong": 0.50, "loudness": -0.7, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.4, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.5, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.6, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.7, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.8, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.9, "isVoiced": true }
+      ],
+      "firstText": "turn off the light",
+      "secondText": "turn off the hall light"
+    },
+    {
+      "name": "the_same_colleagues_without_the_owner_are_no_whisper",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.4, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.5, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.6, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.7, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.8, "isVoiced": true },
+        { "spokenLong": 0.16, "whisperedLong": 0.08, "loudness": 0.9, "isVoiced": true }
+      ],
+      "firstText": "their words",
+      "secondText": "more of their words"
+    },
+    {
+      "name": "spoken_softly_beside_a_whisper_stays_ordinary",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.10, "whisperedLong": 0.60, "loudness": 0.5, "isVoiced": true },
+        { "spokenLong": 0.10, "whisperedLong": 0.58, "loudness": 1.1, "isVoiced": true },
+        { "spokenLong": 0.68, "whisperedLong": 0.40, "loudness": -1.4, "isVoiced": true },
+        { "spokenLong": 0.68, "whisperedLong": 0.42, "loudness": -0.8, "isVoiced": true }
+      ],
+      "firstText": "ordinary soft speech",
+      "secondText": "should not lead"
+    },
+    {
+      "name": "whisper_mode_exact_half_words_lets_second_lead",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.20, "whisperedLong": 0.48, "loudness": -0.2, "isVoiced": true },
+        { "spokenLong": 0.20, "whisperedLong": 0.48, "loudness": 0.8, "isVoiced": true }
+      ],
+      "firstText": "one two three four five six",
+      "secondText": "one two three"
+    },
+    {
+      "name": "whisper_mode_under_half_words_keeps_voice_51",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.20, "whisperedLong": 0.48, "loudness": -0.2, "isVoiced": true },
+        { "spokenLong": 0.20, "whisperedLong": 0.48, "loudness": 0.8, "isVoiced": true }
+      ],
+      "firstText": "one two three four five six",
+      "secondText": "one two"
+    },
+    {
+      "name": "whisper_mode_odd_count_under_half_keeps_voice_51",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.20, "whisperedLong": 0.48, "loudness": -0.2, "isVoiced": true },
+        { "spokenLong": 0.20, "whisperedLong": 0.48, "loudness": 0.8, "isVoiced": true }
+      ],
+      "firstText": "one two three four five",
+      "secondText": "one two"
+    },
+    {
+      "name": "whisper_mode_missing_second_keeps_voice_51",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.20, "whisperedLong": 0.48, "loudness": -0.2, "isVoiced": true },
+        { "spokenLong": 0.20, "whisperedLong": 0.48, "loudness": 0.8, "isVoiced": true }
+      ],
+      "firstText": "save the draft",
+      "secondText": null
+    },
+    {
+      "name": "empty_first_like_the_owners_whisper_second_leads",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.12, "whisperedLong": 0.37, "loudness": -0.2, "isVoiced": true },
+        { "spokenLong": 0.12, "whisperedLong": 0.37, "loudness": 0.8, "isVoiced": true }
+      ],
+      "firstText": "",
+      "secondText": "call me back later"
+    },
+    {
+      "name": "a_strangers_whisper_stays_outside_whisper_mode",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.14, "whisperedLong": 0.35, "loudness": -0.2, "isVoiced": true },
+        { "spokenLong": 0.14, "whisperedLong": 0.35, "loudness": 0.8, "isVoiced": true }
+      ],
+      "firstText": "",
+      "secondText": "stranger whispered words"
+    },
+    {
+      "name": "only_stranger_talking_stays_outside_whisper_mode",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.03, "whisperedLong": 0.02, "loudness": -0.3, "isVoiced": true },
+        { "spokenLong": 0.04, "whisperedLong": 0.05, "loudness": 0.6, "isVoiced": true },
+        { "spokenLong": 0.02, "whisperedLong": 0.04, "loudness": 0.9, "isVoiced": true }
+      ],
+      "firstText": "",
+      "secondText": "stranger talking across room"
+    },
+    {
+      "name": "whisper_mode_both_empty",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.12, "whisperedLong": 0.42, "loudness": -0.2, "isVoiced": true },
+        { "spokenLong": 0.12, "whisperedLong": 0.42, "loudness": 0.8, "isVoiced": true }
+      ],
+      "firstText": "  ",
+      "secondText": "..."
+    },
+    {
+      "name": "very_short_take_zero_steps",
+      "hasWhisperedMark": true,
+      "steps": [],
+      "firstText": "ok",
+      "secondText": "okay"
+    },
+    {
+      "name": "very_short_take_unvoiced_under_1s",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.10, "whisperedLong": 0.50, "loudness": -1.5, "isVoiced": false },
+        { "spokenLong": 0.10, "whisperedLong": 0.50, "loudness": -1.2, "isVoiced": false },
+        { "spokenLong": 0.10, "whisperedLong": 0.50, "loudness": -1.0, "isVoiced": false },
+        { "spokenLong": 0.10, "whisperedLong": 0.50, "loudness": -0.8, "isVoiced": false }
+      ],
+      "firstText": "",
+      "secondText": "background breath"
+    },
+    {
+      "name": "very_short_take_single_voiced_step_008s",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.15, "whisperedLong": 0.40, "loudness": 0.0, "isVoiced": true }
+      ],
+      "firstText": "yes",
+      "secondText": "yes"
+    },
+    {
+      "name": "very_short_take_064s_empty_first_owner_whisper",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.0, "whisperedLong": 0.0, "loudness": -2.0, "isVoiced": false },
+        { "spokenLong": 0.18, "whisperedLong": 0.40, "loudness": -0.5, "isVoiced": true },
+        { "spokenLong": 0.18, "whisperedLong": 0.42, "loudness": -0.1, "isVoiced": true },
+        { "spokenLong": 0.18, "whisperedLong": 0.44, "loudness": 0.2, "isVoiced": true },
+        { "spokenLong": 0.18, "whisperedLong": 0.46, "loudness": 0.5, "isVoiced": true },
+        { "spokenLong": 0.18, "whisperedLong": 0.45, "loudness": 0.7, "isVoiced": true },
+        { "spokenLong": 0.18, "whisperedLong": 0.47, "loudness": 0.9, "isVoiced": true },
+        { "spokenLong": 0.0, "whisperedLong": 0.0, "loudness": -2.0, "isVoiced": false }
+      ],
+      "firstText": "",
+      "secondText": "done"
+    },
+    {
+      "name": "pauses_count_for_the_quarter",
+      "hasWhisperedMark": true,
+      "steps": [
+        { "spokenLong": 0.00, "whisperedLong": 0.00, "loudness": -2.0, "isVoiced": false },
+        { "spokenLong": 0.00, "whisperedLong": 0.00, "loudness": -2.0, "isVoiced": false },
+        { "spokenLong": 0.00, "whisperedLong": 0.00, "loudness": -2.0, "isVoiced": false },
+        { "spokenLong": 0.00, "whisperedLong": 0.00, "loudness": -2.0, "isVoiced": false },
+        { "spokenLong": 0.10, "whisperedLong": 0.20, "loudness": 0.2, "isVoiced": true },
+        { "spokenLong": 0.10, "whisperedLong": 0.20, "loudness": 0.3, "isVoiced": true },
+        { "spokenLong": 0.20, "whisperedLong": 0.40, "loudness": 0.8, "isVoiced": true },
+        { "spokenLong": 0.20, "whisperedLong": 0.42, "loudness": 0.9, "isVoiced": true }
+      ],
+      "firstText": "a take with a pause",
+      "secondText": "a take with a long pause"
+    }
+  ],
+  "leaderCases": [
+    { "name": "english_with_scribe", "language": "english", "hasEnglishScribe": true, "hasRussianTaughtEar": true, "hasRussianEar": true },
+    { "name": "english_without_scribe", "language": "english", "hasEnglishScribe": false, "hasRussianTaughtEar": true, "hasRussianEar": true },
+    { "name": "russian_prefers_taught_ear", "language": "russian", "hasEnglishScribe": true, "hasRussianTaughtEar": true, "hasRussianEar": true },
+    { "name": "russian_falls_back_to_ear", "language": "russian", "hasEnglishScribe": true, "hasRussianTaughtEar": false, "hasRussianEar": true },
+    { "name": "russian_with_neither", "language": "russian", "hasEnglishScribe": true, "hasRussianTaughtEar": false, "hasRussianEar": false }
+  ]
+}

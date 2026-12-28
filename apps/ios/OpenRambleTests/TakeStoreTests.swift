@@ -295,6 +295,27 @@ final class TakeStoreTests: XCTestCase {
         XCTAssertTrue(store.takes.isEmpty)
     }
 
+    func testDeleteAllReportsFailureForUnreadableFolder() throws {
+        let store = TakeStore(root: root)
+        let take = Take(duration: 1, audioFileName: "locked.wav")
+        try Data([1, 2, 3]).write(to: store.audioFolder.appending(path: "locked.wav"))
+        store.insert(take)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: store.audioFolder.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: store.audioFolder.path)
+        }
+
+        XCTAssertFalse(store.isEmpty, "never reports empty for an unreadable folder")
+        XCTAssertFalse(store.deleteAll())
+        XCTAssertNotNil(store.saveFailure)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: store.audioFolder.path)
+        XCTAssertTrue(store.deleteAll())
+        XCTAssertNil(store.saveFailure)
+        XCTAssertTrue(store.isEmpty)
+    }
+
     /// Deleting a dictation means its words in a damaged list as well.
     func testDeletingADictationTakesItOutOfADamagedListToo() throws {
         let store = TakeStore(root: root)

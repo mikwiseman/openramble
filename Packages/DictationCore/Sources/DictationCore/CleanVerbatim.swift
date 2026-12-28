@@ -38,9 +38,11 @@ import Foundation
 ///    "буква", or set against another letter ("пишется э, а не е"). "mmm" goes only when
 ///    punctuation sets it apart on both sides, and never in a date format.
 ///    An all-caps token is an acronym; "uh huh", "uh oh", "mm hmm" and
-///    "um hmm" are words, and "uh uh" is "no" where it stands for itself or names a sound,
-///    while inside a phrase, or "uh" three times, is a hesitation in an
-///    English take. "mm" is millimetres; in an English take
+///    "um hmm" are words, "hm"/"hmm"/"хм"/"хмм" stay when they stand alone as
+///    an answer or thought or open a sentence before a comma (going only inside
+///    a sentence), and "uh uh" is "no" where it stands for itself or is spoken
+///    of ("the word uh uh"), while inside a phrase, or "uh" three times, is a
+///    hesitation in an English take. "mm" is millimetres; in an English take
 ///    it goes only where a clause opens and no unit can stand ("Mm, I
 ///    agree", "Mm so for example", "But, mm, we could"). The
 ///    comma after a hesitation goes with it; the one before stays, because the
@@ -102,7 +104,8 @@ import Foundation
 ///
 /// Protected spans and every name the person's own dictionary wrote are never
 /// touched. A removal capitalizes what follows only when the removed piece
-/// opened a sentence itself. Text with nothing to remove comes back exactly as it went in, and a
+/// opened a sentence itself. Text with nothing to remove comes back exactly as it went in, cleanup
+/// never turns a take into an empty result unless a spoken correction took it back, and a
 /// line break survives the removal of whatever followed it. A meeting
 /// transcript turns spoken corrections off and keeps a turn that is nothing but
 /// an interjection. The text is assumed to be NFC, as the recognizer writes it.
@@ -132,14 +135,12 @@ enum CleanVerbatim {
             unstuttered = unstuttered || restarted || stuttered
             guard filled || restarted || stuttered else { break }
         }
-        // A take of nothing but hesitation is nothing: "Uh, um."
-        if spokenCorrections, !tokens.items.isEmpty, tokens.isOnlyHesitation {
-            tokens.items.removeAll()
-            unfilled = true
-        }
         let broken = mode == .prose && tokens.applyParagraphCommands()
         guard corrected || unfilled || unstuttered || broken else { return text }
-        if !spokenCorrections, tokens.items.isEmpty { return text }
+        if !corrected,
+           tokens.items.isEmpty || tokens.items.allSatisfy({ !$0.isProtected && $0.word.isEmpty }) {
+            return text
+        }
         return tokens.rendered
     }
 
@@ -156,6 +157,7 @@ enum CleanVerbatim {
                 let lower = word.lowercased()
                 let doubled = (offset > 0 && words[offset - 1] == lower)
                     || (offset + 1 < words.count && words[offset + 1] == lower)
+                // "for" inside "Meet For Charity" is still the word that people say twice.
                 let joins = offset > 0 && offset + 1 < words.count && joiningWords.contains(lower)
                 return (stutterWords.contains(lower) || joins) && !doubled ? nil : lower
             }
@@ -169,14 +171,25 @@ enum CleanVerbatim {
         return !tokens.items.isEmpty && tokens.items.indices.allSatisfy { tokens.isAnyFillerWord(at: $0) }
     }
 
+    /// How many words of `text` are hesitations, also those that can be words.
+    static func hesitationCount(_ text: String) -> Int {
+        let tokens = Tokens(text)
+        return tokens.items.indices.count { tokens.isAnyFillerWord(at: $0) }
+    }
+
     // MARK: - Vocabulary
 
     /// Hesitation in every language Parakeet speaks: none of these is a word.
     static let fillers: Set<String> = [
-        "uh", "uhh", "uhm", "umm", "erm", "hmm", "hm",
+        "uh", "uhh", "uhm", "umm", "erm",
         "ээ", "эээ", "эмм",
         "äh", "ähm", "euh",
     ]
+
+    /// Thinking hums that stay when they are an answer or a thought of their
+    /// own (alone, or opening a sentence before a comma), and go only inside a
+    /// sentence.
+    static let hmFillers: Set<String> = ["hm", "hmm", "хм", "хмм"]
 
     /// Hesitations that are also words: "um" (a German particle, the
     /// Portuguese "one", the Slavic "mind"), "э" (a Russian letter), "mmm"
@@ -425,6 +438,252 @@ enum CleanVerbatim {
     /// Russian letter names: "эс эм эс" is spelled, not hesitated.
     static let letterNames: Set<String> = [
         "эс", "эн", "эр", "эль", "эл", "эф", "ка", "тэ", "пэ", "бэ", "вэ", "гэ", "дэ", "зэ", "цэ", "ха", "ша",
+    ]
+
+    /// English words of which a bare double, running on, is always a slip: "of
+    /// the these these two cars", "it didn't didn't react". Chosen on told stories
+    /// with every slip written down and on a million written sentences. Not here,
+    /// because their doubles are meant or grammar: "that that", "had had", "her
+    /// her", "not not", "do do", "no no", "very very", "even even" ("break even
+    /// even if"), numbers, and every noun and adjective ("a long long road").
+    static let englishSaidTwice: Set<String> = [
+        "his", "whose", "who", "another", "every", "everyone", "everybody", "someone", "somebody", "anyone",
+        "anybody", "nobody", "into", "onto", "without", "between", "behind", "during", "until", "toward", "towards",
+        "against", "across", "also", "actually", "basically", "almost", "already", "since", "whether", "gonna",
+        "wanna", "gotta",
+    ]
+
+    /// Short verbs of which a double is a slip where the first has only its
+    /// subject before it: "this accident was was not my fault", "he didn't didn't
+    /// react". Elsewhere it is grammar: "what it is is a test", "the way it is is
+    /// fine", "the ones that didn't didn't matter".
+    static let shortVerbs: Set<String> = [
+        "is", "was", "are", "were", "isn't", "wasn't", "aren't", "weren't", "don't", "doesn't", "didn't", "can't",
+        "couldn't", "won't", "wouldn't", "shouldn't", "haven't", "hasn't", "hadn't",
+    ]
+
+    /// What a clause can open with as its subject, besides a noun with "the" or
+    /// "my" before it.
+    static let clauseOpeningSubjects: Set<String> = [
+        "i", "we", "you", "they", "he", "she", "it", "there", "this", "that", "these", "those", "one", "everyone",
+        "everybody", "someone", "somebody", "nobody",
+    ]
+
+    /// Words between a subject and its past verb: "and went went", "they just hit
+    /// hit".
+    static let beforePastVerbs: Set<String> = [
+        "and", "then", "just", "also", "almost", "already", "finally", "suddenly", "never",
+    ]
+
+    /// What makes the verb before it close a clause of its own.
+    static let relatives: Set<String> = [
+        "what", "whatever", "who", "whoever", "whom", "which", "where", "wherever", "how", "as", "all", "than",
+        "everything", "anything", "something", "nothing", "anyone", "way",
+    ]
+
+    /// Asked too where the double is a full verb: "the people that called called
+    /// again", "those invited came came late", "when I went went".
+    static let relativesBeforeVerbs: Set<String> = [
+        "that", "when", "whenever", "if", "those", "people", "once", "after", "before", "while",
+    ]
+
+    /// Past verbs of which a double is a slip unless a clause ends between them.
+    static let pastVerbs: Set<String> = [
+        "went", "got", "came", "saw", "took", "made", "gave", "told", "said", "sent", "found", "felt", "brought",
+        "kept", "hit", "ran", "bought", "built", "broke", "became", "began", "wrote",
+    ]
+
+    /// Words in "-ed" and "-ing" that are no verb, or one said twice for weight.
+    static let noVerbForms: Set<String> = [
+        "hundred", "tired", "bored", "excited", "worried", "scared", "naked", "sacred", "wicked", "crooked",
+        "beloved", "blessed", "limited", "advanced", "united", "confused", "pleased", "surprised", "annoyed",
+        "interested", "something", "anything", "everything", "nothing", "morning", "evening", "meeting", "building",
+        "boring", "amazing", "interesting", "exciting", "annoying", "charming", "confusing", "disgusting",
+        "freezing", "boiling", "stunning", "spring", "string", "testing", "running", "training", "painting",
+        "wedding", "clothing", "ceiling", "pricing", "billing", "marketing", "engineering", "warning", "beijing",
+    ]
+
+    /// Verbs of which a double is a slip after "to" or after the pronoun a clause
+    /// opens with: "I need need to", "to get get the". Elsewhere it is grammar:
+    /// "the tools I need need a home".
+    static let presentVerbs: Set<String> = [
+        "want", "need", "think", "get", "take", "give", "find", "tell", "send", "feel", "keep", "bring", "know",
+        "see", "guess", "have", "has", "will", "would", "could", "should", "can",
+    ]
+
+    /// Verbs that end in "by": "she came by by car".
+    static let cameBy: Set<String> = [
+        "come", "came", "comes", "coming", "stop", "stopped", "stops", "stopping", "go", "goes", "went", "going",
+        "gone", "pass", "passed", "passes", "passing", "drop", "dropped", "drops", "swing", "swung", "stand",
+        "stands", "standing", "stood", "fly", "flew", "drive", "drove", "run", "ran", "get", "gets", "got", "walk",
+        "walked", "walking", "near", "close",
+    ]
+
+    /// Words after which "in", "on", "at" and "for" open a phrase: "and in in the
+    /// corner". After a verb the first can be its own: "log in in the morning".
+    static let placeLeads: Set<String> = [
+        "and", "or", "then", "just", "only", "especially", "right", "somewhere", "along", "that",
+    ]
+
+    /// What "so so" runs into when it is no "very": "and so so I went", "so so as
+    /// to".
+    static let soGoesOn: Set<String> = [
+        "i", "we", "you", "they", "he", "she", "it", "the", "this", "there", "i'm", "it's", "we're", "they're",
+        "you're", "he's", "she's", "that's", "that", "my", "our", "if", "when",
+    ]
+
+    /// Verbs after "there": "so there there was a car".
+    static let thereVerbs: Set<String> = [
+        "is", "was", "are", "were", "isn't", "wasn't", "aren't", "weren't", "has", "have", "will", "would", "might",
+        "may", "must", "should", "could", "can", "seems", "used",
+    ]
+
+    /// Russian words of which a bare double, running on, is always a slip. Not
+    /// here: "очень очень", "да да", "ну ну", "вот вот", "так так", "только
+    /// только", "сейчас сейчас", "ещё ещё", "всё всё", "надо надо мной", "то есть
+    /// есть", numbers, nouns and adjectives.
+    static let russianSaidTwice: Set<String> = [
+        "там", "тут", "когда", "если", "чтобы", "или", "потому", "поэтому", "потом", "короче", "может", "нужно",
+        "тоже", "также", "просто", "под", "над", "об", "со", "во", "ко", "через", "после", "перед", "около", "без",
+        "для", "при", "между", "из-за", "вокруг", "против", "свой", "своя", "своё", "свое", "свои", "свою", "своего",
+        "своей", "своих", "своим", "своём", "своем", "мой", "моя", "моё", "мое", "мои", "моей", "моего", "наш",
+        "наша", "наше", "наши", "нашей", "нашего", "этого", "этому", "этом", "этой", "эту", "этих", "этим", "той",
+        "того", "который", "которая", "которое", "которые", "которого", "которой", "которую", "которых", "которым",
+        "котором", "какой-то", "какая-то", "какое-то", "какие-то", "какую-то", "каких-то", "буду",
+    ]
+
+    /// Pronouns that end one clause and open the next as well: "без меня меня
+    /// женили", "позвони мне мне нужно поговорить", "увидел его его брат". So they
+    /// go only where a clause starts or a verb waits for them.
+    static let russianObjects: Set<String> = [
+        "меня", "мне", "тебя", "тебе", "нас", "нам", "вас", "вам", "ему", "ей", "им", "его", "её", "ее", "их",
+    ]
+
+    static let russianPrepositions: Set<String> = [
+        "в", "во", "на", "с", "со", "к", "ко", "у", "по", "за", "из", "от", "до", "о", "об", "обо", "при", "для",
+        "под", "над", "про", "через", "между", "без", "перед", "около", "вместо", "кроме", "после", "из-за",
+    ]
+
+    /// Words before a verb that are doubled for good and are no noun: "еле еле
+    /// успел".
+    static let russianNoNouns: Set<String> = [
+        "еле", "чуть", "вот", "ещё", "еще", "уже", "всё", "все", "опять", "сам", "сама", "сами", "раз", "так",
+        "вдруг", "лишь", "где", "кто", "весь", "вся",
+    ]
+
+    static let russianBe: Set<String> = ["был", "была", "было", "были"]
+
+    /// Verbs of one finished step: a double is no "ждал ждал".
+    static let russianFinished: Set<String> = [
+        "сказал", "сказала", "сказали", "сделал", "сделала", "сделали", "написал", "написала", "написали",
+        "отправил", "отправила", "отправили", "получил", "получила", "получили", "получилось", "поставил",
+        "поставила", "поставили", "забыл", "забыла", "забыли", "понял", "поняла", "поняли", "нашёл", "нашел",
+        "нашла", "нашли", "стал", "стала", "стало", "стали", "начал", "начала", "начали", "начался", "началась",
+        "началось", "смог", "смогла", "смогли", "пришёл", "пришел", "пришла", "пришли", "приехал", "приехала",
+        "приехали", "решил", "решила", "решили", "взял", "взяла", "взяли", "увидел", "увидела", "увидели", "купил",
+        "купила", "купили", "позвонил", "позвонила", "позвонили", "набрал", "набрала", "набрали", "упал", "упала",
+        "упало", "упали", "вышел", "вышла", "вышли", "открыл", "открыла", "открыли", "закрыл", "закрыла", "закрыли",
+        "остановился", "остановилась", "остановились", "врезался", "врезалась", "врезались", "посмотрел",
+        "посмотрела", "посмотрели", "спросил", "спросила", "спросили", "ответил", "ответила", "ответили", "попросил",
+        "попросила", "попросили",
+    ]
+
+    static let russianRelatives: Set<String> = [
+        "кто", "кого", "кому", "кем", "что", "чего", "чему", "чем", "как", "какой", "какая", "какое", "какие",
+        "каким", "где", "куда", "когда", "который", "которая", "которое", "которые", "которого", "которой",
+        "которую", "которых", "все", "всё", "те",
+    ]
+
+    /// What makes "что" before it a clause of its own: "что что бы ни случилось",
+    /// "так что что хочу".
+    static let whateverFollowers: Set<String> = [
+        "бы", "ни", "угодно", "хочу", "хочешь", "хочет", "хотят", "есть", "надо", "нужно", "будет", "попало",
+    ]
+
+    /// "вариант а а потом": the first names something.
+    static let namedByALetter: Set<String> = [
+        "вариант", "варианта", "варианту", "варианте", "пункт", "пункта", "пункте", "группа", "группы", "группе",
+        "группу", "класс", "класса", "классе", "витамин", "витамина", "команда", "план", "плана", "точка", "точки",
+        "буква", "буквы", "букву",
+    ]
+
+    /// Doubles across a comma that are slips when they run on. Not here: words
+    /// that can end a clause ("I told you, you need", "the ones I have, have",
+    /// "If they don't, don't worry", "come in, in the kitchen", "Ну и что, что
+    /// дождь?", "не этот, этот тоже").
+    static let englishCommaSaidTwice: Set<String> = [
+        "a", "an", "my", "their", "and", "but", "or", "if", "because", "of", "with", "from", "into", "to", "just",
+        "gonna", "wanna", "gotta", "every", "onto", "during", "until", "toward", "towards", "against", "between",
+        "without", "whether", "also", "actually", "basically", "almost",
+    ]
+
+    /// Words that stand alone between two pauses only while the next one loads:
+    /// "and basically, this, this man", "There, there was a car".
+    static let aloneBetweenCommas: Set<String> = [
+        "this", "that", "these", "those", "it", "you", "he", "she", "they", "we", "i", "his", "her", "in", "on",
+        "at", "for", "by", "это", "этот", "эта", "эти", "эту", "там", "тут", "потом", "он", "она", "они", "мы", "я",
+        "ты", "вы", "его", "её", "ее", "их", "не", "мне", "меня",
+    ]
+
+    static let russianCommaSaidTwice: Set<String> = [
+        "и", "а", "но", "или", "как", "если", "когда", "чтобы", "под", "над", "со", "во", "о", "об", "при", "для",
+        "без", "через",
+    ]
+
+    /// Words said twice in a group that stop it as short as "the" does: "right
+    /// behind the", "in this in this same", "and the other and the other car".
+    static let bareUnfinishedWords: Set<String> = [
+        "behind", "without", "between", "during", "until", "against", "toward", "towards", "onto", "across", "under",
+        "his", "her", "these", "those", "other", "same", "whole", "entire", "этот", "этом", "этой", "эту", "этих",
+        "этим", "этого", "своей", "своём", "своем", "свою", "свой", "свои", "своих", "своего", "моей", "моём",
+        "моем", "моего", "нашей", "нашем", "нашего", "какой-то", "какая-то", "какие-то", "какую-то", "каких-то",
+        "под", "над", "со", "во",
+    ]
+
+    /// Short words that are doubled for good: "the win win is", "the dot dot is".
+    static let doubleSounds: Set<String> = [
+        "win", "cha", "dot", "tab", "pom", "tut", "yum", "blah", "beep", "knock", "dash", "plus", "star", "slash",
+        "hash", "colon", "pipe", "test",
+    ]
+
+    /// Words that join a clause on.
+    static let clauseJoiners: Set<String> = [
+        "and", "but", "so", "because", "then", "и", "а", "но", "потому", "поэтому", "потом",
+    ]
+
+    static let russianSubjects: Set<String> = ["я", "мы", "ты", "вы", "он", "она", "оно", "они"]
+
+    /// Words that open a noun phrase, so where a clause starts its double is no
+    /// object of a verb before it: "and the dog the dog barked".
+    static let phraseOpeners: Set<String> = [
+        "the", "a", "an", "this", "these", "those", "my", "our", "your", "their", "his",
+    ]
+
+    /// Verbs that take a clause without a word between: "he said he said it".
+    static let reportingVerbs: Set<String> = [
+        "said", "says", "say", "think", "thinks", "thought", "know", "knows", "knew", "hope", "hopes", "hoped",
+        "feel", "feels", "felt", "believe", "believes", "believed", "claimed", "told", "guess", "сказал", "сказала",
+        "сказали", "говорит", "говорил", "думает", "думал", "думала", "знает", "знал", "знала", "знаю", "считает",
+        "считал",
+    ]
+
+    /// Words nothing ends with and no subject follows.
+    static let articles: Set<String> = ["the", "a", "an", "my", "our", "your", "their"]
+
+    static let plainPrepositions: Set<String> = ["with", "in", "on", "at", "to", "for", "from", "of", "by", "into"]
+
+    /// Verbs that have said nothing before what follows them.
+    static let emptyVerbs: Set<String> = [
+        "is", "was", "are", "were", "am", "has", "have", "had", "will", "would", "can", "could", "should", "might",
+        "want", "need",
+    ]
+
+    /// Small words that stand on both sides of a "you know" only when it is said
+    /// while the next words load. Not "what", "that", "if" ("the thing that you
+    /// know that I like").
+    static let keptAround: Set<String> = [
+        "i", "we", "they", "he", "she", "the", "a", "an", "my", "our", "and", "but", "or", "with", "to", "in",
+        "it's", "i'm", "we're", "they're", "he's", "she's", "there's", "is", "was",
     ]
 
     /// Doubles with a comma between them that are still stutters: "the, the".
@@ -770,6 +1029,44 @@ enum CleanVerbatim {
         ["забудь", "это"],
     ]
 
+    /// Keep the first hearing through the last possible take-back. Only cleanup
+    /// knows how many sentences successive commands will reach, skipping fillers.
+    /// Keep each command's full range, including any hesitation in it.
+    static func correctionSummary(_ words: some Sequence<String>) -> (commands: [Range<Int>], end: Int) {
+        var previous = "", previousIndex = 0
+        var commands: [Range<Int>] = []
+        for (index, word) in words.enumerated() {
+            if fillers.contains(word) || hmFillers.contains(word) || guardedFillers.contains(word) { continue }
+            if corrections.contains([previous, word]) {
+                commands.append(previousIndex..<(index + 1))
+            }
+            previous = word
+            previousIndex = index
+        }
+        return (commands, commands.last?.upperBound ?? 0)
+    }
+
+    /// Which sentence each word belongs to and which command, if any, removes
+    /// it. Follow the real removals: a sentence of hesitation is skipped over
+    /// and a second take-back can reach past the first one.
+    static func throughLastCorrection(_ text: String) -> [(word: String, place: (sentence: Int, takenBy: Int))] {
+        var tokens = Tokens(text)
+        var sentence = 0
+        var words = tokens.items.indices.map { i in
+            if i > 0, tokens.endsSentence(at: i - 1) { sentence += 1 }
+            return (word: tokens.items[i].word, place: (sentence: sentence, takenBy: 0))
+        }
+        var command = 0, end = 0
+        _ = tokens.removeCorrections { places in
+            command += 1
+            for place in places {
+                words[place].place.takenBy = command
+                end = max(end, place + 1)
+            }
+        }
+        return Array(words.prefix(end))
+    }
+
     /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".
     /// Before the command they do not stop it from opening the sentence. "ah" is here
     /// because the model writes a spoken "uh" that way.
@@ -804,6 +1101,19 @@ enum CleanVerbatim {
         String(word.prefix(while: { $0 != "'" && $0 != "’" }))
     }
 
+    /// A number said in words: it is read out, so its double is meant.
+    static func isANumber(_ word: String) -> Bool {
+        numberWords.contains(word)
+            || EnglishNumbers.small(word) != nil
+            || ["zero", "oh", "double", "triple"].contains(word)
+            || RussianNumbers.isNumberWord(word)
+    }
+
+    /// A Russian Cyrillic letter (matching Rust `cyrillic::is_russian_letter`).
+    static func isRussianLetter(_ scalar: Unicode.Scalar) -> Bool {
+        ("\u{0410}"..."\u{044F}").contains(scalar) || scalar == "\u{0401}" || scalar == "\u{0451}"
+    }
+
     /// A small letter of the English or the Russian alphabet.
     static func isPlainLetter(_ scalar: Unicode.Scalar) -> Bool {
         ("a"..."z").contains(scalar) || ("а"..."я").contains(scalar) || scalar == "ё"
@@ -834,14 +1144,16 @@ extension CleanVerbatim {
         var separator: String
         var text: String { didSet { (word, punctuation) = Self.parts(of: text) } }
         let isProtected: Bool
+        /// Which one of the take it was.
+        let place: Int
         /// The word without its closing punctuation, lowercased. Kept, because
         /// the rules ask for it hundreds of times.
         private(set) var word: String
         /// The closing punctuation alone.
         private(set) var punctuation: String
 
-        init(separator: String, text: String, isProtected: Bool) {
-            (self.separator, self.text, self.isProtected) = (separator, text, isProtected)
+        init(separator: String, text: String, isProtected: Bool, place: Int = 0) {
+            (self.separator, self.text, self.isProtected, self.place) = (separator, text, isProtected, place)
             (word, punctuation) = Self.parts(of: text)
         }
 
@@ -870,9 +1182,23 @@ extension CleanVerbatim {
         }
 
         /// The text without closing quotes and brackets.
-        private var unquoted: Substring {
+        var unquoted: Substring {
             let last = text.lastIndex { !CleanVerbatim.closers.contains($0) }
             return text[..<(last.map(text.index(after:)) ?? text.startIndex)]
+        }
+
+        var isEnglishMarker: Bool {
+            !isProtected && CleanVerbatim.englishMarkers.contains(word)
+        }
+
+        var isUmWordMarker: Bool {
+            !isProtected && !isShouting
+                && (CleanVerbatim.umIsAWordMarkers.contains(word)
+                    || text.lowercased().contains(where: { CleanVerbatim.umIsAWordLetters.contains($0) }))
+        }
+
+        var isNotRussianToken: Bool {
+            CyrillicLanguage.isNotRussian(text)
         }
 
         /// A full stop, question mark, exclamation or ellipsis closes this
@@ -933,6 +1259,9 @@ extension CleanVerbatim {
         var items: [Token] = []
         var trailing = ""
         let protectedWords: Set<String>
+        private var englishMarkers = 0
+        private var umWordMarkers = 0
+        private var notRussianTokens = 0
 
         init(_ text: String, protectedWords: Set<String> = []) {
             self.protectedWords = protectedWords
@@ -948,7 +1277,8 @@ extension CleanVerbatim {
                 }
                 if spanIndex < spans.count, spans[spanIndex].range.lowerBound == index {
                     let range = spans[spanIndex].range
-                    items.append(Token(separator: separator, text: String(characters[range]), isProtected: true))
+                    let text = String(characters[range])
+                    items.append(Token(separator: separator, text: text, isProtected: true, place: items.count))
                     separator = ""
                     index = range.upperBound
                     continue
@@ -964,7 +1294,7 @@ extension CleanVerbatim {
                     word.append(characters[index])
                     index += 1
                 }
-                let token = Token(separator: separator, text: word, isProtected: false)
+                let token = Token(separator: separator, text: word, isProtected: false, place: items.count)
                 // Punctuation the recognizer detached belongs to the word before it.
                 if token.isDetachedPunctuation, !separator.isEmpty, let last = items.last, !last.isProtected,
                    !separator.contains(where: \.isNewline) {
@@ -975,6 +1305,28 @@ extension CleanVerbatim {
                 separator = ""
             }
             trailing = separator
+            for token in items {
+                if token.isEnglishMarker { englishMarkers += 1 }
+                if token.isUmWordMarker { umWordMarkers += 1 }
+                if token.isNotRussianToken { notRussianTokens += 1 }
+            }
+        }
+
+        private mutating func updateText(at index: Int, _ edit: (inout String) -> Void) {
+            let oldEn = items[index].isEnglishMarker
+            let oldUm = items[index].isUmWordMarker
+            let oldNr = items[index].isNotRussianToken
+            edit(&items[index].text)
+            if oldEn != items[index].isEnglishMarker { englishMarkers += oldEn ? -1 : 1 }
+            if oldUm != items[index].isUmWordMarker { umWordMarkers += oldUm ? -1 : 1 }
+            if oldNr != items[index].isNotRussianToken { notRussianTokens += oldNr ? -1 : 1 }
+        }
+
+        private mutating func removeAt(_ index: Int) {
+            let token = items.remove(at: index)
+            if token.isEnglishMarker { englishMarkers -= 1 }
+            if token.isUmWordMarker { umWordMarkers -= 1 }
+            if token.isNotRussianToken { notRussianTokens -= 1 }
         }
 
         var rendered: String {
@@ -987,13 +1339,23 @@ extension CleanVerbatim {
         /// and a line break in front of the removed piece survives it.
         mutating func remove(_ range: ClosedRange<Int>) {
             let leading = items[range.lowerBound].separator
-            items.removeSubrange(range)
+            discard(range)
             guard range.lowerBound < items.count else { return }
             let next = items[range.lowerBound].separator
             if range.lowerBound == 0
                 || (leading.contains(where: \.isNewline) && !next.contains(where: \.isNewline)) {
                 items[range.lowerBound].separator = leading
             }
+        }
+
+        /// A run of corrections already moved the separators as each command acted.
+        private mutating func discard(_ range: ClosedRange<Int>) {
+            for token in items[range] {
+                if token.isEnglishMarker { englishMarkers -= 1 }
+                if token.isUmWordMarker { umWordMarkers -= 1 }
+                if token.isNotRussianToken { notRussianTokens -= 1 }
+            }
+            items.removeSubrange(range)
         }
 
         private func isKept(_ token: Token) -> Bool {
@@ -1025,23 +1387,22 @@ extension CleanVerbatim {
         }
 
         /// Whether "um" is a word in this take: German or Portuguese in it.
-        private var umIsAWord: Bool {
-            items.contains { token in
-                !token.isProtected && !token.isShouting
-                    && (CleanVerbatim.umIsAWordMarkers.contains(token.word)
-                        || token.text.lowercased().contains(where: { CleanVerbatim.umIsAWordLetters.contains($0) }))
-            }
-        }
-
-        /// Every token is a hesitation the filler pass would remove: "Uh, um."
-        var isOnlyHesitation: Bool {
-            let umIsAWord = umIsAWord, readsAsEnglish = readsAsEnglish
-            return items.indices.allSatisfy { isFiller(at: $0, umIsAWord: umIsAWord, readsAsEnglish: readsAsEnglish) }
-        }
+        private var umIsAWord: Bool { umWordMarkers > 0 }
 
         /// Whether this take reads as English, where "um" is only a hesitation.
-        private var readsAsEnglish: Bool {
-            items.contains { !$0.isProtected && CleanVerbatim.englishMarkers.contains($0.word) }
+        private var readsAsEnglish: Bool { englishMarkers > 0 }
+
+        /// Whether "hm" / "hmm" / "хм" / "хмм" at `index` stands inside a sentence
+        /// rather than as an answer or a thought of its own (alone, or opening a
+        /// sentence before a comma).
+        private func hmIsInsideSentence(at index: Int) -> Bool {
+            let token = items[index]
+            let starts = opensSentence(at: index)
+                || (index > 0 && ["—", "–", "-"].contains(items[index - 1].text))
+            let alone = starts && (endsSentence(at: index) || index + 1 == items.count)
+            let openingComma = starts && token.endsWithComma
+            let trailingQuestion = endsSentence(at: index) && token.endsAsking
+            return !(alone || openingComma || trailingQuestion)
         }
 
         private func word(at index: Int) -> String? {
@@ -1070,6 +1431,7 @@ extension CleanVerbatim {
                 return false
             }
             if CleanVerbatim.fillers.contains(word) { return true }
+            if CleanVerbatim.hmFillers.contains(word) { return hmIsInsideSentence(at: index) }
             if word == "mm" { return readsAsEnglish && !umIsAWord && isHum(at: index) }
             guard CleanVerbatim.guardedFillers.contains(word) else { return false }
             if CleanVerbatim.englishHesitations.contains(word), umIsAWord { return false }
@@ -1202,7 +1564,8 @@ extension CleanVerbatim {
                 if items[end].word == "uh" { said += 1 }
                 if !items[end].punctuation.isEmpty { break }
             }
-            guard said >= 2, !namesASound(at: index, through: end) else { return nil }
+            // Not letters somewhere in the take: who stutters says those as well.
+            guard end >= index, !namesASound(at: index, through: end) else { return nil }
             if said >= 3 { return end }
             // "Uh uh, don't merge that."
             let standsApart = meetsUhHuh || opensSentence(at: index) || items[index - 1].endsWithComma
@@ -1536,94 +1899,144 @@ extension CleanVerbatim {
         func isAnyFillerWord(at index: Int) -> Bool {
             let token = items[index]
             guard !isKept(token) else { return false }
-            return CleanVerbatim.fillers.contains(token.word) || CleanVerbatim.guardedFillers.contains(token.word)
+            return CleanVerbatim.fillers.contains(token.word)
+                || CleanVerbatim.hmFillers.contains(token.word)
+                || CleanVerbatim.guardedFillers.contains(token.word)
         }
 
         // MARK: Pass 1: corrections
 
-        private var sentences: [ClosedRange<Int>] {
-            var result: [ClosedRange<Int>] = []
-            var start = 0
-            for index in items.indices where endsSentence(at: index) || index == items.count - 1 {
-                result.append(start...index)
-                start = index + 1
-            }
-            return result
-        }
-
-        mutating func removeCorrections() -> Bool {
+        /// The first correction goes first, then the first one in what is left. A
+        /// removal changes nothing in the sentences before it, so the search goes
+        /// on where it was, and only the sentences read so far are held together:
+        /// a take of a thousand corrections would be moved a thousand times.
+        /// `report` hears which tokens each of them removes.
+        mutating func removeCorrections(report: ([Int]) -> Void = { _ in }) -> Bool {
+            var rest = items[...]
+            items = []
+            var sentences: [ClosedRange<Int>] = []
             var changed = false
-            // Each removal shortens the text, so the bound is the token count.
-            for _ in 0..<items.count {
-                guard let range = nextCorrection() else { break }
-                let opener = !items[range.lowerBound].startsLowercase
-                remove(range)
-                changed = true
-                // Every removal starts at a sentence start; what is left there
-                // opens the sentence when the removed piece did ("vs. coffee,
-                // scratch that, water" did not).
-                if opener, range.lowerBound < items.count, !items[range.lowerBound].isProtected {
-                    capitalizeFirstLetter(at: range.lowerBound)
+            while true {
+                let start = sentences.last.map { $0.upperBound + 1 } ?? 0
+                var end = start
+                while true {
+                    // The word behind a title tells whether a sentence ends there.
+                    let missing = max(0, end + 2 - items.count)
+                    items += rest.prefix(missing)
+                    rest = rest.dropFirst(missing)
+                    if end + 1 >= items.count || endsSentence(at: end) { break }
+                    end += 1
                 }
+                guard end < items.count else { return changed }
+                sentences.append(start...end)
+                guard let gone = takeBack(in: &sentences, report: report) else { continue }
+                discard(gone)
+                changed = true
+                // Another word stands behind it now: "Mr." may go on.
+                if let last = sentences.last, items[last.upperBound].isTitle { sentences.removeLast() }
             }
-            return changed
         }
 
-        /// The tokens the first spoken correction removes, itself included.
-        private func nextCorrection() -> ClosedRange<Int>? {
-            let sentences = sentences
-            for (position, sentence) in sentences.enumerated() {
-                let words = sentence.filter { !isAnyFillerWord(at: $0) }
-                let spoken = words.map { items[$0].isProtected ? items[$0].text : items[$0].word }
+        /// Follow the corrections in the last of `sentences`, one after the other,
+        /// and say which tokens are gone then. They still stand there: a sentence
+        /// of a thousand corrections would be moved a thousand times as well.
+        private mutating func takeBack(
+            in sentences: inout [ClosedRange<Int>], report: ([Int]) -> Void
+        ) -> ClosedRange<Int>? {
+            guard let sentence = sentences.last else { return nil }
+            var start = sentence.lowerBound
+            let end = sentence.upperBound
+            let words = sentence.filter { !isAnyFillerWord(at: $0) }
+            let spoken = words.map { items[$0].isProtected ? items[$0].text : items[$0].word }
 
-                for command in CleanVerbatim.corrections where spoken.count >= command.count {
-                    for offset in 0...(spoken.count - command.count)
-                    where Array(spoken[offset..<(offset + command.count)]) == command {
-                        let first = words[offset]
-                        let last = words[offset + command.count - 1]
-                        // A question is not a command: "Scratch that? Or fix it?"
-                        if items[last].endsWithQuestion { continue }
-                        // Quoted after a speech verb: "If I say, scratch that, …"
-                        var said = first - 1
-                        while said >= sentence.lowerBound, isAnyFillerWord(at: said) { said -= 1 }
-                        if said >= sentence.lowerBound, CleanVerbatim.speechVerbs.contains(items[said].word) { continue }
-                        let afterQuestion = previousSentence(before: position, in: sentences)
-                            .map { items[sentences[$0].upperBound].endsWithQuestion } ?? false
-                        let opens = spoken[..<offset].allSatisfy {
-                            CleanVerbatim.correctionLeadIns.contains($0) && !(($0 == "no" || $0 == "нет") && afterQuestion)
-                        }
-                        let closes = offset + command.count == spoken.count
-                        let pauseBefore = first > sentence.lowerBound && commaBefore(first, from: sentence.lowerBound)
-                        let pauseAfter = commaAfter(last, to: sentence.upperBound)
-
-                        if opens, closes || pauseAfter {
-                            return previousStart(before: position, in: sentences)...(closes ? sentence.upperBound : last)
-                        }
-                        if closes, pauseBefore {
-                            return sentence
-                        }
-                        if !opens, !closes, pauseBefore, pauseAfter {
-                            return sentence.lowerBound...last
-                        }
+            // The commands with an end or a pause behind them, by their first word.
+            // Each acts where it opens the sentence, and those `inside` anywhere.
+            var opening = [Int?](repeating: nil, count: spoken.count + 1)
+            var inside = [ArraySlice<Int>](repeating: [], count: CleanVerbatim.corrections.count)
+            for (kind, command) in CleanVerbatim.corrections.enumerated() where spoken.count >= command.count {
+                for at in 0...(spoken.count - command.count)
+                where spoken[at..<(at + command.count)].elementsEqual(command) {
+                    let last = at + command.count - 1
+                    // A question is not a command: "Scratch that? Or fix it?"
+                    guard !items[words[last]].endsWithQuestion,
+                          last + 1 == spoken.count || commaAfter(words[last], to: end) else { continue }
+                    opening[at] = kind
+                    // Quoted after a speech verb: "If I say, scratch that, …"
+                    if at > 0, !CleanVerbatim.speechVerbs.contains(items[words[at - 1]].word),
+                       commaBefore(words[at], from: start) {
+                        inside[kind].append(at)
                     }
                 }
             }
-            return nil
-        }
+            guard opening.contains(where: { $0 != nil }) else { return nil }
 
-        /// Where the sentence a correction takes back begins. Sentences of
-        /// nothing but hesitation are passed over and go with it.
-        private func previousStart(before position: Int, in sentences: [ClosedRange<Int>]) -> Int {
-            sentences[previousSentence(before: position, in: sentences) ?? 0].lowerBound
-        }
+            sentences.removeLast()
+            var previous = previousSentence(in: sentences)
+            var gone: ClosedRange<Int>?
+            var next = 0
+            while true {
+                let afterQuestion = previous.map { items[sentences[$0].upperBound].endsWithQuestion } ?? false
+                let open = spoken[next...].firstIndex {
+                    !CleanVerbatim.correctionLeadIns.contains($0) || ($0 == "no" || $0 == "нет") && afterQuestion
+                } ?? spoken.count
+                for kind in inside.indices { inside[kind] = inside[kind].drop { $0 < next } }
+                // The first kind that acts, and its first place.
+                let acting = inside.indices.first { !inside[$0].isEmpty || opening[open] == $0 }
+                guard let kind = acting else { break }
+                let at = min(inside[kind].first ?? open, opening[open] == kind ? open : .max)
 
-        /// The sentence before `position` that is more than hesitation.
-        private func previousSentence(before position: Int, in sentences: [ClosedRange<Int>]) -> Int? {
-            var candidate = position - 1
-            while candidate >= 0, sentences[candidate].allSatisfy({ isAnyFillerWord(at: $0) }) {
-                candidate -= 1
+                // Where it opens the sentence it takes the one before as well.
+                // Sentences of nothing but hesitation go with it.
+                let from = at == open && !sentences.isEmpty ? sentences[previous ?? 0].lowerBound : start
+                next = at + CleanVerbatim.corrections[kind].count
+                let closes = next == spoken.count
+                let to = closes ? end : words[next - 1]
+                let left = min(gone?.lowerBound ?? start, from)
+                report((items[from..<max(from, gone?.lowerBound ?? start)] + items[start...to]).map(\.place))
+                let opener = !items[from].startsLowercase
+                let leading = items[from].separator
+                gone = left...to
+                start = to + 1
+                if at == open {
+                    while let last = sentences.last, last.lowerBound >= from { sentences.removeLast() }
+                    previous = previousSentence(in: sentences)
+                }
+                guard start < items.count else { break }
+                // The text's leading whitespace stays where it was, and a line
+                // break in front of the removed piece survives it.
+                if left == 0 || leading.contains(where: \.isNewline)
+                    && !items[start].separator.contains(where: \.isNewline) {
+                    items[start].separator = leading
+                }
+                // What is left opens the sentence when the removed piece did
+                // ("vs. coffee, scratch that, water" did not).
+                if opener, !items[start].isProtected { capitalizeFirstLetter(at: start) }
+                // With other words beside it "Mr." can end a sentence, and with a
+                // capital a hesitation can be a word. Then it is read again.
+                if closes || isAnyFillerWord(at: start) == (words[next] == start) || !endsTheSame(without: left...to) {
+                    break
+                }
             }
-            return candidate >= 0 ? candidate : nil
+            if gone == nil { sentences.append(sentence) }
+            return gone
+        }
+
+        /// Whether the sentences around `gone` end where they do now once it is
+        /// gone. Only the words next to one another count for that.
+        private func endsTheSame(without gone: ClosedRange<Int>) -> Bool {
+            let before = items[max(0, gone.lowerBound - 3)..<gone.lowerBound]
+            let behind = items[(gone.upperBound + 1)..<min(items.count, gone.upperBound + 4)]
+            var near = self
+            near.items = Array(before + behind)
+            return (before.isEmpty || near.endsSentence(at: before.count - 1) == endsSentence(at: gone.lowerBound - 1))
+                && behind.indices.prefix(2).allSatisfy {
+                    near.endsSentence(at: before.count + $0 - behind.startIndex) == endsSentence(at: $0)
+                }
+        }
+
+        /// The last of `sentences` that is more than hesitation.
+        private func previousSentence(in sentences: [ClosedRange<Int>]) -> Int? {
+            sentences.lastIndex { !$0.allSatisfy(isAnyFillerWord) }
         }
 
         /// A comma closes the word before `index`, perhaps behind bare
@@ -1695,17 +2108,17 @@ extension CleanVerbatim {
                     // "9 a.m., um?" keeps its question mark.
                     let asks = terminal.contains { $0 == "?" || $0 == "!" }
                     if !items[previous].endsWithSentencePunctuation || (asks && !opens && !items[previous].endsAsking) {
-                        items[previous].text += terminal
+                        updateText(at: previous) { $0 += terminal }
                     }
                 } else if items[previous].endsWithComma,
                           isLast || (filler.endsWithComma && !commaBeforeIsGrammar(at: index)) {
                     // The commas around a hesitation are its pause.
-                    items[previous].text.removeLast()
+                    updateText(at: previous) { $0.removeLast() }
                     if items[previous].text.isEmpty { removal = previous...index }
                 } else if items[previous].punctuation.isEmpty, filler.endsWithComma, !isLast,
                           opensAClause(at: index), commaBeforeIsGrammar(at: index) {
                     // "Thank you um, I'll": the comma belongs to the clause.
-                    items[previous].text += ","
+                    updateText(at: previous) { $0 += "," }
                 }
             } else if index > 0, !terminal.isEmpty, !endsSentence(at: index - 1) {
                 items.insert(Token(separator: "", text: terminal, isProtected: false), at: index)
@@ -1768,11 +2181,11 @@ extension CleanVerbatim {
             let commaAfter = closing == "," && after != nil
             let opens = opensSentence(at: start)
             let afterComma = start > 0 && items[start - 1].endsWithComma && !items[start - 1].isProtected
-            // Words left in the sentence after the hedge.
+            // Words left in the sentence after the hedge (only checked up to 4).
             var rest = 0
             if end + 1 < items.count, !endsSentence(at: end) {
                 var at = end + 1
-                while at < items.count {
+                while at < items.count, rest < 4 {
                     rest += 1
                     if endsSentence(at: at) { break }
                     at += 1
@@ -1842,6 +2255,10 @@ extension CleanVerbatim {
                     && CleanVerbatim.beVerbs.contains(items[start - 1].word)
                     && CleanVerbatim.intensifiers.contains(after ?? "")
                     && next.map(\.punctuation.isEmpty) ?? false && end + 2 < items.count
+            // "and I you know I think": the word around it is one said twice.
+            case "you know" where runsOn && start > 0 && items[start - 1].punctuation.isEmpty
+                && items[start - 1].word == (after ?? "") && CleanVerbatim.keptAround.contains(after ?? ""):
+                return true
             default:
                 guard commaAfter else { return false }
                 return (CleanVerbatim.openingHedges.contains(hedge) && opens && rest >= 1)
@@ -1872,8 +2289,10 @@ extension CleanVerbatim {
         /// Drop the commas, semicolons and colons that close a word, so a full
         /// stop can take their place.
         private mutating func stripClosingPauses(at index: Int) {
-            while let last = items[index].text.last, last == "," || last == ";" || last == ":" {
-                items[index].text.removeLast()
+            updateText(at: index) { text in
+                while let last = text.last, last == "," || last == ";" || last == ":" {
+                    text.removeLast()
+                }
             }
         }
 
@@ -1882,7 +2301,8 @@ extension CleanVerbatim {
         private mutating func capitalizeFirstLetter(at index: Int) {
             let scalars = items[index].text.unicodeScalars
             guard let first = scalars.first, first.properties.isLowercase else { return }
-            items[index].text = String(first).uppercased() + String(String.UnicodeScalarView(scalars.dropFirst()))
+            let capitalized = String(first).uppercased() + String(String.UnicodeScalarView(scalars.dropFirst()))
+            updateText(at: index) { $0 = capitalized }
         }
 
         // MARK: Pass 4: paragraph commands
@@ -1901,7 +2321,7 @@ extension CleanVerbatim {
 
                 if hasBefore, !items[index - 1].isProtected, !endsSentence(at: index - 1) {
                     stripClosingPauses(at: index - 1)
-                    items[index - 1].text += "."
+                    updateText(at: index - 1) { $0 += "." }
                 }
                 remove(index...last)
                 if hasBefore, hasAfter {
@@ -1941,7 +2361,7 @@ extension CleanVerbatim {
         /// the sentence when the broken piece did.
         mutating func removeBrokenOff() -> Bool {
             let english = readsAsEnglish && !umIsAWord
-            let russian = !CyrillicLanguage.isNotRussian(rendered)
+            let russian = notRussianTokens == 0
             let lettersAreMeant = english && speaksOfLetters
             var changed = false
             var index = 0
@@ -1992,7 +2412,8 @@ extension CleanVerbatim {
             let whole = CleanVerbatim.stem(next)
             let opens = clauseOpens(at: index)
 
-            // "But it it's", "I I'm".
+            // "But it it's", "I I'm". Only "I" can't be what was seen or run
+            // before it ("run it it's slow"), so it restarts anywhere.
             if whole == word, whole != next, CleanVerbatim.subjectPronouns.contains(word),
                opens || (word == "i" && restartsAnywhere(at: index)) { return copies }
             guard !lettersAreMeant else { return nil }
@@ -2095,10 +2516,19 @@ extension CleanVerbatim {
             var changed = false
             var index = 0
             while index + 1 < items.count {
-                guard !isKept(items[index]),
-                      let length = items[index].punctuation.isEmpty
-                        ? bareRestartLength(endingAt: index) : commaRestartLength(endingAt: index)
-                else {
+                let restart: Int?
+                if items[index].text == "--" {
+                    restart = dashRestartLength(at: index)
+                } else if isKept(items[index]) {
+                    restart = nil
+                } else if items[index].punctuation.isEmpty {
+                    restart = bareRestartLength(endingAt: index) ?? begunAgainLength(endingAt: index)
+                } else {
+                    restart = commaRestartLength(endingAt: index)
+                        ?? commaGroupLength(endingAt: index)
+                        ?? aroundAPieceLength(at: index)
+                }
+                guard let length = restart else {
                     index += 1
                     continue
                 }
@@ -2137,19 +2567,105 @@ extension CleanVerbatim {
             return length
         }
 
+        /// The double hyphen at `index`, the recognizer's own mark, shows where
+        /// a phrase broke off, when what stands before it stops short and is
+        /// said again: "Move the -- move the budget". Counts the dash.
+        private func dashRestartLength(at index: Int) -> Int? {
+            guard let length = restartLength(around: index) else { return nil }
+            let last = items[index - 1].word
+            let ok = CleanVerbatim.pauseCommaWords.contains(last)
+                || CleanVerbatim.unfinishedWords.contains(last)
+                || (length > 1 && opensSentence(at: index - length))
+            return ok ? length + 1 : nil
+        }
+
+        /// How many words ending at `index`, a comma after them, are said again
+        /// and go on, when they are a phrase that stands for itself: "And the
+        /// car, the car behind it", or three words and more that stop short, a
+        /// comma among them or not: "just, rounded the, just rounded the corner".
+        private func commaGroupLength(endingAt index: Int) -> Int? {
+            guard items[index].punctuation == "," else { return nil }
+            for length in stride(from: 6, through: 2, by: -1) {
+                guard index + 1 >= length, index + length + 1 < items.count else { continue }
+                let start = index + 1 - length
+                let first = items[start...index]
+                let second = items[(index + 1)...(index + length)]
+                let same = zip(first, second).allSatisfy { a, b in
+                    a.word == b.word
+                        && b.punctuation.isEmpty
+                        && !isKept(a)
+                        && !isKept(b)
+                        && a.unquoted == a.text[...]
+                        && (!b.startsUppercase || b.isFirstPerson)
+                }
+                guard same,
+                      goesOn(from: index + length),
+                      items[index + length + 1].word != items[start].word,
+                      !first.contains(where: { CleanVerbatim.isANumber($0.word) || $0.hasDigit })
+                else { continue }
+                let opener = items[start].word
+                let last = items[index].word
+                let bare = first.dropLast().allSatisfy(\.punctuation.isEmpty)
+                let commas = first.dropLast().allSatisfy { $0.punctuation.isEmpty || $0.punctuation == "," }
+                // Not what a clause ends with: "When I open the app, the app
+                // crashes.", nor poetic repetition after a comma: ", my eyes, my eyes".
+                let phrase = (CleanVerbatim.phraseOpeners.contains(opener)
+                    || (length >= 3
+                        && (CleanVerbatim.plainPrepositions.contains(opener)
+                            || CleanVerbatim.russianPrepositions.contains(opener))))
+                    && aNewClauseStarts(at: start)
+                let stopsShort = (CleanVerbatim.pauseCommaWords.contains(last)
+                    || CleanVerbatim.bareUnfinishedWords.contains(last))
+                    && !CleanVerbatim.subjectPronouns.contains(last)
+                    && !CleanVerbatim.andWords.contains(opener)
+                if (bare && phrase) || (length >= 3 && commas && stopsShort) {
+                    return length
+                }
+            }
+            return nil
+        }
+
+        /// A word, its beginning and the word again: "a minor car, ca, car
+        /// crash". Both the first and the piece go. The piece is no word of its
+        /// own ("then, the, then").
+        private func aroundAPieceLength(at index: Int) -> Int? {
+            guard index > 0, index + 2 < items.count, items[index].endsWithComma else { return nil }
+            let first = index - 1, piece = index, again = index + 1
+            let word = items[again].word
+            let start = items[piece].word
+            let short = start.unicodeScalars.count
+            let same = items[first].word == word
+                && ["", ","].contains(items[first].punctuation)
+                && goesOn(from: again)
+                && word.hasPrefix(start)
+                && (2..<word.unicodeScalars.count).contains(short)
+                && word.unicodeScalars.allSatisfy(\.properties.isAlphabetic)
+                && ![CleanVerbatim.pauseCommaWords, CleanVerbatim.subjectWords, CleanVerbatim.weightWords]
+                    .contains(where: { $0.contains(start) })
+                && ![first, piece, again].contains(where: { at in
+                    isKept(items[at]) || (at > first && items[at].startsUppercase)
+                })
+            return same ? 2 : nil
+        }
+
         /// How many words ending at `end` are said again right after with no
         /// pause: "we need to we need to finish", "the main thing the main
         /// thing is". Two words or more, no number and no name, the second
         /// copy running on into something new ("again and again and again",
         /// "back to back to back" stay), not opening with "and" ("you and I
-        /// and I mean"), and the first copy stopping where a phrase cannot
-        /// end, three words long, or opening the sentence with a subject or a
-        /// question: "Can you can you", "Мы решили мы решили".
+        /// and I mean") unless it stops where nothing can ("and a and a white
+        /// car"), and the first copy stopping where a phrase cannot end, three
+        /// words long, or opening the sentence with a subject or a question:
+        /// "Can you can you", "Мы решили мы решили".
         private func bareRestartLength(endingAt end: Int) -> Int? {
-            for length in stride(from: 4, through: 2, by: -1) {
+            for length in stride(from: 6, through: 2, by: -1) {
                 let start = end + 1 - length
                 guard start >= 0, end + length + 1 < items.count else { continue }
                 let opens = opensSentence(at: start)
+                // Repeated entries on separate lines are not a spoken restart.
+                if items[(start + 1)...(end + length)].contains(where: { $0.separator.contains(where: \.isNewline) }) {
+                    continue
+                }
                 let first = items[start...end], second = items[(end + 1)...(end + length)]
                 let named = { (offset: Int, token: Token) in
                     token.startsUppercase && !token.isFirstPerson && !(offset == 0 && opens)
@@ -2158,20 +2674,164 @@ extension CleanVerbatim {
                       !first.contains(where: { !$0.punctuation.isEmpty }),
                       !second.contains(where: { !$0.punctuation.isEmpty }),
                       !first.contains(where: isKept), !second.contains(where: isKept),
+                      // A quote that closes hides the mark inside it.
+                      !first.contains(where: { $0.unquoted != $0.text[...] }),
                       !first.contains(where: \.hasDigit),
                       !first.enumerated().contains(where: named),
                       !second.contains(where: { $0.startsUppercase && !$0.isFirstPerson }),
                       // One word four times is weight or grammar: "had had had had".
                       first.contains(where: { $0.word != items[start].word }),
                       !["and", "or", "but", "nor"].contains(items[end].word),
-                      !CleanVerbatim.andWords.contains(items[start].word),
                       items[end + length + 1].word != items[start].word
                 else { continue }
+                let firstWord = items[start].word
                 let last = items[end].word
-                if CleanVerbatim.pauseCommaWords.contains(last) || CleanVerbatim.unfinishedWords.contains(last)
-                    || length >= 3 || CleanVerbatim.shortenedSubjects.contains(items[start].word)
-                    || (opens && CleanVerbatim.restartOpeners.contains(items[start].word)) {
-                    return length
+                // "four one two four one two seven" is read out.
+                if first.allSatisfy({ CleanVerbatim.isANumber($0.word) }) { continue }
+                let stopsShort = CleanVerbatim.pauseCommaWords.contains(last)
+                    || CleanVerbatim.bareUnfinishedWords.contains(last)
+                    || (last == "это" && CleanVerbatim.russianPrepositions.contains(firstWord))
+                if CleanVerbatim.andWords.contains(firstWord) {
+                    // Not "on and on and on we go", "you and I and I mean", "less
+                    // and less and less time". Longer ones say who does it: "and
+                    // they were going and they were going fast".
+                    let ok = (stopsShort
+                        && !CleanVerbatim.subjectPronouns.contains(last)
+                        && (start == 0 || items[start - 1].word != last))
+                        || (length >= 3
+                            && items[(start + 1)..<end].contains(where: { CleanVerbatim.subjectWords.contains($0.word) }))
+                    if ok { return length }
+                    continue
+                }
+                let ok = stopsShort
+                    || CleanVerbatim.unfinishedWords.contains(last)
+                    || length >= 3
+                    || CleanVerbatim.shortenedSubjects.contains(firstWord)
+                    || (((opens && CleanVerbatim.restartOpeners.contains(firstWord))
+                        || (aNewClauseStarts(at: start)
+                            && !CleanVerbatim.isANumber(last)
+                            // "a b a b c"
+                            && !items[end].isSingleLetter
+                            && (CleanVerbatim.restartPronouns.contains(firstWord)
+                                || CleanVerbatim.russianSubjects.contains(firstWord)
+                                || CleanVerbatim.phraseOpeners.contains(firstWord))))
+                        && !(CleanVerbatim.reportingVerbs.contains(last) && !["i", "я"].contains(firstWord)))
+                if ok { return length }
+            }
+            return nil
+        }
+
+        /// A sentence starts at `index`, or a word before it joins a clause on:
+        /// what is said there is no object of a verb before it, as in "I opened
+        /// the app the app crashed".
+        private func aNewClauseStarts(at index: Int) -> Bool {
+            opensSentence(at: index) || CleanVerbatim.clauseJoiners.contains(items[index - 1].word)
+        }
+
+        /// How many words ending at `end` were given up before the same start
+        /// came again with something else: "he misplaced the | he dropped the
+        /// ball", "there was | there were", "with a | with an older woman". The
+        /// first piece has to stop where nothing can end, so that no clause is
+        /// lost.
+        private func begunAgainLength(endingAt end: Int) -> Int? {
+            guard let length = givenUpLength(endingAt: end) else { return nil }
+            let last = items[end].word
+            let ok = last.unicodeScalars.first.map(CleanVerbatim.isRussianLetter) == true
+                ? isRussian(last) : readsAsEnglish
+            return ok ? length : nil
+        }
+
+        private func givenUpLength(endingAt end: Int) -> Int? {
+            let again = end + 1
+            guard again + 1 < items.count, goesOn(from: end) else { return nil }
+            // Bare words in one line, no name, number or taught word among them.
+            let free = { (from: Int, to: Int) -> Bool in
+                (from...to).allSatisfy { at in
+                    let token = self.items[at]
+                    return token.punctuation.isEmpty
+                        && !self.isKept(token)
+                        && !token.hasDigit
+                        && (at == from || !token.separator.contains(where: \.isNewline))
+                        && (!token.startsUppercase
+                            || token.isFirstPerson
+                            || (at == from && self.opensSentence(at: from)))
+                }
+            }
+            let word = { (at: Int) in self.items[at].word.replacingOccurrences(of: "\u{2019}", with: "'") }
+            let last = word(end), subject = word(again)
+            guard free(end, again) else { return nil }
+            let russian = last.unicodeScalars.first.map(CleanVerbatim.isRussianLetter) == true
+            // An article runs into a subject, which no sentence does: "he
+            // misplaced the he dropped the ball". Not "the I in team".
+            let subjectStem = CleanVerbatim.stem(subject)
+            if CleanVerbatim.articles.contains(last),
+               CleanVerbatim.restartPronouns.contains(subjectStem)
+                || (["it", "you", "there"].contains(subjectStem)
+                    && (subjectStem != subject || CleanVerbatim.thereVerbs.contains(word(again + 1)))),
+               !["is", "in", "on", "and", "or", "said"].contains(word(again + 1)) {
+                if let found = (2...6).first(where: { length in
+                    length <= end + 1
+                        && CleanVerbatim.stem(word(end + 1 - length)) == subjectStem
+                        && free(end + 1 - length, end)
+                }) {
+                    return found
+                }
+            }
+            // "with a with an older woman", never "from the from field".
+            if end >= 1,
+               CleanVerbatim.articles.contains(last),
+               CleanVerbatim.plainPrepositions.contains(subject),
+               word(end - 1) == subject,
+               CleanVerbatim.subjectDeterminers.contains(word(again + 1)),
+               word(again + 1) != last,
+               free(end - 1, end) {
+                return 2
+            }
+            // Two to four words, one that ends nothing, and the same two to
+            // four: "the ball hit the | the ball hit his shoe", "it was just | it was".
+            let endsNothing: Bool
+            if russian {
+                endsNothing = CleanVerbatim.russianPrepositions.contains(last)
+            } else {
+                endsNothing = CleanVerbatim.articles.contains(last)
+                    || ["very", "just", "gonna", "every", "kinda"].contains(last)
+                    // "it was basically it was like a family"
+                    || (["basically", "actually", "like", "probably", "literally"].contains(last)
+                        && end >= 2
+                        && CleanVerbatim.beVerbs.contains(word(end - 1))
+                        && ["it", "there", "i", "we", "they", "he", "she"].contains(word(end - 2))
+                        && aNewClauseStarts(at: end - 2)
+                        && !sentenceHasBefore(end - 2, in: [CleanVerbatim.relatives, CleanVerbatim.relativesBeforeVerbs]))
+            }
+            if endsNothing {
+                if let found = stride(from: 4, through: 2, by: -1).first(where: { length in
+                    guard end >= length, again + length < items.count else { return false }
+                    let start = end - length
+                    return free(start, end)
+                        && free(again, again + length - 1)
+                        && (0..<length).allSatisfy { word(start + $0) == word(again + $0) }
+                        && word(again + length) != last
+                        && !(start..<end).allSatisfy { CleanVerbatim.isANumber(word($0)) }
+                }) {
+                    return found + 1
+                }
+            }
+            // A subject and a verb that has said nothing yet, and the subject
+            // again with another verb: "There was there were", "I want I would like".
+            if end >= 1,
+               again + 2 < items.count,
+               CleanVerbatim.emptyVerbs.contains(last),
+               word(end - 1) == subjectStem,
+               CleanVerbatim.restartPronouns.contains(subjectStem) || ["it", "there"].contains(subjectStem),
+               aNewClauseStarts(at: end - 1),
+               free(end - 1, end),
+               !sentenceHasBefore(end - 1, in: [CleanVerbatim.relatives, CleanVerbatim.relativesBeforeVerbs]) {
+                let verb = word(again + 1)
+                let goesOn = subjectStem != subject
+                    || ((subjectStem != "there" || CleanVerbatim.thereVerbs.contains(verb))
+                        && (CleanVerbatim.emptyVerbs.contains(verb) || CleanVerbatim.beVerbs.contains(verb)))
+                if goesOn, verb != last, !CleanVerbatim.speechVerbs.contains(verb) {
+                    return 2
                 }
             }
             return nil
@@ -2191,33 +2851,33 @@ extension CleanVerbatim {
 
         mutating func collapseStutters() -> Bool {
             var changed = false
+            var cachedSpeaksOfLetters: Bool?
             var index = 1
             while index < items.count {
                 let previous = items[index - 1]
                 let current = items[index]
-                guard isStutter(previous, current, at: index),
+                guard isStutter(previous, current, at: index, speaksOfLetters: &cachedSpeaksOfLetters),
                       !quotedRestart(from: index - 1, to: index) else {
                     index += 1
                     continue
                 }
-                if previous.endsWithComma { items[index - 1].text.removeLast() }
-                items[index - 1].text += current.punctuation
-                items.remove(at: index)
+                let punctuation = current.punctuation
+                updateText(at: index - 1) { text in
+                    if text.last == "," { text.removeLast() }
+                    text += punctuation
+                }
+                removeAt(index)
                 changed = true
             }
             return changed
         }
 
-        private func isTheSpeaker(at index: Int) -> Bool {
-            guard items[index].punctuation.isEmpty, let next = word(at: index + 1),
-                  EnglishPronoun.doubledFollowers.contains(next.replacingOccurrences(of: "\u{2019}", with: "'")),
-                  readsAsEnglish, !umIsAWord
-            else { return false }
-            return index < 2 || !CleanVerbatim.numbered.contains(items[index - 2].word)
-                && !EnglishPronoun.namingWords.contains(items[index - 2].word)
-        }
-
-        private func isStutter(_ previous: Token, _ current: Token, at index: Int) -> Bool {
+        private func isStutter(
+            _ previous: Token,
+            _ current: Token,
+            at index: Int,
+            speaksOfLetters cachedSpeaksOfLetters: inout Bool?
+        ) -> Bool {
             guard !isKept(previous), !isKept(current), previous.word == current.word,
                   !current.separator.contains(where: \.isNewline)
             else { return false }
@@ -2232,10 +2892,12 @@ extension CleanVerbatim {
             }
             // A different case in mid-sentence is a different word: "220 В в сети".
             if previous.startsUppercase != current.startsUppercase, !opensSentence(at: index - 1) { return false }
-            // Lowercase "i" can also be a conjunction in Polish or a numeral.
-            if word == "i" {
-                if followsAName(index - 1) || followsARussianNumberedNoun(index - 1) { return false }
-                if !(previous.text.hasPrefix("I") && current.text.hasPrefix("I")), !isTheSpeaker(at: index) { return false }
+            // "i" is the pronoun only: Polish "i i" is "and i", and after a
+            // name it is a numeral: "World War I I moved". A small one counts
+            // where what follows is said of the speaker: "so i i think".
+            if word == "i", followsAName(index - 1) || followsARussianNumberedNoun(index - 1)
+                || !(previous.text.hasPrefix("I") && current.text.hasPrefix("I")) && !isTheSpeaker(at: index, from: index - 1) {
+                return false
             }
             // A spelled letter: "spelled A A R O N".
             let spelled = { (token: Token) in token.isSingleLetter && token.startsUppercase }
@@ -2247,17 +2909,27 @@ extension CleanVerbatim {
             if word == "a", [index - 2, index + 1].contains(where: { items.indices.contains($0) && items[$0].isConsonant }) {
                 return false
             }
-            let shortened = CleanVerbatim.shortenedSubjects.contains(word.replacingOccurrences(of: "\u{2019}", with: "'"))
+            let written = word.replacingOccurrences(of: "\u{2019}", with: "'")
+            let shortened = CleanVerbatim.shortenedSubjects.contains(written)
             if previous.punctuation.isEmpty {
                 if shortened { return true }
                 if CleanVerbatim.runOnStutterWords.contains(word) {
                     return current.punctuation.isEmpty
                         && (!CleanVerbatim.englishStutterWords.contains(word) || readsAsEnglish)
                 }
-                if CleanVerbatim.englishRunOnStutterWords.contains(word.replacingOccurrences(of: "\u{2019}", with: "'")) {
+                if CleanVerbatim.englishRunOnStutterWords.contains(written) {
                     // "Use and and or" and "the keyword from from" name the word.
-                    let named = CleanVerbatim.codeWords.contains(word)
-                        && (speaksOfLetters || ["and", "or", "not"].contains(self.word(at: index + 1)))
+                    let named: Bool
+                    if CleanVerbatim.codeWords.contains(word) {
+                        let letters = cachedSpeaksOfLetters ?? {
+                            let value = self.speaksOfLetters
+                            cachedSpeaksOfLetters = value
+                            return value
+                        }()
+                        named = letters || ["and", "or", "not"].contains(self.word(at: index + 1))
+                    } else {
+                        named = false
+                    }
                     // "My my" opening a sentence is said in wonder.
                     return current.punctuation.isEmpty && !named
                         && !(word == "my" && opensSentence(at: index - 1)) && readsAsEnglish
@@ -2265,14 +2937,294 @@ extension CleanVerbatim {
                 if CleanVerbatim.clauseOpeningStutterWords.contains(word) {
                     return current.punctuation.isEmpty && isASubject(at: index - 1) && readsAsEnglish
                 }
-                return CleanVerbatim.stutterWords.contains(word)
+                // "The one I'm thinking of of course is yours."
+                let ofCourse = word == "of" && self.word(at: index + 1) == "course"
+                return (CleanVerbatim.stutterWords.contains(word) && !ofCourse)
+                    || isSaidTwiceByASlip(at: index, word: written)
             }
             guard previous.punctuation == "," else { return false }
+            if isSaidTwiceAcrossAComma(at: index, word: word) { return true }
             // "не, не" inside a sentence; opening one, "Не, не надо" says no.
             if shortened || CleanVerbatim.commaStutterWords.contains(word) || (word == "не" && !opensSentence(at: index - 1)) {
                 return true
             }
             return opensSentence(at: index - 1) && CleanVerbatim.openingCommaStutterWords.contains(word)
+        }
+
+        /// A small "i" at `index`, said from `first` on, is the speaker: an
+        /// English take, what "I" does right after it, and no numeral before.
+        private func isTheSpeaker(at index: Int, from first: Int) -> Bool {
+            guard readsAsEnglish, !umIsAWord, items[index].punctuation.isEmpty, let next = word(at: index + 1),
+                  EnglishPronoun.doubledFollowers.contains(next.replacing("\u{2019}", with: "'"))
+            else { return false }
+            return first == 0 || !CleanVerbatim.numbered.contains(items[first - 1].word)
+                && !EnglishPronoun.namingWords.contains(items[first - 1].word)
+        }
+
+        /// The words before `index` in its sentence hold one of `lists`, or a
+        /// short form of one ("what's").
+        private func sentenceHasBefore(_ index: Int, in lists: [Set<String>]) -> Bool {
+            var at = index
+            while at > 0 {
+                at -= 1
+                if endsSentence(at: at) { return false }
+                let stemmed = CleanVerbatim.stem(items[at].word)
+                if lists.contains(where: { $0.contains(stemmed) }) { return true }
+            }
+            return false
+        }
+
+        /// The word right before `index`, when no mark stands between them.
+        private func bareWordBefore(_ index: Int) -> String {
+            guard index > 0, items[index - 1].punctuation.isEmpty else { return "" }
+            return String(items[index - 1].word.unicodeScalars.drop(while: { !$0.properties.isAlphabetic }))
+        }
+
+        /// The word at `index` goes on into another one in the same line.
+        private func goesOn(from index: Int) -> Bool {
+            items[index].punctuation.isEmpty
+                && items.indices.contains(index + 1)
+                && !items[index + 1].separator.contains(where: \.isNewline)
+        }
+
+        /// Russian letters in the word, and nothing in the take that is another
+        /// Cyrillic language.
+        private func isRussian(_ word: String) -> Bool {
+            word.unicodeScalars.first.map(CleanVerbatim.isRussianLetter) == true && notRussianTokens == 0
+        }
+
+        /// Whether the word at `index`, the same as the one before it with
+        /// nothing between them, was said twice by a slip.
+        private func isSaidTwiceByASlip(at index: Int, word: String) -> Bool {
+            guard goesOn(from: index) else { return false }
+            let first = index - 1
+            let next = items[index + 1].word
+            let before = bareWordBefore(first)
+            // Three times is weight or play for all but the small words.
+            let twice = next != word && (first == 0 || items[first - 1].word != word)
+            if isRussian(word) {
+                return isRussianSaidTwice(at: index, word: word, before: before, next: next, twice: twice)
+            }
+            guard readsAsEnglish else { return false }
+            if CleanVerbatim.englishSaidTwice.contains(word) { return true }
+            let plainClause = { (lists: [Set<String>]) in !self.sentenceHasBefore(first, in: lists) }
+            switch word {
+            // "It's for me me and my wife", "trust me me too".
+            case "me", "us", "him", "them":
+                return twice && !["and", "or", "too", "neither", "either"].contains(next)
+            // "maybe maybe not"
+            case "maybe", "probably":
+                return next != "not"
+            // "I want those those are nice"
+            case "these", "those":
+                return !CleanVerbatim.beVerbs.contains(next)
+            // "I'll tell you when when I know."
+            case "when", "where":
+                return aNewClauseStarts(at: first) || ["that", "or"].contains(before)
+            case "by":
+                return !opensSentence(at: first) && !CleanVerbatim.cameBy.contains(before)
+            case "cause":
+                return !CleanVerbatim.determiners.contains(before) && before != "root"
+            case "so":
+                return next == "as"
+                    || (CleanVerbatim.soGoesOn.contains(next)
+                        && (opensSentence(at: first) || before == "and" || before == "but"))
+            // "Here and there there are trees."
+            case "there":
+                return CleanVerbatim.thereVerbs.contains(next)
+                    && !(before == "and" && bareWordBefore(first - 1) == "here")
+                    && (clauseOpens(at: first) || CleanVerbatim.subjectLeads.contains(before))
+            case "in", "on", "at", "for":
+                return (clauseOpens(at: first) || CleanVerbatim.placeLeads.contains(before))
+                    && !CleanVerbatim.countedFollowers.contains(next)
+                    && !["loop", "loops"].contains(next)
+            case "be", "been", "being":
+                return plainClause([CleanVerbatim.relatives, CleanVerbatim.relativesBeforeVerbs])
+            default:
+                break
+            }
+            guard first > 0 else { return false }
+            if CleanVerbatim.shortVerbs.contains(word) {
+                return isTheSubject(endingAt: first - 1) && plainClause([CleanVerbatim.relatives])
+            }
+            // From here on small letters only, twice only, and running on.
+            guard twice, items[first].startsLowercase, runsOn(from: index) else { return false }
+            // "the report report is late": no adjective stands before a verb.
+            if CleanVerbatim.subjectDeterminers.contains(before),
+               aNewClauseStarts(at: first - 1),
+               [CleanVerbatim.clauseVerbs, CleanVerbatim.subjectVerbs, CleanVerbatim.pastVerbs]
+                   .contains(where: { $0.contains(next) }),
+               word.utf8.count >= 3,
+               word.unicodeScalars.allSatisfy({ ("a"..."z").contains($0) }),
+               !CleanVerbatim.isANumber(word),
+               ![CleanVerbatim.doubleSounds, CleanVerbatim.pauseCommaWords, CleanVerbatim.weightWords]
+                   .contains(where: { $0.contains(word) }) {
+                return true
+            }
+            // A verb never goes where the first closes a clause of its own: "the
+            // man I saw saw me", "the changes the team made made it worse".
+            guard !CleanVerbatim.noVerbForms.contains(word),
+                  plainClause([CleanVerbatim.relatives, CleanVerbatim.relativesBeforeVerbs])
+            else { return false }
+            if CleanVerbatim.presentVerbs.contains(word) {
+                return before == "to"
+                    || (CleanVerbatim.subjectPronouns.contains(before) && isTheSubject(endingAt: first - 1))
+            }
+            if CleanVerbatim.pastVerbs.contains(word)
+                || (word.utf8.count >= 5 && word.hasSuffix("ed") && !word.hasSuffix("eed")) {
+                return CleanVerbatim.beforePastVerbs.contains(before) || isTheSubject(endingAt: first - 1)
+            }
+            return word.utf8.count >= 6
+                && word.hasSuffix("ing")
+                && (word != "going" || next == "to")
+                && !CleanVerbatim.subjectDeterminers.contains(before)
+                && !CleanVerbatim.intensifiers.contains(before)
+                && !(before.contains("'") && !clauseOpens(at: first - 1))
+        }
+
+        /// The words up to `end` are the subject a clause opens with: "he", "my
+        /// case number", "and the white car".
+        private func isTheSubject(endingAt end: Int) -> Bool {
+            let opens = { (at: Int) in
+                self.aNewClauseStarts(at: at)
+                    || ["that", "if", "when"].contains(self.bareWordBefore(at))
+            }
+            guard items[end].punctuation.isEmpty else { return false }
+            if opens(end), CleanVerbatim.clauseOpeningSubjects.contains(items[end].word) {
+                return true
+            }
+            // A noun with its "the", and no other subject or phrase in between:
+            // not "the man he", "the changes the team".
+            for back in 1...3 {
+                let word = items[end + 1 - back].word
+                guard end >= back,
+                      items[end - back].punctuation.isEmpty,
+                      ![CleanVerbatim.subjectWords, CleanVerbatim.joiningWords, CleanVerbatim.subjectDeterminers]
+                          .contains(where: { $0.contains(word) })
+                else { break }
+                if CleanVerbatim.subjectDeterminers.contains(items[end - back].word), opens(end - back) {
+                    return true
+                }
+            }
+            return false
+        }
+
+        /// The Russian half of `isSaidTwiceByASlip`.
+        private func isRussianSaidTwice(
+            at index: Int,
+            word: String,
+            before: String,
+            next: String,
+            twice: Bool
+        ) -> Bool {
+            let first = index - 1
+            if CleanVerbatim.russianSaidTwice.contains(word) { return true }
+            if CleanVerbatim.russianObjects.contains(word) {
+                return twice
+                    && !CleanVerbatim.russianPrepositions.contains(before)
+                    && (aNewClauseStarts(at: first)
+                        || CleanVerbatim.joiningWords.contains(before)
+                        || CleanVerbatim.isRussianInfinitive(next))
+            }
+            if CleanVerbatim.russianBe.contains(word) || CleanVerbatim.russianFinished.contains(word) {
+                return twice
+                    && !["и", "а", "но", "да", "пока"].contains(next)
+                    && !sentenceHasBefore(first, in: [CleanVerbatim.russianRelatives])
+            }
+            // "и мужчина мужчина играл": who did it, said twice. Not "быстро
+            // быстро побежал", "шёл шёл упал".
+            if twice,
+               word.unicodeScalars.count >= 3,
+               !word.hasSuffix("о"),
+               !CleanVerbatim.isRussianPastTense(word),
+               !CleanVerbatim.isANumber(word),
+               !CleanVerbatim.weightWords.contains(word),
+               !CleanVerbatim.russianNoNouns.contains(word),
+               runsOn(from: index),
+               CleanVerbatim.isRussianPastTense(next),
+               aNewClauseStarts(at: first)
+                   || (["этот", "эта", "эти", "тот", "та"].contains(before) && aNewClauseStarts(at: first - 1)) {
+                return true
+            }
+            switch word {
+            // "Не не надо" says no, "Я не не хочу, а не могу" says it twice.
+            // "не знаю, как как раз это сделать"
+            case "как":
+                return next != "раз"
+            // "Надеюсь, я не не вовремя" is one word.
+            case "не":
+                return !opensSentence(at: first) && twice && next != "вовремя" && !deniesTheDenial(from: index)
+            case "что":
+                return twice
+                    && !CleanVerbatim.whateverFollowers.contains(next)
+                    && !["так", "потому", "то", "тем"].contains(before)
+            // "вариант а а потом", "а а б б".
+            case "а":
+                let neighbors = [first > 0 ? first - 1 : nil, index + 1 < items.count ? index + 1 : nil].compactMap { $0 }
+                return !CleanVerbatim.namedByALetter.contains(before)
+                    && !neighbors.contains(where: { at in
+                        items[at].isSingleLetter && !CleanVerbatim.oneLetterWords.contains(items[at].word)
+                    })
+            default:
+                return false
+            }
+        }
+
+        /// "Я не не хочу, а не могу", "он не не пришёл, просто опоздал": a
+        /// comma and the real reason follow.
+        private func deniesTheDenial(from index: Int) -> Bool {
+            guard index + 1 < items.count else { return false }
+            for at in index..<(items.count - 1) {
+                if endsSentence(at: at) { return false }
+                if items[at].endsWithComma, ["а", "просто", "но", "я"].contains(items[at + 1].word) {
+                    return true
+                }
+            }
+            return false
+        }
+
+        /// Whether the word at `index`, the same as the one before the comma,
+        /// was said twice by a slip: "with, with the team", "и, и потом".
+        private func isSaidTwiceAcrossAComma(at index: Int, word: String) -> Bool {
+            guard goesOn(from: index) else { return false }
+            let first = index - 1
+            let next = items[index + 1].word
+            if CleanVerbatim.russianCommaSaidTwice.contains(word) {
+                return next != word
+                    && !opensSentence(at: first)
+                    && !(word == "что" && CleanVerbatim.whateverFollowers.contains(next))
+                    && isRussian(word)
+            }
+            // Alone between two pauses, or alone at the start of a sentence.
+            if CleanVerbatim.aloneBetweenCommas.contains(word),
+               next != word,
+               !["and", "or", "too", "и", "или", "тоже"].contains(next),
+               opensSentence(at: first) || items[first - 1].endsWithComma,
+               !(["не", "там"].contains(word) && opensSentence(at: first)) {
+                return isRussian(word) || readsAsEnglish
+            }
+            if word == "there" {
+                return opensSentence(at: first) && CleanVerbatim.thereVerbs.contains(next) && readsAsEnglish
+            }
+            // "The car was, was coming": not "He is, is he?", "If they don't,
+            // don't worry".
+            if CleanVerbatim.shortVerbs.contains(word) {
+                return first > 0
+                    && next != word
+                    && !CleanVerbatim.subjectPronouns.contains(next)
+                    && isTheSubject(endingAt: first - 1)
+                    && !sentenceHasBefore(first, in: [CleanVerbatim.relatives, CleanVerbatim.relativesBeforeVerbs])
+                    && readsAsEnglish
+            }
+            // "I don't want to, to be honest", "what it's made of, of course".
+            let setPhrase = (word == "to" && next == "be") || (word == "of" && next == "course")
+            return CleanVerbatim.englishCommaSaidTwice.contains(word)
+                && next != word
+                && !setPhrase
+                && !(word == "my" && opensSentence(at: first))
+                && !(["of", "with", "from", "into", "to", "without", "against"].contains(word)
+                    && sentenceHasBefore(first, in: [CleanVerbatim.relatives, CleanVerbatim.relativesBeforeVerbs]))
+                && readsAsEnglish
         }
     }
 }

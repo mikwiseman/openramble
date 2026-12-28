@@ -16,38 +16,26 @@ struct HistoryLine: View {
 
     var body: some View {
         if let sound {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    ZStack(alignment: .leadingFirstTextBaseline) {
-                        // Holds the edge at which the lines begin.
-                        time(Take.usualMeta).hidden()
-                        time(take.meta)
-                    }
-                    .fixedSize()
-                    Signature(id: take.id, sound: sound, newest: newest)
-                        // A continued dictation has more to show.
-                        .id(take.duration)
-                        .frame(minWidth: LineView.least(), idealWidth: LineView.least(), maxWidth: .infinity)
-                        // The reeds stand on the line that the time is written on.
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
-                    flags.fixedSize()
-                }
-                plain
+            TimeAndLine(least: LineView.least()) {
+                // Holds the edge at which the lines begin.
+                time(Take.usualMeta).hidden()
+                time(take.meta)
+                Signature(id: take.id, sound: sound, newest: newest)
+                    // A continued dictation has more to show.
+                    .id(take.duration)
+                flags
             }
         } else {
-            plain
-        }
-    }
-
-    private var plain: some View {
-        HStack(spacing: 6) {
-            time(take.meta)
-            flags
+            HStack(spacing: 6) {
+                time(take.meta)
+                flags
+            }
         }
     }
 
     private func time(_ meta: String) -> some View {
-        Text(meta)
+        let _ = Drawn.count("time")
+        return Text(meta)
             .typeset(Bauspiel.Typography.meta)
             .foregroundStyle(Bauspiel.Palette.grey)
     }
@@ -61,6 +49,103 @@ struct HistoryLine: View {
                     .typeset(Bauspiel.Typography.meta)
             }
             .foregroundStyle(Bauspiel.Palette.ink)
+        }
+    }
+}
+
+/// Sets a time, its line and its flags in a row, or without the line where
+/// there is no room for one.
+///
+/// `ViewThatFits` sets both ways to know which one fits, and once more when the
+/// line arrives. That was a fifth of what a row of the list takes.
+private struct TimeAndLine: Layout {
+    /// The shortest line.
+    let least: CGFloat
+    /// Beside the line, and between a time and flags without one.
+    private let gap: CGFloat = 12, plainGap: CGFloat = 6
+
+    /// Of the parts as wide as they like to be.
+    struct Parts {
+        /// Where the line begins.
+        var edge: CGFloat = 0
+        var time = CGSize.zero, flags: CGSize?
+        /// From their upper edge to the line they are written on.
+        var timeBase: CGFloat = 0, flagsBase: CGFloat = 0
+        var line: CGFloat = 0
+    }
+
+    func makeCache(subviews: Subviews) -> Parts {
+        let usual = subviews[0].dimensions(in: .unspecified), time = subviews[1].dimensions(in: .unspecified)
+        var parts = Parts(
+            edge: max(usual.width, time.width), time: CGSize(width: time.width, height: time.height),
+            timeBase: time[VerticalAlignment.firstTextBaseline], line: subviews[2].sizeThatFits(.unspecified).height
+        )
+        if subviews.count > 3 {
+            let flags = subviews[3].dimensions(in: .unspecified)
+            parts.flags = CGSize(width: flags.width, height: flags.height)
+            parts.flagsBase = flags[VerticalAlignment.firstTextBaseline]
+        }
+        return parts
+    }
+
+    private func needed(_ parts: Parts) -> CGFloat {
+        parts.edge + gap + least + (parts.flags.map { gap + $0.width } ?? 0)
+    }
+
+    /// What stands over the line that the words are written on, and under it.
+    /// The reeds stand on that line too.
+    private func heights(_ parts: Parts) -> (over: CGFloat, under: CGFloat) {
+        let flags = parts.flags?.height ?? 0
+        return (
+            max(parts.timeBase, parts.flagsBase, parts.line - 1),
+            max(parts.time.height - parts.timeBase, flags - parts.flagsBase, 1)
+        )
+    }
+
+    /// The room for a time without a line.
+    private func plain(_ width: CGFloat, _ parts: Parts) -> ProposedViewSize {
+        ProposedViewSize(width: max(0, width - (parts.flags.map { plainGap + $0.width } ?? 0)), height: nil)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache parts: inout Parts) -> CGSize {
+        let width = proposal.width ?? needed(parts)
+        if needed(parts) <= width {
+            let heights = heights(parts)
+            return CGSize(width: width, height: heights.over + heights.under)
+        }
+        let time = subviews[1].sizeThatFits(plain(width, parts))
+        return CGSize(
+            width: time.width + (parts.flags.map { plainGap + $0.width } ?? 0),
+            height: max(time.height, parts.flags?.height ?? 0)
+        )
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache parts: inout Parts) {
+        let width = proposal.width ?? bounds.width
+        guard needed(parts) <= width else {
+            let room = plain(width, parts), time = subviews[1].sizeThatFits(room)
+            subviews[0].place(at: bounds.origin, proposal: .zero)
+            subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: room)
+            // Too narrow for a reed, and it knows that it need not grow.
+            subviews[2].place(at: bounds.origin, proposal: ProposedViewSize(width: 1, height: parts.line))
+            if parts.flags != nil {
+                subviews[3].place(
+                    at: CGPoint(x: bounds.minX + time.width + plainGap, y: bounds.midY), anchor: .leading, proposal: .unspecified
+                )
+            }
+            return
+        }
+        let base = bounds.minY + heights(parts).over, start = parts.edge + gap
+        let end = width - (parts.flags.map { gap + $0.width } ?? 0)
+        for time in subviews[0...1] {
+            time.place(at: CGPoint(x: bounds.minX, y: base - parts.timeBase), proposal: .unspecified)
+        }
+        subviews[2].place(
+            at: CGPoint(x: bounds.minX + start, y: base + 1 - parts.line),
+            proposal: ProposedViewSize(width: end - start, height: parts.line)
+        )
+        if parts.flags != nil {
+            subviews[3].place(at: CGPoint(x: bounds.minX + end + gap, y: base - parts.flagsBase), proposal: .unspecified)
         }
     }
 }

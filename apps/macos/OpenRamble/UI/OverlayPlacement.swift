@@ -8,11 +8,13 @@ public enum DictationOverlayPlacement: String, CaseIterable, Identifiable, Senda
 
     public var id: Self { self }
 
-    var title: String {
+    var title: String { title(language: nil) }
+
+    func title(language: AppLanguage?) -> String {
         switch self {
-        case .top: L10n.tr("Top")
-        case .notch: L10n.tr("Notch")
-        case .bottom: L10n.tr("Bottom")
+        case .top: L10n.tr("Top", language: language)
+        case .notch: L10n.tr("Notch", language: language)
+        case .bottom: L10n.tr("Bottom", language: language)
         }
     }
 }

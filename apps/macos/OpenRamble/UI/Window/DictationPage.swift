@@ -13,6 +13,9 @@ struct DictationPage: View {
 
     @State private var voice: SaidVoice?
     @State private var translating: TranslationRequest?
+    #if RAMBLE_CLEANUP_TRIAL
+    @State private var cleanup: CleanupReview?
+    #endif
     @Environment(\.windowShape) private var shape
 
     private var shaped: ShapeRecipe? { state.shapedRambles[entry.id]?.recipe }
@@ -23,6 +26,9 @@ struct DictationPage: View {
         PageWithFoot(foot: WindowSize.line + shape.lift) {
             SaidColumn(spacing: 20) {
                 DictationLine(entry: entry)
+                if entry.isHeldForReview, !entry.text.isEmpty {
+                    SaidWarning(text: DraftHoldRule.noticeMessage(for: entry.holdReason ?? .bystanderSuspect))
+                }
                 if !entry.text.isEmpty {
                     ShapeTabs(state: state, entry: entry, isTranslating: translating != nil, translate: translate)
                 }
@@ -38,6 +44,21 @@ struct DictationPage: View {
         } bottom: {
             if let voice { VoiceFoot(player: player, voice: voice) }
         }
+        #if RAMBLE_CLEANUP_TRIAL
+        .sheet(item: $cleanup) { review in
+            if cleanupIsCurrent {
+                CleanupSheet(review: review) {
+                    review.copy(
+                        ifCurrent: cleanupEntry,
+                        covered: state.coverHistoryText,
+                        shaped: shaped != nil,
+                        write: state.copyWords
+                    )
+                }
+            }
+        }
+        .onChange(of: cleanupIsCurrent) { _, current in if !current { cleanup = nil } }
+        #endif
         .modifier(TranslatesHere(
             request: $translating,
             done: { state.recordTranslatedText($0, in: $1, for: entry.id) },
@@ -81,10 +102,12 @@ struct DictationPage: View {
                         .disabled(state.dictationState != .idle)
                         .help(L10n.tr("Add to this dictation by speaking"))
                 }
-            } else if entry.isUnfinished == true, voice?.sound != nil {
-                Button(L10n.tr("Transcribe again")) { state.retranscribeHistoryEntry(entry) }
-                    .buttonStyle(.pill)
-                    .disabled(state.isRetranscribing || state.dictationState != .idle)
+            } else if voice?.sound != nil {
+                Button(Self.retryActionTitle(for: entry)) {
+                    state.retranscribeHistoryEntry(entry, withoutVoiceLock: Self.retranscribesWithoutLock(entry))
+                }
+                .buttonStyle(.pill)
+                .disabled(state.isRetranscribing || state.dictationState != .idle)
             }
             MoreMenu { more }
             if !hasTabs, translating != nil || state.shapingEntryID == entry.id {
@@ -102,7 +125,12 @@ struct DictationPage: View {
         Button(entry.isKept ? L10n.tr("Unpin") : L10n.tr("Pin")) {
             state.setHistoryEntryKept(!entry.isKept, for: entry)
         }
-        Button(L10n.tr("Transcribe again")) { state.retranscribeHistoryEntry(entry) }
+        Button(Self.retryActionTitle(for: entry)) {
+            state.retranscribeHistoryEntry(
+                entry,
+                withoutVoiceLock: Self.retranscribesWithoutLock(entry)
+            )
+        }
             // While it is continued its words are on their way.
             .disabled(state.isRetranscribing || !hasSound || state.dictationState != .idle)
         if !entry.text.isEmpty {
@@ -111,6 +139,15 @@ struct DictationPage: View {
                     .disabled(state.shapingEntryID != nil)
                 Menu(L10n.tr("Translate")) { TranslateItems(translate: translate) }
             }
+            #if RAMBLE_CLEANUP_TRIAL
+            if CleanupReview.available(entry, covered: state.coverHistoryText, shaped: shaped != nil) {
+                Button(CleanupWords().menu) {
+                    if let latest = cleanupEntry {
+                        cleanup = CleanupReview(latest, covered: state.coverHistoryText, shaped: shaped != nil)
+                    }
+                }
+            }
+            #endif
             ShareLink(item: state.activeText(for: entry)) { Text(L10n.tr("Share…")) }
         }
         Button(L10n.tr("Show in Finder")) { state.revealHistoryAudio(of: entry) }
@@ -119,6 +156,25 @@ struct DictationPage: View {
         Button(L10n.tr("Delete"), role: .destructive) {
             window.delete([entry.id], in: state, player: player)
         }
+    }
+
+    #if RAMBLE_CLEANUP_TRIAL
+    private var cleanupEntry: HistoryEntry? {
+        guard window.page.open == entry.id else { return nil }
+        return state.history.first { $0.id == entry.id }
+    }
+
+    private var cleanupIsCurrent: Bool {
+        cleanup?.matches(cleanupEntry, covered: state.coverHistoryText, shaped: shaped != nil) ?? true
+    }
+
+    #endif
+    static func retranscribesWithoutLock(_ entry: HistoryEntry) -> Bool {
+        entry.text.isEmpty && entry.voiceLockDeviceKey != nil
+    }
+
+    static func retryActionTitle(for entry: HistoryEntry) -> String {
+        retranscribesWithoutLock(entry) ? L10n.tr("Read again without the Lock") : L10n.tr("Transcribe again")
     }
 
     private func load() {

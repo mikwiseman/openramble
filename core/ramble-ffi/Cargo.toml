@@ -20,6 +20,7 @@ path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
 ramble-core = { path = "../ramble-core" }
+ramble-game = { path = "../ramble-game" }
 ramble-history = { path = "../ramble-history" }
 ramble-model = { path = "../ramble-model" }
 ramble-page = { path = "../ramble-page" }

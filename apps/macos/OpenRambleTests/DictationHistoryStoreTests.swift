@@ -99,6 +99,33 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: aside.path))
     }
 
+    func testExtraLaidAsideFilesSurviveUndoAndAreErasedAtNextLaunch() throws {
+        let one = try store.record(text: "one", audio: nil, limit: 0)[0]
+        let externalDir = directory.deletingLastPathComponent()
+            .appending(path: "external-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: externalDir) }
+        try FileManager.default.createDirectory(at: externalDir, withIntermediateDirectories: true)
+        let recovery = externalDir.appending(path: "take-1.wav", directoryHint: .notDirectory)
+        try Data("wav-bytes".utf8).write(to: recovery)
+
+        let deleted = try store.delete([one], canComeBack: true) { [recovery] }
+        XCTAssertTrue(deleted.entries.isEmpty)
+        XCTAssertEqual(deleted.laidAside.count, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: recovery.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: deleted.laidAside[0].staged.path))
+
+        let restored = try store.putBack([one], extraFiles: deleted.laidAside)
+        XCTAssertEqual(restored.map(\.id), [one.id])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: recovery.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: deleted.laidAside[0].staged.path))
+
+        let deletedAgain = try store.delete([one], canComeBack: true) { [recovery] }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: recovery.path))
+        XCTAssertEqual(DictationHistoryStore(directory: directory).loadAtLaunch().entries, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: deletedAgain.laidAside[0].staged.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: recovery.path))
+    }
+
     func testNewestEntryComesFirst() throws {
         _ = try store.record(text: "older", audio: nil, limit: 5)
         let entries = try store.record(text: "newer", audio: nil, limit: 5)
@@ -933,6 +960,20 @@ final class DictationHistoryStoreTests: XCTestCase {
         ))
         XCTAssertTrue(wordFiles.isEmpty)
     }
+
+    func testOtherVoiceFlagRoundTripsAndStaysNilForOrdinaryEntries() throws {
+        let held = try store.record(
+            text: "Violet lanterns arrive at Copper Harbor", audio: nil, limit: 0, isOtherVoice: true
+        )
+        XCTAssertEqual(held.first?.isOtherVoice, true)
+        XCTAssertEqual(store.load().first?.isOtherVoice, true)
+
+        let normal = try store.record(text: "Fold the emerald map for Tuesday", audio: nil, limit: 0)
+        XCTAssertNil(normal.first?.isOtherVoice)
+        let reloaded = store.load()
+        XCTAssertNil(reloaded.first?.isOtherVoice)
+        XCTAssertEqual(reloaded.last?.isOtherVoice, true)
+    }
 }
 
 /// Starred dictations, and the promise they carry.
@@ -1112,5 +1153,24 @@ final class KeptHistoryEntryTests: XCTestCase {
         XCTAssertEqual(changed.appName, "Cursor")
         XCTAssertEqual(changed.language, "en")
         XCTAssertEqual(changed.durationSeconds ?? 0, 1.5, accuracy: 0.001)
+    }
+
+    func testReplaceTextUpdatesOrClearsLanguageWhenProvided() throws {
+        let store = store()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let audio = directory.appending(path: "empty.wav", directoryHint: .notDirectory)
+        try Data("RIFF".utf8).write(to: audio)
+        let entry = try XCTUnwrap(store.record(text: "", audio: audio, limit: 10, language: "en").first)
+        XCTAssertEqual(entry.language, "en")
+
+        let russian = try XCTUnwrap(
+            store.replaceText("Положи синий конверт на стол", for: entry, language: .some("ru")).first
+        )
+        XCTAssertEqual(russian.language, "ru")
+
+        let cleared = try XCTUnwrap(
+            store.replaceText("Да", for: russian, language: .some(nil)).first
+        )
+        XCTAssertNil(cleared.language)
     }
 }

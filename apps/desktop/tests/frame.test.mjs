@@ -47,6 +47,23 @@ test("the arrows walk the list, and from its top they go to the search", { skip 
   assert.equal(await page.evaluate(() => document.activeElement.id), "search");
 });
 
+test("Control does not stop the keys that walk the list, and with Shift they choose as far as they go", { skip }, async () => {
+  const page = await open("model=ready");
+  const last = '.row[data-id="6F9619FF-8B86-4011-B42D-00C04FC964FF"][aria-selected="true"]';
+  const chosen = () => page.$$eval('.row[aria-selected="true"]', (all) => all.map((one) => one.dataset.id));
+  await openRow(page, "take-2");
+  await page.focus(".list");
+  await page.keyboard.press("Control+End");
+  await page.waitForSelector(last, { timeout: 3000 });
+  await page.keyboard.press("Control+Home");
+  await page.waitForSelector('.row[data-id="take-3"][aria-selected="true"]', { timeout: 3000 });
+  await page.keyboard.press("Control+ArrowDown");
+  await page.waitForSelector('.row[data-id="take-2"][aria-selected="true"]', { timeout: 3000 });
+  await page.keyboard.press("Control+Shift+End");
+  await page.waitForSelector(last, { timeout: 3000 });
+  assert.deepEqual(await chosen(), ["take-2", "take-1", "6F9619FF-8B86-4011-B42D-00C04FC964FF"]);
+});
+
 test("what was deleted can come back, and is chosen again", { skip }, async () => {
   const page = await open("model=ready");
   await openRow(page, "take-2");
@@ -230,11 +247,72 @@ test("the keys and the menu of the web view do nothing", { skip }, async () => {
 
 test("Ctrl+F and Ctrl+K search, on a Russian keyboard too", { skip }, async () => {
   const page = await open("model=ready");
-  for (const init of [{ key: "f", code: "KeyF" }, { key: "k", code: "KeyK" }, { key: "а", code: "KeyF" }]) {
+  for (const init of [{ key: "f", code: "KeyF" }, { key: "k", code: "KeyK" }, { key: "а", code: "KeyF" }, { key: "л", code: "KeyK" }, { key: "А", code: "KeyF" }]) {
     await page.click(does("place-settings"));
     assert.ok(await refuses(page, "keydown", { ...init, ctrlKey: true }), "the search of the web view stays closed");
     assert.equal(await page.evaluate(() => document.activeElement.id), "search", JSON.stringify(init));
   }
+});
+
+test("while an input method writes, nothing loads the window again and Ctrl+F still searches", { skip }, async () => {
+  const page = await open("model=ready");
+  const system = await page.context().newCDPSession(page);
+  await page.evaluate(() => {
+    window.__pressed = [];
+    addEventListener("keydown", (event) => event.key !== "Control" && window.__pressed.push(event));
+  });
+  for (const letter of ["r", "p", "f"]) {
+    await page.click(does("place-dictionary"));
+    await page.focus(does("said"));
+    await system.send("Input.imeSetComposition", { text: "안", selectionStart: 1, selectionEnd: 1 });
+    await page.keyboard.press(`Control+${letter}`);
+    const pressed = await page.evaluate(() => window.__pressed.splice(0).map(({ key, isComposing, defaultPrevented }) => ({ key, isComposing, defaultPrevented })));
+    assert.deepEqual(pressed, [{ key: letter, isComposing: true, defaultPrevented: true }]);
+  }
+  assert.equal(await page.evaluate(() => document.activeElement.id), "search");
+});
+
+test("Russian, German and French layouts match Ctrl+A, Ctrl+C, Ctrl+N and Ctrl+Z without firing on AltGr or swapped keys", { skip }, async () => {
+  const page = await open("model=ready");
+  // Russian Ctrl+Т (KeyN) starts a recording.
+  assert.ok(await refuses(page, "keydown", { key: "т", code: "KeyN", ctrlKey: true }));
+  await phase(page, "live");
+  await page.click(does("stop"));
+  await phase(page, "idle");
+
+  // Russian Ctrl+С (KeyC) copies marked words even without a native copy event.
+  await openRow(page, "take-3");
+  await isOn(page, "dictation");
+  await page.evaluate(() => {
+    window.__preview.copied = null;
+    getSelection().selectAllChildren(document.querySelector(".said p"));
+  });
+  assert.ok(await refuses(page, "keydown", { key: "с", code: "KeyC", ctrlKey: true }));
+  await page.waitForFunction(() => window.__preview.copied?.startsWith("Let’s meet"));
+  await page.evaluate(() => getSelection().removeAllRanges());
+
+  // List Ctrl+A follows French A (KeyQ) and Russian Ф (KeyA), never French Ctrl+Q or Windows AltGr.
+  await page.focus(".list");
+  assert.equal(await refuses(page, "keydown", { key: "q", code: "KeyA", ctrlKey: true }, ".list"), false);
+  assert.equal(await refuses(page, "keydown", { key: "ą", code: "KeyA", ctrlKey: true, altKey: true }, ".list"), false);
+  assert.equal((await page.$$('.row[aria-selected="true"]')).length, 1);
+  assert.equal(await refuses(page, "keydown", { key: "a", code: "KeyQ", ctrlKey: true }, ".list"), true);
+  await isOn(page, "chosen");
+  await openRow(page, "take-3");
+  await page.focus(".list");
+  assert.equal(await refuses(page, "keydown", { key: "ф", code: "KeyA", ctrlKey: true }, ".list"), true);
+  await isOn(page, "chosen");
+
+  // List undo follows Russian Ctrl+Я (KeyZ) and German Strg+Z (KeyY), never German Strg+Y or French Ctrl+W.
+  await openRow(page, "take-2");
+  await page.focus(".list");
+  await page.keyboard.press("Delete");
+  await page.waitForSelector(".record-note");
+  assert.equal(await refuses(page, "keydown", { key: "y", code: "KeyZ", ctrlKey: true }), false);
+  assert.equal(await refuses(page, "keydown", { key: "w", code: "KeyZ", ctrlKey: true }), false);
+  assert.ok(await page.$(".record-note"));
+  assert.equal(await refuses(page, "keydown", { key: "я", code: "KeyZ", ctrlKey: true }), true);
+  await page.waitForSelector('.row[data-id="take-2"][aria-selected="true"]');
 });
 
 test("Ctrl+N starts a recording from any page, and never ends one", { skip }, async () => {

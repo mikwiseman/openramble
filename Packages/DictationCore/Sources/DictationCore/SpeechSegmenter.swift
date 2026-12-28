@@ -255,6 +255,16 @@ public struct SpeechSegmenter: Sendable, Equatable {
         speculativeEnd = nil
     }
 
+    /// Advance past `count` samples committed by an external valley cut while
+    /// keeping remaining pending accounting aligned with the caller's buffer.
+    public mutating func consumeExternally(_ count: Int) {
+        guard count > 0 else { return }
+        pendingSamples = max(0, pendingSamples - count)
+        quietSamples = nil
+        heardSpeech = pendingSamples > 0
+        speculativeEnd = nil
+    }
+
     /// Whether a speculative end-of-speech decode is currently valid for the
     /// ongoing pause.
     public var isSpeculativeActive: Bool { speculativeEnd != nil }
@@ -297,6 +307,23 @@ public struct SpeechSegmenter: Sendable, Equatable {
         return postCutPeak(in: samples, after: speculativeEnd) < speechPeak
     }
 
+    /// Whether a pause was read from the sound that stands in the finished take from
+    /// `offset` on. The take may end as another one: three microphones joined where
+    /// the pause was read from the first alone, or the other way round. Joined once
+    /// more over a longer stretch it is never the same to the last digit, but near:
+    /// on 60 real takes four of five such pauses were within 3 % of the energy, and in
+    /// noise none that was read from the other sound.
+    static func isSameSound(_ read: [Float], in samples: [Float], from offset: Int) -> Bool {
+        guard offset >= 0, offset + read.count <= samples.count else { return false }
+        var (apart, all) = (0.0, 0.0)
+        for (index, value) in read.enumerated() {
+            let final = Double(samples[offset + index]), difference = Double(value) - final
+            apart += difference * difference
+            all += final * final
+        }
+        return apart <= 0.03 * all
+    }
+
     /// Whether the remaining audio after `consumedSamples` (following at least
     /// one committed segment cut) is silent on the fast peak check and can be
     /// skipped at key-up instead of re-decoding the previous committed segment.
@@ -315,13 +342,19 @@ public struct SpeechSegmenter: Sendable, Equatable {
     /// The engine's ear for speech misses most last words that are said softly:
     /// in a test it let 83 of 111 go. With this beside it 10 were lost. The same
     /// rule as `stands_out_after` in `core/ramble-audio/src/pauses.rs`.
-    public static func standsOut(in samples: [Float], after cut: Int) -> Bool {
+    ///
+    /// - Parameter quiet: where the pause before `cut` began. Then the room is no louder
+    ///   than the middle of that pause: in a short take without gaps the soft word
+    ///   itself can be the quietest tenth.
+    public static func standsOut(in samples: [Float], after cut: Int, since quiet: Int? = nil) -> Bool {
         var envelope = LoudnessEnvelope()
         for sample in samples { envelope.push(sample) }
         let frames = envelope.finish()
         guard cut >= 0, !frames.isEmpty else { return false }
         // A microphone that gives nothing between words has no room to go by.
-        let room = max(frames.sorted()[frames.count / 10], 1e-4)
+        let end = min(cut / LoudnessEnvelope.frame, frames.count)
+        let pause = frames[min(max(0, quiet ?? cut) / LoudnessEnvelope.frame, end)..<end].sorted()
+        let room = max(min(frames.sorted()[frames.count / 10], pause.isEmpty ? .infinity : pause[pause.count / 2]), 1e-4)
         // With what comes right before the cut: a word may lie across it.
         return frames.dropFirst(max(0, cut / LoudnessEnvelope.frame - 4)).count { $0 > room * 2 } >= 5
     }

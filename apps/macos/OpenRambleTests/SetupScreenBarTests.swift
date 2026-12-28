@@ -386,7 +386,7 @@ private struct SetupScreen {
             hearsYou: state.microphoneGranted,
             typesForYou: state.accessibilityGranted,
             knowsTheWords: state.modelState.isReady
-        ) == .start
+        ) == .tryDictation
     }
 
     var report: String {

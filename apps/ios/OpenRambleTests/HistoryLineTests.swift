@@ -56,6 +56,51 @@ final class HistoryLineTests: XCTestCase {
         ).meta.count)
     }
 
+    /// One layout sets the row now. It was `ViewThatFits` over a stack for each
+    /// of the two ways, and nothing may stand elsewhere: with a short time and a
+    /// long one, with flags and without, in a narrow row, in large letters, and
+    /// from right to left.
+    func testATimeItsLineAndItsFlagsStandWhereTheyStood() async throws {
+        let sound = store.audioFolder.appending(path: "a.wav")
+        try writeTone(to: sound, seconds: 9)
+        let morning = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 9, minute: 5)))
+        var takes: [Take] = []
+        for (seconds, flags) in [(2, 0), (58, 1), (3_700, 0), (2, 12), (3_700, 12)] {
+            var take = Take(recordedAt: morning, duration: TimeInterval(seconds), text: "So.", state: .written, audioFileName: "a.wav")
+            if flags > 0 { take.momentFlags = (0..<flags).map { MomentFlag(offsetSeconds: Double($0)) } }
+            _ = await LineShelf.shared.wind(of: take.id, in: sound)
+            takes.append(take)
+        }
+        func look(_ size: DynamicTypeSize, _ direction: LayoutDirection, _ width: CGFloat, _ row: @escaping (Take) -> some View) throws -> CGImage {
+            let stage = Stage()
+            defer { stage.close() }
+            stage.show(ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(takes) { row($0).border(.red, width: 1).frame(width: width, alignment: .leading) }
+                }
+            }.environment(\.dynamicTypeSize, size).environment(\.layoutDirection, direction))
+            Stage.run(0.2)
+            return try XCTUnwrap(stage.picture())
+        }
+        for size in [DynamicTypeSize.large, .xxxLarge, .accessibility2, .accessibility5] {
+            for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                for width in [361, 215] as [CGFloat] {
+                    let before = try look(size, direction, width) { OldHistoryLine(take: $0, sound: sound) }
+                    let now = try look(size, direction, width) { HistoryLine(take: $0, sound: sound, newest: NewestLine()) }
+                    if let difference = StaysFastTakeTests.difference(before, now) {
+                        XCTFail("\(size) \(direction) \(width): \(difference)")
+                        for (name, picture) in [("before", before), ("now", now)] {
+                            let attached = XCTAttachment(image: UIImage(cgImage: picture))
+                            attached.name = "\(size) \(direction) \(Int(width)) \(name)"
+                            attached.lifetime = .keepAlways
+                            add(attached)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: The line of an opened dictation
 
     func testAtRestNothingOfASoundIsHeard() {
@@ -246,5 +291,49 @@ final class HistoryLineTests: XCTestCase {
     func testWithoutAPictureTheWordsAreShared() async {
         let shared = await NumbersView.shared(RambleNumbers(RambleStatsSnapshot()), in: EnvironmentValues())
         XCTAssertEqual(shared as? String, "\(NumbersPage.count(0)), ramble.is")
+    }
+}
+
+/// What stands over the words of a dictation, as it was set before.
+private struct OldHistoryLine: View {
+    let take: Take
+    let sound: URL
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                ZStack(alignment: .leadingFirstTextBaseline) {
+                    time(Take.usualMeta).hidden()
+                    time(take.meta)
+                }
+                .fixedSize()
+                LineSignature(id: take.id, file: sound)
+                    .frame(minWidth: LineView.least(), idealWidth: LineView.least(), maxWidth: .infinity)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                flags.fixedSize()
+            }
+            HStack(spacing: 6) {
+                time(take.meta)
+                flags
+            }
+        }
+    }
+
+    private func time(_ meta: String) -> some View {
+        Text(meta)
+            .typeset(Bauspiel.Typography.meta)
+            .foregroundStyle(Bauspiel.Palette.grey)
+    }
+
+    @ViewBuilder private var flags: some View {
+        if let count = take.momentFlags?.count, count > 0 {
+            HStack(spacing: 2) {
+                Image(systemName: "flag.fill")
+                    .font(.caption2)
+                Text(verbatim: count.formatted())
+                    .typeset(Bauspiel.Typography.meta)
+            }
+            .foregroundStyle(Bauspiel.Palette.ink)
+        }
     }
 }

@@ -25,6 +25,8 @@ struct WaitingWords: Equatable {
         case triedInRamble
         /// The app that had focus at the start is no longer in front.
         case targetChanged
+        /// The take didn't sound like the person: nothing was pasted on purpose.
+        case otherVoice
         /// Anything else. Trying the paste again is the whole answer.
         case notPasted
 
@@ -55,6 +57,7 @@ struct WaitingWords: Equatable {
         /// copies and their ⌘V pastes.
         case copy
         case paste
+        case retry
     }
 
     /// The words, as they would have been pasted.
@@ -65,16 +68,39 @@ struct WaitingWords: Equatable {
     /// History could not keep this take, so the block is the only place the
     /// words are. Said on the block, and Later does not claim otherwise.
     var isKeptNowhereElse = false
+    /// Intentionally skipped.
+    var omittedFromHistory = false
+    var editFailure: String?
+    /// Two takes can have exactly the same words.
+    var heldSession: DictationSessionID?
+    /// Specific reason why `DraftHoldRule` held this draft for 1-click review.
+    var holdReason: DraftHoldReason?
+    /// Belongs to a stopped take that Delete all already cleared: wait in memory
+    /// only, never auto-copy, and drop every reference once delivered.
+    var fromDeletedTake = false
 
-    /// Later promises a place in History. Dismiss is separate after Copy.
-    var canKeepForLater: Bool { !isCopied && !isKeptNowhereElse }
+    var isUnsavedHold: Bool { cause == .otherVoice && editFailure == nil && (omittedFromHistory || isKeptNowhereElse) }
+
+    /// An actual storage failure needs attention. Dismiss is separate after Copy.
+    var canKeepForLater: Bool { !isCopied && !isKeptNowhereElse && !isUnsavedHold }
+
+    /// Copied words are the person's by now, and somebody else's are in History:
+    /// neither stays in the way. Words that are nowhere else do.
+    var leavesByItself: Bool { isCopied || (cause == .otherVoice && editFailure == nil && !isUnsavedHold) }
+
+    /// Whether a tap of the dictation key acts on them. Copied words have nothing
+    /// left to press, and somebody else's must not be typed by the tap that
+    /// begins the next dictation: only the button pastes them.
+    var keyActs: Bool { !isCopied && cause != .otherVoice }
 
     /// What else the person must know, or `nil`.
     var note: String? {
-        isKeptNowhereElse ? L10n.mac("This dictation couldn’t be saved.") : nil
+        if isUnsavedHold { return L10n.mac("Only in memory. Paste or delete these words before quitting.") }
+        return isKeptNowhereElse ? L10n.mac("This dictation couldn’t be saved.") : nil
     }
 
     var action: Action {
+        if editFailure != nil { return .retry }
         if case .typingProtected = cause { return .copy }
         return .paste
     }
@@ -97,13 +123,14 @@ struct WaitingWords: Equatable {
             return L10n.tr("%@ is blocking paste", holder)
         case .typingProtected(nil):
             return L10n.tr("Typing protected")
-        case .typingWorksAgain, .notPasted, .triedInRamble:
+        case .typingWorksAgain, .notPasted, .otherVoice, .triedInRamble:
             return nil
         }
     }
 
     /// Why, in about eight words. `key` is the dictation key's short name.
     func reason(key: String) -> String {
+        if let editFailure { return editFailure }
         if isCopied {
             switch cause {
             case .noTextField:
@@ -118,7 +145,7 @@ struct WaitingWords: Equatable {
                 return L10n.tr("Copied. Typing is protected here. Press ⌘V to paste.")
             case .targetChanged:
                 return L10n.mac("The active app changed.") + " " + L10n.tr("Copied. Press ⌘V to paste.")
-            case .typingWorksAgain, .notPasted:
+            case .typingWorksAgain, .notPasted, .otherVoice:
                 return L10n.tr("Copied. Press ⌘V to paste.")
             }
         }
@@ -133,6 +160,8 @@ struct WaitingWords: Equatable {
             return L10n.tr("No text field. Click one, then tap %@.", Self.midSentence(key))
         case .targetChanged:
             return L10n.mac("The active app changed.") + " " + L10n.tr("Not pasted.")
+        case .otherVoice:
+            return DraftHoldRule.noticeMessage(for: holdReason ?? .bystanderSuspect)
         case .notPasted:
             return L10n.tr("Not pasted.")
         }
@@ -159,13 +188,16 @@ struct WaitingWords: Equatable {
         switch action {
         case .copy: return L10n.tr("Copy")
         case .paste: return L10n.tr("Paste")
+        case .retry: return L10n.tr("Retry")
         }
     }
 
     /// The whole block, for VoiceOver: state, reason, then what the key does.
     /// Never the words themselves: they would be read aloud to the room.
     func accessibilityLabel(keyName: String, key: String) -> String {
-        if isCopied { return reason(key: key) }
+        if let editFailure { return [editFailure, keyName, actionVerb].joined(separator: " ") }
+        if isUnsavedHold, let note { return reason(key: key) + " " + note }
+        if !keyActs { return reason(key: key) }
         let job = action == .copy
             ? L10n.tr("%@ copies.", keyName)
             : L10n.tr("%@ pastes.", keyName)
@@ -178,8 +210,8 @@ enum TakeOutcome: Equatable {
     /// The words landed after waiting. `app` is where, when known.
     case pasted(into: String?)
     /// The person chose Later, or pressed Escape. `chord` is the paste-last
-    /// shortcut, when one is set. `inHistory` is false for the rare take
-    /// History could not keep: then the chord is the only way back.
+    /// shortcut, when one is set. With no History copy the words last only
+    /// until another take replaces them or Ramble quits.
     case kept(inHistory: Bool = true, chord: String?)
 
     /// Pasted and kept share the done sign. A take History could not keep needs the
@@ -226,15 +258,17 @@ enum TakeOutcome: Equatable {
 
 extension DictationHotkey {
     /// The key as it is drawn on a key cap: "Right ⌘".
-    var shortTitle: String {
+    var shortTitle: String { shortTitle(language: nil) }
+
+    func shortTitle(language: AppLanguage?) -> String {
         switch self {
         case .fn: return "Fn"
-        case .rightCommand: return L10n.tr("Right ⌘")
-        case .rightOption: return L10n.tr("Right ⌥")
-        case .leftControl: return L10n.tr("Left ⌃")
-        case .leftCommand: return L10n.tr("Left ⌘")
-        case .leftOption: return L10n.tr("Left ⌥")
-        case .rightControl: return L10n.tr("Right ⌃")
+        case .rightCommand: return L10n.tr("Right ⌘", language: language)
+        case .rightOption: return L10n.tr("Right ⌥", language: language)
+        case .leftControl: return L10n.tr("Left ⌃", language: language)
+        case .leftCommand: return L10n.tr("Left ⌘", language: language)
+        case .leftOption: return L10n.tr("Left ⌥", language: language)
+        case .rightControl: return L10n.tr("Right ⌃", language: language)
         }
     }
 

@@ -148,6 +148,7 @@ final class AppModel {
         }
         words = WordBook.standard()
         dictation.learn(words.entries, snippets: words.snippets)
+        dictation.expect(PersonLanguages.onThisPhone())
         words.onChange = { [dictation] in dictation.learn($0, snippets: $1) }
         deviceBook = DeviceBook(words: words, dictation: dictation)
         devices = Devices(
@@ -180,6 +181,7 @@ final class AppModel {
                     self?.dictation.handleApplicationState(active: true)
                     self?.refreshComputePolicy()
                     self?.words.readAgain()
+                    self?.dictation.expect(PersonLanguages.onThisPhone())
                     self?.devices.tell(.start)
                     // Right after launch the system may not list them all yet.
                     Task { await LiveActivityController.endLeftBehind() }

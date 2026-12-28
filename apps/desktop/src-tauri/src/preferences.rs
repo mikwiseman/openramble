@@ -69,6 +69,16 @@ impl ToneProfileChoice {
     }
 }
 
+/// Applies to dictation, independently of the language of the window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HebrewMode {
+    #[default]
+    Off,
+    Automatic,
+    Always,
+}
+
 /// How large the take block is while somebody speaks. `DictationOverlaySize` on
 /// the Mac. A block that has something to say is as large as that needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -103,12 +113,32 @@ pub struct Preferences {
     /// non-toggling playback query).
     #[serde(default)]
     pub media_auto_pause: bool,
+    /// Turn the computer's own sound down while dictating: what the
+    /// loudspeakers play reaches the microphone (`adapters/volume.rs`).
+    #[serde(default = "yes")]
+    pub quieter_sound: bool,
+    /// Like the Mac, only takes effect when a verified reader is present.
+    #[serde(default = "yes")]
+    pub checks_words_twice: bool,
+    /// Opt-in desktop voice-cleaning and English-writing chain (off by default).
+    /// Only used when the cleaner weights lie beside the model.
+    #[serde(default)]
+    pub cleans_other_voices: bool,
+    #[serde(default)]
+    pub hebrew: HebrewMode,
     /// The microphone that hears, and nothing for the system's own. Its name
     /// is kept too: one that is unplugged cannot be asked for it.
     #[serde(default)]
     pub microphone: Option<Choice>,
     #[serde(default)]
     pub window_size: WindowSize,
+    /// The story of Reed aloud that comes next, from 0.
+    #[serde(default)]
+    pub next_game_story: usize,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Default for Preferences {
@@ -121,8 +151,13 @@ impl Default for Preferences {
             tone_app_overrides: BTreeMap::new(),
             moment_flag_hotkey: None,
             media_auto_pause: false,
+            quieter_sound: true,
+            checks_words_twice: true,
+            cleans_other_voices: false,
+            hebrew: HebrewMode::Off,
             microphone: None,
             window_size: WindowSize::Normal,
+            next_game_story: 0,
         }
     }
 }
@@ -203,8 +238,11 @@ mod tests {
         assert!(prefs.tone_app_overrides.is_empty());
         assert!(prefs.moment_flag_hotkey.is_none());
         assert!(!prefs.media_auto_pause);
+        assert!(prefs.quieter_sound);
+        assert!(!prefs.cleans_other_voices);
         assert!(prefs.microphone.is_none());
         assert_eq!(prefs.window_size, WindowSize::Normal);
+        assert_eq!(prefs.next_game_story, 0);
     }
 
     #[test]
@@ -223,8 +261,10 @@ mod tests {
         assert!(parsed.solid_surfaces);
         assert_eq!(parsed.tone_profile, ToneProfileChoice::Auto);
         assert!(!parsed.media_auto_pause);
+        assert!(parsed.quieter_sound);
         assert!(parsed.microphone.is_none());
         assert_eq!(parsed.window_size, WindowSize::Normal);
+        assert_eq!(parsed.next_game_story, 0);
     }
 
     #[test]
@@ -251,8 +291,10 @@ mod tests {
                     .insert("alacritty".into(), ToneProfileChoice::Code);
                 p.moment_flag_hotkey = Some("Ctrl+Shift+M".into());
                 p.media_auto_pause = true;
+                p.quieter_sound = false;
                 p.microphone = Some(yeti.clone());
                 p.window_size = WindowSize::Tiny;
+                p.next_game_story = 3;
             })
             .unwrap();
         let reloaded = PreferencesStore::open(&dir);
@@ -266,8 +308,10 @@ mod tests {
         );
         assert_eq!(got.moment_flag_hotkey.as_deref(), Some("Ctrl+Shift+M"));
         assert!(got.media_auto_pause);
+        assert!(!got.quieter_sound);
         assert_eq!(got.microphone, Some(yeti));
         assert_eq!(got.window_size, WindowSize::Tiny);
+        assert_eq!(got.next_game_story, 3);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

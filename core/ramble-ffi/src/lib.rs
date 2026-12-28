@@ -1,5 +1,5 @@
-//! The boundary the Swift apps call across: the Mac for its text pipeline, and
-//! the Mac and the iPhone for the person's other devices.
+//! The boundary the Swift apps call across: the Mac for its text pipeline and
+//! Reed aloud, and the Mac and the iPhone for the person's other devices.
 //!
 //! The types here deliberately mirror the core's rather than re-exporting them.
 //! That is not duplication for its own sake: it keeps the published surface an
@@ -11,6 +11,8 @@
 // is the single, deliberate exception. No hand-written `unsafe` belongs here:
 // everything below is safe Rust delegating to the core.
 #![allow(unsafe_code)]
+
+mod game;
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -729,7 +731,8 @@ pub fn process_text_with_acoustic_and_tone(
             };
             pipeline.run_with_acoustic(&recognized, &words, Some(&adapter))
         }
-        _ => pipeline.run(&recognized),
+        // Timings without a scorer mean a second listen displaced the take.
+        _ => pipeline.run_with_acoustic(&recognized, &words, None),
     };
     FfiTextResult {
         text: run.output.text,
@@ -883,6 +886,20 @@ mod tests {
             Some(Box::new(MockScorer { qwen_score: -2.0 })),
         );
         assert_eq!(accepted.text, "Try Qwen next.");
+
+        let after_pause = process_text_with_acoustic(
+            "Try Queen next.".to_string(),
+            Vec::new(),
+            Vec::new(),
+            false,
+            true,
+            true,
+            FfiPromptMode::Verbatim,
+            context.clone(),
+            words.clone(),
+            None,
+        );
+        assert_eq!(after_pause.text, "Try Queen next.");
 
         let rejected = process_text_with_acoustic(
             "Try Queen next.".to_string(),

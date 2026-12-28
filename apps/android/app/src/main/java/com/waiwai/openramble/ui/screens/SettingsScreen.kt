@@ -386,7 +386,7 @@ fun SettingsScreen(
                     onClick = {
                         askedKeeping = null
                         settings.setKeepDictations(choice)
-                        dictation.applyRetention()
+                        if (choice == KeepDictations.NEVER) dictation.clearAllTakes() else dictation.applyRetention()
                     },
                 )
             },

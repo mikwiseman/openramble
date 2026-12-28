@@ -179,6 +179,25 @@ final class StreamedSegmentRecognizerTests: XCTestCase {
         XCTAssertNil(recognizer.finishedSpeculativeResult)
     }
 
+    /// Read from three joined microphones, and the take ends as the first one's
+    /// sound, or the other way round: then the text of the pause isn't the take's.
+    func testAPauseReadFromOtherMicrophonesIsReadAgain() async {
+        func tone(_ pitch: Float) -> [Float] { (0..<70_400).map { 0.2 * sinf(2 * .pi * pitch * Float($0) / 16_000) } }
+        let read = tone(200), quiet = [Float](repeating: 0.0001, count: 9_600)
+        for (take, isKept, name) in [
+            (read, true, "only more silence"),
+            (zip(read, tone(330)).map { $0 + 0.1 * $1 }, true, "joined once more over a longer stretch"),
+            (tone(330), false, "another sound"),
+            (read.map { 0.6 * $0 }, false, "the first microphone, softer or louder"),
+        ] {
+            let recognizer = StreamedSegmentRecognizer { _ in made("read at the pause") }
+            recognizer.submit(.startSpeculative(samples: read, baseOffset: 0))
+            recognizer.cancelSpeculativeIfInvalid(for: take + quiet, consumedSamples: 0, minimumSubmissionSamples: 32_000)
+            _ = await recognizer.finish()
+            XCTAssertEqual(recognizer.finishedSpeculativeResult != nil, isKept, name)
+        }
+    }
+
     func testCommittedSegmentMatchingSpeculativeReusesResultWithoutRedecoding() async {
         let calls = ConcurrencyCounter()
         let recognizer = StreamedSegmentRecognizer { samples in

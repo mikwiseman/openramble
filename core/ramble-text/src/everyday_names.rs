@@ -1,4 +1,12 @@
-//! Capitalization for app names in prose. Mirrors EverydayNames.swift.
+//! Gives a capital to the names of everyday apps that the recognizer left small:
+//! "save it in telegram", "my mac", "using their google account".
+//!
+//! Only the case changes, and only where the ordinary word can't be meant: "a
+//! telegram from Paris", "an ancient codex", "just google it" and "mac and
+//! cheese" stay. In doubt the word stays small; `context_gate` still gives a
+//! capital to names that technical words around them prove.
+//!
+//! Ported from `Packages/DictationCore/Sources/DictationCore/EverydayNames.swift`.
 
 use std::collections::HashSet;
 
@@ -134,8 +142,8 @@ pub fn capitalize(text: &str, taught: &[&str]) -> String {
             name
         } else {
             let Some(after) = after.filter(|after| {
-                !small.contains(after.text.as_str())
-                    && stands_alone(&chars, after)
+                stands_alone(&chars, after)
+                    && !small.contains(after.text.as_str())
                     && chars[after.start..after.end].iter().collect::<String>() == "hunt"
             }) else {
                 continue;
@@ -166,6 +174,7 @@ fn is_meant(name: &str, before: Option<&Word>, after: Option<&Word>) -> bool {
     let next = after.map_or("", |word| word.text.as_str());
     let previous = before.map_or("", |word| word.text.as_str());
     match name {
+        // "a big mac", "the mac address".
         "mac" => !NETWORK_WORDS.contains(&next) && previous != "big",
         "google" => {
             THINGS.contains(&next)
@@ -253,4 +262,104 @@ fn stands_alone(chars: &[char], word: &Word) -> bool {
             && !chars
                 .get(word.end + 1)
                 .is_some_and(|&c| is_word_character(c))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::capitalize;
+
+    #[test]
+    fn a_name_that_was_said_gets_its_capital() {
+        for (heard, written) in [
+            (
+                "Please save it in telegram and tell me when.",
+                "Please save it in Telegram and tell me when.",
+            ),
+            (
+                "Then check codex, it should be done.",
+                "Then check Codex, it should be done.",
+            ),
+            (
+                "Take the plan from codex and send it with whatsapp.",
+                "Take the plan from Codex and send it with WhatsApp.",
+            ),
+            (
+                "She signs in with her google account there.",
+                "She signs in with her Google account there.",
+            ),
+            (
+                "Test it on ios and mac and then send it.",
+                "Test it on ios and Mac and then send it.",
+            ),
+            (
+                "The version for mac app users is what you need.",
+                "The version for Mac app users is what you need.",
+            ),
+            (
+                "Look at what people write on instagram and reddit.",
+                "Look at what people write on Instagram and Reddit.",
+            ),
+            (
+                "Whatsapp is where they talk.",
+                "WhatsApp is where they talk.",
+            ),
+            (
+                "Our launch on product hunt is next.",
+                "Our launch on Product Hunt is next.",
+            ),
+            (
+                "Это работает на mac и в telegram.",
+                "Это работает на Mac и в Telegram.",
+            ),
+            (
+                "When does the android app come?",
+                "When does the Android app come?",
+            ),
+            ("Открой ещё telegram.", "Открой ещё Telegram."),
+            (
+                "Открой еще\u{0308} telegram.",
+                "Открой еще\u{0308} Telegram.",
+            ),
+        ] {
+            assert_eq!(capitalize(heard, &[]), written);
+            assert_eq!(
+                capitalize(written, &[]),
+                written,
+                "twice is the same as once"
+            );
+        }
+    }
+
+    #[test]
+    fn an_ordinary_word_stays_small() {
+        for text in [
+            "He sent a telegram from Paris, you know.",
+            "The telegram arrived before the letter.",
+            "That medieval codex is what the museum shows.",
+            "They kept their notes in codex form.",
+            "The film is about an android who can dream.",
+            "Just google it when you need it.",
+            "You could google the address yourself.",
+            "I want to google how this works.",
+            "We had mac and cheese before the film.",
+            "What is the mac address of this printer?",
+            "That happens in the mac layer of the network.",
+            "Every product hunts for its own people.",
+            "Look at github.com/telegram and codex-cli there.",
+            "Write to help@telegram.org about this.",
+            "Han skickade ett telegram till henne.",
+        ] {
+            assert_eq!(capitalize(text, &[]), text);
+        }
+    }
+
+    #[test]
+    fn a_word_the_person_taught_in_small_letters_stays() {
+        let text = "Take it from codex there.";
+        assert_eq!(capitalize(text, &["codex"]), text);
+        assert_eq!(capitalize(text, &["the codex board"]), text);
+        let text = "Наш проект на product hunt.";
+        assert_eq!(capitalize(text, &["hunt"]), text);
+        assert_eq!(capitalize(text, &["product"]), text);
+    }
 }

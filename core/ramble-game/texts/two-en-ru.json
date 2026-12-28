@@ -1,0 +1,78 @@
+[
+  {
+    "id": "tuesday",
+    "title": "A very busy Tuesday",
+    "from": "en",
+    "to": "ru",
+    "pages": [
+      {
+        "id": "two-en-ru-01",
+        "text": "Tell my brother I am almost there, просто лифт снова застрял на четвёртом этаже.",
+        "switchWord": 7
+      },
+      {
+        "id": "two-en-ru-02",
+        "text": "Please move our morning call to eleven, потому что чайник до сих пор не закипел.",
+        "switchWord": 7
+      },
+      {
+        "id": "two-en-ru-03",
+        "text": "I checked the budget sheet twice, но цифра внизу почему-то всё равно улыбается.",
+        "switchWord": 6
+      },
+      {
+        "id": "two-en-ru-04",
+        "text": "Leave the spare keys by the front door, только не буди кота на зелёном пледе.",
+        "switchWord": 8
+      },
+      {
+        "id": "two-en-ru-05",
+        "text": "We promised a brief update for Friday, а в итоге написали целый роман про шрифты.",
+        "switchWord": 7
+      },
+      {
+        "id": "two-en-ru-06",
+        "text": "Pick up a dozen fresh peaches on your way back, и заодно посмотри, открыта ли булочная.",
+        "switchWord": 10
+      }
+    ]
+  },
+  {
+    "id": "balcony",
+    "title": "The balcony committee",
+    "from": "en",
+    "to": "ru",
+    "pages": [
+      {
+        "id": "two-en-ru-07",
+        "text": "Our upstairs neighbour fixed the squeaky bench, зато теперь на балконе поселился важный голубь.",
+        "switchWord": 7
+      },
+      {
+        "id": "two-en-ru-08",
+        "text": "Bring a warm scarf and dry boots, потому что ветер с реки сегодня совсем не шутит.",
+        "switchWord": 7
+      },
+      {
+        "id": "two-en-ru-09",
+        "text": "The plumber asked for one quiet hour, а через пять минут уже просил большую отвёртку.",
+        "switchWord": 7
+      },
+      {
+        "id": "two-en-ru-10",
+        "text": "Somebody left a huge wooden box by the hall, и никто в подъезде ещё не признался, чьи это качели.",
+        "switchWord": 9
+      },
+      {
+        "id": "two-en-ru-11",
+        "text": "Pack two jars of ginger jam for the picnic, но хлеб лучше взять тёплый возле парка.",
+        "switchWord": 9
+      },
+      {
+        "id": "two-en-ru-12",
+        "text": "Send the final draft before dusk, а я пока заварю крепкий чай с чабрецом и лимоном.",
+        "switchWord": 6
+      }
+    ]
+  }
+]

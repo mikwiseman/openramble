@@ -110,6 +110,8 @@ public actor ModelStore {
     private let verifier: ModelVerifier
     private let fileManager: FileManager
     private let injectedPromotionFailure: ModelPromotionCheckpoint?
+    private let sourceURLs: (@Sendable (ModelManifest.File) -> [URL])?
+    private let freeSpaceBytes: (@Sendable (URL) -> Int64?)?
 
     private var state: ModelState = .notInstalled
     private var observers: [UUID: AsyncStream<ModelState>.Continuation] = [:]
@@ -131,6 +133,30 @@ public actor ModelStore {
         self.fileManager = fileManager
         self.retryDelay = retryDelay
         self.injectedPromotionFailure = injectedPromotionFailure
+        self.sourceURLs = nil
+        self.freeSpaceBytes = nil
+    }
+
+    init(
+        manifest: ModelManifest,
+        layout: ModelInstallLayout,
+        downloader: ModelDownloading,
+        verifier: ModelVerifier = ModelVerifier(),
+        fileManager: FileManager = .default,
+        retryDelay: Duration = .seconds(2),
+        injectedPromotionFailure: ModelPromotionCheckpoint? = nil,
+        sourceURLs: (@Sendable (ModelManifest.File) -> [URL])? = nil,
+        freeSpaceBytes: (@Sendable (URL) -> Int64?)? = nil
+    ) {
+        self.manifest = manifest
+        self.layout = layout
+        self.downloader = downloader
+        self.verifier = verifier
+        self.fileManager = fileManager
+        self.retryDelay = retryDelay
+        self.injectedPromotionFailure = injectedPromotionFailure
+        self.sourceURLs = sourceURLs
+        self.freeSpaceBytes = freeSpaceBytes
     }
 
     // MARK: - Observation
@@ -172,7 +198,7 @@ public actor ModelStore {
         do {
             try recoverInterruptedPromotion()
         } catch {
-            setState(.repairRequired("couldn't recover an interrupted model update"))
+            setState(.repairRequired(L10n.tr("couldn't recover an interrupted model update")))
             return state
         }
         sweepStaleStaging()
@@ -217,7 +243,7 @@ public actor ModelStore {
 
         guard fileManager.fileExists(atPath: layout.readyMarker.path) else {
             if fileManager.fileExists(atPath: layout.installedDirectory.path) {
-                setState(.repairRequired("the model's ready marker is missing"))
+                setState(.repairRequired(L10n.tr("the model's ready marker is missing")))
                 return state
             }
             setState(.notInstalled)
@@ -229,13 +255,15 @@ public actor ModelStore {
             let data = try LocalFile.read(layout.readyMarker)
             marker = try JSONDecoder().decode(ModelReadyMarker.self, from: data)
             guard marker.describesSameFiles(manifest) else {
-                throw ModelStoreError.repairRequired("the model marker is incompatible with this app version")
+                throw ModelStoreError.repairRequired(L10n.tr(
+                    "the model marker is incompatible with this app version"
+                ))
             }
         } catch let error as ModelStoreError {
             setRefreshFailure(error)
             return state
         } catch {
-            setState(.repairRequired("the model marker is damaged"))
+            setState(.repairRequired(L10n.tr("the model marker is damaged")))
             return state
         }
 
@@ -279,6 +307,35 @@ public actor ModelStore {
         }
     }
 
+    static func inventoryValues(
+        at url: URL, path: String, expected: Set<String>,
+        read: (URL) throws -> URLResourceValues = {
+            try $0.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey])
+        }
+    ) throws -> URLResourceValues? {
+        let cache = expected.contains("mouth.eyes") && !expected.contains(path)
+            && path.range(of: #"\Amouth\.eyes\.e1(?:\.[0-9a-f]{8}\.tmp)?\z"#, options: .regularExpression) != nil
+        let sidecar = ScribeCafeAddon.isOptionalSidecar(path: path, expectedFiles: expected)
+        func missing(_ error: Error) -> Bool {
+            if let error = error as? CocoaError {
+                return error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile
+            }
+            return (error as? POSIXError)?.code == .ENOENT
+        }
+        let values: URLResourceValues
+        do {
+            values = try read(url)
+        } catch where cache && path.hasSuffix(".tmp") && missing(error) {
+            // The encoder may have renamed it since enumeration. Check again without cached keys.
+            do { values = try read(URL(fileURLWithPath: url.path)) }
+            catch where missing(error) { return nil }
+        }
+        guard values.isSymbolicLink != true else {
+            throw ModelStoreError.repairRequired(L10n.tr("%@ is a symbolic link", url.lastPathComponent))
+        }
+        return (cache || sidecar) ? nil : values
+    }
+
     /// Check the exact inventory and dimensions. If the metadata has changed either this
     /// marker of the old format, SHA-256 is confirmed before Ready.
     private func validateInstalledFiles(
@@ -288,7 +345,7 @@ public actor ModelStore {
         let expectedPaths = Set(manifest.files.map(\.path))
         let engine = layout.engineDirectory
         guard fileManager.fileExists(atPath: engine.path) else {
-            throw ModelStoreError.repairRequired("the model folder is missing")
+            throw ModelStoreError.repairRequired(L10n.tr("the model folder is missing"))
         }
 
         guard let enumerator = fileManager.enumerator(
@@ -296,7 +353,7 @@ public actor ModelStore {
             includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey],
             options: []
         ) else {
-            throw ModelStoreError.repairRequired("couldn't read the model files")
+            throw ModelStoreError.repairRequired(L10n.tr("couldn't read the model files"))
         }
 
         var actualPaths = Set<String>()
@@ -304,13 +361,13 @@ public actor ModelStore {
         let previous = Dictionary(uniqueKeysWithValues: (marker.installedFiles ?? []).map { ($0.path, $0) })
 
         for case let url as URL in enumerator {
-            let values = try url.resourceValues(forKeys: [
-                .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey,
-            ])
-            guard values.isSymbolicLink != true else {
-                throw ModelStoreError.repairRequired("\(url.lastPathComponent) is a symbolic link")
+            let prefix = engine.standardizedFileURL.path + "/"
+            guard url.standardizedFileURL.path.hasPrefix(prefix) else {
+                throw ModelStoreError.repairRequired(L10n.tr("a model file escaped the install directory"))
             }
-            guard values.isRegularFile == true else { continue }
+            let path = String(url.standardizedFileURL.path.dropFirst(prefix.count))
+            guard let values = try Self.inventoryValues(at: url, path: path, expected: expectedPaths),
+                  values.isRegularFile == true else { continue }
 
             // Finder creates `.DS_Store` when simply browsing a folder. This is his
             // garbage, not a model file: remove and continue because repair
@@ -320,35 +377,29 @@ public actor ModelStore {
                 continue
             }
 
-            let prefix = engine.standardizedFileURL.path + "/"
-            guard url.standardizedFileURL.path.hasPrefix(prefix) else {
-                throw ModelStoreError.repairRequired("a model file escaped the install directory")
-            }
-            let path = String(url.standardizedFileURL.path.dropFirst(prefix.count))
             actualPaths.insert(path)
 
             guard let expected = manifest.files.first(where: { $0.path == path }) else {
-                throw ModelStoreError.repairRequired("unexpected file \(path)")
+                throw ModelStoreError.repairRequired(L10n.tr("unexpected file %@", path))
             }
             let byteCount = Int64(values.fileSize ?? -1)
             guard byteCount == expected.byteCount else {
-                throw ModelStoreError.repairRequired("wrong size for \(path)")
+                throw ModelStoreError.repairRequired(L10n.tr("wrong size for %@", path))
             }
 
             let item = ModelReadyMarker.InstalledFile(
                 path: path,
                 byteCount: byteCount,
-                modifiedAt: values.contentModificationDate,
-                fileNumber: ModelReadyMarker.InstalledFile.number(at: url)
+                modifiedAt: values.contentModificationDate, identity: SecondEarFileStamp(of: url)
             )
-            // A record from before file numbers counts as it did then and gets its number
+            // A record from before file stamps counts as it did then and gets its stamp
             // now. Reading the whole model again would hold up the first dictation after
             // an update.
-            if previous[path]?.numbered(item.fileNumber) != item {
+            if previous[path]?.stamped(item.identity) != item {
                 do {
                     try verifier.verify(file: expected, at: url)
                 } catch {
-                    throw ModelStoreError.repairRequired("\(path) is damaged")
+                    throw ModelStoreError.repairRequired(L10n.tr("%@ is damaged", path))
                 }
             }
             metadata.append(item)
@@ -356,7 +407,7 @@ public actor ModelStore {
 
         guard actualPaths == expectedPaths else {
             let missing = expectedPaths.subtracting(actualPaths).sorted().joined(separator: ", ")
-            throw ModelStoreError.repairRequired("missing files: \(missing)")
+            throw ModelStoreError.repairRequired(L10n.tr("missing files: %@", missing))
         }
         return metadata.sorted { $0.path < $1.path }
     }
@@ -490,7 +541,9 @@ public actor ModelStore {
                 try removeStaging(staging)
                 setState(.notInstalled)
             } catch {
-                setState(.failed(.install("download cancelled, but the partial files weren't deleted: \(error.localizedDescription)")))
+                setState(.failed(.install(L10n.tr(
+                    "download cancelled, but the partial files weren't deleted: %@", error.localizedDescription
+                ))))
             }
         } catch let error as ModelStoreError {
             let primary = String(describing: error)
@@ -498,7 +551,9 @@ public actor ModelStore {
                 try removeStaging(staging)
                 setState(.failed(error))
             } catch {
-                setState(.failed(.install("\(primary); staging wasn't deleted: \(error.localizedDescription)")))
+                setState(.failed(.install(L10n.tr(
+                    "%@; staging wasn't deleted: %@", primary, error.localizedDescription
+                ))))
             }
         } catch {
             let primary = error.localizedDescription
@@ -506,7 +561,9 @@ public actor ModelStore {
                 try removeStaging(staging)
                 setState(.failed(.install(primary)))
             } catch {
-                setState(.failed(.install("\(primary); staging wasn't deleted: \(error.localizedDescription)")))
+                setState(.failed(.install(L10n.tr(
+                    "%@; staging wasn't deleted: %@", primary, error.localizedDescription
+                ))))
             }
         }
     }
@@ -580,7 +637,8 @@ public actor ModelStore {
     /// therefore, the peak reserve is needed a little more than the model itself.
     private func preflightDiskSpace() throws {
         let required = Int64(Double(manifest.totalByteCount) * 1.2)
-        guard let available = FreeSpace.bytes(at: layout.root.deletingLastPathComponent()) else { return }
+        let probePath = layout.root.deletingLastPathComponent()
+        guard let available = freeSpaceBytes?(probePath) ?? FreeSpace.bytes(at: probePath) else { return }
 
         guard available > required else {
             throw ModelStoreError.notEnoughDiskSpace(
@@ -598,9 +656,12 @@ public actor ModelStore {
         for file in manifest.files {
             try Task.checkCancellation()
 
-            let sources = manifest.downloadURLs(for: file)
+            let sources = sourceURLs?(file) ?? manifest.downloadURLs(for: file)
             guard !sources.isEmpty else {
-                throw ModelStoreError.manifest("couldn't build a URL for \(file.path)")
+                if manifest.hasPlaceholderAddress {
+                    throw ModelStoreError.manifest(L10n.tr("no public address is published yet for %@", file.path))
+                }
+                throw ModelStoreError.manifest(L10n.tr("couldn't build a URL for %@", file.path))
             }
             let destination = try layout.destination(for: file, inside: layout.engineDirectory(inside: staging))
             try fileManager.createDirectory(
@@ -685,7 +746,16 @@ public actor ModelStore {
                         return
                     } catch {
                         try? fileManager.removeItem(at: temporary)
-                        throw ModelDownloadError.placing(file.path, failure: error)
+                        if error.isLocalWriteFailure {
+                            throw ModelDownloadError.localWriteFailed(error.localizedDescription)
+                        }
+                        // Placing it is a local operation, so a failure here is
+                        // this Mac's, not the source's — but unlike a full disk
+                        // it is worth one more try, because what we saw was a
+                        // file going missing rather than a volume filling up.
+                        throw ModelDownloadError.network(
+                            L10n.tr("couldn't store %@: %@", file.path, error.localizedDescription)
+                        )
                     }
                 } catch ModelDownloadError.cancelled {
                     throw CancellationError()
@@ -853,8 +923,7 @@ public actor ModelStore {
             return .init(
                 path: file.path,
                 byteCount: Int64(values.fileSize ?? -1),
-                modifiedAt: values.contentModificationDate,
-                fileNumber: ModelReadyMarker.InstalledFile.number(at: url)
+                modifiedAt: values.contentModificationDate, identity: SecondEarFileStamp(of: url)
             )
         }.sorted { $0.path < $1.path }
     }
@@ -898,7 +967,7 @@ public actor ModelStore {
             }
             setState(.notInstalled)
         } catch {
-            setState(.failed(.install("couldn't delete the model: \(error.localizedDescription)")))
+            setState(.failed(.install(L10n.tr("couldn't delete the model: %@", error.localizedDescription))))
         }
     }
 }

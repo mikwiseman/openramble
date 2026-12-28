@@ -26,6 +26,7 @@ struct SharedCorePipeline: TextProcessing {
     let context: DictationContext
     /// Optional deterministic tone/casing profile (`nil` preserves legacy output).
     let toneProfile: ToneProfile?
+    private let needsWordContext: Bool
 
     init(
         replacements: [DictionaryReplacement],
@@ -37,6 +38,7 @@ struct SharedCorePipeline: TextProcessing {
         toneProfile: ToneProfile? = nil
     ) {
         self.replacements = replacements
+        needsWordContext = replacements.contains(where: \.needsWordContext)
         self.snippets = snippets
         self.allowPressReturnCommand = allowPressReturnCommand
         self.spokenCorrections = spokenCorrections
@@ -44,6 +46,8 @@ struct SharedCorePipeline: TextProcessing {
         self.context = context
         self.toneProfile = toneProfile
     }
+
+    var isWordForWord: Bool { toneProfile == .literal }
 
     var withoutReturn: any TextProcessing {
         var copy = self
@@ -60,6 +64,14 @@ struct SharedCorePipeline: TextProcessing {
         timedWords: [TimedWordSpan],
         scoreSpan: AcousticSpanScorer?
     ) -> TextPipeline.Run {
+        // This version of the shared dictionary replaces a phrase everywhere.
+        // Only the Swift pipeline checks each little word in its own context.
+        if needsWordContext {
+            return TextPipeline(
+                replacements: replacements, snippets: snippets, allowPressReturnCommand: allowPressReturnCommand,
+                spokenCorrections: spokenCorrections, mode: mode, context: context, toneProfile: toneProfile
+            ).run(recognized, timedWords: timedWords, scoreSpan: scoreSpan)
+        }
         let ffiAppCategory: FfiContextAppCategory
         switch context.appCategory {
         case .general: ffiAppCategory = .general
@@ -102,7 +114,7 @@ struct SharedCorePipeline: TextProcessing {
             ownNames: context.ownNames
         )
         let result: FfiTextResult
-        if let scoreSpan, !timedWords.isEmpty {
+        if !timedWords.isEmpty {
             result = processTextWithAcousticAndTone(
                 recognized: recognized,
                 replacements: ffiReplacements,
@@ -115,7 +127,7 @@ struct SharedCorePipeline: TextProcessing {
                 timedWords: timedWords.map {
                     FfiTimedWordSpan(text: $0.text, startMs: $0.startMs, endMs: $0.endMs)
                 },
-                scorer: ClosureAcousticSpanScorer(scoreSpan),
+                scorer: scoreSpan.map(ClosureAcousticSpanScorer.init),
                 toneProfile: ffiToneProfile
             )
         } else {
@@ -193,6 +205,8 @@ private extension FfiSpanKind {
 struct TrailingSpacePipeline: TextProcessing {
     let wrapped: any TextProcessing
     let appendsSpace: Bool
+
+    var isWordForWord: Bool { wrapped.isWordForWord }
 
     var withoutReturn: any TextProcessing {
         TrailingSpacePipeline(wrapped: wrapped.withoutReturn, appendsSpace: appendsSpace)

@@ -370,6 +370,7 @@ mod tests {
 
     fn waiting(copied: bool) -> Block {
         Block::Waiting {
+            correction: None,
             waiting: Waiting {
                 words: "Ship it Friday.".into(),
                 copied,

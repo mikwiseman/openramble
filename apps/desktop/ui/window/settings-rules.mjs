@@ -9,8 +9,20 @@ export const aboutFiles = (notices) => ABOUT_FILES.filter((notice) => notices.in
 export const limits = (notices) => notices.filter((notice) => !ABOUT_FILES.includes(notice));
 
 /** Whether this computer has a setting. Most of them are everywhere. */
-export function isHere(id, { platform, notices }) {
+export function isHere(id, { platform, notices, model, preferences }) {
   switch (id) {
+    // Its files are put there by hand. Without them the switch would do nothing.
+    case "hebrew":
+      return Boolean(model?.hebrewReady) || (preferences?.hebrew ?? "off") !== "off";
+    case "checksWordsTwice":
+      return Boolean(model?.secondEars?.length);
+    case "cleansOtherVoices":
+      return Boolean(model?.cleanerReady);
+    case "secondEarRu":
+    case "secondEarEn":
+      return Boolean(model?.secondEars?.some((ear) => ear.language === (id === "secondEarRu" ? "ru" : "en")));
+    case "quieterSound":
+      return Boolean(platform.canTurnDownSound);
     case "pauseMusic":
       return Boolean(platform.canPauseMedia);
     // Only the windows of Windows 11 are see-through.
@@ -41,6 +53,14 @@ export const KEYS = ["rightControl", "rightAlt", "rightShift", "leftControl"];
 export const keyNotice = (notices) => ["notice.noKey", "notice.keyStopped", "notice.toggleOnly"].find((notice) => notices.includes(notice)) ?? "dictating.handsFree";
 export const STYLES = ["auto", "prose", "casual", "code", "literal"];
 export const SIZES = ["normal", "small", "tiny"];
+export const HEBREW = ["off", "automatic", "always"];
+
+/** Without the Hebrew model only Never and the current choice remain. Auto also needs its detector. */
+export function hebrewChoices(model, choice = "off") {
+  return HEBREW.filter(
+    (id) => id === "off" || id === choice || (id === "automatic" ? Boolean(model?.hebrewReady && model?.hebrewHears) : Boolean(model?.hebrewReady)),
+  );
+}
 
 /** Not in the middle of a dictation, which began with one of the two. */
 export const canChangeWhoIsHeard = (phase) => !["starting", "listening", "writing"].includes(phase);

@@ -3,6 +3,12 @@ import DictationCore
 import Foundation
 import LocalASR
 
+/// Which beat of first-start onboarding `WelcomePage` is showing.
+enum WelcomeStage: Equatable, Sendable {
+    case setup
+    case tryIt
+}
+
 /// One thing Ramble needs from the person: where it stands, and what a press
 /// can do about it. Nothing is asked before a press.
 struct WelcomeStep: Equatable {
@@ -128,20 +134,34 @@ struct WelcomeVoice: Equatable {
     let hint: String
     let isDone: Bool
     let canTeach: Bool
+    let isFiltering: Bool
 
     /// `nil` until something was asked for: the page begins with three things.
-    init?(isAvailable: Bool, isKnown: Bool, voiceModel: ModelState, speechModel: ModelState) {
+    init?(isAvailable: Bool, isKnown: Bool, isFiltering: Bool, voiceModel: ModelState, speechModel: ModelState) {
         let isComing = voiceModel.isOnItsWay
         guard isAvailable, voiceModel.isReady || isComing || speechModel.isOnItsWay || speechModel.isReady else { return nil }
         isDone = isKnown && voiceModel.isReady
+        self.isFiltering = isDone && isFiltering
         canTeach = !isComing
-        hint = if isDone {
-            L10n.mac("Ramble knows your voice.")
+        hint = if self.isFiltering {
+            VoiceTeachingStep.spoken.taughtLead
+        } else if isDone {
+            HearsChoice.everyone.title()
         } else if isComing {
             L10n.mac("Getting what tells voices apart")
         } else {
             L10n.mac("Optional. In a loud room, Ramble helps filter out other speakers.")
         }
+    }
+
+    enum Action: Equatable {
+        case teach, onlyMe, cafe, finished
+    }
+
+    func action(canVisitCafe: Bool) -> Action {
+        guard isDone else { return .teach }
+        guard isFiltering else { return .onlyMe }
+        return canVisitCafe ? .cafe : .finished
     }
 }
 
@@ -154,13 +174,15 @@ private extension ModelState {
     }
 }
 
-/// The way out of the page.
+/// What the primary exit on the setup beat does.
 enum WelcomeExit: Equatable {
-    /// All three are done.
-    case start
-    /// Something is missing. Start waits, and beside it stands a way on:
-    /// recordings work without typing into other apps, and Home says what is
-    /// still missing.
+    /// Mic, Accessibility, and speech model are ready: advance into the live
+    /// Try dictation beat inside setup.
+    case tryDictation
+    /// Mic and speech model are ready, Accessibility was skipped: advance into
+    /// the in-setup voice-note try-it beat.
+    case tryWithoutTyping
+    /// Waiting on microphone or speech model. Start waits, while Not now stays open.
     case notYet
     /// The page was opened from Settings to be read. Nothing holds the person.
     case done
@@ -168,9 +190,115 @@ enum WelcomeExit: Equatable {
     init(isAgain: Bool, hearsYou: Bool, typesForYou: Bool, knowsTheWords: Bool) {
         if isAgain {
             self = .done
+        } else if hearsYou && typesForYou && knowsTheWords {
+            self = .tryDictation
+        } else if hearsYou && knowsTheWords {
+            self = .tryWithoutTyping
         } else {
-            self = hearsYou && typesForYou && knowsTheWords ? .start : .notYet
+            self = .notYet
         }
+    }
+
+    var canEnterTryIt: Bool {
+        self == .tryDictation || self == .tryWithoutTyping
+    }
+}
+
+/// Pure rules for the live first-sentence Try-It beat inside onboarding.
+enum WelcomeTrialRules {
+    enum Mode: Equatable, Sendable {
+        /// Full hotkey dictation (`KeyWord` / `[right ⌘]`) into the scratchpad.
+        case dictation
+        /// Accessibility was skipped: local in-setup mic test into the scratchpad.
+        case voiceNote
+    }
+
+    static func mode(accessibilityGranted: Bool) -> Mode {
+        accessibilityGranted ? .dictation : .voiceNote
+    }
+
+    static func hasFirstSentence(_ text: String) -> Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    static func lead(
+        mode: Mode,
+        hasSentence: Bool,
+        dictationState: DictationState,
+        isHandsFree: Bool,
+        hotkeyInSentence: String,
+        hotkeyShort: String
+    ) -> String {
+        if let live = HomeWords.whileTaking(dictationState, isHandsFree: isHandsFree, key: hotkeyInSentence) {
+            return live
+        }
+        if hasSentence {
+            switch mode {
+            case .dictation:
+                return L10n.mac(
+                    "That is how it works. Now click into any app and hold %@.",
+                    HomeWords.key(hotkeyShort, isFirst: false)
+                )
+            case .voiceNote:
+                return L10n.mac("That is how it works. Turn on Accessibility in Settings to type in any app.")
+            }
+        }
+        switch mode {
+        case .dictation:
+            return L10n.mac("Hold the key, say a sentence, and let go. Your words appear below.")
+        case .voiceNote:
+            return L10n.mac("Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime.")
+        }
+    }
+
+    static var samplePrompt: String {
+        L10n.mac("“Hello Ramble, this is my first sentence.”")
+    }
+}
+
+/// Tracks whether a dictation session began inside the focused Try-It scratchpad
+/// so words dictated into another app never show up here.
+struct WelcomeTrialTake: Equatable, Sendable {
+    private(set) var session: DictationSessionID?
+    private var lastSeenSession: DictationSessionID?
+
+    mutating func observe(
+        state: DictationState,
+        session currentSession: DictationSessionID?,
+        mode: WelcomeTrialRules.Mode,
+        padFocused: Bool,
+        targetPID: Int32?,
+        ownPID: Int32 = ProcessInfo.processInfo.processIdentifier
+    ) {
+        guard state != .idle, let currentSession else { return }
+        if currentSession != lastSeenSession {
+            lastSeenSession = currentSession
+            if mode == .dictation, padFocused, targetPID == ownPID {
+                session = currentSession
+            } else {
+                session = nil
+            }
+        } else if !padFocused || (targetPID != nil && targetPID != ownPID) {
+            session = nil
+        }
+    }
+
+    func isActive(dictationState: DictationState, currentSession: DictationSessionID?) -> Bool {
+        dictationState != .idle && session != nil && session == currentSession
+    }
+
+    func acceptsCompletion(
+        session completedSession: DictationSessionID?,
+        targetPID: Int32?,
+        ownPID: Int32 = ProcessInfo.processInfo.processIdentifier
+    ) -> Bool {
+        guard let session, let completedSession, session == completedSession else { return false }
+        return targetPID == ownPID
+    }
+
+    mutating func reset() {
+        session = nil
+        lastSeenSession = nil
     }
 }
 

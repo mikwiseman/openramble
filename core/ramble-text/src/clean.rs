@@ -28,9 +28,11 @@
 //!    next to a letter's name ("эс", "бэ"), after "буква", or set against
 //!    another letter ("пишется э, а не е"). "mmm" goes only when punctuation sets it apart
 //!    on both sides, and never in a date format. Acronyms and
-//!    "uh huh", "uh oh", "mm hmm" and "um hmm" are words, and "uh uh" is "no"
-//!    where it stands for itself or names a sound, while inside a phrase, or "uh" three times,
-//!    is a hesitation in an English take. "mm" is
+//!    "uh huh", "uh oh", "mm hmm" and "um hmm" are words, "hm"/"hmm"/"хм"/"хмм"
+//!    stay when they stand alone as an answer or thought or open a sentence
+//!    before a comma (going only inside a sentence), and "uh uh" is "no"
+//!    where it stands for itself or is spoken of ("the word uh uh"), while
+//!    inside a phrase, or "uh" three times, is a hesitation in an English take. "mm" is
 //!    millimetres; in an English take it goes only where a clause opens and no
 //!    unit can stand ("Mm, I agree", "Mm so for example", "But, mm, we could").
 //!    The comma after a hesitation goes with it; the one before stays unless
@@ -86,15 +88,16 @@
 //!
 //! Protected spans and every name the person's own dictionary wrote are never
 //! touched. A removal capitalizes what follows only when the removed piece
-//! opened a sentence itself. Text with nothing to remove comes back exactly as it went in, and a
+//! opened a sentence itself. Text with nothing to remove comes back exactly as it went in, cleanup
+//! never turns a take into an empty result unless a spoken correction took it back, and a
 //! line break survives the removal of whatever followed it. A meeting
 //! transcript turns spoken corrections off and keeps a turn that is nothing but
 //! an interjection. The text is assumed to be NFC, as the recognizer writes it.
 
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 
 use crate::letters::{is_capital, is_letter, lowercase};
-use crate::{cyrillic, pronoun, span};
+use crate::{cyrillic, en_numbers, pronoun, ru_numbers, span};
 
 /// Where the text is going. Prose apps get paragraph breaks; verbatim apps
 /// (terminals, editors, anything unknown) never receive a newline they did not
@@ -108,8 +111,13 @@ pub enum PromptMode {
 
 /// Hesitation in every language Parakeet speaks: none of these is a word.
 const FILLERS: &[&str] = &[
-    "uh", "uhh", "uhm", "umm", "erm", "hmm", "hm", "ээ", "эээ", "эмм", "äh", "ähm", "euh",
+    "uh", "uhh", "uhm", "umm", "erm", "ээ", "эээ", "эмм", "äh", "ähm", "euh",
 ];
+
+/// Thinking hums that stay when they are an answer or a thought of their own
+/// (alone, or opening a sentence before a comma), and go only inside a
+/// sentence.
+const HM_FILLERS: &[&str] = &["hm", "hmm", "хм", "хмм"];
 
 /// Hesitations that are also words: each goes only where it cannot be the
 /// word, as the module doc spells out.
@@ -771,6 +779,254 @@ const LETTER_NAMES: &[&str] = &[
     "ха", "ша",
 ];
 
+/// English words of which a bare double, running on, is always a slip: "of
+/// the these these two cars", "it didn't didn't react". Chosen on told stories
+/// with every slip written down and on a million written sentences. Not here,
+/// because their doubles are meant or grammar: "that that", "had had", "her
+/// her", "not not", "do do", "no no", "very very", "even even" ("break even
+/// even if"), numbers, and every noun and adjective ("a long long road").
+#[rustfmt::skip]
+const ENGLISH_SAID_TWICE: &[&str] = &[
+    "his", "whose", "who", "another", "every", "everyone", "everybody", "someone", "somebody",
+    "anyone", "anybody", "nobody", "into", "onto", "without", "between", "behind", "during",
+    "until", "toward", "towards", "against", "across", "also", "actually", "basically", "almost",
+    "already", "since", "whether", "gonna", "wanna", "gotta",
+];
+/// Short verbs of which a double is a slip where the first has only its
+/// subject before it: "this accident was was not my fault", "he didn't didn't
+/// react". Elsewhere it is grammar: "what it is is a test", "the way it is is
+/// fine", "the ones that didn't didn't matter".
+#[rustfmt::skip]
+const SHORT_VERBS: &[&str] = &[
+    "is", "was", "are", "were", "isn't", "wasn't", "aren't", "weren't", "don't", "doesn't",
+    "didn't", "can't", "couldn't", "won't", "wouldn't", "shouldn't", "haven't", "hasn't", "hadn't",
+];
+/// What a clause can open with as its subject, besides a noun with "the" or
+/// "my" before it.
+#[rustfmt::skip]
+const CLAUSE_OPENING_SUBJECTS: &[&str] = &[
+    "i", "we", "you", "they", "he", "she", "it", "there", "this", "that", "these", "those", "one",
+    "everyone", "everybody", "someone", "somebody", "nobody",
+];
+/// Words between a subject and its past verb: "and went went", "they just hit
+/// hit".
+#[rustfmt::skip]
+const BEFORE_PAST_VERBS: &[&str] = &[
+    "and", "then", "just", "also", "almost", "already", "finally", "suddenly", "never",
+];
+/// What makes the verb before it close a clause of its own.
+#[rustfmt::skip]
+const RELATIVES: &[&str] = &[
+    "what", "whatever", "who", "whoever", "whom", "which", "where", "wherever", "how", "as", "all",
+    "than", "everything", "anything", "something", "nothing", "anyone", "way",
+];
+/// Asked too where the double is a full verb: "the people that called called
+/// again", "those invited came came late", "when I went went".
+#[rustfmt::skip]
+const RELATIVES_BEFORE_VERBS: &[&str] = &[
+    "that", "when", "whenever", "if", "those", "people", "once", "after", "before", "while",
+];
+/// Past verbs of which a double is a slip unless a clause ends between them.
+#[rustfmt::skip]
+const PAST_VERBS: &[&str] = &[
+    "went", "got", "came", "saw", "took", "made", "gave", "told", "said", "sent", "found", "felt",
+    "brought", "kept", "hit", "ran", "bought", "built", "broke", "became", "began", "wrote",
+];
+/// Words in "-ed" and "-ing" that are no verb, or one said twice for weight.
+#[rustfmt::skip]
+const NO_VERB_FORMS: &[&str] = &[
+    "hundred", "tired", "bored", "excited", "worried", "scared", "naked", "sacred", "wicked",
+    "crooked", "beloved", "blessed", "limited", "advanced", "united", "confused", "pleased",
+    "surprised", "annoyed", "interested", "something", "anything", "everything", "nothing",
+    "morning", "evening", "meeting", "building", "boring", "amazing", "interesting", "exciting",
+    "annoying", "charming", "confusing", "disgusting", "freezing", "boiling", "stunning", "spring",
+    "string", "testing", "running", "training", "painting", "wedding", "clothing", "ceiling",
+    "pricing", "billing", "marketing", "engineering", "warning", "beijing",
+];
+/// Verbs of which a double is a slip after "to" or after the pronoun a clause
+/// opens with: "I need need to", "to get get the". Elsewhere it is grammar:
+/// "the tools I need need a home".
+#[rustfmt::skip]
+const PRESENT_VERBS: &[&str] = &[
+    "want", "need", "think", "get", "take", "give", "find", "tell", "send", "feel", "keep",
+    "bring", "know", "see", "guess", "have", "has", "will", "would", "could", "should", "can",
+];
+/// Verbs that end in "by": "she came by by car".
+#[rustfmt::skip]
+const CAME_BY: &[&str] = &[
+    "come", "came", "comes", "coming", "stop", "stopped", "stops", "stopping", "go", "goes",
+    "went", "going", "gone", "pass", "passed", "passes", "passing", "drop", "dropped", "drops",
+    "swing", "swung", "stand", "stands", "standing", "stood", "fly", "flew", "drive", "drove",
+    "run", "ran", "get", "gets", "got", "walk", "walked", "walking", "near", "close",
+];
+/// Words after which "in", "on", "at" and "for" open a phrase: "and in in the
+/// corner". After a verb the first can be its own: "log in in the morning".
+#[rustfmt::skip]
+const PLACE_LEADS: &[&str] = &[
+    "and", "or", "then", "just", "only", "especially", "right", "somewhere", "along", "that",
+];
+/// What "so so" runs into when it is no "very": "and so so I went", "so so as
+/// to".
+#[rustfmt::skip]
+const SO_GOES_ON: &[&str] = &[
+    "i", "we", "you", "they", "he", "she", "it", "the", "this", "there", "i'm", "it's", "we're",
+    "they're", "you're", "he's", "she's", "that's", "that", "my", "our", "if", "when",
+];
+/// Verbs after "there": "so there there was a car".
+#[rustfmt::skip]
+const THERE_VERBS: &[&str] = &[
+    "is", "was", "are", "were", "isn't", "wasn't", "aren't", "weren't", "has", "have", "will",
+    "would", "might", "may", "must", "should", "could", "can", "seems", "used",
+];
+
+/// Russian words of which a bare double, running on, is always a slip. Not
+/// here: "очень очень", "да да", "ну ну", "вот вот", "так так", "только
+/// только", "сейчас сейчас", "ещё ещё", "всё всё", "надо надо мной", "то есть
+/// есть", numbers, nouns and adjectives.
+#[rustfmt::skip]
+const RUSSIAN_SAID_TWICE: &[&str] = &[
+    "там", "тут", "когда", "если", "чтобы", "или", "потому", "поэтому", "потом", "короче", "может",
+    "нужно", "тоже", "также", "просто", "под", "над", "об", "со", "во", "ко", "через", "после",
+    "перед", "около", "без", "для", "при", "между", "из-за", "вокруг", "против", "свой", "своя",
+    "своё", "свое", "свои", "свою", "своего", "своей", "своих", "своим", "своём", "своем", "мой",
+    "моя", "моё", "мое", "мои", "моей", "моего", "наш", "наша", "наше", "наши", "нашей", "нашего",
+    "этого", "этому", "этом", "этой", "эту", "этих", "этим", "той", "того", "который", "которая",
+    "которое", "которые", "которого", "которой", "которую", "которых", "которым", "котором",
+    "какой-то", "какая-то", "какое-то", "какие-то", "какую-то", "каких-то", "буду",
+];
+/// Pronouns that end one clause and open the next as well: "без меня меня
+/// женили", "позвони мне мне нужно поговорить", "увидел его его брат". So they
+/// go only where a clause starts or a verb waits for them.
+#[rustfmt::skip]
+const RUSSIAN_OBJECTS: &[&str] = &[
+    "меня", "мне", "тебя", "тебе", "нас", "нам", "вас", "вам", "ему", "ей", "им", "его", "её",
+    "ее", "их",
+];
+#[rustfmt::skip]
+const RUSSIAN_PREPOSITIONS: &[&str] = &[
+    "в", "во", "на", "с", "со", "к", "ко", "у", "по", "за", "из", "от", "до", "о", "об", "обо",
+    "при", "для", "под", "над", "про", "через", "между", "без", "перед", "около", "вместо",
+    "кроме", "после", "из-за",
+];
+/// Words before a verb that are doubled for good and are no noun: "еле еле
+/// успел".
+#[rustfmt::skip]
+const RUSSIAN_NO_NOUNS: &[&str] = &[
+    "еле", "чуть", "вот", "ещё", "еще", "уже", "всё", "все", "опять", "сам", "сама", "сами", "раз",
+    "так", "вдруг", "лишь", "где", "кто", "весь", "вся",
+];
+const RUSSIAN_BE: &[&str] = &["был", "была", "было", "были"];
+/// Verbs of one finished step: a double is no "ждал ждал".
+#[rustfmt::skip]
+const RUSSIAN_FINISHED: &[&str] = &[
+    "сказал", "сказала", "сказали", "сделал", "сделала", "сделали", "написал", "написала",
+    "написали", "отправил", "отправила", "отправили", "получил", "получила", "получили",
+    "получилось", "поставил", "поставила", "поставили", "забыл", "забыла", "забыли", "понял",
+    "поняла", "поняли", "нашёл", "нашел", "нашла", "нашли", "стал", "стала", "стало", "стали",
+    "начал", "начала", "начали", "начался", "началась", "началось", "смог", "смогла", "смогли",
+    "пришёл", "пришел", "пришла", "пришли", "приехал", "приехала", "приехали", "решил", "решила",
+    "решили", "взял", "взяла", "взяли", "увидел", "увидела", "увидели", "купил", "купила",
+    "купили", "позвонил", "позвонила", "позвонили", "набрал", "набрала", "набрали", "упал",
+    "упала", "упало", "упали", "вышел", "вышла", "вышли", "открыл", "открыла", "открыли", "закрыл",
+    "закрыла", "закрыли", "остановился", "остановилась", "остановились", "врезался", "врезалась",
+    "врезались", "посмотрел", "посмотрела", "посмотрели", "спросил", "спросила", "спросили",
+    "ответил", "ответила", "ответили", "попросил", "попросила", "попросили",
+];
+#[rustfmt::skip]
+const RUSSIAN_RELATIVES: &[&str] = &[
+    "кто", "кого", "кому", "кем", "что", "чего", "чему", "чем", "как", "какой", "какая", "какое",
+    "какие", "каким", "где", "куда", "когда", "который", "которая", "которое", "которые",
+    "которого", "которой", "которую", "которых", "все", "всё", "те",
+];
+/// What makes "что" before it a clause of its own: "что что бы ни случилось",
+/// "так что что хочу".
+#[rustfmt::skip]
+const WHATEVER_FOLLOWERS: &[&str] = &[
+    "бы", "ни", "угодно", "хочу", "хочешь", "хочет", "хотят", "есть", "надо", "нужно", "будет",
+    "попало",
+];
+/// "вариант а а потом": the first names something.
+#[rustfmt::skip]
+const NAMED_BY_A_LETTER: &[&str] = &[
+    "вариант", "варианта", "варианту", "варианте", "пункт", "пункта", "пункте", "группа", "группы",
+    "группе", "группу", "класс", "класса", "классе", "витамин", "витамина", "команда", "план",
+    "плана", "точка", "точки", "буква", "буквы", "букву",
+];
+
+/// Doubles across a comma that are slips when they run on. Not here: words
+/// that can end a clause ("I told you, you need", "the ones I have, have",
+/// "If they don't, don't worry", "come in, in the kitchen", "Ну и что, что
+/// дождь?", "не этот, этот тоже").
+#[rustfmt::skip]
+const ENGLISH_COMMA_SAID_TWICE: &[&str] = &[
+    "a", "an", "my", "their", "and", "but", "or", "if", "because", "of", "with", "from", "into",
+    "to", "just", "gonna", "wanna", "gotta", "every", "onto", "during", "until", "toward",
+    "towards", "against", "between", "without", "whether", "also", "actually", "basically",
+    "almost",
+];
+/// Words that stand alone between two pauses only while the next one loads:
+/// "and basically, this, this man", "There, there was a car".
+#[rustfmt::skip]
+const ALONE_BETWEEN_COMMAS: &[&str] = &[
+    "this", "that", "these", "those", "it", "you", "he", "she", "they", "we", "i", "his", "her",
+    "in", "on", "at", "for", "by", "это", "этот", "эта", "эти", "эту", "там", "тут", "потом", "он",
+    "она", "они", "мы", "я", "ты", "вы", "его", "её", "ее", "их", "не", "мне", "меня",
+];
+#[rustfmt::skip]
+const RUSSIAN_COMMA_SAID_TWICE: &[&str] = &[
+    "и", "а", "но", "или", "как", "если", "когда", "чтобы", "под", "над", "со", "во", "о", "об",
+    "при", "для", "без", "через",
+];
+
+/// Words said twice in a group that stop it as short as "the" does: "right
+/// behind the", "in this in this same", "and the other and the other car".
+#[rustfmt::skip]
+const BARE_UNFINISHED_WORDS: &[&str] = &[
+    "behind", "without", "between", "during", "until", "against", "toward", "towards", "onto",
+    "across", "under", "his", "her", "these", "those", "other", "same", "whole", "entire", "этот",
+    "этом", "этой", "эту", "этих", "этим", "этого", "своей", "своём", "своем", "свою", "свой",
+    "свои", "своих", "своего", "моей", "моём", "моем", "моего", "нашей", "нашем", "нашего",
+    "какой-то", "какая-то", "какие-то", "какую-то", "каких-то", "под", "над", "со", "во",
+];
+/// Short words that are doubled for good: "the win win is", "the dot dot is".
+#[rustfmt::skip]
+const DOUBLE_SOUNDS: &[&str] = &[
+    "win", "cha", "dot", "tab", "pom", "tut", "yum", "blah", "beep", "knock", "dash", "plus",
+    "star", "slash", "hash", "colon", "pipe", "test",
+];
+/// Words that join a clause on.
+#[rustfmt::skip]
+const CLAUSE_JOINERS: &[&str] = &[
+    "and", "but", "so", "because", "then", "и", "а", "но", "потому", "поэтому", "потом",
+];
+const RUSSIAN_SUBJECTS: &[&str] = &["я", "мы", "ты", "вы", "он", "она", "оно", "они"];
+/// Words that open a noun phrase, so where a clause starts its double is no
+/// object of a verb before it: "and the dog the dog barked".
+#[rustfmt::skip]
+const PHRASE_OPENERS: &[&str] = &[
+    "the", "a", "an", "this", "these", "those", "my", "our", "your", "their", "his",
+];
+/// Verbs that take a clause without a word between: "he said he said it".
+#[rustfmt::skip]
+const REPORTING_VERBS: &[&str] = &[
+    "said", "says", "say", "think", "thinks", "thought", "know", "knows", "knew", "hope", "hopes",
+    "hoped", "feel", "feels", "felt", "believe", "believes", "believed", "claimed", "told",
+    "guess", "сказал", "сказала", "сказали", "говорит", "говорил", "думает", "думал", "думала",
+    "знает", "знал", "знала", "знаю", "считает", "считал",
+];
+/// Words nothing ends with and no subject follows.
+const ARTICLES: &[&str] = &["the", "a", "an", "my", "our", "your", "their"];
+#[rustfmt::skip]
+const PLAIN_PREPOSITIONS: &[&str] = &[
+    "with", "in", "on", "at", "to", "for", "from", "of", "by", "into",
+];
+/// Verbs that have said nothing before what follows them.
+#[rustfmt::skip]
+const EMPTY_VERBS: &[&str] = &[
+    "is", "was", "are", "were", "am", "has", "have", "had", "will", "would", "can", "could",
+    "should", "might", "want", "need",
+];
+
 /// Doubles with a comma between them that are still stutters: "the, the".
 const COMMA_STUTTER_WORDS: &[&str] = &[
     "the", "our", "your", "every", "в", "на", "с", "к", "у", "по", "за", "из", "от", "до",
@@ -991,6 +1247,14 @@ const COMMA_HEDGES: &[&str] = &[
     "скажем так",
 ];
 
+/// Small words that stand on both sides of a "you know" only when it is said
+/// while the next words load. Not "what", "that", "if" ("the thing that you
+/// know that I like").
+#[rustfmt::skip]
+const KEPT_AROUND: &[&str] = &[
+    "i", "we", "they", "he", "she", "the", "a", "an", "my", "our", "and", "but", "or", "with",
+    "to", "in", "it's", "i'm", "we're", "they're", "he's", "she's", "there's", "is", "was",
+];
 /// Forms of "to be": a bare "like" between one and an intensifier is a hedge
 /// ("it was like really slow"); after anything else, or before anything else,
 /// "like" can be the word.
@@ -1628,6 +1892,70 @@ const CORRECTIONS: &[&[&str]] = &[
     &["забудь", "это"],
 ];
 
+/// Keep the first hearing through the last possible take-back. Only cleanup
+/// knows how many sentences successive commands will reach, skipping fillers.
+/// Keep each command's full range, including any hesitation in it.
+pub(crate) fn correction_summary(
+    words: impl Iterator<Item = String>,
+) -> (Vec<std::ops::Range<usize>>, usize) {
+    let mut previous = String::new();
+    let mut previous_index = 0;
+    let mut commands = Vec::new();
+    for (index, word) in words.enumerate() {
+        if FILLERS.contains(&word.as_str())
+            || HM_FILLERS.contains(&word.as_str())
+            || GUARDED_FILLERS.contains(&word.as_str())
+        {
+            continue;
+        }
+        if CORRECTIONS.contains(&[previous.as_str(), word.as_str()].as_slice()) {
+            commands.push(previous_index..index + 1);
+        }
+        previous = word;
+        previous_index = index;
+    }
+    let end = commands.last().map_or(0, |command| command.end);
+    (commands, end)
+}
+
+/// Which sentence each word belongs to and which command, if any, removes
+/// it. Follow the real removals: a sentence of hesitation is skipped over
+/// and a second take-back can reach past the first one.
+pub(crate) struct CorrectionWord {
+    pub word: String,
+    pub place: (usize, usize),
+}
+
+pub(crate) fn through_last_correction(text: &str) -> Vec<CorrectionWord> {
+    let protected = HashSet::new();
+    let mut tokens = Tokens::new(text, &protected);
+    let mut sentence = 0;
+    let mut words: Vec<_> = tokens
+        .items
+        .iter()
+        .enumerate()
+        .map(|(i, token)| {
+            if i > 0 && tokens.ends_sentence(i - 1) {
+                sentence += 1;
+            }
+            CorrectionWord {
+                word: token.word().to_string(),
+                place: (sentence, 0),
+            }
+        })
+        .collect();
+    let (mut command, mut end) = (0, 0);
+    tokens.remove_corrections(|places| {
+        command += 1;
+        for place in places {
+            words[place].place.1 = command;
+            end = end.max(place + 1);
+        }
+    });
+    words.truncate(end);
+    words
+}
+
 /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".
 /// "no" / "нет" counts too, except right after a question, where it is the answer being corrected.
 const CORRECTION_LEAD_INS: &[&str] = &[
@@ -1695,6 +2023,14 @@ fn stem(word: &str) -> &str {
     word.split(['\'', '’']).next().unwrap_or(word)
 }
 
+/// A number said in words: it is read out, so its double is meant.
+fn is_a_number(word: &str) -> bool {
+    NUMBER_WORDS.contains(&word)
+        || en_numbers::small(word).is_some()
+        || ["zero", "oh", "double", "triple"].contains(&word)
+        || ru_numbers::is_number_word(word)
+}
+
 /// One to three consonants: what is left of a word that broke off at its start.
 fn is_beginning(word: &str, consonants: &str) -> bool {
     (1..=3).contains(&word.chars().count()) && word.chars().all(|c| consonants.contains(c))
@@ -1725,7 +2061,7 @@ pub fn clean(
         return text.to_string();
     }
 
-    let corrected = spoken_corrections && tokens.remove_corrections();
+    let corrected = spoken_corrections && tokens.remove_corrections(|_| {});
     let mut unfilled = false;
     let mut unstuttered = false;
     // Fillers and stutters until neither changes: removing one can expose the
@@ -1742,22 +2078,17 @@ pub fn clean(
             break;
         }
     }
-    // A take of nothing but hesitation is nothing: "Uh, um."
-    let um_is_a_word = tokens.um_is_a_word();
-    let reads_as_english = tokens.reads_as_english();
-    if spoken_corrections
-        && !tokens.items.is_empty()
-        && (0..tokens.items.len())
-            .all(|index| tokens.is_filler(index, um_is_a_word, reads_as_english))
-    {
-        tokens.items.clear();
-        unfilled = true;
-    }
     let broken = mode == PromptMode::Prose && tokens.apply_paragraph_commands();
     if !(corrected || unfilled || unstuttered || broken) {
         return text.to_string();
     }
-    if !spoken_corrections && tokens.items.is_empty() {
+    if !corrected
+        && (tokens.items.is_empty()
+            || tokens
+                .items
+                .iter()
+                .all(|token| !token.protected && token.word().is_empty()))
+    {
         return text.to_string();
     }
     tokens.rendered()
@@ -1779,6 +2110,8 @@ pub fn protected_words<'a>(written: impl IntoIterator<Item = &'a str>) -> HashSe
                 .filter(|&offset| {
                     let doubled = (offset > 0 && lower[offset - 1] == lower[offset])
                         || (offset + 1 < words.len() && lower[offset + 1] == lower[offset]);
+                    // "for" inside "Meet For Charity" is still the word that
+                    // people say twice.
                     let joins = offset > 0
                         && offset + 1 < words.len()
                         && JOINING_WORDS.contains(&lower[offset].as_str());
@@ -1809,24 +2142,62 @@ pub fn is_only_hesitation(text: &str) -> bool {
 struct Token {
     separator: String,
     text: String,
+    word: String,
+    punctuation_start: usize,
     protected: bool,
+    /// Which one of the take it was.
+    place: usize,
 }
 
 impl Token {
+    fn new(separator: String, text: String, protected: bool) -> Self {
+        let (word, punctuation_start) = Self::parts(&text);
+        Self {
+            separator,
+            text,
+            word,
+            punctuation_start,
+            protected,
+            place: 0,
+        }
+    }
+
+    fn parts(text: &str) -> (String, usize) {
+        let stem = text.trim_end_matches(|c: char| TRAILING_PUNCTUATION.contains(&c));
+        (lowercase(stem), stem.len())
+    }
+
+    fn refresh(&mut self) {
+        let (word, punctuation_start) = Self::parts(&self.text);
+        self.word = word;
+        self.punctuation_start = punctuation_start;
+    }
+
+    fn is_english_marker(&self) -> bool {
+        !self.protected && ENGLISH_MARKERS.contains(&self.word.as_str())
+    }
+
+    fn is_um_word_marker(&self) -> bool {
+        !self.protected
+            && !self.is_shouting()
+            && (UM_IS_A_WORD_MARKERS.contains(&self.word.as_str())
+                || lowercase(&self.text)
+                    .chars()
+                    .any(|c| UM_IS_A_WORD_LETTERS.contains(&c)))
+    }
+
+    fn is_not_russian_token(&self) -> bool {
+        cyrillic::is_not_russian(&self.text)
+    }
+
     /// The word without its closing punctuation, lowercased.
-    fn word(&self) -> String {
-        lowercase(
-            self.text
-                .trim_end_matches(|c: char| TRAILING_PUNCTUATION.contains(&c)),
-        )
+    fn word(&self) -> &str {
+        &self.word
     }
 
     /// The closing punctuation alone.
     fn punctuation(&self) -> &str {
-        let stem = self
-            .text
-            .trim_end_matches(|c: char| TRAILING_PUNCTUATION.contains(&c));
-        &self.text[stem.len()..]
+        &self.text[self.punctuation_start..]
     }
 
     fn ends_with_comma(&self) -> bool {
@@ -1903,7 +2274,7 @@ impl Token {
     /// One English letter that is no word: "b", not "a" or "I".
     fn is_consonant(&self) -> bool {
         let word = self.word();
-        word == "y" || (word.len() == 1 && ENGLISH_CONSONANTS.contains(&word))
+        word == "y" || (word.len() == 1 && ENGLISH_CONSONANTS.contains(word))
     }
 
     /// "I" and its contractions: "I'm", "I'll".
@@ -1932,6 +2303,9 @@ struct Tokens<'a> {
     items: Vec<Token>,
     trailing: String,
     protected_words: &'a HashSet<String>,
+    english_markers: usize,
+    um_word_markers: usize,
+    not_russian_tokens: usize,
 }
 
 impl<'a> Tokens<'a> {
@@ -1949,11 +2323,11 @@ impl<'a> Tokens<'a> {
             }
             if span_index < spans.len() && spans[span_index].start == index {
                 let end = spans[span_index].end;
-                items.push(Token {
-                    separator: std::mem::take(&mut separator),
-                    text: characters[index..end].iter().collect(),
-                    protected: true,
-                });
+                items.push(Token::new(
+                    std::mem::take(&mut separator),
+                    characters[index..end].iter().collect(),
+                    true,
+                ));
                 index = end;
                 continue;
             }
@@ -1970,11 +2344,7 @@ impl<'a> Tokens<'a> {
                 word.push(characters[index]);
                 index += 1;
             }
-            let token = Token {
-                separator: std::mem::take(&mut separator),
-                text: word,
-                protected: false,
-            };
+            let token = Token::new(std::mem::take(&mut separator), word, false);
             // Punctuation the recognizer detached belongs to the word before it.
             let attach = token.is_detached_punctuation()
                 && !token.separator.is_empty()
@@ -1983,17 +2353,49 @@ impl<'a> Tokens<'a> {
             if attach {
                 if let Some(last) = items.last_mut() {
                     last.text.push_str(&token.text);
+                    last.refresh();
                 }
             } else {
                 items.push(token);
             }
         }
 
-        Self {
+        let mut tokens = Self {
             items,
             trailing: separator,
             protected_words,
+            english_markers: 0,
+            um_word_markers: 0,
+            not_russian_tokens: 0,
+        };
+        for (place, token) in tokens.items.iter_mut().enumerate() {
+            token.place = place;
+            tokens.english_markers += usize::from(token.is_english_marker());
+            tokens.um_word_markers += usize::from(token.is_um_word_marker());
+            tokens.not_russian_tokens += usize::from(token.is_not_russian_token());
         }
+        tokens
+    }
+
+    fn update_text(&mut self, index: usize, edit: impl FnOnce(&mut String)) {
+        let old_en = self.items[index].is_english_marker();
+        let old_um = self.items[index].is_um_word_marker();
+        let old_nr = self.items[index].is_not_russian_token();
+        edit(&mut self.items[index].text);
+        self.items[index].refresh();
+        self.english_markers = self.english_markers - usize::from(old_en)
+            + usize::from(self.items[index].is_english_marker());
+        self.um_word_markers = self.um_word_markers - usize::from(old_um)
+            + usize::from(self.items[index].is_um_word_marker());
+        self.not_russian_tokens = self.not_russian_tokens - usize::from(old_nr)
+            + usize::from(self.items[index].is_not_russian_token());
+    }
+
+    fn remove_at(&mut self, index: usize) {
+        let token = self.items.remove(index);
+        self.english_markers -= usize::from(token.is_english_marker());
+        self.um_word_markers -= usize::from(token.is_um_word_marker());
+        self.not_russian_tokens -= usize::from(token.is_not_russian_token());
     }
 
     fn rendered(&self) -> String {
@@ -2010,7 +2412,7 @@ impl<'a> Tokens<'a> {
     /// and a line break in front of the removed piece survives it.
     fn remove(&mut self, start: usize, end: usize) {
         let leading = self.items[start].separator.clone();
-        self.items.drain(start..=end);
+        self.discard(start, end);
         if start >= self.items.len() {
             return;
         }
@@ -2020,8 +2422,17 @@ impl<'a> Tokens<'a> {
         }
     }
 
+    /// A run of corrections already moved the separators as each command acted.
+    fn discard(&mut self, start: usize, end: usize) {
+        for token in self.items.drain(start..=end) {
+            self.english_markers -= usize::from(token.is_english_marker());
+            self.um_word_markers -= usize::from(token.is_um_word_marker());
+            self.not_russian_tokens -= usize::from(token.is_not_russian_token());
+        }
+    }
+
     fn is_kept(&self, token: &Token) -> bool {
-        token.protected || token.is_shouting() || self.protected_words.contains(&token.word())
+        token.protected || token.is_shouting() || self.protected_words.contains(token.word())
     }
 
     /// Whether the token at `index` closes a sentence. A title's full stop is
@@ -2038,7 +2449,7 @@ impl<'a> Tokens<'a> {
         }
         let next = &self.items[index + 1];
         if !next.starts_uppercase()
-            || NOT_NAMES.contains(&next.word().as_str())
+            || NOT_NAMES.contains(&next.word())
             || self.is_any_filler_word(index + 1)
             || next.word() == "scratch"
         {
@@ -2046,13 +2457,13 @@ impl<'a> Tokens<'a> {
         }
         // "the Mrs.", "the new Prof." are nouns; look back inside the sentence
         // only. "her to Dr." is no noun phrase.
-        if index > 0 && DETERMINERS.contains(&self.items[index - 1].word().as_str()) {
+        if index > 0 && DETERMINERS.contains(&self.items[index - 1].word()) {
             return true;
         }
         index > 1
             && self.items[index - 1].punctuation().is_empty()
-            && !PAUSE_COMMA_WORDS.contains(&self.items[index - 1].word().as_str())
-            && DETERMINERS.contains(&self.items[index - 2].word().as_str())
+            && !PAUSE_COMMA_WORDS.contains(&self.items[index - 1].word())
+            && DETERMINERS.contains(&self.items[index - 2].word())
     }
 
     fn opens_sentence(&self, index: usize) -> bool {
@@ -2071,27 +2482,29 @@ impl<'a> Tokens<'a> {
 
     /// Whether "um" is a word in this take: German or Portuguese in it.
     fn um_is_a_word(&self) -> bool {
-        self.items.iter().any(|token| {
-            !token.protected
-                && !token.is_shouting()
-                && (UM_IS_A_WORD_MARKERS.contains(&token.word().as_str())
-                    || lowercase(&token.text)
-                        .chars()
-                        .any(|c| UM_IS_A_WORD_LETTERS.contains(&c)))
-        })
+        self.um_word_markers > 0
     }
 
     /// Whether this take reads as English, where "um" is only a hesitation.
     fn reads_as_english(&self) -> bool {
-        self.items
-            .iter()
-            .any(|token| !token.protected && ENGLISH_MARKERS.contains(&token.word().as_str()))
+        self.english_markers > 0
     }
 
-    fn word_at(&self, index: Option<usize>) -> Option<String> {
-        index
-            .and_then(|i| self.items.get(i))
-            .map(|token| token.word())
+    fn word_at(&self, index: Option<usize>) -> Option<&str> {
+        index.and_then(|i| self.items.get(i)).map(Token::word)
+    }
+
+    /// Whether "hm" / "hmm" / "хм" / "хмм" at `index` stands inside a sentence
+    /// rather than as an answer or a thought of its own (alone, or opening a
+    /// sentence before a comma).
+    fn hm_is_inside_sentence(&self, index: usize) -> bool {
+        let token = &self.items[index];
+        let starts = self.opens_sentence(index)
+            || (index > 0 && matches!(self.items[index - 1].text.as_str(), "—" | "–" | "-"));
+        let alone = starts && (self.ends_sentence(index) || index + 1 == self.items.len());
+        let opening_comma = starts && token.ends_with_comma();
+        let trailing_question = self.ends_sentence(index) && token.ends_asking();
+        !(alone || opening_comma || trailing_question)
     }
 
     fn is_filler(&self, index: usize, um_is_a_word: bool, reads_as_english: bool) -> bool {
@@ -2101,19 +2514,19 @@ impl<'a> Tokens<'a> {
         }
         let word = token.word();
         // "uh huh", "uh oh", "mm hmm" are words.
-        if INTERJECTION_HEADS.contains(&word.as_str()) && token.punctuation().is_empty() {
+        if INTERJECTION_HEADS.contains(&word) && token.punctuation().is_empty() {
             if let Some(next) = self.word_at(Some(index + 1)) {
-                if INTERJECTION_TAILS.contains(&next.as_str()) {
+                if INTERJECTION_TAILS.contains(&next) {
                     return false;
                 }
             }
         }
-        if INTERJECTION_TAILS.contains(&word.as_str())
+        if INTERJECTION_TAILS.contains(&word)
             && index > 0
             && self.items[index - 1].punctuation().is_empty()
         {
             if let Some(previous) = self.word_at(index.checked_sub(1)) {
-                if INTERJECTION_HEADS.contains(&previous.as_str()) {
+                if INTERJECTION_HEADS.contains(&previous) {
                     return false;
                 }
             }
@@ -2122,42 +2535,42 @@ impl<'a> Tokens<'a> {
         if word == "uh"
             && index > 0
             && self.items[index - 1].punctuation().is_empty()
-            && NO_HEADS.contains(&self.items[index - 1].word().as_str())
+            && NO_HEADS.contains(&self.items[index - 1].word())
         {
             return false;
         }
-        if NO_HEADS.contains(&word.as_str())
+        if NO_HEADS.contains(&word)
             && token.punctuation().is_empty()
-            && self.word_at(Some(index + 1)).as_deref() == Some("uh")
+            && self.word_at(Some(index + 1)) == Some("uh")
         {
             return false;
         }
-        if FILLERS.contains(&word.as_str()) {
+        if FILLERS.contains(&word) {
             return true;
+        }
+        if HM_FILLERS.contains(&word) {
+            return self.hm_is_inside_sentence(index);
         }
         if word == "mm" {
             return reads_as_english && !um_is_a_word && self.is_hum(index);
         }
-        if !GUARDED_FILLERS.contains(&word.as_str()) {
+        if !GUARDED_FILLERS.contains(&word) {
             return false;
         }
-        if ENGLISH_HESITATIONS.contains(&word.as_str()) && um_is_a_word {
+        if ENGLISH_HESITATIONS.contains(&word) && um_is_a_word {
             return false;
         }
         // In an English take "um" and "er" are only hesitation.
-        if ENGLISH_HESITATIONS.contains(&word.as_str())
-            && reads_as_english
-            && !self.follows_a_name(index)
-        {
+        if ENGLISH_HESITATIONS.contains(&word) && reads_as_english && !self.follows_a_name(index) {
             return true;
         }
         // "э", "эм" are letters only next to a letter or after "буква".
         let listed_letter = |token: &Token| token.is_single_letter() && token.punctuation() == ",";
-        let letter_name = |token: &Token| LETTER_NAMES.contains(&token.word().as_str());
+        let letter_name = |token: &Token| LETTER_NAMES.contains(&token.word());
         let letter_context = index > 0
             && (listed_letter(&self.items[index - 1])
                 || letter_name(&self.items[index - 1])
-                || LETTER_WORDS.contains(&self.items[index - 1].word().as_str()))
+                || LETTER_WORDS.contains(&self.items[index - 1].word()))
             || self.items.get(index + 1).is_some_and(letter_name)
             || (token.punctuation() == ","
                 && self
@@ -2166,12 +2579,12 @@ impl<'a> Tokens<'a> {
                     .is_some_and(|next| next.is_single_letter() && !next.punctuation().is_empty()))
             // Set against another letter: "пишется э, а не е", "через э, а не через е".
             || (token.punctuation() == ","
-                && self.word_at(Some(index + 1)).as_deref() == Some("а")
-                && self.word_at(Some(index + 2)).as_deref() == Some("не")
+                && self.word_at(Some(index + 1)) == Some("а")
+                && self.word_at(Some(index + 2)) == Some("не")
                 && self.items.iter().skip(index + 3).take(2).any(|other| {
-                    other.is_single_letter() && !ONE_LETTER_WORDS.contains(&other.word().as_str())
+                    other.is_single_letter() && !ONE_LETTER_WORDS.contains(&other.word())
                 }));
-        if LETTER_HESITATIONS.contains(&word.as_str())
+        if LETTER_HESITATIONS.contains(&word)
             && (token.punctuation().is_empty() || token.punctuation() == ",")
             && !letter_context
         {
@@ -2179,7 +2592,7 @@ impl<'a> Tokens<'a> {
         }
         // A letter among different letters: "а, о, у, э, ы". The same word on
         // both sides is a restart: "Я, э, я думаю".
-        if LETTER_HESITATIONS.contains(&word.as_str())
+        if LETTER_HESITATIONS.contains(&word)
             && index > 0
             && self.items.get(index + 1).is_some_and(|next| {
                 next.is_single_letter() && next.word() != self.items[index - 1].word()
@@ -2194,7 +2607,7 @@ impl<'a> Tokens<'a> {
                 .into_iter()
                 .any(|neighbour| {
                     self.word_at(neighbour)
-                        .is_some_and(|word| DATE_TOKENS.contains(&word.as_str()))
+                        .is_some_and(|word| DATE_TOKENS.contains(&word))
                 })
         {
             return false;
@@ -2232,8 +2645,8 @@ impl<'a> Tokens<'a> {
         {
             return true;
         }
-        if !ENDING_HESITATIONS.contains(&word.as_str())
-            || (LETTER_HESITATIONS.contains(&word.as_str()) && letter_context)
+        if !ENDING_HESITATIONS.contains(&word)
+            || (LETTER_HESITATIONS.contains(&word) && letter_context)
         {
             return false;
         }
@@ -2258,7 +2671,7 @@ impl<'a> Tokens<'a> {
             return false;
         }
         let word = token.word();
-        FILLERS.contains(&word.as_str()) || GUARDED_FILLERS.contains(&word.as_str())
+        FILLERS.contains(&word) || HM_FILLERS.contains(&word) || GUARDED_FILLERS.contains(&word)
     }
 
     /// Whether the comma before the hesitation at `index` is grammar, so it
@@ -2277,7 +2690,7 @@ impl<'a> Tokens<'a> {
         {
             return true;
         }
-        if PAUSE_COMMA_WORDS.contains(&previous_word.as_str()) {
+        if PAUSE_COMMA_WORDS.contains(&previous_word) {
             return false;
         }
         let Some(next) = self.items.get(index + 1) else {
@@ -2285,34 +2698,33 @@ impl<'a> Tokens<'a> {
         };
         let next_word = next.word();
         // "Thanks, um, for" is one phrase; a title keeps its name ("Mr. Henderson").
-        if (THANKING_WORDS.contains(&previous_word.as_str())
-            && THANKING_OBJECTS.contains(&next_word.as_str()))
+        if (THANKING_WORDS.contains(&previous_word) && THANKING_OBJECTS.contains(&next_word))
             || previous.is_title_before_comma()
         {
             return false;
         }
         // English writes a comma after "e.g." and "i.e."; after any other
         // abbreviation's full stop the comma is the pause: "т. е., э, не".
-        if ["e.g", "i.e"].contains(&previous_word.as_str()) {
+        if ["e.g", "i.e"].contains(&previous_word) {
             return true;
         }
         if previous.text.ends_with(".,") {
             return false;
         }
         // Russian "и"/"или" joining a last item takes no comma: "фронтендер и тестировщик".
-        if ["и", "или"].contains(&next_word.as_str())
+        if ["и", "или"].contains(&next_word)
             && !self
                 .word_at(Some(index + 2))
-                .is_some_and(|word| SUBJECT_WORDS.contains(&word.as_str()))
+                .is_some_and(|word| SUBJECT_WORDS.contains(&word))
         {
             return false;
         }
         // The same word on both sides keeps its comma rather than glue "it
         // it". An appositive restates the noun: "the old flag, er, the one".
         if next_word == previous_word
-            || INTRO_WORDS.contains(&previous_word.as_str())
+            || INTRO_WORDS.contains(&previous_word)
             || self.intro_phrase_ending(index - 1)
-            || CLAUSE_WORDS.contains(&next_word.as_str())
+            || CLAUSE_WORDS.contains(&next_word)
             || (next_word == "the"
                 && self
                     .word_at(Some(index + 2))
@@ -2326,7 +2738,7 @@ impl<'a> Tokens<'a> {
         }
         // "and I", "и они", "and Sam is": a new clause. The last item of a
         // list of three keeps its comma too: "the flights, uh, and the car".
-        if AND_WORDS.contains(&next_word.as_str())
+        if AND_WORDS.contains(&next_word)
             && (self.and_opens_a_clause(index + 1) || self.after_a_list_comma(index))
         {
             return true;
@@ -2347,7 +2759,7 @@ impl<'a> Tokens<'a> {
         if index >= 2
             && self.items[index - 2].ends_with_comma()
             && (!self.opens_sentence(index - 2)
-                || GREETINGS.contains(&self.items[index - 2].word().as_str()))
+                || GREETINGS.contains(&self.items[index - 2].word()))
         {
             return true;
         }
@@ -2380,7 +2792,7 @@ impl<'a> Tokens<'a> {
         // A subject before its verb is no list item: "Марина, ээ, сказала".
         // A greeting keeps its comma: "Привет, ээ, хотел".
         if self.opens_sentence(index - 1)
-            && !GREETINGS.contains(&previous_word.as_str())
+            && !GREETINGS.contains(&previous_word)
             && self.verb_follows(index + 1)
         {
             return false;
@@ -2394,8 +2806,8 @@ impl<'a> Tokens<'a> {
     /// A clause starts right after the hesitation: "but", "I'll", "and I".
     fn opens_a_clause(&self, index: usize) -> bool {
         let next = self.word_at(Some(index + 1)).unwrap_or_default();
-        CLAUSE_WORDS.contains(&next.as_str())
-            || (AND_WORDS.contains(&next.as_str()) && self.and_opens_a_clause(index + 1))
+        CLAUSE_WORDS.contains(&next)
+            || (AND_WORDS.contains(&next) && self.and_opens_a_clause(index + 1))
     }
 
     /// The "and" at `index` opens a clause: a new subject ("and I", "и
@@ -2406,12 +2818,12 @@ impl<'a> Tokens<'a> {
             return false;
         };
         let word = subject.word();
-        if !SUBJECT_WORDS.contains(&word.as_str()) {
+        if !SUBJECT_WORDS.contains(&word) {
             return subject.starts_uppercase()
                 && !subject.is_first_person()
                 && self.verb_follows(index + 2);
         }
-        if !NOUN_PHRASE_OPENERS.contains(&word.as_str()) {
+        if !NOUN_PHRASE_OPENERS.contains(&word) {
             return true;
         }
         let mut at = index + 1;
@@ -2419,7 +2831,7 @@ impl<'a> Tokens<'a> {
             at += 1;
             if self
                 .word_at(Some(at))
-                .is_some_and(|word| CLAUSE_VERBS.contains(&word.as_str()))
+                .is_some_and(|word| CLAUSE_VERBS.contains(&word))
             {
                 return true;
             }
@@ -2473,7 +2885,7 @@ impl<'a> Tokens<'a> {
                 }
             })
             .map(|length| start + length - 1)
-            .or_else(|| INTRO_WORDS.contains(&first.as_str()).then_some(start))
+            .or_else(|| INTRO_WORDS.contains(&first).then_some(start))
     }
 
     /// The comma before the hesitation at `index` closes a relative clause
@@ -2486,8 +2898,7 @@ impl<'a> Tokens<'a> {
             if self.items[at].ends_with_comma() {
                 let opener = self.items[at + 1].word();
                 return index - 1 - at >= 3
-                    && (opener.starts_with("котор")
-                        || ["which", "who"].contains(&opener.as_str()));
+                    && (opener.starts_with("котор") || ["which", "who"].contains(&opener));
             }
         }
         false
@@ -2496,16 +2907,15 @@ impl<'a> Tokens<'a> {
     /// The word at `index` is a verb that follows its subject: "is",
     /// "сделал".
     fn verb_follows(&self, index: usize) -> bool {
-        self.word_at(Some(index)).is_some_and(|word| {
-            SUBJECT_VERBS.contains(&word.as_str()) || is_russian_past_tense(&word)
-        })
+        self.word_at(Some(index))
+            .is_some_and(|word| SUBJECT_VERBS.contains(&word) || is_russian_past_tense(word))
     }
 
     /// One or two words after the hesitation, three after "a" or "the",
     /// then a comma or "and": the next item of a list, written the same way
     /// as the one before it (both bare, or both after "the").
     fn continues_a_list(&self, index: usize) -> bool {
-        let determined = |token: &Token| SUBJECT_DETERMINERS.contains(&token.word().as_str());
+        let determined = |token: &Token| SUBJECT_DETERMINERS.contains(&token.word());
         let item_end = (1..=3).find(|&length| {
             let last = index + length;
             last < self.items.len()
@@ -2516,11 +2926,11 @@ impl<'a> Tokens<'a> {
                 && (self.items[last].ends_with_comma()
                     || self
                         .word_at(Some(last + 1))
-                        .is_some_and(|word| AND_WORDS.contains(&word.as_str())))
+                        .is_some_and(|word| AND_WORDS.contains(&word)))
         });
         if item_end.is_none()
-            || OBJECT_PRONOUNS.contains(&self.items[index - 1].word().as_str())
-            || is_russian_infinitive(&self.items[index - 1].word())
+            || OBJECT_PRONOUNS.contains(&self.items[index - 1].word())
+            || is_russian_infinitive(self.items[index - 1].word())
         {
             return false;
         }
@@ -2547,8 +2957,7 @@ impl<'a> Tokens<'a> {
         // A leading phrase after an opening word: "Claude, before you change
         // anything, uh,".
         if start < end && self.items[start].ends_with_comma() && bare(start + 1) {
-            return start + 1 < end
-                && LEADING_PHRASE_WORDS.contains(&self.items[start + 1].word().as_str());
+            return start + 1 < end && LEADING_PHRASE_WORDS.contains(&self.items[start + 1].word());
         }
         if !bare(start) {
             return false;
@@ -2562,16 +2971,15 @@ impl<'a> Tokens<'a> {
             let acts = first.ends_with('ю')
                 && first.chars().count() >= 4
                 && first.chars().all(|c| ('а'..='я').contains(&c) || c == 'ё')
-                && !THINKING_VERBS.contains(&first.as_str());
+                && !THINKING_VERBS.contains(&first);
             // A subject is no vocative either: "Это, типа, медленно".
-            return GREETINGS.contains(&first.as_str())
-                || !is_russian_infinitive(&first)
+            return GREETINGS.contains(&first)
+                || !is_russian_infinitive(first)
                     && !acts
                     && !self.verb_follows(index + 1)
-                    && !SUBJECT_WORDS.contains(&first.as_str());
+                    && !SUBJECT_WORDS.contains(&first);
         }
-        (GREETINGS.contains(&first.as_str()) && end - start < 4)
-            || LEADING_PHRASE_WORDS.contains(&first.as_str())
+        (GREETINGS.contains(&first) && end - start < 4) || LEADING_PHRASE_WORDS.contains(&first)
     }
 
     /// How many words before the hesitation at `index` are said again right
@@ -2599,9 +3007,8 @@ impl<'a> Tokens<'a> {
             let again = &self.items[index + 1..index + length];
             let last = &before[length - 1];
             let last_word = last.word();
-            (PAUSE_COMMA_WORDS.contains(&last_word.as_str())
-                || UNFINISHED_WORDS.contains(&last_word.as_str()))
-                && (!JOINING_WORDS.contains(&last_word.as_str())
+            (PAUSE_COMMA_WORDS.contains(&last_word) || UNFINISHED_WORDS.contains(&last_word))
+                && (!JOINING_WORDS.contains(&last_word)
                     || self.opens_sentence(index - length)
                     || self.items[index - length - 1].ends_with_comma())
                 && !last.starts_uppercase()
@@ -2644,16 +3051,16 @@ impl<'a> Tokens<'a> {
                 && !last.is_first_person()
                 && !self.opens_sentence(before_end);
             let unfinished = !named
-                && (PAUSE_COMMA_WORDS.contains(&last_word.as_str())
-                    || UNFINISHED_WORDS.contains(&last_word.as_str()));
+                && (PAUSE_COMMA_WORDS.contains(&last_word)
+                    || UNFINISHED_WORDS.contains(&last_word));
             let first_word = before[0].word();
             // A verb right after the second copy makes it a new subject:
             // "milk, uh, milk is", "бюджет, э, бюджет утвердили".
             let verb_at = |at: usize| {
                 self.word_at(Some(at)).is_some_and(|word| {
-                    CLAUSE_VERBS.contains(&word.as_str())
-                        || SUBJECT_VERBS.contains(&word.as_str())
-                        || is_russian_past_tense(&word)
+                    CLAUSE_VERBS.contains(&word)
+                        || SUBJECT_VERBS.contains(&word)
+                        || is_russian_past_tense(word)
                 })
             };
             let next = after_start + length;
@@ -2667,9 +3074,9 @@ impl<'a> Tokens<'a> {
                 && next < self.items.len()
                 && !subject
                 && !before[0].starts_uppercase()
-                && !SUBJECT_WORDS.contains(&first_word.as_str())
-                && !OBJECT_PRONOUNS.contains(&first_word.as_str())
-                && !WEIGHT_WORDS.contains(&last_word.as_str())
+                && !SUBJECT_WORDS.contains(&first_word)
+                && !OBJECT_PRONOUNS.contains(&first_word)
+                && !WEIGHT_WORDS.contains(&last_word)
                 && (length > 1
                     || !before
                         .iter()
@@ -2691,130 +3098,215 @@ impl<'a> Tokens<'a> {
                     let (first, second) = (first.word(), second.word());
                     // "a, um, an": the article said again for the next sound.
                     first == second
-                        || (["a", "an"].contains(&first.as_str())
-                            && ["a", "an"].contains(&second.as_str()))
+                        || (["a", "an"].contains(&first) && ["a", "an"].contains(&second))
                 })
         })
     }
 
     // Pass 1: corrections
 
-    fn sentences(&self) -> Vec<(usize, usize)> {
-        let mut result = Vec::new();
-        let mut start = 0;
-        for index in 0..self.items.len() {
-            if self.ends_sentence(index) || index == self.items.len() - 1 {
-                result.push((start, index));
-                start = index + 1;
-            }
-        }
-        result
-    }
-
-    fn remove_corrections(&mut self) -> bool {
+    /// The first correction goes first, then the first one in what is left. A
+    /// removal changes nothing in the sentences before it, so the search goes on
+    /// where it was, and only the sentences read so far are held together: a
+    /// take of a thousand corrections would be moved a thousand times. `report`
+    /// hears which tokens each of them removes.
+    fn remove_corrections(&mut self, mut report: impl FnMut(Vec<usize>)) -> bool {
+        let mut rest = std::mem::take(&mut self.items).into_iter();
+        let mut sentences: Vec<(usize, usize)> = Vec::new();
         let mut changed = false;
-        for _ in 0..self.items.len() {
-            let Some((start, end)) = self.next_correction() else {
-                break;
+        loop {
+            let start = sentences.last().map_or(0, |last| last.1 + 1);
+            let mut end = start;
+            loop {
+                // The word behind a title tells whether a sentence ends there.
+                let missing = (end + 2).saturating_sub(self.items.len());
+                self.items.extend(rest.by_ref().take(missing));
+                if end + 1 >= self.items.len() || self.ends_sentence(end) {
+                    break;
+                }
+                end += 1;
+            }
+            if end >= self.items.len() {
+                return changed;
+            }
+            sentences.push((start, end));
+            let Some((start, end)) = self.take_back(&mut sentences, &mut report) else {
+                continue;
             };
-            let opener = !self.items[start].starts_lowercase();
-            self.remove(start, end);
+            self.discard(start, end);
             changed = true;
-            // What is left opens the sentence when the removed piece did
-            // ("vs. coffee, scratch that, water" did not).
-            if opener && start < self.items.len() && !self.items[start].protected {
-                self.capitalize_first_letter(start);
+            // Another word stands behind it now: "Mr." may go on.
+            if sentences
+                .last()
+                .is_some_and(|last| self.items[last.1].is_title())
+            {
+                sentences.pop();
             }
         }
-        changed
     }
 
-    fn next_correction(&self) -> Option<(usize, usize)> {
-        let sentences = self.sentences();
-        for (position, &(start, end)) in sentences.iter().enumerate() {
-            let words: Vec<usize> = (start..=end)
-                .filter(|&index| !self.is_any_filler_word(index))
-                .collect();
-            let spoken: Vec<String> = words
-                .iter()
-                .map(|&index| {
-                    let token = &self.items[index];
-                    if token.protected {
-                        token.text.clone()
-                    } else {
-                        token.word()
-                    }
-                })
-                .collect();
+    /// Follow the corrections in the last of `sentences`, one after the other,
+    /// and say which tokens are gone then. They still stand there: a sentence
+    /// of a thousand corrections would be moved a thousand times as well.
+    fn take_back(
+        &mut self,
+        sentences: &mut Vec<(usize, usize)>,
+        report: &mut impl FnMut(Vec<usize>),
+    ) -> Option<(usize, usize)> {
+        let (mut start, end) = *sentences.last()?;
+        let words: Vec<_> = (start..=end)
+            .filter(|&index| !self.is_any_filler_word(index))
+            .collect();
+        let spoken: Vec<_> = words
+            .iter()
+            .map(|&index| {
+                let token = &self.items[index];
+                if token.protected {
+                    token.text.as_str()
+                } else {
+                    token.word()
+                }
+            })
+            .collect();
 
-            for command in CORRECTIONS {
-                if spoken.len() < command.len() {
+        // The commands with an end or a pause behind them, by their first word.
+        // Each acts where it opens the sentence, and those `inside` anywhere.
+        let mut opening: Vec<Option<usize>> = vec![None; spoken.len() + 1];
+        let mut inside = vec![VecDeque::new(); CORRECTIONS.len()];
+        for (kind, command) in CORRECTIONS.iter().enumerate() {
+            for (at, said) in spoken.windows(command.len()).enumerate() {
+                let last = at + command.len() - 1;
+                // A question is not a command: "Scratch that? Or fix it?"
+                if said != *command
+                    || self.items[words[last]].ends_with_question()
+                    || last + 1 < spoken.len() && !self.comma_after(words[last], end)
+                {
                     continue;
                 }
-                for offset in 0..=spoken.len() - command.len() {
-                    let matches = spoken[offset..offset + command.len()]
-                        .iter()
-                        .zip(command.iter())
-                        .all(|(a, b)| a == b);
-                    if !matches {
-                        continue;
-                    }
-                    let first = words[offset];
-                    let last = words[offset + command.len() - 1];
-                    // A question is not a command: "Scratch that? Or fix it?"
-                    if self.items[last].ends_with_question() {
-                        continue;
-                    }
-                    // Quoted after a speech verb: "If I say, scratch that, …"
-                    let said = (start..first)
-                        .rev()
-                        .find(|&index| !self.is_any_filler_word(index));
-                    if said.is_some_and(|index| {
-                        SPEECH_VERBS.contains(&self.items[index].word().as_str())
-                    }) {
-                        continue;
-                    }
-                    let after_question =
-                        self.previous_sentence(position, &sentences)
-                            .is_some_and(|previous| {
-                                self.items[sentences[previous].1].ends_with_question()
-                            });
-                    let opens = spoken[..offset].iter().all(|word| {
-                        CORRECTION_LEAD_INS.contains(&word.as_str())
-                            && !((word == "no" || word == "нет") && after_question)
-                    });
-                    let closes = offset + command.len() == spoken.len();
-                    let pause_before = first > start && self.comma_before(first, start);
-                    let pause_after = self.comma_after(last, end);
-
-                    if opens && (closes || pause_after) {
-                        let from = self.previous_start(position, &sentences);
-                        return Some((from, if closes { end } else { last }));
-                    }
-                    if closes && pause_before {
-                        return Some((start, end));
-                    }
-                    if !opens && !closes && pause_before && pause_after {
-                        return Some((start, last));
-                    }
+                opening[at] = Some(kind);
+                // Quoted after a speech verb: "If I say, scratch that, …"
+                if at > 0
+                    && !SPEECH_VERBS.contains(&self.items[words[at - 1]].word())
+                    && self.comma_before(words[at], start)
+                {
+                    inside[kind].push_back(at);
                 }
             }
         }
-        None
+        if opening.iter().all(Option::is_none) {
+            return None;
+        }
+
+        // A correction can capitalize the word behind it. Keep only the
+        // lead-in tests here so we can release the borrowed spellings.
+        let leads: Vec<_> = spoken
+            .iter()
+            .map(|&word| {
+                (
+                    CORRECTION_LEAD_INS.contains(&word),
+                    matches!(word, "no" | "нет"),
+                )
+            })
+            .collect();
+        sentences.pop();
+        let mut previous = self.previous_sentence(sentences);
+        let mut gone: Option<(usize, usize)> = None;
+        let mut next = 0;
+        loop {
+            let after_question =
+                previous.is_some_and(|at| self.items[sentences[at].1].ends_with_question());
+            let open = next
+                + leads[next..]
+                    .iter()
+                    .take_while(|&&(lead, answer)| lead && !(answer && after_question))
+                    .count();
+            for places in &mut inside {
+                while places.front().is_some_and(|&at| at < next) {
+                    places.pop_front();
+                }
+            }
+            let first = inside.iter().enumerate();
+            let first = first.filter_map(|(kind, places)| Some((kind, *places.front()?)));
+            let first = first.chain(opening[open].map(|kind| (kind, open)));
+            let Some((kind, at)) = first.min() else {
+                break;
+            };
+
+            // Where it opens the sentence it takes the one before as well.
+            // Sentences of nothing but hesitation go with it.
+            let from = match sentences.get(previous.unwrap_or(0)) {
+                Some(sentence) if at == open => sentence.0,
+                _ => start,
+            };
+            next = at + CORRECTIONS[kind].len();
+            let closes = next == leads.len();
+            let to = if closes { end } else { words[next - 1] };
+            let seam = gone.map_or(start, |gone| gone.0);
+            let taken = (from..seam).chain(start..=to);
+            report(taken.map(|index| self.items[index].place).collect());
+            let opener = !self.items[from].starts_lowercase();
+            let leading = self.items[from].separator.clone();
+            let seam = seam.min(from);
+            gone = Some((seam, to));
+            start = to + 1;
+            if at == open {
+                sentences.truncate(sentences.partition_point(|sentence| sentence.0 < from));
+                previous = self.previous_sentence(sentences);
+            }
+            if start == self.items.len() {
+                break;
+            }
+            // The text's leading whitespace stays where it was, and a line break
+            // in front of the removed piece survives it.
+            let left = &mut self.items[start];
+            if seam == 0 || has_line_break(&leading) && !has_line_break(&left.separator) {
+                left.separator = leading;
+            }
+            // What is left opens the sentence when the removed piece did
+            // ("vs. coffee, scratch that, water" did not).
+            if opener && !left.protected {
+                self.capitalize_first_letter(start);
+            }
+            // With other words beside it "Mr." can end a sentence, and with a
+            // capital a hesitation can be a word. Then it is read again.
+            if closes
+                || self.is_any_filler_word(start) == (words[next] == start)
+                || !self.ends_the_same_without(seam, to)
+            {
+                break;
+            }
+        }
+        if gone.is_none() {
+            sentences.push((start, end));
+        }
+        gone
     }
 
-    /// Where the sentence a correction takes back begins. Sentences of nothing
-    /// but hesitation are passed over and go with it.
-    fn previous_start(&self, position: usize, sentences: &[(usize, usize)]) -> usize {
-        sentences[self.previous_sentence(position, sentences).unwrap_or(0)].0
+    /// Whether the sentences around `from..=to` end where they do now once it
+    /// is gone. Only the words next to one another count for that.
+    fn ends_the_same_without(&self, from: usize, to: usize) -> bool {
+        let before = &self.items[from.saturating_sub(3)..from];
+        let behind = &self.items[to + 1..self.items.len().min(to + 4)];
+        let near = Tokens {
+            items: [before, behind].concat(),
+            trailing: String::new(),
+            protected_words: self.protected_words,
+            // Only sentence boundaries are queried on this small window.
+            english_markers: 0,
+            um_word_markers: 0,
+            not_russian_tokens: 0,
+        };
+        let same = |index: usize, now: usize| near.ends_sentence(index) == self.ends_sentence(now);
+        (before.is_empty() || same(before.len() - 1, from - 1))
+            && (0..behind.len().min(2)).all(|at| same(before.len() + at, to + 1 + at))
     }
 
-    /// The sentence before `position` that is more than hesitation.
-    fn previous_sentence(&self, position: usize, sentences: &[(usize, usize)]) -> Option<usize> {
-        (0..position).rev().find(|&candidate| {
-            let (start, end) = sentences[candidate];
+    /// The last of `sentences` that is more than hesitation.
+    fn previous_sentence(&self, sentences: &[(usize, usize)]) -> Option<usize> {
+        let spoken = |&(start, end): &(usize, usize)| {
             !(start..=end).all(|index| self.is_any_filler_word(index))
-        })
+        };
+        sentences.iter().rposition(spoken)
     }
 
     /// A comma closes the word before `index`, perhaps behind bare
@@ -2852,11 +3344,11 @@ impl<'a> Tokens<'a> {
         let Some(next) = self.word_at(Some(index + 1)) else {
             return false;
         };
-        let next = next.as_str();
+
         let measures = index > 0 && {
             let previous = &self.items[index - 1];
             previous.text.chars().any(|c| c.is_ascii_digit())
-                || NUMBER_WORDS.contains(&previous.word().as_str())
+                || NUMBER_WORDS.contains(&previous.word())
         };
         if measures || !self.clause_opens(index) || self.speaks_of_units() {
             return false;
@@ -2876,7 +3368,7 @@ impl<'a> Tokens<'a> {
     fn speaks_of_units(&self) -> bool {
         self.items.iter().enumerate().any(|(at, token)| {
             let word = token.word();
-            UNIT_TALK.contains(&word.as_str()) || (word == "mm" && !self.clause_opens(at))
+            UNIT_TALK.contains(&word) || (word == "mm" && !self.clause_opens(at))
         })
     }
 
@@ -2886,7 +3378,7 @@ impl<'a> Tokens<'a> {
         let mut letters = HashSet::new();
         for token in self.items.iter().filter(|token| !token.protected) {
             let word = token.word();
-            if LETTER_TALK.contains(&word.as_str()) {
+            if LETTER_TALK.contains(&word) {
                 return true;
             }
             if token.is_consonant() {
@@ -2902,7 +3394,7 @@ impl<'a> Tokens<'a> {
         self.opens_sentence(index) || {
             let lead = self.items[index - 1].word();
             ["", ","].contains(&self.items[index - 1].punctuation())
-                && CLAUSE_LEADS.contains(&lead.as_str())
+                && CLAUSE_LEADS.contains(&lead)
                 && !(lead == "but" && index >= 3 && self.items[index - 3].word() == "not")
         }
     }
@@ -2913,8 +3405,7 @@ impl<'a> Tokens<'a> {
         self.clause_opens(index) || {
             let before = &self.items[index - 1];
             before.punctuation() == ","
-                || (before.punctuation().is_empty()
-                    && SUBJECT_LEADS.contains(&before.word().as_str()))
+                || (before.punctuation().is_empty() && SUBJECT_LEADS.contains(&before.word()))
         }
     }
 
@@ -2924,9 +3415,7 @@ impl<'a> Tokens<'a> {
     fn long_hesitation_end(&self, index: usize) -> Option<usize> {
         if index > 0 {
             let previous = self.items[index - 1].word();
-            if ["nuh", "goes"].contains(&previous.as_str())
-                || SPEECH_VERBS.contains(&previous.as_str())
-            {
+            if ["nuh", "goes"].contains(&previous) || SPEECH_VERBS.contains(&previous) {
                 return None;
             }
         }
@@ -2937,14 +3426,14 @@ impl<'a> Tokens<'a> {
             let token = &self.items[at];
             let word = token.word();
             let bare = token.punctuation().is_empty();
-            if self.is_kept(token) || !HESITATION_SOUNDS.contains(&word.as_str()) {
+            if self.is_kept(token) || !HESITATION_SOUNDS.contains(&word) {
                 break;
             }
             // The last one can be half of "uh huh".
             if bare
                 && self
                     .word_at(Some(at + 1))
-                    .is_some_and(|next| INTERJECTION_TAILS.contains(&next.as_str()))
+                    .is_some_and(|next| INTERJECTION_TAILS.contains(&next))
             {
                 meets_uh_huh = true;
                 break;
@@ -2955,12 +3444,13 @@ impl<'a> Tokens<'a> {
                 break;
             }
         }
-        let end = end.filter(|&end| said >= 2 && !self.names_a_sound(index, end));
+        // Not letters somewhere in the take: who stutters says those as well.
+        let end = end.filter(|&end| !self.names_a_sound(index, end));
         // "Uh uh, don't merge that."
         let stands_apart = meets_uh_huh
             || self.opens_sentence(index)
             || self.items[index - 1].ends_with_comma()
-            || HESITATION_SOUNDS.contains(&self.items[index - 1].word().as_str())
+            || HESITATION_SOUNDS.contains(&self.items[index - 1].word())
             || end.is_some_and(|end| self.ends_sentence(end));
         end.filter(|_| said >= 3 || said == 2 && !stands_apart)
     }
@@ -2972,7 +3462,7 @@ impl<'a> Tokens<'a> {
         if bare(end)
             && self
                 .word_at(Some(end + 1))
-                .is_some_and(|next| ["means", "meant"].contains(&next.as_str()))
+                .is_some_and(|next| ["means", "meant"].contains(&next))
         {
             return true;
         }
@@ -2980,11 +3470,11 @@ impl<'a> Tokens<'a> {
             return false;
         }
         let before = self.items[start - 1].word();
-        SOUND_TALK.contains(&before.as_str())
+        SOUND_TALK.contains(&before)
             || start > 1
                 && bare(start - 2)
-                && ["is", "was", "like", "of", "as"].contains(&before.as_str())
-                && SOUND_TALK.contains(&self.items[start - 2].word().as_str())
+                && ["is", "was", "like", "of", "as"].contains(&before)
+                && SOUND_TALK.contains(&self.items[start - 2].word())
     }
 
     fn remove_fillers(&mut self) -> bool {
@@ -3051,13 +3541,15 @@ impl<'a> Tokens<'a> {
                 if !self.items[previous].ends_with_sentence_punctuation()
                     || (asks && !opens && !self.items[previous].ends_asking())
                 {
-                    self.items[previous].text.push_str(&terminal);
+                    self.update_text(previous, |text| text.push_str(&terminal));
                 }
             } else if self.items[previous].ends_with_comma()
                 && (is_last || (filler.ends_with_comma() && !self.comma_before_is_grammar(index)))
             {
                 // The commas around a hesitation are its pause.
-                self.items[previous].text.pop();
+                self.update_text(previous, |text| {
+                    text.pop();
+                });
                 if self.items[previous].text.is_empty() {
                     removal = (previous, index);
                 }
@@ -3068,17 +3560,11 @@ impl<'a> Tokens<'a> {
                 && self.comma_before_is_grammar(index)
             {
                 // "Thank you um, I'll": the comma belongs to the clause.
-                self.items[previous].text.push(',');
+                self.update_text(previous, |text| text.push(','));
             }
         } else if index > 0 && !terminal.is_empty() && !self.ends_sentence(index - 1) {
-            self.items.insert(
-                index,
-                Token {
-                    separator: String::new(),
-                    text: terminal,
-                    protected: false,
-                },
-            );
+            self.items
+                .insert(index, Token::new(String::new(), terminal, false));
             removal = (index + 1, index + 1);
         }
 
@@ -3119,7 +3605,7 @@ impl<'a> Tokens<'a> {
     fn hedge_length(&self, index: usize) -> Option<usize> {
         let free = |token: &Token| {
             !token.protected
-                && !self.protected_words.contains(&token.word())
+                && !self.protected_words.contains(token.word())
                 && (!token.is_shouting() || token.word() == "ok")
         };
         let word = self.items[index].word();
@@ -3149,7 +3635,7 @@ impl<'a> Tokens<'a> {
         let closing = self.items[end].punctuation();
         let has_after = end + 1 < self.items.len();
         let after = self.word_at(Some(end + 1)).unwrap_or_default();
-        let after = after.as_str();
+
         let runs_on = has_after && closing.is_empty();
         let comma_after = closing == "," && has_after;
         let opens = self.opens_sentence(start);
@@ -3159,15 +3645,15 @@ impl<'a> Tokens<'a> {
         let previous = if start > 0 {
             self.items[start - 1].word()
         } else {
-            String::new()
+            ""
         };
-        let previous = previous.as_str();
+
         let bare_previous = start > 0 && self.items[start - 1].punctuation().is_empty();
-        // Words left in the sentence after the hedge.
+        // Words left in the sentence after the hedge (only checked up to 4).
         let mut rest = 0;
         if has_after && !self.ends_sentence(end) {
             let mut at = end + 1;
-            while at < self.items.len() {
+            while at < self.items.len() && rest < 4 {
                 rest += 1;
                 if self.ends_sentence(at) {
                     break;
@@ -3193,7 +3679,7 @@ impl<'a> Tokens<'a> {
                     let second = self.word_at(Some(end + 2)).unwrap_or_default();
                     return !(NU_MEANT_AFTER.contains(&previous)
                         || NU_MEANT_BEFORE.contains(&after)
-                        || (after == "и" && NU_I_MEANT_BEFORE.contains(&second.as_str())));
+                        || (after == "и" && NU_I_MEANT_BEFORE.contains(&second)));
                 }
                 if !comma_after || INTERJECTION_PHRASES.contains(&after) {
                     return false;
@@ -3239,11 +3725,9 @@ impl<'a> Tokens<'a> {
                     NUMBER_WORDS.contains(&word) || LIKE_AMOUNTS.contains(&word)
                 };
                 let number = next.is_some_and(|token| {
-                    token.text.chars().any(|c| c.is_ascii_digit()) || amount(&token.word())
+                    token.text.chars().any(|c| c.is_ascii_digit()) || amount(token.word())
                 }) || (["a", "an"].contains(&after)
-                    && self
-                        .word_at(Some(end + 2))
-                        .is_some_and(|word| amount(&word)));
+                    && self.word_at(Some(end + 2)).is_some_and(amount));
                 if comma_after && ((opens && rest >= 1) || after_comma) {
                     return !number;
                 }
@@ -3263,6 +3747,15 @@ impl<'a> Tokens<'a> {
                     && next.is_some_and(|token| token.punctuation().is_empty())
                     && end + 2 < self.items.len()
             }
+            // "and I you know I think": the word around it is one said twice.
+            "you know"
+                if runs_on
+                    && bare_previous
+                    && previous == after
+                    && KEPT_AROUND.contains(&after) =>
+            {
+                true
+            }
             _ => {
                 comma_after
                     && ((OPENING_HEDGES.contains(&hedge) && opens && rest >= 1)
@@ -3281,13 +3774,13 @@ impl<'a> Tokens<'a> {
         // "so like I said", "but like we've discussed": the next words tell.
         let points_back = (2..=3).any(|step| {
             self.word_at(Some(end + step))
-                .is_some_and(|word| LIKE_SAYING.contains(&word.as_str()))
+                .is_some_and(|word| LIKE_SAYING.contains(&word))
         });
         if next.protected || points_back {
             return false;
         }
         let after = next.word();
-        let after = after.as_str();
+
         (LIKE_AFTER.contains(&previous) && !LIKE_MEANT_BEFORE.contains(&after))
             || (after == "if" && !LIKE_IF_MEANT_AFTER.contains(&previous))
             || (LIKE_AFTER_CONJUNCTION.contains(&previous)
@@ -3296,9 +3789,11 @@ impl<'a> Tokens<'a> {
     }
 
     fn strip_closing_pauses(&mut self, index: usize) {
-        while matches!(self.items[index].text.chars().last(), Some(',' | ';' | ':')) {
-            self.items[index].text.pop();
-        }
+        self.update_text(index, |text| {
+            while matches!(text.chars().last(), Some(',' | ';' | ':')) {
+                text.pop();
+            }
+        });
     }
 
     fn capitalize_first_letter(&mut self, index: usize) {
@@ -3311,7 +3806,7 @@ impl<'a> Tokens<'a> {
             return;
         }
         let capitalized: String = first.to_uppercase().chain(characters).collect();
-        self.items[index].text = capitalized;
+        self.update_text(index, |text| *text = capitalized);
     }
 
     // Pass 4: paragraph commands
@@ -3330,7 +3825,7 @@ impl<'a> Tokens<'a> {
 
             if has_before && !self.items[index - 1].protected && !self.ends_sentence(index - 1) {
                 self.strip_closing_pauses(index - 1);
-                self.items[index - 1].text.push('.');
+                self.update_text(index - 1, |text| text.push('.'));
             }
             self.remove(index, last);
             if has_before && has_after {
@@ -3382,7 +3877,7 @@ impl<'a> Tokens<'a> {
     /// when the broken piece did.
     fn remove_broken_off(&mut self) -> bool {
         let english = self.reads_as_english() && !self.um_is_a_word();
-        let russian = !cyrillic::is_not_russian(&self.rendered());
+        let russian = self.not_russian_tokens == 0;
         let letters_are_meant = english && self.speaks_of_letters();
         let mut changed = false;
         let mut index = 0;
@@ -3449,13 +3944,14 @@ impl<'a> Tokens<'a> {
         let end = self.copies_end(index)?;
         let copies = end - index + 1;
         let word = self.items[index].word();
-        let word = word.as_str();
+
         let next = self.items[end + 1].word();
-        let next = next.as_str();
+
         let whole = stem(next);
         let opens = self.clause_opens(index);
 
-        // "But it it's", "I I'm".
+        // "But it it's", "I I'm". Only "I" can't be what was seen or run before
+        // it ("run it it's slow"), so it restarts anywhere.
         if whole == word
             && whole != next
             && SUBJECT_PRONOUNS.contains(&word)
@@ -3483,7 +3979,7 @@ impl<'a> Tokens<'a> {
             .filter(|token| token.punctuation().is_empty())
             .map(Token::word)
             .unwrap_or_default();
-        let previous = previous.as_str();
+
         // "There is a qu question", "what was qu questioned".
         if word == "qu"
             && whole.starts_with("question")
@@ -3516,7 +4012,7 @@ impl<'a> Tokens<'a> {
             let before = &self.items[index - 1];
             !self.follows_a_name(index)
                 && !before.is_single_letter()
-                && !names_a_letter(&before.word())
+                && !names_a_letter(before.word())
                 && !self.follows_a_russian_numbered_noun(index)
         }
     }
@@ -3526,7 +4022,7 @@ impl<'a> Tokens<'a> {
     fn follows_a_russian_numbered_noun(&self, index: usize) -> bool {
         index > 0
             && self.items[index - 1].punctuation().is_empty()
-            && crate::little_words::is_russian_numbered_noun(&self.items[index - 1].word())
+            && crate::little_words::is_russian_numbered_noun(self.items[index - 1].word())
     }
 
     /// The word at `index` broke off, and the one before it is said again after
@@ -3534,7 +4030,7 @@ impl<'a> Tokens<'a> {
     fn restarts_around(&self, index: usize) -> bool {
         let word = self.items[index - 1].word();
         let beginning = self.items[index].word();
-        let (word, beginning) = (word.as_str(), beginning.as_str());
+
         RESTART_WORDS.contains(&word)
             && (BROKEN_BEGINNINGS.contains(&beginning)
                 || (beginning.len() == 1
@@ -3556,9 +4052,9 @@ impl<'a> Tokens<'a> {
             return false;
         }
         let previous = self.items[index - 1].word();
-        let previous = previous.as_str();
+
         let before = self.word_at(index.checked_sub(2)).unwrap_or_default();
-        let before = before.as_str();
+
         if previous == "i" {
             return !["the", "every", "each"].contains(&before);
         }
@@ -3572,7 +4068,7 @@ impl<'a> Tokens<'a> {
     fn russian_broken_off_length(&self, index: usize) -> Option<usize> {
         let end = self.copies_end(index).filter(|&end| end > index)?;
         let word = self.items[index].word();
-        let word = word.as_str();
+
         if !is_beginning(word, RUSSIAN_CONSONANTS)
             || (word.chars().count() == 1 && !RUSSIAN_BEGINNINGS.contains(&word))
             || !self.is_whole(end + 1, word, RUSSIAN_CONSONANTS)
@@ -3580,12 +4076,12 @@ impl<'a> Tokens<'a> {
             return None;
         }
         // "две н н", "пять л л", "в п п": letters, a measure, a name.
-        let stands = self.opens_sentence(index)
-            || RUSSIAN_LEADS.contains(&self.items[index - 1].word().as_str());
+        let stands =
+            self.opens_sentence(index) || RUSSIAN_LEADS.contains(&self.items[index - 1].word());
         let spelled = self
             .items
             .iter()
-            .any(|token| LETTER_WORDS.contains(&token.word().as_str()));
+            .any(|token| LETTER_WORDS.contains(&token.word()));
         (stands && !spelled).then_some(end - index + 1)
     }
 
@@ -3593,7 +4089,7 @@ impl<'a> Tokens<'a> {
     /// only, with a vowel.
     fn is_whole(&self, index: usize, beginning: &str, consonants: &str) -> bool {
         let word = self.items[index].word();
-        let word = stem(&word);
+        let word = stem(word);
         word.len() > beginning.len()
             && word.starts_with(beginning)
             && word
@@ -3610,12 +4106,17 @@ impl<'a> Tokens<'a> {
         let mut changed = false;
         let mut index = 0;
         while index + 1 < self.items.len() {
-            let restart = if self.is_kept(&self.items[index]) {
+            let restart = if self.items[index].text == "--" {
+                self.dash_restart_length(index)
+            } else if self.is_kept(&self.items[index]) {
                 None
             } else if self.items[index].punctuation().is_empty() {
                 self.bare_restart_length(index)
+                    .or_else(|| self.begun_again_length(index))
             } else {
                 self.comma_restart_length(index)
+                    .or_else(|| self.comma_group_length(index))
+                    .or_else(|| self.around_a_piece_length(index))
             };
             let Some(length) = restart else {
                 index += 1;
@@ -3651,16 +4152,16 @@ impl<'a> Tokens<'a> {
                 let tail = &self.items[index + length];
                 let start = index + 1 - length;
                 let last = self.items[index].word();
-                let last = last.as_str();
+
                 let clause_start = self.opens_sentence(start)
                     || self.items[start - 1].ends_with_comma()
                     || (length >= 2 && COMMA_STUTTER_WORDS.contains(&last))
                     || (length >= 2
                         && PAUSE_COMMA_WORDS.contains(&last)
-                        && !AND_WORDS.contains(&self.items[start].word().as_str()))
+                        && !AND_WORDS.contains(&self.items[start].word()))
                     || (length == 1
                         && RESTART_PRONOUNS.contains(&last)
-                        && !JOINING_WORDS.contains(&self.items[index - 1].word().as_str()));
+                        && !JOINING_WORDS.contains(&self.items[index - 1].word()));
                 let answers_no = length == 1 && last == "не";
                 clause_start
                     && !answers_no
@@ -3671,20 +4172,125 @@ impl<'a> Tokens<'a> {
             })
     }
 
+    /// The double hyphen at `index`, the recognizer's own mark, shows where a
+    /// phrase broke off, when what stands before it stops short and is said
+    /// again: "Move the -- move the budget". Counts the dash.
+    fn dash_restart_length(&self, index: usize) -> Option<usize> {
+        let length = self.restart_length(index)?;
+        let last = self.items[index - 1].word();
+        (PAUSE_COMMA_WORDS.contains(&last)
+            || UNFINISHED_WORDS.contains(&last)
+            || (length > 1 && self.opens_sentence(index - length)))
+        .then_some(length + 1)
+    }
+
+    /// How many words ending at `index`, a comma after them, are said again and
+    /// go on, when they are a phrase that stands for itself: "And the car, the
+    /// car behind it", or three words and more that stop
+    /// short, a comma among them or not: "just, rounded the, just rounded the
+    /// corner".
+    fn comma_group_length(&self, index: usize) -> Option<usize> {
+        if self.items[index].punctuation() != "," {
+            return None;
+        }
+        (2..=6).rev().find(|&length| {
+            if index + 1 < length || index + length + 1 >= self.items.len() {
+                return false;
+            }
+            let start = index + 1 - length;
+            let first = &self.items[start..=index];
+            let second = &self.items[index + 1..=index + length];
+            let same = first.iter().zip(second.iter()).all(|(a, b)| {
+                a.word() == b.word()
+                    && b.punctuation().is_empty()
+                    && !self.is_kept(a)
+                    && !self.is_kept(b)
+                    && a.unquoted() == a.text
+                    && (!b.starts_uppercase() || b.is_first_person())
+            });
+            if !same
+                || !self.goes_on(index + length)
+                || self.items[index + length + 1].word() == self.items[start].word()
+                || first.iter().any(|token| {
+                    is_a_number(token.word()) || token.text.chars().any(|c| c.is_ascii_digit())
+                })
+            {
+                return false;
+            }
+            let opener = self.items[start].word();
+
+            let last = self.items[index].word();
+
+            let bare = first[..length - 1]
+                .iter()
+                .all(|token| token.punctuation().is_empty());
+            let commas = first[..length - 1]
+                .iter()
+                .all(|token| ["", ","].contains(&token.punctuation()));
+            // Not what a clause ends with: "When I open the app, the app
+            // crashes.", nor poetic repetition after a comma: ", my eyes, my eyes".
+            let phrase = (PHRASE_OPENERS.contains(&opener)
+                || (length >= 3
+                    && (PLAIN_PREPOSITIONS.contains(&opener)
+                        || RUSSIAN_PREPOSITIONS.contains(&opener))))
+                && self.a_new_clause_starts(start);
+            let stops_short = (PAUSE_COMMA_WORDS.contains(&last)
+                || BARE_UNFINISHED_WORDS.contains(&last))
+                && !SUBJECT_PRONOUNS.contains(&last)
+                && !AND_WORDS.contains(&opener);
+            (bare && phrase) || (length >= 3 && commas && stops_short)
+        })
+    }
+
+    /// A word, its beginning and the word again: "a minor car, ca, car crash".
+    /// Both the first and the piece go. The piece is no word of its own ("then,
+    /// the, then").
+    fn around_a_piece_length(&self, index: usize) -> Option<usize> {
+        if index + 2 >= self.items.len() || !self.items[index].ends_with_comma() {
+            return None;
+        }
+        // Seen from the piece: the word before it and the one after are the same.
+        let (first, piece, again) = (index.checked_sub(1)?, index, index + 1);
+        let word = self.items[again].word();
+        let start = self.items[piece].word();
+        let short = start.chars().count();
+        let same = self.items[first].word() == word
+            && ["", ","].contains(&self.items[first].punctuation())
+            && self.goes_on(again)
+            && word.starts_with(start)
+            && (2..word.chars().count()).contains(&short)
+            && word.chars().all(is_letter)
+            && ![PAUSE_COMMA_WORDS, SUBJECT_WORDS, WEIGHT_WORDS]
+                .iter()
+                .any(|words| words.contains(&start))
+            && ![first, piece, again].iter().any(|&at| {
+                self.is_kept(&self.items[at]) || (at > first && self.items[at].starts_uppercase())
+            });
+        same.then_some(2)
+    }
+
     /// How many words ending at `end` are said again right after with no
     /// pause: "we need to we need to finish", "the main thing the main thing
     /// is". Two words or more, no number and no name, the second copy running
     /// on into something new ("again and again and again", "back to back to
-    /// back" stay), not opening with "and" ("you and I and I mean"), and the
-    /// first copy stopping where a phrase cannot end, three words long, or
-    /// opening the sentence with a subject or a question: "Can you can you",
-    /// "Мы решили мы решили".
+    /// back" stay), not opening with "and" ("you and I and I mean") unless it
+    /// stops where nothing can ("and a and a white car"), and the first copy
+    /// stopping where a phrase cannot end, three words long, or opening the
+    /// sentence with a subject or a question: "Can you can you", "Мы решили мы
+    /// решили".
     fn bare_restart_length(&self, end: usize) -> Option<usize> {
-        (2..=4).rev().find(|&length| {
+        (2..=6).rev().find(|&length| {
             if end + 1 < length || end + length + 1 >= self.items.len() {
                 return false;
             }
             let start = end + 1 - length;
+            // Repeated entries on separate lines are not a spoken restart.
+            if self.items[start + 1..=end + length]
+                .iter()
+                .any(|token| has_line_break(&token.separator))
+            {
+                return false;
+            }
             let opens = self.opens_sentence(start);
             let first = &self.items[start..=end];
             let second = &self.items[end + 1..=end + length];
@@ -3699,6 +4305,8 @@ impl<'a> Tokens<'a> {
                 && second.iter().all(|token| token.punctuation().is_empty())
                 && !first.iter().any(|token| self.is_kept(token))
                 && !second.iter().any(|token| self.is_kept(token))
+                // A quote that closes hides the mark inside it.
+                && !first.iter().any(|token| token.unquoted() != token.text)
                 && !first
                     .iter()
                     .any(|token| token.text.chars().any(|c| c.is_ascii_digit()))
@@ -3711,19 +4319,181 @@ impl<'a> Tokens<'a> {
                     .any(|token| token.starts_uppercase() && !token.is_first_person())
                 // One word four times is weight or grammar: "had had had had".
                 && first.iter().any(|token| token.word() != first[0].word())
-                && !["and", "or", "but", "nor"].contains(&self.items[end].word().as_str())
-                && !AND_WORDS.contains(&self.items[start].word().as_str())
+                && !["and", "or", "but", "nor"].contains(&self.items[end].word())
                 && self.items[end + length + 1].word() != self.items[start].word();
             if !matches {
                 return false;
             }
+            let first_word = self.items[start].word();
+
             let last = self.items[end].word();
-            PAUSE_COMMA_WORDS.contains(&last.as_str())
-                || UNFINISHED_WORDS.contains(&last.as_str())
+
+            // "four one two four one two seven" is read out.
+            if first.iter().all(|token| is_a_number(token.word())) {
+                return false;
+            }
+            let stops_short = PAUSE_COMMA_WORDS.contains(&last)
+                || BARE_UNFINISHED_WORDS.contains(&last)
+                || (last == "это" && RUSSIAN_PREPOSITIONS.contains(&first_word));
+            if AND_WORDS.contains(&first_word) {
+                // Not "on and on and on we go", "you and I and I mean", "less
+                // and less and less time". Longer ones say who does it: "and
+                // they were going and they were going fast".
+                return (stops_short
+                    && !SUBJECT_PRONOUNS.contains(&last)
+                    && (start == 0 || self.items[start - 1].word() != last))
+                    || (length >= 3
+                        && first[1..length - 1]
+                            .iter()
+                            .any(|token| SUBJECT_WORDS.contains(&token.word())));
+            }
+            stops_short
+                || UNFINISHED_WORDS.contains(&last)
                 || length >= 3
-                || SHORTENED_SUBJECTS.contains(&self.items[start].word().as_str())
-                || (opens && RESTART_OPENERS.contains(&self.items[start].word().as_str()))
+                || SHORTENED_SUBJECTS.contains(&first_word)
+                || (((opens && RESTART_OPENERS.contains(&first_word))
+                    || (self.a_new_clause_starts(start)
+                        && !is_a_number(last)
+                        // "a b a b c"
+                        && !self.items[end].is_single_letter()
+                        && (RESTART_PRONOUNS.contains(&first_word)
+                            || RUSSIAN_SUBJECTS.contains(&first_word)
+                            || PHRASE_OPENERS.contains(&first_word))))
+                    && !(REPORTING_VERBS.contains(&last) && !["i", "я"].contains(&first_word)))
         })
+    }
+
+    /// A sentence starts at `index`, or a word before it joins a clause on:
+    /// what is said there is no object of a verb before it, as in "I opened
+    /// the app the app crashed".
+    fn a_new_clause_starts(&self, index: usize) -> bool {
+        self.opens_sentence(index) || CLAUSE_JOINERS.contains(&self.items[index - 1].word())
+    }
+
+    /// How many words ending at `end` were given up before the same start came
+    /// again with something else: "he misplaced the | he dropped the ball",
+    /// "there was | there were", "with a | with an older woman". The first
+    /// piece has to stop where nothing can end, so that no clause is lost.
+    fn begun_again_length(&self, end: usize) -> Option<usize> {
+        // The language is asked last: that reads the whole take.
+        self.given_up_length(end).filter(|_| {
+            let last = self.items[end].word();
+            if last.starts_with(cyrillic::is_russian_letter) {
+                self.is_russian(last)
+            } else {
+                self.reads_as_english()
+            }
+        })
+    }
+
+    fn given_up_length(&self, end: usize) -> Option<usize> {
+        let again = end + 1;
+        if again + 1 >= self.items.len() || !self.goes_on(end) {
+            return None;
+        }
+        // Bare words in one line, no name, number or taught word among them.
+        let free = |from: usize, to: usize| {
+            (from..=to).all(|at| {
+                let token = &self.items[at];
+                token.punctuation().is_empty()
+                    && !self.is_kept(token)
+                    && !token.text.chars().any(|c| c.is_ascii_digit())
+                    && (at == from || !has_line_break(&token.separator))
+                    && (!token.starts_uppercase()
+                        || token.is_first_person()
+                        || (at == from && self.opens_sentence(from)))
+            })
+        };
+        let word = |at: usize| self.items[at].word().replace('\u{2019}', "'");
+        let (last, subject) = (word(end), word(again));
+        let (last, subject) = (last.as_str(), subject.as_str());
+        if !free(end, again) {
+            return None;
+        }
+        let russian = last.chars().next().is_some_and(cyrillic::is_russian_letter);
+        // An article runs into a subject, which no sentence does: "he misplaced
+        // the he dropped the ball". Not "the I in team".
+        if ARTICLES.contains(&last)
+            && (RESTART_PRONOUNS.contains(&stem(subject))
+                || (["it", "you", "there"].contains(&stem(subject))
+                    && (stem(subject) != subject
+                        || THERE_VERBS.contains(&word(again + 1).as_str()))))
+            && !["is", "in", "on", "and", "or", "said"].contains(&word(again + 1).as_str())
+        {
+            let found = (2..=6).find(|&length| {
+                length <= end + 1
+                    && stem(&word(end + 1 - length)) == stem(subject)
+                    && free(end + 1 - length, end)
+            });
+            if found.is_some() {
+                return found;
+            }
+        }
+        // "with a with an older woman", never "from the from field".
+        if end >= 1
+            && ARTICLES.contains(&last)
+            && PLAIN_PREPOSITIONS.contains(&subject)
+            && word(end - 1) == subject
+            && SUBJECT_DETERMINERS.contains(&word(again + 1).as_str())
+            && word(again + 1) != last
+            && free(end - 1, end)
+        {
+            return Some(2);
+        }
+        // Two to four words, one that ends nothing, and the same two to four:
+        // "the ball hit the | the ball hit his shoe", "it was just | it was".
+        let ends_nothing = if russian {
+            RUSSIAN_PREPOSITIONS.contains(&last)
+        } else {
+            ARTICLES.contains(&last)
+                || ["very", "just", "gonna", "every", "kinda"].contains(&last)
+                // "it was basically it was like a family"
+                || (["basically", "actually", "like", "probably", "literally"].contains(&last)
+                    && end >= 2
+                    && BE_VERBS.contains(&word(end - 1).as_str())
+                    && ["it", "there", "i", "we", "they", "he", "she"]
+                        .contains(&word(end - 2).as_str())
+                    && self.a_new_clause_starts(end - 2)
+                    && !self.sentence_has_before(end - 2, &[RELATIVES, RELATIVES_BEFORE_VERBS]))
+        };
+        if ends_nothing {
+            let found = (2..=4).rev().find(|&length| {
+                if end < length || again + length >= self.items.len() {
+                    return false;
+                }
+                let start = end - length;
+                free(start, end)
+                    && free(again, again + length - 1)
+                    && (0..length).all(|at| word(start + at) == word(again + at))
+                    && word(again + length) != last
+                    && !(start..end).all(|at| is_a_number(&word(at)))
+            });
+            if let Some(length) = found {
+                return Some(length + 1);
+            }
+        }
+        // A subject and a verb that has said nothing yet, and the subject again
+        // with another verb: "There was there were", "I want I would like".
+        if end >= 1
+            && again + 2 < self.items.len()
+            && EMPTY_VERBS.contains(&last)
+            && word(end - 1) == stem(subject)
+            && (RESTART_PRONOUNS.contains(&stem(subject))
+                || ["it", "there"].contains(&stem(subject)))
+            && self.a_new_clause_starts(end - 1)
+            && free(end - 1, end)
+            && !self.sentence_has_before(end - 1, &[RELATIVES, RELATIVES_BEFORE_VERBS])
+        {
+            let verb = word(again + 1);
+            let verb = verb.as_str();
+            let goes_on = stem(subject) != subject
+                || (stem(subject) != "there" || THERE_VERBS.contains(&verb))
+                    && (EMPTY_VERBS.contains(&verb) || BE_VERBS.contains(&verb));
+            if goes_on && verb != last && !SPEECH_VERBS.contains(&verb) {
+                return Some(2);
+            }
+        }
+        None
     }
 
     fn quoted_restart(&self, start: usize, end: usize) -> bool {
@@ -3744,40 +4514,47 @@ impl<'a> Tokens<'a> {
             &self.items[end + 1..right + 1],
             false,
             |t| &t.text,
-            Token::word,
+            |t| &t.word,
         )
     }
 
     fn collapse_stutters(&mut self) -> bool {
         let mut changed = false;
+        let mut speaks_of_letters = None;
         let mut index = 1;
         while index < self.items.len() {
-            if !self.is_stutter(index) || self.quoted_restart(index - 1, index) {
+            if !self.is_stutter(index, &mut speaks_of_letters)
+                || self.quoted_restart(index - 1, index)
+            {
                 index += 1;
                 continue;
             }
             let punctuation = self.items[index].punctuation().to_string();
-            if self.items[index - 1].ends_with_comma() {
-                self.items[index - 1].text.pop();
-            }
-            self.items[index - 1].text.push_str(&punctuation);
-            self.items.remove(index);
+            self.update_text(index - 1, |text| {
+                if text.ends_with(',') {
+                    text.pop();
+                }
+                text.push_str(&punctuation);
+            });
+            self.remove_at(index);
             changed = true;
         }
         changed
     }
 
-    fn is_the_speaker(&self, index: usize) -> bool {
-        self.items[index].punctuation().is_empty()
+    /// A small "i" at `index`, said from `first` on, is the speaker: an English
+    /// take, what "I" does right after it, and no numeral before.
+    fn is_the_speaker(&self, index: usize, first: usize) -> bool {
+        self.reads_as_english()
+            && !self.um_is_a_word()
+            && self.items[index].punctuation().is_empty()
             && self
                 .word_at(Some(index + 1))
                 .is_some_and(|next| pronoun::follows_a_doubled_one(&next.replace('\u{2019}', "'")))
-            && (index < 2 || !names_a_letter(&self.items[index - 2].word()))
-            && self.reads_as_english()
-            && !self.um_is_a_word()
+            && (first == 0 || !names_a_letter(self.items[first - 1].word()))
     }
 
-    fn is_stutter(&self, index: usize) -> bool {
+    fn is_stutter(&self, index: usize, speaks_of_letters: &mut Option<bool>) -> bool {
         let previous = &self.items[index - 1];
         let current = &self.items[index];
         if self.is_kept(previous)
@@ -3812,12 +4589,14 @@ impl<'a> Tokens<'a> {
         {
             return false;
         }
-        // Lowercase "i" can also be a conjunction in Polish or a numeral.
+        // "i" is the pronoun only: Polish "i i" is "and i", and after a name it
+        // is a numeral: "World War I I moved". A small one counts where what
+        // follows is said of the speaker: "so i i think".
         if word == "i"
             && (self.follows_a_name(index - 1)
                 || self.follows_a_russian_numbered_noun(index - 1)
                 || !(previous.text.starts_with('I') && current.text.starts_with('I'))
-                    && !self.is_the_speaker(index))
+                    && !self.is_the_speaker(index, index - 1))
         {
             return false;
         }
@@ -3845,43 +4624,356 @@ impl<'a> Tokens<'a> {
             if shortened {
                 return true;
             }
-            if RUN_ON_STUTTER_WORDS.contains(&word.as_str()) {
+            if RUN_ON_STUTTER_WORDS.contains(&word) {
                 return current.punctuation().is_empty()
-                    && (!ENGLISH_STUTTER_WORDS.contains(&word.as_str())
-                        || self.reads_as_english());
+                    && (!ENGLISH_STUTTER_WORDS.contains(&word) || self.reads_as_english());
             }
             let written = word.replace('\u{2019}', "'");
             if ENGLISH_RUN_ON_STUTTER_WORDS.contains(&written.as_str()) {
                 // "Use and and or" and "the keyword from from" name the word.
-                let named = CODE_WORDS.contains(&word.as_str())
-                    && (self.speaks_of_letters()
+                let named = CODE_WORDS.contains(&word)
+                    && (*speaks_of_letters.get_or_insert_with(|| self.speaks_of_letters())
                         || self
                             .word_at(Some(index + 1))
-                            .is_some_and(|next| ["and", "or", "not"].contains(&next.as_str())));
+                            .is_some_and(|next| ["and", "or", "not"].contains(&next)));
                 // "My my" opening a sentence is said in wonder.
                 return current.punctuation().is_empty()
                     && !named
                     && !(word == "my" && self.opens_sentence(index - 1))
                     && self.reads_as_english();
             }
-            if CLAUSE_OPENING_STUTTER_WORDS.contains(&word.as_str()) {
+            if CLAUSE_OPENING_STUTTER_WORDS.contains(&word) {
                 return current.punctuation().is_empty()
                     && self.is_a_subject(index - 1)
                     && self.reads_as_english();
             }
-            return STUTTER_WORDS.contains(&word.as_str());
+            // "The one I'm thinking of of course is yours."
+            let of_course = word == "of" && self.word_at(Some(index + 1)) == Some("course");
+            return (STUTTER_WORDS.contains(&word) && !of_course)
+                || self.is_said_twice_by_a_slip(index, &written);
         }
         if previous.punctuation() != "," {
             return false;
         }
+        if self.is_said_twice_across_a_comma(index, word) {
+            return true;
+        }
         // "не, не" inside a sentence; opening one, "Не, не надо" says no.
         if shortened
-            || COMMA_STUTTER_WORDS.contains(&word.as_str())
+            || COMMA_STUTTER_WORDS.contains(&word)
             || (word == "не" && !self.opens_sentence(index - 1))
         {
             return true;
         }
-        self.opens_sentence(index - 1) && OPENING_COMMA_STUTTER_WORDS.contains(&word.as_str())
+        self.opens_sentence(index - 1) && OPENING_COMMA_STUTTER_WORDS.contains(&word)
+    }
+
+    /// The words before `index` in its sentence hold one of `words`, or a short
+    /// form of one ("what's").
+    fn sentence_has_before(&self, index: usize, words: &[&[&str]]) -> bool {
+        for at in (0..index).rev() {
+            if self.ends_sentence(at) {
+                return false;
+            }
+            let word = self.items[at].word();
+            if words.iter().any(|list| list.contains(&stem(word))) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// The word right before `index`, when no mark stands between them.
+    fn bare_word_before(&self, index: usize) -> &str {
+        index
+            .checked_sub(1)
+            .map(|at| &self.items[at])
+            .filter(|token| token.punctuation().is_empty())
+            .map(|token| token.word().trim_start_matches(|c: char| !is_letter(c)))
+            .unwrap_or("")
+    }
+
+    /// The word at `index` goes on into another one in the same line.
+    fn goes_on(&self, index: usize) -> bool {
+        self.items[index].punctuation().is_empty()
+            && self
+                .items
+                .get(index + 1)
+                .is_some_and(|next| !has_line_break(&next.separator))
+    }
+
+    /// Russian letters in the word, and nothing in the take that is another
+    /// Cyrillic language.
+    fn is_russian(&self, word: &str) -> bool {
+        word.chars().next().is_some_and(cyrillic::is_russian_letter) && self.not_russian_tokens == 0
+    }
+
+    /// Whether the word at `index`, the same as the one before it with nothing
+    /// between them, was said twice by a slip.
+    fn is_said_twice_by_a_slip(&self, index: usize, word: &str) -> bool {
+        if !self.goes_on(index) {
+            return false;
+        }
+        let first = index - 1;
+        let next = self.items[index + 1].word();
+
+        let before = self.bare_word_before(first);
+
+        // Three times is weight or play for all but the small words.
+        let twice = next != word && (first == 0 || self.items[first - 1].word() != word);
+        if self.is_russian(word) {
+            return self.is_russian_said_twice(index, word, before, next, twice);
+        }
+        if !self.reads_as_english() {
+            return false;
+        }
+        if ENGLISH_SAID_TWICE.contains(&word) {
+            return true;
+        }
+        let plain_clause = |words: &[&[&str]]| !self.sentence_has_before(first, words);
+        match word {
+            // "It's for me me and my wife", "trust me me too".
+            "me" | "us" | "him" | "them" => {
+                return twice && !["and", "or", "too", "neither", "either"].contains(&next);
+            }
+            // "maybe maybe not"
+            "maybe" | "probably" => return next != "not",
+            // "I want those those are nice"
+            "these" | "those" => return !BE_VERBS.contains(&next),
+            // "I'll tell you when when I know."
+            "when" | "where" => {
+                return self.a_new_clause_starts(first) || ["that", "or"].contains(&before);
+            }
+            "by" => return !self.opens_sentence(first) && !CAME_BY.contains(&before),
+            "cause" => return !DETERMINERS.contains(&before) && before != "root",
+            "so" => {
+                return next == "as"
+                    || (SO_GOES_ON.contains(&next)
+                        && (self.opens_sentence(first) || before == "and" || before == "but"));
+            }
+            // "Here and there there are trees."
+            "there" => {
+                return THERE_VERBS.contains(&next)
+                    && !(before == "and" && self.bare_word_before(first - 1) == "here")
+                    && (self.clause_opens(first) || SUBJECT_LEADS.contains(&before));
+            }
+            "in" | "on" | "at" | "for" => {
+                return (self.clause_opens(first) || PLACE_LEADS.contains(&before))
+                    && !COUNTED_FOLLOWERS.contains(&next)
+                    && !["loop", "loops"].contains(&next);
+            }
+            "be" | "been" | "being" => return plain_clause(&[RELATIVES, RELATIVES_BEFORE_VERBS]),
+            _ => {}
+        }
+        if first == 0 {
+            return false;
+        }
+        if SHORT_VERBS.contains(&word) {
+            return self.is_the_subject(first - 1) && plain_clause(&[RELATIVES]);
+        }
+        // From here on small letters only, twice only, and running on.
+        if !twice || !self.items[first].starts_lowercase() || !self.runs_on(index) {
+            return false;
+        }
+        // "the report report is late": no adjective stands before a verb.
+        if SUBJECT_DETERMINERS.contains(&before)
+            && self.a_new_clause_starts(first - 1)
+            && [CLAUSE_VERBS, SUBJECT_VERBS, PAST_VERBS]
+                .iter()
+                .any(|verbs| verbs.contains(&next))
+            && word.len() >= 3
+            && word.chars().all(|c| c.is_ascii_lowercase())
+            && !is_a_number(word)
+            && ![DOUBLE_SOUNDS, PAUSE_COMMA_WORDS, WEIGHT_WORDS]
+                .iter()
+                .any(|words| words.contains(&word))
+        {
+            return true;
+        }
+        // A verb never goes where the first closes a clause of its own: "the
+        // man I saw saw me", "the changes the team made made it worse".
+        if NO_VERB_FORMS.contains(&word) || !plain_clause(&[RELATIVES, RELATIVES_BEFORE_VERBS]) {
+            return false;
+        }
+        if PRESENT_VERBS.contains(&word) {
+            return before == "to"
+                || (SUBJECT_PRONOUNS.contains(&before) && self.is_the_subject(first - 1));
+        }
+        if PAST_VERBS.contains(&word)
+            || (word.len() >= 5 && word.ends_with("ed") && !word.ends_with("eed"))
+        {
+            return BEFORE_PAST_VERBS.contains(&before) || self.is_the_subject(first - 1);
+        }
+        word.len() >= 6
+            && word.ends_with("ing")
+            && (word != "going" || next == "to")
+            && !SUBJECT_DETERMINERS.contains(&before)
+            && !INTENSIFIERS.contains(&before)
+            && !(before.contains('\'') && !self.clause_opens(first - 1))
+    }
+
+    /// The words up to `end` are the subject a clause opens with: "he", "my
+    /// case number", "and the white car".
+    fn is_the_subject(&self, end: usize) -> bool {
+        let opens = |at: usize| {
+            self.a_new_clause_starts(at)
+                || ["that", "if", "when"].contains(&self.bare_word_before(at))
+        };
+        if !self.items[end].punctuation().is_empty() {
+            return false;
+        }
+        if opens(end) && CLAUSE_OPENING_SUBJECTS.contains(&self.items[end].word()) {
+            return true;
+        }
+        // A noun with its "the", and no other subject or phrase in between:
+        // not "the man he", "the changes the team".
+        (1..=3)
+            .take_while(|&back| {
+                let word = self.items[end + 1 - back].word();
+
+                end >= back
+                    && self.items[end - back].punctuation().is_empty()
+                    && ![SUBJECT_WORDS, JOINING_WORDS, SUBJECT_DETERMINERS]
+                        .iter()
+                        .any(|words| words.contains(&word))
+            })
+            .any(|back| {
+                SUBJECT_DETERMINERS.contains(&self.items[end - back].word()) && opens(end - back)
+            })
+    }
+
+    /// The Russian half of [`Self::is_said_twice_by_a_slip`].
+    fn is_russian_said_twice(
+        &self,
+        index: usize,
+        word: &str,
+        before: &str,
+        next: &str,
+        twice: bool,
+    ) -> bool {
+        let first = index - 1;
+        if RUSSIAN_SAID_TWICE.contains(&word) {
+            return true;
+        }
+        if RUSSIAN_OBJECTS.contains(&word) {
+            return twice
+                && !RUSSIAN_PREPOSITIONS.contains(&before)
+                && (self.a_new_clause_starts(first)
+                    || JOINING_WORDS.contains(&before)
+                    || is_russian_infinitive(next));
+        }
+        if RUSSIAN_BE.contains(&word) || RUSSIAN_FINISHED.contains(&word) {
+            return twice
+                && !["и", "а", "но", "да", "пока"].contains(&next)
+                && !self.sentence_has_before(first, &[RUSSIAN_RELATIVES]);
+        }
+        // "и мужчина мужчина играл": who did it, said twice. Not "быстро быстро
+        // побежал", "шёл шёл упал".
+        if twice
+            && word.chars().count() >= 3
+            && !word.ends_with('о')
+            && !is_russian_past_tense(word)
+            && !is_a_number(word)
+            && !WEIGHT_WORDS.contains(&word)
+            && !RUSSIAN_NO_NOUNS.contains(&word)
+            && self.runs_on(index)
+            && is_russian_past_tense(next)
+            && (self.a_new_clause_starts(first)
+                || (["этот", "эта", "эти", "тот", "та"].contains(&before)
+                    && self.a_new_clause_starts(first - 1)))
+        {
+            return true;
+        }
+        match word {
+            // "Не не надо" says no, "Я не не хочу, а не могу" says it twice.
+            // "не знаю, как как раз это сделать"
+            "как" => next != "раз",
+            // "Надеюсь, я не не вовремя" is one word.
+            "не" => {
+                !self.opens_sentence(first)
+                    && twice
+                    && next != "вовремя"
+                    && !self.denies_the_denial(index)
+            }
+            "что" => {
+                twice
+                    && !WHATEVER_FOLLOWERS.contains(&next)
+                    && !["так", "потому", "то", "тем"].contains(&before)
+            }
+            // "вариант а а потом", "а а б б".
+            "а" => {
+                !NAMED_BY_A_LETTER.contains(&before)
+                    && ![first.checked_sub(1), Some(index + 1)]
+                        .into_iter()
+                        .flatten()
+                        .any(|at| {
+                            let token = &self.items[at];
+                            token.is_single_letter() && !ONE_LETTER_WORDS.contains(&token.word())
+                        })
+            }
+            _ => false,
+        }
+    }
+
+    /// "Я не не хочу, а не могу", "он не не пришёл, просто опоздал": a comma and
+    /// the real reason follow.
+    fn denies_the_denial(&self, index: usize) -> bool {
+        (index..self.items.len().saturating_sub(1))
+            .take_while(|&at| !self.ends_sentence(at))
+            .any(|at| {
+                self.items[at].ends_with_comma()
+                    && ["а", "просто", "но", "я"].contains(&self.items[at + 1].word())
+            })
+    }
+
+    /// Whether the word at `index`, the same as the one before the comma, was
+    /// said twice by a slip: "with, with the team", "и, и потом".
+    fn is_said_twice_across_a_comma(&self, index: usize, word: &str) -> bool {
+        if !self.goes_on(index) {
+            return false;
+        }
+        let first = index - 1;
+        let next = self.items[index + 1].word();
+
+        if RUSSIAN_COMMA_SAID_TWICE.contains(&word) {
+            return next != word
+                && !self.opens_sentence(first)
+                && !(word == "что" && WHATEVER_FOLLOWERS.contains(&next))
+                && self.is_russian(word);
+        }
+        // Alone between two pauses, or alone at the start of a sentence.
+        if ALONE_BETWEEN_COMMAS.contains(&word)
+            && next != word
+            && !["and", "or", "too", "и", "или", "тоже"].contains(&next)
+            && (self.opens_sentence(first) || self.items[first - 1].ends_with_comma())
+            && !(["не", "там"].contains(&word) && self.opens_sentence(first))
+        {
+            return self.is_russian(word) || self.reads_as_english();
+        }
+        if word == "there" {
+            return self.opens_sentence(first)
+                && THERE_VERBS.contains(&next)
+                && self.reads_as_english();
+        }
+        // "The car was, was coming": not "He is, is he?", "If they don't,
+        // don't worry".
+        if SHORT_VERBS.contains(&word) {
+            return first > 0
+                && next != word
+                && !SUBJECT_PRONOUNS.contains(&next)
+                && self.is_the_subject(first - 1)
+                && !self.sentence_has_before(first, &[RELATIVES, RELATIVES_BEFORE_VERBS])
+                && self.reads_as_english();
+        }
+        // "I don't want to, to be honest", "what it's made of, of course".
+        let set_phrase = matches!((word, next), ("to", "be") | ("of", "course"));
+        ENGLISH_COMMA_SAID_TWICE.contains(&word)
+            && next != word
+            && !set_phrase
+            && !(word == "my" && self.opens_sentence(first))
+            && !(["of", "with", "from", "into", "to", "without", "against"].contains(&word)
+                && self.sentence_has_before(first, &[RELATIVES, RELATIVES_BEFORE_VERBS]))
+            && self.reads_as_english()
     }
 }
 
@@ -3977,6 +5069,45 @@ mod tests {
     /// The same cases as `CleanVerbatimTests.swift`. The conformance fixtures
     /// check the two against each other through the whole pipeline; these keep
     /// the stage readable on its own.
+    /// Commas where the full stops should be: every command is in one
+    /// sentence, which must not be read again for each of them.
+    #[test]
+    fn a_sentence_of_corrections_costs_no_more_than_its_length() {
+        let text = ["Запиши адрес, забудь это,"].repeat(2_000).join(" ");
+        let start = std::time::Instant::now();
+        let left = clean(&text, true, &HashSet::new(), PromptMode::Verbatim);
+        assert_eq!(left, "");
+        assert!(start.elapsed() < std::time::Duration::from_secs(2));
+    }
+
+    /// A removal gives "Mr." another word on either side, and a hesitation a
+    /// capital. The next command goes by the sentence as it is then.
+    #[test]
+    fn a_correction_in_a_long_sentence_sees_what_is_left() {
+        for (said, left) in [
+            (
+                "Call the, scratch that, Mr. Smith, scratch that, now.",
+                "Now.",
+            ),
+            (
+                "Ask her about the. No, scratch that, Mr. Smith left, scratch that, now.",
+                "Now.",
+            ),
+            ("Buy milk, scratch that, uM, scratch that, go.", "go."),
+            (
+                "Купи хлеб. Возьми, забудь это, зонт, забудь это, и иди.",
+                "Купи хлеб. И иди.",
+            ),
+            (
+                "Он ушёл? Нет, забудь это, хлеб, нет, забудь это, иди.",
+                "Он ушёл? Иди.",
+            ),
+        ] {
+            let result = clean(said, true, &HashSet::new(), PromptMode::Verbatim);
+            assert_eq!(result, left, "{said}");
+        }
+    }
+
     #[test]
     fn removes_what_was_not_meant() {
         let cases = [
@@ -4230,7 +5361,7 @@ mod tests {
                 "Is it ready? Uh. No, scratch that, yes.",
                 "Is it ready? Yes.",
             ),
-            ("Is it ready? Hmm. No, scratch that.", "Is it ready?"),
+            ("Is it ready? Hmm. No, scratch that.", "Is it ready? Hmm."),
             (
                 "She asked, \"Is it ready?\" No, scratch that, yes.",
                 "She asked, \"Is it ready?\" Yes.",
@@ -5408,6 +6539,256 @@ mod tests {
         }
         let lines = "This is what I wrote th\nthat was all.";
         assert_eq!(plain(lines), lines);
+    }
+
+    /// Told stories with every slip written down showed these.
+    #[test]
+    #[rustfmt::skip]
+    fn removes_what_was_said_twice_or_begun_again() {
+        for (input, expected) in [
+            ("And of these these two cars the first stopped.", "And of these two cars the first stopped."),
+            ("This accident was was not my fault.", "This accident was not my fault."),
+            ("My case number is is seventeen, you know.", "My case number is seventeen, you know."),
+            ("The car behind him didn't didn't react quickly.", "The car behind him didn't react quickly."),
+            ("They went into into the garage.", "They went into the garage."),
+            ("So there there was a family with a dog.", "So there was a family with a dog."),
+            ("He came down that road and in in the corner he stopped.", "He came down that road and in the corner he stopped."),
+            ("It will be decided by by the court.", "It will be decided by the court."),
+            ("Then the dog saw saw it and the man stopped stopped the car.", "Then the dog saw it and the man stopped the car."),
+            ("I saw the ball rolling rolling across the street.", "I saw the ball rolling across the street."),
+            ("I need need to get get the report to you.", "I need to get the report to you."),
+            ("And the dog the dog started barking at them.", "And the dog started barking at them."),
+            ("And a and a white car came with it.", "And a white car came with it."),
+            ("It is in the middle of the in the middle of the parking lot, you know.", "It is in the middle of the parking lot, you know."),
+            ("And they were going and they were going really fast.", "And they were going really fast."),
+            ("And I saw I saw one of them there.", "And I saw one of them there."),
+            ("And he misplaced the he dropped the ball there.", "And he dropped the ball there."),
+            ("I was walking towards the I was walking to the store.", "I was walking to the store."),
+            ("There was there were just two cars.", "There were just two cars."),
+            ("I want I would like to order a table with that.", "I would like to order a table with that."),
+            ("And it was just it was crazy, you know.", "And it was crazy, you know."),
+            ("It was basically it was like a family of three.", "It was like a family of three."),
+            ("Walking with a with an older woman, you know.", "Walking with an older woman, you know."),
+            ("And the ball hit the the ball hit his shoe.", "And the ball hit his shoe."),
+            ("The report report is late, you know.", "The report is late, you know."),
+            ("And basically, this, this man dropped a ball there.", "And basically, this man dropped a ball there."),
+            ("It is a minor car, ca, car crash, you know.", "It is a minor car crash, you know."),
+            ("Two cars have, just, rounded the, just rounded the corner there.", "Two cars have, just rounded the corner there."),
+            ("They drove without, without slowing down there.", "They drove without slowing down there."),
+            ("The car was, was coming from there.", "The car was coming from there."),
+            ("Move the -- move the budget section above the timeline.", "Move the budget section above the timeline."),
+            ("And I, you know, I you know I think that is it.", "And I think that is it."),
+            ("То есть я не не мог распознать.", "То есть я не мог распознать."),
+            ("Он упал об об землю.", "Он упал об землю."),
+            ("Там был был слышен удар.", "Там был слышен удар."),
+            ("А потом потом собака побежала.", "А потом собака побежала."),
+            ("Это выглядело так как как будто бы люди ушли.", "Это выглядело так как будто бы люди ушли."),
+            ("Мне сказать что что произошло?", "Мне сказать что произошло?"),
+            ("И она сразу она сразу остановилась.", "И она сразу остановилась."),
+            ("И мужчина мужчина играл в футбол.", "И мужчина играл в футбол."),
+            ("Она выгружала свои свои покупки.", "Она выгружала свои покупки."),
+            ("В этом в этом же доме есть кафе.", "В этом же доме есть кафе."),
+            ("Он набрал набрал номер.", "Он набрал номер."),
+            ("Мы встретимся с другой стороны на другой стороне улицы.", "Мы встретимся с другой стороны на другой стороне улицы."),
+            ("И, и потом мы пошли домой.", "И потом мы пошли домой."),
+        ] {
+            assert_eq!(plain(input), expected, "input: {input:?}");
+        }
+    }
+
+    /// Doubles that are meant, or where one clause ends and the next begins.
+    #[test]
+    #[rustfmt::skip]
+    fn keeps_doubles_that_are_meant_or_grammar() {
+        for text in [
+            "That is very very good, you know.",
+            "Да да, я приду.",
+            "Он да да приходил.",
+            "I know that that works.",
+            "I had had enough of that.",
+            "All the faith he had had had had no effect.",
+            "What it is is a test.",
+            "The way it is is fine with me.",
+            "The man he was was gone when they came.",
+            "The best there is is yours.",
+            "How old she is is not your business.",
+            "Those who left left early.",
+            "The man I saw saw me too.",
+            "The changes the team made made things worse, you know.",
+            "The file they sent sent me into a rage.",
+            "The ones that didn't didn't matter.",
+            "If they don't, don't worry about it.",
+            "He is, is he?",
+            "I don't want to, to be honest.",
+            "What is it made of, of course I know.",
+            "The one I'm thinking of of course is yours.",
+            "When I open the app the app crashes.",
+            "When you open the app, the app crashes.",
+            "I opened the door the door squeaked, you know.",
+            "Send the client the client report, please.",
+            "Show the user the user settings there.",
+            "I gave her her purse.",
+            "I'll tell you when when I know.",
+            "Tell me me and my brother can come, you know.",
+            "Maybe maybe not, you know.",
+            "Here and there there are trees.",
+            "When we got there there was nobody.",
+            "Log in in the morning, you know.",
+            "They moved in in June, you know.",
+            "Search for for loops in that file.",
+            "She came by by car, you know.",
+            "We stand by by default, you know.",
+            "It was a long long road, you know.",
+            "The no no list is what you see.",
+            "It is a win win situation, you know.",
+            "The big big problem is that.",
+            "Go go go, you know.",
+            "Call four one two four one two seven, you know.",
+            "Call five five five, five five five, one two three, you know.",
+            "The code is one two one two three, you know.",
+            "Twenty twenty was a year they know.",
+            "C plus plus is what they use.",
+            "Type dash dash help there.",
+            "The Who who they saw was good.",
+            "I love New York New York is what they sing.",
+            "Duran Duran are what you hear there.",
+            "Tom Tom Club is what they play.",
+            "\"No, no, no,\" she said, \"you know.\"",
+            "We tried it again and again and it still crashes.",
+            "More and more people know, and less and less time is there.",
+            "He said he said it, you know.",
+            "And he said he said it, you know.",
+            "He walked and walked and walked there.",
+            "You and I and I mean you know.",
+            "On and on and on we go, you know.",
+            "What I need need not be new.",
+            "The tools I need need a home, you know.",
+            "I'll do what I can I will be there.",
+            "If you can you should come there.",
+            "Whenever I can I will help, you know.",
+            "As it was it is still there.",
+            "I love you I love her, you know.",
+            "Is it a he or a she, you know?",
+            "Hello hello, can you hear me there?",
+            "Bye bye, you know.",
+            "There, there, it will be fine.",
+            "Knock knock, who's there?",
+            "Ha ha ha, that is good.",
+            "We shall fight on the beaches, we shall fight on the landing grounds, you know.",
+            "It takes two to tango, two to fight, you know.",
+            "To be or not to be, that is the question.",
+            "Testing testing one two three, you know.",
+            "Take it from the from field, you know.",
+            "Copy the list the list is long, you know.",
+            "The cat in the hat the cat came back, you know.",
+            "They need new running running shoes, you know.",
+            "Очень очень хорошо.",
+            "Это очень очень важно.",
+            "Быстро быстро побежал домой.",
+            "Я ждал ждал тебя весь день.",
+            "Ну и что, что дождь?",
+            "Так что что хочу, то и делаю.",
+            "Без меня меня женили.",
+            "Позвони мне мне нужно поговорить.",
+            "Я видел его его брат приехал.",
+            "Я не не хочу, а не могу.",
+            "Надеюсь, я не не вовремя.",
+            "Не надо надо мной смеяться.",
+            "То есть есть ещё один вариант.",
+            "Вот вот начнётся.",
+            "Только только пришёл.",
+            "Так так, что тут у нас.",
+            "Не этот, этот тоже не очень.",
+            "Мне, пожалуйста, эту, эту и вон ту.",
+            "Ехали ехали и приехали.",
+            "Один два один два три.",
+            "Номер пять пять пять.",
+            "Чуть чуть подвинь.",
+            "Еле еле успел.",
+            "Вариант а а потом вариант б.",
+            "Не знаю как как раз это сделать.",
+            "Шёл шёл упал.",
+            "Мы шли по улице, улица была пустой.",
+            "Кто кто в теремочке живёт?",
+            "Он сказал он сказал правду.",
+            "Тихо тихо ползи.",
+            "Жили были дед и баба.",
+            "Синий синий иней.",
+        ] {
+            assert_eq!(plain(text), text);
+        }
+    }
+
+    #[test]
+    fn only_words_left_after_corrections_decide_which_fillers_to_remove() {
+        assert_eq!(
+            plain("Bücher. Scratch hmm that. I um think so."),
+            "I think so."
+        );
+        assert_eq!(plain("The book. Scratch that. Я я думаю."), "Я думаю.");
+        assert_eq!(plain("Книга. Забудь хм это. Я я думаю."), "Я думаю.");
+    }
+
+    #[test]
+    fn hm_stays_alone_or_at_start_before_a_comma_and_goes_inside_a_sentence() {
+        for kept in [
+            "Hm.",
+            "Hmm.",
+            "Hmm?",
+            "Hm?",
+            "Хм.",
+            "Хмм?",
+            "Хм...",
+            "Хм!",
+            "Хм. Я тоже так думаю.",
+            "Хм! Вы правы!",
+            "Hm, interesting.",
+            "Hmm, I think so.",
+            "Хм, интересно.",
+            "Хм, ты действительно хочешь это знать?",
+            "— Хм, интересно.",
+            "А ну-ка дай попробовать... Хм, действительно вода.",
+            "Done. Hmm, let me check.",
+            "That makes sense. Hmm.",
+            "Что думаешь, хм?",
+        ] {
+            assert_eq!(plain(kept), kept, "kept: {kept:?}");
+        }
+        for (input, expected) in [
+            ("It is hmm fine.", "It is fine."),
+            ("We should, hm, wait.", "We should wait."),
+            (
+                "Слушай, хм, я хотел спросить, что вы делаете?",
+                "Слушай, я хотел спросить, что вы делаете?",
+            ),
+            ("Мы, хм, не уверены.", "Мы не уверены."),
+            ("Он так хм играл с ним.", "Он так играл с ним."),
+            ("Eu queria uma, hmm, uma sopa.", "Eu queria uma sopa."),
+        ] {
+            assert_eq!(plain(input), expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
+    fn cleanup_never_turns_a_take_into_an_empty_result() {
+        for kept in ["Uh.", "Uh, uh.", "Uh, uhm.", "Ээ.", "Хм.", "Хмм?"] {
+            assert_eq!(plain(kept), kept, "input: {kept:?}");
+        }
+        assert_eq!(plain("Uh, um."), "Um.");
+        assert_eq!(
+            clean("New paragraph.", true, &HashSet::new(), PromptMode::Prose),
+            "New paragraph."
+        );
+    }
+
+    #[test]
+    fn keeps_poetic_comma_repeats_and_russian_placeholder_idiom() {
+        for kept in [
+            "For these things I weep, my eyes, my eyes shed tears.",
+            "Я видела это в такой-то такой-то день.",
+        ] {
+            assert_eq!(plain(kept), kept, "kept: {kept:?}");
+        }
     }
 
     #[test]

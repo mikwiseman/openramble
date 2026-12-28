@@ -67,6 +67,8 @@ struct RoadmapTextPostProcessor: TextProcessing {
     let repoSnapshot: RepoContextSnapshot?
     var formatShellIdioms = true
 
+    var isWordForWord: Bool { wrapped.isWordForWord }
+
     var withoutReturn: any TextProcessing {
         RoadmapTextPostProcessor(
             wrapped: wrapped.withoutReturn, category: category, toneProfile: toneProfile,

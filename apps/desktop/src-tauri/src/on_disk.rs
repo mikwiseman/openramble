@@ -14,10 +14,11 @@
 //! mended after a crash.
 
 use ramble_history::{kept, ReferenceDate};
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex, Weak};
 use std::thread::JoinHandle;
@@ -34,6 +35,9 @@ pub struct TakeFolder {
     path: PathBuf,
     /// The names of those whose files somebody in this run holds.
     held: Mutex<Vec<Weak<str>>>,
+    /// Count of clears, so files claimed from an earlier run are not restored
+    /// after Delete all.
+    clears: AtomicU64,
 }
 
 impl TakeFolder {
@@ -41,6 +45,7 @@ impl TakeFolder {
         TakeFolder {
             path: support_root.join("Unfinished"),
             held: Mutex::default(),
+            clears: AtomicU64::new(0),
         }
     }
 
@@ -56,12 +61,25 @@ impl TakeFolder {
             parts: Vec::new(),
             writer: None,
             is_gone: Arc::default(),
+            cleared_at: self.clears.load(Ordering::SeqCst),
+        }
+    }
+
+    fn unheld(&self, id: String, cleared_at: u64) -> TakeFiles {
+        TakeFiles {
+            folder: self.path.clone(),
+            id: id.into(),
+            parts: Vec::new(),
+            writer: None,
+            is_gone: Arc::default(),
+            cleared_at,
         }
     }
 
     /// The dictations that are here and belong to nobody: asked for at the
     /// start, before the first one of this run.
     pub fn left_behind(&self) -> Vec<TakeFiles> {
+        let cleared_at = self.clears.load(Ordering::SeqCst);
         let mut takes: Vec<TakeFiles> = Vec::new();
         let mut names: Vec<String> = self.names().collect();
         names.sort();
@@ -80,7 +98,7 @@ impl TakeFolder {
             match takes.last_mut().filter(|take| *take.id == *id) {
                 Some(take) => take.parts.push(part),
                 None => {
-                    let mut take = self.begin(id.to_string());
+                    let mut take = self.unheld(id.to_string(), cleared_at);
                     take.parts.push(part);
                     takes.push(take);
                 }
@@ -97,15 +115,32 @@ impl TakeFolder {
         takes
     }
 
+    pub fn clears(&self) -> u64 {
+        self.clears.load(Ordering::SeqCst)
+    }
+
+    /// Whether the folder was cleared after `files` was claimed.
+    pub fn was_cleared_since(&self, files: &TakeFiles) -> bool {
+        self.clears.load(Ordering::SeqCst) != files.cleared_at
+    }
+
     /// Remove everything that is here, but for the dictations whose files
     /// somebody holds.
     pub fn clear(&self) -> io::Result<()> {
+        self.clear_including(&HashSet::new())
+    }
+
+    /// Remove everything unheld, plus any held dictations named in `also`.
+    pub fn clear_including(&self, also: &HashSet<String>) -> io::Result<()> {
+        self.clears.fetch_add(1, Ordering::SeqCst);
         let held = self.held.lock().unwrap_or_else(|gone| gone.into_inner());
         let held: Vec<Arc<str>> = held.iter().filter_map(Weak::upgrade).collect();
         let mut done = Ok(());
-        for name in self.names() {
+        for name in self.read_names()? {
             let id = name.split(['-', '.']).next();
-            if !held.iter().any(|one| Some(&**one) == id) {
+            let keep =
+                id.is_some_and(|id| held.iter().any(|one| &**one == id) && !also.contains(id));
+            if !keep {
                 done = done.and(kept::remove(&self.path.join(name)));
             }
         }
@@ -151,9 +186,17 @@ impl TakeFolder {
         self.path.join(format!("{id}.again"))
     }
 
+    fn read_names(&self) -> io::Result<Vec<String>> {
+        let entries = match fs::read_dir(&self.path) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            entries => entries?,
+        };
+        let names = entries.map(|entry| Ok(entry?.file_name().into_string().ok()));
+        names.filter_map(Result::transpose).collect()
+    }
+
     fn names(&self) -> impl Iterator<Item = String> {
-        let entries = fs::read_dir(&self.path).into_iter().flatten().flatten();
-        entries.filter_map(|entry| entry.file_name().into_string().ok())
+        self.read_names().unwrap_or_default().into_iter()
     }
 }
 
@@ -169,6 +212,8 @@ pub struct TakeFiles {
     writer: Option<JoinHandle<()>>,
     /// Set before the files are removed, for a writer that has yet to make one.
     is_gone: Arc<AtomicBool>,
+    /// Clear count of the folder when these files were opened or claimed.
+    cleared_at: u64,
 }
 
 impl TakeFiles {
@@ -176,6 +221,11 @@ impl TakeFiles {
     /// what is written already, wherever a crash comes.
     pub fn id(&self) -> &str {
         &self.id
+    }
+
+    /// Lets Delete all retire a closed take's file before its owner drops it.
+    pub fn gone_flag(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.is_gone)
     }
 
     #[cfg(test)]
@@ -215,7 +265,12 @@ impl TakeFiles {
             match make_private(&folder).and_then(|()| create_private(&path)) {
                 // The dictation was over before its file was there.
                 Ok(_) if is_gone.load(Ordering::SeqCst) => drop(kept::remove(&path)),
-                Ok(file) => write_down(file, &sound),
+                Ok(file) => {
+                    write_down(file, &sound, &is_gone);
+                    if is_gone.load(Ordering::SeqCst) {
+                        let _ = kept::remove(&path);
+                    }
+                }
                 Err(error) => {
                     eprintln!("The sound of this dictation is only in memory: {error}");
                 }
@@ -273,9 +328,12 @@ fn part_of(name: &str) -> Option<(&str, u32)> {
     Some((id, rate.parse().ok().filter(|rate| *rate > 0)?))
 }
 
-fn write_down(mut file: File, sound: &Receiver<Vec<f32>>) {
+fn write_down(mut file: File, sound: &Receiver<Vec<f32>>, is_gone: &AtomicBool) {
     let mut on_disk = Instant::now();
     for samples in sound {
+        if is_gone.load(Ordering::SeqCst) {
+            return;
+        }
         let bytes: Vec<u8> = samples
             .iter()
             .flat_map(|sample| ((sample.clamp(-1.0, 1.0) * 32_767.0) as i16).to_le_bytes())
@@ -458,6 +516,55 @@ mod tests {
         takes.unmark("a");
         takes.unmark_all_but(&["a".into()]);
         assert!(!takes.is_marked("a") && !takes.is_marked("b"));
+        let _ = fs::remove_dir_all(root);
+    }
+
+    /// Delete all must report an unreadable folder instead of claiming success
+    /// while old unfinished recordings stay hidden inside it.
+    #[test]
+    fn clearing_reports_an_unreadable_folder_and_allows_a_missing_one() {
+        let (root, takes) = folder("clear-unreadable");
+        takes.clear().unwrap();
+
+        fs::create_dir_all(&root).unwrap();
+        fs::write(&takes.path, b"not a folder").unwrap();
+        assert!(takes.clear().is_err());
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn clearing_reports_a_denied_directory_and_keeps_its_recording_until_readable() {
+        use std::os::unix::fs::PermissionsExt;
+
+        struct Restore(PathBuf);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                let _ = fs::set_permissions(&self.0, PermissionsExt::from_mode(0o700));
+            }
+        }
+
+        let (root, takes) = folder("clear-denied");
+        let mut left = takes.begin("18a".into());
+        let sink = left.open(16_000);
+        sink.send(vec![0.25; 8_000]).unwrap();
+        drop(sink);
+        left.settle();
+        drop(left);
+
+        fs::set_permissions(&takes.path, PermissionsExt::from_mode(0o000)).unwrap();
+        let restore = Restore(takes.path.clone());
+        let denied = fs::read_dir(&takes.path).is_err();
+        if denied {
+            assert!(takes.clear().is_err());
+        }
+        drop(restore);
+
+        if denied {
+            assert_eq!(takes.left_behind().len(), 1);
+            takes.clear().unwrap();
+        }
+        assert!(takes.left_behind().is_empty());
         let _ = fs::remove_dir_all(root);
     }
 }

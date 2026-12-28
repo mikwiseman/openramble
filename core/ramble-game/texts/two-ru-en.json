@@ -1,0 +1,78 @@
+[
+  {
+    "id": "late-call",
+    "title": "Поздний созвон",
+    "from": "ru",
+    "to": "en",
+    "pages": [
+      {
+        "id": "two-ru-en-01",
+        "text": "Передай, пожалуйста, что я уже в пути, just stuck behind a very slow yellow tram.",
+        "switchWord": 7
+      },
+      {
+        "id": "two-ru-en-02",
+        "text": "Я проверил весь список покупок дважды, and somehow forgot the bread and the butter.",
+        "switchWord": 6
+      },
+      {
+        "id": "two-ru-en-03",
+        "text": "Давай перенесём встречу на четверг, because half the team is still chasing the kettle.",
+        "switchWord": 5
+      },
+      {
+        "id": "two-ru-en-04",
+        "text": "Кот снова уснул прямо на клавиатуре, so this cozy reply might sound unusually wise.",
+        "switchWord": 6
+      },
+      {
+        "id": "two-ru-en-05",
+        "text": "Нам обещали тихий дождливый вечер, instead the courtyard brass band started warming up.",
+        "switchWord": 5
+      },
+      {
+        "id": "two-ru-en-06",
+        "text": "Не забудь выключить духовку через семь минут, otherwise dinner turns into charcoal sculpture.",
+        "switchWord": 7
+      }
+    ]
+  },
+  {
+    "id": "suitcase",
+    "title": "Чемодан и ключи",
+    "from": "ru",
+    "to": "en",
+    "pages": [
+      {
+        "id": "two-ru-en-07",
+        "text": "Чемодан закрылся только с третьей попытки, and now it makes a quiet whistling sound.",
+        "switchWord": 6
+      },
+      {
+        "id": "two-ru-en-08",
+        "text": "Соседка принесла целую корзину яблок, which means we are baking pies until midnight.",
+        "switchWord": 5
+      },
+      {
+        "id": "two-ru-en-09",
+        "text": "Поезд приходит ровно в девять утра, so grab two woolly jackets and the vacuum flask.",
+        "switchWord": 6
+      },
+      {
+        "id": "two-ru-en-10",
+        "text": "Зонт опять остался в подъезде на первом этаже, right next to the dry boots and my spare gloves.",
+        "switchWord": 8
+      },
+      {
+        "id": "two-ru-en-11",
+        "text": "Письмо получилось короче обычного, simply because every extra joke looked suspiciously serious.",
+        "switchWord": 4
+      },
+      {
+        "id": "two-ru-en-12",
+        "text": "Щенок стащил зелёный шарф со стула, and now he refuses to negotiate without biscuits.",
+        "switchWord": 6
+      }
+    ]
+  }
+]

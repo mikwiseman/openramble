@@ -22,15 +22,6 @@
 "Download again · %@ MB" = "Laadi uuesti alla · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Hääle õppimine: %@ / %@ sekundit.";
 "Think out loud in a loud room." = "Mõelge valjusti lärmakas ruumis.";
-"Try an example" = "Proovi näidet";
-"Give feedback on GitHub…" = "Anna tagasisidet GitHubis…";
-"Let’s meet at five." = "Saame kell viis kokku.";
-"Two coffees, please." = "Palun kaks kohvi.";
-"Preview “%@”" = "Valiku „%@“ eelvaade";
-"Choose “Only me” to help keep nearby voices out of your text." = "Valige „Ainult mina“, et teiste jutt satuks harvem teie teksti.";
-"Click “%@” below to start a voice note." = "Häälmärkme alustamiseks klõpsa all nuppu „%@“.";
-"For a call, click the arrow and choose “%@”." = "Kõne jaoks klõpsa noolel ja vali „%@“.";
-"For a group, first choose “%@”." = "Mitme kõneleja korral vali esmalt „%@“.";
 "Only me" = "Ainult mina";
 "Everyone here" = "Kõik siin";
 "Appearance" = "Välimus";
@@ -48,6 +39,7 @@
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Teie dikteerimiste fail oli kahjustatud. Ramble taastas, mida sai. Tekstita dikteerimisi saab uuesti tuvastada.";
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Teie häält ei olnud kuulda. Salvestis on alles ainult seni, kuni sulgete Ramble'i.";
 "This dictation couldn’t be saved." = "Seda dikteerimist ei õnnestunud salvestada.";
+"Only in memory. Paste or delete these words before quitting." = "Ainult mälus. Enne väljumist kleebi või kustuta need sõnad.";
 "Saved in Ramble." = "Salvestatud Ramble'isse.";
 "It is no longer in Ramble." = "Seda ei ole enam Ramble'is.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble vajab esmalt kõnemudelit. Leiate selle seadetest.";
@@ -61,6 +53,7 @@
 "Record with this Mac’s sound" = "Salvesta koos selle Maci heliga";
 "Search" = "Otsi";
 "Home" = "Avaleht";
+"Give feedback on GitHub…" = "Anna tagasisidet GitHubis…";
 
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Jätab sõnad lõikelauale ja Ramble'isse";
@@ -89,7 +82,6 @@
 "Hear you" = "Et teid kuulda";
 "Type for you" = "Et teie eest kirjutada";
 "Know the words" = "Et sõnadest aru saada";
-"Know your voice" = "Et teie häält tunda";
 "Optional. In a loud room, Ramble helps filter out other speakers." = "Pole kohustuslik. Lärmakas ruumis aitab Ramble teisi kõnelejaid välja filtreerida.";
 
 /* HomePage */
@@ -101,7 +93,6 @@
 "Clear search" = "Tühjenda otsing";
 
 /* SettingsPage */
-"Hands-free" = "Käed vabad";
 "Press twice to start hands-free. Press once more to finish." = "Käed-vabad dikteerimise alustamiseks vajuta kaks korda. Lõpetamiseks vajuta veel kord.";
 "Only with your hands free" = "Ainult vabakäerežiimis";
 "Sound in a browser keeps playing" = "Brauseri heli mängib edasi";
@@ -119,8 +110,9 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Kas kustutada vanemad dikteerimised?";
-"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Kõik dikteerimised ja nende heli kustutatakse sellest Macist, ka eraldi säilitatud. Uusi enam alles ei jäeta.";
-"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dikteerimised, mis on vanemad kui %@, ja nende heli kustutatakse sellest Macist. Eraldi säilitatud jäävad alles.";
+"Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder." = "Tekstita heli võib alles jääda kuni rakenduse sulgemiseni. Lõpetamata dikteerimised võivad jääda kausta „Taastatud salvestised“. Töötamise ajal kustutab Ramble sealt üle 7 päeva vanused failid.";
+"This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Salvestatud dikteerimised ja nende heli kustutatakse, sealhulgas kinnitatud dikteerimised ja heli kaustas „Taastatud salvestised“.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Üle %@ vanad dikteerimised ja nende heli kustutatakse sellest Macist. Eraldi säilitatud jäävad alles.";
 "On this Mac" = "Selles Macis";
 "Nothing yet" = "Veel pole midagi";
 "Something is missing" = "Midagi on puudu";
@@ -178,7 +170,7 @@
 "Remove Hebrew…" = "Eemalda heebrea keel…";
 "Ready" = "Valmis";
 "You choose when to install" = "Paigaldamise aja valite teie";
-"Never your words. It goes nowhere until you send it" = "Teie sõnu aruandes pole. See ei lähe kuhugi enne, kui te selle saadate";
+"Never your words. It goes nowhere until you send it" = "Teie sõnu pole aruandes. See jääb siia, kuni selle saadate";
 "Save a report" = "Salvesta aruanne";
 "Show me" = "Näita";
 "Credits" = "Autorid";
@@ -231,6 +223,8 @@
 /* Setting */
 "Key to hold" = "Dikteerimisklahv";
 "Ramble hears" = "Ramble kuuleb";
+"“%@” helps keep other voices out of the text. Saved audio can still include them." = "Valik „%@“ aitab teiste öeldu tekstist välja jätta. Salvestisel võib nende hääli siiski kuulda.";
+"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Teie hääleprofiil jääb sellesse Maci. Kui olete ettelugemise lõpetanud, lülitub sisse „%@“. Seadetes saate valida „%@“ või profiili kustutada.";
 "My voice" = "Minu hääl";
 "Where the words show" = "Kus sõnu näidata";
 "Size of the listening window" = "Dikteerimisakna suurus";
@@ -240,7 +234,10 @@
 "Like this" = "Niimoodi";
 "It still grows when something needs you" = "Kasvab ikka, kui miski vajab tähelepanu";
 "Finish when I stop talking" = "Lõpeta, kui ma enam ei räägi";
+"Hands-free" = "Käed vabad";
 "Pause music while I talk" = "Peata muusika minu rääkimise ajaks";
+"Turn sound down while I talk" = "Keera heli vaiksemaks minu rääkimise ajaks";
+"Only on built-in speakers, unless Ramble detects a call" = "Ainult sisseehitatud kõlarites, kui Ramble ei tuvasta kõnet";
 "Write in the app I started in" = "Kirjuta rakendusse, kus alustasin";
 "Space after each dictation" = "Tühik iga dikteerimise järel";
 "Sound when words did not land" = "Heli, kui sõnad ei jõudnud kohale";
@@ -321,13 +318,13 @@
 "Getting what tells voices apart" = "Laadin alla hääli eristavat mudelit";
 "Telling voices apart needs one more small download" = "Häälte eristamiseks on vaja veel üht väikest allalaadimist";
 "The download for telling voices apart failed" = "Hääli eristavat mudelit ei õnnestunud alla laadida";
-"They stay hidden while Ramble hears only you." = "Sõnad on peidus, kui Ramble kuuleb ainult teid.";
+"They stay hidden while Voice Lock is on." = "Sõnad on peidus, kui Voice Lock on sees.";
 
 /* VoiceRules */
-"Ramble knows your voice." = "Ramble tunneb teie häält.";
+"Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble tunneb teie häält. Lärmakas ruumis aitab Ramble nüüd teisi kõnelejaid välja filtreerida.";
 "Learned from your latest dictations on this Mac." = "Õpitud teie viimastest dikteerimistest selles Macis.";
 "Read it aloud instead" = "Loe hoopis ette";
-"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lugege see valjusti ette, nii nagu tavaliselt räägite. Piisab ühest korrast ja selleks kulub umbes 15 sekundit.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lugege see üks kord valjusti ette, nagu tavaliselt räägite. Selleks kulub umbes 15 sekundit.";
 
 /* HomeRules */
 "%@ saved over typing" = "%@ ajavõitu tippimise ees";
@@ -348,6 +345,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "macOS 15-s tõlkige Ramble'i aknas.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Õpi minu häält";
+"Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac." = "Ramble saab õppida salvestatud diktaatidest, kuni Mac öösel laeb. Kõik jääb sellesse Maci.";
+"Needs one download of %@ MB." = "Vaja on ühte %@ MB allalaadimist.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble kasutab standardmudelit. Õpitu jääb sellesse Maci, kuni te selle kustutate.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Kui „%@“ on „%@“, pole millestki õppida.";
+"Downloading, %@" = "Allalaadimine, %@";
+"%@ of %@ minutes of your dictations so far." = "Teie dikteerimisi on seni %@ / %@ minutit.";
+"%@ of %@ new minutes of your dictations so far." = "Teie uusi dikteerimisi on seni %@ / %@ minutit.";
+"Learns tonight, while your Mac is charging." = "Õpib täna öösel, kui teie Mac laeb.";
+"Learn now" = "Õpi kohe";
+"Learning, %@" = "Õpib, %@";
+"Learning, %@. It goes on when Ramble is free." = "Õpib, %@. Jätkab, kui Ramble on vaba.";
+"Ramble has learned from your dictations." = "Ramble on teie dikteerimistest õppinud.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Õpitud %@ minutist: %@ vähem vigu dikteerimistes, mida ta polnud kunagi kuulnud.";
+"The last lesson made nothing better, so nothing changed." = "Viimane õppetund ei teinud midagi paremaks, nii et midagi ei muutunud.";
+"The last lesson broke off. Ramble tries again another night." = "Viimane õppetund katkes. Ramble proovib mõnel teisel ööl uuesti.";
+"A lesson needs %@ GB of free space on this Mac." = "Õppetund vajab selles Macis %@ GB vaba ruumi.";
+"Ramble does not learn in Low Power Mode." = "Ramble ei õpi vähese energiatarbega režiimis.";
+"Deleting what Ramble learned" = "Ramble'i õpitu kustutamine";
+"Delete what it learned…" = "Kustuta õpitu…";
+"Delete what Ramble learned?" = "Kas kustutada see, mida Ramble on õppinud?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble kirjutab taas standardmudeliga. Õpitu ja selleks alla laaditu kustutatakse, mis vabastab kuni %@. Teie dikteerimised jäävad alles.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Funktsiooni „Õpi minu häält“ valikuline õpetaja on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). MLX-teisendus: EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Teie hääl";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "See kõnemudeli versioon on õppinud teie enda dikteerimistest. Kui see on välja lülitatud, kasutab Ramble standardmudelit.";
@@ -361,3 +383,98 @@
 "Not written down yet" = "Veel kirja panemata";
 "An unfinished dictation is in your list again, with its sound." = "Lõpetamata dikteerimine on koos heliga taas teie loendis.";
 "Unfinished dictations in your list again, with their sound: %@" = "Lõpetamata dikteerimisi, mis on koos heliga taas teie loendis: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Täpsem vene keel";
+"More accurate English" = "Täpsem inglise keel";
+"More accurate Russian and English" = "Täpsem vene ja inglise keel";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Teine kõnemudel kontrollib sõnu, milles Ramble pole kindel. Tekst tuleb hetk hiljem.";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Saate endiselt dikteerida. Mudelite taastamiseks tuleb uuesti alla laadida %@ MB.";
+
+/* LearnLips */
+"Learned %@ min · your version is in use" = "Õppimiseks kasutatud %@ min · teie versioon on kasutusel";
+"Learned %@ min · not in use yet" = "Õppimiseks kasutatud %@ min · pole veel kasutusel";
+"Forget what Ramble learned about your lips?" = "Kas unustada, mida Ramble teie huulte kohta õppis?";
+"The saved lip sums are removed from this Mac." = "Sellest Macist kustutatakse huulte liikumise andmed.";
+
+/* LittleWords */
+"Ramble uses this word only where it fits." = "Ramble kasutab seda sõna ainult seal, kus see sobib.";
+
+/* Privacy & Credits */
+"Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay." = "Alles jäävad teie hääleprofiil, isiklik mudel, eraldi salvestised, imporditud failid, statistika ja sõnastik.";
+"Your voice profile, separate recordings, imported files, statistics and dictionary stay." = "Alles jäävad teie hääleprofiil, eraldi salvestised, imporditud failid, statistika ja sõnastik.";
+"Couldn’t forget your voice completely. Ramble will try again next time it starts." = "Teie häält ei õnnestunud täielikult unustada. Ramble proovib järgmisel käivitamisel uuesti.";
+"Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Huulte kohta õpitut ei õnnestunud unustada. Ramble proovib järgmisel käivitamisel uuesti.";
+"Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Kõike õpitut ei õnnestunud kustutada. Ramble proovib järgmisel käivitamisel uuesti.";
+"Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Valikulised lisamudelid kasutavad WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) ja huultelt lugemise kaale (CC BY-SA 4.0).";
+"Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Kaasasolevad sõnaloendid kasutavad FineWeb-2 (ODC-By 1.0), Habr Q&A ja Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) ning CMUdict (BSD-2-Clause).";
+"Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Kaasasolevad helisilmusklipid kasutavad DEMAND ja Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox ja US Marine Band (avalik omand). Rakendus kasutab ka transcribe.cpp, ggml ja MLX Swift (MIT), Swift Numerics (Apache 2.0) ning UniFFI (MPL-2.0).";
+"Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Pärast kustutamise palumist midagi muutus, seega ei kustutatud midagi. Palun kustutage uuesti.";
+"The voices you named in recordings stay." = "Hääled, millele andsite salvestistes nime, jäävad alles.";
+
+/* Welcome examples */
+"In a café" = "Kohvikus";
+"Whisper one line" = "Sosista üks rida";
+"Read one line aloud, then whisper it. See what Ramble hears." = "Loe üks rida valjusti ette ja siis sosista seda. Vaata, mida Ramble kuuleb.";
+"Try whispering a little closer to the microphone." = "Proovi sosistada mikrofonile veidi lähemal.";
+"Aloud" = "Valjusti";
+"Last whisper" = "Eelmine sosin";
+"Whisper" = "Sosin";
+"Choose “Only me” to help keep nearby voices out of your text." = "Valige „Ainult mina“, et teiste jutt satuks harvem teie teksti.";
+"Try three built-in microphones" = "Proovi kolme sisseehitatud mikrofoni";
+"With “%@” until you quit Ramble" = "Režiimis „%@“ kuni Ramble’i sulgemiseni";
+
+/* Optional lessons */
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Leia vaikne koht. Sosista mikrofoni lähedal seni, kuni Ramble kuulab.";
+"Now the same, whispered. It takes about 12 seconds." = "Nüüd loe sosinal seni, kuni Ramble kuulab. Võid rida korrata.";
+"Soft and steady, just a few more words until it knows me." = "Sosistan vaikselt ja võtan iga sõna jaoks aega.";
+"Close to the microphone in a quiet room, one last line." = "Toas on vaikne ja mikrofon on päris lähedal.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Võid esmalt teksti uuesti valjusti ette lugeda, et aidata Ramble’il su sosinat ära tunda.";
+"Personalize on this Mac" = "Kohanda selles Macis";
+
+/* Voice Lock and Record examples */
+
+/* Onboarding try-it and versioned What's New */
+"Try it" = "Proovi";
+"Back" = "Tagasi";
+"Clear" = "Tühjenda";
+"Speak your first sentence." = "Ütle oma esimene lause.";
+"Hold the key, say a sentence, and let go. Your words appear below." = "Hoia klahvi all, ütle lause ja lase lahti. Sinu sõnad ilmuvad alla.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Hõlbustus on välja lülitatud, seega proovi siin. Teistes rakendustes tippimise saad igal ajal lubada.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Nii see töötabki. Lülita Seadetes sisse Hõlbustus, et tippida igas rakenduses.";
+"Try saying" = "Proovi öelda";
+"Your first sentence" = "Sinu esimene lause";
+"“Hello Ramble, this is my first sentence.”" = "„Tere Ramble, see on minu esimene lause.“";
+"Speak a test sentence" = "Ütle proovilause";
+"Allow typing" = "Luba tippimine";
+"What’s New in Ramble" = "Mis on Ramble’is uut";
+"What’s new" = "Uudised";
+"See what’s new" = "Vaata uuendusi";
+"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Kuule Voice Locki kohvikus, testi sosistamist ja proovi häälkäsklusi.";
+"Try what’s new in Ramble, right on this Mac." = "Proovi Ramble’i uuendusi otse selles Macis.";
+"Every demo runs locally on this Mac." = "Iga näidis töötab kohapeal selles Macis.";
+"Find this anytime in the Help menu." = "Leiad selle igal ajal menüüst Abi.";
+"Try it now" = "Proovi kohe";
+"Hide demo" = "Peida näidis";
+"Café Voice Lock" = "Kohviku Voice Lock";
+"Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Kuule, kuidas Ramble hoiab sinu hääle alles ja filtreerib kõrval rääkiva võõra välja.";
+"Read this line aloud, then press Stop to hear the café mix." = "Loe see rida ette ja vajuta Peata, et kuulda kohvikumiksi.";
+"Mixing with the café…" = "Sega kohviku heliga…";
+"Speak for about 4 seconds so the café mix can run." = "Räägi umbes 4 sekundit, et kohvikumiksi saaks luua.";
+"Open Voice Lock" = "Ava Voice Lock";
+"Sleeping Goose whisper check" = "Sosina test";
+"Read one line aloud, then whisper it, and compare what Ramble hears." = "Loe üks rida valjusti, seejärel sosista ja võrdle, mida Ramble kuuleb.";
+"Voice controls" = "Häälkäsklused";
+"Open a local command sheet to jump to settings or switch who Ramble hears." = "Ava kohalik käsuaken seadete avamiseks või kuulamisrežiimi vahetamiseks.";
+"Voice note or meeting" = "Häälmärge või koosolek";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Vajuta %@ ainult mikrofoniga häälmärkme jaoks. Kasuta Salvesta kõrval olevat noolt koosolekuks selle Maci heliga.";
+"Meeting or call" = "Koosolek või kõne";
+"Recorded" = "Salvestatakse";
+"How to start" = "Kuidas alustada";
+"Your microphone only" = "Ainult sinu mikrofon";
+"Your microphone and this Mac’s sound" = "Sinu mikrofon ja selle Maci heli";
+"Press %@ or click Record. Starts right away." = "Vajuta %@ või klõpsa Salvesta. Algab kohe.";
+"Click the arrow beside Record, then “%@”." = "Klõpsa Salvesta kõrval olevat noolt ja vali „%@“.";
+"Start voice note" = "Alusta häälmärget";
+"Start meeting recording" = "Salvesta koosolek";
+"For a group, first choose “%@”." = "Mitme kõneleja korral vali esmalt „%@“.";

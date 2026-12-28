@@ -14,7 +14,7 @@ use crate::adapters::hotkey::{Hotkey, HotkeyStore};
 use crate::adapters::microphone;
 use crate::adapters::player::{Player, Sound};
 use crate::devices::Devices;
-use crate::dictation::{Continuing, Dictation, WindowTake};
+use crate::dictation::{Continuing, Dictation, TrackedTake, WindowTake};
 use crate::l10n::{Line, Page, Words};
 use crate::meetings::format::MeetingEndReason;
 use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscriptView};
@@ -23,6 +23,7 @@ use crate::preferences::{Preferences, ToneProfileChoice, WindowSize};
 use crate::runner::Runner;
 use crate::stream::{Shown, ShownPauses};
 use crate::take::Block;
+use crate::voice_game::{GameRound, OverTheGoose, Says, StoryPayload, VoiceGame};
 use crate::voice_lock::{NotTaught, VoiceLockStatus};
 use ramble_core::voice_lock::{VoiceLockEnrollmentRejection, VoiceLockLessonPiece};
 use ramble_history::flags::MomentFlag;
@@ -41,7 +42,14 @@ use tauri::{Emitter, Manager, State};
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelReport {
+    pub hebrew_paused: bool,
+    /// The files put there by hand: the Hebrew model, and beside it the one that
+    /// hears which language it is.
+    pub hebrew_ready: bool,
+    pub hebrew_hears: bool,
     pub ready: bool,
+    pub second_ears: Vec<crate::dictation::SecondEarModel>,
+    pub cleaner_ready: bool,
     pub previous_ready: bool,
     /// A sentence a person can act on, or nothing when all is well.
     pub detail: Option<Line>,
@@ -73,7 +81,12 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
     let state = dictation.model_state();
     let previous_ready = state != ModelState::Ready && dictation.previous_model_is_ready();
     ModelReport {
+        hebrew_paused: dictation.hebrew_paused(),
+        hebrew_ready: dictation.hebrew_is_ready(false),
+        hebrew_hears: dictation.hebrew_is_ready(true),
         ready: state == ModelState::Ready,
+        second_ears: dictation.second_models(),
+        cleaner_ready: dictation.cleaner_ready(),
         previous_ready,
         problem: matches!(state, ModelState::NeedsRepair(_)),
         detail: match &state {
@@ -175,17 +188,55 @@ pub fn set_cover_history(
 pub fn set_keep_dictations(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
+    runner: State<'_, Arc<Runner>>,
+    recorder: State<'_, LibraryRecorder>,
+    player: State<'_, Player>,
     retention: crate::preferences::Retention,
+) -> Result<Preferences, Line> {
+    let saved = change_keep_dictations(&dictation, &runner, &recorder, &player, retention, || {
+        crate::said::end_undo(&app)
+    });
+    let _ = app.emit("history-changed", ());
+    // The choice stands, and what it promises to delete is still there.
+    saved
+}
+
+fn delete_all_with(
+    dictation: &Dictation,
+    runner: &Runner,
+    recorder: &LibraryRecorder,
+    player: &Player,
+    end_undo: impl FnOnce(),
+) -> Result<(), Line> {
+    player.pause();
+    end_undo();
+    dictation.clear_last_dictation();
+    let deleted = dictation.delete_all();
+    recorder.retire_deleted();
+    runner.after_delete_all();
+    deleted.map_err(|error| action_error("error.delete", &error))
+}
+
+fn change_keep_dictations(
+    dictation: &Dictation,
+    runner: &Runner,
+    recorder: &LibraryRecorder,
+    player: &Player,
+    retention: crate::preferences::Retention,
+    end_undo: impl FnOnce(),
 ) -> Result<Preferences, Line> {
     let prefs = dictation
         .preferences()
         .update(|p| p.keep_dictations = retention)
         .map_err(|error| action_error("error.settings", &error))?;
-    crate::said::end_undo(&app);
-    let deleted = dictation.apply_retention();
-    let _ = app.emit("history-changed", ());
-    // The choice stands, and what it promises to delete is still there.
-    deleted.map_err(|error| action_error("error.delete", &error.to_string()))?;
+    if retention.is_never() {
+        delete_all_with(dictation, runner, recorder, player, end_undo)?;
+    } else {
+        end_undo();
+        dictation
+            .apply_retention()
+            .map_err(|error| action_error("error.delete", &error))?;
+    }
     Ok(prefs)
 }
 
@@ -198,6 +249,8 @@ pub struct PlatformSurface {
     pub solid_surfaces: bool,
     /// Whether this computer lets the app pause what is playing.
     pub can_pause_media: bool,
+    /// Whether this computer lets the app turn its sound down.
+    pub can_turn_down_sound: bool,
     /// Whether the desktop shows the app's tray icon. GNOME has no tray.
     pub tray: bool,
 }
@@ -220,6 +273,7 @@ pub fn platform_surface(
         transparency_enabled: crate::windows_transparency_enabled(),
         solid_surfaces: prefs.solid_surfaces,
         can_pause_media: crate::adapters::media::can_pause(),
+        can_turn_down_sound: crate::adapters::volume::can_turn_down(),
         tray: app.tray_by_id(crate::tray::ID).is_some() && tray_is_shown(),
     }
 }
@@ -317,13 +371,10 @@ pub fn dictation_history(
     };
     let sounds = dictation.history().sounds();
     let mut lengths = dictation.look_at_sounds(&sounds);
-    let has_sound = |entry: &ramble_history::HistoryEntry| {
-        let name = entry.audio_file_name.as_ref();
-        name.is_some_and(|name| sounds.contains(name))
-    };
     rows.into_iter()
         .map(|(entry, held)| {
             let flags = dictation.roadmap().get_moment_flags(&entry.id);
+            let has_audio = dictation.has_sound(&entry, held, &sounds);
             HistoryRow {
                 at: unix(entry.date),
                 // There is no stored dictation for a held one to grow in.
@@ -332,8 +383,8 @@ pub fn dictation_history(
                 } else {
                     unix(dictation.roadmap().continue_until(&entry))
                 },
-                has_audio: held || has_sound(&entry),
-                seconds: (held || has_sound(&entry))
+                has_audio,
+                seconds: has_audio
                     .then(|| dictation.seconds(&entry, held, &mut lengths))
                     .flatten(),
                 id: entry.id,
@@ -396,27 +447,30 @@ pub fn copy_history_text(text: String) -> Result<(), Line> {
 #[tauri::command]
 pub fn delete_history_entry(
     dictation: State<'_, Arc<Dictation>>,
+    runner: State<'_, Arc<Runner>>,
     player: State<'_, Player>,
     id: String,
 ) -> Result<(), Line> {
     player.let_go(&id);
-    dictation
-        .delete(&[&id])
-        .map_err(|error| action_error("error.delete", &error))
+    let cancelled = dictation.cancel_delivery(&[id.as_str()]);
+    let deleted = dictation.delete(&[&id]);
+    if cancelled {
+        runner.after_delete_all();
+    }
+    deleted.map_err(|error| action_error("error.delete", &error))
 }
 
 #[tauri::command]
 pub fn clear_history(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
+    runner: State<'_, Arc<Runner>>,
+    recorder: State<'_, LibraryRecorder>,
     player: State<'_, Player>,
 ) -> Result<(), Line> {
-    player.pause();
-    crate::said::end_undo(&app);
-    dictation.clear_last_dictation();
-    dictation
-        .delete_all()
-        .map_err(|error| action_error("error.delete", &error))
+    delete_all_with(&dictation, &runner, &recorder, &player, || {
+        crate::said::end_undo(&app)
+    })
 }
 
 /// A personal replacement, as the window shows it.
@@ -525,7 +579,11 @@ pub fn reset_voice_lock(
         .voice_lock()
         .reset()
         .map_err(|error| action_error("error.voiceLock", &error))?;
+    dictation.clear_cleaner_owner();
     dictation.cafe().forget();
+    if let Some(game) = app.try_state::<Arc<VoiceGame>>() {
+        game.leave();
+    }
     let status = current_voice_lock_status(&dictation);
     crate::tray::speak(&app);
     Ok(status)
@@ -560,6 +618,9 @@ pub fn start_voice_lock_teaching(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
 ) -> Result<VoiceLockStatus, Line> {
+    if let Some(game) = app.try_state::<Arc<VoiceGame>>() {
+        game.halt(None);
+    }
     let mine = LESSON.fetch_add(1, Ordering::SeqCst) + 1;
     let stopped = move || LESSON.load(Ordering::SeqCst) != mine;
 
@@ -654,6 +715,7 @@ pub fn start_voice_lock_teaching(
                                 read.extend_from_slice(&samples_16k);
                                 if done {
                                     let read = std::mem::take(&mut read);
+                                    dictation.learn_cleaner_owner(&read, device_uid.as_deref());
                                     dictation.cafe().remember(read, device_uid.clone());
                                 }
                                 event.enrolled_seconds = lesson.seconds();
@@ -663,7 +725,9 @@ pub fn start_voice_lock_teaching(
                             }
                             Err(NotTaught::Rejected(reason)) => {
                                 event.rejection = match reason {
-                                    VoiceLockEnrollmentRejection::TooShort => None,
+                                    // Only a lesson in whispering can say this, and there is none here yet.
+                                    VoiceLockEnrollmentRejection::TooShort
+                                    | VoiceLockEnrollmentRejection::NotAWhisper => None,
                                     VoiceLockEnrollmentRejection::TooQuiet => Some("tooQuiet"),
                                     VoiceLockEnrollmentRejection::TooNoisy => Some("tooNoisy"),
                                     VoiceLockEnrollmentRejection::AnotherVoice => {
@@ -717,6 +781,74 @@ pub fn forget_lesson(dictation: State<'_, Arc<Dictation>>) {
     dictation.cafe().forget();
 }
 
+/// One story or round set of Reed aloud and all its words, in the app's language.
+#[tauri::command]
+pub fn voice_game_story(
+    dictation: State<'_, Arc<Dictation>>,
+    l10n: State<'_, Words>,
+    story: Option<isize>,
+    round: Option<GameRound>,
+) -> Result<StoryPayload, Line> {
+    let next = dictation.preferences().get().next_game_story;
+    crate::voice_game::round_story_for(
+        l10n.language().code,
+        l10n.system_languages(),
+        round.unwrap_or_default(),
+        story,
+        next,
+    )
+}
+
+/// Open the microphone and start a round of Reed aloud.
+#[tauri::command]
+pub fn start_voice_game(
+    app: tauri::AppHandle,
+    game: State<'_, Arc<VoiceGame>>,
+    l10n: State<'_, Words>,
+    story: isize,
+    round: Option<GameRound>,
+) -> Result<(), Line> {
+    stop_voice_lock_teaching();
+    if let Some(player) = app.try_state::<Player>() {
+        player.pause();
+    }
+    game.start_round(
+        l10n.language().code,
+        l10n.system_languages(),
+        round.unwrap_or_default(),
+        story,
+    )
+}
+
+/// Answer from the page of Reed aloud: `again`, `next`, `alone`, `halt`, `resume`.
+#[tauri::command]
+pub fn voice_game_says(
+    app: tauri::AppHandle,
+    game: State<'_, Arc<VoiceGame>>,
+    what: Says,
+) -> Result<(), Line> {
+    if what == Says::Resume {
+        stop_voice_lock_teaching();
+        if let Some(player) = app.try_state::<Player>() {
+            player.pause();
+        }
+    }
+    game.says(what)
+}
+
+/// Once at the end of a story: the goose page with the most understood words,
+/// with the voice and without it.
+#[tauri::command]
+pub fn voice_game_over_the_goose(game: State<'_, Arc<VoiceGame>>) -> Option<OverTheGoose> {
+    game.over_the_goose()
+}
+
+/// Leave Reed aloud: close microphone and loudspeaker, forget all sound.
+#[tauri::command]
+pub fn leave_voice_game(game: State<'_, Arc<VoiceGame>>) {
+    game.leave();
+}
+
 /// Current live state of the local dual-track meeting recorder.
 #[tauri::command]
 pub fn meeting_status(meetings: State<'_, Arc<MeetingService>>) -> MeetingStatus {
@@ -730,6 +862,9 @@ pub fn start_meeting(
     meetings: State<'_, Arc<MeetingService>>,
     capture_system: Option<bool>,
 ) -> Result<MeetingStatus, Line> {
+    if let Some(game) = app.try_state::<Arc<VoiceGame>>() {
+        game.halt(None);
+    }
     let status = meetings
         .start(capture_system.unwrap_or(true), microphone_lost(&app))
         .map_err(|error| action_error("error.meeting", &error))?;
@@ -792,8 +927,9 @@ pub fn microphone_lost(app: &tauri::AppHandle) -> crate::meetings::MicrophoneLos
 /// pause.
 fn pause_without_microphone(app: &tauri::AppHandle) {
     let recorder = app.state::<LibraryRecorder>();
+    let dictation = app.state::<Arc<Dictation>>();
     let mut take = recorder.0.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(problem) = take.pause_if_lost() {
+    if let Some(problem) = take.pause_if_lost_with(Some(&dictation)) {
         let lost = MicrophoneLost {
             is_paused: true,
             problem,
@@ -841,7 +977,19 @@ fn downloads(app: &tauri::AppHandle) -> Result<PathBuf, tauri::Error> {
     named.or_else(|_| Ok(app.path().home_dir()?.join("Downloads")))
 }
 
-/// Puts the picture of a year, a PNG, into Downloads and opens it.
+/// File name for a saved picture: `"Ramble goose.png"` for Reed aloud, or
+/// `"Ramble <year>.png"` for the picture of a year.
+fn picture_filename(headers: &tauri::http::HeaderMap) -> String {
+    match headers
+        .get("x-ramble-picture")
+        .and_then(|value| value.to_str().ok())
+    {
+        Some("goose") => "Ramble goose.png".to_owned(),
+        _ => format!("Ramble {}.png", crate::roadmap::today() / 10_000),
+    }
+}
+
+/// Puts a picture (PNG) into Downloads and opens it.
 #[tauri::command]
 pub fn save_picture(app: tauri::AppHandle, picture: tauri::ipc::Request<'_>) -> Result<(), Line> {
     let failed = |error: &dyn std::fmt::Display| action_error("error.picture", error);
@@ -850,7 +998,7 @@ pub fn save_picture(app: tauri::AppHandle, picture: tauri::ipc::Request<'_>) -> 
     };
     let folder = downloads(&app).map_err(|error| failed(&error))?;
     std::fs::create_dir_all(&folder).map_err(|error| failed(&error))?;
-    let name = format!("Ramble {}.png", crate::roadmap::today() / 10_000);
+    let name = picture_filename(picture.headers());
     let file = crate::meetings::page::save(&folder, &name, png).map_err(|error| failed(&error))?;
     // It is saved, also where no program opens it, and the page says where it is.
     let _ = tauri_plugin_opener::open_path(file, None::<&str>);
@@ -1221,6 +1369,36 @@ pub fn install_speaker_model(
     Ok(())
 }
 
+/// The page chooses a language. Only a published, pinned manifest can
+/// supply the destination and file. No address is accepted from the page.
+#[tauri::command]
+pub fn install_second_model(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    language: String,
+) -> Result<(), Line> {
+    let store = dictation
+        .second_download(&language)
+        .ok_or_else(|| Line::new("voice.missing"))?;
+    if DOWNLOADING.swap(true, Ordering::SeqCst) {
+        return Err(Line::new("download.running"));
+    }
+    CANCEL.store(false, Ordering::SeqCst);
+    std::thread::spawn(move || {
+        let report = app.clone();
+        let result = download::install(
+            &store,
+            &move |received, total| {
+                let _ = report.emit("second-ear-progress", Progress { received, total });
+            },
+            &|| CANCEL.load(Ordering::SeqCst),
+        );
+        DOWNLOADING.store(false, Ordering::SeqCst);
+        let _ = app.emit("second-ear-finished", result.err().and_then(failure));
+    });
+    Ok(())
+}
+
 /// What a download that did not finish tells the person.
 ///
 /// Cancelling is not a failure: the window goes back to offering the
@@ -1270,14 +1448,35 @@ pub fn take_block_fits(
 
 /// A click on the block's own button: what a tap of the dictation key does.
 #[tauri::command]
-pub fn take_block_act(runner: State<'_, Arc<Runner>>) {
+pub fn take_block_act(app: tauri::AppHandle, runner: State<'_, Arc<Runner>>) {
     runner.act();
+    let _ = app.emit("history-changed", ());
+}
+
+/// Copy waiting words from Home and consume the matching waiting item on
+/// success so memory-only words are delivered at most once.
+#[tauri::command]
+pub fn take_block_copy(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    runner: State<'_, Arc<Runner>>,
+    words: String,
+) -> Result<bool, Line> {
+    let copied = dictation
+        .copy_waiting(&words)
+        .map_err(|error| action_error("error.copy", &error))?;
+    if copied {
+        runner.after_delete_all();
+        let _ = app.emit("history-changed", ());
+    }
+    Ok(copied)
 }
 
 /// A click on Later.
 #[tauri::command]
-pub fn take_block_later(runner: State<'_, Arc<Runner>>) {
+pub fn take_block_later(app: tauri::AppHandle, runner: State<'_, Arc<Runner>>) {
     runner.later();
+    let _ = app.emit("history-changed", ());
 }
 
 /// Set deterministic Tone Profile (`auto`, `casual`, `prose`, `code`, `literal`).
@@ -1302,6 +1501,76 @@ pub fn set_media_auto_pause(
         .preferences()
         .update(|p| p.media_auto_pause = enabled)
         .map_err(|error| action_error("error.settings", &error))
+}
+
+/// Turn the computer's own sound down during a dictation, or leave it.
+#[tauri::command]
+pub fn set_quieter_sound(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<Preferences, Line> {
+    dictation
+        .preferences()
+        .update(|p| p.quieter_sound = enabled)
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+#[tauri::command]
+pub fn set_hebrew(
+    dictation: State<'_, Arc<Dictation>>,
+    mode: crate::preferences::HebrewMode,
+) -> Result<Preferences, Line> {
+    let saved = dictation
+        .preferences()
+        .update(|p| p.hebrew = mode)
+        .map_err(|error| action_error("error.settings", &error))?;
+    dictation.warm_hebrew();
+    Ok(saved)
+}
+
+#[tauri::command]
+pub fn hebrew_action(
+    app: tauri::AppHandle,
+    runner: State<'_, Arc<Runner>>,
+    take: u64,
+    dismiss: bool,
+) {
+    runner.hebrew_action(take, dismiss);
+    if !dismiss {
+        let _ = app.emit("hebrew-paused", ());
+    }
+}
+
+#[tauri::command]
+pub fn set_checks_words_twice(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<Preferences, Line> {
+    let kept = dictation
+        .preferences()
+        .update(|p| p.checks_words_twice = enabled)
+        .map_err(|error| action_error("error.settings", &error))?;
+    if !enabled {
+        dictation.rest_second();
+    }
+    Ok(kept)
+}
+
+#[tauri::command]
+pub fn set_cleans_other_voices(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<Preferences, Line> {
+    let kept = dictation
+        .preferences()
+        .update(|p| p.cleans_other_voices = enabled)
+        .map_err(|error| action_error("error.settings", &error))?;
+    if enabled {
+        dictation.prepare_chain();
+    } else {
+        dictation.rest_cleaner();
+    }
+    Ok(kept)
 }
 
 /// How large the take block is while somebody speaks. It shows itself in the
@@ -1593,6 +1862,8 @@ mod tests {
             Line::new("notice.historyDamaged"),
             Line::new("notice.numbersDamaged"),
             Line::new("notice.settingsDamaged"),
+            Line::new("teach.micDenied"),
+            Line::new("teach.micMissing"),
         ];
         for line in lines {
             let with: Vec<(&str, &str)> = line
@@ -1641,6 +1912,35 @@ mod tests {
     }
 
     #[test]
+    fn picture_filename_uses_goose_name_for_the_game_and_year_otherwise() {
+        let mut headers = tauri::http::HeaderMap::new();
+        assert_eq!(
+            picture_filename(&headers),
+            format!("Ramble {}.png", crate::roadmap::today() / 10_000)
+        );
+        headers.insert("x-ramble-picture", "goose".parse().unwrap());
+        assert_eq!(picture_filename(&headers), "Ramble goose.png");
+        headers.insert("x-ramble-picture", "../etc/passwd".parse().unwrap());
+        assert_eq!(
+            picture_filename(&headers),
+            format!("Ramble {}.png", crate::roadmap::today() / 10_000)
+        );
+    }
+
+    #[test]
+    fn game_waits_for_a_window_recording_including_while_it_opens() {
+        let recorder = LibraryRecorder::default();
+        assert!(!recorder.uses_microphone());
+        let mut starting = recorder.0.lock().unwrap();
+        assert!(recorder.uses_microphone());
+        starting.capture = Some(Capture::that_heard(&[0.1; 1600]));
+        drop(starting);
+        assert!(recorder.uses_microphone());
+        recorder.0.lock().unwrap().pause().unwrap();
+        assert!(!recorder.uses_microphone());
+    }
+
+    #[test]
     fn cancelling_is_visible_to_the_running_download() {
         CANCEL.store(false, Ordering::SeqCst);
         assert!(!CANCEL.load(Ordering::SeqCst));
@@ -1648,27 +1948,296 @@ mod tests {
         assert!(CANCEL.load(Ordering::SeqCst));
         CANCEL.store(false, Ordering::SeqCst);
     }
+
+    fn write_unfinished(dictation: &Dictation, sound: &[f32]) -> TakeFiles {
+        let mut files = dictation.begin_files();
+        files.open(16_000).send(sound.to_vec()).unwrap();
+        files.settle();
+        files
+    }
+
+    /// A stopped window recording whose Finish failed stays registered so
+    /// Delete all removes its recovery file immediately, drops its samples,
+    /// and prevents Quit from saving it again.
+    #[test]
+    fn a_failed_window_recording_is_retired_by_delete_all_and_never_returns_on_quit() {
+        let (root, dictation) = dictation_in("failed-window-delete-all");
+        let recorder = LibraryRecorder::default();
+        let sound = vec![0.25_f32; 32_000];
+        let files = write_unfinished(&dictation, &sound);
+        {
+            let mut take = recorder.0.lock().unwrap();
+            take.capture = Some(Capture::that_heard(&sound));
+            take.files = Some(files);
+            assert_eq!(
+                take.finish(&dictation).err(),
+                Some(Line::new("record.failed"))
+            );
+            assert!(!take.samples.is_empty());
+            assert!(take.files.is_some());
+            assert!(take.tracked.is_some());
+        }
+
+        dictation.delete_all().unwrap();
+        assert!(
+            dictation.left_behind().is_empty(),
+            "Delete all removes the failed take's recovery file at once"
+        );
+        assert!(recorder.lets_the_page_reload());
+
+        // Ordinary Quit must honor the deletion instead of saving the failed take.
+        recorder.keep(&dictation);
+        assert!(dictation.history().load().is_empty());
+        assert!(dictation.held().list().is_empty());
+        assert!(dictation.left_behind().is_empty());
+        assert!(recorder.0.lock().unwrap().samples.is_empty());
+
+        // retire_deleted (as clear_history calls) clears samples right away too.
+        let files = write_unfinished(&dictation, &sound);
+        {
+            let mut take = recorder.0.lock().unwrap();
+            take.capture = Some(Capture::that_heard(&sound));
+            take.files = Some(files);
+            assert_eq!(
+                take.finish(&dictation).err(),
+                Some(Line::new("record.failed"))
+            );
+        }
+        dictation.delete_all().unwrap();
+        recorder.retire_deleted();
+        assert!(recorder.0.lock().unwrap().samples.is_empty());
+        assert!(dictation.left_behind().is_empty());
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// Window recording closes its microphone and registers as closed before
+    /// resampling so Delete all arriving during resampling retires persistence
+    /// and delivers words once through `unkept`, while an open microphone is
+    /// still stored as usual.
+    #[test]
+    fn delete_all_during_window_recording_resampling_retires_persistence_and_delivers_unkept() {
+        let (root, mut dictation) = dictation_in("window-close-race");
+        let sound = vec![0.25_f32; 32_000];
+        dictation.stand_in = Some(crate::dictation::StandIn {
+            hears: Box::new(|| Capture::that_heard(&[0.25; 32_000])),
+            writes: Box::new(|_| "Window words.".into()),
+        });
+
+        // Open microphone: Delete all leaves it untouched and Finish saves it.
+        let mut open_take = LibraryTake {
+            capture: Some(Capture::that_heard(&sound)),
+            files: Some(write_unfinished(&dictation, &sound)),
+            ..LibraryTake::default()
+        };
+        dictation.delete_all().unwrap();
+        assert_eq!(dictation.left_behind().len(), 1);
+        let kept = open_take.finish(&dictation).unwrap();
+        assert_eq!(kept.unkept, None);
+        assert_eq!(dictation.history().load().len(), 1);
+
+        // Closed microphone during resampling: Delete all removes its recovery
+        // file before recognition begins, suppresses persistence, and returns
+        // the words through `unkept`.
+        let mut closed_take = LibraryTake {
+            capture: Some(Capture::that_heard(&sound)),
+            files: Some(write_unfinished(&dictation, &sound)),
+            ..LibraryTake::default()
+        };
+        let ended = closed_take
+            .finish_with(&dictation, || {
+                dictation.delete_all().unwrap();
+                assert!(dictation.left_behind().is_empty());
+            })
+            .unwrap();
+        assert_eq!(ended.unkept.as_deref(), Some("Window words."));
+        assert!(dictation.history().load().is_empty());
+        assert!(dictation.held().list().is_empty());
+        assert_eq!(dictation.last_dictation_text(), None);
+        assert!(dictation.left_behind().is_empty());
+        assert!(closed_take.samples.is_empty());
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// Explicitly switching Keep dictations to Never runs the full deletion
+    /// operation and refreshes the runner, while routine `apply_retention`
+    /// under Never leaves in-memory state intact.
+    #[test]
+    fn switching_keep_dictations_to_never_runs_full_deletion_unlike_routine_retention() {
+        use crate::adapters::inject::InjectError;
+        use crate::preferences::Retention;
+        use crate::take::{TakeBlock, Waiting};
+
+        let root = std::env::temp_dir().join(format!(
+            "openramble-never-delete-all-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let mut dictation = Dictation::for_tests_in(
+            root.clone(),
+            crate::dictation::Delivery {
+                paste: |_, _| Err(InjectError::Clipboard("busy".into())),
+                copy: |_| Err(InjectError::Clipboard("busy".into())),
+                types_for_you: true,
+            },
+        );
+        dictation.stand_in = Some(crate::dictation::StandIn {
+            hears: Box::new(|| Capture::that_heard(&[0.25; 32_000])),
+            writes: Box::new(|_| "Old stored.".into()),
+        });
+        let sound = vec![0.25_f32; 32_000];
+        // Populate History and in-memory Last via the real window-take path.
+        assert_eq!(
+            dictation
+                .save_library_take(&sound, None, &[], None, &mut None)
+                .unwrap()
+                .unkept,
+            None
+        );
+        assert_eq!(
+            dictation.last_dictation_text().as_deref(),
+            Some("Old stored.")
+        );
+        // Remove the stand-in model so the failed LibraryTake below fails Finish.
+        dictation.stand_in = None;
+        let dictation = Arc::new(dictation);
+        let block = TakeBlock::new(|_| {});
+        let runner = Runner::new(
+            Arc::clone(&dictation),
+            block,
+            crate::adapters::hotkey::Hotkey::RightControl,
+        );
+        let recorder = LibraryRecorder::default();
+        let player = Player::default();
+
+        // Populate waiting block, held take, unfinished file, and a failed
+        // window recording.
+        dictation.held().add_text(ramble_history::HistoryEntry {
+            id: "held-1".into(),
+            date: ramble_history::ReferenceDate::now(),
+            text: "Old held.".into(),
+            audio_file_name: None,
+            voice_lock_suppressed: false,
+        });
+        dictation.set_waiting_for(
+            "wait-1",
+            Waiting::after_paste(
+                &InjectError::Clipboard("busy".into()),
+                "Old waiting.".into(),
+                true,
+            ),
+        );
+        runner.later();
+        assert!(runner.block().shows_words());
+        drop(write_unfinished(&dictation, &sound));
+        {
+            let mut take = recorder.0.lock().unwrap();
+            take.capture = Some(Capture::that_heard(&sound));
+            take.files = Some(write_unfinished(&dictation, &sound));
+            assert!(take.finish(&dictation).is_err());
+        }
+
+        let prefs = change_keep_dictations(
+            &dictation,
+            &runner,
+            &recorder,
+            &player,
+            Retention::Never,
+            || {},
+        )
+        .unwrap();
+        assert_eq!(prefs.keep_dictations, Retention::Never);
+        assert!(dictation.history().load().is_empty());
+        assert_eq!(dictation.last_dictation_text(), None);
+        assert_eq!(dictation.waiting(), None);
+        assert!(dictation.held().list().is_empty());
+        assert!(dictation.left_behind().is_empty());
+        assert!(recorder.0.lock().unwrap().samples.is_empty());
+        assert_eq!(runner.block(), Block::Hidden);
+
+        // Routine retention checks under Never must stay separate and leave
+        // newly waiting words and held takes intact.
+        dictation.held().add_text(ramble_history::HistoryEntry {
+            id: "held-2".into(),
+            date: ramble_history::ReferenceDate::now(),
+            text: "New held.".into(),
+            audio_file_name: None,
+            voice_lock_suppressed: false,
+        });
+        dictation.set_waiting_for(
+            "wait-2",
+            Waiting::after_paste(
+                &InjectError::Clipboard("busy".into()),
+                "New waiting.".into(),
+                true,
+            ),
+        );
+        dictation.apply_retention().unwrap();
+        assert_eq!(dictation.held().list().len(), 1);
+        assert_eq!(dictation.waiting().unwrap().words, "New waiting.");
+
+        let _ = std::fs::remove_dir_all(root);
+    }
 }
 
 #[derive(Default)]
 pub struct LibraryRecorder(std::sync::Mutex<LibraryTake>);
 
 impl LibraryRecorder {
+    /// A recorder starting or finishing holds the lock. Never let the game
+    /// wait for it here, since starting a recording also halts the game.
+    pub(crate) fn uses_microphone(&self) -> bool {
+        match self.0.try_lock() {
+            Ok(take) => take.capture.is_some(),
+            Err(TryLockError::Poisoned(e)) => e.into_inner().capture.is_some(),
+            Err(TryLockError::WouldBlock) => true,
+        }
+    }
+
+    /// Drop samples and recovery files of a closed window take covered by
+    /// Delete all without blocking a recording that is currently finishing.
+    pub fn retire_deleted(&self) {
+        let mut take = match self.0.try_lock() {
+            Ok(take) => take,
+            Err(TryLockError::Poisoned(e)) => e.into_inner(),
+            Err(TryLockError::WouldBlock) => return,
+        };
+        take.retire_if_deleted();
+    }
+
     /// The app leaves: what was recorded in the window goes into History.
     /// Where History keeps nothing, words written now would reach nobody, so
     /// the sound stays on the disk for the next start.
     pub fn keep(&self, dictation: &Dictation) {
         let mut take = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if take.retire_if_deleted() {
+            return;
+        }
         let never = dictation.preferences().keeps_nothing();
         if !never && take.finish(dictation).is_ok() {
             return;
         }
-        let _ = take.pause();
-        if take.samples.is_empty() {
+        if take.retire_if_deleted() {
+            return;
+        }
+        let _ = take.pause_with(Some(dictation));
+        if take.retire_if_deleted() || take.samples.is_empty() {
             return take.discard();
         }
-        let LibraryTake { samples, files, .. } = std::mem::take(&mut *take);
-        dictation.keep_for_next_start(&samples, ramble_audio::ENGINE_SAMPLE_RATE, files);
+        let LibraryTake {
+            samples,
+            files,
+            tracked,
+            ..
+        } = std::mem::take(&mut *take);
+        dictation.keep_for_next_start_tracked(
+            &samples,
+            ramble_audio::ENGINE_SAMPLE_RATE,
+            files,
+            tracked.as_ref(),
+        );
     }
 
     /// The page may load again. While it records, or its words are being
@@ -1680,7 +2249,7 @@ impl LibraryRecorder {
             Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
             Err(std::sync::TryLockError::WouldBlock) => return false,
         };
-        take.capture.is_none() && take.samples.is_empty()
+        take.capture.is_none() && (take.samples.is_empty() || take.is_deleted())
     }
 }
 
@@ -1703,6 +2272,9 @@ struct LibraryTake {
     continuing: Option<Continuing>,
     /// The same sound on the disk, until there are words.
     files: Option<TakeFiles>,
+    /// Keeps a closed take registered across resampling, failed recognition,
+    /// and Quit so Delete all can retire it and its recovery file.
+    tracked: Option<TrackedTake>,
     /// What shows its words while it goes on, where they are shown.
     shown: Option<Shown>,
     /// A stretch of it reached the longest a recording may be.
@@ -1710,10 +2282,34 @@ struct LibraryTake {
 }
 
 impl LibraryTake {
+    fn is_deleted(&self) -> bool {
+        self.tracked.as_ref().is_some_and(TrackedTake::is_deleted)
+    }
+
+    fn retire_if_deleted(&mut self) -> bool {
+        if self.is_deleted() {
+            self.discard();
+            return true;
+        }
+        false
+    }
+
+    #[cfg(test)]
     fn pause(&mut self) -> Result<(), Line> {
+        self.pause_with(None)
+    }
+
+    fn pause_with(&mut self, dictation: Option<&Dictation>) -> Result<(), Line> {
         if let Some(capture) = self.capture.take() {
             let rate = capture.sample_rate();
-            let (raw, truncated) = capture.finish();
+            let (raw, truncated) = match dictation {
+                Some(dictation) => {
+                    let (closed, tracked) = dictation.close_and_track(capture, self.files.as_ref());
+                    self.tracked = Some(tracked);
+                    closed
+                }
+                None => capture.finish(),
+            };
             self.truncated |= truncated;
             if let Some(shown) = &self.shown {
                 shown.paused_after(&raw, rate);
@@ -1723,14 +2319,23 @@ impl LibraryTake {
                     ramble_audio::resample(&raw, rate).map_err(|_| Line::new("record.failed"))?;
                 self.samples.extend(audio);
             }
+        } else if let Some(dictation) = dictation.filter(|_| {
+            self.tracked.is_none() && (!self.samples.is_empty() || self.files.is_some())
+        }) {
+            self.tracked = Some(dictation.track_files(self.files.as_ref()));
         }
         Ok(())
     }
 
-    /// Pauses when the microphone is gone, and answers with what to say of it.
+    #[cfg(test)]
     fn pause_if_lost(&mut self) -> Option<Line> {
+        self.pause_if_lost_with(None)
+    }
+
+    /// Pauses when the microphone is gone, and answers with what to say of it.
+    fn pause_if_lost_with(&mut self, dictation: Option<&Dictation>) -> Option<Line> {
         self.capture.as_ref().filter(|it| it.is_lost())?;
-        let paused = self.pause();
+        let paused = self.pause_with(dictation);
         Some(
             paused
                 .err()
@@ -1747,35 +2352,70 @@ impl LibraryTake {
     /// Hand the recording over and be empty again. If that fails, it all
     /// stays, to be finished once more.
     fn finish(&mut self, dictation: &Dictation) -> Result<WindowTake, Line> {
+        self.finish_with(dictation, || {})
+    }
+
+    fn finish_with(
+        &mut self,
+        dictation: &Dictation,
+        after_close: impl FnOnce(),
+    ) -> Result<WindowTake, Line> {
+        if self.retire_if_deleted() {
+            return Ok(WindowTake::default());
+        }
+        let was_open = self.capture.is_some();
         // The words that count are written now, and nothing may hold them up.
         self.shown = None;
-        self.pause()?;
+        if let Err(error) = self.pause_with(Some(dictation)) {
+            if self.retire_if_deleted() {
+                return Ok(WindowTake::default());
+            }
+            return Err(error);
+        }
+        after_close();
+        if !was_open && self.retire_if_deleted() {
+            return Ok(WindowTake::default());
+        }
         let saved = if self.samples.is_empty() {
+            if self.retire_if_deleted() {
+                return Ok(WindowTake::default());
+            }
             WindowTake {
                 nothing_to_insert: true,
                 ..WindowTake::default()
             }
         } else {
-            dictation
-                .save_library_take(
-                    &self.samples,
-                    self.device.as_deref(),
-                    &self.flags,
-                    self.continuing.as_ref(),
-                    &mut self.files,
-                )
-                .map_err(|_| Line::new("record.failed"))?
+            let tracked = self
+                .tracked
+                .take()
+                .unwrap_or_else(|| dictation.track_files(self.files.as_ref()));
+            let result = dictation.save_library_take_tracked(
+                &self.samples,
+                self.device.as_deref(),
+                &self.flags,
+                self.continuing.as_ref(),
+                &mut self.files,
+                &tracked,
+            );
+            self.tracked = Some(tracked);
+            result.map_err(|_| Line::new("record.failed"))?
         };
         let truncated = self.truncated;
+        let is_deleted = self.is_deleted();
         self.discard();
-        Ok(WindowTake { truncated, ..saved })
+        Ok(WindowTake {
+            truncated: truncated && (!is_deleted || saved.unkept.is_some()),
+            ..saved
+        })
     }
 
     /// The words are written, or the person threw the recording away.
     fn discard(&mut self) {
-        if let Some(files) = std::mem::take(self).files {
+        let taken = std::mem::take(self);
+        if let Some(files) = taken.files {
             files.remove();
         }
+        drop(taken.tracked);
     }
 }
 
@@ -1802,10 +2442,17 @@ pub fn library_record(
     let mut take = recorder.0.lock().unwrap_or_else(|e| e.into_inner());
     match action.as_str() {
         "start" => {
+            take.retire_if_deleted();
             if !dictation.model_is_ready() {
                 return Err(Line::new("voice.missing"));
             }
+            if let Some(game) = app.try_state::<Arc<VoiceGame>>() {
+                game.halt(None);
+            }
             if take.capture.is_none() {
+                if !dictation.untrack_if_alive(&mut take.tracked) {
+                    take.discard();
+                }
                 let take = &mut *take;
                 let files = take.files.get_or_insert_with(|| dictation.begin_files());
                 if take.shown.is_none() {
@@ -1817,7 +2464,15 @@ pub fn library_record(
                     }),
                     None => Capture::start_kept(files),
                 };
-                let capture = capture.map_err(|error| capture_line(&error))?;
+                let capture = match capture {
+                    Ok(capture) => capture,
+                    Err(error) => {
+                        if !take.samples.is_empty() || take.files.is_some() {
+                            take.tracked = Some(dictation.track_files(take.files.as_ref()));
+                        }
+                        return Err(capture_line(&error));
+                    }
+                };
                 if take.samples.is_empty() {
                     take.continuing = continuing.map(|entry_id| Continuing {
                         entry_id,
@@ -1829,7 +2484,7 @@ pub fn library_record(
                 take.capture = Some(capture);
             }
         }
-        "pause" => take.pause()?,
+        "pause" => take.pause_with(Some(&dictation))?,
         "discard" => take.discard(),
         "finish" => return take.finish(&dictation),
         _ => {}

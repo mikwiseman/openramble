@@ -61,6 +61,12 @@ final class OreAdapterTests: XCTestCase {
         XCTAssertEqual(OreAdapter.defaultBeamWidth, 1)
     }
 
+    func testTheTableOfUsualSpellingsTravelsWithThePackage() throws {
+        let table = try XCTUnwrap(OreAdapter.usualSpelling())
+        defer { munmap(UnsafeMutableRawPointer(mutating: table.baseAddress), table.count) }
+        XCTAssertEqual(table.prefix(4).map { $0 }, Array("ORS1".utf8))
+    }
+
     /// Half a minute of sound takes about as long as a dictation may wait for
     /// a second listen. With that limit the same file came out in two ways,
     /// found by the check of the finished 0.69.0 image.
@@ -211,6 +217,47 @@ final class OreAdapterTests: XCTestCase {
         XCTAssertEqual(taught.text, plain.text)
 
         await adapter.setVocabulary([])
+        let cleared = try await adapter.transcribe(samples: samples)
+        XCTAssertEqual(cleared.text, plain.text)
+        await adapter.unload()
+    }
+
+    /// How sure the engine was of a word is said only when somebody asks, and
+    /// asking changes neither the words nor their times.
+    func testCertaintyIsReportedOnlyWhenAsked() async throws {
+        let adapter = OreAdapter()
+        try await adapter.loadModels(from: try modelDirectory())
+        let samples = Array(try audioSamples().prefix(15 * 16_000))
+        let plain = try await adapter.transcribe(samples: samples, timestamps: true)
+        XCTAssertFalse(plain.words.isEmpty)
+        XCTAssertTrue(plain.words.allSatisfy { $0.confidence == nil })
+
+        let asked = try await adapter.transcribe(
+            batch: [samples], timestamps: true, speakerConditioning: nil, certainty: true
+        )[0].get()
+        XCTAssertTrue(asked.words.allSatisfy { (0...1).contains($0.confidence ?? -1) })
+        XCTAssertTrue(Set(asked.words.map(\.confidence)).count > 1)
+        XCTAssertTrue(asked.text == plain.text)
+        XCTAssertTrue(asked.words.map { [$0.start, $0.end] } == plain.words.map { [$0.start, $0.end] })
+
+        let after = try await adapter.transcribe(samples: samples, timestamps: true)
+        XCTAssertTrue(after.words == plain.words)
+        await adapter.unload()
+    }
+
+    /// The languages a person writes in change nothing in a take of many
+    /// words, whichever they are.
+    func testLanguagesLeaveALongTakeAlone() async throws {
+        let adapter = OreAdapter()
+        try await adapter.loadModels(from: try modelDirectory())
+        let samples = Array(try audioSamples().prefix(9 * 16_000))
+        let plain = try await adapter.transcribe(samples: samples)
+
+        await adapter.setLanguages(["en", "ru"])
+        let known = try await adapter.transcribe(samples: samples)
+        XCTAssertEqual(known.text, plain.text)
+
+        await adapter.setLanguages([])
         let cleared = try await adapter.transcribe(samples: samples)
         XCTAssertEqual(cleared.text, plain.text)
         await adapter.unload()

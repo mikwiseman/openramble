@@ -11,6 +11,7 @@ import { drawLine, plantLine, LINE } from "../line.js";
 import { app } from "./app.js";
 import { clock, pill } from "./controls.js";
 import { attribute, make, sign, write } from "./dom.js";
+import { isPlainKey } from "./keys.mjs";
 import { isRecording, lengthOf } from "./list-index.mjs";
 import { FOOT, heardPart, measureLine, partUnder, picturesOf, placeOfKey } from "./said-rules.mjs";
 import { hasSound, sound, voiceOf } from "./sound.js";
@@ -176,7 +177,7 @@ export function footLine(frame, row, { flags = [] } = {}) {
   });
   let wasPlaying = false; // when a key was pressed
   place.addEventListener("keydown", (event) => {
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!isPlainKey(event)) return;
     if (event.key === " " || event.key === "Enter") event.repeat || frame.playSaid(row.id);
     else {
       const to = placeOfKey(event.key, held ?? sound.heard(row.id) ?? 0, length, isMirrored);
@@ -199,7 +200,7 @@ export function footLine(frame, row, { flags = [] } = {}) {
     if (!length) return;
     pins.replaceChildren(...flags.map(({ id, at, label }) => {
       const name = say.say("said.moment", { time: clock(at) });
-      const one = make("button", { type: "button", className: "foot-pin", title: label || name, "aria-label": label ? `${label}, ${name}` : name, dataset: { does: `flag-${id}` } }, make("i"));
+      const one = make("button", { type: "button", className: "foot-pin", title: label || name, "aria-label": label ? `${label}, ${name}` : name, dataset: { does: `flag-${id}` } }, make("i", { "aria-hidden": "true" }));
       one.style.insetInlineStart = `${Math.min(1, at / length) * 100}%`;
       one.addEventListener("click", () => sound.play(row, at));
       return one;

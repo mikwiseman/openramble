@@ -1,0 +1,16 @@
+{
+  "modelID": "voice-cleaner-wesep-8bit",
+  "repository": "PLACEHOLDER/openramble-voice-cleaner",
+  "revision": "0000000000000000000000000000000000000000",
+  "runtimeVersion": "ore 1.0",
+  "quantization": "8-bit",
+  "license": "Apache-2.0",
+  "isPlaceholder": true,
+  "files": [
+    {
+      "path": "wesep-cleaner-8bit.bin",
+      "byteCount": 31000000,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

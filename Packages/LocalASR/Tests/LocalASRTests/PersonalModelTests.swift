@@ -35,6 +35,32 @@ final class PersonalModelTests: XCTestCase {
         )
         let values = try directory.resourceValues(forKeys: [.isExcludedFromBackupKey])
         XCTAssertEqual(values.isExcludedFromBackup, true, "a model has no place in backups")
+        let personalRoot = models.appending(path: "Personal", directoryHint: .isDirectory)
+        let noteFile = personalRoot.appending(path: "voice.json", directoryHint: .notDirectory)
+        let weightsFile = directory.appending(path: "voice.gguf", directoryHint: .notDirectory)
+        let markerFile = directory.appending(path: ".checked.json", directoryHint: .notDirectory)
+        for dir in [personalRoot, directory] {
+            let mode = ((try FileManager.default.attributesOfItem(atPath: dir.path)[.posixPermissions] as? NSNumber)?.intValue ?? 0) & 0o777
+            XCTAssertEqual(mode, 0o700, dir.path)
+            XCTAssertEqual(try dir.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true, dir.path)
+        }
+        for file in [noteFile, weightsFile, markerFile] {
+            let mode = ((try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? NSNumber)?.intValue ?? 0) & 0o777
+            XCTAssertEqual(mode, 0o600, file.path)
+            XCTAssertEqual(try file.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true, file.path)
+        }
+    }
+
+    func testManualModelFoldersAreExcludedFromBackupWhenPresent() throws {
+        for name in ManualModelFolders.names {
+            let folder = models.appending(path: name, directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        XCTAssertTrue(ManualModelFolders.excludeExistingFromBackup(inModels: models))
+        for name in ManualModelFolders.names {
+            let folder = models.appending(path: name, directoryHint: .isDirectory)
+            XCTAssertEqual(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true, name)
+        }
     }
 
     func testOnlyAVersionLiesInTheFolderOfVersions() async throws {
@@ -96,6 +122,20 @@ final class PersonalModelTests: XCTestCase {
 
         let after = await folder().look()
         XCTAssertEqual(after, .damaged)
+    }
+
+    func testAStoredVersionWithoutItsNoteStillAppearsForDeletion() async throws {
+        let version = try put(Data("voice".utf8))
+        let personal = version.deletingLastPathComponent()
+        try FileManager.default.removeItem(at: personal.appending(path: "voice.json"))
+        let found = await folder().look()
+        XCTAssertEqual(found, .damaged)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: version.appending(path: "voice.gguf").path))
+
+        // Training uses this name until a version is installed.
+        try FileManager.default.moveItem(at: version, to: personal.appending(path: "unfinished"))
+        let candidate = await folder().look()
+        XCTAssertEqual(candidate, .none)
     }
 
     func testAMissingFileAndALinkAreDamage() async throws {

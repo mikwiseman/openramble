@@ -1,8 +1,11 @@
 """OpenRamble's own speech model in MLX, read from the app's model file. Text can be written with it, and a loss can be sent back through its blocks.
 
-The arithmetic is that of engine/src (ore_mel.c, ore_encoder.c, ore_decoder.c), one clip at a time, so there is no padding and no mask. Two things differ: the
-8-bit weights are unfolded to floats and meet float values, where the engine rounds the values to 8 bits as well; and Voice Lock's layers are left out, so this
-is the model with the lock off. The mel numbers come from numpy in double precision, as in the engine: nothing is taught before them.
+The arithmetic is that of engine/src (ore_mel.c, ore_encoder.c, ore_decoder.c), one clip at a time, so there is no padding and no mask. One thing differs: the
+8-bit weights are unfolded to floats and meet float values, where the engine rounds the values to 8 bits as well. The mel numbers come from numpy in double
+precision, as in the engine: nothing is taught before them.
+
+A clip is computed with Voice Lock on if it comes with a "who": (the 256 numbers of the voice to listen to, for every 80 ms the 4 numbers of ore_speaker.h that
+say how much it sounds like that voice). crowd.py makes both with the engine. Without a "who" the lock is off.
 """
 import math
 import sys
@@ -87,8 +90,23 @@ def convolve(x, w):
     return times(x * mx.sigmoid(x), w["conv.pointwise2.weight"])
 
 
-def block(x, w, heads):
+def lock(x, w, who):
+    """Voice Lock's layer in front of a block: a scale and a shift that follow from the voice, and in the first 16 blocks others for each frame. apply_speaker_cond."""
+    voice, curve = who
+    h = voice @ w["lock.film.w1"].T + w["lock.film.b1"]         # half floats in the file, so nothing is rounded here
+    scale, shift = mx.split((h * mx.sigmoid(h)) @ w["lock.film.w2"].T + w["lock.film.b2"], 2)
+    scale = mx.tanh(scale)
+    if "lock.fddt.w" in w:
+        now = curve[mx.minimum(mx.arange(len(x)), len(curve) - 1)]
+        more, move = mx.split(now @ w["lock.fddt.w"].T + w["lock.fddt.b"], 2, axis=-1)
+        scale, shift = scale + mx.tanh(more), shift + move
+    return x * (1 + scale) + shift
+
+
+def block(x, w, heads, who=None):
     """One of the encoder's blocks: x and what comes out are [frames, 1024]."""
+    if who is not None:
+        x = lock(x, w, [y.astype(x.dtype) for y in who])
     x = x + .5 * forward(x, w, "ff1")
     x = x + attend(x, w, heads)
     x = x + convolve(x, w)
@@ -146,8 +164,9 @@ class Model:
 
     def block(self, i):
         """The weights of block i, ready for block()."""
-        here = f"enc.blocks.{i}."
+        here, there = f"enc.blocks.{i}.", f"enc.layers.{i}.spk_"
         w = {n[len(here):]: self.file(n) for n in self.file.places if n.startswith(here)}
+        w |= {"lock." + n[len(there):]: self.file(n) for n in self.file.places if n.startswith(there)}
         w["bn.scale"] = w["conv.bn.weight"] / np.sqrt(w.pop("conv.bn.running_var") + 1e-5)
         w["bn.shift"] = w.pop("conv.bn.bias") - w.pop("conv.bn.running_mean") * w["bn.scale"]
         w = {n: x[:, 0].T if "depthwise" in n else x[..., 0] if "pointwise" in n else x for n, x in w.items() if n != "conv.bn.weight"}
@@ -158,12 +177,12 @@ class Model:
         mx.eval(w)
         return w
 
-    def through(self, xs, blocks):
+    def through(self, xs, blocks, whos=None):
         """Several clips through some blocks, without gradient. The weights of one block at a time are in memory."""
         for i in blocks:
             w = self.block(i)
             for k, x in enumerate(xs):
-                xs[k] = block(x.astype(self.dtype), w, self.heads)
+                xs[k] = block(x.astype(self.dtype), w, self.heads, whos and whos[k])
                 mx.eval(xs[k])
         return xs
 

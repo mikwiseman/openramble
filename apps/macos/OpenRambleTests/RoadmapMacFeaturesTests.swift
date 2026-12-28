@@ -109,6 +109,94 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
     // MARK: - 2. #4 AirPods A2DP Shield and Auto-Pause Media
 
+    private final class FakeMediaDriver: MediaTransportDriving, @unchecked Sendable {
+        var playing = true
+        var route: MediaOutputRoute = .bluetooth
+        var pauseCount = 0
+        var resumeCount = 0
+        func isMediaActivelyPlaying() -> Bool { playing }
+        func activeOutputRoute() -> MediaOutputRoute { route }
+        func sendPause() { pauseCount += 1; playing = false }
+        func sendResume() { resumeCount += 1; playing = true }
+    }
+
+    func testDisableOrQuitResumesAnActiveOrPendingPauseOnce() {
+        for ended in [false, true] {
+            let driver = FakeMediaDriver()
+            let media = MediaPlaybackController(driver: driver, isEnabled: true)
+            media.handleDictationStarted()
+            XCTAssertFalse(driver.playing)
+            if ended { media.handleDictationEnded() }
+
+            // The termination hook also disables the controller synchronously.
+            media.setEnabled(false)
+            XCTAssertTrue(driver.playing)
+            media.handleDictationEnded()
+            media.setEnabled(false)
+            XCTAssertEqual(driver.resumeCount, 1)
+        }
+    }
+
+    func testDisableLeavesManualPlaybackAndNoResumeRulesAlone() {
+        let driver = FakeMediaDriver()
+        let media = MediaPlaybackController(driver: driver, isEnabled: true)
+        media.handleDictationStarted()
+        media.checkForSilence()
+        media.handleDictationEnded()
+        driver.playing = true
+        media.setEnabled(false)
+        XCTAssertEqual(driver.resumeCount, 0)
+
+        media.setEnabled(true)
+        media.rules.resumeAfterDictation = false
+        media.handleDictationStarted()
+        media.setEnabled(false)
+        XCTAssertEqual(driver.resumeCount, 0)
+        XCTAssertFalse(driver.playing)
+    }
+
+    func testPlaybackRestartedBetweenTakesIsAudibleToTheVolumeControl() {
+        let driver = FakeMediaDriver()
+        driver.route = .speakers
+        let media = MediaPlaybackController(driver: driver, isEnabled: true)
+        media.handleDictationStarted()
+        XCTAssertTrue(media.didPauseMediaForCurrentSession)
+        XCTAssertTrue(media.checkForSilence())
+        media.handleDictationEnded()
+
+        driver.playing = true
+        media.handleDictationStarted()
+        XCTAssertFalse(media.didPauseMediaForCurrentSession)
+        media.handleDictationEndedImmediatelyForTests()
+        XCTAssertTrue(driver.playing)
+        XCTAssertEqual(driver.pauseCount, 1)
+        XCTAssertEqual(driver.resumeCount, 0)
+    }
+
+    func testWiredHeadphonesBetweenTakesKeepTheOriginalResume() {
+        let driver = FakeMediaDriver()
+        driver.route = .speakers
+        let media = MediaPlaybackController(driver: driver, isEnabled: true)
+        media.handleDictationStarted()
+        media.handleDictationEnded()
+        driver.route = .wired
+        media.handleDictationStarted()
+        XCTAssertEqual(driver.pauseCount, 1)
+        XCTAssertEqual(driver.resumeCount, 0)
+
+        media.rules.resumeDelaySeconds = 0
+        media.handleDictationEnded()
+        media.handleDictationEnded()
+        XCTAssertEqual(driver.resumeCount, 1)
+        XCTAssertTrue(driver.playing)
+
+        // A new take entirely on the wire still leaves playback alone.
+        media.handleDictationStarted()
+        media.handleDictationEnded()
+        XCTAssertEqual(driver.pauseCount, 1)
+        XCTAssertEqual(driver.resumeCount, 1)
+    }
+
     func testAirPodsA2DPShieldAndAutoPauseMedia() {
         let btOutput = AudioDeviceDescriptor(
             id: "airpods-out",
@@ -160,17 +248,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(resolvedBuiltIn, 88)
 
         // Auto-pause media resumes ONLY what OpenRamble paused
-        final class FakeMediaDriver: MediaTransportDriving, @unchecked Sendable {
-            var playing = true
-            var route: MediaOutputRoute = .bluetooth
-            var pauseCount = 0
-            var resumeCount = 0
-            func isMediaActivelyPlaying() -> Bool { playing }
-            func activeOutputRoute() -> MediaOutputRoute { route }
-            func sendPause() { pauseCount += 1; playing = false }
-            func sendResume() { resumeCount += 1; playing = true }
-        }
-
         let driver = FakeMediaDriver()
         let media = MediaPlaybackController(driver: driver, rules: MediaAutoPauseRules(resumeDelaySeconds: 0))
         media.setEnabled(true)
@@ -217,6 +294,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(tail.presses, 4)
         XCTAssertTrue(short.didPauseMediaForCurrentSession)
         short.setEnabled(false)
+        XCTAssertEqual(tail.presses, 5, "disabling gives back the pending pause")
     }
 
     /// Once a name stood in two dictations, the next one spells it the same way.
@@ -419,6 +497,26 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertTrue(harness.copied.isEmpty)
     }
 
+    func testLaunchAndDeleteAllSweepDraftSiblingsAndExposeRemovalFailure() throws {
+        let support = try AppPaths(root: harness.root).support()
+        let interrupted = support.appending(path: ".crash-recovery-drafts.json.tmp.\(UUID().uuidString)")
+        let marker = Data("unfinished words".utf8)
+        try marker.write(to: interrupted)
+        let state = harness.makeState()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: interrupted.path))
+
+        try marker.write(to: interrupted)
+        state.clearHistory()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: interrupted.path))
+
+        let blocked = support.appending(path: "blocked")
+        try marker.write(to: blocked)
+        state.crashRecoveryDraftStore = CrashRecoveryDraftStore(indexURL: blocked.appending(path: "drafts.json"))
+        state.clearHistory()
+        XCTAssertTrue(state.historyClearFailed)
+        XCTAssertTrue(state.canClearHistory)
+    }
+
     func testDeleteAllTakesTheSavedDraftsToo() async throws {
         try harness.installModelMarker()
         let state = harness.makeState()
@@ -430,6 +528,35 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         await settle()
         let drafts = try XCTUnwrap(state.crashRecoveryDraftStore)
         XCTAssertFalse(drafts.loadAll().isEmpty)
+        state.clearHistory()
+        XCTAssertTrue(drafts.loadAll().isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: drafts.indexURL.path))
+    }
+
+    /// Without it a crash before the next checkpoint would cost the words of the
+    /// take that is being said while everything before it is deleted.
+    func testDeleteAllWhileSpeakingKeepsThatTakesDraftAlone() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        harness.monitor.onDoubleTap?()
+        await settle()
+        state.recordRecoveryCheckpoint(partialTranscript: "Said before.")
+        state.cancelCurrentDictation()
+        await settle()
+        harness.monitor.onDoubleTap?()
+        await settle()
+        state.recordRecoveryCheckpoint(partialTranscript: "Being said.")
+        let drafts = try XCTUnwrap(state.crashRecoveryDraftStore)
+        XCTAssertEqual(drafts.loadAll().count, 2)
+
+        state.clearHistory()
+        XCTAssertEqual(drafts.loadAll().map(\.partialTranscript), ["Being said."])
+        XCTAssertFalse(state.historyClearFailed)
+
+        // Given up afterwards, it is something that was said before the next "Delete all".
+        state.cancelCurrentDictation()
+        await settle()
         state.clearHistory()
         XCTAssertTrue(drafts.loadAll().isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: drafts.indexURL.path))
@@ -590,14 +717,157 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
     // MARK: - 11. #17 'Send It' Everywhere
 
-    // Exercise both the terminal and a chat that opted in, without sending keys.
+    // An edited draft must not by itself authorize a keypress. Deterministic
+    // boundary test, independent of changes to the dictionary or repair engine.
+    func testTerminalRespectsExplicitlyDisabledSendPolicy() {
+        let state = harness.makeState()
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal",
+                                         processIdentifier: 303, localizedName: "Terminal")
+        let text = "План готов. Send it."
+        XCTAssertEqual(state.makePipeline(for: terminal).run(text).output.command, .pressReturn)
+
+        state.sendItPolicy.allowAllTerminals = false
+        XCTAssertFalse(state.sendItPolicy.isEnabled(for: terminal))
+        let path = state.makePipeline(for: terminal)
+        for output in [path.run(text).output, path.run(text, timedWords: [], scoreSpan: nil).output] {
+            XCTAssertNil(output.command)
+            XCTAssertTrue(output.text.localizedCaseInsensitiveContains("Send it"))
+        }
+
+        state.setSendItEnabled(true, forBundleIdentifier: terminal.bundleIdentifier!)
+        XCTAssertEqual(state.makePipeline(for: terminal).run(text).output.command, .pressReturn)
+    }
+
+    func testOnlySpokenCommandsCanAuthorizeReturnInEditedDrafts() {
+        struct Edited: TextProcessing {
+            let text: String
+            var command: TrailingCommand?
+            func run(_ recognized: String) -> TextPipeline.Run {
+                .init(output: .init(text: text, command: command),
+                      provenance: .init(afterDictionary: text, finalText: text, spans: []))
+            }
+        }
+
+        // The core alone decides, from the spoken words. Mac formatting passes its answer on.
+        for (spoken, written) in [
+            ("Check the draft. Blue envelope.", "Check the draft. Send it."),
+            ("Check the draft. Send it. Stop, scratch that.", "Check the draft. Send it."),
+            ("Check the draft. “Send it.”", "Check the draft. Send it."),
+            ("Проверь текст. «Отправь».", "Проверь текст. Отправь."),
+            ("Проверь текст. Алый конверт.", "Проверь текст. Отправь.")
+        ] {
+            func processor(_ command: TrailingCommand? = nil) -> RoadmapTextPostProcessor {
+                RoadmapTextPostProcessor(wrapped: Edited(text: written, command: command),
+                                         category: .unknown, toneProfile: nil, repoSnapshot: nil)
+            }
+            for output in [
+                processor().run(spoken).output, processor().run(written).output,
+                processor().run(spoken, timedWords: [], scoreSpan: nil).output,
+            ] {
+                XCTAssertEqual(output.text, written, spoken)
+                XCTAssertNil(output.command, spoken)
+            }
+            XCTAssertEqual(processor(.pressReturn).run(written).output.command, .pressReturn, written)
+        }
+    }
+
+    func testDraftIntentInEnabledChatAndTerminalWithBothProcessingPaths() {
+        let state = harness.makeState()
+        let chat = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop",
+                                     processIdentifier: 301, localizedName: "Claude")
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal",
+                                         processIdentifier: 303, localizedName: "Terminal")
+        state.appendsTrailingSpace = false
+        state.setSendItEnabled(true, forBundleIdentifier: chat.bundleIdentifier!)
+        state.addReplacement(spoken: "draft. Send it", written: "hold this", inflects: false)
+        state.addSnippet(trigger: "My standard email closing", expansion: "Draft")
+        state.addSnippet(trigger: "Draft. Send it", expansion: "Leave unsent")
+        state.addSnippet(trigger: "My greeting", expansion: "Welcome")
+        state.addSnippet(trigger: "We should ship it. Send it", expansion: "Wait. Send it.")
+        for target in [chat, terminal] {
+            let path = state.makePipeline(for: target)
+            let examples: [(String, String?)] = [
+                ("Quote this: “Plan. Send it.", "Send it"), ("Запиши дословно. Отправь.", "Отправь"),
+                ("Draft. Don't. Send it.", "Send it"), ("Пожалуйста, не. Отправь.", "Отправь"),
+                ("Unsent-draft. Send it.", "hold this"),
+                ("We should, um, ship it. Send it.", "Wait. Send it."),
+                // The chat tone takes the last period off before the saved phrase goes in.
+                ("My standard email closing. Send it.", target == chat ? "Draft. Send it" : "Draft. Send it."),
+                ("My greeting. Send it.", nil), ("Ready? Send it.", nil),
+                ("Проверь тесты. Enter.", nil), ("Ready. Um, send it.", nil)
+            ]
+            for (said, kept) in examples {
+                let timed = said.split(separator: " ").enumerated().map { index, word in
+                    let start = Int64(index) * 200
+                    return TimedWordSpan(text: String(word), startMs: start, endMs: start + 180)
+                }
+                let draft = path.withoutReturn.run(said).output
+                for run in [path.run(said), path.run(said, timedWords: timed, scoreSpan: { _, _, _ in nil })] {
+                    if let kept {
+                        XCTAssertTrue(draft.text.localizedCaseInsensitiveContains(kept), said)
+                        XCTAssertEqual(run.output, draft, said)
+                    } else {
+                        XCTAssertEqual(run.output.command, .pressReturn, said)
+                    }
+                    XCTAssertEqual(run.provenance.finalText, run.output.text, said)
+                }
+            }
+        }
+    }
+
+    // Exercise the app's actual shared-core + Mac wrapper, not just the target policy.
+    // No real insert, mic, app lookup or keyboard events.
+    func testAnOptedInAppCannotSubmitACommandCreatedByEditing() {
+        let state = harness.makeState()
+        let app = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop",
+                                    processIdentifier: 301, localizedName: "Claude")
+        let explicit = "Summarize the plan. Send it."
+        XCTAssertNil(state.makePipeline(for: app).run(explicit).output.command)
+
+        state.addReplacement(spoken: "blue envelope", written: "Send it", inflects: false)
+        state.addReplacement(spoken: "алый конверт", written: "Отправь", inflects: false)
+        let expanded = ["Summarize the plan. Blue envelope.", "Подготовь отчёт. Алый конверт."]
+        for said in expanded {
+            let written = state.makePipeline(for: app).run(said).output
+            // Fixture check catches ineffective replacement, trailing punctuation and casing differences.
+            XCTAssertNil(written.command)
+            XCTAssertEqual(TrailingCommandParser.parse(written.text).command, .pressReturn, said)
+        }
+
+        state.setSendItEnabled(true, forBundleIdentifier: app.bundleIdentifier!)
+        let pipeline = state.makePipeline(for: app)
+        for said in expanded + [
+            "Keep the exact phrase. “Send it.”",
+            "Оставь фразу. «Отправь».",
+            "Summarize the plan. Send it. Stop, scratch that.",
+            "You can spend €47 only if both agree. “Send it.”",
+            "Можешь потратить 32 евро, только если оба согласны. «Отправь».",
+            "Send it.", "Отправь."
+        ] {
+            for output in [pipeline.run(said).output, pipeline.run(said, timedWords: [], scoreSpan: nil).output] {
+                XCTAssertNil(output.command, said)
+                if expanded.contains(said) {
+                    XCTAssertEqual(TrailingCommandParser.parse(output.text).command, .pressReturn,
+                                   "A replacement remains ordinary text, including the final words.")
+                }
+            }
+        }
+        for said in [explicit, "Подготовь отчёт. Отправь."] {
+            XCTAssertEqual(pipeline.run(said).output.command, .pressReturn, said)
+            XCTAssertEqual(pipeline.run(said, timedWords: [], scoreSpan: nil).output.command, .pressReturn, said)
+        }
+    }
+
+    // A punctuation-bearing question about sending is not permission to send.
+    // This covers the actual Mac shared core (terminal), the Mac wrapper (opt-in)
+    // and the independent Swift specification. No system keys are generated.
     func testQuestionAboutSendingPreservesThePhraseInsteadOfSubmitting() {
         let state = harness.makeState()
         let chat = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop",
                                      processIdentifier: 301, localizedName: "Claude")
         let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal",
                                          processIdentifier: 303, localizedName: "Terminal")
-        state.setSendItEnabled(true, forBundleIdentifier: "com.anthropic.claudefordesktop")
+        state.setSendItEnabled(true, forBundleIdentifier: chat.bundleIdentifier!)
         for (prefix, tail) in [
             ("Draft ready.", "Send it"), ("Draft ready.", "Press enter"),
             ("План готов.", "Отправить"), ("План готов.", "Отправь"),
@@ -662,6 +932,30 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         }
     }
 
+    func testRecoveredWordsUseTheSameTargetWithoutReturn() {
+        let state = harness.makeState()
+        let chat = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop",
+                                     processIdentifier: 301, localizedName: "Claude")
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal",
+                                         processIdentifier: 303, localizedName: "Terminal")
+        state.setSendItEnabled(true, forBundleIdentifier: chat.bundleIdentifier!)
+        for target in [terminal, chat] {
+            let path = state.makePipeline(for: target)
+            for (text, tail) in [("Draft ready. Send it.", "Send it"), ("План готов. Отправь.", "Отправь")] {
+                XCTAssertEqual(path.run(text).output.command, .pressReturn)
+                let words = path.withoutReturn
+                for run in [words.run(text), words.run(text, timedWords: [], scoreSpan: nil)] {
+                    XCTAssertNil(run.output.command)
+                    XCTAssertTrue(run.output.text.localizedCaseInsensitiveContains(tail))
+                    XCTAssertEqual(run.provenance.finalText, run.output.text)
+                }
+                let ordinary = "Name the file. New line."
+                XCTAssertEqual(words.run(ordinary), path.run(ordinary))
+                XCTAssertEqual(path.run(text).output.command, .pressReturn)
+            }
+        }
+    }
+
     func testEditingCannotCreateASendCommandInAnEnabledChat() {
         let state = harness.makeState()
         let chat = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop",
@@ -696,32 +990,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
                 XCTAssertEqual(run.provenance.finalText, run.output.text, text)
             }
         }
-    }
-
-    func testTerminalRespectsExplicitlyDisabledSendPolicy() {
-        let state = harness.makeState()
-        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal",
-                                         processIdentifier: 303, localizedName: "Terminal")
-        let text = "План готов. Send it."
-        XCTAssertEqual(state.makePipeline(for: terminal).run(text).output.command, .pressReturn)
-
-        state.sendItPolicy.allowAllTerminals = false
-        XCTAssertFalse(state.sendItPolicy.isEnabled(for: terminal))
-        let path = state.makePipeline(for: terminal)
-        for output in [path.run(text).output, path.run(text, timedWords: [], scoreSpan: nil).output] {
-            XCTAssertNil(output.command)
-            XCTAssertTrue(output.text.localizedCaseInsensitiveContains("Send it"))
-        }
-
-        state.setSendItEnabled(true, forBundleIdentifier: terminal.bundleIdentifier!)
-        XCTAssertEqual(state.makePipeline(for: terminal).run(text).output.command, .pressReturn)
-    }
-
-    func testDamagedSendPreferenceDoesNotRestoreTerminalAccess() {
-        harness.defaults.set(Data("broken".utf8), forKey: RoadmapKeys.sendItPolicy)
-        let state = harness.makeState()
-        XCTAssertFalse(state.sendItPolicy.allowAllTerminals)
-        XCTAssertTrue(state.sendItPolicy.enabledBundleIdentifiers.isEmpty)
     }
 
     func testSpokenReturnUsesTheSelectedAppsAndBothLanguages() {

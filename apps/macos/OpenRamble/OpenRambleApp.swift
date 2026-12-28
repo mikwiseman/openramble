@@ -240,7 +240,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     /// runtime tears its Metal device down from a static destructor, and doing
     /// that with a model still loaded aborts instead of exiting.
     func applicationWillTerminate(_ notification: Notification) {
+        state?.stopLipCameraForTermination()
         state?.devices?.tell(.stop)
+        state?.mediaPlaybackController.setEnabled(false)
+        state?.quieterSoundController.appQuits()
+        state?.lessons?.quit()
         state?.forgetWhatStaysUntilQuit()
         state?.diagnostics.record(.appTerminating)
         state?.diagnostics.flush()

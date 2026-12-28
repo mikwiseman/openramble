@@ -69,6 +69,81 @@ final class RamblePauseAndCrashRecoveryTests: XCTestCase {
 
     // MARK: - CrashRecoveryDraftStore
 
+    func testDeleteAllRemovesOnlyAbandonedDraftWritesEvenWithoutAnIndex() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appending(path: UUID().uuidString)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: folder) }
+        let store = CrashRecoveryDraftStore(indexURL: folder.appending(path: "crash-recovery-drafts.json"))
+        let prefix = ".\(store.indexURL.lastPathComponent).tmp."
+        let id = UUID().uuidString
+        let unrelated = [".another.json.tmp." + id, prefix + "personal", prefix + id + ".bak"]
+        let marker = Data("interrupted checkpoint".utf8)
+        for name in unrelated { try marker.write(to: folder.appending(path: name)) }
+        for hasIndex in [false, true] {
+            if hasIndex { try marker.write(to: store.indexURL) }
+            for _ in 0..<2 { try marker.write(to: folder.appending(path: prefix + UUID().uuidString)) }
+            try store.removeAll()
+            XCTAssertEqual(try fm.contentsOfDirectory(atPath: folder.path).sorted(), unrelated.sorted())
+        }
+    }
+
+    func testDeleteAllKeepsTheDraftOfTheTakeBeingSaid() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = CrashRecoveryDraftStore(indexURL: folder.appending(path: "drafts.json"))
+        func draft(_ words: String) -> CrashRecoveryDraft {
+            .init(
+                startedAt: Date(timeIntervalSince1970: 10), lastCheckpointAt: Date(timeIntervalSince1970: 20),
+                activeSpeechDuration: 10, partialTranscript: words
+            )
+        }
+        let old = draft("said before"), open = draft("being said")
+        try store.saveCheckpoint(old)
+        try store.saveCheckpoint(open)
+        let sibling = folder.appending(path: ".drafts.json.tmp.\(UUID().uuidString)")
+        try Data("said before".utf8).write(to: sibling)
+
+        try store.removeAll(except: open.id)
+        XCTAssertEqual(store.loadAll().map(\.partialTranscript), ["being said"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sibling.path))
+        XCTAssertFalse(try String(contentsOf: store.indexURL, encoding: .utf8).contains("said before"))
+
+        // A take that has no draft yet leaves nothing of the others.
+        try store.removeAll(except: UUID())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.indexURL.path))
+    }
+
+    func testLaunchSweepKeepsTheCommittedDraftAndSkipsLinksAndFolders() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appending(path: UUID().uuidString)
+        let store = CrashRecoveryDraftStore(indexURL: folder.appending(path: "drafts.json"))
+        try store.removeAbandonedWrites()
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: folder) }
+        func sibling() -> URL { folder.appending(path: ".drafts.json.tmp.\(UUID().uuidString)") }
+        let file = sibling(), link = sibling(), directory = sibling()
+        let committed = Data("kept checkpoint".utf8)
+        try committed.write(to: store.indexURL)
+        try Data("uncommitted words".utf8).write(to: file)
+        try fm.createSymbolicLink(at: link, withDestinationURL: store.indexURL)
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        try store.removeAbandonedWrites()
+        XCTAssertFalse(fm.fileExists(atPath: file.path))
+        XCTAssertEqual(try LocalFile.read(store.indexURL), committed)
+        XCTAssertTrue(fm.fileExists(atPath: directory.path))
+        XCTAssertNoThrow(try fm.destinationOfSymbolicLink(atPath: link.path))
+    }
+
+    func testAnUnreadableDraftFolderFailsBothSweeps() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try Data("not a directory".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = CrashRecoveryDraftStore(indexURL: file.appending(path: "drafts.json"))
+        XCTAssertThrowsError(try store.removeAbandonedWrites())
+        XCTAssertThrowsError(try store.removeAll())
+    }
+
     func testCrashRecoveryStorePersistsCheckpointsAndSurfacesInterruptedDraftsOnRelaunch() throws {
         let tempDir = FileManager.default.temporaryDirectory
             .appending(path: "openramble-crash-draft-\(UUID().uuidString)", directoryHint: .isDirectory)

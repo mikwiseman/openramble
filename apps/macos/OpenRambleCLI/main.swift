@@ -47,7 +47,7 @@ Options:
 
 Environment:
   WAI_MODELS_ROOT          model install root (Application Support by default)
-  OPENRAMBLE_SUPPORT_ROOT  support folder override for `last`, `history`, `listen`, and `meetings`
+  OPENRAMBLE_SUPPORT_ROOT  support folder override for everything but the models
   OPENRAMBLE_DEFAULTS_SUITE preferences suite override for `dictionary` subcommand (default: is.waiwai.dictation)
 """
 
@@ -254,6 +254,7 @@ struct CLIDictationRecord: Codable, Sendable {
     let appCategory: ApplicationCategory?
     let isKept: Bool
     let audioPath: String?
+    let isHeld: Bool?
 }
 
 func makeCLIDictationRecord(_ entry: HistoryEntry, store: DictationHistoryStore) -> CLIDictationRecord {
@@ -271,7 +272,23 @@ func makeCLIDictationRecord(_ entry: HistoryEntry, store: DictationHistoryStore)
         app: app,
         appCategory: entry.appCategory,
         isKept: entry.isKept,
-        audioPath: audioURL?.path
+        audioPath: audioURL?.path,
+        isHeld: nil
+    )
+}
+
+func makeCLIHeldListenRecord(_ entry: HistoryEntry?) -> CLIDictationRecord {
+    CLIDictationRecord(
+        id: entry?.id.uuidString ?? "",
+        text: "",
+        timestamp: entry?.date ?? Date(),
+        durationSeconds: entry?.durationSeconds,
+        language: nil,
+        app: entry.flatMap { $0.appName ?? $0.appCategory?.rawValue },
+        appCategory: entry?.appCategory,
+        isKept: entry?.isKept ?? false,
+        audioPath: nil,
+        isHeld: true
     )
 }
 
@@ -539,20 +556,18 @@ func isOpenRambleAppRunning() -> Bool {
     return bundleIDs.contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
 }
 
-private final class ListenNotificationFlag: @unchecked Sendable {
+private final class ListenOutcomeBox: @unchecked Sendable {
     private let lock = NSLock()
-    private var signalled = false
+    private var outcome: LocalNotice.ListenOutcome?
 
-    func markSignalled() {
-        lock.withLock { signalled = true }
+    func set(_ next: LocalNotice.ListenOutcome) {
+        lock.withLock {
+            if outcome == nil { outcome = next }
+        }
     }
 
-    func consume() -> Bool {
-        lock.withLock {
-            let value = signalled
-            signalled = false
-            return value
-        }
+    func take() -> LocalNotice.ListenOutcome? {
+        lock.withLock { outcome }
     }
 }
 
@@ -570,23 +585,24 @@ func runListen(_ command: ListenCommand) async throws -> Int32 {
         }
         let root = try resolveHistoryRoot()
         let store = DictationHistoryStore(directory: root)
-        let baselineID = store.load().first?.id
-        let startedAt = Date()
+        let requestID = UUID().uuidString
 
-        let wakeFlag = ListenNotificationFlag()
+        let outcomeBox = ListenOutcomeBox()
         let center = DistributedNotificationCenter.default()
         let observer = center.addObserver(
-            forName: Notification.Name(LocalNotice.dictationCompleted),
+            forName: Notification.Name(LocalNotice.listenCompleted),
             object: nil,
             queue: nil
-        ) { _ in
-            wakeFlag.markSignalled()
+        ) { note in
+            if let parsed = LocalNotice.decodeListenOutcome(note.object as? String, for: requestID) {
+                outcomeBox.set(parsed)
+            }
         }
         defer { center.removeObserver(observer) }
 
         center.postNotificationName(
             Notification.Name(LocalNotice.listenRequest),
-            object: UUID().uuidString,
+            object: requestID,
             userInfo: nil,
             deliverImmediately: true
         )
@@ -595,19 +611,56 @@ func runListen(_ command: ListenCommand) async throws -> Int32 {
         let deadline = ContinuousClock.now.advanced(by: .milliseconds(Int((timeoutSeconds * 1_000).rounded(.up))))
         while ContinuousClock.now < deadline {
             try Task.checkCancellation()
-            _ = wakeFlag.consume()
-            if let newest = store.load().first,
-               newest.id != baselineID,
-               newest.date >= startedAt.addingTimeInterval(-2.0) {
-                let record = makeCLIDictationRecord(newest, store: store)
-                if asJSON {
-                    try writeJSON(record)
-                } else {
-                    try FileHandle.standardOutput.write(contentsOf: Data((record.text + "\n").utf8))
+            if let outcome = outcomeBox.take() {
+                switch outcome {
+                case .refused:
+                    throw CLIError(code: 75, message: "OpenRamble couldn't start listening right now.")
+                case .endedWithoutEntry:
+                    throw CLIError(code: 1, message: "Listening ended without a dictation.")
+                case let .held(entryID):
+                    let entry = entryID.flatMap { id in store.load().first(where: { $0.id == id }) }
+                    if asJSON {
+                        try writeJSON(makeCLIHeldListenRecord(entry))
+                    } else {
+                        diagnostic("Held: your voice wasn't heard.")
+                    }
+                    return 0
+                case let .completed(entryID):
+                    var entry = store.load().first(where: { $0.id == entryID })
+                    if entry == nil {
+                        try await Task.sleep(for: .milliseconds(50))
+                        entry = store.load().first(where: { $0.id == entryID })
+                    }
+                    guard let entry else {
+                        throw CLIError(code: 66, message: "Completed dictation was not found in \(root.path).")
+                    }
+                    if entry.isOtherVoice == true {
+                        if asJSON {
+                            try writeJSON(makeCLIHeldListenRecord(entry))
+                        } else {
+                            diagnostic("Held: your voice wasn't heard.")
+                        }
+                        return 0
+                    }
+                    let record = makeCLIDictationRecord(entry, store: store)
+                    if asJSON {
+                        try writeJSON(record)
+                    } else {
+                        try FileHandle.standardOutput.write(contentsOf: Data((record.text + "\n").utf8))
+                    }
+                    return 0
                 }
-                return 0
             }
-            try await Task.sleep(for: .milliseconds(100))
+            let drained = await withTaskCancellationHandler {
+                await MainActor.run {
+                    RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.05))
+                }
+            } onCancel: {
+                CFRunLoopStop(CFRunLoopGetMain())
+            }
+            if !drained {
+                try await Task.sleep(for: .milliseconds(50))
+            }
         }
         throw CLIError(
             code: 124,
@@ -1305,9 +1358,8 @@ func run(_ options: Options) async throws -> Int32 {
     }
     let savedVoiceprints: [Voiceprint]
     if options.diarize {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            .map { $0.appending(path: "OpenRamble/voiceprints.json") }
-        savedVoiceprints = support.map { VoiceprintStore(fileURL: $0).load() } ?? []
+        let file = try resolveSupportBase().appending(path: "OpenRamble/voiceprints.json")
+        savedVoiceprints = VoiceprintStore(fileURL: file).load()
     } else {
         savedVoiceprints = []
     }
@@ -1339,7 +1391,7 @@ func run(_ options: Options) async throws -> Int32 {
         }
     }
     guard !jobs.isEmpty else { return 1 }
-    let priority = try DictationPriority()
+    let priority = try DictationPriority(url: DictationPriority.location(under: resolveSupportBase()))
     try await priority.waitForTurn()
     let transcriber = LocalTranscriber()
     do {

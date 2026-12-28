@@ -1,7 +1,7 @@
 # Notices
 
 The engine is original code, written for the Parakeet models. It computes what
-two MIT-licensed projects compute, and follows their code closely in the places
+three MIT-licensed projects compute, and follows their code closely in the places
 listed here so that it gives the same answers.
 
 - **transcribe.cpp**, Copyright (c) 2026 The transcribe.cpp authors, MIT.
@@ -18,8 +18,17 @@ listed here so that it gives the same answers.
   so that a product gives the same bits. The single-precision `exp`
   (`ore_expf` and the vector forms) is ggml's `ggml_v_expf`, which follows
   Arm's Optimized Routines (MIT).
+- **GigaAM Multilingual v2**, Copyright (c) 2026 Giga, MIT. The second network
+  (`src/ore_ear.c`, `src/ore_ear_metal.m`, `src/ore_ear_shaders.h`) computes
+  its Zapformer and its transducer head in the order of its
+  `modeling_gigaam.py`. Its weights are not part of this library.
 
-Both licences read:
+The third network (`src/ore_scribe.c`) also follows transcribe.cpp: the order of
+operations of its `arch/cohere_v2` and the prompt that comes with it. The Q3_K
+and Q6_K weight formats it reads are ggml's. Its weights are Cohere's (Cohere
+Transcribe 2.0, Apache 2.0) and not part of this library.
+
+All three licences read:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

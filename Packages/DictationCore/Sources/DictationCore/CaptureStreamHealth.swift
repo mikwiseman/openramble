@@ -103,8 +103,15 @@ public struct CaptureStreamHealth: Sendable, Equatable {
     }
 
     /// Format-change reconfiguration is not a stall recovery — reset timing
-    /// without spending the stall-recovery budget.
-    public mutating func noteInputReconfigured(kind: MicrophoneKind, at now: TimeInterval) {
+    /// without spending the stall-recovery budget. With `mayBeginSilent` another
+    /// kind of device (built-in -> AirPods) is also allowed the silence that a
+    /// device begins with, so that Bluetooth gets its full time to start.
+    public mutating func noteInputReconfigured(
+        kind: MicrophoneKind, at now: TimeInterval, mayBeginSilent: Bool = false
+    ) {
+        if mayBeginSilent, kind != self.kind {
+            receivedNonZero = false
+        }
         self.kind = kind
         inputStartedAt = now
         lastCallbackAt = nil

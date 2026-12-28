@@ -25,6 +25,10 @@ pub struct Mirror {
     pub release_tag: String,
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 /// The description of one installable model.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Manifest {
@@ -41,12 +45,17 @@ pub struct Manifest {
     pub files: Vec<ManifestFile>,
     #[serde(default)]
     pub mirror: Option<Mirror>,
+    #[serde(default, rename = "isPlaceholder", skip_serializing_if = "is_false")]
+    pub is_placeholder: bool,
 }
 
 /// A manifest that cannot be installed from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ManifestError {
     Malformed(String),
+    /// A manifest whose repository, revision, checksum, or explicit flag still
+    /// marks an unpublished placeholder.
+    Placeholder,
     /// A path that would write outside the install directory.
     UnsafePath(String),
     NoFiles,
@@ -66,6 +75,9 @@ impl std::fmt::Display for ManifestError {
         match self {
             ManifestError::Malformed(detail) => {
                 write!(f, "the manifest could not be read: {detail}")
+            }
+            ManifestError::Placeholder => {
+                write!(f, "the manifest holds placeholder addresses")
             }
             ManifestError::UnsafePath(path) => {
                 write!(f, "the manifest names a file outside the install: {path}")
@@ -102,6 +114,32 @@ pub fn is_safe_relative_path(path: &str) -> bool {
 }
 
 impl Manifest {
+    pub const PLACEHOLDER_REPOSITORY_PREFIX: &'static str = "PLACEHOLDER/";
+    pub const PLACEHOLDER_REVISION: &'static str = "0000000000000000000000000000000000000000";
+    pub const PLACEHOLDER_SHA256: &'static str =
+        "0000000000000000000000000000000000000000000000000000000000000000";
+
+    /// True while this manifest carries a placeholder flag, repository,
+    /// revision, or checksum. Matches `ModelManifest.hasPlaceholderAddress` on
+    /// Apple platforms so Windows and Linux never offer or request unpublished
+    /// packs.
+    pub fn has_placeholder_address(&self) -> bool {
+        self.is_placeholder
+            || self
+                .repository
+                .starts_with(Self::PLACEHOLDER_REPOSITORY_PREFIX)
+            || (!self.revision.is_empty() && self.revision.bytes().all(|b| b == b'0'))
+            || self
+                .files
+                .iter()
+                .any(|file| file.sha256 == Self::PLACEHOLDER_SHA256)
+            || self.mirror.as_ref().is_some_and(|mirror| {
+                mirror
+                    .repository
+                    .starts_with(Self::PLACEHOLDER_REPOSITORY_PREFIX)
+            })
+    }
+
     pub fn parse(json: &str) -> Result<Self, ManifestError> {
         let manifest: Manifest = serde_json::from_str(json)
             .map_err(|error| ManifestError::Malformed(error.to_string()))?;
@@ -110,6 +148,9 @@ impl Manifest {
     }
 
     pub fn validate(&self) -> Result<(), ManifestError> {
+        if self.has_placeholder_address() {
+            return Err(ManifestError::Placeholder);
+        }
         if self.files.is_empty() {
             return Err(ManifestError::NoFiles);
         }
@@ -143,6 +184,9 @@ impl Manifest {
     /// users hit on GitHub Releases' Azure Blob backend). The GitHub Releases
     /// mirror backs it up so a blocked or unreachable upstream still installs.
     pub fn sources(&self) -> Vec<Source> {
+        if self.has_placeholder_address() {
+            return Vec::new();
+        }
         let mut sources = vec![Source::Upstream {
             repository: self.repository.clone(),
             revision: self.revision.clone(),
@@ -303,5 +347,82 @@ mod tests {
             Manifest::parse(&json),
             Err(ManifestError::UnsafePath(_))
         ));
+    }
+
+    #[test]
+    fn placeholder_manifests_are_refused_and_never_produce_sources() {
+        for bundled in [
+            include_str!(
+                "../../../Packages/LocalASR/Sources/LocalASR/Resources/second-ear-russian-manifest.json"
+            ),
+            include_str!(
+                "../../../Packages/LocalASR/Sources/LocalASR/Resources/second-ear-english-manifest.json"
+            ),
+            include_str!(
+                "../../../Packages/LocalASR/Sources/LocalASR/Resources/voice-cleaner-manifest.json"
+            ),
+            include_str!(
+                "../../../Packages/LocalASR/Sources/LocalASR/Resources/lips-model-manifest.json"
+            ),
+        ] {
+            assert_eq!(Manifest::parse(bundled), Err(ManifestError::Placeholder));
+        }
+
+        let base = Manifest::parse(SHIPPING).unwrap();
+        assert!(!base.has_placeholder_address());
+
+        // Each placeholder marker must be refused on its own, even when every
+        // other field looks published.
+        let mut flagged = base.clone();
+        flagged.is_placeholder = true;
+        assert!(flagged.has_placeholder_address());
+        assert_eq!(flagged.validate(), Err(ManifestError::Placeholder));
+        assert!(flagged.sources().is_empty());
+        assert_eq!(
+            Manifest::parse(&serde_json::to_string(&flagged).unwrap()),
+            Err(ManifestError::Placeholder)
+        );
+
+        let mut placeholder_repo = base.clone();
+        placeholder_repo.repository = "PLACEHOLDER/openramble-second-ear-russian".into();
+        assert!(placeholder_repo.has_placeholder_address());
+        assert_eq!(placeholder_repo.validate(), Err(ManifestError::Placeholder));
+        assert!(placeholder_repo.sources().is_empty());
+        assert_eq!(
+            Manifest::parse(&serde_json::to_string(&placeholder_repo).unwrap()),
+            Err(ManifestError::Placeholder)
+        );
+
+        let mut placeholder_mirror = base.clone();
+        placeholder_mirror.mirror.as_mut().unwrap().repository = "PLACEHOLDER/openramble".into();
+        assert!(placeholder_mirror.has_placeholder_address());
+        assert_eq!(
+            placeholder_mirror.validate(),
+            Err(ManifestError::Placeholder)
+        );
+        assert!(placeholder_mirror.sources().is_empty());
+
+        let mut zero_revision = base.clone();
+        zero_revision.revision = Manifest::PLACEHOLDER_REVISION.into();
+        assert!(zero_revision.has_placeholder_address());
+        assert_eq!(zero_revision.validate(), Err(ManifestError::Placeholder));
+        assert!(zero_revision.sources().is_empty());
+        assert_eq!(
+            Manifest::parse(&serde_json::to_string(&zero_revision).unwrap()),
+            Err(ManifestError::Placeholder)
+        );
+
+        let mut short_zero_revision = base.clone();
+        short_zero_revision.revision = "0000".into();
+        assert_eq!(
+            short_zero_revision.validate(),
+            Err(ManifestError::Placeholder)
+        );
+
+        let mut zero_sha = base;
+        zero_sha.files[0].sha256 = Manifest::PLACEHOLDER_SHA256.into();
+        assert!(zero_sha.has_placeholder_address());
+        assert_eq!(zero_sha.validate(), Err(ManifestError::Placeholder));
+        assert!(zero_sha.sources().is_empty());
     }
 }

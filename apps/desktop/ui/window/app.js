@@ -25,7 +25,8 @@ export const app = {
   hotkey: null,
   /** Ids of sentences: what this computer limits, and files that were damaged. */
   notices: [],
-  model: { ready: false, previousReady: false, problem: false, detail: null, downloadBytes: 0 },
+  model: { ready: false, previousReady: false, problem: false, detail: null, downloadBytes: 0, cleanerReady: false },
+  secondDownload: null,
   /** The download of the speech model: null, or `{ received, total, isStalled }`. */
   download: null,
   voiceLock: { enabled: false, modelReady: false, profileReady: false, hasProfile: false, unreadable: false, enrolledSeconds: 0, requiredSeconds: LESSON },
@@ -35,8 +36,8 @@ export const app = {
   microphones: { chosen: null, missing: null, inUse: null, list: [] },
   /** Can the app hear: ready, off (a switch of Windows) or missing. */
   microphone: "ready",
-  preferences: { coverHistory: false, keepDictations: "forever", solidSurfaces: false, toneProfile: "auto", mediaAutoPause: false, windowSize: "normal" },
-  platform: { os: "linux", win11: false, transparencyEnabled: false, canPauseMedia: false, tray: true },
+  preferences: { coverHistory: false, keepDictations: "forever", solidSurfaces: false, toneProfile: "auto", mediaAutoPause: false, cleansOtherVoices: false, windowSize: "normal" },
+  platform: { os: "linux", win11: false, transparencyEnabled: false, canPauseMedia: false, canTurnDownSound: false, tray: true },
   startsAtLogin: false,
   version: "",
   folder: "",
@@ -136,6 +137,7 @@ export const refresh = {
     if (next === app.history) return null;
     app.history = next;
     refresh.numbers();
+    refresh.model();
     return "history";
   }),
   recordings: reader("list_meetings", (rows) => {
@@ -206,6 +208,15 @@ export async function resetVoiceLock() {
   }
   tell("voiceLock");
 }
+export async function getSecondEar(language) {
+  if (app.secondDownload) return;
+  app.secondDownload = { language, received: 0, total: 0 };
+  tell("model");
+  if (!(await attempt("install_second_model", { language }))) {
+    app.secondDownload = null;
+    tell("model");
+  }
+}
 export async function getVoiceLock() {
   app.isGettingVoiceLock = true;
   app.voiceLockProblem = null;
@@ -266,6 +277,12 @@ export function downloadNews() {
 
 /** Copies through the app, which marks dictated words as private for the clipboard. */
 export const copy = (text) => attempt("copy_history_text", { text });
+/** Copies waiting words from Home and consumes the matching waiting item on success. */
+export async function copyWaiting(words) {
+  let copied = false;
+  if (!(await attempt("take_block_copy", { words }, (did) => (copied = Boolean(did))))) return false;
+  return copied;
+}
 
 /** Dictations and recordings alike. They can come back for ten seconds. */
 export const deleteSaid = (ids) => attempt("delete_said", { ids });
@@ -287,8 +304,10 @@ listen("language", (page) => {
   tell("words");
 });
 listen("take-phase", (phase) => {
+  const wasWaiting = app.phase === "waiting";
   app.phase = phase;
   if (phase === "idle" || phase === "writing") app.liveWords = phase === "idle" ? "" : app.liveWords;
+  if (wasWaiting && phase !== "waiting" && app.isShown) refresh.history();
   tell("phase");
 });
 listen("live-words", ({ words }) => {
@@ -325,10 +344,22 @@ listen("voice-lock-changed", (status) => {
   else refresh.voiceLock();
   tell("voiceLock");
 });
+listen("hebrew-paused", () => refresh.model());
 listen("model-progress", ({ received, total }) => {
   heardAt = performance.now();
   if (!app.download) return;
   app.download = { received, total, isStalled: false };
+  tell("model");
+});
+listen("second-ear-progress", ({ received, total }) => {
+  if (!app.secondDownload) return;
+  app.secondDownload = { ...app.secondDownload, received, total };
+  tell("model");
+});
+listen("second-ear-finished", async (problem) => {
+  if (problem) complain(problem);
+  await refresh.model();
+  app.secondDownload = null;
   tell("model");
 });
 listen("model-finished", async (problem) => {

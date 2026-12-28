@@ -74,7 +74,8 @@ final class RecordingFileDisposerTests: XCTestCase {
     func testTransactionBatchNeverDropsOneOfItsPaths() async throws {
         let probe = Probe()
         let disposer = RecordingFileDisposer(remove: probe.remove)
-        let root = URL(fileURLWithPath: "/tmp/disposer-\(UUID().uuidString)")
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: "disposer-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let blocker = root.appending(path: "blocker")
@@ -87,13 +88,7 @@ final class RecordingFileDisposerTests: XCTestCase {
         await Task.detached { probe.waitUntilEntered() }.value
         disposer.submit(batch)
 
-        let intentDeadline = Date().addingTimeInterval(2)
-        while Date() < intentDeadline,
-              !FileManager.default.fileExists(
-                atPath: RecordingDeletionIntent.markerURL(for: batch[0]).path
-              ) {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        await disposer.waitUntilIntentsIdle()
         XCTAssertTrue(
             FileManager.default.fileExists(
                 atPath: RecordingDeletionIntent.markerURL(for: batch[0]).path
@@ -104,13 +99,7 @@ final class RecordingFileDisposerTests: XCTestCase {
         XCTAssertLessThanOrEqual(disposer.retainedPathCount, 6)
 
         probe.release()
-        let deadline = Date().addingTimeInterval(1)
-        while Date() < deadline, probe.snapshot().count < 4 {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        while Date() < deadline, disposer.retainedOperationCount != 0 {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        await disposer.waitUntilIdle()
         XCTAssertEqual(probe.snapshot(), [blocker] + batch)
         XCTAssertEqual(disposer.retainedOperationCount, 0)
         XCTAssertEqual(disposer.retainedPathCount, 0)
@@ -123,7 +112,8 @@ final class RecordingFileDisposerTests: XCTestCase {
             maximumPendingBatches: maximumBatches,
             remove: probe.remove
         )
-        let root = URL(fileURLWithPath: "/tmp/disposer-bound-\(UUID().uuidString)")
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: "disposer-bound-\(UUID().uuidString)", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -143,10 +133,7 @@ final class RecordingFileDisposerTests: XCTestCase {
         // appended (6 paths/batch).
         XCTAssertLessThanOrEqual(disposer.retainedPathCount, maximumBatches * 9)
         probe.release()
-        let deadline = Date().addingTimeInterval(5)
-        while Date() < deadline, disposer.retainedOperationCount != 0 {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
+        await disposer.waitUntilIdle()
         XCTAssertEqual(disposer.retainedOperationCount, 0)
     }
 
@@ -162,12 +149,7 @@ final class RecordingFileDisposerTests: XCTestCase {
 
         disposer.submit(audio)
 
-        let deadline = Date().addingTimeInterval(2)
-        while Date() < deadline,
-              FileManager.default.fileExists(atPath: audio.path)
-                || FileManager.default.fileExists(atPath: marker.path) {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        await disposer.waitUntilIdle()
         XCTAssertFalse(FileManager.default.fileExists(atPath: audio.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
         XCTAssertEqual(disposer.retainedOperationCount, 0)
@@ -185,10 +167,7 @@ final class RecordingFileDisposerTests: XCTestCase {
 
         disposer.submit(audio)
 
-        let deadline = Date().addingTimeInterval(2)
-        while Date() < deadline, disposer.retainedOperationCount != 0 {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        await disposer.waitUntilIdle()
         XCTAssertTrue(FileManager.default.fileExists(atPath: audio.path))
         XCTAssertEqual(
             RecordingDeletionIntent.targetURL(for: marker),
@@ -237,13 +216,33 @@ final class RecordingFileDisposerTests: XCTestCase {
         probe.release()
 
         let marker = RecordingDeletionIntent.storageFaultMarker(in: root)
-        let deadline = Date().addingTimeInterval(2)
-        while Date() < deadline,
-              !RecordingDeletionIntent.hasStorageFault(in: root) {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        await disposer.waitUntilIdle()
         XCTAssertTrue(RecordingDeletionIntent.hasStorageFault(in: root))
         XCTAssertTrue(FileManager.default.fileExists(atPath: marker.path))
         XCTAssertTrue(disposer.isStorageFaulted(in: root))
+    }
+
+    /// A deletion pushed out of a full queue is remembered only by the mark that the
+    /// folder can't be trusted. Before that is written the sound could come back at the
+    /// next start, so quitting waits for it.
+    func testADeletionPushedOutOfTheQueueCountsUntilTheDiskSaysSo() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: "counted-disposer-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let probe = BlockingIntentProbe()
+        let queue = RecordingFileDisposer(maximumPendingBatches: 1, remove: { _ in }, intentPersistence: probe.persist)
+        let counted = CountedFileDisposer(queue)
+        queue.submit(root.appending(path: "take-blocking.wav"))
+        await Task.detached { probe.waitUntilEntered() }.value
+        counted.submit(root.appending(path: "take-deleted.wav"))
+        queue.submit(root.appending(path: "take-another.wav"))
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(RecordingDeletionIntent.hasStorageFault(in: root))
+        XCTAssertTrue(counted.isWriting)
+        probe.release()
+        for _ in 0..<500 where counted.isWriting { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(counted.isWriting)
+        XCTAssertTrue(RecordingDeletionIntent.hasStorageFault(in: root))
     }
 }

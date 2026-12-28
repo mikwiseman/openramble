@@ -289,11 +289,13 @@ private final class LandedPasteInserter: TextInserting, @unchecked Sendable {
 
 actor FakeOverlay: OverlayPresenting {
     private(set) var presentedStates: [DictationState] = []
+    private(set) var lastElapsed: TimeInterval?
     private(set) var dismissCount = 0
     private(set) var notices: [DictationNotice] = []
 
     func present(_ state: DictationState, elapsed: TimeInterval) async {
         presentedStates.append(state)
+        lastElapsed = elapsed
     }
     func dismiss() async { dismissCount += 1 }
     func presentNotice(_ notice: DictationNotice) async { notices.append(notice) }
@@ -522,15 +524,6 @@ final class DictationControllerTests: XCTestCase {
             readable: readable,
             durable: durable
         )
-        // Unlike the one-byte marker in the missing-audio test, a timed-out
-        // writer can leave a full second of PCM under its unsealed header.
-        var raw = Data([
-            82, 73, 70, 70, 36, 0, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32,
-            16, 0, 0, 0, 1, 0, 1, 0, 128, 62, 0, 0, 0, 125, 0, 0, 2, 0, 16, 0,
-            100, 97, 116, 97, 0, 0, 0, 0
-        ])
-        raw.append(Data(repeating: 7, count: 32_000))
-        try raw.write(to: milestone.fileURL)
         var notices: [DictationNotice] = []
         let controller = DictationController(
             capture: milestone,
@@ -925,7 +918,8 @@ final class DictationControllerTests: XCTestCase {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
         controller.stop()
-        await settle()
+        // The first notice of a process now and then takes 150 ms on a busy machine.
+        for _ in 0..<100 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
 
         let notices = await overlay.notices
         XCTAssertEqual(notices.first?.kind, .failure)
@@ -962,6 +956,65 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertTrue(notices.contains { $0.kind == .failure })
         let plays = await sounds.attentionPlays
         XCTAssertEqual(plays, 1)
+    }
+
+    func testVoiceEditRejectsEmptyAndEchoedRepliesWithoutOfferingTheInstructionForPaste() async throws {
+        for response in ["   ", "Shorten it.", "shorten it"] {
+            let controller = makeController(recognized: "Shorten it.")
+            var archived: [String] = []
+            var notices: [DictationNotice] = []
+            controller.onTakeFinished = { words, _, _, _, _ in archived.append(words); return true }
+            controller.onNotice = { notices.append($0) }
+            controller.transformBeforeInsert = { _, _ in response }
+            controller.begin(handsFree: true, isEnabled: true, isModelReady: true)
+            try await until("listening") { controller.state == .listening }
+            controller.stopHandsFree()
+            try await until("idle") { controller.state == .idle }
+            XCTAssertEqual(archived, ["Shorten it."])
+            XCTAssertEqual(notices.last?.kind, .failure)
+            XCTAssertNil(notices.last?.recoverableText)
+            XCTAssertNil(controller.pendingRecovery)
+            XCTAssertEqual(controller.pendingEditInstruction, "Shorten it.")
+            controller.releaseDeliveredWords()
+            XCTAssertNil(controller.pendingEditInstruction)
+        }
+        let sent = await inserter.insertedTexts
+        XCTAssertTrue(sent.isEmpty)
+    }
+
+    func testVoiceEditRemembersTheResultForPasteLast() async throws {
+        let controller = makeController(recognized: "Make it shorter.")
+        var last: String?
+        controller.onDictationCompleted = { last = $0.finalText }
+        controller.transformBeforeInsert = { _, _ in "Ready." }
+        controller.begin(handsFree: true, isEnabled: true, isModelReady: true)
+        try await until("listening") { controller.state == .listening }
+        controller.stopHandsFree()
+        try await until("idle") { controller.state == .idle }
+        XCTAssertEqual(last, "Ready.")
+    }
+
+    func testDeleteAllWhileVoiceEditFailsLeavesNoInstruction() async throws {
+        let controller = makeController(recognized: "Shorten it.")
+        let gate = Gate()
+        var editing = false
+        var filed = false
+        controller.onTakeFinished = { _, _, _, _, _ in filed = true; return true }
+        controller.transformBeforeInsert = { _, _ in
+            editing = true
+            await gate.pass()
+            throw OnDeviceIntelligenceError.unavailable
+        }
+        controller.begin(handsFree: true, isEnabled: true, isModelReady: true)
+        try await until("listening") { controller.state == .listening }
+        controller.stopHandsFree()
+        try await until("editing") { editing }
+        controller.deleteTakesLeftForRecovery()
+        await gate.open()
+        try await until("idle") { controller.state == .idle }
+        XCTAssertFalse(filed)
+        XCTAssertNil(controller.pendingRecovery)
+        XCTAssertFalse(controller.hasTakesLeftForRecovery)
     }
 
     func testTextStaysInMemoryWhenInsertionFails() async throws {
@@ -1474,5 +1527,39 @@ final class DictationControllerTests: XCTestCase {
         await settle()
         let inserted = await inserter.insertedTexts
         XCTAssertEqual(inserted.count, 1)
+    }
+}
+
+extension DictationControllerTests {
+    /// A dictation that cleanup leaves empty is still kept, but not one that was cancelled meanwhile.
+    func testEscapeWhileCleanupWaitsForAudio() async throws {
+        let gate = Gate()
+        let inserter = FakeInserter()
+        let controller = DictationController(
+            capture: MilestoneCapture(samples: Array(repeating: 0.2, count: 48_000), readable: gate, durable: gate),
+            transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { _ in
+                ASRResult(text: "Paint it blue. Scratch that.", audioDuration: 3, processingDuration: 0)
+            },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds()
+        )
+        var handedOver = false
+        controller.onFinishedTake = { _ in handedOver = true; return true }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        var archiving = false
+        controller.historyEndsWithApp = { archiving = true; return false }
+        controller.stop()
+        for _ in 0..<800 where !archiving { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(archiving)
+        XCTAssertEqual(controller.state, .transcribing)
+        controller.cancel()
+        await gate.open()
+        for _ in 0..<800 where controller.hasUnfinishedTakes { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertFalse(controller.hasUnfinishedTakes)
+        XCTAssertFalse(handedOver)
+        XCTAssertNil(controller.pendingRecovery)
+        let typed = await inserter.insertedTexts
+        XCTAssertTrue(typed.isEmpty)
     }
 }

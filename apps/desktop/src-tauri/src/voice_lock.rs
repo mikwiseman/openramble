@@ -27,13 +27,26 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// File name of the locally learned voiceprint inside `support_root()`.
 pub const PROFILE_FILENAME: &str = "voice-lock-profile.json";
+/// File name of the 192-float WeSep cleaner owner vector stored beside the profile.
+pub const CLEANER_OWNER_FILENAME: &str = "voice-cleaner-owner.json";
 /// Expected byte size of the pinned WeSpeaker ResNet34-LM `weight.bin`.
 pub const SPEAKER_WEIGHT_BYTES: u64 = 7_243_904;
+
+/// Plain-audio Voice Lock rows plus the whole-take voice embedding captured in
+/// one ResNet34 pass (for `VoiceCleaning` likeness and `ore_scribe` Lock).
+#[derive(Debug, Clone)]
+pub(crate) struct PreparedPlainVoice {
+    pub owner_embedding: Vec<f32>,
+    pub fddt: Vec<f32>,
+    pub steps: usize,
+    pub whole_voice: Option<Vec<f32>>,
+}
 
 enum CachedEmbedder {
     Loaded(PathBuf, Arc<SpeakerEmbedder>),
@@ -160,6 +173,44 @@ impl OreSpeakerEmbedder {
             }
         }
     }
+
+    pub(crate) fn build_fddt_with_whole(
+        &self,
+        samples: &[f32],
+        voiceprint: &[f32],
+        stop: Option<&AtomicBool>,
+    ) -> Option<(Vec<f32>, usize, Option<Vec<f32>>)> {
+        if samples.is_empty() || voiceprint.len() != EMBEDDING_DIMENSION {
+            return None;
+        }
+        let target = l2_normalize(voiceprint)?;
+        let embedder = self.load_embedder()?;
+        let (built, voices) = embedder.try_helper_voices(samples, &target, stop).ok()?;
+        Some((built.features, built.steps, voices.whole_voice()))
+    }
+
+    pub(crate) fn work_ahead(&self, samples: &[f32], stop: Option<&AtomicBool>) {
+        if samples.is_empty() {
+            return;
+        }
+        if let Some(embedder) = self.load_embedder() {
+            let _ = embedder.try_work_ahead(samples, stop);
+        }
+    }
+
+    pub(crate) fn forget_ahead(&self) {
+        let loaded = if let Ok(slot) = self.loaded.try_lock() {
+            match slot.as_ref() {
+                Some(CachedEmbedder::Loaded(_, cached)) => Some(Arc::clone(cached)),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        if let Some(embedder) = loaded {
+            embedder.try_forget();
+        }
+    }
 }
 
 impl VoiceEmbedder for OreSpeakerEmbedder {
@@ -214,12 +265,23 @@ impl VoiceEmbedder for OreSpeakerEmbedder {
     }
 
     fn build_fddt(&self, samples: &[f32], voiceprint: &[f32]) -> Option<(Vec<f32>, usize)> {
+        self.build_fddt_watching(samples, voiceprint, None)
+    }
+
+    fn build_fddt_watching(
+        &self,
+        samples: &[f32],
+        voiceprint: &[f32],
+        stop: Option<&AtomicBool>,
+    ) -> Option<(Vec<f32>, usize)> {
         if samples.is_empty() || voiceprint.len() != EMBEDDING_DIMENSION {
             return None;
         }
         let target = l2_normalize(voiceprint)?;
         let embedder = self.load_embedder()?;
-        let built = embedder.build_fddt(samples, Some(&target)).ok()?;
+        let built = embedder
+            .build_fddt_watching(samples, Some(&target), stop)
+            .ok()?;
         Some((built.features, built.steps))
     }
 
@@ -457,21 +519,53 @@ pub struct VoiceLockService {
     gate: VoiceLockGate,
     word_config: WordFilterConfig,
     store: VoiceLockProfileStore,
+    cleaner_owner_path: PathBuf,
     settings_path: PathBuf,
     embedder: Arc<dyn VoiceEmbedder>,
+    /// Native `ore_speaker` handle when opened from disk (for `last_voices`,
+    /// `work_ahead`, and `forget`). `None` for mock embedders in unit tests.
+    ore_embedder: Option<Arc<OreSpeakerEmbedder>>,
+    /// A late pause must not hold the speaker lock needed to verify words.
+    pause_embedder: Arc<dyn VoiceEmbedder>,
     state: Arc<Mutex<VoiceLockState>>,
 }
 
 impl VoiceLockService {
     pub fn open(support_root: &Path, models_root: &Path) -> Self {
-        let embedder = Arc::new(OreSpeakerEmbedder::from_models_root(
+        let primary = Arc::new(OreSpeakerEmbedder::from_models_root(
             models_root.to_path_buf(),
         ));
-        Self::with_embedder(support_root, embedder)
+        let pause = Arc::new(OreSpeakerEmbedder::from_models_root(
+            models_root.to_path_buf(),
+        ));
+        Self::with_embedders_inner(
+            support_root,
+            Arc::clone(&primary) as Arc<dyn VoiceEmbedder>,
+            Some(primary),
+            pause,
+        )
     }
 
     pub fn with_embedder(support_root: &Path, embedder: Arc<dyn VoiceEmbedder>) -> Self {
+        Self::with_embedders(support_root, Arc::clone(&embedder), embedder)
+    }
+
+    fn with_embedders(
+        support_root: &Path,
+        embedder: Arc<dyn VoiceEmbedder>,
+        pause_embedder: Arc<dyn VoiceEmbedder>,
+    ) -> Self {
+        Self::with_embedders_inner(support_root, embedder, None, pause_embedder)
+    }
+
+    fn with_embedders_inner(
+        support_root: &Path,
+        embedder: Arc<dyn VoiceEmbedder>,
+        ore_embedder: Option<Arc<OreSpeakerEmbedder>>,
+        pause_embedder: Arc<dyn VoiceEmbedder>,
+    ) -> Self {
         let store = VoiceLockProfileStore::new(support_root.join(PROFILE_FILENAME));
+        let cleaner_owner_path = support_root.join(CLEANER_OWNER_FILENAME);
         let settings_path = support_root.join("settings.json");
         let kept = store.load();
         Self {
@@ -484,8 +578,11 @@ impl VoiceLockService {
                 reset_generation: 0,
             })),
             store,
+            cleaner_owner_path,
             settings_path,
             embedder,
+            ore_embedder,
+            pause_embedder,
         }
     }
 
@@ -518,6 +615,11 @@ impl VoiceLockService {
         state.enabled && state.knows_voice(&self.gate)
     }
 
+    /// Whether a voiceprint is known (regardless of the opt-in toggle).
+    pub fn knows_voice(&self) -> bool {
+        self.state().knows_voice(&self.gate)
+    }
+
     pub fn set_enabled(&self, enabled: bool) -> io::Result<()> {
         write_enabled_setting(&self.settings_path, enabled)?;
         self.state().enabled = enabled;
@@ -525,13 +627,73 @@ impl VoiceLockService {
     }
 
     /// The voice a take on this microphone is compared with, if one is known.
-    fn known_voice(&self, active_device_uid: Option<&str>) -> Option<VoiceLockProfile> {
+    pub(crate) fn known_voice(&self, active_device_uid: Option<&str>) -> Option<VoiceLockProfile> {
         choose_reference(
             &self.state().voices,
             active_device_uid,
             self.gate.required_enrolled_seconds,
         )
         .cloned()
+    }
+
+    /// Monotonic counter incremented on every [`Self::reset`].
+    pub(crate) fn reset_generation(&self) -> u64 {
+        self.state().reset_generation
+    }
+
+    /// Builds 80 ms FDDT rows AND the whole-take voice embedding in one
+    /// ResNet34 pass (falling back to `build_fddt_watching` + `embed` for mock
+    /// embedders in unit tests).
+    pub(crate) fn build_fddt_with_whole(
+        &self,
+        samples_16k: &[f32],
+        active_device_uid: Option<&str>,
+        stop: Option<&AtomicBool>,
+    ) -> Option<PreparedPlainVoice> {
+        if samples_16k.is_empty() || !self.is_enabled() {
+            return None;
+        }
+        let profile = self.known_voice(active_device_uid)?;
+        if profile.enrolled_device_uid.as_deref() != active_device_uid
+            || !self.embedder.is_available()
+        {
+            return None;
+        }
+        let owner_embedding = l2_normalize(&profile.embedding)?;
+        if let Some(ore) = &self.ore_embedder {
+            let (fddt, steps, whole_voice) =
+                ore.build_fddt_with_whole(samples_16k, &owner_embedding, stop)?;
+            return Some(PreparedPlainVoice {
+                owner_embedding,
+                fddt,
+                steps,
+                whole_voice,
+            });
+        }
+        let (fddt, steps) =
+            self.embedder
+                .build_fddt_watching(samples_16k, &owner_embedding, stop)?;
+        let whole_voice = self.embedder.embed(samples_16k);
+        Some(PreparedPlainVoice {
+            owner_embedding,
+            fddt,
+            steps,
+            whole_voice,
+        })
+    }
+
+    /// Precomputes speaker frames while the key is held (`ore_speaker_work_ahead`).
+    pub(crate) fn work_ahead(&self, samples_16k: &[f32], stop: Option<&AtomicBool>) {
+        if let Some(ore) = &self.ore_embedder {
+            ore.work_ahead(samples_16k, stop);
+        }
+    }
+
+    /// Releases cached work-ahead speaker state (`ore_speaker_forget`).
+    pub(crate) fn forget_ahead(&self) {
+        if let Some(ore) = &self.ore_embedder {
+            ore.forget_ahead();
+        }
     }
 
     /// Deletes everything that is known of the voice and invalidates any
@@ -541,6 +703,9 @@ impl VoiceLockService {
             let mut state = self.state();
             state.reset_generation = state.reset_generation.wrapping_add(1);
             self.store.clear()?;
+            if self.cleaner_owner_path.exists() {
+                let _ = std::fs::remove_file(&self.cleaner_owner_path);
+            }
             state.voices.clear();
             state.unreadable = false;
         }
@@ -650,7 +815,18 @@ impl VoiceLockService {
         words: &[TimedWord],
         active_device_uid: Option<&str>,
     ) -> VoiceLockWordFilterResult {
-        self.filter_words_internal(samples_16k, words, active_device_uid, true)
+        self.filter_words_internal(samples_16k, words, active_device_uid, true, true)
+    }
+
+    /// Per-word Voice Lock filter for Reed aloud: uses the known voiceprint
+    /// even when the Settings toggle is off, and never enrolls audio.
+    pub fn filter_words_for_game(
+        &self,
+        samples_16k: &[f32],
+        words: &[TimedWord],
+        active_device_uid: Option<&str>,
+    ) -> VoiceLockWordFilterResult {
+        self.filter_words_internal(samples_16k, words, active_device_uid, false, false)
     }
 
     /// Computes in-encoder Target-Speaker conditioning inputs (`emb256` +
@@ -663,20 +839,56 @@ impl VoiceLockService {
         samples_16k: &[f32],
         active_device_uid: Option<&str>,
     ) -> Option<PreparedSpeakerConditioning> {
+        self.prepare_speaker_conditioning_watching(samples_16k, active_device_uid, false, None)
+    }
+
+    pub(crate) fn prepare_speaker_conditioning_watching(
+        &self,
+        samples_16k: &[f32],
+        active_device_uid: Option<&str>,
+        pause: bool,
+        stop: Option<&AtomicBool>,
+    ) -> Option<PreparedSpeakerConditioning> {
+        self.prepare_speaker_conditioning_inner(samples_16k, active_device_uid, true, pause, stop)
+    }
+
+    /// Same as [`Self::prepare_speaker_conditioning_watching`] for Reed aloud:
+    /// uses the known voiceprint even if the Settings toggle is off.
+    pub(crate) fn prepare_speaker_conditioning_for_game(
+        &self,
+        samples_16k: &[f32],
+        active_device_uid: Option<&str>,
+        pause: bool,
+        stop: Option<&AtomicBool>,
+    ) -> Option<PreparedSpeakerConditioning> {
+        self.prepare_speaker_conditioning_inner(samples_16k, active_device_uid, false, pause, stop)
+    }
+
+    fn prepare_speaker_conditioning_inner(
+        &self,
+        samples_16k: &[f32],
+        active_device_uid: Option<&str>,
+        require_enabled: bool,
+        pause: bool,
+        stop: Option<&AtomicBool>,
+    ) -> Option<PreparedSpeakerConditioning> {
         if samples_16k.is_empty() {
             return None;
         }
-        if !self.is_enabled() {
+        if require_enabled && !self.is_enabled() {
             return None;
         }
         let profile = self.known_voice(active_device_uid)?;
-        if profile.enrolled_device_uid.as_deref() != active_device_uid
-            || !self.embedder.is_available()
-        {
+        let embedder = if pause {
+            &self.pause_embedder
+        } else {
+            &self.embedder
+        };
+        if profile.enrolled_device_uid.as_deref() != active_device_uid || !embedder.is_available() {
             return None;
         }
         let owner_embedding = l2_normalize(&profile.embedding)?;
-        let (fddt, steps) = self.embedder.build_fddt(samples_16k, &owner_embedding)?;
+        let (fddt, steps) = embedder.build_fddt_watching(samples_16k, &owner_embedding, stop)?;
         Some(PreparedSpeakerConditioning {
             owner_embedding,
             fddt,
@@ -687,8 +899,22 @@ impl VoiceLockService {
     /// Recheck the known voice and quiet/whisper safeguards at delivery.
     /// This check never enrolls audio that may belong to a stranger.
     pub fn can_hold_take(&self, samples: &[f32], uid: Option<&str>) -> bool {
+        self.can_hold_take_inner(samples, uid, true)
+    }
+
+    /// Same as [`Self::can_hold_take`] for Reed aloud.
+    pub fn can_hold_take_for_game(&self, samples: &[f32], uid: Option<&str>) -> bool {
+        self.can_hold_take_inner(samples, uid, false)
+    }
+
+    fn can_hold_take_inner(
+        &self,
+        samples: &[f32],
+        uid: Option<&str>,
+        require_enabled: bool,
+    ) -> bool {
         let stats = VoiceLockGate::analyze_audio(samples, SAMPLE_RATE);
-        self.is_enabled()
+        (!require_enabled || self.is_enabled())
             && self
                 .known_voice(uid)
                 .is_some_and(|voice| self.fail_open(&stats, &voice).is_none())
@@ -722,7 +948,7 @@ impl VoiceLockService {
         words: &[TimedWord],
         active_device_uid: Option<&str>,
     ) -> VoiceLockWordFilterResult {
-        self.filter_words_internal(samples_16k, words, active_device_uid, false)
+        self.filter_words_internal(samples_16k, words, active_device_uid, false, true)
     }
 
     fn precheck_and_maybe_enroll(
@@ -730,16 +956,17 @@ impl VoiceLockService {
         samples_16k: &[f32],
         active_device_uid: Option<&str>,
         enroll_in_background: bool,
+        require_enabled: bool,
     ) -> Result<(VoiceLockProfile, VoiceLockAudioStats), VoiceLockKeepReason> {
         let (enabled, generation, may_learn) = {
             let state = self.state();
             // A file that cannot be read may hold the voice, so nobody else's
             // may take its place unasked.
-            let may_learn = !state.unreadable && !state.knows_voice(&self.gate);
+            let may_learn = require_enabled && !state.unreadable && !state.knows_voice(&self.gate);
             (state.enabled, state.reset_generation, may_learn)
         };
         // Opt-in only: zero overhead when disabled.
-        if !enabled {
+        if require_enabled && !enabled {
             return Err(VoiceLockKeepReason::ProfileNotReady);
         }
         if !self.embedder.is_available() || samples_16k.is_empty() {
@@ -776,6 +1003,7 @@ impl VoiceLockService {
             samples_16k,
             active_device_uid,
             enroll_in_background,
+            true,
         ) {
             Ok(ready) => ready,
             Err(reason) => return VoiceLockDecision::Keep(reason),
@@ -796,11 +1024,13 @@ impl VoiceLockService {
         words: &[TimedWord],
         active_device_uid: Option<&str>,
         enroll_in_background: bool,
+        require_enabled: bool,
     ) -> VoiceLockWordFilterResult {
         let (profile, stats) = match self.precheck_and_maybe_enroll(
             samples_16k,
             active_device_uid,
             enroll_in_background,
+            require_enabled,
         ) {
             Ok(ready) => ready,
             Err(reason) => return VoiceLockWordFilterResult::PassThrough(reason),
@@ -1267,13 +1497,79 @@ mod tests {
             .prepare_speaker_conditioning(&clip, Some("mic-B"))
             .is_none());
 
-        // Turning off immediately clears conditioning.
+        // Turning off immediately clears conditioning for dictation.
         service.set_enabled(false).unwrap();
         assert!(!service.can_hold_take(&clip, Some("mic-A")));
         assert!(service
             .prepare_speaker_conditioning(&clip, Some("mic-A"))
             .is_none());
 
+        // Reed aloud still uses the known voiceprint even when the Settings toggle is off.
+        assert!(service.knows_voice());
+        assert!(service.can_hold_take_for_game(&clip, Some("mic-A")));
+        assert!(service
+            .prepare_speaker_conditioning_for_game(&clip, Some("mic-A"), false, None)
+            .is_some());
+
+        // Even when dictation would learn a new voice, the game never does.
+        service.reset().unwrap();
+        service.set_enabled(true).unwrap();
+        let word = TimedWord {
+            start_seconds: 0.0,
+            end_seconds: 3.0,
+        };
+        assert!(matches!(
+            service.filter_words_for_game(&clip, &[word], Some("mic-A")),
+            VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::ProfileNotReady)
+        ));
+        assert!(!service.knows_voice());
+        assert!(kept(&root).is_empty());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_pause_uses_its_own_speaker_session_and_stop_but_the_same_profile() {
+        struct Second(Arc<AtomicBool>);
+        impl VoiceEmbedder for Second {
+            fn is_available(&self) -> bool {
+                true
+            }
+            fn embed(&self, _: &[f32]) -> Option<Vec<f32>> {
+                panic!("a pause must never teach a voice")
+            }
+            fn build_fddt_watching(
+                &self,
+                _: &[f32],
+                owner: &[f32],
+                stop: Option<&AtomicBool>,
+            ) -> Option<(Vec<f32>, usize)> {
+                assert_eq!(owner, unit_vector(0));
+                assert!(std::ptr::eq(stop.unwrap(), self.0.as_ref()));
+                Some((vec![0.8, 0.8, 0.0, 1.0], 1))
+            }
+        }
+        let root = temp_root("pause-voice");
+        let stop = Arc::new(AtomicBool::new(false));
+        let service = VoiceLockService::with_embedders(
+            &root,
+            Arc::new(PitchEmbedder::new()),
+            Arc::new(Second(Arc::clone(&stop))),
+        );
+        let mic = Some("mic-A");
+        let mut lesson = service.begin_lesson(mic);
+        for _ in 0..3 {
+            read_aloud(&service, &mut lesson, OWNER_HZ);
+        }
+        let samples = voiced_signal(0.5, 0.20, OWNER_HZ);
+        let pause =
+            || service.prepare_speaker_conditioning_watching(&samples, mic, true, Some(&stop));
+        assert_eq!(pause().unwrap().steps, 1);
+        assert!(service
+            .prepare_speaker_conditioning(&samples, mic)
+            .is_none());
+        service.reset().unwrap();
+        assert!(pause().is_none());
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -1504,6 +1800,25 @@ mod tests {
             Err(NotTaught::Failed(_))
         ));
         assert!(!service.requires_match() && !service.is_enabled());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn forget_ahead_does_not_open_unloaded_speaker_weights() {
+        let root = temp_root("forget-ahead-lazy");
+        let dir = root.join("speaker");
+        std::fs::create_dir_all(&dir).unwrap();
+        let weight = dir.join("weight.bin");
+        let file = std::fs::File::create(&weight).unwrap();
+        file.set_len(SPEAKER_WEIGHT_BYTES).unwrap();
+        drop(file);
+
+        let embedder = OreSpeakerEmbedder::from_models_root(root.clone());
+        embedder.forget_ahead();
+        assert!(
+            embedder.loaded.lock().unwrap().is_none(),
+            "forget_ahead must not cold-open or hash speaker weights"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 }

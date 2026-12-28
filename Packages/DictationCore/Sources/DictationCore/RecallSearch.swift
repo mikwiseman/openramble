@@ -60,7 +60,8 @@ public final class RecallSearch {
         looking = Task { [query, pause] in
             if pause > .zero { try? await Task.sleep(for: pause) }
             guard !Task.isCancelled, let found = await find?(query), !Task.isCancelled else { return }
-            results = found
+            // Keep the same matches, but answer even when two searches agree.
+            if results != found { results = found }
             answered = query
             let act = waiting
             waiting = nil

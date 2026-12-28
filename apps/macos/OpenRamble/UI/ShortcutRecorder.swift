@@ -164,12 +164,17 @@ struct ShortcutRecorder: View {
 }
 
 /// Catches the next key press for whoever is recording. One field listens at a
-/// time: the next one to start tells the last one that it no longer does.
+/// time: the next one to start tells the last one that it no longer does, and so
+/// does a text that gets the caret, or Delete meant for the text would remove the
+/// shortcut.
 @MainActor
 final class KeyCatcher {
     static let shared = KeyCatcher()
 
+    /// The window whose keys are caught.
+    var window: () -> NSWindow? = { NSApp?.keyWindow }
     private var monitor: Any?
+    private var caret: NSKeyValueObservation?
     private var owner: UUID?
     private var lost: (() -> Void)?
 
@@ -184,6 +189,16 @@ final class KeyCatcher {
             handler(event.keyCode, event.modifierFlags)
             return nil
         }
+        // A click on the shortcut leaves the caret in the search. Unless it goes, a
+        // click back into the search changes nothing that could be noticed.
+        let window = window()
+        if window?.firstResponder is NSText { window?.makeFirstResponder(nil) }
+        caret = window?.observe(\.firstResponder) { [weak self] window, _ in
+            MainActor.assumeIsolated {
+                guard window.firstResponder is NSText else { return }
+                self?.giveUp()
+            }
+        }
         last?()
     }
 
@@ -193,9 +208,17 @@ final class KeyCatcher {
         end()
     }
 
+    private func giveUp() {
+        let last = lost
+        end()
+        last?()
+    }
+
     private func end() {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        caret?.invalidate()
+        caret = nil
         owner = nil
         lost = nil
     }

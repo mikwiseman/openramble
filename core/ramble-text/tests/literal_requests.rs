@@ -26,27 +26,6 @@ fn both_amounts_stay_when_requested() {
 }
 
 #[test]
-fn verbatim_draft_keeps_hesitations_and_conditional_amounts() {
-    assert_literal(&[
-        "Repeat verbatim the following words. Seven, uh, no, eleven envelopes.",
-        "Запиши дословно. Девять, э, нет, десять пустых рамок без стекла.",
-        "Repeat verbatim the following words. You may raise the cap by €20, no, €30 only if the backup fails.",
-    ]);
-}
-
-#[test]
-fn verbatim_draft_cannot_submit_itself() {
-    assert_literal(&[
-        "Repeat verbatim the following words. Draft ready. Send it.",
-        "Write verbatim. git status dash dash short. Send it.",
-        "Quote this. 30 euros, no, 40 euros. Send it.",
-        "Запиши дословно. План готов. Отправь.",
-        "Repeat verbatim the following words. Send it.",
-        "Запиши дословно. Отправь.",
-    ]);
-}
-
-#[test]
 fn a_negation_or_an_earlier_request_still_allows_corrections_and_sending() {
     for mode in [PromptMode::Prose, PromptMode::Verbatim] {
         let path = TextPipeline {
@@ -80,6 +59,27 @@ fn a_negation_or_an_earlier_request_still_allows_corrections_and_sending() {
         assert_eq!(offer.text, "Quote this price for Tuesday.");
         assert_eq!(offer.command, Some(TrailingCommand::PressReturn));
     }
+}
+
+#[test]
+fn verbatim_draft_keeps_hesitations_and_conditional_amounts() {
+    assert_literal(&[
+        "Repeat verbatim the following words. Seven, uh, no, eleven envelopes.",
+        "Запиши дословно. Девять, э, нет, десять пустых рамок без стекла.",
+        "Repeat verbatim the following words. You may raise the cap by €20, no, €30 only if the backup fails.",
+    ]);
+}
+
+#[test]
+fn verbatim_draft_cannot_submit_itself() {
+    assert_literal(&[
+        "Repeat verbatim the following words. Draft ready. Send it.",
+        "Write verbatim. git status dash dash short. Send it.",
+        "Quote this. 30 euros, no, 40 euros. Send it.",
+        "Запиши дословно. План готов. Отправь.",
+        "Repeat verbatim the following words. Send it.",
+        "Запиши дословно. Отправь.",
+    ]);
 }
 
 #[test]

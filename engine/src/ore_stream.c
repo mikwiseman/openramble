@@ -116,6 +116,7 @@ struct ore_stream {
 
     int           is_final;
     int           used_fast_pass;
+    int           using_stream_hints;
     double        last_latency_ms;
 };
 
@@ -313,9 +314,19 @@ int ore_stream_audio_cap_for_test(const struct ore_stream * st) { return st ? st
 
 static ore_status run_session_into_stream(ore_stream * st, ore_session * sess, const float * pcm, int n_samples,
                                           int is_fast, int is_final) {
+    const int saved_hint_off = sess->hints_base_offset;
+    if (st->using_stream_hints) {
+        const int     step_samples = 8 * sess->m->mel.hop_length;
+        const int64_t win_start    = st->total_fed_samples - (int64_t) st->audio_len;
+        const int     win_step     = (step_samples > 0 && win_start > 0)
+                                         ? (int) llround((double) win_start / (double) step_samples)
+                                         : 0;
+        ore_session_set_hints_offset(sess, win_step);
+    }
     const double     t0 = ore_now_ms();
     const ore_status rc = ore_run(sess, pcm, n_samples);
     st->last_latency_ms = ore_now_ms() - t0;
+    if (st->using_stream_hints) ore_session_set_hints_offset(sess, saved_hint_off);
     if (rc != ORE_OK) return rc;
 
     const int n_words = ore_word_count(sess);
@@ -401,6 +412,30 @@ ore_stream * ore_stream_open(ore_session * primary, const ore_stream_config * cf
 ore_status ore_stream_set_fast_session(ore_stream * stream, ore_session * fast_session) {
     if (!stream) return ORE_ERR_INVALID;
     stream->fast = fast_session;
+    if (fast_session && stream->using_stream_hints && stream->primary) {
+        if (stream->primary->hints_nonzero && stream->primary->hints_buf && stream->primary->hints_n_steps > 0) {
+            ore_session_set_hints(fast_session, stream->primary->hints_buf, stream->primary->hints_n_steps,
+                                  stream->primary->hints_dim);
+        } else {
+            ore_session_set_hints(fast_session, NULL, 0, 0);
+        }
+    }
+    return ORE_OK;
+}
+
+ore_status ore_stream_feed_hints(ore_stream * stream, const float * hints, int n_steps, int dim) {
+    if (!stream) return ORE_ERR_INVALID;
+    ore_status rc = ore_session_append_hints(stream->primary, hints, n_steps, dim);
+    if (rc != ORE_OK) return rc;
+    if (stream->fast) {
+        // Keep fast session in sync when compatible (ignore dim mismatch on a
+        // fast model that carries no hints or different hint config).
+        if (!stream->fast->m->hints || stream->fast->m->hints->hint_dim == dim) {
+            ore_status frc = ore_session_append_hints(stream->fast, hints, n_steps, dim);
+            if (frc == ORE_ERR_MEMORY) return frc;
+        }
+    }
+    stream->using_stream_hints = 1;
     return ORE_OK;
 }
 
@@ -551,6 +586,11 @@ ore_status ore_stream_reset(ore_stream * stream) {
     stream->is_final             = 0;
     stream->used_fast_pass       = 0;
     stream->last_latency_ms      = 0.0;
+    if (stream->using_stream_hints) {
+        ore_session_set_hints(stream->primary, NULL, 0, 0);
+        if (stream->fast) ore_session_set_hints(stream->fast, NULL, 0, 0);
+        stream->using_stream_hints = 0;
+    }
     free_word_list(stream->prev_hyp, stream->n_prev_hyp);
     stream->prev_hyp   = NULL;
     stream->n_prev_hyp = 0;

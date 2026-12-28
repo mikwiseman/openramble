@@ -33,6 +33,7 @@ struct ore_gguf {
     const uint8_t * base;
     size_t          size;
     int             borrowed;  // the bytes are the caller's, not a mapping
+    int             packed;    // a Q3_K or a Q6_K tensor is welcome
 #if defined(_WIN32)
     HANDLE file;
     HANDLE mapping;
@@ -41,6 +42,8 @@ struct ore_gguf {
     uint64_t     n_kv;
     ore_tensor * tensors;
     uint64_t     n_tensors;
+    size_t       tensor_table_off;
+    size_t       tensor_table_bytes;
     // open-addressing index over tensor names
     uint32_t *   slots;
     uint32_t     n_slots;
@@ -142,6 +145,12 @@ static size_t tensor_bytes(uint32_t type, uint64_t n_elem, int * ok) {
         case ORE_T_Q8_0:
             if (n_elem % ORE_Q80_BLOCK) { *ok = 0; return 0; }
             return (size_t) (n_elem / ORE_Q80_BLOCK) * ORE_Q80_BYTES;
+        case ORE_T_Q3_K:
+            if (n_elem % ORE_Q3K_BLOCK) { *ok = 0; return 0; }
+            return (size_t) (n_elem / ORE_Q3K_BLOCK) * ORE_Q3K_BYTES;
+        case ORE_T_Q6_K:
+            if (n_elem % ORE_Q6K_BLOCK) { *ok = 0; return 0; }
+            return (size_t) (n_elem / ORE_Q6K_BLOCK) * ORE_Q6K_BYTES;
         case ORE_T_Q4_K:
             if (n_elem % ORE_Q4K_BLOCK) { *ok = 0; return 0; }
             return (size_t) (n_elem / ORE_Q4K_BLOCK) * ORE_Q4K_BYTES;
@@ -247,6 +256,7 @@ static ore_gguf * read_tables(ore_gguf * g, const char ** err) {
     if (alignment == 0 || (alignment & (alignment - 1)) != 0) goto fail;
 
     e = "damaged tensor table";
+    g->tensor_table_off = (size_t) (c.p - g->base);
     uint64_t * offsets = (uint64_t *) calloc((size_t) g->n_tensors + 1, sizeof(uint64_t));
     if (!offsets) { e = "out of memory"; goto fail; }
     for (uint64_t i = 0; i < g->n_tensors; ++i) {
@@ -270,9 +280,11 @@ static ore_gguf * read_tables(ore_gguf * g, const char ** err) {
         offsets[i] = rd_u64(&c);
         int ok;
         t->bytes = tensor_bytes(t->type, n_elem, &ok);
+        if ((t->type == ORE_T_Q3_K || t->type == ORE_T_Q6_K) && !g->packed) ok = 0;
         if (c.bad || !ok) { free(offsets); e = "unsupported tensor type"; goto fail; }
     }
     size_t header = (size_t) (c.p - g->base);
+    g->tensor_table_bytes = header - g->tensor_table_off;
     size_t data0  = (header + alignment - 1) / alignment * alignment;
     e             = "tensor data outside the file";
     for (uint64_t i = 0; i < g->n_tensors; ++i) {
@@ -303,13 +315,18 @@ fail:
     return NULL;
 }
 
-ore_gguf * ore_gguf_open(const char * path, const char ** err) {
+static ore_gguf * open_file(const char * path, int packed, const char ** err) {
     ore_gguf * g = (ore_gguf *) calloc(1, sizeof(*g));
+    if (g) g->packed = packed;
     if (g && map_file(g, path)) return read_tables(g, err);
     if (err) *err = g ? "cannot open or map the file" : "out of memory";
     ore_gguf_close(g);
     return NULL;
 }
+
+ore_gguf * ore_gguf_open(const char * path, const char ** err) { return open_file(path, 0, err); }
+
+ore_gguf * ore_gguf_open_packed(const char * path, const char ** err) { return open_file(path, 1, err); }
 
 ore_gguf * ore_gguf_open_memory(const void * bytes, size_t size, const char ** err) {
     ore_gguf * g = (ore_gguf *) calloc(1, sizeof(*g));
@@ -426,10 +443,35 @@ int ore_gguf_str_array_item(const ore_gguf * g, const char * key, uint64_t i, co
 int ore_gguf_u32_array(const ore_gguf * g, const char * key, uint32_t * out, int cap) {
     const kv_t * kv = find_kv(g, key);
     if (!kv || kv->type != GT_ARR || (kv->arr_type != GT_U32 && kv->arr_type != GT_I32)) return -1;
-    int n = (int) ORE_MIN(kv->arr_n, (uint64_t) cap);
-    memcpy(out, kv->arr, (size_t) n * 4);
+    if (out && cap > 0) {
+        const int n = (int) ORE_MIN(kv->arr_n, (uint64_t) cap);
+        memcpy(out, kv->arr, (size_t) n * 4);
+    }
+    return (int) kv->arr_n;
+}
+
+int ore_gguf_f32_array(const ore_gguf * g, const char * key, float * out, int cap) {
+    const kv_t * kv = find_kv(g, key);
+    if (!kv || kv->type != GT_ARR || (kv->arr_type != GT_F32 && kv->arr_type != GT_F64)) return -1;
+    if (out && cap > 0) {
+        const int n = (int) ORE_MIN(kv->arr_n, (uint64_t) cap);
+        if (kv->arr_type == GT_F32) {
+            memcpy(out, kv->arr, (size_t) n * 4);
+        } else {
+            for (int i = 0; i < n; ++i) {
+                double v;
+                memcpy(&v, kv->arr + (size_t) i * 8, 8);
+                out[i] = (float) v;
+            }
+        }
+    }
     return (int) kv->arr_n;
 }
 
 size_t          ore_gguf_file_bytes(const ore_gguf * g) { return g->size; }
 const uint8_t * ore_gguf_base(const ore_gguf * g) { return g->base; }
+int             ore_gguf_is_borrowed(const ore_gguf * g) { return g ? g->borrowed : 1; }
+const uint8_t * ore_gguf_tensor_table(const ore_gguf * g, size_t * bytes) {
+    if (bytes) *bytes = g ? g->tensor_table_bytes : 0;
+    return g ? g->base + g->tensor_table_off : NULL;
+}

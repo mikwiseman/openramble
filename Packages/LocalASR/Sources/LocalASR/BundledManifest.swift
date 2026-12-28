@@ -93,6 +93,24 @@ extension ModelManifest {
         return try decode(from: LocalFile.read(url))
     }
 
+    /// The optional teacher of "Learn my voice". It writes nothing the person
+    /// reads: it only says what was said in the dictations a lesson uses.
+    public static func bundledLessonTeacher() throws -> ModelManifest {
+        guard let url = Bundle.module.url(forResource: "lesson-teacher-manifest", withExtension: "json") else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+
+    /// Public clips of other people, which keep a lesson from spoiling every
+    /// other voice. `nil` as long as a release has no such pack.
+    public static func bundledLessonCompany() throws -> ModelManifest? {
+        guard let url = Bundle.module.url(forResource: "lesson-company-manifest", withExtension: "json") else {
+            return nil
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+
     /// The optional 14 MB on-device speaker diarization CoreML bundle
     /// (`pyannote_segmentation` + `wespeaker_v2`).
     public static func bundledDiarization() throws -> ModelManifest {
@@ -100,5 +118,97 @@ extension ModelManifest {
             throw ModelManifestError.resourceMissing
         }
         return try decode(from: LocalFile.read(url))
+    }
+
+    /// The optional 31 MB voice cleaner (`wesep-cleaner-8bit.bin`).
+    public static func bundledVoiceCleaner() throws -> ModelManifest {
+        guard let url = Bundle.module.url(forResource: "voice-cleaner-manifest", withExtension: "json") else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+
+    /// The optional 12 MB camera lip-reading bundle (`mouth.eyes`,
+    /// `mouth-i8.orhint`, `mouth.ormine`, `ore_sync.bin`).
+    public static func bundledLips() throws -> ModelManifest {
+        guard let url = Bundle.module.url(forResource: "lips-model-manifest", withExtension: "json") else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+
+    /// The optional second recognizer manifest for `language`.
+    public static func bundledSecondEar(for language: SecondEar.Language) throws -> ModelManifest {
+        guard let url = Bundle.module.url(
+            forResource: "second-ear-\(language.rawValue)-manifest",
+            withExtension: "json"
+        ) else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+}
+
+/// Bundled manifests and release validation for the downloadable voice-pack items.
+public enum VoicePackManifests {
+    public enum ReleaseValidationError: Error, Sendable, Equatable {
+        case missingItems([VoiceBundleItem])
+        case placeholderManifests([VoiceBundleItem])
+        case unreachableFile(item: VoiceBundleItem, path: String)
+    }
+
+    public static func bundled(for item: VoiceBundleItem) throws -> ModelManifest {
+        switch item {
+        case .cleaner: try ModelManifest.bundledVoiceCleaner()
+        case .englishHelper: try ModelManifest.bundledSecondEar(for: .english)
+        case .russianHelper: try ModelManifest.bundledSecondEar(for: .russian)
+        case .lips: try ModelManifest.bundledLips()
+        }
+    }
+
+    public static func allBundled() throws -> [VoiceBundleItem: ModelManifest] {
+        var result: [VoiceBundleItem: ModelManifest] = [:]
+        for item in VoiceBundleItem.allCases {
+            result[item] = try bundled(for: item)
+        }
+        return result
+    }
+
+    /// Returns every voice-pack item whose bundled manifest still holds
+    /// placeholder addresses or checksums.
+    public static func placeholderItems(
+        in manifests: [VoiceBundleItem: ModelManifest]
+    ) -> [VoiceBundleItem] {
+        VoiceBundleItem.allCases.filter { manifests[$0]?.hasPlaceholderAddress == true }
+    }
+
+    /// Validates that every voice-pack manifest carries real published
+    /// addresses and SHA-256 checksums approved by `ModelDownloadPolicy`.
+    /// Fails a release if any placeholder remains.
+    public static func validateForRelease(
+        _ manifests: [VoiceBundleItem: ModelManifest],
+        policy: ModelDownloadPolicy = ModelDownloadPolicy()
+    ) throws {
+        let missing = VoiceBundleItem.allCases.filter { manifests[$0] == nil }
+        if !missing.isEmpty {
+            throw ReleaseValidationError.missingItems(missing)
+        }
+        let placeholders = placeholderItems(in: manifests)
+        if !placeholders.isEmpty {
+            throw ReleaseValidationError.placeholderManifests(placeholders)
+        }
+        for item in VoiceBundleItem.allCases {
+            guard let manifest = manifests[item] else { continue }
+            for file in manifest.files {
+                let urls = manifest.downloadURLs(for: file)
+                guard !urls.isEmpty, urls.allSatisfy({ policy.allows($0) }) else {
+                    throw ReleaseValidationError.unreachableFile(item: item, path: file.path)
+                }
+            }
+        }
+    }
+
+    public static func requireReleaseAddresses() throws {
+        try validateForRelease(try allBundled())
     }
 }

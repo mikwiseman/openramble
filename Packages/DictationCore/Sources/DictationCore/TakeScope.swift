@@ -1,0 +1,262 @@
+import Foundation
+
+/// Everything one dictation owns across its asynchronous steps: its session
+/// identity, its cancellation state, and one shared end time for all optional
+/// work after key-up (cleaner, whisper check, second ear, camera).
+public final class TakeScope: @unchecked Sendable {
+    public let id: DictationSessionID
+    /// The previous take may finish while this one waits for the microphone.
+    let expectsEnglish: Bool
+    @MainActor var microphone: String?
+    @MainActor var voiceReading: UsualVoice.Reading?
+    /// Outlives the capture buffers so shutdown still reaches a take waiting to paste.
+    @MainActor var camera: EnglishHelperReads?
+    private let lock = NSLock()
+    private var cancelled = false
+    private var optionalEnd: ContinuousClock.Instant?
+    private var optionalWaitHandlers: [UUID: @Sendable () -> Void] = [:]
+    private var cancelHandlers: [UUID: @Sendable () -> Void] = [:]
+    private struct WhisperCheck {
+        let id: UUID
+        let task: Task<LeadingEarSource.Voice?, Never>
+        var isDone = false
+        var result: LeadingEarSource.Voice?
+        var waiters: [UUID: CheckedContinuation<LeadingEarSource.Voice?, Never>] = [:]
+    }
+    /// Single-flight whisper voice check keyed by allowed sample ranges so a
+    /// pre-refusal full-take check can never poison an allowed-sound check.
+    private var whisperChecks: [[Range<Int>]: WhisperCheck] = [:]
+
+    public init(
+        id: DictationSessionID = DictationSessionID(), end: ContinuousClock.Instant? = nil, expectsEnglish: Bool = false
+    ) {
+        self.id = id
+        self.expectsEnglish = expectsEnglish
+        optionalEnd = end
+    }
+
+    /// True while this take has not been cancelled and the current task is alive.
+    public var isAlive: Bool {
+        !Task.isCancelled && lock.withLock { !cancelled }
+    }
+
+    /// Explicit cancellation flag for this take (independent of caller Task).
+    public var isCancelled: Bool { lock.withLock { cancelled } }
+
+    /// The single shared end time for optional post-key-up work, if anchored.
+    public var end: ContinuousClock.Instant? { lock.withLock { optionalEnd } }
+
+    /// Anchors the shared end time once; never starts a fresh deadline later.
+    @discardableResult
+    public func anchor(at instant: ContinuousClock.Instant) -> ContinuousClock.Instant {
+        lock.withLock {
+            if let existing = optionalEnd { return existing }
+            optionalEnd = instant
+            return instant
+        }
+    }
+
+    /// Tightens the shared end time (or sets it if unanchored). Never extends.
+    public func cap(at instant: ContinuousClock.Instant) {
+        lock.withLock { optionalEnd = min(optionalEnd ?? instant, instant) }
+    }
+
+    /// A tap promoted to hands-free while still opening wasn't the final release.
+    func withdrawRelease() { lock.withLock { optionalEnd = nil } }
+
+    /// Time left before `end`, clamped to `<= limit` when `limit` is given so an
+    /// ordinary reading never waits longer than its own stage allowance.
+    public func remaining(upTo limit: Duration? = nil, now: ContinuousClock.Instant = .now) -> Duration {
+        guard isAlive else { return .zero }
+        let shared = lock.withLock { optionalEnd }.map { max(.zero, now.duration(to: $0)) }
+        switch (shared, limit) {
+        case let (s?, l?): return min(s, max(.zero, l))
+        case let (s?, nil): return s
+        case let (nil, l?): return max(.zero, l)
+        case (nil, nil): return .zero
+        }
+    }
+
+    /// Runs optional post-key-up `work` bounded by this take's shared `end`, an
+    /// optional stage `limit`, and this take's cancellation / optional-wait abort.
+    public func inTime<T: Sendable>(
+        upTo limit: Duration? = nil,
+        _ work: @escaping @Sendable () async -> T?
+    ) async -> T? {
+        let now = ContinuousClock.now
+        let budget = remaining(upTo: limit, now: now)
+        guard budget > .zero else { return nil }
+        let cutoff = now + budget
+        let task = Task {
+            try? await withTranscriptionDeadline(budget, sleep: {
+                try await ContinuousClock().sleep(until: cutoff, tolerance: .zero)
+            }) {
+                guard self.isAlive, ContinuousClock.now < cutoff else { return nil as T? }
+                return await work()
+            }
+        }
+        let token = addOptionalWait { task.cancel() }
+        defer { removeOptionalWait(token) }
+        let result = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        guard isAlive, !task.isCancelled, ContinuousClock.now < cutoff else { return nil }
+        return result
+    }
+
+    /// Evaluates `whisperVoice(samples)` at most once per allowed-range key
+    /// within this take's shared budget, reusing the result across cleaner
+    /// gating, `TakeWriting`, and `whisperLead`.
+    func whisperVoice(
+        samples: [Float],
+        ranges: [Range<Int>]? = nil,
+        limit: Duration,
+        by listener: @escaping LeadingEarSource.Listener
+    ) async -> LeadingEarSource.Voice? {
+        guard isAlive else { return nil }
+        let key = ranges ?? [samples.indices]
+        lock.withLock {
+            guard !cancelled, whisperChecks[key] == nil else { return }
+            let checkID = UUID()
+            let created = Task<LeadingEarSource.Voice?, Never> { [self] in
+                let value = await self.inTime(upTo: limit) { await listener(samples) }
+                self.finishWhisper(key: key, id: checkID, value: value)
+                return value
+            }
+            whisperChecks[key] = WhisperCheck(id: checkID, task: created)
+        }
+        return await awaitWhisper(key)
+    }
+
+    /// Joins an already-started `whisperVoice` task for `ranges` without
+    /// launching a new listener. Caller cancellation unblocks the caller
+    /// without cancelling the shared task.
+    func existingWhisperVoice(ranges: [Range<Int>]) async -> LeadingEarSource.Voice? {
+        guard isAlive, lock.withLock({ !cancelled && whisperChecks[ranges] != nil }) else { return nil }
+        return await awaitWhisper(ranges)
+    }
+
+    private func awaitWhisper(_ key: [Range<Int>]) async -> LeadingEarSource.Voice? {
+        guard isAlive else { return nil }
+        let token = UUID()
+        let result = await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<LeadingEarSource.Voice?, Never>) in
+                let immediate: (done: Bool, value: LeadingEarSource.Voice?) = lock.withLock {
+                    guard !cancelled, !Task.isCancelled, let check = whisperChecks[key] else {
+                        return (true, nil)
+                    }
+                    if check.isDone { return (true, check.result) }
+                    whisperChecks[key]?.waiters[token] = continuation
+                    return (false, nil)
+                }
+                if immediate.done { continuation.resume(returning: immediate.value) }
+            }
+        } onCancel: {
+            let continuation: CheckedContinuation<LeadingEarSource.Voice?, Never>? = lock.withLock {
+                whisperChecks[key]?.waiters.removeValue(forKey: token)
+            }
+            continuation?.resume(returning: nil)
+        }
+        return isAlive ? result : nil
+    }
+
+    private func finishWhisper(key: [Range<Int>], id: UUID, value: LeadingEarSource.Voice?) {
+        let waiters: [CheckedContinuation<LeadingEarSource.Voice?, Never>] = lock.withLock {
+            guard var check = whisperChecks[key], check.id == id else { return [] }
+            check.isDone = true
+            check.result = value
+            let waiting = Array(check.waiters.values)
+            check.waiters.removeAll(keepingCapacity: false)
+            whisperChecks[key] = check
+            return waiting
+        }
+        for continuation in waiters { continuation.resume(returning: value) }
+    }
+
+    /// Register a cancellation callback for an optional post-key-up wait.
+    @discardableResult
+    func addOptionalWait(_ handler: @escaping @Sendable () -> Void) -> UUID {
+        let token = UUID()
+        let already: Bool = lock.withLock {
+            if cancelled || optionalEnd.map({ $0 <= .now }) == true { return true }
+            optionalWaitHandlers[token] = handler
+            return false
+        }
+        if already { handler() }
+        return token
+    }
+
+    func removeOptionalWait(_ token: UUID) {
+        lock.withLock { _ = optionalWaitHandlers.removeValue(forKey: token) }
+    }
+
+    /// Cancels only in-flight optional post-key-up waits (for example, when a
+    /// released next take needs the recognizer), leaving the take itself alive
+    /// so its plain words still paste.
+    public func endOptionalWaits() {
+        cap(at: .now)
+        let (handlers, inFlightTasks, waiters): (
+            [@Sendable () -> Void],
+            [Task<LeadingEarSource.Voice?, Never>],
+            [CheckedContinuation<LeadingEarSource.Voice?, Never>]
+        ) = lock.withLock {
+            let all = Array(optionalWaitHandlers.values)
+            optionalWaitHandlers.removeAll(keepingCapacity: false)
+            var tasks: [Task<LeadingEarSource.Voice?, Never>] = []
+            var pending: [CheckedContinuation<LeadingEarSource.Voice?, Never>] = []
+            for key in Array(whisperChecks.keys) {
+                guard var check = whisperChecks[key], !check.isDone else { continue }
+                tasks.append(check.task)
+                pending.append(contentsOf: check.waiters.values)
+                check.isDone = true
+                check.result = nil
+                check.waiters.removeAll(keepingCapacity: false)
+                whisperChecks[key] = check
+            }
+            return (all, tasks, pending)
+        }
+        inFlightTasks.forEach { $0.cancel() }
+        for continuation in waiters { continuation.resume(returning: nil) }
+        for handler in handlers { handler() }
+    }
+
+    /// Register a cancellation callback tied to this take's lifetime.
+    @discardableResult
+    public func addCancelHandler(_ handler: @escaping @Sendable () -> Void) -> UUID {
+        let token = UUID()
+        let already: Bool = lock.withLock {
+            if cancelled { return true }
+            cancelHandlers[token] = handler
+            return false
+        }
+        if already { handler() }
+        return token
+    }
+
+    public func removeCancelHandler(_ token: UUID) {
+        lock.withLock { _ = cancelHandlers.removeValue(forKey: token) }
+    }
+
+    /// Permanently cancels this take and every waiter bound to it.
+    public func cancel() {
+        let (handlers, whispers, waiters): (
+            [@Sendable () -> Void],
+            [Task<LeadingEarSource.Voice?, Never>],
+            [CheckedContinuation<LeadingEarSource.Voice?, Never>]
+        ) = lock.withLock {
+            guard !cancelled else { return ([], [], []) }
+            cancelled = true
+            let all = Array(optionalWaitHandlers.values) + Array(cancelHandlers.values)
+            optionalWaitHandlers.removeAll(keepingCapacity: false)
+            cancelHandlers.removeAll(keepingCapacity: false)
+            let checks = Array(whisperChecks.values)
+            whisperChecks.removeAll(keepingCapacity: false)
+            return (all, checks.map(\.task), checks.flatMap { $0.waiters.values })
+        }
+        whispers.forEach { $0.cancel() }
+        for continuation in waiters { continuation.resume(returning: nil) }
+        for handler in handlers { handler() }
+    }
+}

@@ -13,6 +13,10 @@ final class ListModel {
     /// The rows of it, kept because the rows are asked for more often than the
     /// list is sorted.
     private(set) var lines: [ListLine] = []
+    private(set) var showsResults = false
+
+    func rowID(_ id: UUID) -> ListLine.ID { showsResults ? .result(id) : .item(id) }
+
     /// Where a search found its words, by item.
     private(set) var passages: [UUID: RecallPassage] = [:]
     private(set) var finds: [ListFind] = []
@@ -33,6 +37,29 @@ final class ListModel {
         hoveredFind = nil
     }
 
+    /// How often the table let go of what is chosen.
+    private(set) var lapses = 0
+    func keepTheChoice() { lapses += 1 }
+
+    /// The rows of the table that are chosen, when it has `count` of them. What
+    /// a search finds elsewhere, the recording that runs, and any note stand
+    /// above the lines. Returns empty when the table has not yet expanded all
+    /// chosen rows, so a partial choice cannot overwrite the page's selection.
+    func rows(of chosen: Set<UUID>, live: UUID?, among count: Int, showsAllRows: Bool) -> IndexSet {
+        let shown = showsAllRows ? lines.count : min(lines.count, 44)
+        guard count >= shown else { return IndexSet() }
+        let first = count - shown
+        var rows = IndexSet()
+        for index in 0..<shown {
+            if let id = lines[index].item?.id, chosen.contains(id) { rows.insert(first + index) }
+        }
+        if let live, chosen.contains(live) {
+            let liveRow = finds.isEmpty ? 0 : finds.count + 1
+            if liveRow < count { rows.insert(liveRow) }
+        }
+        return rows.count == chosen.count ? rows : IndexSet()
+    }
+
     /// The item the list itself opened: it is in sight already.
     @ObservationIgnored var openedHere: UUID?
 
@@ -40,6 +67,7 @@ final class ListModel {
         contents = window.listContents(of: state.history, state.recordings)
         lines = contents.lines
         let results = window.search.results
+        showsResults = results != nil
         let matches = (results?.exact ?? []) + (results?.related ?? [])
         passages = Dictionary(matches.map { ($0.id, $0.passage) }, uniquingKeysWith: { first, _ in first })
         // A row that a search took away is not told that the pointer left it,
@@ -48,7 +76,14 @@ final class ListModel {
     }
 
     func lookBesideTheList(_ state: AppState, _ window: WindowModel) {
-        finds = ListFind.matching(window.search.query, words: state.replacements, snippets: state.snippets)
+        finds = ListFind.matching(
+            window.search.query,
+            words: state.replacements,
+            snippets: state.snippets,
+            showsReadsMyLips: state.showsReadsMyLipsSetting,
+            showsLearnMyLips: state.showsLearnMyLipsSetting,
+            showsForgetLips: state.showsForgetLearnedLipsSetting
+        )
         if let hoveredFind, !finds.contains(hoveredFind) { self.hoveredFind = nil }
     }
 
@@ -180,19 +215,28 @@ struct WindowList: View {
     let focus: FocusState<ListFocus?>.Binding
     @Environment(\.windowShape) private var shape
 
+    private enum Contents { case library, matches }
+    @State private var expanded: Contents?
+
     var body: some View {
+        let contents: Contents? = list.lines.isEmpty ? nil : list.showsResults ? .matches : .library
+        let showsAllRows = contents != nil && expanded == contents
         ScrollViewReader { reader in
             List(selection: Binding(get: { window.page.chosen }, set: { choose($0) })) {
-                ListRows(state: state, window: window, player: player, list: list)
+                ListRows(state: state, window: window, player: player, list: list, showsAllRows: showsAllRows)
             }
-            .listStyle(.sidebar)
+            // It looks as .sidebar does here. With that one macOS goes through all
+            // rows by itself, and a long list takes seconds to open.
+            .listStyle(.inset)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
             // The table makes no row lower than 32 points, or 40 where the icons
-            // of sidebars are large in System Settings. A heading is 26. Before
-            // macOS 26 the table is left alone, see `isExact`.
-            .transformEnvironment(\.sidebarRowSize) { if ListHeading.isExact { $0 = .small } }
-            .background(TendsTheTable(state: state, list: list))
+            // of sidebars are large in System Settings. A heading is 26.
+            .environment(\.sidebarRowSize, .small)
+            .background(TendsTheTable(
+                state: state, window: window, list: list,
+                showsAllRows: showsAllRows, fullLibrary: showsAllRows && contents == .library
+            ))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
             }
@@ -210,13 +254,18 @@ struct WindowList: View {
             }
             .onKeyPress(.return) { list.naming == nil && nameWhatIsOpen(reader) ? .handled : .ignored }
             .onDeleteCommand(perform: deleteWhatIsChosen)
-            .onAppear { show(window.page.open, reader) }
+            .task(id: contents) { @MainActor in
+                guard let contents else {
+                    expanded = nil
+                    return
+                }
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                expanded = contents
+                if contents == .library { show(window.page.open, reader) }
+            }
             .onChange(of: window.page.open) { _, id in
                 if id != list.openedHere { show(id, reader) }
-            }
-            // All that the search left out comes back above and below it.
-            .onChange(of: window.search.results == nil) { _, isOver in
-                if isOver { show(window.page.open, reader) }
             }
         }
         .modifier(KeepsTheList(state: state, window: window, list: list))
@@ -225,7 +274,12 @@ struct WindowList: View {
     }
 
     private func choose(_ ids: Set<UUID>) {
-        guard let page = ListIndex.page(choosing: ids, from: window.page) else { return }
+        guard let page = ListIndex.page(choosing: ids, from: window.page) else {
+            // A click under the rows, or one with ⌘ on the only chosen row, lets
+            // go of all in the table. The sheet keeps what is open.
+            if ids.isEmpty, !window.page.chosen.isEmpty { list.keepTheChoice() }
+            return
+        }
         window.go(to: page)
         list.openedHere = window.page.open
         list.openWhereItWasSaid(state, window, player)
@@ -265,7 +319,7 @@ struct WindowList: View {
         guard let id = window.page.open, let recording = state.recordings.first(where: { $0.id == id }),
               list.contents.order.contains(id)
         else { return false }
-        reader.scrollTo(ListLine.ID.item(id))
+        reader.scrollTo(list.rowID(id))
         list.beginNaming(recording, in: state)
         return true
     }
@@ -285,9 +339,9 @@ struct WindowList: View {
         // guessed how high they are, so the first jump ends too far up. By the
         // second one it has measured those around the row.
         Task { @MainActor in
-            reader.scrollTo(ListLine.ID.item(id))
+            reader.scrollTo(list.rowID(id))
             await Task.yield()
-            reader.scrollTo(ListLine.ID.item(id))
+            reader.scrollTo(list.rowID(id))
         }
     }
 }
@@ -357,6 +411,8 @@ private struct KeepsTheList: ViewModifier {
             }
             .onChange(of: state.replacements) { list.lookBesideTheList(state, window) }
             .onChange(of: state.snippets) { list.lookBesideTheList(state, window) }
+            .onChange(of: state.readsMyLips) { list.lookBesideTheList(state, window) }
+            .onChange(of: state.learnsYourLipsSummary) { list.lookBesideTheList(state, window) }
             // At midnight Today becomes Yesterday.
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
                 list.sort(state, window)
@@ -377,6 +433,7 @@ private struct ListRows: View {
     let window: WindowModel
     let player: RecordingPlayer
     let list: ListModel
+    let showsAllRows: Bool
 
     var body: some View {
         found
@@ -398,7 +455,11 @@ private struct ListRows: View {
     private var said: some View {
         let passages = list.passages, saysSeconds = list.contents.saysSeconds
         let first = list.finds.isEmpty && state.liveRecording == nil ? list.lines.first?.id : nil
-        return ForEach(list.lines) { line in
+        let identity: KeyPath<ListLine, ListLine.ID> = list.showsResults ? \.resultID : \.id
+        // A long first layout reenters AppKit's table delegate, even for
+        // plain text. Start with a screenful and append to those same rows.
+        let lines = list.lines.prefix(showsAllRows ? list.lines.count : 44)
+        return ForEach(lines, id: identity) { line in
             row(
                 line,
                 passage: line.item.flatMap { passages[$0.id] },
@@ -505,13 +566,7 @@ private struct LineGround: View {
 }
 
 private struct ListHeading: View {
-    /// Whether it stands to the point where the design has it. macOS 15 needs
-    /// 19 seconds to open 5,000 dictations when the table is told to do that, and
-    /// one second when it is not. There a heading may be 2 to 6 points higher.
-    static let isExact = if #available(macOS 26, *) { true } else { false }
-    /// Without a word about it the table gives a row 4 points above and below.
-    static let room: EdgeInsets? = isExact ? EdgeInsets() : nil
-    private static let given: CGFloat = isExact ? 0 : 4
+    static let room = EdgeInsets()
 
     let title: String
     /// Every other one keeps a distance from the part above it.
@@ -522,8 +577,8 @@ private struct ListHeading: View {
             .written(WindowType.tiny, Bauspiel.Palette.caption)
             .textCase(nil)
             .padding(.leading, ListRow.inset)
-            .padding(.top, (isFirst ? 8 : 21) - Self.given)
-            .padding(.bottom, 2 - Self.given)
+            .padding(.top, isFirst ? 8 : 21)
+            .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -566,14 +621,42 @@ private struct ListEnd: View {
 /// list, so a part that comes or goes does not draw the list again.
 private struct TendsTheTable: View {
     var state: AppState
+    let window: WindowModel
     let list: ListModel
+    let showsAllRows: Bool
+    let fullLibrary: Bool
 
     var body: some View {
         TableProbe(
             parts: list.contents.parts.map(\.id),
             hasFinds: !list.finds.isEmpty,
-            isRecording: state.liveRecording != nil
-        )
+            isRecording: state.liveRecording != nil,
+            fullLibrary: fullLibrary,
+            lapses: list.lapses,
+            restoreChoice: restoreChoice
+        ) { count in
+            list.rows(
+                of: window.page.chosen, live: state.liveRecording?.id,
+                among: count, showsAllRows: showsAllRows
+            )
+        }
+    }
+
+    /// On opening and after a search, the table selects only the rows it has
+    /// drawn. Several selected items can be pages apart.
+    private func restoreChoice(in table: NSTableView) {
+        let choice = window.page.chosen
+        guard choice.count > 1, window.search.isBlank, !list.showsResults, list.finds.isEmpty else { return }
+        let live = state.liveRecording?.id, first = live == nil ? 0 : 1
+        guard table.numberOfRows == list.lines.count + first else { return }
+        var rows = IndexSet()
+        if let live, choice.contains(live) { rows.insert(0) }
+        for (index, line) in list.lines.enumerated() {
+            if let id = line.item?.id, choice.contains(id) { rows.insert(first + index) }
+        }
+        // A partial choice could replace the page's full choice in the binding.
+        guard rows.count == choice.count, rows != table.selectedRowIndexes else { return }
+        table.selectRowIndexes(rows, byExtendingSelection: false)
     }
 }
 
@@ -587,21 +670,36 @@ private struct TendsTheTable: View {
 /// Before macOS 27 it holds what is in sight where it is, also at its very top.
 /// The first words of a day then came in above the edge, with "Today" out of
 /// sight. A list that stands at its top stays there.
+///
+/// And it lets go of its choice where the sheet keeps it: the next arrow would
+/// begin at the top. SwiftUI does not put it back, for it saw nothing change.
 private struct TableProbe: NSViewRepresentable {
     let parts: [ListPart.Kind]
     let hasFinds: Bool
     let isRecording: Bool
+    let fullLibrary: Bool
+    let lapses: Int
+    let restoreChoice: @MainActor (NSTableView) -> Void
+    /// The rows that are chosen, of so many.
+    let chosen: @MainActor (Int) -> IndexSet
 
     func makeNSView(context: Context) -> Probe { Probe() }
 
     func updateNSView(_ probe: Probe, context: Context) {
-        guard probe.shown.map(isTheSame) != true else { return }
+        let before = probe.shown
+        let changed = before.map(isTheSame) != true
+        let filled = fullLibrary && before?.fullLibrary != true
         probe.shown = self
+        if let before, before.lapses != lapses {
+            DispatchQueue.main.async { [weak probe] in probe?.chooseAgain() }
+        }
+        guard changed || filled else { return }
         // The table has the new rows one turn later.
-        let standing = probe.tables.filter(\.isAtItsTop)
+        let standing = changed ? probe.tables.filter(\.isAtItsTop) : []
         DispatchQueue.main.async { [weak probe] in
             standing.forEach { $0.goBackToItsTop() }
-            probe?.measureRowsInSight()
+            if changed { probe?.measureRowsInSight() }
+            if filled, let tables = probe?.tables, tables.count == 1 { restoreChoice(tables[0]) }
         }
     }
 
@@ -616,6 +714,13 @@ private struct TableProbe: NSViewRepresentable {
             super.viewDidMoveToWindow()
             DispatchQueue.main.async { [weak self] in
                 self?.tables.forEach { $0.selectionHighlightStyle = .none }
+            }
+        }
+
+        func chooseAgain() {
+            for table in tables where table.selectedRowIndexes.isEmpty {
+                guard let rows = shown?.chosen(table.numberOfRows), !rows.isEmpty else { continue }
+                table.selectRowIndexes(rows, byExtendingSelection: false)
             }
         }
 

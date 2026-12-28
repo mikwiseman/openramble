@@ -7,6 +7,16 @@ import UniformTypeIdentifiers
 
 // MARK: - How it looks and where it is
 
+extension RambleAppearance {
+    func macTitle(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .system: L10n.mac("Like the Mac", language: language)
+        case .light: L10n.mac("Light", language: language)
+        case .dark: L10n.mac("Dark", language: language)
+        }
+    }
+}
+
 struct AppearanceRow: View {
     @AppStorage(RambleAppearance.key) private var appearance: RambleAppearance = .system
 
@@ -14,17 +24,9 @@ struct AppearanceRow: View {
         SettingRow(title: Setting.appearance.title) {
             ChoiceWord(
                 name: Setting.appearance.title, options: RambleAppearance.allCases, choice: $appearance
-            ) { Self.word($0) }
+            ) { $0.macTitle() }
         }
         .onChange(of: appearance) { _, choice in choice.apply() }
-    }
-
-    private static func word(_ choice: RambleAppearance) -> String {
-        switch choice {
-        case .system: L10n.mac("Like the Mac")
-        case .light: L10n.mac("Light")
-        case .dark: L10n.mac("Dark")
-        }
     }
 }
 
@@ -73,6 +75,23 @@ struct LoginRow: View {
 
 // MARK: - Other programs
 
+/// Items in the "Work with AI apps" row and menu, shared with Settings search.
+enum AIAppsChoice: CaseIterable, Sendable {
+    case connect
+    case connected
+    case copyPrompt
+    case reconnect
+
+    func title(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .connect: L10n.tr("Connect", language: language)
+        case .connected: L10n.tr("Connected", language: language)
+        case .copyPrompt: L10n.mac("Copy a prompt that fills my dictionary", language: language)
+        case .reconnect: L10n.tr("Reconnect", language: language)
+        }
+    }
+}
+
 struct AIAppsRow: View {
     @Environment(\.homeFolder) private var home
     @State private var snapshot: AIWorkflowBridge.BridgeSnapshot?
@@ -112,13 +131,13 @@ struct AIAppsRow: View {
         }
         if snapshot.isConnected {
             ChangeWord(
-                value: isPromptCopied ? L10n.tr("Prompt copied") : L10n.tr("Connected"), name: Setting.aiApps.title
+                value: isPromptCopied ? L10n.tr("Prompt copied") : AIAppsChoice.connected.title(), name: Setting.aiApps.title
             ) {
-                Button(L10n.mac("Copy a prompt that fills my dictionary"), action: copyPrompt)
-                Button(L10n.tr("Reconnect")) { run { try AIWorkflowBridge.connectAll(homeDirectory: $0) } }
+                Button(AIAppsChoice.copyPrompt.title(), action: copyPrompt)
+                Button(AIAppsChoice.reconnect.title()) { run { try AIWorkflowBridge.connectAll(homeDirectory: $0) } }
             }
         } else {
-            Button(L10n.tr("Connect")) { asksToConnect = true }.buttonStyle(.pill)
+            Button(AIAppsChoice.connect.title()) { asksToConnect = true }.buttonStyle(.pill)
         }
     }
 
@@ -165,6 +184,25 @@ struct AIAppsRow: View {
     }
 }
 
+/// Items in the "Command line" row and menu, shared with Settings search.
+enum CommandLineChoice: CaseIterable, Sendable {
+    case install
+    case installed
+    case howToUse
+    case reinstall
+    case remove
+
+    func title(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .install: L10n.tr("Install", language: language)
+        case .installed: L10n.mac("Installed", language: language)
+        case .howToUse: L10n.mac("How to use it…", language: language)
+        case .reinstall: L10n.tr("Reinstall", language: language)
+        case .remove: L10n.mac("Remove…", language: language)
+        }
+    }
+}
+
 struct CommandLineRow: View {
     @Environment(\.homeFolder) private var home
     @State private var link: URL?
@@ -175,13 +213,13 @@ struct CommandLineRow: View {
     var body: some View {
         SettingRow(title: Setting.commandLine.title, hint: problem) {
             if link == nil {
-                Button(L10n.tr("Install"), action: install).buttonStyle(.pill)
+                Button(CommandLineChoice.install.title(), action: install).buttonStyle(.pill)
             } else {
-                ChangeWord(value: L10n.mac("Installed"), name: Setting.commandLine.title) {
-                    Button(L10n.mac("How to use it…")) { showsHowTo = true }
-                    Button(L10n.tr("Reinstall"), action: install)
+                ChangeWord(value: CommandLineChoice.installed.title(), name: Setting.commandLine.title) {
+                    Button(CommandLineChoice.howToUse.title()) { showsHowTo = true }
+                    Button(CommandLineChoice.reinstall.title(), action: install)
                     Divider()
-                    Button(L10n.mac("Remove…"), role: .destructive) { asksToRemove = true }
+                    Button(CommandLineChoice.remove.title(), role: .destructive) { asksToRemove = true }
                 }
             }
         }
@@ -248,6 +286,7 @@ private struct CommandLineHowTo: View {
 
 struct SpeechModelRow: View {
     var state: AppState
+    @State private var asksToDeletePersonal = false
     @State private var asksToDelete = false
 
     var body: some View {
@@ -279,10 +318,36 @@ struct SpeechModelRow: View {
                     openKeyboard: {}
                 )
             }
-            // Only a Mac that holds a version taught on its owner has this row.
-            if let detail = PersonalModelRow.detail(for: state.personalModel) {
-                SwitchRow(title: L10n.mac("Your voice"), hint: detail, isOn: PersonalModelRow.isOn(state))
-                    .disabled(state.personalModel.directory == nil)
+            if let lessons = state.lessons {
+                if !state.learnsVoice, state.personalModel.directory != nil,
+                   let detail = PersonalModelRow.detail(for: state.personalModel) {
+                    SwitchRow(title: L10n.mac("Your voice"), hint: detail, isOn: PersonalModelRow.isOn(state))
+                        .disabled(lessons.isDeleting)
+                }
+                LearnMyVoiceRow(state: state, lessons: lessons)
+            } else if let detail = state.problem(of: .deletePersonalModel) ?? PersonalModelRow.detail(for: state.personalModel) {
+                let title = L10n.mac("Your voice")
+                SettingRow(title: title, hint: detail) {
+                    MoreMenu(kind: .quiet) {
+                        Button(L10n.mac("Delete what it learned…"), role: .destructive) { asksToDeletePersonal = true }
+                    }
+                    // A damaged or outdated version can still be deleted.
+                    Toggle(title, isOn: PersonalModelRow.isOn(state))
+                        .toggleStyle(BlockSwitchStyle())
+                        .accessibilityHint(detail)
+                        .disabled(state.personalModel.directory == nil)
+                }
+                .saysAloud(state.problem(of: .deletePersonalModel))
+                .confirmationDialog(
+                    L10n.mac("Delete what Ramble learned?"), isPresented: $asksToDeletePersonal, titleVisibility: .visible
+                ) {
+                    Button(L10n.tr("Delete"), role: .destructive) { state.deleteWhatWasLearned() }
+                    Button(L10n.tr("Cancel"), role: .cancel) {}
+                }
+            }
+            // One row for all helper files (cleaner, spoken language helpers, lips).
+            if state.voicePack.summary.showsInModelsList {
+                VoicePackRow(controller: state.voicePack)
             }
         }
         .task { await state.refreshModelState() }
@@ -310,6 +375,109 @@ struct SpeechModelRow: View {
             hasMirror: state.modelHasMirror,
             modelName: state.activeModelName.isEmpty ? state.availableUpgradeName : state.activeModelName
         )
+    }
+}
+
+/// One row for all voice helper downloads (cleaner, language helpers, lips).
+private struct VoicePackRow: View {
+    var controller: VoicePackController
+    @State private var asksToRemove = false
+
+    var body: some View {
+        let plan = VoicePackRowPlan(controller.summary)
+        SettingRow(title: plan.title, hint: plan.hint) {
+            if let progress = plan.progress {
+                RowProgress(name: plan.title, fraction: progress, label: plan.progressLabel)
+            }
+            if let action = plan.action {
+                Button(action.title) { perform(action) }
+                    .buttonStyle(.pill)
+            }
+            if plan.isReady && plan.progress == nil && plan.action == nil {
+                if plan.canRemove {
+                    ChangeWord(value: L10n.mac("Ready"), name: plan.title) {
+                        Button(L10n.mac("Remove…"), role: .destructive) { asksToRemove = true }
+                    }
+                } else {
+                    RowFact(L10n.mac("Ready"))
+                }
+            } else if plan.canRemove {
+                MoreMenu(kind: .quiet) {
+                    Button(L10n.mac("Remove…"), role: .destructive) { asksToRemove = true }
+                }
+            }
+        }
+        .saysAloud(plan.isFailure ? plan.hint : nil)
+        .confirmationDialog(
+            L10n.mac("Remove extra models?"), isPresented: $asksToRemove, titleVisibility: .visible
+        ) {
+            Button(L10n.tr("Remove"), role: .destructive) { controller.removeInstalled() }
+            Button(L10n.tr("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.mac(
+                "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
+                String(plan.removableMegabytes)
+            ))
+        }
+    }
+
+    private func perform(_ action: VoicePackRowPlan.Action) {
+        switch action {
+        case .download, .retry: controller.installMissing()
+        case .cancel: controller.cancelInstall()
+        }
+    }
+}
+
+/// Only this switch asks to use saved dictations for new lessons.
+/// The existing recognition-only choice survives a change of machine.
+struct LearnMyVoiceRow: View {
+    var state: AppState
+    let lessons: LessonCenter
+    @State private var asksToDelete = false
+
+    var body: some View {
+        let title = L10n.mac("Learn my voice")
+        let plan = LearnMyVoicePlan(.init(state, lessons))
+        SettingRow(title: title, hint: plan.hint) {
+            if let progress = plan.progress {
+                RowProgress(name: title, fraction: progress, label: nil)
+            }
+            if let press = plan.press {
+                Button(press.title) { act(press) }.buttonStyle(.pill)
+            }
+            if lessons.bytes > 0 || state.personalModel != .none || state.problem(of: .deletePersonalModel) != nil {
+                MoreMenu(kind: .quiet) {
+                    Button(L10n.mac("Delete what it learned…"), role: .destructive) { asksToDelete = true }
+                }
+            }
+            Toggle(title, isOn: Binding(get: { state.learnsVoice }, set: { state.learnVoice($0) }))
+                .toggleStyle(BlockSwitchStyle())
+                .accessibilityHint(plan.hint)
+        }
+        .disabled(lessons.isDeleting)
+        .saysAloud(plan.isProblem ? plan.hint : nil)
+        .task { await lessons.refresh() }
+        .confirmationDialog(
+            L10n.mac("Delete what Ramble learned?"), isPresented: $asksToDelete, titleVisibility: .visible
+        ) {
+            Button(L10n.tr("Delete"), role: .destructive) { state.deleteWhatWasLearned() }
+            Button(L10n.tr("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.mac(
+                "Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay.",
+                lessons.bytes.formatted(.byteCount(style: .file).locale(L10n.shared.language.locale))
+            ))
+        }
+    }
+
+    private func act(_ press: LearnMyVoicePlan.Press) {
+        switch press {
+        case .download, .tryAgain, .downloadAgain: lessons.fetch()
+        case .cancelDownload: lessons.cancelFetch()
+        case .learnNow: lessons.learnNow()
+        case .stop: lessons.stop()
+        }
     }
 }
 
@@ -542,7 +710,25 @@ struct HowItWorksRow: View {
 
 // MARK: - Made with
 
+/// Items in the "Made with" menu, shared with Settings search.
+enum CreditsChoice: CaseIterable, Sendable {
+    case credits
+    case modelsAndLibraries
+    case allLicenses
+    case sourceOnGitHub
+
+    func title(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .credits: L10n.mac("Credits", language: language)
+        case .modelsAndLibraries: L10n.mac("Models and libraries…", language: language)
+        case .allLicenses: L10n.mac("All licenses…", language: language)
+        case .sourceOnGitHub: L10n.mac("Source code on GitHub", language: language)
+        }
+    }
+}
+
 struct CreditsRow: View {
+    var state: AppState
     private enum Sheet: String, Identifiable {
         case credits, licences
         var id: String { rawValue }
@@ -552,29 +738,43 @@ struct CreditsRow: View {
 
     var body: some View {
         SettingRow(title: Setting.credits.title) {
-            ChangeWord(value: L10n.mac("Credits"), name: Setting.credits.title) {
-                Button(L10n.mac("Models and libraries…")) { sheet = .credits }
-                Button(L10n.mac("All licenses…")) { sheet = .licences }
+            ChangeWord(value: CreditsChoice.credits.title(), name: Setting.credits.title) {
+                Button(CreditsChoice.modelsAndLibraries.title()) { sheet = .credits }
+                Button(CreditsChoice.allLicenses.title()) { sheet = .licences }
                 Divider()
-                Button(L10n.mac("Source code on GitHub")) { NSWorkspace.shared.open(RambleLinks.source) }
+                Button(CreditsChoice.sourceOnGitHub.title()) { NSWorkspace.shared.open(RambleLinks.source) }
             }
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .credits: SettingsSheet(title: Setting.credits.title) { Credits() }
+            case .credits: SettingsSheet(title: Setting.credits.title) {
+                Credits(namesExtraModels: state.voicePack.canHaveAny, namesTheTeacher: state.lessons != nil)
+            }
             case .licences: SettingsSheet(title: L10n.tr("Licenses"), width: 640) { Licences() }
             }
         }
     }
 }
 
-private struct Credits: View {
+struct Credits: View {
+    /// What nobody can download yet is not named among what Ramble is made with.
+    var namesExtraModels: Bool
+    var namesTheTeacher: Bool
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             line(L10n.tr("Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT."))
             line(L10n.tr("OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0."))
             line(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
             line(L10n.tr("Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference."))
+            if namesTheTeacher {
+                line(L10n.mac("The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo."))
+            }
+            if namesExtraModels {
+                line(L10n.mac("Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)."))
+            }
+            line(L10n.mac("Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)."))
+            line(L10n.mac("Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)."))
             line(L10n.mac("The typeface is Onest, under the SIL Open Font License."))
         }
         .textSelection(.enabled)
@@ -588,7 +788,8 @@ private struct Credits: View {
 }
 
 /// The licence files that are inside the app, as they are.
-private struct Licences: View {
+struct Licences: View {
+    var bundle: Bundle = .main
     private struct Part: Identifiable {
         let id: Int
         let text: String
@@ -613,12 +814,7 @@ private struct Licences: View {
         .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
         .environment(\.layoutDirection, .leftToRight)
         .task {
-            let files = [("LICENSE", ""), ("NOTICE", ""), ("THIRD_PARTY_LICENSES", "md"), ("Onest-OFL", "txt")]
-            let texts = files.compactMap { name, kind -> String? in
-                guard let path = Bundle.main.path(forResource: name, ofType: kind.isEmpty ? nil : kind),
-                      let data = FileManager.default.contents(atPath: path) else { return nil }
-                return String(decoding: data, as: UTF8.self)
-            }
+            let texts = LicenceText.loadAll(in: bundle)
             parts = texts.flatMap(LicenceText.parts).enumerated().map { Part(id: $0.offset, text: $0.element) }
         }
     }

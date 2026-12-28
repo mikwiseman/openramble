@@ -61,6 +61,11 @@ fn default_true() -> bool {
 }
 
 impl DictionaryReplacement {
+    /// This rule needs the neighbours of each occurrence before it can be used.
+    pub fn needs_word_context(&self) -> bool {
+        !crate::little_words::guarded_positions(&self.spoken, &self.written).is_empty()
+    }
+
     /// An entry with the defaults a hand-written one gets.
     pub fn new(
         id: impl Into<String>,
@@ -168,7 +173,7 @@ fn rough(character: char) -> char {
 /// exactly the tails that make an exact match never fire. Order matters —
 /// longest first, so the longest ending wins, matching the alternation order the
 /// Swift pattern relies on.
-const ENDINGS: &[&str] = &[
+pub(crate) const ENDINGS: &[&str] = &[
     "\u{0430}\u{043C}\u{0438}",
     "\u{044F}\u{043C}\u{0438}",
     "\u{043E}\u{0439}",
@@ -199,7 +204,7 @@ const ENDINGS: &[&str] = &[
 /// them would mean trimming the final vowel — and then "\u{0441}\u{0435}\u{043D}\u{0442}\u{0440}\u{0438}" reduces to the stem
 /// "\u{0441}\u{0435}\u{043D}\u{0442}\u{0440}", and "\u{0432} \u{0446}\u{0435}\u{043D}\u{0442}\u{0440}\u{0435} \u{0433}\u{043E}\u{0440}\u{043E}\u{0434}\u{0430}" turns into "\u{0432} Sentry \u{0433}\u{043E}\u{0440}\u{043E}\u{0434}\u{0430}". The price is that
 /// such an entry only fires in the exact form it was written in.
-fn is_inflectable(needle: &str) -> bool {
+pub(crate) fn is_inflectable(needle: &str) -> bool {
     let Some(last) = needle.split(' ').rfind(|w| !w.is_empty()) else {
         return false;
     };
@@ -304,7 +309,6 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
     // all, matching the Swift pattern that escapes the whole string.
     let use_inflection = inflected && !words.is_empty() && is_inflectable(needle);
     let literal: Vec<char> = needle.chars().collect();
-    let guarded = crate::little_words::guarded_positions(needle, replacement);
 
     // For the inflecting branch: head words joined by whitespace, then the stem,
     // then an optional ending.
@@ -341,6 +345,7 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
         (Vec::new(), Vec::new(), Vec::new())
     };
 
+    let guarded = crate::little_words::guarded_positions(needle, replacement);
     let deletes = replacement.is_empty();
     let mut result = String::with_capacity(text.len());
     let mut index = 0;
@@ -364,13 +369,14 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
                 if end > index
                     && !(deletes
                         && crate::little_words::touches_joining(&characters, index, end, true))
-                    && crate::little_words::allows_phrase(
-                        &guarded,
-                        replacement,
-                        &characters,
-                        index,
-                        end,
-                    ) =>
+                    && (guarded.is_empty()
+                        || guarded_words_allowed(
+                            &guarded,
+                            replacement,
+                            &characters,
+                            index,
+                            end,
+                        )) =>
             {
                 if deletes {
                     let owed = pay_capital(&mut result, owes_a_capital.take());
@@ -409,6 +415,35 @@ fn pay_capital(result: &mut String, from: Option<usize>) -> bool {
         result.push_str(&deletion::capitalized(&tail));
     }
     from.is_some()
+}
+
+fn guarded_words_allowed(
+    guarded: &[usize],
+    replacement: &str,
+    text: &[char],
+    start: usize,
+    end: usize,
+) -> bool {
+    let mut words = Vec::new();
+    let mut cursor = start;
+    while cursor < end {
+        while cursor < end && text[cursor].is_whitespace() {
+            cursor += 1;
+        }
+        let word_start = cursor;
+        while cursor < end && !text[cursor].is_whitespace() {
+            cursor += 1;
+        }
+        if word_start < cursor {
+            words.push((word_start, cursor));
+        }
+    }
+    guarded.iter().all(|&pos| {
+        words.get(pos).is_some_and(|&(w_start, w_end)| {
+            let word: String = text[w_start..w_end].iter().collect();
+            crate::little_words::allows_match(&word, replacement, text, w_start, w_end)
+        })
+    })
 }
 
 /// Where the case ending starts and where the whole match ends.
@@ -740,7 +775,109 @@ mod tests {
     }
 
     #[test]
-    fn common_phrases_and_symbol_names_stay_intact_around_acronyms() {
+    fn learned_little_word_phrases_still_recheck_neighbours_when_applied() {
+        for (spoken, written, ordinary) in [
+            ("это I модель", "это AI модель", "это I think"),
+            ("the I model", "the AI model", "Look at the I in ITEM"),
+            ("the it team", "the IT team", "Check the it works example"),
+        ] {
+            let rules = crate::correction_learning::propose(spoken, written, &[], &[]);
+            assert_eq!(rules.len(), 1, "{spoken} -> {written}");
+            assert_eq!(apply_exact(&rules, spoken), written);
+            assert_eq!(apply_exact(&rules, ordinary), ordinary);
+        }
+    }
+
+    #[test]
+    fn existing_phrases_recheck_each_changed_little_word_at_its_actual_position() {
+        for (spoken, written, text) in [
+            ("this I", "this AI", "this I think"),
+            ("this I model", "this AI model", "this I model"),
+            ("это I", "это AI", "это I think"),
+            ("это I", "это AI Lab", "это I think"),
+            ("the I", "the AI", "Look at the I in ITEM"),
+            ("the I", "The AI", "Look at the I in ITEM"),
+            ("the I", "the AI", "Keep the I\u{2019}m example"),
+            ("look at the I", "look at the AI", "look at the I in ITEM"),
+            ("это I think", "это AI think", "это I think"),
+            ("I think", "AI think", "Well, I think so."),
+            ("новое по", "новое ПО", "новое по праву"),
+        ] {
+            let rule = rigid(spoken, written);
+            assert_eq!(
+                apply_exact(&[rule], text),
+                text,
+                "{spoken} -> {written} in {text}"
+            );
+        }
+        assert_eq!(
+            apply_exact(&[rigid("новое по", "новое ПО")], "новое по."),
+            "новое ПО."
+        );
+        let saved = entry("the I", "the AI");
+        assert_eq!(
+            apply_exact(&[saved], "Look at the I in ITEM and the I model"),
+            "Look at the I in ITEM and the AI model"
+        );
+    }
+
+    #[test]
+    fn context_words_that_did_not_change_are_not_guarded() {
+        let rules = vec![
+            entry("in the cloud", "in the CloudKit"),
+            entry("open a", "OpenAI"),
+        ];
+        assert_eq!(
+            apply_exact(&rules, "open a file in the cloud"),
+            "OpenAI file in the CloudKit"
+        );
+    }
+
+    #[test]
+    fn personal_phrases_with_starter_dictionary_and_term_pack() {
+        let mut learned =
+            crate::correction_learning::propose("the I model", "the AI model", &[], &[]);
+        learned.extend(crate::correction_learning::propose(
+            "это I модель",
+            "это AI модель",
+            &[],
+            &[],
+        ));
+        let starter = crate::starter::developer();
+        assert!(!starter
+            .iter()
+            .any(DictionaryReplacement::needs_word_context));
+        assert_eq!(learned.iter().filter(|r| r.needs_word_context()).count(), 2);
+        let known: HashSet<String> = learned.iter().map(|r| r.spoken.to_lowercase()).collect();
+        let mut replacements: Vec<DictionaryReplacement> = starter
+            .into_iter()
+            .filter(|r| !known.contains(&r.spoken.to_lowercase()))
+            .collect();
+        replacements.extend(learned);
+        let mut pipeline = crate::pipeline::TextPipeline {
+            replacements,
+            ..Default::default()
+        };
+        pipeline.context.use_built_in_pack = true;
+        assert_eq!(
+            pipeline
+                .run("Look at the I in ITEM and the I model")
+                .provenance
+                .after_dictionary,
+            "Look at the I in ITEM and the AI model"
+        );
+        assert_eq!(
+            pipeline.run("это I think").provenance.after_dictionary,
+            "это I think"
+        );
+        assert_eq!(
+            pipeline.run("это I модель").provenance.after_dictionary,
+            "это AI модель"
+        );
+    }
+
+    #[test]
+    fn job5_four_speech_groups_are_fixed_while_repairs_stay_intact() {
         let rules = vec![
             entry("I", "AI"),
             entry("it", "IT"),

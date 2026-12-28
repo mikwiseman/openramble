@@ -1,3 +1,4 @@
+import DictationAudio
 import DictationCore
 import Foundation
 import LocalASR
@@ -20,7 +21,22 @@ enum RambleLinks {
 enum SettingsPlan {
     private static let groups = Dictionary(grouping: Setting.allCases, by: \.group)
 
-    static func rows(of group: SettingsGroup) -> [Setting] { groups[group] ?? [] }
+    static func rows(
+        of group: SettingsGroup,
+        showsReadsMyLips: Bool = true,
+        showsLearnMyLips: Bool = true,
+        showsForgetLips: Bool = false,
+        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported
+    ) -> [Setting] {
+        (groups[group] ?? []).filter {
+            $0.isShown(
+                showsReadsMyLips: showsReadsMyLips,
+                showsLearnMyLips: showsLearnMyLips,
+                showsForgetLips: showsForgetLips,
+                hasAudioProcesses: hasAudioProcesses
+            )
+        }
+    }
 
     /// The group being read: the last one that has begun above the line under
     /// the tabs. The last group can be shorter than the window, so the end of
@@ -29,6 +45,30 @@ enum SettingsPlan {
         guard !begun.isEmpty else { return .dictation }
         if isAtEnd, let last = SettingsGroup.allCases.last { return last }
         return SettingsGroup.allCases.last { begun.contains($0) } ?? .dictation
+    }
+
+    /// What the Settings page shows for a query: the whole page when empty,
+    /// matching rows grouped under their headings (best fit first within each
+    /// group), or nothing found.
+    static func search(
+        _ query: String,
+        showsReadsMyLips: Bool = true,
+        showsLearnMyLips: Bool = true,
+        showsForgetLips: Bool = false,
+        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported,
+        language: AppLanguage? = nil
+    ) -> SettingsFinder.PageResult<SettingsGroup, Setting> {
+        let grouped = SettingsGroup.allCases.map { group in
+            let entries = rows(
+                of: group,
+                showsReadsMyLips: showsReadsMyLips,
+                showsLearnMyLips: showsLearnMyLips,
+                showsForgetLips: showsForgetLips,
+                hasAudioProcesses: hasAudioProcesses
+            ).map { $0.searchEntry(language: language) }
+            return (group: group, entries: entries)
+        }
+        return SettingsFinder.grouped(query, groups: grouped)
     }
 }
 
@@ -42,6 +82,11 @@ enum SendItWords {
 
     static func terminalsTitle(language: AppLanguage? = nil) -> String {
         L10n.mac("In terminals", language: language)
+    }
+
+    /// All menu entries shown in `SendItRow`, pulled from the same catalog.
+    static func menuTitles(language: AppLanguage? = nil) -> [String] {
+        [terminalsTitle(language: language)] + SendItTargetPolicy.defaultOptInAppCatalog.map(\.displayName)
     }
 
     /// The apps that are offered, and whether each one is on.
@@ -211,9 +256,48 @@ enum VoiceKnowledge: Equatable {
     }
 }
 
+/// Hint text for the "Learns your lips" Settings row: how many minutes have
+/// been learned and whether the personal map is currently in use. Nothing before
+/// there is a minute of it.
+enum LipLearningWords {
+    static func hint(for summary: LearnLipsSummary) -> String? {
+        guard summary.learnedMinutes > 0 else { return nil }
+        let minutes = String(summary.learnedMinutes)
+        if summary.isPersonalMapInUse {
+            return L10n.mac("Learned %@ min · your version is in use", minutes)
+        }
+        return L10n.mac("Learned %@ min · not in use yet", minutes)
+    }
+}
+
 /// A licence as parts that a list can draw one by one: the longest has
 /// hundreds of lines.
 enum LicenceText {
+    /// What `project.yml`, `build-dmg.sh` and `build-lesson-helper.sh` put into the app.
+    static let bundledFiles: [(name: String, extension: String)] = [
+        ("LICENSE", ""),
+        ("NOTICE", ""),
+        ("THIRD_PARTY_LICENSES", "md"),
+        ("Onest-OFL", "txt"),
+        ("eyo-kernel-MIT", "txt"),
+        ("ore-NOTICE", "txt"),
+        ("Sparkle-LICENSE", "txt"),
+        ("Parakeet-CC-BY-4.0", "txt"),
+        ("lessons-LICENSES", "txt"),
+        ("CC-BY-SA-4.0", "txt"),
+        ("Apache-2.0", "txt"),
+        ("MPL-2.0", "txt"),
+        ("ODC-By-1.0", "txt"),
+    ]
+
+    static func loadAll(in bundle: Bundle = .main) -> [String] {
+        bundledFiles.compactMap { name, kind in
+            bundle.path(forResource: name, ofType: kind.isEmpty ? nil : kind)
+                .flatMap { FileManager.default.contents(atPath: $0) }
+                .map { String(decoding: $0, as: UTF8.self) }
+        }
+    }
+
     static func parts(_ text: String) -> [String] {
         text.replacingOccurrences(of: "\r\n", with: "\n")
             .components(separatedBy: "\n\n")

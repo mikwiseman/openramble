@@ -72,6 +72,7 @@ protocol WaitingWordsPresenting: AnyObject {
     var onWaitingAction: (() -> Void)? { get set }
     /// Later or dismiss, on the block.
     var onWaitingLater: (() -> Void)? { get set }
+    var onWaitingDelete: ((WaitingWords) -> Void)? { get set }
     /// Pointer entered or left the waiting block (pauses auto-dismiss while reading).
     var onWaitingHoverChange: ((Bool) -> Void)? { get set }
     /// The words that wait, or `nil` once they no longer do.
@@ -79,6 +80,23 @@ protocol WaitingWordsPresenting: AnyObject {
     func showOutcome(_ outcome: TakeOutcome)
     /// The real key went down or came up: the drawn one follows.
     func setKeyDown(_ down: Bool)
+}
+
+/// A notice card that carries one button back to the application.
+@MainActor
+protocol NoticeActionPresenting: AnyObject {
+    var canTriggerNoticeAction: ((DictationSessionID) -> Bool)? { get set }
+    var onNoticeAction: ((DictationSessionID) -> Void)? { get set }
+}
+
+/// A quiet post-dictation offer card leading straight to `VoicePage`.
+@MainActor
+protocol VoiceOfferPresenting: AnyObject {
+    var onVoiceOfferAction: ((VoiceOfferKind) -> Void)? { get set }
+    var onVoiceOfferNotNow: ((VoiceOfferKind) -> Void)? { get set }
+    @discardableResult
+    func showVoiceOffer(_ offer: VoiceOffer) -> Bool
+    func dismissVoiceOffer()
 }
 
 /// A small panel showing what's happening with dictation.
@@ -102,6 +120,10 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     var onWaitingLater: (() -> Void)? {
         get { model.onWaitingLater }
         set { model.onWaitingLater = newValue }
+    }
+    var onWaitingDelete: ((WaitingWords) -> Void)? {
+        get { model.onWaitingDelete }
+        set { model.onWaitingDelete = newValue }
     }
     var onWaitingHoverChange: ((Bool) -> Void)? {
         get { model.onWaitingHoverChange }
@@ -131,11 +153,13 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
 
     public init(
         announcer: any AccessibilityAnnouncing = SystemAccessibilityAnnouncer(),
-        noticeDuration: Duration = .seconds(4)
+        noticeDuration: Duration = .seconds(4),
+        offerDuration: Duration = .seconds(12)
     ) {
         model = OverlayModel(
             announcer: announcer,
-            noticeDuration: noticeDuration
+            noticeDuration: noticeDuration,
+            offerDuration: offerDuration
         )
         model.onVisibilityChange = { [weak self] visible in
             if visible {
@@ -332,8 +356,10 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     private func applyWordsMode() {
         guard let panel else { return }
         let hasWaiting = model.waiting != nil
+        let hasNoticeAction = model.notice?.readAgainSession != nil
+        let hasVoiceOffer = model.voiceOffer != nil
         let showsWords = hasWaiting || !(model.livePreview ?? "").isEmpty
-        panel.ignoresMouseEvents = !hasWaiting
+        panel.ignoresMouseEvents = !hasWaiting && !hasNoticeAction && !hasVoiceOffer
         let desired: NSWindow.SharingType = showsWords ? .none : .readOnly
         guard panel.sharingType != desired else { return }
         if desired == .readOnly {
@@ -348,7 +374,10 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
                 let wasVisible = panel.isVisible
                 panel.orderOut(nil)
                 panel.close()
-                createPanel(sharingType: .readOnly, ignoresMouseEvents: !hasWaiting)
+                createPanel(
+                    sharingType: .readOnly,
+                    ignoresMouseEvents: !hasWaiting && !hasNoticeAction && !hasVoiceOffer
+                )
                 position()
                 if wasVisible {
                     self.panel?.orderFrontRegardless()
@@ -422,6 +451,39 @@ extension DictationOverlay: WaitingWordsPresenting {
     }
 }
 
+extension DictationOverlay: NoticeActionPresenting {
+    var canTriggerNoticeAction: ((DictationSessionID) -> Bool)? {
+        get { model.canTriggerNoticeAction }
+        set { model.canTriggerNoticeAction = newValue }
+    }
+
+    var onNoticeAction: ((DictationSessionID) -> Void)? {
+        get { model.onNoticeAction }
+        set { model.onNoticeAction = newValue }
+    }
+}
+
+extension DictationOverlay: VoiceOfferPresenting {
+    var onVoiceOfferAction: ((VoiceOfferKind) -> Void)? {
+        get { model.onVoiceOfferAction }
+        set { model.onVoiceOfferAction = newValue }
+    }
+
+    var onVoiceOfferNotNow: ((VoiceOfferKind) -> Void)? {
+        get { model.onVoiceOfferNotNow }
+        set { model.onVoiceOfferNotNow = newValue }
+    }
+
+    @discardableResult
+    func showVoiceOffer(_ offer: VoiceOffer) -> Bool {
+        model.showVoiceOffer(offer)
+    }
+
+    func dismissVoiceOffer() {
+        model.dismissVoiceOffer()
+    }
+}
+
 /// State of the panel: what is written on it, whether it is visible and what has already been said out loud.
 ///
 /// Lives separately from `NSPanel` intentionally. The window requires a graphics session, and
@@ -438,7 +500,12 @@ protocol RecordingFeedbackPresenting: AnyObject {
 final class OverlayModel: ObservableObject {
     @Published private(set) var state: DictationState = .idle
     @Published private(set) var elapsed: TimeInterval = 0
-    @Published private(set) var notice: DictationNotice?
+    @Published private(set) var notice: DictationNotice? {
+        didSet {
+            guard (oldValue?.readAgainSession != nil) != (notice?.readAgainSession != nil) else { return }
+            onWordsShownChange?()
+        }
+    }
     /// The take's field of reeds. A new take plants a new one.
     let reeds = ReedMotion(size: .capsule, seed: 3)
     /// How loud the microphone is now, 0 to 1. The reeds ask for it with every
@@ -483,6 +550,13 @@ final class OverlayModel: ObservableObject {
     }
     /// How a waiting take just ended.
     @Published private(set) var outcome: TakeOutcome?
+    /// Quiet post-dictation offer to teach the person's voice or whisper.
+    @Published private(set) var voiceOffer: VoiceOffer? {
+        didSet {
+            guard (oldValue == nil) != (voiceOffer == nil) else { return }
+            onWordsShownChange?()
+        }
+    }
     /// How large the window is while somebody speaks.
     @Published var size = SettingsDefaults.overlaySize
     /// The window shows itself, with nobody speaking.
@@ -493,7 +567,12 @@ final class OverlayModel: ObservableObject {
     @Published var isKeyDown = false
     var onWaitingAction: (() -> Void)?
     var onWaitingLater: (() -> Void)?
+    var onWaitingDelete: ((WaitingWords) -> Void)?
     var onWaitingHoverChange: ((Bool) -> Void)?
+    var canTriggerNoticeAction: ((DictationSessionID) -> Bool)?
+    var onNoticeAction: ((DictationSessionID) -> Void)?
+    var onVoiceOfferAction: ((VoiceOfferKind) -> Void)?
+    var onVoiceOfferNotNow: ((VoiceOfferKind) -> Void)?
     /// The block started or stopped showing dictated words.
     var onWordsShownChange: (() -> Void)?
 
@@ -515,7 +594,8 @@ final class OverlayModel: ObservableObject {
             livePreview: livePreview,
             key: key,
             isPaused: isRamblePaused,
-            size: size
+            size: size,
+            voiceOffer: voiceOffer
         )
     }
 
@@ -529,6 +609,7 @@ final class OverlayModel: ObservableObject {
     private let announcer: any AccessibilityAnnouncing
     private let noticeDuration: Duration
     private let titleDelay: Duration
+    private let offerDuration: Duration
     private var reveal: Task<Void, Never>?
     /// Marked `nonisolated(unsafe)` because the timer removes `deinit`, and it has
     /// isolated class - outside of isolation. They touch him only from the main
@@ -538,6 +619,10 @@ final class OverlayModel: ObservableObject {
     private var autoHide: Task<Void, Never>?
     private var outcomeHide: Task<Void, Never>?
     private var sampleHide: Task<Void, Never>?
+    private var offerHide: Task<Void, Never>?
+    private var isVoiceOfferHovered = false
+    /// Guarantees VoiceOver reads each offer impression strictly once.
+    private var announcedVoiceOfferID: UUID?
     /// A fixed time for every outcome, so a test need not wait out the real ones.
     private let outcomeDuration: Duration?
     /// A session may finish while a notice owns the panel. Preserve the notice
@@ -557,12 +642,14 @@ final class OverlayModel: ObservableObject {
         announcer: any AccessibilityAnnouncing = SystemAccessibilityAnnouncer(),
         noticeDuration: Duration = .seconds(4),
         titleDelay: Duration = OverlayContent.titleDelay,
-        outcomeDuration: Duration? = nil
+        outcomeDuration: Duration? = nil,
+        offerDuration: Duration = .seconds(12)
     ) {
         self.announcer = announcer
         self.noticeDuration = noticeDuration
         self.titleDelay = titleDelay
         self.outcomeDuration = outcomeDuration
+        self.offerDuration = offerDuration
     }
 
     deinit {
@@ -572,17 +659,18 @@ final class OverlayModel: ObservableObject {
         autoHide?.cancel()
         outcomeHide?.cancel()
         sampleHide?.cancel()
+        offerHide?.cancel()
         reveal?.cancel()
     }
 
-    /// Nothing but waiting words, their outcome or a sample keeps the block up
-    /// at rest.
-    private var restsVisible: Bool { waiting != nil || outcome != nil || isSample }
+    /// Nothing but waiting words, their outcome, a quiet offer, or a sample
+    /// keeps the block up at rest.
+    private var restsVisible: Bool { waiting != nil || outcome != nil || voiceOffer != nil || isSample }
 
     /// Show the window for a moment as it will be. Only when it has nothing
     /// else to say: a dictation that runs shows its new size itself.
     func showSample(for duration: Duration = .seconds(2)) {
-        guard isAtRest, notice == nil, waiting == nil, outcome == nil else { return }
+        guard isAtRest, notice == nil, waiting == nil, outcome == nil, voiceOffer == nil else { return }
         if !isSample { reeds.clear() }
         isSample = true
         setVisible(true)
@@ -605,17 +693,22 @@ final class OverlayModel: ObservableObject {
     func setWaiting(_ waiting: WaitingWords?) {
         guard self.waiting != waiting else { return }
         self.waiting = waiting
-        guard waiting != nil else {
+        guard let waiting else {
             if isAtRest, notice == nil { setVisible(restsVisible) }
             return
         }
         // The block is the answer now; whatever it said a moment ago is not.
         endSample()
+        if !waiting.isCopied || waiting.isLesson || waiting.note != nil {
+            clearVoiceOffer()
+        }
         livePreview = nil
         clearOutcome()
         cancelAutoHide()
         notice = nil
-        dismissAfterNotice = false
+        // Replacing a notice cancels its timer, including the pending end
+        // of Writing. The waiting words already keep the panel visible.
+        if dismissAfterNotice { finishHiding() }
         setVisible(true)
         announceContent()
     }
@@ -623,6 +716,7 @@ final class OverlayModel: ObservableObject {
     /// Say how a waiting take ended, then leave.
     func showOutcome(_ outcome: TakeOutcome) {
         clearOutcome()
+        clearVoiceOffer()
         endSample()
         waiting = nil
         self.outcome = outcome
@@ -702,7 +796,10 @@ final class OverlayModel: ObservableObject {
         cancelAutoHide()
         dismissAfterNotice = false
         // A take in progress is the news; how the last one ended is not.
-        if state != .idle, state != .inserting { clearOutcome() }
+        if state != .idle, state != .inserting {
+            clearOutcome()
+            clearVoiceOffer()
+        }
         // A wait belongs to exactly one take. Leaving the flag set would let a
         // finished load narrate the next dictation.
         if state != .transcribing { isWaitingForEngine = false }
@@ -733,8 +830,9 @@ final class OverlayModel: ObservableObject {
         // Words that did not land are not a four-second toast. The
         // application hands them to `setWaiting`, where they stay, in full,
         // with their action.
-        if notice.recoverableText != nil, notice.wordsDidNotLand { return }
+        if notice.wordsDidNotLand, notice.recoverableText != nil || notice.message == waiting?.editFailure { return }
         cancelAutoHide()
+        clearVoiceOffer()
         endSample()
         // Keep the recording clock alive behind a transient notice. The notice
         // does not display elapsed time, but returning to the HUD must not lose
@@ -773,6 +871,129 @@ final class OverlayModel: ObservableObject {
                 if self.restsVisible { self.announceContent() }
             }
         }
+    }
+
+    /// Show one quiet offer after a finished dictation, reading it once for
+    /// VoiceOver and auto-hiding calmly unless hovered. Returns `true` when
+    /// presented so callers only count offers the person could actually see.
+    @discardableResult
+    func showVoiceOffer(_ offer: VoiceOffer) -> Bool {
+        guard !isMicrophoneOpen, notice == nil, outcome == nil else { return false }
+        if let waiting, !waiting.isCopied || waiting.isLesson || waiting.note != nil { return false }
+        if state == .transcribing {
+            // The take has already finished in the controller; an async
+            // `.dismiss` from `overlayQueue` may still be in flight and will
+            // preserve `voiceOffer` via `restsVisible`.
+            state = .idle
+            loudness = 0
+            isWaitingForEngine = false
+            restartReveal(for: .idle)
+        }
+        guard isAtRest else { return false }
+        endSample()
+        offerHide?.cancel()
+        offerHide = nil
+        isVoiceOfferHovered = false
+        voiceOffer = offer
+        setVisible(true)
+        if waiting != nil {
+            if !isMicrophoneOpen, announcedVoiceOfferID != offer.id {
+                announcedVoiceOfferID = offer.id
+                lastAnnouncement = offer.accessibilityAnnouncement
+                announcer.announce(offer.accessibilityAnnouncement, urgent: false)
+            }
+        } else {
+            announceContent()
+        }
+        scheduleVoiceOfferHide(after: offerDuration)
+        return true
+    }
+
+    func setVoiceOfferHovered(_ hovered: Bool) {
+        guard isVoiceOfferHovered != hovered else { return }
+        isVoiceOfferHovered = hovered
+        guard voiceOffer != nil else { return }
+        if hovered {
+            offerHide?.cancel()
+            offerHide = nil
+        } else {
+            scheduleVoiceOfferHide(after: min(offerDuration, .milliseconds(1800)))
+        }
+    }
+
+    func triggerVoiceOfferAction() {
+        guard let offer = voiceOffer else { return }
+        clearVoiceOffer()
+        if isAtRest, notice == nil {
+            if !restsVisible { lastAnnouncement = nil }
+            setVisible(restsVisible)
+        }
+        onVoiceOfferAction?(offer.kind)
+    }
+
+    func dismissVoiceOfferAsNotNow() {
+        guard let offer = voiceOffer else { return }
+        clearVoiceOffer()
+        if isAtRest, notice == nil {
+            if !restsVisible { lastAnnouncement = nil }
+            setVisible(restsVisible)
+        }
+        onVoiceOfferNotNow?(offer.kind)
+    }
+
+    func dismissVoiceOffer() {
+        guard voiceOffer != nil else { return }
+        clearVoiceOffer()
+        if isAtRest, notice == nil {
+            if !restsVisible { lastAnnouncement = nil }
+            setVisible(restsVisible)
+        }
+    }
+
+    private func clearVoiceOffer() {
+        offerHide?.cancel()
+        offerHide = nil
+        isVoiceOfferHovered = false
+        voiceOffer = nil
+    }
+
+    private func scheduleVoiceOfferHide(after delay: Duration) {
+        offerHide?.cancel()
+        guard voiceOffer != nil, !isVoiceOfferHovered else {
+            offerHide = nil
+            return
+        }
+        offerHide = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self, !Task.isCancelled, !self.isVoiceOfferHovered, self.voiceOffer != nil else { return }
+            self.voiceOffer = nil
+            self.offerHide = nil
+            if self.isAtRest, self.notice == nil {
+                if !self.restsVisible { self.lastAnnouncement = nil }
+                self.setVisible(self.restsVisible)
+            }
+        }
+    }
+
+    /// Runs the button on the active notice card and closes the card once its action can begin.
+    func triggerNoticeAction() {
+        guard let session = notice?.readAgainSession else { return }
+        guard canTriggerNoticeAction?(session) ?? true else { return }
+        cancelAutoHide()
+        notice = nil
+        lastAnnouncement = nil
+        if dismissAfterNotice {
+            finishHiding()
+        } else {
+            switch state {
+            case .preparing, .listening, .transcribing:
+                setElapsed(elapsed, ticking: state == .listening)
+                setVisible(true)
+            case .idle, .inserting:
+                setVisible(restsVisible)
+            }
+        }
+        onNoticeAction?(session)
     }
 
     /// Remove the panel.
@@ -886,6 +1107,10 @@ final class OverlayModel: ObservableObject {
             // Never into an open microphone, notices included: whatever
             // VoiceOver says now ends up in the transcript.
             guard !isMicrophoneOpen, text != lastAnnouncement else { return }
+            if content.waiting == nil, let offer = content.voiceOffer {
+                guard announcedVoiceOfferID != offer.id else { return }
+                announcedVoiceOfferID = offer.id
+            }
             lastAnnouncement = text
             announcer.announce(text, urgent: urgent)
         }
@@ -922,10 +1147,12 @@ struct OverlayView: View {
     /// it holds; more than a line is a panel.
     @ViewBuilder
     private func block(_ content: OverlayContent) -> some View {
-        let isWaiting = content.waiting != nil
+        let isInteractive = content.waiting != nil || content.noticeActionTitle != nil || content.voiceOffer != nil
         let inner = Group {
             if let waiting = content.waiting {
-                waitingWords(waiting)
+                waitingWords(waiting, voiceOffer: content.voiceOffer)
+            } else if let offer = content.voiceOffer {
+                voiceOfferCard(offer)
             } else if content.tone != nil || content.outcome != nil {
                 line(content)
             } else {
@@ -942,7 +1169,7 @@ struct OverlayView: View {
             }
         }
         .glassBlock(content.usesPanel ? .panel : .capsule)
-        .accessibilityElement(children: isWaiting ? .contain : .ignore)
+        .accessibilityElement(children: isInteractive ? .contain : .ignore)
         .accessibilityLabel(model.accessibilityLabel)
     }
 
@@ -1046,43 +1273,79 @@ struct OverlayView: View {
     @ViewBuilder
     private func line(_ content: OverlayContent) -> some View {
         let words = content.title ?? content.outcome?.message ?? ""
-        HStack(alignment: content.titleIsLabel ? .center : .firstTextBaseline, spacing: 12) {
-            if let glyph = content.glyph {
-                if content.titleIsLabel {
-                    StateGlyphView(glyph: glyph, size: 20)
-                } else {
-                    StateGlyphView(glyph: glyph, size: 16)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
-                }
-            }
-            if content.titleIsLabel {
-                LabelText(words, role: Bauspiel.Typography.heading)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .lineLimit(1)
-                    .fixedSize()
-            } else {
+        if let action = content.noticeActionTitle {
+            VStack(alignment: .leading, spacing: 10) {
                 Text(words)
                     .bauspiel(Bauspiel.Typography.body)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                Button(action) { model.triggerNoticeAction() }
+                    .buttonStyle(SoftButtonStyle())
+                    .fixedSize()
+            }
+            .padding(16)
+        } else {
+            HStack(alignment: content.titleIsLabel ? .center : .firstTextBaseline, spacing: 12) {
+                if let glyph = content.glyph {
+                    if content.titleIsLabel {
+                        StateGlyphView(glyph: glyph, size: 20)
+                    } else {
+                        StateGlyphView(glyph: glyph, size: 16)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                    }
+                }
+                if content.titleIsLabel {
+                    LabelText(words, role: Bauspiel.Typography.heading)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .lineLimit(1)
+                        .fixedSize()
+                } else {
+                    Text(words)
+                        .bauspiel(Bauspiel.Typography.body)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 16)
+            .padding(.vertical, content.titleIsLabel ? 0 : 12)
+            .frame(minHeight: Bauspiel.Size.capsuleHeight)
+        }
+    }
+
+    // MARK: Quiet voice / whisper offer
+
+    private func voiceOfferCard(_ offer: VoiceOffer) -> some View {
+        voiceOfferSection(offer)
+            .padding(16)
+            .onHover { model.setVoiceOfferHovered($0) }
+    }
+
+    private func voiceOfferSection(_ offer: VoiceOffer) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(offer.message)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            FlowRow(spacing: Bauspiel.Size.buttonGap, lineSpacing: 8) {
+                Button(offer.actionTitle) { model.triggerVoiceOfferAction() }
+                    .buttonStyle(SoftButtonStyle())
+                Button(offer.dismissTitle) { model.dismissVoiceOfferAsNotNow() }
+                    .buttonStyle(QuietButtonStyle())
             }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 16)
-        .padding(.vertical, content.titleIsLabel ? 0 : 12)
-        .frame(minHeight: Bauspiel.Size.capsuleHeight)
     }
 
     // MARK: Words that wait
 
     @ViewBuilder
-    private func waitingWords(_ waiting: WaitingWords) -> some View {
+    private func waitingWords(_ waiting: WaitingWords, voiceOffer: VoiceOffer?) -> some View {
         Group {
             if waiting.isLesson {
                 lesson(waiting)
             } else if waiting.isCopied {
-                copiedWords(waiting)
+                copiedWords(waiting, voiceOffer: voiceOffer)
             } else {
                 uncopiedWaitingWords(waiting)
             }
@@ -1124,7 +1387,7 @@ struct OverlayView: View {
     }
 
     /// Copied, the key that pastes and a close button; dictated words stay hidden until Show.
-    private func copiedWords(_ waiting: WaitingWords) -> some View {
+    private func copiedWords(_ waiting: WaitingWords, voiceOffer: VoiceOffer?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 SignView(sign: .done, size: 18)
@@ -1166,9 +1429,22 @@ struct OverlayView: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
             }
+
+            if let voiceOffer {
+                Rectangle()
+                    .fill(Bauspiel.Palette.divider)
+                    .frame(height: 1)
+                    .padding(.horizontal, 16)
+                    .accessibilityHidden(true)
+
+                voiceOfferSection(voiceOffer)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+            }
         }
         .onHover { hovering in
             model.setWaitingHovered(hovering)
+            if voiceOffer != nil { model.setVoiceOfferHovered(hovering) }
         }
     }
 
@@ -1229,24 +1505,31 @@ struct OverlayView: View {
                 .buttonStyle(SoftButtonStyle())
 
                 Button {
+                    guard model.waiting == waiting else { return }
                     model.onWaitingAction?()
                 } label: {
                     HStack(spacing: 8) {
-                        KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown, onInk: true)
+                        if waiting.keyActs {
+                            KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown, onInk: true)
+                        }
                         Text(waiting.actionVerb)
                     }
                 }
                 .buttonStyle(InkButtonStyle())
-                .accessibilityLabel(
-                    waiting.action == .copy ? L10n.tr("Copy") : L10n.tr("Paste")
-                )
-                if waiting.canKeepForLater {
+                .accessibilityLabel(waiting.actionVerb)
+                if waiting.isUnsavedHold {
+                    Button(L10n.tr("Delete"), role: .destructive) { model.onWaitingDelete?(waiting) }
+                        .buttonStyle(QuietButtonStyle())
+                } else if waiting.canKeepForLater {
                     laterButton
                 }
                 Spacer(minLength: 0)
             }
         }
         .padding(16)
+        .onHover { hovering in
+            if waiting.leavesByItself { model.setWaitingHovered(hovering) }
+        }
     }
 
     private func reasonLine(_ waiting: WaitingWords) -> some View {

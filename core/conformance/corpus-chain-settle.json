@@ -1,0 +1,990 @@
+{
+  "englishWriting": [
+    {
+      "name": "ew_final_begin_accepts",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_second_begin_ignored",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "begin",
+          "text": "completely different words here today",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_unsettled_begin_refused_in_finish",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": false
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 20
+    },
+    {
+      "name": "ew_begin_nonfinal_then_settle_same_accepts_once",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": false
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "settle",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true
+        },
+        {
+          "op": "settle",
+          "text": "ignored second settle words here",
+          "isLocked": false
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_begin_nonfinal_short_then_settle_full_revalidates_and_accepts",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer",
+          "isLocked": true,
+          "isFinal": false
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "settle",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_begin_nonfinal_full_then_settle_short_revalidates_and_refuses",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": false
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "settle",
+          "text": "um we we should call the printer",
+          "isLocked": false
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_begin_locked_then_settle_unlocked_with_foreign_refuses",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": false
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "settle",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": false
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper. Has anybody seen where the bus to the station stops?",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_begin_unlocked_then_settle_locked_with_foreign_cuts_and_accepts",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": false,
+          "isFinal": false
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "settle",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper. Has anybody seen where the bus to the station stops?",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_settle_before_begin_nonfinal_uses_last",
+      "events": [
+        {
+          "op": "settle",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true
+        },
+        {
+          "op": "begin",
+          "text": "um we we should call the printer",
+          "isLocked": true,
+          "isFinal": false
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_settle_before_begin_final_uses_first",
+      "events": [
+        {
+          "op": "settle",
+          "text": "um we we should call the printer",
+          "isLocked": true
+        },
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_begin_empty_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_begin_non_english_french_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "oui on va appeler demain matin",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_begin_russian_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "мы должны позвонить завтра утром",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_begin_too_short_three_words_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "call the printer",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "Call the printer.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_second_answers_non_english_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "oui we should call the printer tomorrow and ask about the paper",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_second_answers_nil_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": null,
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_unlocked_with_foreign_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": false,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper. Has anybody seen where the bus to the station stops?",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_locked_with_foreign_cuts_and_accepts",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper. Has anybody seen where the bus to the station stops?",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_cancelled_before_finish_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "cancel"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_cancelled_before_begin_refused",
+      "events": [
+        {
+          "op": "cancel"
+        },
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_late_slow_reader_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 400,
+      "deadlineMs": 30
+    },
+    {
+      "name": "ew_settle_to_non_english_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": false
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "settle",
+          "text": "oui on va appeler demain matin",
+          "isLocked": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_settle_to_empty_refused",
+      "events": [
+        {
+          "op": "begin",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": false
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "settle",
+          "text": "",
+          "isLocked": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_never_begun_finish_refused",
+      "events": [],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_only_settled_never_begun_refused",
+      "events": [
+        {
+          "op": "settle",
+          "text": "um we we should call the printer tomorrow and ask about the paper",
+          "isLocked": true
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_lips_settle_overrides_final_begin_and_refuses_plain_helper",
+      "events": [
+        {
+          "op": "begin",
+          "text": "has anybody seen where the bus to the station stops this evening",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "settle",
+          "text": "we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFromLips": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "Has anybody seen where the bus to the station stops this evening?",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_lips_settle_overrides_final_begin_and_accepts_matching_helper",
+      "events": [
+        {
+          "op": "begin",
+          "text": "we should call the painter tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "settle",
+          "text": "we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFromLips": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_lips_settle_before_final_begin_keeps_lips_words",
+      "events": [
+        {
+          "op": "settle",
+          "text": "we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFromLips": true
+        },
+        {
+          "op": "begin",
+          "text": "has anybody seen where the bus to the station stops this evening",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    },
+    {
+      "name": "ew_no_camera_settle_after_final_begin_ignored",
+      "events": [
+        {
+          "op": "begin",
+          "text": "we should call the printer tomorrow and ask about the paper",
+          "isLocked": true,
+          "isFinal": true
+        },
+        {
+          "op": "wait"
+        },
+        {
+          "op": "settle",
+          "text": "has anybody seen where the bus to the station stops this evening",
+          "isLocked": true,
+          "isFromLips": false
+        },
+        {
+          "op": "wait"
+        }
+      ],
+      "secondText": "We should call the printer tomorrow, and ask about the paper.",
+      "slowMs": 0,
+      "deadlineMs": 5000
+    }
+  ],
+  "secondEarLimits": [
+    {
+      "name": "limit_0s",
+      "samples": 0
+    },
+    {
+      "name": "limit_0.25s",
+      "samples": 4000
+    },
+    {
+      "name": "limit_0.5s",
+      "samples": 8000
+    },
+    {
+      "name": "limit_1s",
+      "samples": 16000
+    },
+    {
+      "name": "limit_2s",
+      "samples": 32000
+    },
+    {
+      "name": "limit_3s",
+      "samples": 48000
+    },
+    {
+      "name": "limit_4.5s",
+      "samples": 72000
+    },
+    {
+      "name": "limit_5s",
+      "samples": 80000
+    },
+    {
+      "name": "limit_8s",
+      "samples": 128000
+    },
+    {
+      "name": "limit_10s",
+      "samples": 160000
+    },
+    {
+      "name": "limit_12.5s",
+      "samples": 200000
+    },
+    {
+      "name": "limit_15s",
+      "samples": 240000
+    },
+    {
+      "name": "limit_20s",
+      "samples": 320000
+    },
+    {
+      "name": "limit_25s",
+      "samples": 400000
+    },
+    {
+      "name": "limit_30s",
+      "samples": 480000
+    }
+  ],
+  "policy": [
+    {
+      "name": "policy_constants",
+      "kind": "constants"
+    },
+    {
+      "name": "hear_ahead_8s_fresh",
+      "kind": "lengthGate",
+      "samples": 128000,
+      "earlyHasBegun": false,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "hear_ahead_30s_exact_fresh",
+      "kind": "lengthGate",
+      "samples": 480000,
+      "earlyHasBegun": false,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "hear_ahead_30s_plus_1_refused",
+      "kind": "lengthGate",
+      "samples": 480001,
+      "earlyHasBegun": false,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "hear_ahead_early_begun_refused",
+      "kind": "lengthGate",
+      "samples": 128000,
+      "earlyHasBegun": true,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "hear_ahead_no_leading_refused",
+      "kind": "lengthGate",
+      "samples": 128000,
+      "earlyHasBegun": false,
+      "hasLeadingEnglish": false
+    },
+    {
+      "name": "reads_whole_0s",
+      "kind": "lengthGate",
+      "samples": 0,
+      "earlyHasBegun": false,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "reads_whole_19s",
+      "kind": "lengthGate",
+      "samples": 304000,
+      "earlyHasBegun": false,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "reads_whole_20s_exact",
+      "kind": "lengthGate",
+      "samples": 320000,
+      "earlyHasBegun": false,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "reads_whole_20s_plus_1",
+      "kind": "lengthGate",
+      "samples": 320001,
+      "earlyHasBegun": false,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "reads_whole_35s",
+      "kind": "lengthGate",
+      "samples": 560000,
+      "earlyHasBegun": false,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "en_deadline_no_cleaner",
+      "kind": "englishDeadline",
+      "askedMs": 1000,
+      "patienceMs": 350,
+      "cleanerDeadlineMs": null
+    },
+    {
+      "name": "en_deadline_cleaner_later",
+      "kind": "englishDeadline",
+      "askedMs": 1000,
+      "patienceMs": 350,
+      "cleanerDeadlineMs": 2000
+    },
+    {
+      "name": "en_deadline_cleaner_earlier",
+      "kind": "englishDeadline",
+      "askedMs": 1000,
+      "patienceMs": 350,
+      "cleanerDeadlineMs": 1200
+    },
+    {
+      "name": "en_deadline_cleaner_exact",
+      "kind": "englishDeadline",
+      "askedMs": 1000,
+      "patienceMs": 350,
+      "cleanerDeadlineMs": 1350
+    },
+    {
+      "name": "en_deadline_cleaner_already_past",
+      "kind": "englishDeadline",
+      "askedMs": 1500,
+      "patienceMs": 350,
+      "cleanerDeadlineMs": 1300
+    },
+    {
+      "name": "en_deadline_zero_patience",
+      "kind": "englishDeadline",
+      "askedMs": 1000,
+      "patienceMs": 0,
+      "cleanerDeadlineMs": null
+    },
+    {
+      "name": "fresh_ok",
+      "kind": "freshWriting",
+      "hasLeadingEnglish": true,
+      "isWordForWord": false,
+      "cleanerUsed": false,
+      "isEnglish": true
+    },
+    {
+      "name": "fresh_no_leading_refused",
+      "kind": "freshWriting",
+      "hasLeadingEnglish": false,
+      "isWordForWord": false,
+      "cleanerUsed": false,
+      "isEnglish": true
+    },
+    {
+      "name": "fresh_word_for_word_refused",
+      "kind": "freshWriting",
+      "hasLeadingEnglish": true,
+      "isWordForWord": true,
+      "cleanerUsed": false,
+      "isEnglish": true
+    },
+    {
+      "name": "fresh_cleaner_used_refused",
+      "kind": "freshWriting",
+      "hasLeadingEnglish": true,
+      "isWordForWord": false,
+      "cleanerUsed": true,
+      "isEnglish": true
+    },
+    {
+      "name": "fresh_not_english_refused",
+      "kind": "freshWriting",
+      "hasLeadingEnglish": true,
+      "isWordForWord": false,
+      "cleanerUsed": false,
+      "isEnglish": false
+    },
+    {
+      "name": "fresh_all_bad_refused",
+      "kind": "freshWriting",
+      "hasLeadingEnglish": false,
+      "isWordForWord": true,
+      "cleanerUsed": true,
+      "isEnglish": false
+    },
+    {
+      "name": "cleaner_deadline_in_time_1299",
+      "kind": "cleanerDeadline",
+      "releasedMs": 1000,
+      "nowMs": 2299
+    },
+    {
+      "name": "cleaner_deadline_exact_1300_late",
+      "kind": "cleanerDeadline",
+      "releasedMs": 1000,
+      "nowMs": 2300
+    },
+    {
+      "name": "v140_constants",
+      "kind": "v140Constants"
+    },
+    {
+      "name": "hear_ahead_20s_early_begun_allowed",
+      "kind": "lengthGate",
+      "samples": 320000,
+      "earlyHasBegun": true,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "hear_ahead_24s_fresh_allowed",
+      "kind": "lengthGate",
+      "samples": 384000,
+      "earlyHasBegun": false,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "hear_ahead_24s_early_begun_refused",
+      "kind": "lengthGate",
+      "samples": 384000,
+      "earlyHasBegun": true,
+      "hasLeadingEnglish": true
+    },
+    {
+      "name": "en_deadline_long_take_waits_once",
+      "kind": "englishDeadline",
+      "samples": 1408000,
+      "waitingSinceMs": 1000,
+      "askedMs": 3000,
+      "patienceMs": 3000,
+      "cleanerDeadlineMs": null
+    },
+    {
+      "name": "en_deadline_30s_plus_1_waits_once",
+      "kind": "englishDeadline",
+      "samples": 480001,
+      "waitingSinceMs": 1000,
+      "askedMs": 1200,
+      "patienceMs": 350,
+      "cleanerDeadlineMs": null
+    },
+    {
+      "name": "en_deadline_30s_exact_uses_asked",
+      "kind": "englishDeadline",
+      "samples": 480000,
+      "waitingSinceMs": 1000,
+      "askedMs": 1200,
+      "patienceMs": 350,
+      "cleanerDeadlineMs": null
+    },
+    {
+      "name": "en_deadline_long_take_capped_by_cleaner",
+      "kind": "englishDeadline",
+      "samples": 960000,
+      "waitingSinceMs": 1000,
+      "askedMs": 3000,
+      "patienceMs": 3000,
+      "cleanerDeadlineMs": 2300
+    },
+    {
+      "name": "ru_may_lead_5s_locked",
+      "kind": "mayLeadRussian",
+      "samples": 80000,
+      "isLocked": true,
+      "hasLeadingRussian": true,
+      "text": "Мы идем на высадку картин в субботу."
+    },
+    {
+      "name": "ru_may_lead_29s_locked",
+      "kind": "mayLeadRussian",
+      "samples": 464000,
+      "isLocked": true,
+      "hasLeadingRussian": true,
+      "text": "Мы идем на высадку картин в субботу."
+    },
+    {
+      "name": "ru_may_lead_30s_exact_locked",
+      "kind": "mayLeadRussian",
+      "samples": 480000,
+      "isLocked": true,
+      "hasLeadingRussian": true,
+      "text": "Мы идем на высадку картин в субботу."
+    },
+    {
+      "name": "ru_may_lead_30s_plus_1_refused",
+      "kind": "mayLeadRussian",
+      "samples": 480001,
+      "isLocked": true,
+      "hasLeadingRussian": true,
+      "text": "Мы идем на высадку картин в субботу."
+    },
+    {
+      "name": "ru_may_lead_60s_refused_whisper_ok",
+      "kind": "mayLeadRussian",
+      "samples": 960000,
+      "isLocked": true,
+      "hasLeadingRussian": true,
+      "text": "Мы идем на высадку картин в субботу."
+    },
+    {
+      "name": "ru_may_lead_120s_whisper_exact",
+      "kind": "mayLeadRussian",
+      "samples": 1920000,
+      "isLocked": true,
+      "hasLeadingRussian": true,
+      "text": "Мы идем на высадку картин в субботу."
+    },
+    {
+      "name": "ru_may_lead_120s_plus_1_whisper_refused",
+      "kind": "mayLeadRussian",
+      "samples": 1920001,
+      "isLocked": true,
+      "hasLeadingRussian": true,
+      "text": "Мы идем на высадку картин в субботу."
+    },
+    {
+      "name": "ru_may_lead_mixed_ru_en_10s_locked",
+      "kind": "mayLeadRussian",
+      "samples": 160000,
+      "isLocked": true,
+      "hasLeadingRussian": true,
+      "text": "Отправь письмо сегодня вечером and tell him we are red till noon."
+    },
+    {
+      "name": "ru_may_lead_mixed_ru_en_60s_refused",
+      "kind": "mayLeadRussian",
+      "samples": 960000,
+      "isLocked": true,
+      "hasLeadingRussian": true,
+      "text": "Отправь письмо сегодня вечером and tell him we are red till noon."
+    },
+    {
+      "name": "ru_may_lead_unlocked_refused",
+      "kind": "mayLeadRussian",
+      "samples": 80000,
+      "isLocked": false,
+      "hasLeadingRussian": true,
+      "text": "Мы идем на высадку картин в субботу."
+    },
+    {
+      "name": "ru_may_lead_no_lesson_refused",
+      "kind": "mayLeadRussian",
+      "samples": 80000,
+      "isLocked": true,
+      "hasLeadingRussian": false,
+      "text": "Мы идем на высадку картин в субботу."
+    },
+    {
+      "name": "ru_may_lead_mostly_latin_refused",
+      "kind": "mayLeadRussian",
+      "samples": 80000,
+      "isLocked": true,
+      "hasLeadingRussian": true,
+      "text": "Открой release build and test."
+    }
+  ]
+}

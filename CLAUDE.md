@@ -28,7 +28,11 @@ receive text in the active application.
 
 The shipping app has exactly three network areas:
 
-1. Explicit model downloads through `LocalASR/ModelDownloading.swift`.
+1. Explicit model downloads through `LocalASR/ModelDownloading.swift`, including
+   the optional teacher of "Learn my voice" and optional Mac Extra models
+   orchestrated by `LocalASR/VoicePackStore.swift` (sound cleaner, English and
+   Russian helpers, and camera lip reading files, with HTTP `Range` resume;
+   `ModelDownloadPolicy` permits loopback only in tests).
 2. Sparkle update checks and downloads through `SparkleUpdater.swift`.
    Scheduled checks are enabled by default and can be disabled in Settings;
    downloading and installing an update always requires a click.
@@ -37,6 +41,12 @@ The shipping app has exactly three network areas:
    nothing before the person adds a device, and calls and answers only local
    addresses. What may be said there is decided by `core/ramble-sync`, which
    has no network access; see `docs/sync.md`.
+
+Its helper `ramble-lessons` (`Packages/LessonHelper`) has none, although it is
+built on MLX, which brings code for sockets. `LessonQuiet` shuts the network for
+the process with `sandbox_init` before any other line of `main.swift` runs, and
+MLX's JACCL trait stays off. The gate pins both, and
+`scripts/smoke-installed-artifact.sh` has the finished program try to connect.
 
 The desktop app (Windows, Linux) has two:
 
@@ -78,6 +88,14 @@ The browser version (`web/ramble`) has one:
    the page loads is its own file, and the policy in `web/ramble/index.html`
    makes the browser refuse any other address.
 
+`web/voices` is not Ramble. It is a game of its own that is played with the
+voice. What a person read may teach Ramble only after they agreed to it on a page
+that says what for. The app sends nothing: it makes a file, and the person sends
+that file by themselves. The tool that takes the files in,
+`web/voices/mac/voices.py`, has no network either. `apps/voices-mac` shows the
+same pages in a window of its own: that window opens the app's own files and
+nothing else, and Ramble's bundle identifier and keys have no part in it.
+
 No other shipping code may access the network. The complete denied API list is
 maintained in `scripts/check-network-surface.sh` and enforced by CI — by
 filename on both sides, so the promise is checked rather than intended. Update
@@ -86,10 +104,32 @@ the public privacy description in `README.md` if this boundary ever changes.
 ## Architecture
 
 - `Packages/DictationCore` contains platform-independent dictation logic and
-  protocols for system boundaries.
-- `Packages/LocalASR` depends on `DictationCore` and owns model installation and
-  recognition. Only `TranscribeCppAdapter.swift` and `OreAdapter.swift` may
-  import a recognition engine.
+  protocols for system boundaries (and its macOS `DictationAudio` target owns
+  Core Audio HAL capture, including opt-in three-microphone capture in
+  `ThreeMicCaptureInput.swift`, off by default).
+- `Packages/LocalASR` depends on `DictationCore` and owns model installation
+  (including `VoicePackStore.swift` for optional Mac Extra models) and native
+  engine bridges. Engine imports stay confined to `Packages/LocalASR` (`ORE`
+  across `OreAdapter.swift`, `OreSpeakerEngine.swift`, `OreVoiceCleaner.swift`,
+  `OreSecondEar.swift`, `OreLeadingEar.swift`, `OreScribeReader.swift`,
+  `OreMouthFinder.swift`, `OreLipsReader.swift`, `OreLipVoiceMatcher.swift`,
+  `OreLipLearner.swift`, `OreCameraOffsetTracker.swift`,
+  `OreThreeMicJoiner.swift`, and `CameraCheck.swift`; and optional `CohereEar`
+  in `CohereSecondEar.swift`). The one program beside `LocalASR` that imports a
+  recognition engine is the lesson helper.
+- `Packages/VoiceLessons` decides everything about "Learn my voice" and does
+  none of it: which dictations teach and which only test, when a lesson may
+  run, what counts as a mistake, whether a taught version stays, and the words
+  between the app and the helper (`LessonJob`, `LessonMessage`). Pure, no
+  dependencies, tested on Linux too.
+- `Packages/LessonHelper` is `ramble-lessons`, which gives the lesson: MLX
+  Swift, Swift 6.3, Apple silicon only, and a process of its own, so that a
+  fault or its 4 GB of memory never touch a dictation. It takes its job on
+  standard input and answers on standard output. The app does not depend on it
+  and offers lessons only if it finds it in `Contents/MacOS`.
+  `./scripts/build-lesson-helper.sh` builds it, `scripts/build-dmg.sh` puts it
+  into the image, and on Linux
+  `SPM_CUDA=0 swift test --package-path Packages/LessonHelper` tests it.
 - `apps/macos` contains the thin SwiftUI/AppKit application layer.
 - `apps/ios` is the iPhone app: SwiftUI for iOS 26 on the same two packages
   (DictationCore's pure logic, not DictationAudio, whose capture is Core Audio
@@ -123,6 +163,19 @@ the public privacy description in `README.md` if this boundary ever changes.
   `web/ramble/dist`, and `web/ramble/tests/page.test.mjs` walks through it in
   Chromium with the real model; `tests/any-browser.html` does it in whatever
   browser opens it. A server has to send COOP and COEP headers.
+- `web/voices` is the recording app: plain files like `web/ramble`, with the
+  desktop app's look laid beside them by `lay.mjs`. It is a game: `game/play.js`
+  runs a story that is read aloud while the page itself plays more and more noise,
+  `game/rules.js` decides what came through, `plan.js` what is read next,
+  `keep.js` holds every take on the device, `parcel.js` makes the file that a
+  person sends, and `mac/voices.py` checks it and sorts it in.
+  Texts, consent and questions of law are in `web/voices/README.md`.
+  `./scripts/test-voices.sh` tests all of it.
+- `apps/voices-mac` is the recording app for a Mac, a small Swift package around
+  those pages: `MacEar.swift` opens a MacBook's three microphones, `Pages.swift`
+  gives the window its files and the sound, `ShareMenu.swift` is the Mac's own
+  menu. `swift test --package-path apps/voices-mac` walks through it, and
+  `apps/voices-mac/build.sh` builds the app.
 - Meeting recording lives at the application layer and stays out of `core/`:
   macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
   one window in `UI/Window`), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and
@@ -140,7 +193,18 @@ and an optional camera bubble is composited into a local H.264 MP4. This path
 does not add a media server, cloud storage, YouTube integration, or another
 network exception.
 
-LocalASR depends on DictationCore. Recognition runs in the application process.
+Optional camera lip reading stays in this same macOS layer. Turning **Also read
+my lips** on requests camera access once; `LipCameraCapture.swift` and
+`VisionFaceCuts.swift` open the camera only while the dictation key is held,
+cut mouth crops in memory, and discard frames. `LocalASR` runs `ORE` lip
+inference, sync (`camera_offsets.orso`, written only while the camera row is on
+and expiring after 90 unused days), and optional normal-speech sum-only
+adaptation behind the separate **Learn my lips** toggle (off by default) inside
+`LipSums/` (`0700`/`0600`, excluded from backups, cleared synchronously by
+**Forget** and **Delete all**), with zero added network surface.
+
+LocalASR depends on DictationCore. Recognition runs in the application process,
+a lesson in the helper's.
 No package depends on the application layer.
 
 ### The shared core (cross-platform)
@@ -151,7 +215,9 @@ No package depends on the application layer.
   `ramble-engine` (the only crate touching the recognition engine),
   `ramble-history`, `ramble-sync` (one dictionary and one set of numbers for a
   person's devices), `ramble-page` (a recording as one HTML file that asks
-  nothing of the internet), and `ramble-ffi` (the Swift boundary).
+  nothing of the internet), `ramble-game` (Reed aloud, the game that proves a
+  taught voice: its rules, its noise and its texts, held to `web/voices/game` by
+  a recording), and `ramble-ffi` (the Swift boundary).
 - `ramble-core` and `ramble-text` perform no I/O whatsoever: no files, no
   devices, no network, no clock of their own. Time arrives as a parameter and
   effects leave as values. `SessionMachine` is the whole dictation flow in that
@@ -199,8 +265,11 @@ No package depends on the application layer.
 - Never log dictated text, individual words, keystrokes, or user file names.
   Two stores persist audio and transcripts, and both are documented in
   `README.md`: dictation history, bounded by an explicit retention setting, and
-  recordings, bounded by nothing except the person deleting them. Anything that
-  persists a third thing writes its own README paragraph before it lands.
+  recordings, bounded by nothing except the person deleting them. The version of
+  the model that learned a voice (`Models/Personal`) is a third thing with its
+  own paragraph, and `LessonRecord` keeps only numbers about the last lesson; a
+  lesson writes no words, no sound and no teacher's text to the disk. Anything
+  that persists a fourth writes its README paragraph before it lands.
 - Write to the clipboard only with
   `prepareForNewContents(with: .currentHostOnly)` and the required transient and
   concealed markers. A plain `clearContents()` can leak dictation through

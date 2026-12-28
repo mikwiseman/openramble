@@ -201,6 +201,15 @@ impl Ending {
     }
 }
 
+/// A correction belongs to these waiting words only. Sending it with the
+/// block keeps an old window from correcting a newer take.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Correction {
+    pub hebrew_take: u64,
+    pub hebrew_retry: bool,
+}
+
 /// Everything the block can show.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -219,10 +228,17 @@ pub enum Block {
     /// The block with nobody speaking, for a moment: who changes its size sees
     /// what was chosen, where it will stand.
     Sample,
+    /// The one automatic insertion that can still be taken back.
+    Hebrew {
+        take: u64,
+        retry: bool,
+    },
     #[serde(rename_all = "camelCase")]
     Waiting {
         #[serde(flatten)]
         waiting: Waiting,
+        #[serde(flatten)]
+        correction: Option<Correction>,
         /// The dictation key, drawn on the block as the thing to press.
         key: Hotkey,
         /// Whether the real key is down: the drawn one goes down with it.
@@ -288,6 +304,7 @@ impl Block {
     pub fn after(outcome: &Outcome, waiting: Option<Waiting>, key: Hotkey) -> Self {
         if let Some(waiting) = waiting {
             return Block::Waiting {
+                correction: None,
                 waiting,
                 key,
                 key_down: false,
@@ -372,9 +389,15 @@ impl Block {
                 },
             )),
             Block::Sample => Some((SAMPLE_STAY, Block::Hidden)),
-            Block::Waiting { waiting, .. } if waiting.copied => Some((COPIED_STAY, Block::Hidden)),
+            Block::Waiting {
+                waiting,
+                correction: None,
+                ..
+            } if waiting.copied => Some((COPIED_STAY, Block::Hidden)),
             Block::Ending { ending } => Some((ending.stay(), Block::Hidden)),
-            Block::Hidden | Block::Take { .. } | Block::Waiting { .. } => None,
+            Block::Hidden | Block::Take { .. } | Block::Waiting { .. } | Block::Hebrew { .. } => {
+                None
+            }
         }
     }
 
@@ -390,6 +413,7 @@ impl Block {
         matches!(
             self,
             Block::Waiting { .. }
+                | Block::Hebrew { .. }
                 | Block::Ending {
                     ending: Ending::VoiceLocked
                 }
@@ -422,6 +446,7 @@ impl Phase {
             // to show, because silence is never red.
             Block::Hidden
             | Block::Sample
+            | Block::Hebrew { .. }
             | Block::Take {
                 mark: Mark::Starting,
                 ..
@@ -608,6 +633,7 @@ mod tests {
 
     fn waiting_block(copied: bool) -> Block {
         Block::Waiting {
+            correction: None,
             waiting: waiting(copied),
             key: Hotkey::RightControl,
             key_down: false,

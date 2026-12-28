@@ -10,6 +10,7 @@ import { momentOfWord } from "../moments.mjs";
 import { app } from "./app.js";
 import { clock } from "./controls.js";
 import { attribute, make, own, reduced } from "./dom.js";
+import { isPlainKey } from "./keys.mjs";
 import { columnFor, linesIn, roomFor, together, turnAt } from "./recording-rules.mjs";
 import { sound } from "./sound.js";
 
@@ -89,7 +90,7 @@ export function theTalk(row, turns, scroller, { canHear }) {
     timeOf((stop = at)).tabIndex = 0;
   };
   node.addEventListener("keydown", (event) => {
-    if (!event.target.matches(".turn-time") || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!event.target.matches(".turn-time") || !isPlainKey(event)) return;
     const to = { ArrowDown: stop + 1, ArrowUp: stop - 1, Home: 0, End: turns.length - 1 }[event.key];
     if (to === undefined) return;
     event.preventDefault();

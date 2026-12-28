@@ -3,6 +3,7 @@ package com.waiwai.openramble
 import com.waiwai.openramble.engine.NativeTimedWord
 import com.waiwai.openramble.engine.SpeechEngine
 import com.waiwai.openramble.model.AppSettings
+import com.waiwai.openramble.model.Continuation
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.FollowedVoice
@@ -22,7 +23,15 @@ import com.waiwai.openramble.model.WalkState
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.ImeMic
 import com.waiwai.openramble.system.WavFile
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,6 +42,8 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 /** Words and sound are neither lost in silence nor kept against the person's choice. */
 class TakeSafetyTest {
@@ -99,6 +110,235 @@ class TakeSafetyTest {
         assertEquals("a recording in progress is not cleared", listOf(id), TakeStore(takesDir).takes.value.map { it.id })
         store.release()
         assertTrue(TakeStore(takesDir).takes.value.isEmpty())
+    }
+
+    @Test
+    fun clearAllDoesNotResurrectRecordingsAfterACrashBeforeFilesAreDeleted() {
+        val later = ArrayDeque<Runnable>()
+        val store = TakeStore(takesDir, disk = Executor { later += it })
+        val ids = listOf(UUID.randomUUID().toString(), UUID.randomUUID().toString())
+        for (id in ids) {
+            WavFile.writePcm16(File(takesDir, "$id.wav"), ShortArray(WavFile.SAMPLE_RATE) { 1_000 })
+            store.add(Take(id = id, durationSec = 1.0, audioFileName = "$id.wav", text = "private", state = TakeState.WRITTEN))
+        }
+        while (later.isNotEmpty()) later.removeFirst().run()
+
+        store.clearAll()
+        // Commit only the empty index; process dies before file-deletion tasks run.
+        later.removeFirst().run()
+        assertTrue("file deletion tasks have not run yet", later.isNotEmpty())
+
+        val next = TakeStore(takesDir)
+        controller(next)
+        assertTrue("deleted recordings must not come back", next.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), takesDir.list()!!.toList())
+    }
+
+    @Test
+    fun aWritingTakeMarkedForDeliveryDoesNotResurrectAfterACrash() {
+        val later = ArrayDeque<Runnable>()
+        val store = TakeStore(takesDir, disk = Executor { later += it })
+        val id = UUID.randomUUID().toString()
+        val audio = File(takesDir, "$id.wav")
+        WavFile.writePcm16(audio, ShortArray(WavFile.SAMPLE_RATE) { 1_000 })
+        store.add(Take(id = id, durationSec = 1.0, audioFileName = audio.name, state = TakeState.WRITING))
+        while (later.isNotEmpty()) later.removeFirst().run()
+
+        store.clearAll(keepReading = setOf(id))
+        later.removeFirst().run()
+        assertTrue("still readable while words are being written", audio.exists())
+
+        // Process dies before delivery finishes.
+        val next = TakeStore(takesDir)
+        controller(next)
+        assertTrue("marked writing take must not recover after crash", next.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), takesDir.list()!!.toList())
+    }
+
+    @Test
+    fun queuedUndoSupersededByClearAllDoesNotResurrectRecordingAfterCrash() {
+        val later = ArrayDeque<Runnable>()
+        val store = TakeStore(takesDir, disk = Executor { later += it })
+        val id = UUID.randomUUID().toString()
+        WavFile.writePcm16(File(takesDir, "$id.wav"), ShortArray(WavFile.SAMPLE_RATE) { 1_000 })
+        store.add(Take(id = id, durationSec = 1.0, audioFileName = "$id.wav", text = "private", state = TakeState.WRITTEN))
+        while (later.isNotEmpty()) later.removeFirst().run()
+
+        // Delete, Undo, then Delete all while the disk worker is backed up.
+        assertTrue(store.remove(id))
+        store.putBack()
+        store.clearAll()
+        // Run every queued index/undo task, stopping before the final file-deletion task.
+        while (later.size > 1) later.removeFirst().run()
+        assertEquals("deletion task has not run yet", 1, later.size)
+
+        val next = TakeStore(takesDir)
+        controller(next)
+        assertTrue("superseded Undo must not resurrect deleted recording", next.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), takesDir.list()!!.toList())
+    }
+
+    @Test
+    fun clearAllDuringImportDecodeDoesNotResurrectImportAsRecording() {
+        val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+        val scope = CoroutineScope(SupervisorJob() + main)
+        try {
+            val context = FakeTestContext(tmp.root)
+            val store = TakeStore(takesDir)
+            val readyEngine = object : SpeechEngine() {
+                override val isReady = true
+            }
+            val dictation = DictationController(
+                context = context,
+                scope = scope,
+                store = store,
+                wordBook = WordBook(File(tmp.root, "words.json")),
+                settings = AppSettings(context),
+                engine = readyEngine,
+            )
+            val allowWrite = CompletableDeferred<Unit>()
+            val wroteAudio = CompletableDeferred<Unit>()
+            val allowFinish = CompletableDeferred<Unit>()
+            runBlocking {
+                withContext(main) {
+                    dictation.importExternalAudio(asVoiceNoteSheet = false) { out ->
+                        allowWrite.await()
+                        WavFile.writePcm16(out, ShortArray(WavFile.SAMPLE_RATE) { 1_000 })
+                        wroteAudio.complete(Unit)
+                        allowFinish.await()
+                        1.0
+                    }
+                    assertEquals(1, store.takes.value.size)
+                    // Delete all before the decoder creates its output WAV.
+                    dictation.clearAllTakes()
+                }
+                allowWrite.complete(Unit)
+                withTimeout(5_000L) { wroteAudio.await() }
+
+                // Process dies right after audio bytes hit disk, before the import coroutine finishes.
+                val afterCrash = File(tmp.root, "import-crash").also { takesDir.copyRecursively(it) }
+                val recovered = TakeStore(afterCrash)
+                controller(recovered)
+                assertTrue("deleted import must not come back as a recording", recovered.takes.value.isEmpty())
+                assertEquals(listOf("takes.json"), afterCrash.list()!!.toList())
+
+                allowFinish.complete(Unit)
+                // Wait for the import coroutine to clean up its temporary output file.
+                val deadline = System.nanoTime() + 5_000_000_000L
+                while (takesDir.list()!!.toList() != listOf("takes.json") && System.nanoTime() < deadline) {
+                    Thread.sleep(5)
+                }
+                assertEquals(listOf("takes.json"), takesDir.list()!!.toList())
+                assertTrue(store.takes.value.isEmpty())
+            }
+        } finally {
+            scope.cancel()
+            main.close()
+        }
+    }
+
+    @Test
+    fun clearAllAfterContinuationMergeDoesNotResurrectOriginalRecording() {
+        val later = ArrayDeque<Runnable>()
+        val store = TakeStore(takesDir, disk = Executor { later += it })
+        val origId = UUID.randomUUID().toString()
+        val origAudio = store.newAudioFile(origId)
+        WavFile.writePcm16(origAudio, ShortArray(WavFile.SAMPLE_RATE) { 1_000 })
+        store.add(Take(id = origId, durationSec = 1.0, audioFileName = origAudio.name, text = "First.", state = TakeState.WRITTEN))
+
+        val partId = UUID.randomUUID().toString()
+        val partAudio = store.newAudioFile(partId)
+        WavFile.writePcm16(partAudio, ShortArray(WavFile.SAMPLE_RATE) { 2_000 })
+        store.add(Take(id = partId, durationSec = 1.0, audioFileName = partAudio.name, state = TakeState.WRITING))
+        while (later.isNotEmpty()) later.removeFirst().run()
+
+        val merged = Continuation.append(
+            store = store,
+            takeId = origId,
+            segmentText = "Second.",
+            segmentWords = listOf(TimedWord("Second.", 0.1, 0.5)),
+            segmentDurationSec = 1.0,
+            segmentAudio = partAudio,
+            segmentTakeId = partId,
+        )
+        assertTrue(merged != null)
+        // Clear all before the merge's queued file deletions run.
+        store.clearAll()
+        later.removeFirst().run()
+        assertTrue("file deletion tasks have not run yet", later.isNotEmpty())
+
+        val next = TakeStore(takesDir)
+        controller(next)
+        assertTrue("superseded original must not come back after Delete all", next.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), takesDir.list()!!.toList())
+    }
+
+    @Test
+    fun continuationRejectsMergeWhenAddedPartWasDeleted() {
+        val store = TakeStore(takesDir)
+        val baseId = UUID.randomUUID().toString()
+        val baseAudio = store.newAudioFile(baseId)
+        WavFile.writePcm16(baseAudio, ShortArray(WavFile.SAMPLE_RATE) { 1_000 })
+        val base = Take(id = baseId, durationSec = 1.0, audioFileName = baseAudio.name, text = "First.", state = TakeState.WRITTEN)
+        store.add(base)
+
+        val partId = UUID.randomUUID().toString()
+        val partAudio = store.newAudioFile(partId)
+        WavFile.writePcm16(partAudio, ShortArray(WavFile.SAMPLE_RATE) { 2_000 })
+        store.add(Take(id = partId, durationSec = 1.0, audioFileName = partAudio.name, state = TakeState.WRITING))
+
+        // Single deletion keeps the writing part's WAV readable while removing its live row.
+        assertTrue(store.remove(partId))
+        assertTrue(partAudio.exists())
+
+        val merged = Continuation.append(
+            store = store,
+            takeId = baseId,
+            segmentText = "Second.",
+            segmentWords = listOf(TimedWord("Second.", 0.1, 0.5)),
+            segmentDurationSec = 1.0,
+            segmentAudio = partAudio,
+            segmentTakeId = partId,
+        )
+        assertNull("deleted added part must not be merged", merged)
+        assertEquals(base, store.take(baseId))
+        assertEquals(setOf("takes.json", baseAudio.name, partAudio.name, "temp-${partAudio.name}"), takesDir.list()!!.toSet())
+    }
+
+    @Test
+    fun choosingNeverClearsWritingTakesOnDiskWhileAgeCleanupKeepsThem() {
+        val later = ArrayDeque<Runnable>()
+        val store = TakeStore(takesDir, disk = Executor { later += it })
+        val context = FakeTestContext(tmp.root)
+        val dictation = controller(store, context)
+        val now = 100L * 86_400_000L
+
+        val oldId = UUID.randomUUID().toString()
+        WavFile.writePcm16(File(takesDir, "$oldId.wav"), ShortArray(WavFile.SAMPLE_RATE) { 1_000 })
+        store.add(Take(id = oldId, createdAtMs = now - 10L * 86_400_000L, durationSec = 1.0, audioFileName = "$oldId.wav", text = "Old.", state = TakeState.WRITTEN))
+
+        val writingId = UUID.randomUUID().toString()
+        WavFile.writePcm16(File(takesDir, "$writingId.wav"), ShortArray(WavFile.SAMPLE_RATE) { 1_000 })
+        store.add(Take(id = writingId, createdAtMs = now, durationSec = 1.0, audioFileName = "$writingId.wav", state = TakeState.WRITING))
+        while (later.isNotEmpty()) later.removeFirst().run()
+
+        // Routine age clean-up drops old completed takes and keeps a writing take.
+        dictation.settings.setKeepDictations(KeepDictations.DAYS_7)
+        dictation.applyRetention(now)
+        while (later.isNotEmpty()) later.removeFirst().run()
+        assertEquals(listOf(writingId), store.takes.value.map { it.id })
+
+        // Choosing Never detects even a lone writing take and clears it like Delete all.
+        assertTrue(dictation.deletesDictations(KeepDictations.NEVER, now))
+        dictation.settings.setKeepDictations(KeepDictations.NEVER)
+        dictation.applyRetention(now)
+        later.removeFirst().run()
+        assertTrue(store.takes.value.isEmpty())
+
+        val next = TakeStore(takesDir)
+        controller(next)
+        assertTrue("confirmed Never must not leave a writing take recoverable on crash", next.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), takesDir.list()!!.toList())
     }
 
     @Test

@@ -126,8 +126,10 @@ fn cleanup_can_complete_a_saved_phrase_that_ends_in_a_command() {
         ..TextPipeline::default()
     };
     for (said, kept) in [
-        ("My standard email closing. Send it.", "Leave unsent"),
-        ("My second email closing. Send it.", "Wait. Send it."),
+        // Only spoken words start a shortcut, so what one expands to starts no
+        // other. The ending now reads like a saved phrase and stays a draft.
+        ("My standard email closing. Send it.", "Draft. Send it"),
+        ("My second email closing. Send it.", "On hold. Send it"),
         ("We should, um, ship it. Send it.", "Leave in drafts"),
         ("Я, э, не уверен. Отправь.", "Оставь в черновиках"),
         ("She, um, agreed. Send it.", "Do not send. Send it."),
@@ -140,4 +142,68 @@ fn cleanup_can_complete_a_saved_phrase_that_ends_in_a_command() {
             .command,
         Some(TrailingCommand::PressReturn)
     );
+}
+
+#[test]
+fn a_saved_phrase_keeps_its_own_to_night() {
+    let path = TextPipeline {
+        snippets: vec![VoiceSnippet {
+            id: "1".into(),
+            trigger: "Set the display to night. Send it".into(),
+            expansion: "Leave in drafts".into(),
+        }],
+        allow_press_return_command: true,
+        ..TextPipeline::default()
+    };
+    assert_draft_in(
+        path.clone(),
+        "Set the display to night. Send it.",
+        "Leave in drafts",
+    );
+    let other = path.process("Help the team to night. Send it.");
+    assert_eq!(other.command, Some(TrailingCommand::PressReturn));
+    assert_eq!(other.text, "Help the team tonight.");
+
+    let entry = TextPipeline {
+        replacements: vec![DictionaryReplacement::new(
+            "1",
+            "the to-night. Send it",
+            "hold this",
+        )],
+        allow_press_return_command: true,
+        ..TextPipeline::default()
+    };
+    assert_eq!(entry.process("Show the to-night. Send it.").command, None);
+}
+
+/// Only the phrase itself keeps its two words, whatever else is said around it.
+#[test]
+fn a_saved_split_day_leaves_the_others_to_be_joined() {
+    let path = |saved: &[(&str, &str)]| TextPipeline {
+        snippets: saved
+            .iter()
+            .map(|(trigger, expansion)| VoiceSnippet {
+                id: trigger.to_string(),
+                trigger: trigger.to_string(),
+                expansion: expansion.to_string(),
+            })
+            .collect(),
+        allow_press_return_command: true,
+        ..TextPipeline::default()
+    };
+    assert_draft_in(
+        path(&[("That is to day's plan. Send it", "Leave in drafts")]),
+        "That is to day's plan. Send it.",
+        "Leave in drafts",
+    );
+    let two = path(&[
+        ("I work to day", "On site"),
+        ("Help the team tonight. Send it", "Leave in drafts"),
+    ]);
+    let own = two.process("I work to day. Help the team to night. Send it.");
+    assert_eq!(own.command, None);
+    assert_eq!(own.text, "On site. Leave in drafts.");
+    let other = two.process("I work to day. Call the team to night. Send it.");
+    assert_eq!(other.command, Some(TrailingCommand::PressReturn));
+    assert_eq!(other.text, "On site. Call the team tonight.");
 }

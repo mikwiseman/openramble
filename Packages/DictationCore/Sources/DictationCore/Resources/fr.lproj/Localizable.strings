@@ -38,7 +38,7 @@
 "Camera preview unavailable" = "Aperçu de la caméra indisponible";
 "Cancel" = "Annuler";
 "Check that your display and selected devices are available, then try again." = "Vérifiez que l’écran et les appareils choisis sont disponibles, puis réessayez.";
-"Checking every file against its checksum." = "Vérification de chaque fichier avec sa somme de contrôle.";
+"Checking every file against its checksum." = "Vérification des sommes de contrôle des fichiers.";
 "Command line" = "Ligne de commande";
 "Connect a display, then try again." = "Branchez un écran, puis réessayez.";
 "Continue" = "Continuer";
@@ -164,7 +164,7 @@
 "Position" = "Position";
 "Preparing the audio" = "Préparation de l’audio";
 "Press keys" = "Appuyez sur des touches";
-"Press the keys you want. Escape cancels, Delete removes it." = "Appuyez sur les touches voulues. Échap annule, la touche Supprimer efface le raccourci.";
+"Press the keys you want. Escape cancels, Delete removes it." = "Appuyez sur les touches. Échap annule, Supprimer efface le raccourci.";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "La touche 🌐 déclenche déjà %@ : la dictée et cette action se lanceront ensemble. Pour changer cela : Réglages Système → Clavier → « Appuyer sur la touche 🌐 pour ». %@";
 "Privacy" = "Confidentialité";
 "Ready to dictate" = "Prêt pour la dictée";
@@ -182,8 +182,8 @@
 "Recording stopped, waiting for the speech model to load" = "Enregistrement arrêté, en attente du chargement du modèle vocal";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Enregistrement arrêté : l’écriture n’était plus possible. Tout ce qui précède a été conservé.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Enregistrement arrêté : ce Mac n’a plus d’espace libre. Tout ce qui précède a été conservé.";
-"Recording what you hear needs macOS 14.2 or later. Dictation and voice notes are unaffected." = "Pour enregistrer ce que vous entendez, il faut macOS 14.2 ou version ultérieure. La dictée et les notes vocales ne sont pas concernées.";
-"Recording what you hear needs macOS 14.2 or later. Everything else works." = "Pour enregistrer ce que vous entendez, il faut macOS 14.2 ou version ultérieure. Tout le reste fonctionne.";
+"Recording what you hear needs macOS 14.2 or later. Dictation and voice notes are unaffected." = "Enregistrer le son du Mac nécessite macOS 14.2 ou ultérieur. La dictée et les notes vocales restent disponibles.";
+"Recording what you hear needs macOS 14.2 or later. Everything else works." = "Enregistrer le son du Mac nécessite macOS 14.2 ou ultérieur. Le reste fonctionne.";
 "Recording, paused" = "Enregistrement en pause";
 "Recordings" = "Enregistrements";
 "Records you and the other side until you stop" = "Enregistre votre voix et vos interlocuteurs jusqu’à l’arrêt";
@@ -235,7 +235,7 @@
 "Stopped because this Mac ran out of space. Everything up to that moment was kept." = "Arrêté, car ce Mac n’a plus d’espace libre. Tout ce qui précède a été conservé.";
 "Stops the download and deletes the partially downloaded files." = "Arrête le téléchargement et supprime les fichiers partiellement téléchargés.";
 "System Audio" = "Son du système";
-"System audio is off. Recordings include your voice only until you turn it on." = "Le son du système est désactivé. Les enregistrements ne contiennent que votre voix tant que vous ne l’activez pas.";
+"System audio is off. Recordings include your voice only until you turn it on." = "Le son du système est coupé. Seule votre voix est enregistrée jusqu’à ce que vous l’activiez.";
 "System default" = "Par défaut du système";
 "Text inserted" = "Texte inséré";
 "That dictation's audio is gone." = "L’audio de cette dictée n’existe plus.";
@@ -249,7 +249,7 @@
 "The dictionary couldn't be exported: %@" = "Impossible d’exporter le dictionnaire : %@";
 "The dictionary file couldn't be read." = "Impossible de lire le fichier du dictionnaire.";
 "The dictionary wasn't saved: %@" = "Le dictionnaire n’a pas été enregistré : %@";
-"The download didn't match its checksums: %@" = "Le téléchargement ne correspond pas aux sommes de contrôle : %@";
+"The download didn't match its checksums: %@" = "Sommes de contrôle du téléchargement incorrectes : %@";
 "The export was cancelled." = "L’exportation a été annulée.";
 "The file couldn't be opened." = "Impossible d’ouvrir le fichier.";
 "The key you hold down while dictating" = "La touche à maintenir pendant la dictée";
@@ -396,7 +396,7 @@
 "History" = "Historique";
 "Downloads about %@ MB. This is the only download the app needs." = "Télécharge environ %@ Mo. C’est le seul téléchargement dont l’app a besoin.";
 "Downloading Hebrew" = "Téléchargement de l’hébreu";
-"Dictation keeps working while it downloads." = "La dictée continue de fonctionner pendant le téléchargement.";
+"Dictation keeps working while it downloads." = "Vous pouvez dicter pendant le téléchargement.";
 "Checking Hebrew" = "Vérification de l’hébreu";
 "Hebrew is ready" = "L’hébreu est prêt";
 "Hebrew didn't download" = "L’hébreu n’a pas été téléchargé";
@@ -405,7 +405,7 @@
 "Removing Hebrew" = "Suppression de l’hébreu";
 "Hebrew" = "Hébreu";
 "Remove" = "Supprimer";
-"Downloads about %@ MB. Dictation keeps working meanwhile." = "Télécharge environ %@ Mo. La dictée continue de fonctionner pendant ce temps.";
+"Downloads about %@ MB. Dictation keeps working meanwhile." = "Télécharge environ %@ Mo. Vous pouvez continuer à dicter.";
 "Frees up disk space. Dictation in other languages is not affected." = "Libère de l’espace disque. La dictée dans les autres langues n’est pas affectée.";
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Le modèle hébreu facultatif est Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, sous licence CC BY 4.0, entraîné sur l’audio d’ivrit.ai. Conversion GGUF par vladkens.";
 "Remove Hebrew?" = "Supprimer l’hébreu ?";
@@ -442,7 +442,7 @@
 "Couldn't summarize this recording: %@" = "Impossible de résumer cet enregistrement : %@";
 "Couldn't copy the summary." = "Impossible de copier le résumé.";
 "Finish setup before editing selected text by voice." = "Terminez la configuration avant de retoucher du texte à la voix.";
-"Select text first, then press %@ and say how to edit it." = "Sélectionnez d’abord du texte, puis appuyez sur %@ et dites comment le modifier.";
+"Select text first, then press %@ and say how to edit it." = "Sélectionnez le texte, appuyez sur %@ et dites comment le modifier.";
 "Editing selection on this Mac" = "Retouche de la sélection sur ce Mac";
 "Say how to edit the selection" = "Dites comment modifier la sélection";
 "Summarizing" = "Résumé en cours";
@@ -458,7 +458,7 @@
 "Couldn't copy for AI agent." = "Impossible de copier pour l’agent IA.";
 
 "Ready for offline dictation." = "Prêt pour la dictée hors ligne.";
-"Dictation and speaker identification stop working until you download the %@ MB model again." = "La dictée et l’identification des intervenants ne fonctionneront plus tant que vous n’aurez pas retéléchargé le modèle de %@ Mo.";
+"Dictation and speaker identification stop working until you download the %@ MB model again." = "Dictée et identification des intervenants seront suspendues jusqu’au prochain téléchargement du modèle de %@ Mo.";
 "%@ is available" = "%@ est disponible";
 "Updating to %@" = "Mise à jour vers %@";
 "Verifying %@" = "Vérification : %@";
@@ -469,7 +469,7 @@
 "Retry %@ update" = "Réessayer la mise à jour vers %@";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Télécharge environ %@ Mo en arrière-plan. La dictée continue de fonctionner pendant ce temps.";
 "Dictation keeps using the current model until verification finishes." = "La dictée utilise le modèle actuel jusqu’à la fin de la vérification.";
-"Dictation keeps working without it." = "La dictée continue de fonctionner sans lui.";
+"Dictation keeps working without it." = "Vous pouvez continuer à dicter.";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "L’identification des intervenants utilise pyannote segmentation (MIT) et WeSpeaker ResNet34 (CC BY 4.0), conversions CoreML par FluidInference.";
 "Share…" = "Partager…";
 
@@ -557,7 +557,7 @@
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Son fichier audio a été déplacé ou supprimé en dehors de Ramble. Vous pouvez retirer cette entrée.";
 "Jump to latest" = "Aller au plus récent";
 "Keyboard settings…" = "Réglages Clavier…";
-"Lets Ramble record the other people in a call. Used only while you are recording." = "Permet à Ramble d’enregistrer vos interlocuteurs pendant un appel. Utilisé uniquement pendant l’enregistrement.";
+"Lets Ramble record the other people in a call. Used only while you are recording." = "Permet à Ramble d’enregistrer vos interlocuteurs en appel. Sert uniquement pendant l’enregistrement.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Déplacez d’abord Ramble dans Applications : sinon le lien pointerait vers un emplacement qui va disparaître.";
 "No dictations yet" = "Aucune dictée pour l’instant";
 "Not now" = "Plus tard";
@@ -595,7 +595,8 @@
 "Separates your voice from others on this Mac." = "Sépare votre voix des autres sur ce Mac.";
 "Show Ramble in" = "Afficher Ramble dans";
 "Show support folder" = "Afficher le dossier de l’app";
-"Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "La parole est reconnue sur ce Mac. Ramble ne se connecte à Internet que pour télécharger le modèle vocal et rechercher les mises à jour.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "La parole est reconnue sur ce Mac. Ramble ne se connecte à Internet que pour les mises à jour et pour télécharger les modèles vocaux, modèles supplémentaires ou fichiers de leçons que vous demandez. Si vous ajoutez un autre appareil, il se synchronise uniquement sur votre réseau local.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "La parole est reconnue sur ce Mac. Ramble ne se connecte à Internet que pour les mises à jour et pour télécharger les modèles vocaux que vous demandez. Si vous ajoutez un autre appareil, il se synchronise uniquement sur votre réseau local.";
 "Speech model installation failed" = "Échec de l’installation du modèle vocal";
 "Speech model installation failed. %@" = "Échec de l’installation du modèle vocal. %@";
 "Speech model needs repair" = "Le modèle vocal doit être réparé";
@@ -608,7 +609,7 @@
 "Stop and insert" = "Arrêter et insérer";
 "Stop and quit" = "Arrêter et quitter";
 "Stopped when Ramble quit." = "Arrêté à la fermeture de Ramble.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Cette dictée a échoué. Votre audio est enregistré. À la prochaine ouverture de Ramble, vous le trouverez dans le menu, sous « Enregistrements récupérés ».";
+"If Ramble recovers this recording, you find it in the menu under Recovered Recordings." = "Si Ramble récupère cet enregistrement, vous le trouverez dans le menu, sous « Enregistrements récupérés ».";
 "The dictations and their audio are removed from this Mac." = "Les dictées et leur audio seront supprimés de ce Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Le dernier enregistrement n’a rien capté du son lu par ce Mac. Autorisez Ramble dans « Enregistrement de l’écran et des sons du système », puis relancez l’app.";
 "The speech model is being deleted." = "Le modèle vocal est en cours de suppression.";
@@ -623,7 +624,7 @@
 "Turn on" = "Activer";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Activez Ramble dans la fenêtre Réglages Système qui vient de s’ouvrir, puis revenez ici.";
 "Update speech model" = "Mettre à jour le modèle vocal";
-"You can keep working. The download won’t be interrupted." = "Vous pouvez continuer à travailler. Le téléchargement ne sera pas interrompu.";
+"You can keep working. The download won’t be interrupted." = "Continuez à travailler. Le téléchargement ne s’interrompra pas.";
 "Your last dictation was not pasted." = "Votre dernière dictée n’a pas été collée.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS supprimera uniquement les entrées Accessibilité de Ramble. Après la relance, vous devrez de nouveau autoriser l’accès.";
 "Show text" = "Afficher le texte";
@@ -641,7 +642,7 @@
 "%@ of 12 s" = "%@ sur 12 s";
 "A little louder, or closer to the microphone." = "Un peu plus fort, ou plus près du micro.";
 "Read in your normal voice. If it’s noisy, try a quieter spot." = "Lisez avec votre voix habituelle. S’il y a du bruit, essayez dans un endroit plus calme.";
-"Ramble heard someone else too. Read the line on your own." = "Ramble a aussi entendu quelqu’un d’autre. Relisez la phrase quand personne d’autre ne parle.";
+"Ramble heard someone else too. Read the line on your own." = "Ramble a entendu une autre voix. Relisez quand personne d’autre ne parle.";
 "Ramble cannot hear you. Check the microphone." = "Ramble ne vous entend pas. Vérifiez le micro.";
 "The microphone is off for Ramble." = "Le micro est désactivé pour Ramble.";
 "Ramble cannot find a microphone." = "Ramble ne trouve aucun micro.";
@@ -702,7 +703,7 @@
 "Forget" = "Oublier";
 "Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Sur l’autre appareil, ouvrez Ramble et choisissez aussi « %@ » dans ses réglages. Les deux doivent être sur le même réseau.";
 "The connection was lost. Try again." = "La connexion a été perdue. Réessayez.";
-"Update Ramble on both devices, then try again." = "Mettez Ramble à jour sur les deux appareils, puis réessayez.";
+"Update Ramble on both devices, then try again." = "Mettez Ramble à jour sur les deux appareils et réessayez.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble ne voit pas votre réseau. Connectez les deux appareils au même Wi-Fi et réessayez.";
 "The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Le dictionnaire et vos chiffres restent les mêmes sur tous vos appareils, par votre propre réseau et sans Internet.";
 "Yes, the same" = "Oui, le même";
@@ -732,7 +733,7 @@
 "Your year as a picture" = "Votre année en image";
 "Save picture" = "Enregistrer l’image";
 "Couldn’t save the file" = "Impossible d’enregistrer le fichier";
-"Coffee machines, open offices and trains are all fine by me." = "Les machines à café, les bureaux ouverts et les trains me conviennent très bien.";
+"Coffee machines, open offices and trains are all fine by me." = "Machines à café, bureaux ouverts et trains me conviennent très bien.";
 "I talk, Ramble types, and the room stays out of it." = "Je parle, Ramble écrit, et le bruit autour reste dehors.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Voici ma voix un jour ordinaire, à un rythme ordinaire.";
 "When someone else speaks, leave their words where they are." = "Quand une autre personne parle, laisse ses paroles de côté.";
@@ -743,4 +744,121 @@
 "General" = "Général";
 " Its sound is in your list, where you can transcribe it again." = " Son audio est dans votre liste, où vous pouvez le retranscrire.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Votre audio est enregistré. À la prochaine ouverture de Ramble, vous le trouverez dans votre liste.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Cette dictée a échoué. Votre audio est enregistré. À la prochaine ouverture de Ramble, vous le trouverez dans votre liste.";
+"If Ramble recovers this recording, you find it in your list." = "Si Ramble récupère cet enregistrement, vous le trouverez dans votre liste.";
+"%@ of 10 s" = "%@ sur 10 s";
+"A few more seconds in your other language." = "Encore quelques secondes dans votre autre langue.";
+"Close to the microphone in a quiet room, one last line." = "Tout près du micro, dans une pièce calme, une dernière phrase.";
+"Keep talking in that language at your normal pace." = "Continuez à parler dans cette langue à votre rythme habituel.";
+"Now whisper it" = "Chuchoter maintenant";
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Chuchotez au calme, plus près du micro. Cela prend environ 12 secondes.";
+"Now whisper it…" = "Chuchoter maintenant…";
+"Ramble knows your other language too." = "Ramble connaît aussi votre autre langue.";
+"Ramble knows your whisper too." = "Ramble connaît aussi votre chuchotement.";
+"Ramble still heard your voice. Whisper with breath only." = "Ramble a encore entendu votre voix. Chuchotez avec le souffle seulement.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble distingue mieux un chuchotement si vous relisez d’abord à voix haute. Cela prend environ 15 secondes.";
+"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Ramble transcrit le mieux les chuchotements avec un second modèle vocal. Il n’est pas sur ce Mac.";
+"Read aloud first" = "Lire d’abord à voix haute";
+"Read in your other language, the way you usually talk. It takes about 10 seconds." = "Lisez dans votre autre langue, comme vous parlez d’habitude. Cela prend environ 10 secondes.";
+"Read it in your other language" = "Lire dans votre autre langue";
+"Read your other language again" = "Relire dans votre autre langue";
+"Remove other language" = "Supprimer l’autre langue";
+"Remove whisper" = "Supprimer le chuchotement";
+"Skip" = "Ignorer";
+"Soft and steady, just a few more words until it knows me." = "Doucement et sans hâte, encore quelques mots pour qu’il me reconnaisse.";
+"Speak in your other language — read anything nearby, or say what you did today." = "Parlez dans votre autre langue. Lisez un texte à portée de main ou racontez votre journée.";
+"This is my quiet voice, late at night or close to the screen." = "Voici ma voix basse, tard dans la nuit ou tout près de l’écran.";
+"To take other voices out, Ramble needs to hear you once more. 15 seconds." = "Pour écarter les autres voix, Ramble a besoin de vous entendre encore une fois. 15 secondes.";
+"Voice and other language. Kept only on this Mac." = "Voix et autre langue. Conservées sur ce Mac uniquement.";
+"Voice and whisper. Kept only on this Mac." = "Voix et chuchotement. Gardés sur ce Mac uniquement.";
+"Voice, whisper and other language. Kept only on this Mac." = "Voix, chuchotement et autre langue. Conservés sur ce Mac uniquement.";
+"When I whisper to myself, keep my words and leave the room out." = "Quand je chuchote tout bas, garde mes mots et laisse le bruit dehors.";
+"Whisper a little closer to the microphone." = "Chuchotez un peu plus près du micro.";
+"Whisper again" = "Chuchoter à nouveau";
+"Whisper again…" = "Chuchoter à nouveau…";
+"Whisper once more, closer to the microphone and in a quiet place." = "Chuchotez encore une fois, plus près du micro et dans un endroit calme.";
+"Also read my lips" = "Lire aussi sur mes lèvres";
+"Camera pictures stay in memory on this Mac and are never saved." = "Les images de la caméra restent en mémoire sur ce Mac, sans être enregistrées.";
+"Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble regarde la bouche devant le Mac, quelle que soit la personne.";
+"Extra models" = "Modèles supplémentaires";
+"Missing: %@" = "Modèles manquants : %@";
+"sound cleaner" = "nettoyage du son";
+"English" = "anglais";
+"Russian" = "russe";
+"lip reading" = "lecture sur les lèvres";
+"Downloading extra models" = "Téléchargement des modèles supplémentaires";
+"Removing extra models" = "Suppression des modèles supplémentaires";
+"Remove extra models?" = "Supprimer les modèles supplémentaires ?";
+"Learn my lips" = "Apprendre le mouvement de mes lèvres";
+"Keeps numbers about how your lips move on this Mac." = "Garde sur ce Mac les mesures des mouvements de vos lèvres.";
+
+/* Download and repair details */
+"unapproved address: %@" = "adresse non autorisée : %@";
+"%@ bytes instead of %@" = "%@ o au lieu de %@ o";
+"unknown address" = "adresse inconnue";
+"invalid Content-Range header" = "plage de données non valide";
+"server resumed at byte %@ instead of %@" = "le serveur a repris à l’octet %@ au lieu de %@";
+"couldn't create temporary download file" = "impossible de créer le fichier temporaire du téléchargement";
+"temporary download file was not open" = "le fichier temporaire du téléchargement n’était pas ouvert";
+"couldn't recover an interrupted model update" = "impossible de reprendre la mise à jour du modèle";
+"the model's ready marker is missing" = "la confirmation que le modèle est prêt manque";
+"the model marker is incompatible with this app version" = "l’identifiant du modèle ne convient pas à cette version de l’app";
+"the model marker is damaged" = "l’identifiant du modèle est endommagé";
+"%@ is a symbolic link" = "%@ est un lien symbolique";
+"the model folder is missing" = "dossier du modèle introuvable";
+"couldn't read the model files" = "impossible de lire les fichiers du modèle";
+"a model file escaped the install directory" = "fichier du modèle hors du dossier d’installation";
+"unexpected file %@" = "fichier inattendu : %@";
+"wrong size for %@" = "taille incorrecte pour %@";
+"%@ is damaged" = "%@ est endommagé";
+"missing files: %@" = "fichiers manquants : %@";
+"download cancelled, but the partial files weren't deleted: %@" = "téléchargement annulé, mais les fichiers incomplets restent sur le disque : %@";
+"%@; staging wasn't deleted: %@" = "%@. Dossier temporaire non supprimé : %@";
+"no public address is published yet for %@" = "aucune adresse publique pour %@ pour le moment";
+"couldn't build a URL for %@" = "impossible de créer une URL pour %@";
+"couldn't store %@: %@" = "impossible d’enregistrer %@ : %@";
+"couldn't delete the model: %@" = "impossible de supprimer le modèle : %@";
+"no public download address is published yet" = "pas encore d’adresse publique de téléchargement";
+
+/* Recording errors */
+"already running" = "enregistrement déjà en cours";
+"microphone unavailable" = "microphone indisponible";
+"another app has exclusive access to the microphone" = "une autre app a l’usage exclusif du microphone";
+"couldn't create the recording format" = "impossible de créer le format d’enregistrement";
+"no input unit to choose a microphone on" = "aucune entrée pour choisir le microphone";
+"the chosen microphone didn't accept the recording (%@)" = "le microphone choisi a refusé l’enregistrement (%@)";
+"the audio tap could not be created (%@)" = "impossible de configurer la capture du son système (%@)";
+"the audio tap device could not be created (%@)" = "impossible de créer le périphérique de capture audio (%@)";
+"couldn't describe the tap's audio format" = "format du son système indéterminé";
+"the audio tap could not be read (%@)" = "impossible de lire le son système (%@)";
+"the audio tap could not be started (%@)" = "impossible de lancer la capture du son système (%@)";
+"couldn't convert %@ Hz / %@ ch to 16 kHz mono" = "échec de conversion de %@ Hz / %@ can. en mono 16 kHz";
+"another audio disk write is still in progress" = "une autre écriture audio est encore en cours";
+"the audio disk queue couldn't keep up" = "le disque n’a pas pu enregistrer le son à temps";
+"audio conversion failed: %@" = "échec de la conversion audio : %@";
+"the microphone didn't provide Float32 PCM" = "le microphone n’a pas fourni de son en Float32 PCM";
+"couldn't create a 16 kHz mono buffer" = "impossible de créer un tampon mono de 16 kHz";
+"the converter rejected an audio frame" = "le convertisseur a refusé une trame audio";
+"the converter didn't return Float32 PCM" = "le convertisseur n’a pas fourni de son en Float32 PCM";
+
+/* otherVoiceWaits */
+"Your voice wasn't heard. Not pasted." = "Votre voix n’a pas été entendue. Non collé.";
+
+/* LoudEmptyTake */
+"Too loud to be sure. Your recording is in History." = "Trop bruyant pour en être sûr. Votre enregistrement est dans Historique.";
+"Read it again" = "Relire";
+"Read again without the Lock" = "Relire sans Voice Lock";
+
+/* WhisperLessonFlow & UntaughtWhisperTake */
+"Later" = "Plus tard";
+"Now the same, whispered. It takes about 12 seconds." = "Maintenant la même chose, en chuchotant. Cela prend environ 12 secondes.";
+"Your voice is saved. You can add your whisper later in Settings." = "Votre voix est enregistrée. Vous pourrez ajouter votre chuchotement plus tard dans Réglages.";
+"Your whisper isn’t taught yet." = "Votre chuchotement n’est pas encore appris.";
+"Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ne connaît pas encore votre chuchotement. Votre enregistrement est dans Historique.";
+
+/* DraftHoldRule */
+"Held for review" = "En attente de vérification";
+"Your voice wasn't clear enough. Held for review." = "Votre voix n’était pas assez claire. En attente de vérification.";
+"Short take wasn't confirmed as your voice. Held for review." = "La prise courte n’a pas été confirmée comme votre voix. En attente de vérification.";
+"Whispered take wasn't confirmed as your voice. Held for review." = "La prise chuchotée n’a pas été confirmée comme votre voix. En attente de vérification.";
+"Microphone changed and voice wasn't confirmed. Held for review." = "Le microphone a changé et la voix n’a pas été confirmée. En attente de vérification.";
+"Quiet take wasn't confirmed as your voice. Held for review." = "La prise à voix basse n’a pas été confirmée comme votre voix. En attente de vérification.";
