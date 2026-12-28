@@ -15,13 +15,20 @@ jobs:
     timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
+      FFI_PLATFORMS: macos
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - run: sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; sw_vers; xcodebuild -version; ls -d /Applications/Xcode*
-      - name: The shared core for Swift
-        uses: ./.github/actions/shared-core
+      # Built by the last round in 23 minutes; nothing of it has changed since.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          platforms: macos
+          path: |
+            Packages/RambleCoreFFI/RambleCoreFFI.xcframework
+            Packages/RambleCoreFFI/Sources/RambleCore
+            Packages/RambleCoreFFI/.built-from
+          key: shared-core-1b703704bf427a465e211c3cd5331ac6b517a2cb
+          fail-on-cache-miss: true
+      - run: ./scripts/build-ffi.sh --key > Packages/RambleCoreFFI/.built-from && ./scripts/build-ffi.sh
       - name: From nothing
         timeout-minutes: 50
         run: time UNSIGNED_RELEASE_TOPOLOGY=1 APPLE_SILICON_ONLY=1 BUILD_NUMBER_OVERRIDE=152.1 ./scripts/build-dmg.sh
