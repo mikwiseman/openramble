@@ -296,3 +296,8 @@ See [docs/release.md](docs/release.md) and [AGENTS.md](AGENTS.md).
 - `./scripts/check.sh` also runs the Rust workspace and the conformance check.
   For Rust alone: `cargo test`, `cargo clippy --all-targets -- -D warnings`,
   `cargo fmt --all --check`.
+- What was green for exactly the same files is not run again, here, in CI or at
+  a release: `scripts/ci/proof.py`.
+- No function may grow past what `scripts/check-long-functions.py` allows. The
+  compiler copies an async function once for every `await` in it: the longest one
+  of 0.71 took 13 GB and minutes in every build. Cut it into nested functions.

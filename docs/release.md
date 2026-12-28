@@ -73,8 +73,8 @@ machine has been prepared.
 The release script requires:
 
 - a clean `main` branch exactly matching `origin/main`;
-- a successful CI run for the same commit, or the complete local check, which
-  the script then runs itself (`VERIFY=local`);
+- every test green for exactly this code, wherever it ran; see
+  [Nothing is tested twice](#nothing-is-tested-twice);
 - matching marketing and bundle versions in `apps/macos/project.yml`;
 - English release notes at `docs/release-notes/<version>.md`;
 - an installed recognition model for both offline runtime checks;
@@ -113,6 +113,29 @@ and version-bumped and never existed for anyone, because the tail was never
 run and nothing said so. The feed kept serving 0.11.0 and looked healthy doing
 it. A release is not a build that succeeded; it is a feed that serves it.
 
+### Nothing is tested twice
+
+A CI job that was green leaves a proof: a name made of the job and a checksum of
+all files it could read, the workflow and the pinned Xcode among them
+([`scripts/ci/proof.py`](../scripts/ci/proof.py)). A merge that changed nothing
+finds the proof of its pull request, and the release finds it too. So
+
+- `release.sh` runs here only what has no proof, by itself;
+- `./scripts/check.sh` keeps the same kind of note on this Mac, committed or not,
+  and `CHECK_AGAIN=1` runs everything nevertheless;
+- the Intel half and the lesson helper's sums cannot run here. The script waits
+  for GitHub while they run and stops if one is red. `RELEASE_WITHOUT="intel"`
+  goes ahead without, when GitHub has no machine and somebody decided it;
+- the proofs count only while this Mac has the Xcode that CI tests with
+  (`scripts/ci/xcode-version`). To move to a new one, install it here, change the
+  file, and check that GitHub's image named in `ci.yml` has it;
+- the tests that dictate with the real model run at every release, because
+  GitHub's machines have no model, and the image itself is always built, signed,
+  opened and checked anew.
+
+At night CI asks for no proof and runs everything. When GitHub has no machine for
+a job and drops it, `again.yml` starts it again.
+
 ### Build, sign, notarize, and update the feed
 
 `ship.sh` calls this; run it directly only when you want the build without the
@@ -128,9 +151,9 @@ Never pipe it into `tail` or `head` to shorten the output. A pipeline reports
 the exit code of its last command, so a refusal to build reads as a release
 that worked — which is exactly how a release goes missing.
 
-The script checks the shipping network surface, runs the package and
-application tests, traces a recognition for network calls, and always creates a
-fresh universal arm64/x86_64 archive and DMG from the checked-out SHA. It
+The script checks the shipping network surface, runs what has no proof yet,
+dictates with the real model, traces a recognition for network calls, and always
+creates a fresh universal arm64/x86_64 archive and DMG from the checked-out SHA. It
 rechecks that HEAD and tracked inputs stayed unchanged before the archive and
 again after exact-DMG verification. Reusing an earlier artifact is deliberately
 unsupported.

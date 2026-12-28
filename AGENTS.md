@@ -121,7 +121,8 @@ SPARKLE_KEY_PATH="$HOME/.openramble/sparkle-key" \
 ```
 
 The release script requires a clean `main` branch that matches `origin/main`
-and has a successful CI run for the same commit. It validates release notes,
+and whose every test was green for exactly this code, at GitHub or on this Mac;
+it runs only what wasn't. It validates release notes,
 offline runtime behavior, the Developer ID signature, notarization, stapling,
 Gatekeeper acceptance, and the exact Sparkle EdDSA signature of the DMG.
 

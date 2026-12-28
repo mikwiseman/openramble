@@ -10,13 +10,15 @@ the release of that commit.
 At GitHub a proof is a tiny artifact. Only runs of ci.yml on this repository's
 own branches count: a fork can call an artifact whatever it likes. The nightly
 run asks nobody and runs everything. On a Mac it is an empty file under
-~/.openramble/tested, and its name also holds what that Mac brings along.
+~/.openramble/tested, and its name also holds what that Mac brings along. It is
+made of the files as they lie there, committed or not, so what was green before
+a commit is still green after it.
 
     proof.py name JOB                    the artifact's name, for uploading it
     proof.py plan JOB=true JOB=false ... which jobs still have to run (CI)
     proof.py missing SHA                 what a release of this commit still lacks
-    proof.py here JOB                    the file that says JOB was green on this
-                                         Mac; nothing while a change is uncommitted
+    proof.py running SHA                 what of it GitHub hasn't finished yet
+    proof.py here JOB                    the file that says JOB was green on this Mac
 """
 
 from __future__ import annotations
@@ -24,8 +26,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY") or "mikwiseman/openramble"
@@ -150,6 +154,17 @@ def plan(wanted: dict[str, bool]) -> dict[str, bool]:
     return run
 
 
+def runs_of(sha: str) -> list[tuple[dict, dict[str, dict]]]:
+    """Every CI run of main for this commit, with its jobs by name."""
+    runs = ask(f"repos/{REPOSITORY}/actions/runs?head_sha={sha}&branch=main&per_page=50")
+    found = []
+    for run in runs["workflow_runs"]:
+        if run["path"].split("@")[0] == WORKFLOW:
+            jobs = ask(f"repos/{REPOSITORY}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+            found.append((run, {job["name"]: job for job in jobs}))
+    return found
+
+
 def missing(sha: str) -> list[str]:
     files = tree(sha)
     same_app = not os.path.exists(SECOND_RECOGNIZER)
@@ -157,23 +172,42 @@ def missing(sha: str) -> list[str]:
         job for job in RELEASE_PROOFS.values()
         if not (same_app and proven(name(job, files)))
     ]
-    runs = ask(f"repos/{REPOSITORY}/actions/runs?head_sha={sha}&branch=main&per_page=50")
-    green: set[str] = set()
-    for run in runs["workflow_runs"]:
-        if run["path"].split("@")[0] != WORKFLOW:
-            continue
-        jobs = ask(f"repos/{REPOSITORY}/actions/runs/{run['id']}/jobs?per_page=100")
-        green |= {job["name"] for job in jobs["jobs"] if job["conclusion"] == "success"}
-    return lacks + [job for title, job in RELEASE_RESULTS.items() if title not in green]
+    runs = runs_of(sha)
+    return lacks + [
+        job for title, job in RELEASE_RESULTS.items()
+        if not any(jobs.get(title, {}).get("conclusion") == "success" for _, jobs in runs)
+    ]
+
+
+def running(sha: str) -> list[str]:
+    unfinished = [jobs for run, jobs in runs_of(sha) if run["status"] != "completed"]
+    return [
+        job for title, job in {**RELEASE_PROOFS, **RELEASE_RESULTS}.items()
+        # GitHub lists a job only once the job it waits for is done.
+        if any(title not in jobs or jobs[title]["status"] != "completed" for jobs in unfinished)
+    ]
 
 
 def said(*command: str) -> str:
     return subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def here(job: str) -> str | None:
-    if said("git", "status", "--porcelain"):
-        return None
+def as_they_lie_here() -> str:
+    """The tree a commit of everything would have. The index stays as it is."""
+    index = Path(said("git", "rev-parse", "--absolute-git-dir")) / "index"
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / "index"
+        if index.exists():
+            # With its times, so git doesn't read every file again.
+            shutil.copy2(index, copy)
+        own = {**os.environ, "GIT_INDEX_FILE": str(copy)}
+        subprocess.run(["git", "add", "--all", ":/"], check=True, capture_output=True, env=own)
+        return subprocess.run(
+            ["git", "write-tree"], check=True, capture_output=True, text=True, env=own,
+        ).stdout.strip()
+
+
+def here(job: str) -> str:
     models = os.environ.get("WAI_MODELS_ROOT")
     brought = "\n".join((
         said("xcodebuild", "-version"),
@@ -183,7 +217,7 @@ def here(job: str) -> str | None:
         "models" if models and next(Path(models).rglob("*.gguf"), None) else "",
     ))
     settings = hashlib.sha256(brought.encode()).hexdigest()[:12]
-    return str(Path.home() / ".openramble/tested" / f"{name(job, tree())}-{settings}")
+    return str(Path.home() / ".openramble/tested" / f"{name(job, tree(as_they_lie_here()))}-{settings}")
 
 
 def main(arguments: list[str]) -> int:
@@ -201,11 +235,11 @@ def main(arguments: list[str]) -> int:
         for job, runs in plan(wanted).items():
             print(f"{job.replace('-', '_')}={'true' if runs else 'false'}")
         return 0
-    if command == "missing" and len(rest) == 1:
-        print("\n".join(missing(rest[0])))
+    if command in ("missing", "running") and len(rest) == 1:
+        print("\n".join((missing if command == "missing" else running)(rest[0])))
         return 0
     if command == "here" and len(rest) == 1 and rest[0] in JOBS:
-        print(here(rest[0]) or "")
+        print(here(rest[0]))
         return 0
     print(__doc__, file=sys.stderr)
     return 2

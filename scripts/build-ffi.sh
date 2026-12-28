@@ -35,13 +35,14 @@ BUILD=".build-ffi"
 LIB="libramble_ffi.a"
 
 # Everything the library is made of. The page of a recording carries the
-# desktop app's reeds and fonts, and the search its tables from DictationCore.
+# desktop app's reeds and fonts, the search its tables from DictationCore, and the
+# downloads their lists from LocalASR.
 # scripts/tests/test_ci_proof.py reads the Rust sources and holds this list to them.
 INPUTS=(
   core Cargo.toml Cargo.lock rust-toolchain.toml scripts/build-ffi.sh
   apps/desktop/ui
   Packages/DictationCore/Sources/DictationCore/Resources
-  Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json
+  Packages/LocalASR/Sources/LocalASR/Resources
 )
 # Files as they are on the disk, so a change that isn't committed counts too.
 built_from() {
