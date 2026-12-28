@@ -18,9 +18,11 @@ else
   while IFS= read -r udid; do
     [[ -n "$udid" ]] && destinations+=("$udid")
   done < <(xcrun simctl list devices available --json | python3 -c '
-import json, os, sys
+import json, os, re, sys
 devices = json.load(sys.stdin)["devices"]
-runtimes = sorted((r for r in devices if "iOS-" in r), key=lambda r: [int(p) for p in r.split("iOS-")[1].split("-")], reverse=True)
+# GitHub also has a runtime made for one iPhone, whose name holds no version.
+versions = {r: [int(p) for p in m[1].split("-")] for r in devices if (m := re.search(r"iOS-(\d+(?:-\d+)*)$", r))}
+runtimes = sorted(versions, key=versions.get, reverse=True)
 picked_phone = None
 picked_pad = None
 for runtime in runtimes:
