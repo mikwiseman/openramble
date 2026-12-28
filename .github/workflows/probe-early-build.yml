@@ -1,0 +1,34 @@
+name: Probe, an early version is built
+
+# Once, for scripts/early.py: goes away again.
+on:
+  push:
+    branches: [claude/project-thread-sa65l8]
+    paths: [.github/workflows/probe-early-build.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  early:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; sw_vers; xcodebuild -version; ls -d /Applications/Xcode*
+      - name: The shared core for Swift
+        uses: ./.github/actions/shared-core
+        with:
+          platforms: macos
+      - name: From nothing
+        timeout-minutes: 50
+        run: time UNSIGNED_RELEASE_TOPOLOGY=1 APPLE_SILICON_ONLY=1 BUILD_NUMBER_OVERRIDE=152.1 ./scripts/build-dmg.sh
+      - name: After one changed line
+        timeout-minutes: 25
+        run: |
+          echo "// one line" >> Packages/DictationCore/Sources/DictationCore/DictationController.swift
+          time UNSIGNED_RELEASE_TOPOLOGY=1 APPLE_SILICON_ONLY=1 BUILD_NUMBER_OVERRIDE=152.2 ./scripts/build-dmg.sh
+      - name: How big
+        run: du -sh artifacts/early/* artifacts/dmg/*.dmg
