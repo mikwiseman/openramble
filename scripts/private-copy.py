@@ -38,14 +38,15 @@ def info_of_copy(info, name):
                    "RambleOwnFolder": name, "SUEnableAutomaticChecks": False}
 
 
-def settings_of_copy(settings):
-    """The person's own, but nothing that both would answer to."""
+def settings_of_copy(settings, knows_voice):
+    """The person's own, but nothing that both would answer to, and with what the lips need."""
     settings = {key: value for key, value in settings.items()
                 if not key.startswith(("SU", "NS")) and key not in ("hardwareTriggerBindings", "modelsOnTheirWay")}
     other = "rightOption" if settings.get("hotkey", "rightCommand") == "rightCommand" else "rightCommand"
     return settings | dict.fromkeys(SHORTCUTS, "") | {
         "hotkey": other, "detectCalls": False, "spotlightIndexingEnabled": False, "lipReadingEnabled": False,
-        "triesNewThingsEarly": True,
+        "triesNewThingsEarly": True, "checksWordsTwice": True,
+        "voiceLockEnabled": knows_voice or settings.get("voiceLockEnabled", False),
         "experimentChoices": settings.get("experimentChoices", {}) | {"aimAtMe": True},
     }
 
@@ -100,7 +101,7 @@ def copy_data(name, support=SUPPORT):
         if (old / file).exists():
             shutil.copy2(old / file, new / file)
     settings = plistlib.loads(run("defaults", "export", INSTALLED, "-").stdout)
-    run("defaults", "import", IDENTIFIER, "-", input=plistlib.dumps(settings_of_copy(settings)))
+    run("defaults", "import", IDENTIFIER, "-", input=plistlib.dumps(settings_of_copy(settings, (new / VOICE[0]).exists())))
     return True
 
 

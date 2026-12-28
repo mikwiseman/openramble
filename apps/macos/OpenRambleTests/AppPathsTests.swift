@@ -78,6 +78,13 @@ final class AppPathsTests: XCTestCase {
         XCTAssertFalse(copy.path.hasPrefix(try installed.support().path))
     }
 
+    /// `openramble listen` starts a take in the installed one only.
+    func testAPrivateCopyHasWordsOfItsOwnForTheCommandLine() {
+        let notice = LocalNotice.listenRequest
+        XCTAssertEqual(Notification.Name.said(notice, by: nil).rawValue, notice)
+        XCTAssertNotEqual(Notification.Name.said(notice, by: "Ramble Lips").rawValue, notice)
+    }
+
     func testLegacySupportDirectoryIsMigrated() throws {
         let legacy = root.appending(path: ["Wai", "Dictation"].joined(), directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)

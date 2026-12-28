@@ -36,7 +36,7 @@ class PrivateCopy(unittest.TestCase):
         for file in ("Models/voice/a.gguf", "voice-lock-profile.json", "devices.json", "History/index.json"):
             self.write(self.support / "OpenRamble" / file, file.encode())
         self.write(self.home / "is.waiwai.dictation.plist", plistlib.dumps({
-            "voiceLockEnabled": True, "recordingShortcut": "x", "lipReadingEnabled": True, "SULastCheckTime": 1,
+            "voiceLockEnabled": False, "checksWordsTwice": False, "recordingShortcut": "x", "lipReadingEnabled": True, "SULastCheckTime": 1,
             "experimentChoices": {"whisperOwner": True, "aimAtMe": False}}))
         self.write(self.home / "lips", b"lips")
 
@@ -70,7 +70,8 @@ class PrivateCopy(unittest.TestCase):
         settings = plistlib.loads((self.home / "is.waiwai.dictation.private.plist").read_bytes())
         self.assertEqual((settings["hotkey"], settings["recordingShortcut"]), ("rightOption", ""))
         self.assertEqual(settings["experimentChoices"], {"whisperOwner": True, "aimAtMe": True})
-        self.assertTrue(settings["voiceLockEnabled"])
+        # The lips are asked only beside Voice Lock and the English model.
+        self.assertTrue(settings["voiceLockEnabled"] and settings["checksWordsTwice"])
         self.assertFalse(settings["lipReadingEnabled"])
         self.assertNotIn("SULastCheckTime", settings)
         self.assertIn("--sign - --identifier is.waiwai.dictation.private", (self.home / "codesign.txt").read_text())

@@ -22,6 +22,9 @@ others were read, once.
 | **with the lips, this rule** | **9.4** | **2.0** | **4.6** | **1.3** |
 | with the lips, a search of seconds | 8.0 | 1.6 | 4.3 | 1.5 |
 
+The app's own Swift code, run on Linux with the real models on 60 practice whispers (an older network): 12.0 wrong words of 100, the English model by
+itself 27.2. The lips' opinions are those of the Python program to 0.03, and the rule decides like `rule.py` in all 60.
+
 ## Whose mouth it is
 
 With somebody else in front of the camera the rule writes what that person says: 72 to 84 wrong words of 100. So a mouth has to prove itself, with

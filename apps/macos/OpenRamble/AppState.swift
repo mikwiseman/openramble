@@ -4199,7 +4199,7 @@ public final class AppState {
                 }
                 if !isOtherVoice, let distributed = keyboardNotifications as? DistributedNotificationCenter {
                     distributed.postNotificationName(
-                        Notification.Name(LocalNotice.dictationCompleted),
+                        .said(LocalNotice.dictationCompleted),
                         object: newest.id.uuidString,
                         userInfo: nil,
                         deliverImmediately: true
@@ -5658,13 +5658,13 @@ public final class AppState {
         }
         // When `openramble dictionary` updates UserDefaults from a terminal or
         // AI plugin, reload immediately so live dictation picks up new terms.
-        observe(keyboardNotifications, Notification.Name(LocalNotice.dictionaryChanged)) { state in
+        observe(keyboardNotifications, .said(LocalNotice.dictionaryChanged)) { state in
             state.reloadDictionaryFromStore()
         }
         // Local `openramble listen` starts a hands-free take over Darwin
         // DistributedNotificationCenter (zero sockets).
         let listenToken = keyboardNotifications.addObserver(
-            forName: Notification.Name(LocalNotice.listenRequest),
+            forName: .said(LocalNotice.listenRequest),
             object: nil,
             queue: nil
         ) { [weak self] notification in
@@ -5677,7 +5677,7 @@ public final class AppState {
     }
 
     private func postListenOutcome(_ outcome: LocalNotice.ListenOutcome, for requestID: String) {
-        let name = Notification.Name(LocalNotice.listenCompleted)
+        let name = Notification.Name.said(LocalNotice.listenCompleted)
         let payload = LocalNotice.encodeListenOutcome(outcome, for: requestID)
         if let distributed = keyboardNotifications as? DistributedNotificationCenter {
             distributed.postNotificationName(name, object: payload, userInfo: nil, deliverImmediately: true)
@@ -8248,7 +8248,7 @@ public final class AppState {
     /// so local AI bridges or automations can react immediately without polling.
     private func notifyRecordingCompleted(_ id: UUID) {
         meetingStore?.markCompleted(id)
-        let name = Notification.Name(LocalNotice.recordingCompleted)
+        let name = Notification.Name.said(LocalNotice.recordingCompleted)
         if let distributed = keyboardNotifications as? DistributedNotificationCenter {
             distributed.postNotificationName(name, object: id.uuidString, userInfo: nil, deliverImmediately: true)
         } else {
