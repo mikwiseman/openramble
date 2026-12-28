@@ -144,4 +144,15 @@ final class WhispersAndLipsTests: XCTestCase {
             XCTAssertEqual(store.load()?.looks, 4)
         }
     }
+
+    /// The person's own spellings are not what the lips changed.
+    func testOnlyTheSentencesWithAndWithoutTheLipsAreCompared() {
+        let signs = TakeSigns(
+            session: DictationSessionID(), text: "Send it to Lindqvist.", withLips: "send it to lind quist",
+            withoutLips: "sent it to lind quist", sawLips: true
+        )
+        XCTAssertEqual(signs.counted(at: .now).lipWords, 1)
+        let unknown = TakeSigns(session: DictationSessionID(), text: "Send it", withLips: "send it", sawLips: true)
+        XCTAssertEqual(unknown.counted(at: .now).lipWords, 0)
+    }
 }

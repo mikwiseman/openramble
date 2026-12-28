@@ -6,8 +6,11 @@ public struct TakeSigns: Sendable {
     public let session: DictationSessionID
     /// The words that were written.
     public let text: String
-    /// The same ones as they would be without the camera. `nil` when the camera
-    /// changed nothing.
+    /// The sentence that the lips had a say in, where that was before the
+    /// person's own spellings and marks. `nil`: it is `text`.
+    public let withLips: String?
+    /// The same one as it would be without the camera. `nil` when the camera
+    /// changed nothing, or nobody knows what it changed.
     public let withoutLips: String?
     /// Ramble read the lips along with the sound.
     public let sawLips: Bool
@@ -18,11 +21,12 @@ public struct TakeSigns: Sendable {
     public let samples: [Float]
 
     public init(
-        session: DictationSessionID, text: String, withoutLips: String? = nil, sawLips: Bool = false,
-        isWhispered: Bool = false, samples: [Float] = []
+        session: DictationSessionID, text: String, withLips: String? = nil, withoutLips: String? = nil,
+        sawLips: Bool = false, isWhispered: Bool = false, samples: [Float] = []
     ) {
         self.session = session
         self.text = text
+        self.withLips = withLips
         self.withoutLips = withoutLips
         self.sawLips = sawLips
         self.isWhispered = isWhispered
@@ -35,7 +39,7 @@ public struct TakeSigns: Sendable {
         CountedSigns(
             words: RambleTakeMetrics.countWords(in: text),
             isWhispered: isWhispered || VoiceOfferSignal.soundsWhispered(samples: samples),
-            lipWords: sawLips ? withoutLips.map { WordsChanged.count(in: text, since: $0) } ?? 0 : nil,
+            lipWords: sawLips ? withoutLips.map { WordsChanged.count(in: withLips ?? text, since: $0) } ?? 0 : nil,
             date: date
         )
     }

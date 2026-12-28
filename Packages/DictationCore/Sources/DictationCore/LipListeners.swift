@@ -13,6 +13,12 @@ public struct LipReading: Sendable {
     }
 }
 
+/// The lips of a take had a say in its sentence.
+struct LipsSaid: Sendable, Equatable {
+    /// What would have been written without them. Nil where that isn't known.
+    var without: String?
+}
+
 /// The lips of a take that are still being read, and what is known about whose they are.
 struct LipLook: Sendable {
     let mouth: KnownMouth
@@ -53,6 +59,8 @@ public struct LipListeners: Sendable {
         let text: String
         /// The lips said the same as the person's voice, so nobody has to ask whose take it is.
         let byMouth: Bool
+        /// Set where the lips were read: the numbers count what they changed.
+        var lips: LipsSaid?
     }
 
     /// The sentence of a take that Voice 5.1 with Voice Lock heard as `first` and the
@@ -85,9 +93,11 @@ public struct LipListeners: Sendable {
             lips: seen.sentence, locked: first, english: second, following: own, likeness: near
         )
         let byMouth = look.mouth.saysTheirs(seen.sentence, locked: first, following: own)
-        if isSettled { return byMouth ? possible(second, in: samples).map { Said(text: $0, byMouth: true) } : withoutLips }
-        guard mayCount, let chosen = await choose(first, second, own, seen, near, in: samples) else { return withoutLips }
-        return possible(chosen, in: samples).map { Said(text: $0, byMouth: byMouth) }
+        let lips = LipsSaid(without: withoutLips?.text)
+        let unchanged = withoutLips.map { Said(text: $0.text, byMouth: false, lips: lips) }
+        if isSettled { return byMouth ? possible(second, in: samples).map { Said(text: $0, byMouth: true, lips: lips) } : unchanged }
+        guard mayCount, let chosen = await choose(first, second, own, seen, near, in: samples) else { return unchanged }
+        return possible(chosen, in: samples).map { Said(text: $0, byMouth: byMouth, lips: lips) }
     }
 
     /// Asks the lips and the English model about every sentence on the table.

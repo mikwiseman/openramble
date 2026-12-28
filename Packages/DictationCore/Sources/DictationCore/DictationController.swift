@@ -3805,6 +3805,8 @@ public final class DictationController {
         }
         // An English whisper aimed by the small network is read by the second one, too.
         var isReadTwice = false, heardNobody = false, staysBlank = false, byMouth = false
+        /// The sentence that the lips had a say in, and the one without them.
+        var lipSentence: (with: String, without: String?)?
         if let signs = recording.aimSigns, primaryIntact, !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
@@ -3832,8 +3834,9 @@ public final class DictationController {
             case .notAsked, .first: break
             case .nobody: heardNobody = true
             case .blank: staysBlank = true
-            case let .text(text, waited, mouth):
+            case let .text(text, waited, mouth, lips):
                 byMouth = mouth
+                lipSentence = lips.map { (with: text, without: $0.without) }
                 (recoveredText, effectiveText, effectiveWords) = (text, text, [])
                 onSecondEar?(SecondEarReport(
                     language: .english, audio: .seconds(Double(samples.count) / 16_000),
@@ -5330,8 +5333,9 @@ public final class DictationController {
             // An instruction that changed a text is no dictation.
             if !transformed, !finalOutput.text.isEmpty, !isRunningTakeDeleted {
                 onTakeSigns?(TakeSigns(
-                    session: session, text: finalOutput.text, withoutLips: withoutLips,
-                    sawLips: !cameraOff && (sawTheMouth || looked != nil || withoutLips != nil),
+                    session: session, text: finalOutput.text, withLips: lipSentence?.with,
+                    withoutLips: lipSentence.map(\.without) ?? withoutLips,
+                    sawLips: !cameraOff && (sawTheMouth || looked != nil || withoutLips != nil || lipSentence != nil),
                     isWhispered: whisperModeDetected,
                     samples: bufferedSamples ?? []
                 ))
