@@ -358,7 +358,7 @@ public actor ModelStore {
 
         var actualPaths = Set<String>()
         var metadata: [ModelReadyMarker.InstalledFile] = []
-        let previous = Dictionary(uniqueKeysWithValues: (marker.installedFiles ?? []).map { ($0.path, $0) })
+        let previous = Dictionary((marker.installedFiles ?? []).map { ($0.path, $0) }) { first, _ in first }
 
         for case let url as URL in enumerator {
             let prefix = engine.standardizedFileURL.path + "/"
@@ -636,6 +636,7 @@ public actor ModelStore {
     /// Make sure there is enough space: files are first stored in staging, then moved,
     /// therefore, the peak reserve is needed a little more than the model itself.
     private func preflightDiskSpace() throws {
+        downloader.removeAbandoned()
         let required = Int64(Double(manifest.totalByteCount) * 1.2)
         let probePath = layout.root.deletingLastPathComponent()
         guard let available = freeSpaceBytes?(probePath) ?? FreeSpace.bytes(at: probePath) else { return }

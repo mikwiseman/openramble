@@ -596,6 +596,7 @@
 "Show Ramble in" = "Fejn jidher Ramble";
 "Show support folder" = "Uri l-folder tal-appoġġ";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "It-taħdit jingħaraf fuq dan il-Mac. Ramble jmur online biss għal aġġornamenti u biex iniżżel mudelli tad-diskors, mudelli addizzjonali, jew fajls tal-lezzjonijiet li titlob. Jekk iżżid apparat ieħor, jissinkronizza fuq in-netwerk lokali tiegħek biss.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "It-taħdit jingħaraf fuq dan il-Mac. Ramble jmur online biss għal aġġornamenti u biex iniżżel mudelli tad-diskors u mudelli addizzjonali li titlob. Jekk iżżid apparat ieħor, jissinkronizza fuq in-netwerk lokali tiegħek biss.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "It-taħdit jingħaraf fuq dan il-Mac. Ramble jmur online biss għal aġġornamenti u biex iniżżel mudelli tad-diskors li titlob. Jekk iżżid apparat ieħor, jissinkronizza fuq in-netwerk lokali tiegħek biss.";
 "Speech model installation failed" = "L-installazzjoni tal-mudell tad-diskors ma rnexxietx";
 "Speech model installation failed. %@" = "L-installazzjoni tal-mudell tad-diskors ma rnexxietx. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Il-vuċi tiegħek ġiet salvata. Tista’ żżid it-tpespis tiegħek aktar tard fl-Issettjar.";
 "Your whisper isn’t taught yet." = "It-tpespis tiegħek għadu mhux mgħallem.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble għadu ma jagħrafx it-tpespis tiegħek. Ir-reġistrazzjoni tiegħek tinsab fl-Istorja.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Qed tpespes? Ramble jagħmel inqas żbalji meta jkun jaf it-tpespis tiegħek.";
 
 /* DraftHoldRule */
 "Held for review" = "Miżmum għar-reviżjoni";

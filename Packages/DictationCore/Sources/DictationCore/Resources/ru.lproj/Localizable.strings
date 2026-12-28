@@ -596,6 +596,7 @@
 "Show Ramble in" = "Показывать Ramble";
 "Show support folder" = "Открыть папку поддержки";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Речь распознаётся на этом Mac. Ramble выходит в интернет только ради обновлений и чтобы скачать речевые модели, дополнительные модели или файлы уроков, которые вы запросите. Если добавить другое устройство, оно синхронизируется только по локальной сети.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Речь распознаётся на этом Mac. Ramble выходит в интернет только ради обновлений и чтобы скачать речевые и дополнительные модели, которые вы запросите. Если добавить другое устройство, оно синхронизируется только по локальной сети.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Речь распознаётся на этом Mac. Ramble выходит в интернет только ради обновлений и чтобы скачать речевые модели, которые вы запросите. Если добавить другое устройство, оно синхронизируется только по локальной сети.";
 "Speech model installation failed" = "Не удалось установить модель";
 "Speech model installation failed. %@" = "Не удалось установить модель. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Ваш голос сохранён. Шёпот можно добавить позже в Настройках.";
 "Your whisper isn’t taught yet." = "Ramble ещё не знает ваш шёпот.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ещё не знает ваш шёпот. Ваша запись в Истории.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепчете? Ramble ошибается реже, когда знает ваш шёпот.";
 
 /* DraftHoldRule */
 "Held for review" = "Отложено на проверку";

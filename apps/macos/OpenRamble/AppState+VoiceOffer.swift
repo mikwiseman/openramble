@@ -25,28 +25,26 @@ extension AppState {
 
     /// Evaluates whether the finished dictation warrants offering the spoken
     /// voice lesson (when no voice is taught yet and another voice was clearly
-    /// heard). Whisper offers are evaluated strictly on empty locked takes via
-    /// `isUntaughtWhisper(_:on:)`.
+    /// heard), or was somebody's first whisper with the English model
+    /// (`VoiceOfferKind.firstWhisper`). The offer to read an empty take again is
+    /// decided by `isUntaughtWhisper(_:on:)`.
     ///
     /// Runs strictly after insertion on `.utility` priority and does zero work
     /// when rate limits, lifetime caps, full-screen talks, or active recordings
     /// already suppress the offer.
-    func evaluateVoiceOfferAfterTake(samples: [Float], notice: DictationNotice?) {
+    func evaluateVoiceOfferAfterTake(samples: [Float], notice: DictationNotice?, of session: DictationSessionID? = nil) {
         cancelVoiceOfferCheck()
         guard !samples.isEmpty else { return }
         guard isDiarizationModelAvailable else { return }
         guard !isRecordingForVoiceOffer, !isOverFullScreenTalk() else { return }
         guard !isOverlayBusyForVoiceOffer(notice: notice) else { return }
-        guard VoiceOfferPolicy.eligibleKind(
+        let mayWhisper = mayOfferFirstWhisper(for: session)
+        let mayTeachVoice = VoiceOfferPolicy.eligibleKind(
             canTellVoices: isDiarizationModelAvailable,
             hasTaughtVoice: knowsVoice,
             hasWhisperedSample: hasWhisperedVoiceMark
-        ) == .voice else {
-            return
-        }
-        guard VoiceOfferPolicy.canOffer(.voice, state: voiceOfferState, now: voiceOfferClock()) == nil else {
-            return
-        }
+        ) == .voice && VoiceOfferPolicy.canOffer(.voice, state: voiceOfferState, now: voiceOfferClock()) == nil
+        guard mayWhisper || mayTeachVoice else { return }
 
         let bounded: [Float] = samples.count > VoiceOfferSignal.maximumAnalysisSamples
             ? Array(samples.prefix(VoiceOfferSignal.maximumAnalysisSamples))
@@ -54,7 +52,9 @@ extension AppState {
         let revision = voiceOfferRevision
 
         let countVoices: @Sendable ([Float]) async -> SpeakerVoiceCounts?
-        if let custom = voiceOfferCountVoices {
+        if !mayTeachVoice {
+            countVoices = { _ in nil }
+        } else if let custom = voiceOfferCountVoices {
             countVoices = custom
         } else if diarizationModelState.isReady, let modelDir = diarizationModelDirectory {
             let diarizer = speakerDiarizer
@@ -66,11 +66,18 @@ extension AppState {
         }
 
         voiceOfferTask = Task(priority: .utility) { @MainActor [weak self] in
-            let counts = await Task.detached(priority: .utility) {
-                await countVoices(bounded)
-            }.value
+            let (isWhisper, counts) = await Task.detached(priority: .utility) {
+                if mayWhisper, VoiceOfferSignal.soundsWhispered(samples: bounded) { return (true, nil) }
+                return (false, await countVoices(bounded))
+            }.value as (Bool, SpeakerVoiceCounts?)
             guard !Task.isCancelled, let self, self.voiceOfferRevision == revision else { return }
             self.voiceOfferTask = nil
+            if isWhisper {
+                self.presentVoiceOfferIfAllowed(
+                    anotherVoiceHeard: false, soundsWhispered: true, isFirstWhisper: true, notice: notice
+                )
+                return
+            }
             guard let counts, VoiceOfferSignal.anotherVoiceClearlyHeard(counts) else { return }
             self.presentVoiceOfferIfAllowed(
                 anotherVoiceHeard: true,
@@ -78,6 +85,18 @@ extension AppState {
                 notice: notice
             )
         }
+    }
+
+    /// Whether `session` wrote English with the second model for somebody whose whisper
+    /// isn't known, and they were never told.
+    private func mayOfferFirstWhisper(for session: DictationSessionID?) -> Bool {
+        guard writesEnglish, let session, let last = lastDictation, last.session == session else { return false }
+        return VoiceOfferPolicy.mayOfferFirstWhisper(
+            // It is offered once, so the lesson must be able to begin.
+            canTellVoices: diarizationModelState.isReady, hasTaughtVoice: knowsVoice,
+            hasWhisperedSample: hasWhisperedVoiceMark, isOnlyMe: voiceLockEnabled,
+            writesEnglish: SecondEar.language(of: last.insertedText, isEnglish: SecondEars.isEnglish) == .english
+        ) && VoiceOfferPolicy.canOffer(.firstWhisper, state: voiceOfferState, now: voiceOfferClock()) == nil
     }
 
     /// Whether an empty take on `microphone`, its input turned up to `level`, was a
@@ -115,6 +134,7 @@ extension AppState {
     private func presentVoiceOfferIfAllowed(
         anotherVoiceHeard: Bool,
         soundsWhispered: Bool,
+        isFirstWhisper: Bool = false,
         notice: DictationNotice?
     ) -> Bool {
         let now = voiceOfferClock()
@@ -126,7 +146,8 @@ extension AppState {
             soundsWhispered: soundsWhispered,
             isOverFullScreenTalk: isOverFullScreenTalk(),
             isRecording: isRecordingForVoiceOffer,
-            isOverlayBusy: isOverlayBusyForVoiceOffer(notice: notice)
+            isOverlayBusy: isOverlayBusyForVoiceOffer(notice: notice),
+            isFirstWhisper: isFirstWhisper
         )
         guard case let .offer(kind) = VoiceOfferPolicy.decide(
             context: context,
@@ -135,7 +156,7 @@ extension AppState {
         ) else {
             return false
         }
-        guard voiceOfferPresenter?.showVoiceOffer(VoiceOffer(kind: kind)) == true else { return false }
+        guard voiceOfferPresenter?.showVoiceOffer(VoiceOffer(kind: kind, knowsVoice: knowsVoice)) == true else { return false }
         voiceOfferState.recordShown(kind, at: now)
         return true
     }
@@ -144,8 +165,8 @@ extension AppState {
     func openVoiceOffer(_ kind: VoiceOfferKind) {
         cancelVoiceOfferCheck()
         switch kind {
-        case .voice:
-            pendingVoiceLockExtraMark = nil
+        case .voice, .firstWhisper:
+            pendingVoiceLockExtraMark = kind == .firstWhisper && knowsVoice ? .whispered : nil
             pendingWhisperReadAgainSession = nil
             whisperOfferReadAgainSession = nil
         case .whisper:

@@ -22,74 +22,33 @@ final class VoiceBundlePolicyTests: XCTestCase {
     func testOffMeansNoItemsWanted() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: false,
-            readsMyLips: false,
-            languages: [.english, .russian],
-            canRunLanguageHelpers: true
+            readsMyLips: false
         )
         XCTAssertTrue(plan.isEmpty)
         XCTAssertEqual(plan.wanted, [])
     }
 
-    func testOnlyMyVoiceSelectsOnlyTheLanguagesThisPersonSpeaks() {
-        let englishOnly = VoiceBundlePlan(
-            onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [.english],
-            canRunLanguageHelpers: true
+    /// Nobody has to have the model of a language, so nobody is told it is missing.
+    func testOnlyMeWantsTheCleanerAndNoModelOfALanguage() {
+        XCTAssertEqual(VoiceBundlePlan(onlyMyVoice: true, readsMyLips: false).wanted, [.cleaner])
+        XCTAssertEqual(
+            VoiceBundlePlan(onlyMyVoice: true, readsMyLips: false, cleansOtherVoicesAllowed: false).wanted, []
         )
-        XCTAssertEqual(englishOnly.wanted, [.cleaner, .englishHelper])
-
-        let russianOnly = VoiceBundlePlan(
-            onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [.russian],
-            canRunLanguageHelpers: true
-        )
-        XCTAssertEqual(russianOnly.wanted, [.cleaner, .russianHelper])
-
-        let bilingual = VoiceBundlePlan(
-            onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [.english, .russian],
-            canRunLanguageHelpers: true
-        )
-        XCTAssertEqual(bilingual.wanted, [.cleaner, .englishHelper, .russianHelper])
-
-        let germanOnly = VoiceBundlePlan(
-            onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [],
-            canRunLanguageHelpers: true
-        )
-        XCTAssertEqual(germanOnly.wanted, [.cleaner])
+        XCTAssertEqual(SecondEar.Language.allCases.map { VoiceBundleItem($0).language }, SecondEar.Language.allCases)
     }
 
     func testCameraRowAddsLipsOnlyWhenTurnedOn() {
         let withCamera = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: true,
-            languages: [.english],
-            canRunLanguageHelpers: true
+            readsMyLips: true
         )
-        XCTAssertEqual(withCamera.wanted, [.cleaner, .englishHelper, .lips])
+        XCTAssertEqual(withCamera.wanted, [.cleaner, .lips])
 
         let cameraAlone = VoiceBundlePlan(
             onlyMyVoice: false,
-            readsMyLips: true,
-            languages: [.english],
-            canRunLanguageHelpers: true
+            readsMyLips: true
         )
         XCTAssertEqual(cameraAlone.wanted, [.lips])
-    }
-
-    func testSmallerOrIntelMacOmitsLargeLanguageHelpers() {
-        let plan = VoiceBundlePlan(
-            onlyMyVoice: true,
-            readsMyLips: true,
-            languages: [.english, .russian],
-            canRunLanguageHelpers: false
-        )
-        XCTAssertEqual(plan.wanted, [.cleaner, .lips])
     }
 
     // MARK: - Old settings keep their meaning
@@ -123,9 +82,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
 
         let planFromOptOut = VoiceBundlePlan(
             settings: optedOut,
-            knowsVoice: true,
-            languages: [.english, .russian],
-            canRunLanguageHelpers: true
+            knowsVoice: true
         )
         XCTAssertEqual(planFromOptOut.wanted, [.lips])
 
@@ -146,9 +103,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
     func testSummaryReportsExactCombinedMegabytesBeforeDownload() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: true,
-            languages: [.english, .russian],
-            canRunLanguageHelpers: true
+            readsMyLips: true
         )
         let summary = VoiceBundleSummary.evaluate(
             plan: plan,
@@ -156,10 +111,9 @@ final class VoiceBundlePolicyTests: XCTestCase {
             byteCounts: sizes,
             canDownload: allDownloadable
         )
-        // 31 + 994.46 + 854.96 + 12 = 1892.42 MB -> 1892 MB
-        XCTAssertEqual(summary.missingItems, [.cleaner, .englishHelper, .russianHelper, .lips])
-        XCTAssertEqual(summary.missingMegabytes, 1_892)
-        XCTAssertEqual(summary.phase, .missing(megabytes: 1_892, canDownload: true))
+        XCTAssertEqual(summary.missingItems, [.cleaner, .lips])
+        XCTAssertEqual(summary.missingMegabytes, 43)
+        XCTAssertEqual(summary.phase, .missing(megabytes: 43, canDownload: true))
         XCTAssertTrue(summary.showsQuietRow)
         XCTAssertTrue(summary.canDownloadMissing)
     }
@@ -167,13 +121,10 @@ final class VoiceBundlePolicyTests: XCTestCase {
     func testSummarySubtractsAlreadyInstalledFilesFromDownloadSize() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: true,
-            languages: [.english],
-            canRunLanguageHelpers: true
+            readsMyLips: true
         )
         let states: [VoiceBundleItem: VoiceBundleItemState] = [
             .cleaner: .ready(isManagedDownload: true),
-            .englishHelper: .ready(isManagedDownload: true),
             .lips: .notInstalled,
         ]
         let summary = VoiceBundleSummary.evaluate(
@@ -185,16 +136,14 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertEqual(summary.missingItems, [.lips])
         XCTAssertEqual(summary.missingMegabytes, 12)
         XCTAssertEqual(summary.phase, .missing(megabytes: 12, canDownload: true))
-        XCTAssertEqual(summary.removableItems, [.cleaner, .englishHelper])
-        XCTAssertEqual(summary.removableMegabytes, 1_025)
+        XCTAssertEqual(summary.removableItems, [.cleaner])
+        XCTAssertEqual(summary.removableMegabytes, 31)
     }
 
     func testPlaceholderManifestsStillShowQuietMissingRowWithoutBrokenDownload() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [.english],
-            canRunLanguageHelpers: true
+            readsMyLips: false
         )
         let summary = VoiceBundleSummary.evaluate(
             plan: plan,
@@ -202,14 +151,14 @@ final class VoiceBundlePolicyTests: XCTestCase {
             byteCounts: sizes,
             canDownload: [:]
         )
-        XCTAssertEqual(summary.phase, .missing(megabytes: 1_025, canDownload: false))
+        XCTAssertEqual(summary.phase, .missing(megabytes: 31, canDownload: false))
         XCTAssertTrue(summary.showsQuietRow)
         XCTAssertFalse(summary.canDownloadMissing)
     }
 
     func testFilesNobodyCanGetAreNotAskedFor() {
         let plan = VoiceBundlePlan(
-            onlyMyVoice: true, readsMyLips: false, languages: [.english, .russian], canRunLanguageHelpers: true
+            onlyMyVoice: true, readsMyLips: false
         )
         func summary(
             _ states: [VoiceBundleItem: VoiceBundleItemState], _ canDownload: [VoiceBundleItem: Bool]
@@ -226,25 +175,25 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertFalse(nothing.showsQuietRow)
         XCTAssertFalse(nothing.showsInModelsList)
 
-        // A file put there by hand counts, and the others are not missed.
-        let placed = summary([.russianHelper: .ready(isManagedDownload: false), .cleaner: .notInstalled], [:])
-        XCTAssertEqual(placed.wanted, [.russianHelper])
+        // A file put there by hand counts.
+        let placed = summary([.cleaner: .ready(isManagedDownload: false)], [:])
+        XCTAssertEqual(placed.wanted, [.cleaner])
         XCTAssertEqual(placed.phase, .ready)
 
-        // As soon as one has an address, it alone is offered, with a button that works.
-        let published = summary([:], [.cleaner: true, .englishHelper: false])
+        // As soon as it has an address, it is offered, with a button that works.
+        let published = summary([:], [.cleaner: true])
         XCTAssertEqual(published.wanted, [.cleaner])
         XCTAssertEqual(published.phase, .missing(megabytes: 31, canDownload: true))
 
         // A damaged file is still told about.
-        let damaged = summary([.englishHelper: .repairRequired("checksum")], [:])
-        XCTAssertEqual(damaged.wanted, [.englishHelper])
+        let damaged = summary([.cleaner: .repairRequired("checksum")], [:])
+        XCTAssertEqual(damaged.wanted, [.cleaner])
         XCTAssertTrue(damaged.showsQuietRow)
     }
 
     func testTheCamerasMissingFileIsStillNamedOnceTheCameraIsOn() {
         let on = VoiceBundlePlan(
-            onlyMyVoice: true, readsMyLips: true, languages: [.english], canRunLanguageHelpers: true
+            onlyMyVoice: true, readsMyLips: true
         )
         XCTAssertEqual(on.obtainable(states: [:], canDownload: [:]).wanted, [.lips])
         XCTAssertFalse(VoiceBundleItem.lips.isObtainable(states: [:], canDownload: [:]))
@@ -255,13 +204,10 @@ final class VoiceBundlePolicyTests: XCTestCase {
     func testReadyHidesQuietRowAndExposesRemovableFiles() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [.russian],
-            canRunLanguageHelpers: true
+            readsMyLips: false
         )
         let states: [VoiceBundleItem: VoiceBundleItemState] = [
             .cleaner: .ready(isManagedDownload: true),
-            .russianHelper: .ready(isManagedDownload: true),
         ]
         let summary = VoiceBundleSummary.evaluate(
             plan: plan,
@@ -272,20 +218,17 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertEqual(summary.phase, .ready)
         XCTAssertFalse(summary.showsQuietRow)
         XCTAssertTrue(summary.showsInModelsList)
-        XCTAssertEqual(summary.removableItems, [.cleaner, .russianHelper])
-        XCTAssertEqual(summary.removableMegabytes, 886)
+        XCTAssertEqual(summary.removableItems, [.cleaner])
+        XCTAssertEqual(summary.removableMegabytes, 31)
     }
 
     func testManuallyPlacedFilesStayReadyWithoutOfferingRemoval() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [.russian],
-            canRunLanguageHelpers: true
+            readsMyLips: false
         )
         let states: [VoiceBundleItem: VoiceBundleItemState] = [
             .cleaner: .ready(isManagedDownload: false),
-            .russianHelper: .ready(isManagedDownload: false),
         ]
         let summary = VoiceBundleSummary.evaluate(
             plan: plan,
@@ -301,26 +244,24 @@ final class VoiceBundlePolicyTests: XCTestCase {
     func testDownloadingAndFailureStatesSurfaceCleanly() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [.english],
-            canRunLanguageHelpers: true
+            readsMyLips: false
         )
         let downloading = VoiceBundleSummary.evaluate(
             plan: plan,
             states: [:],
             byteCounts: sizes,
             canDownload: allDownloadable,
-            activeBatchProgress: (receivedBytes: 512_000_000, totalBytes: 1_025_461_408)
+            activeBatchProgress: (receivedBytes: 12_000_000, totalBytes: 31_000_000)
         )
         XCTAssertEqual(
             downloading.phase,
-            .downloading(receivedBytes: 512_000_000, totalBytes: 1_025_461_408)
+            .downloading(receivedBytes: 12_000_000, totalBytes: 31_000_000)
         )
-        XCTAssertEqual(downloading.progress ?? 0, 512_000_000.0 / 1_025_461_408.0, accuracy: 0.001)
+        XCTAssertEqual(downloading.progress ?? 0, 12_000_000.0 / 31_000_000.0, accuracy: 0.001)
 
         let failed = VoiceBundleSummary.evaluate(
             plan: plan,
-            states: [.cleaner: .ready(isManagedDownload: true), .englishHelper: .failed("offline")],
+            states: [.cleaner: .failed("offline")],
             byteCounts: sizes,
             canDownload: allDownloadable
         )

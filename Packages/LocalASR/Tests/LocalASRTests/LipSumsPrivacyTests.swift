@@ -35,6 +35,12 @@ final class LipSumsPrivacyTests: XCTestCase {
         return num.intValue & 0o777
     }
 
+    /// As an earlier version left it. `isExcludedFromBackup = false` doesn't do here: macOS
+    /// carries it out a moment later, and takes the mark off again that Ramble has just set.
+    private func letIntoBackup(_ url: URL) {
+        XCTAssertEqual(removexattr(url.path, "com.apple.metadata:com_apple_backup_excludeItem", 0), 0)
+    }
+
     private func isExcludedFromBackup(_ url: URL) throws -> Bool {
         var copy = url
         copy.removeAllCachedResourceValues()
@@ -245,10 +251,7 @@ final class LipSumsPrivacyTests: XCTestCase {
         // Existing legacy personal .eyes and .e1 with 0644 and backup enabled get tightened on next open.
         for file in [personalURL, e1URL] {
             try FileManager.default.setAttributes([.posixPermissions: NSNumber(value: 0o644)], ofItemAtPath: file.path)
-            var mutable = file
-            var vals = URLResourceValues()
-            vals.isExcludedFromBackup = false
-            try mutable.setResourceValues(vals)
+            letIntoBackup(file)
         }
         XCTAssertEqual(try posixMode(of: personalURL), 0o644)
         XCTAssertEqual(try posixMode(of: e1URL), 0o644)
@@ -266,10 +269,6 @@ final class LipSumsPrivacyTests: XCTestCase {
         let ownURL = lipSumsDir.appending(path: "own-\(digest.prefix(12)).eyes", directoryHint: .notDirectory)
         try FileManager.default.copyItem(at: shippedURL, to: ownURL)
         try FileManager.default.setAttributes([.posixPermissions: NSNumber(value: 0o644)], ofItemAtPath: ownURL.path)
-        var ownMutable = ownURL
-        var ownVals = URLResourceValues()
-        ownVals.isExcludedFromBackup = false
-        try ownMutable.setResourceValues(ownVals)
 
         let ownPath = try XCTUnwrap(OwnEyes.file(in: lipSumsDir, madeFrom: shippedPath, isMacsOwnCamera: { true }))
         XCTAssertEqual(try posixMode(of: ownURL), 0o600)

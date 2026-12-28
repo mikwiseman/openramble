@@ -157,6 +157,30 @@ final class ModelDownloadRetryTests: XCTestCase {
         XCTAssertLessThanOrEqual(flaky, 8, "but not an unbounded number of them")
     }
 
+    /// An address that refuses all day, once with "too many requests" and once
+    /// by not answering at all: the other one brings the model, soon and whole.
+    /// The real downloader asks, and only the network behind it is played.
+    func testAnAddressThatRefusesAllDayLeavesTheModelToTheOther() async throws {
+        defer { RefusingURLProtocol.reset() }
+        let folder = root!
+        defer { root = folder }
+        for refusal in [RefusingURLProtocol.Refusal.tooManyRequests, .noAnswer] {
+            root = folder.appending(path: "\(refusal)")
+            RefusingURLProtocol.reset()
+            RefusingURLProtocol.refusal = refusal
+            RefusingURLProtocol.contents = contents
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [RefusingURLProtocol.self]
+            let store = makeStore(URLSessionModelDownloader(configuration: configuration))
+            await store.install()
+
+            let state = await store.currentState()
+            guard case .ready = state else { return XCTFail("\(refusal): \(state)") }
+            XCTAssertEqual(RefusingURLProtocol.asked["huggingface.co"], 3 * manifestFileCount, "\(refusal)")
+            XCTAssertEqual(RefusingURLProtocol.asked["github.com"], manifestFileCount, "\(refusal)")
+        }
+    }
+
     // MARK: - What is never retried
 
     /// Cancel means cancel. Retrying after it would keep pulling 586 MB against
@@ -432,5 +456,48 @@ final class CorruptContentFallbackTests: XCTestCase {
         let attempts = await downloader.attemptsByHost
         XCTAssertEqual(attempts["huggingface.co"], 1, "the same source will serve the same bytes")
         XCTAssertEqual(attempts["github.com"], 1)
+    }
+}
+
+/// Hugging Face refuses, and GitHub hands over what it has.
+private final class RefusingURLProtocol: URLProtocol, @unchecked Sendable {
+    enum Refusal { case tooManyRequests, noAnswer }
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) static var refusal = Refusal.noAnswer
+    nonisolated(unsafe) static var contents: [String: Data] = [:]
+    nonisolated(unsafe) private static var counts: [String: Int] = [:]
+
+    static var asked: [String: Int] { lock.withLock { counts } }
+
+    static func reset() {
+        lock.withLock { counts = [:] }
+        contents = [:]
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let host = url.host() else { return }
+        Self.lock.withLock { Self.counts[host, default: 0] += 1 }
+        guard host == "huggingface.co" else {
+            let name = Self.contents.keys.first { url.lastPathComponent == $0.replacingOccurrences(of: "/", with: "__") }
+            return answer(url, 200, name.flatMap { Self.contents[$0] } ?? Data())
+        }
+        switch Self.refusal {
+        case .tooManyRequests: answer(url, 429, Data("Too many requests".utf8))
+        case .noAnswer: client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+        }
+    }
+
+    override func stopLoading() {}
+
+    private func answer(_ url: URL, _ status: Int, _ body: Data) {
+        let headers = ["Content-Length": String(body.count), "Retry-After": "300"]
+        let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
+        client?.urlProtocolDidFinishLoading(self)
     }
 }

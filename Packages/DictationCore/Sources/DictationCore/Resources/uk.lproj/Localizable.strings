@@ -596,6 +596,7 @@
 "Show Ramble in" = "Показувати Ramble";
 "Show support folder" = "Показати папку підтримки";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Мовлення розпізнається на цьому Mac. Ramble виходить у мережу лише для оновлень і щоб завантажити мовленнєві моделі, додаткові моделі або файли уроків, які ви оберете. Якщо додати інший пристрій, він синхронізується лише у вашій локальній мережі.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Мовлення розпізнається на цьому Mac. Ramble виходить у мережу лише для оновлень і щоб завантажити мовленнєві та додаткові моделі, які ви оберете. Якщо додати інший пристрій, він синхронізується лише у вашій локальній мережі.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Мовлення розпізнається на цьому Mac. Ramble виходить у мережу лише для оновлень і щоб завантажити мовленнєві моделі, які ви оберете. Якщо додати інший пристрій, він синхронізується лише у вашій локальній мережі.";
 "Speech model installation failed" = "Не вдалося встановити модель";
 "Speech model installation failed. %@" = "Не вдалося встановити модель. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Ваш голос збережено. Шепіт можна додати пізніше в Параметрах.";
 "Your whisper isn’t taught yet." = "Ваш шепіт ще не навчено.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ще не знає ваш шепіт. Ваш запис в Історії.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепочете? Ramble помиляється рідше, коли знає ваш шепіт.";
 
 /* DraftHoldRule */
 "Held for review" = "Відкладено на перевірку";

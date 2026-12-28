@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Niżżel · %@ MB";
+"%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Erġa' pprova · %@ MB";
 
 "The file is copied into your history. Nothing leaves this Mac." = "Il-fajl jiġi kkupjat fl-istorja tiegħek. Xejn ma joħroġ minn dan il-Mac.";
@@ -389,6 +390,8 @@
 "More accurate English" = "Ingliż aktar preċiż";
 "More accurate Russian and English" = "Russu u Ingliż aktar preċiżi";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "It-tieni mudell tad-diskors jiċċekkja l-kliem li Ramble mhux ċert minnu. It-test jasal mument wara.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "It-tieni mudell tad-diskors jikteb l-Ingliż tiegħek, b’inqas żbalji fl-istorbju u fit-tfesfis. It-test jasal mument wara.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "Mhux obbligatorju. Inqas żbalji, u t-test jasal mument wara.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Tista’ tibqa’ tiddetta. Biex terġa’ tikseb il-mudelli trid terġa’ tniżżel %@ MB.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Ma setax jintesa dak li Ramble tgħallem dwar xufftejk. Ramble jerġa’ jipprova d-darba li jmiss li jiftaħ.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Ma setax jitħassar dak kollu li tgħallem Ramble. Ramble jerġa’ jipprova d-darba li jmiss li jiftaħ.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Mudelli żejda fakultattivi jużaw WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) u piżijiet għall-qari mix-xufftejn (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "It-tindif tal-ħoss fakultattiv huwa WeSep tal-grupp WeNet, liċenzjat taħt Apache 2.0, b'kodifikatur tal-vuċi WeSpeaker. It-tnejn ġew imħarrġa fuq VoxCeleb (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "Il-mudell Ingliż mhux obbligatorju huwa Cohere Transcribe 2.0 ta’ Cohere Labs, b’liċenzja Apache 2.0. Għallimnieh it-tfesfis u biex isegwi vuċi waħda, u għamilnieh iżgħar.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "Il-mudell Russu mhux obbligatorju huwa GigaAM Multilingual v2 © Giga, b’liċenzja MIT. Għallimnieh isegwi vuċi waħda, u għamilnieh iżgħar.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Listi ta’ kliem inklużi jużaw FineWeb-2 (ODC-By 1.0), Habr Q&A u Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) u CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Ħsejjes inklużi jużaw DEMAND u Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox u US Marine Band (dominju pubbliku). L-app tuża wkoll transcribe.cpp, ggml u MLX Swift (MIT), Swift Numerics (Apache 2.0) u UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Xi ħaġa nbidlet wara li tlabt lil Ramble iħassarha, għalhekk ma tħassar xejn. Jekk jogħġbok erġa’ ħassarha.";

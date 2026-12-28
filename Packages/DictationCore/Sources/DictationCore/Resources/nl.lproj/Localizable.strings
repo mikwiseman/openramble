@@ -596,6 +596,7 @@
 "Show Ramble in" = "Toon Ramble in";
 "Show support folder" = "Toon ondersteuningsmap";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Spraak wordt op deze Mac herkend. Ramble gaat alleen online voor updates en om spraakmodellen, extra modellen of lesbestanden te downloaden waar je om vraagt. Als je een ander apparaat toevoegt, synchroniseert het alleen via je lokale netwerk.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Spraak wordt op deze Mac herkend. Ramble gaat alleen online voor updates en om spraakmodellen en extra modellen te downloaden waar je om vraagt. Als je een ander apparaat toevoegt, synchroniseert het alleen via je lokale netwerk.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Spraak wordt op deze Mac herkend. Ramble gaat alleen online voor updates en om spraakmodellen te downloaden waar je om vraagt. Als je een ander apparaat toevoegt, synchroniseert het alleen via je lokale netwerk.";
 "Speech model installation failed" = "Installatie van spraakmodel mislukt";
 "Speech model installation failed. %@" = "Installatie van spraakmodel mislukt. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Je stem is opgeslagen. Je kunt je fluisterstem later toevoegen in Instellingen.";
 "Your whisper isn’t taught yet." = "Je fluisterstem is nog niet aangeleerd.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble kent je fluisterstem nog niet. Je opname staat in Geschiedenis.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Fluister je? Ramble maakt minder fouten zodra het je fluisterstem kent.";
 
 /* DraftHoldRule */
 "Held for review" = "Vastgehouden voor controle";

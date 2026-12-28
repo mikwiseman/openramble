@@ -353,12 +353,6 @@ mod tests {
     fn placeholder_manifests_are_refused_and_never_produce_sources() {
         for bundled in [
             include_str!(
-                "../../../Packages/LocalASR/Sources/LocalASR/Resources/second-ear-russian-manifest.json"
-            ),
-            include_str!(
-                "../../../Packages/LocalASR/Sources/LocalASR/Resources/second-ear-english-manifest.json"
-            ),
-            include_str!(
                 "../../../Packages/LocalASR/Sources/LocalASR/Resources/voice-cleaner-manifest.json"
             ),
             include_str!(
@@ -366,6 +360,19 @@ mod tests {
             ),
         ] {
             assert_eq!(Manifest::parse(bundled), Err(ManifestError::Placeholder));
+        }
+        // These two are public since 0.72.
+        for bundled in [
+            include_str!(
+                "../../../Packages/LocalASR/Sources/LocalASR/Resources/second-ear-russian-manifest.json"
+            ),
+            include_str!(
+                "../../../Packages/LocalASR/Sources/LocalASR/Resources/second-ear-english-manifest.json"
+            ),
+        ] {
+            let published = Manifest::parse(bundled).unwrap();
+            assert!(!published.has_placeholder_address());
+            assert_eq!(published.sources().len(), 2);
         }
 
         let base = Manifest::parse(SHIPPING).unwrap();

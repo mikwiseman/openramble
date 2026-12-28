@@ -13,23 +13,26 @@ struct VoiceOffer: Equatable, Sendable {
     init(
         id: UUID = UUID(),
         kind: VoiceOfferKind,
+        knowsVoice: Bool = false,
         language: AppLanguage = L10n.shared.language
     ) {
         self.id = id
         self.kind = kind
         message = VoiceOfferCopy.message(for: kind, language: language)
-        actionTitle = Self.actionTitle(for: kind, language: language)
+        actionTitle = Self.actionTitle(for: kind, knowsVoice: knowsVoice, language: language)
         dismissTitle = L10n.tr("Not now", language: language)
     }
 
     static func actionTitle(
         for kind: VoiceOfferKind,
+        knowsVoice: Bool = false,
         language: AppLanguage = L10n.shared.language
     ) -> String {
-        switch kind {
-        case .voice: L10n.mac("Teach it my voice…", language: language)
-        case .whisper: L10n.mac("Now whisper it…", language: language)
+        // The lesson begins with the voice and asks for the whisper behind it.
+        if kind == .voice || kind == .firstWhisper && !knowsVoice {
+            return L10n.mac("Teach it my voice…", language: language)
         }
+        return L10n.mac("Now whisper it…", language: language)
     }
 
     /// Read once by VoiceOver when the offer appears.

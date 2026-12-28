@@ -102,8 +102,7 @@ struct VoicePackRowPlan: Equatable {
             self.isFailure = false
 
         case let .missing(megabytes, canDownload):
-            let missingNames = Self.missingNames(for: summary.missingItems)
-            self.hint = ReadsMyLipsCopy.missing(missingNames)
+            self.hint = ReadsMyLipsCopy.missing(Self.missingNames(for: summary.missingItems))
             self.progress = nil
             self.progressLabel = nil
             self.action = canDownload ? .download(megabytes: megabytes) : nil

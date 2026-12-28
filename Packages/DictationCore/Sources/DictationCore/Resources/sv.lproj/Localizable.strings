@@ -596,6 +596,7 @@
 "Show Ramble in" = "Visa Ramble i";
 "Show support folder" = "Visa supportmappen";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Talet känns igen på den här Macen. Ramble går bara ut på nätet för uppdateringar och för att hämta talmodeller, extra modeller eller lektionsfiler som du ber om. Om du lägger till en annan enhet synkroniserar den bara över ditt lokala nätverk.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Talet känns igen på den här Macen. Ramble går bara ut på nätet för uppdateringar och för att hämta talmodeller och extra modeller som du ber om. Om du lägger till en annan enhet synkroniserar den bara över ditt lokala nätverk.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Talet känns igen på den här Macen. Ramble går bara ut på nätet för uppdateringar och för att hämta talmodeller som du ber om. Om du lägger till en annan enhet synkroniserar den bara över ditt lokala nätverk.";
 "Speech model installation failed" = "Talmodellen kunde inte installeras";
 "Speech model installation failed. %@" = "Talmodellen kunde inte installeras. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Din röst är sparad. Du kan lägga till din viskning senare i Inställningar.";
 "Your whisper isn’t taught yet." = "Din viskning är inte inlärd ännu.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble känner inte igen din viskning ännu. Din inspelning finns i Historik.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Viskar du? Ramble gör färre fel när den känner din viskning.";
 
 /* DraftHoldRule */
 "Held for review" = "Hållen för granskning";

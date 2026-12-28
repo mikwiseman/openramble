@@ -69,6 +69,63 @@ final class LeadingEnglishAppTests: XCTestCase {
         XCTAssertEqual(state.history.first?.text, clean)
     }
 
+    /// Nobody has to know that a whisper can be taught: the first one says so, once.
+    func testTheFirstWhisperOffersTheLessonOnce() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(60))
+        harness.overlayOverride = overlay
+        let state = try await started()
+        state.voiceLockEnabled = false
+        state.isOverFullScreenTalk = { false }
+        var now = Date(timeIntervalSince1970: 1_798_272_000)
+        state.voiceOfferClock = { now }
+        state.voiceOfferCountVoices = { _ in SpeakerVoiceCounts(voiced: 60, one: 60, mixed: 0) }
+        XCTAssertTrue(state.writesEnglish)
+        XCTAssertTrue(state.isDiarizationModelAvailable)
+
+        // An ordinary voice says nothing.
+        await harness.capture.setBufferedSamples(Self.sound(whispered: false))
+        _ = try await dictate(state)
+        try await waitUntil { state.voiceOfferTask == nil }
+        XCTAssertNil(overlay.shownTake.voiceOffer)
+
+        // Without the speaker model the lesson can't begin, and the one offer waits.
+        await harness.capture.setBufferedSamples(Self.sound(whispered: true))
+        _ = try await dictate(state)
+        try await waitUntil { state.voiceOfferTask == nil }
+        XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 0)
+        try harness.installDiarizationModelMarker()
+        await state.refreshModelState()
+        XCTAssertTrue(state.diarizationModelState.isReady)
+
+        let inserted = try await dictate(state)
+        XCTAssertEqual(inserted, clean)
+        try await waitUntil { overlay.shownTake.voiceOffer?.kind == .firstWhisper }
+        XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 1)
+        overlay.shownTake.triggerVoiceOfferAction()
+        XCTAssertNil(state.pendingVoiceLockExtraMark, "the voice comes first")
+
+        now += 30 * 86_400
+        _ = try await dictate(state)
+        try await waitUntil { state.voiceOfferTask == nil }
+        XCTAssertNil(overlay.shownTake.voiceOffer)
+        XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 1)
+    }
+
+    /// Four seconds of syllables: breath alone, or a hum with overtones.
+    private static func sound(whispered: Bool) -> [Float] {
+        var seed: UInt32 = 1, before: Float = 0
+        return (0..<64_000).map { index in
+            seed = seed &* 1_664_525 &+ 1_013_904_223
+            let white = Float(seed >> 8) / Float(1 << 23) - 1
+            defer { before = white }
+            let time = Double(index) / 16_000, beat = time.truncatingRemainder(dividingBy: 0.4)
+            guard beat < 0.25 else { return 0.0005 * white }
+            let swell = Float(sin(.pi * beat / 0.25))
+            if whispered { return 0.08 * swell * (white - 0.65 * before) }
+            return 0.2 * swell * Float((1...3).reduce(0) { $0 + sin(2 * .pi * 150 * Double($1) * time) / Double($1) })
+        }
+    }
+
     func testAStrangersWordsStayOut() async throws {
         ear.overheard = " Has anybody seen where the bus to the station stops?"
         let state = try await started()

@@ -858,7 +858,7 @@ extension DictationController {
         let assessment = WhisperMode.assess(hasWhisperedMark: true, steps: voice.whisperSteps)
         guard assessment.isActive else { return nil }
 
-        let language = spokenLanguage(of: take.text, source: source)
+        let language = whisperedLanguage(of: take.text, source: source)
         guard let language,
               let chosen = WhisperMode.leader(
                   for: language,
@@ -1086,6 +1086,14 @@ extension DictationController {
             return .english
         }
         return nil
+    }
+
+    /// Whose second recognizer may write a whisper in place of `text`. The English one
+    /// writes English whatever it hears, so any other text in Latin letters stays as it is.
+    private static func whisperedLanguage(of text: String, source: SecondEarSource) -> SecondEar.Language? {
+        let language = spokenLanguage(of: text, source: source)
+        guard language == .english, source.language(of: text) != .english else { return language }
+        return SecondEar.mayBeShortEnglish(text) ? .english : nil
     }
 
     /// The Russian helper heard an exact prefix, then an empty final piece. Never bring back

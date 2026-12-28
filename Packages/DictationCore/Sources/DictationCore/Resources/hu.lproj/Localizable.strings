@@ -596,6 +596,7 @@
 "Show Ramble in" = "Ramble megjelenítése";
 "Show support folder" = "Támogatási mappa megjelenítése";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "A beszédfelismerés ezen a Macen történik. A Ramble csak frissítésekhez, valamint az Ön által kért beszédmodellek, kiegészítő modellek és leckefájlok letöltéséhez csatlakozik az internethez. Ha másik eszközt is hozzáad, az csak a helyi hálózatán szinkronizál.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "A beszédfelismerés ezen a Macen történik. A Ramble csak frissítésekhez, valamint az Ön által kért beszédmodellek és kiegészítő modellek letöltéséhez csatlakozik az internethez. Ha másik eszközt is hozzáad, az csak a helyi hálózatán szinkronizál.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "A beszédfelismerés ezen a Macen történik. A Ramble csak frissítésekhez, valamint az Ön által kért beszédmodellek letöltéséhez csatlakozik az internethez. Ha másik eszközt is hozzáad, az csak a helyi hálózatán szinkronizál.";
 "Speech model installation failed" = "Nem sikerült telepíteni a beszédmodellt";
 "Speech model installation failed. %@" = "Nem sikerült telepíteni a beszédmodellt. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "A hangja el van mentve. A suttogását később a Beállításokban adhatja hozzá.";
 "Your whisper isn’t taught yet." = "A suttogása még nincs betanítva.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "A Ramble még nem ismeri a suttogását. A felvétele az Előzményekben van.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Suttog? A Ramble kevesebbet hibázik, ha már ismeri a suttogását.";
 
 /* DraftHoldRule */
 "Held for review" = "Ellenőrzésre félretéve";

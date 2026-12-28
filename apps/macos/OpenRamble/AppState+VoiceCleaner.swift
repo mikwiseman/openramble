@@ -9,8 +9,8 @@ import os
 /// (off: `defaults write is.waiwai.dictation cleansOtherVoices -bool NO`).
 /// When off, nothing is read from disk, no weights are loaded, and no threads or
 /// queues are created. No switch appears in the window, only a line under "Your
-/// voice" where the lesson has to be read once more, and there is no download or
-/// network code.
+/// voice" where the lesson has to be read once more. The file comes with "Extra
+/// models" (`VoicePackStore`); there is no network code here.
 extension AppState {
     nonisolated static let cleansOtherVoicesKey = "cleansOtherVoices"
 

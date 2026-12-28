@@ -596,6 +596,7 @@
 "Show Ramble in" = "Missä Ramble näkyy";
 "Show support folder" = "Näytä tukikansio";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Puhe tunnistetaan tällä Macilla. Ramble käyttää verkkoa vain päivityksiin sekä pyytämiesi puhemallien, lisämallien tai oppituntitiedostojen lataamiseen. Jos lisäät toisen laitteen, se synkronoituu vain paikallisverkossasi.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Puhe tunnistetaan tällä Macilla. Ramble käyttää verkkoa vain päivityksiin sekä pyytämiesi puhemallien ja lisämallien lataamiseen. Jos lisäät toisen laitteen, se synkronoituu vain paikallisverkossasi.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Puhe tunnistetaan tällä Macilla. Ramble käyttää verkkoa vain päivityksiin sekä pyytämiesi puhemallien lataamiseen. Jos lisäät toisen laitteen, se synkronoituu vain paikallisverkossasi.";
 "Speech model installation failed" = "Puhemallin asennus epäonnistui";
 "Speech model installation failed. %@" = "Puhemallin asennus epäonnistui. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Äänesi on tallennettu. Voit lisätä kuiskauksesi myöhemmin asetuksissa.";
 "Your whisper isn’t taught yet." = "Kuiskaustasi ei ole vielä opetettu.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ei vielä tunne kuiskaustasi. Tallenteesi on Historiassa.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Kuiskaatko? Ramble tekee vähemmän virheitä, kun se tuntee kuiskauksesi.";
 
 /* DraftHoldRule */
 "Held for review" = "Pidätetty tarkistusta varten";

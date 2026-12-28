@@ -596,6 +596,7 @@
 "Show Ramble in" = "Показвай Ramble";
 "Show support folder" = "Покажи папката за поддръжка";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Речта се разпознава на този Mac. Ramble излиза в интернет само за актуализации и за да изтегли речеви модели, допълнителни модели или файлове за уроци, които поискате. Ако добавите друго устройство, то се синхронизира само в локалната ви мрежа.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Речта се разпознава на този Mac. Ramble излиза в интернет само за актуализации и за да изтегли речеви и допълнителни модели, които поискате. Ако добавите друго устройство, то се синхронизира само в локалната ви мрежа.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Речта се разпознава на този Mac. Ramble излиза в интернет само за актуализации и за да изтегли речеви модели, които поискате. Ако добавите друго устройство, то се синхронизира само в локалната ви мрежа.";
 "Speech model installation failed" = "Инсталирането на модела не успя";
 "Speech model installation failed. %@" = "Инсталирането на модела не успя. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Гласът ви е запазен. Можете да добавите шепота си по-късно в Настройки.";
 "Your whisper isn’t taught yet." = "Шепотът ви още не е обучен.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble още не познава шепота ви. Записът ви е в История.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепнете? Ramble греши по-малко, след като опознае шепота ви.";
 
 /* DraftHoldRule */
 "Held for review" = "Задържано за преглед";

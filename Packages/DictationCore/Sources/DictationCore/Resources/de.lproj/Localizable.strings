@@ -596,6 +596,7 @@
 "Show Ramble in" = "Ramble anzeigen in";
 "Show support folder" = "Support-Ordner anzeigen";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Die Sprache wird auf diesem Mac erkannt. Ramble geht nur für Updates online und um Sprachmodelle, zusätzliche Modelle oder Lektionsdateien herunterzuladen, die du anforderst. Wenn du ein weiteres Gerät hinzufügst, wird nur über dein lokales Netzwerk synchronisiert.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Die Sprache wird auf diesem Mac erkannt. Ramble geht nur für Updates online und um Sprachmodelle und zusätzliche Modelle herunterzuladen, die du anforderst. Wenn du ein weiteres Gerät hinzufügst, wird nur über dein lokales Netzwerk synchronisiert.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Die Sprache wird auf diesem Mac erkannt. Ramble geht nur für Updates online und um Sprachmodelle herunterzuladen, die du anforderst. Wenn du ein weiteres Gerät hinzufügst, wird nur über dein lokales Netzwerk synchronisiert.";
 "Speech model installation failed" = "Sprachmodell konnte nicht installiert werden";
 "Speech model installation failed. %@" = "Sprachmodell konnte nicht installiert werden. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Deine Stimme ist gespeichert. Du kannst dein Flüstern später in den Einstellungen hinzufügen.";
 "Your whisper isn’t taught yet." = "Dein Flüstern ist noch nicht eingelernt.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble kennt dein Flüstern noch nicht. Deine Aufnahme ist im Verlauf.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Du flüsterst? Ramble macht weniger Fehler, sobald es dein Flüstern kennt.";
 
 /* DraftHoldRule */
 "Held for review" = "Zur Prüfung zurückgehalten";

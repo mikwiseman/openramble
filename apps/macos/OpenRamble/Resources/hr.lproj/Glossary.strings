@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Preuzmi · %@ MB";
+"%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Pokušaj ponovno · %@ MB";
 
 "The file is copied into your history. Nothing leaves this Mac." = "Datoteka se kopira u Povijest. Ništa ne napušta ovaj Mac.";
@@ -389,6 +390,8 @@
 "More accurate English" = "Točniji engleski";
 "More accurate Russian and English" = "Točniji ruski i engleski";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Drugi govorni model provjerava riječi u koje Ramble nije siguran. Tekst stiže trenutak kasnije.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Drugi govorni model piše vaš engleski, s manje pogrešaka u buci i pri šaptanju. Tekst stiže trenutak kasnije.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "Nije obavezno. Manje pogrešaka, a tekst stiže trenutak kasnije.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "I dalje možete diktirati. Za povratak modela treba ponovno preuzeti %@ MB.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Nije bilo moguće zaboraviti što je Ramble naučio o vašim usnama. Ramble će pokušati ponovno pri sljedećem pokretanju.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Nije bilo moguće obrisati sve što je Ramble naučio. Ramble će pokušati ponovno pri sljedećem pokretanju.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Neobvezni dodatni modeli koriste WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) i težine za čitanje s usana (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Neobavezno čišćenje zvuka je WeSep grupe WeNet, licenca Apache 2.0, s glasovnim koderom WeSpeaker. Oba su istrenirana na skupu VoxCeleb (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "Neobavezni engleski model je Cohere Transcribe 2.0 tvrtke Cohere Labs, s licencom Apache 2.0. Naučili smo ga šaptanju i praćenju jednog glasa te ga smanjili.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "Neobavezni ruski model je GigaAM Multilingual v2 © Giga, s licencom MIT. Naučili smo ga praćenju jednog glasa te ga smanjili.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Ugrađeni popisi riječi koriste FineWeb-2 (ODC-By 1.0), Habr Q&A i Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) i CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Ugrađene zvučne petlje koriste DEMAND i Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox i US Marine Band (javno dobro). Aplikacija također koristi transcribe.cpp, ggml i MLX Swift (MIT), Swift Numerics (Apache 2.0) i UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Nešto se promijenilo nakon što ste od Ramblea zatražili brisanje, pa ništa nije obrisano. Obrišite ponovno.";
