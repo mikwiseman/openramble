@@ -4,7 +4,7 @@ import XCTest
 
 /// Whose sentence comes out where the camera saw the person whisper. The port chose
 /// like the original in the 303 practice takes and in 20,000 made-up ones on 28 December
-/// 2026, with three sentences (`research/sentence-team-2026-12/lips_rule.py`) and with
+/// 2026, with three sentences (`research/lip-team-2026-12/rule.py`) and with
 /// four, except where a sentence is nothing but "um".
 final class LipTeamTests: XCTestCase {
     private func sentence(_ text: String, lips: Double = -1, english: Double = -0.5) -> LipTeam.Sentence {

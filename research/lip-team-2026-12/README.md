@@ -3,8 +3,9 @@
 Somebody whispers in English beside people who talk. Voice 5.1 with Voice Lock knows whose voice it is and drops words. The English model writes
 better and follows whoever is loudest. The camera sees who speaks and can't tell many sounds apart. So three whole sentences go on the table, one
 from each, the lips and the English model say how likely they find every one of them, and a rule picks one. The text is always one of the three.
+Since the evening of 28 December there is a fourth: what the English model hears while it follows the person's voice.
 
-In the app: `LipTeam.swift` (the rule, its three numbers in one place), `LipListeners.swift` (who is asked, and when), `KnownMouth.swift` (whose
+In the app: `LipTeam.swift` (the rule, its numbers in one place), `LipListeners.swift` (who is asked, and when), `KnownMouth.swift` (whose
 mouth it is), behind the switch "Also read my lips", off until somebody turns it on. In the engine: `ore_scribe_judge`, the English model's chance
 of each word of somebody else's sentence. `rule.py` is the rule in Python.
 
@@ -25,11 +26,30 @@ others were read, once.
 The app's own Swift code, run on Linux with the real models on 60 practice whispers (an older network): 12.0 wrong words of 100, the English model by
 itself 27.2. The lips' opinions are those of the Python program to 0.03, and the rule decides like `rule.py` in all 60.
 
+## The fourth sentence
+
+The English model has a Voice Lock of its own. Told whose voice to follow it writes another sentence than by itself. Wrong words of 100 on the 303
+practice takes of the 29 people, with colleagues as loud as the whisper, softer ones, and nobody else:
+
+| | loud | softer | alone |
+|---|---:|---:|---:|
+| the English model unless it says far less (0.73) | 28.8 | 6.1 | 1.6 |
+| the one that follows the voice, no camera | 18.9 | 5.4 | 1.6 |
+| three sentences, a mouth that is known | 12.7 | 5.0 | 1.7 |
+| **four sentences, a mouth that is known** | **8.7** | **5.2** | **1.5** |
+| three sentences, a mouth never seen before | 27.5 | 5.4 | 1.5 |
+| four sentences, a mouth never seen before | 16.7 | 5.2 | 1.7 |
+
+Its numbers were chosen on these takes, so they flatter it. With the setting chosen on one half and counted on the other it is 10.3 beside loud
+colleagues. The 13 new people were read with three sentences only.
+
 ## Whose mouth it is
 
 With somebody else in front of the camera the rule writes what that person says: 72 to 84 wrong words of 100. So a mouth has to prove itself, with
-words that are there anyway: its sentence and the one that Voice Lock let through share half of their letters. Then it is believed for ten minutes,
-also where nobody heard a word. If the ears hear the person well and the lips say something else, it is believed no longer.
+words that are there anyway: its sentence and one that Voice Lock let through, or that follows the person's voice, share half of their letters. Then
+it is believed for ten minutes, also where nobody heard a word. If the ears hear the person well and the lips say something else, it is believed no
+longer. One long clear whisper on which all agree makes the mouth known for good: a yes that stays after a restart, until two sure takes in a row
+contradict it. Ramble can't tell faces apart, so it is the yes that is kept and nothing about the mouth.
 
 - Of 153 takes with somebody else's mouth none got through. The most alike pair shared 29% of its letters.
 - The person's own mouth pays a little for it, mostly in the first take: 10 to 11 wrong words instead of 8.7 on the 29 people.
