@@ -954,8 +954,10 @@ of 1 December 2026, made from OpenAI's Whisper large-v3-turbo (MIT, Copyright (c
 transcribe.cpp's own programs. TheStage AI doesn't endorse OpenRamble.
 
 - `second-ear-ru-thewhisper-Q8_0.gguf` (`886385216` bytes, SHA-256
-  `d0e2ee6068e846106e324320b5755a9d33c15cb9d439b689cb71a2120e4d9cae`): manual
-  only, in `Models/SecondEar/`. Not published by OpenRamble.
+  `d0e2ee6068e846106e324320b5755a9d33c15cb9d439b689cb71a2120e4d9cae`):
+  downloaded only when somebody switches it on, from
+  <https://huggingface.co/mikwiseman/openramble-second-ear-russian-thewhisper>
+  or the GitHub release `models-d0e2ee60`.
 
 ### Other files for the English model
 

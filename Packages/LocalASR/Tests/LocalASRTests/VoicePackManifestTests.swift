@@ -63,7 +63,7 @@ final class VoicePackManifestTests: XCTestCase {
     /// exact revision and with a second address. It fails until the files are
     /// uploaded and their revisions stand in the manifests.
     func testThePublishedModelsHaveTheirAddresses() throws {
-        XCTAssertEqual(VoicePackManifests.published, [.englishHelper, .russianHelper])
+        XCTAssertEqual(VoicePackManifests.published, [.englishHelper, .russianHelper, .otherRussianHelper])
         try VoicePackManifests.requireReleaseAddresses()
         let all = try VoicePackManifests.allBundled()
         for item in VoicePackManifests.published {
