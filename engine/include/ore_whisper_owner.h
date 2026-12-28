@@ -1,5 +1,4 @@
-/* The interface that the engine part (nx-owner) gives and the app part (nx-owner-app) uses. Agreed on 28 December 2026.
-   Whoever finds it can't be kept writes that into RESULT.md and changes nothing here. */
+/* Whose whisper it is: what the app asks the engine. */
 #ifndef ORE_WHISPER_OWNER_H
 #define ORE_WHISPER_OWNER_H
 #include "ore.h"

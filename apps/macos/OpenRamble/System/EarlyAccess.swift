@@ -46,7 +46,9 @@ struct Experiment: Identifiable, Sendable {
     )
 
     /// What this version has, in the order of the page.
-    static let all: [Experiment] = [aimAtMe, whisperOwner]
+    /// Nobody sees a switch whose file this copy doesn't have.
+    static let all: [Experiment] = (OreKeeper.bundledModelURL() == nil ? [] : [aimAtMe])
+        + (OreWhisperOwner.bundledModelURL() == nil ? [] : [whisperOwner])
         + (SecondEarModel.readsTheWhisper && VoicePackManifests.published.contains(.otherRussianHelper) ? [otherRussian] : [])
 }
 

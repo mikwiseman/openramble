@@ -509,10 +509,13 @@ if(UNIX AND NOT APPLE)
 endif()
 
 # The small network that aims three microphones, held against the answers of its lesson.
+# The weights come with the app and lie in the repository only once they are public.
+set(ORE_KEEPER_WEIGHTS ${CMAKE_CURRENT_SOURCE_DIR}/../Packages/LocalASR/Sources/LocalASR/Resources/aim-at-me.bin)
 add_executable(test_keeper tests/test_keeper.c)
 target_link_libraries(test_keeper PRIVATE ore)
-add_test(NAME test_keeper COMMAND test_keeper
-    ${CMAKE_CURRENT_SOURCE_DIR}/../Packages/LocalASR/Sources/LocalASR/Resources/aim-at-me.bin)
+if(EXISTS ${ORE_KEEPER_WEIGHTS})
+    add_test(NAME test_keeper COMMAND test_keeper ${ORE_KEEPER_WEIGHTS})
+endif()
 
 # Comparison tools need an installed transcribe.cpp (cmake --install with
 # TRANSCRIBE_INSTALL=ON); they are not part of the library.

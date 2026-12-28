@@ -38,6 +38,14 @@ final class PrivateFilePermissionsTests: XCTestCase {
         return try copy.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true
     }
 
+    /// As an earlier version left it. `isExcludedFromBackup = false` doesn't do here: macOS
+    /// carries it out a moment later, and takes the mark off again that Ramble has just set.
+    private func letIntoBackup(_ url: URL) {
+        #if canImport(Darwin)
+        XCTAssertEqual(removexattr(url.path, "com.apple.metadata:com_apple_backup_excludeItem", 0), 0)
+        #endif
+    }
+
     func testVoiceLockProfileStoreWrites0600ExcludedAndTightensExistingFile() throws {
         let url = root.appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
         let store = VoiceLockProfileStore(fileURL: url)
@@ -55,10 +63,7 @@ final class PrivateFilePermissionsTests: XCTestCase {
 
         // Simulate a legacy file written with 0644 and not excluded from backup.
         try FileManager.default.setAttributes([.posixPermissions: NSNumber(value: 0o644)], ofItemAtPath: url.path)
-        var mutable = url
-        var vals = URLResourceValues()
-        vals.isExcludedFromBackup = false
-        try mutable.setResourceValues(vals)
+        letIntoBackup(url)
         XCTAssertEqual(try posixMode(of: url), 0o644)
 
         // Loading an existing file tightens rights and backup exclusion immediately.
@@ -87,10 +92,7 @@ final class PrivateFilePermissionsTests: XCTestCase {
 
         // Simulate legacy permissions and backup flag.
         try FileManager.default.setAttributes([.posixPermissions: NSNumber(value: 0o644)], ofItemAtPath: url.path)
-        var mutable = url
-        var vals = URLResourceValues()
-        vals.isExcludedFromBackup = false
-        try mutable.setResourceValues(vals)
+        letIntoBackup(url)
 
         XCTAssertNotNil(store.load())
         XCTAssertEqual(try posixMode(of: url), 0o600)

@@ -477,6 +477,13 @@ jobs:
           cargo test --no-fail-fast -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi -p ramble-game \
             --all-features
 
+      # On Linux portability.rs does this inside the tests. On Windows it ran
+      # only when packages were built, so 0.71.0 found out on its release day.
+      - name: The engine must not need the build machine
+        if: runner.os == 'Windows'
+        shell: bash
+        run: scripts/check-desktop-portability.sh --objects "$(ls -td target/debug/build/ramble-engine-*/out | head -1)"
+
   # 2,700 of the package's tests, on machines that nobody waits for. Whoever
   # broke something knows it here after four minutes, while the Macs of "Package
   # tests" are still being waited for. They run everything and have the last word.
