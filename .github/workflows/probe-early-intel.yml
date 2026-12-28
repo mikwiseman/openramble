@@ -1,0 +1,73 @@
+name: Probe, an early version without compiling
+
+# Once, for scripts/early.py: goes away again.
+on:
+  push:
+    branches: [claude/project-thread-sa65l8]
+    paths: [.github/workflows/probe-early-intel.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  early:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: ./scripts/ci/xcode.sh
+      - name: Machine
+        run: sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; sw_vers
+      - name: The published versions
+        run: |
+          mkdir -p "$RUNNER_TEMP/old" "$RUNNER_TEMP/new"
+          gh release download v0.70.2 --pattern 'OpenRamble-*.dmg' --dir "$RUNNER_TEMP/old"
+          gh release download v0.70.3 --pattern 'OpenRamble-*.dmg' --dir "$RUNNER_TEMP/new"
+          ls -l "$RUNNER_TEMP"/{old,new}
+      - name: The published app opens in an empty home
+        if: always()
+        timeout-minutes: 4
+        run: |
+          mkdir -p "$RUNNER_TEMP/m" && hdiutil attach "$RUNNER_TEMP"/new/*.dmg -nobrowse -readonly -mountpoint "$RUNNER_TEMP/m"
+          time ./scripts/open-in-an-empty-home.sh "$RUNNER_TEMP/m/OpenRamble.app"
+          ls "$HOME/Library/Application Support" | grep -i ramble && echo "IT WROTE INTO THE REAL HOME" || echo "the real home is untouched"
+          defaults read is.waiwai.dictation 2>&1 | head -5
+      - name: An app that ends at once is noticed
+        if: always()
+        timeout-minutes: 2
+        run: |
+          mkdir -p "$RUNNER_TEMP/Broken.app/Contents/MacOS"
+          printf '#!/bin/bash\nsleep 2\nexit 5\n' > "$RUNNER_TEMP/Broken.app/Contents/MacOS/Broken"
+          chmod +x "$RUNNER_TEMP/Broken.app/Contents/MacOS/Broken"
+          ! ./scripts/open-in-an-empty-home.sh "$RUNNER_TEMP/Broken.app"
+      - name: 0.70.2 accepts 0.70.3, and nothing else
+        if: always()
+        timeout-minutes: 4
+        run: |
+          cat > "$RUNNER_TEMP/try.py" <<'P'
+          import importlib.util, os, re, sys
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location("early", "scripts/early.py")
+          early = importlib.util.module_from_spec(spec); spec.loader.exec_module(early)
+          place = Path(os.environ["RUNNER_TEMP"])
+          old, new = next((place / "old").glob("*.dmg")), next((place / "new").glob("*.dmg"))
+          signature = re.search(r'edSignature="([^"]+)"', Path("docs/appcast.xml").read_text())[1]
+          with early.app_in(old) as a, early.app_in(new) as b:
+              early.accepts(a, b, new, signature)
+              print("accepted")
+              for name, words in {"the older one": (b, a, old, signature), "another file": (a, b, old, signature)}.items():
+                  try:
+                      early.accepts(*words)
+                      sys.exit(f"{name} was accepted")
+                  except early.Stop as trouble:
+                      print(f"{name}: refused, {trouble}")
+          P
+          time python3 "$RUNNER_TEMP/try.py"
+      - name: The way back, without a signing key
+        if: always()
+        timeout-minutes: 6
+        run: |
+          time UNSIGNED_RELEASE_TOPOLOGY=1 APPLE_SILICON_ONLY=1 FROM_APP="$RUNNER_TEMP/m/OpenRamble.app" \
+            BUILD_NUMBER_OVERRIDE=143.2 ./scripts/build-dmg.sh
