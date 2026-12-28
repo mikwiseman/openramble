@@ -17,6 +17,11 @@
 #   LESSON_HELPER=1 ./scripts/build-dmg.sh    with the helper that teaches Ramble
 #                                             a voice, which needs Xcode 26.4. Left
 #                                             out while no lesson can begin
+#   APPLE_SILICON_ONLY=1 ./scripts/build-dmg.sh   an early version: one slice, and
+#                                             only what changed is compiled again
+#   FROM_APP=/path/OpenRamble.app BUILD_NUMBER_OVERRIDE=153.4 ./scripts/build-dmg.sh
+#                                             compiles nothing: a finished app gets a
+#                                             higher number and is signed anew
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -45,6 +50,8 @@ if [[ -z "${REQUIRE_OFFLINE_RECOGNITION+x}" ]]; then
   fi
 fi
 UNSIGNED_RELEASE_TOPOLOGY="${UNSIGNED_RELEASE_TOPOLOGY:-0}"
+APPLE_SILICON_ONLY="${APPLE_SILICON_ONLY:-0}"
+FROM_APP="${FROM_APP:-}"
 BUILD_NUMBER_OVERRIDE="${BUILD_NUMBER_OVERRIDE:-}"
 BUILD_OVERRIDES=()
 
@@ -65,6 +72,16 @@ PROJECT_BUILD=$(project_value CURRENT_PROJECT_VERSION)
 PROJECT_MIN_OS=$(project_value MACOSX_DEPLOYMENT_TARGET)
 PROJECT_FEED_URL=$(project_value SUFeedURL)
 PROJECT_PUBLIC_KEY=$(project_value SUPublicEDKey)
+
+if [[ -n "$FROM_APP" ]]; then
+  [[ -d "$FROM_APP" && -n "$BUILD_NUMBER_OVERRIDE" && ( -n "$DEVELOPER_ID" || "$UNSIGNED_RELEASE_TOPOLOGY" == "1" ) ]] || {
+    echo "FROM_APP needs a finished app, BUILD_NUMBER_OVERRIDE and DEVELOPER_ID." >&2
+    exit 1
+  }
+  PROJECT_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$FROM_APP/Contents/Info.plist")
+  LESSON_HELPER=0
+  [[ ! -e "$FROM_APP/$LESSON_PROGRAM" ]] || LESSON_HELPER=1
+fi
 
 [[ -n "$PROJECT_VERSION" && -n "$PROJECT_BUILD" ]] || {
   echo "The project version/build is missing." >&2
@@ -98,11 +115,15 @@ fi
   echo "UNSIGNED_RELEASE_TOPOLOGY accepts only 0 or 1." >&2
   exit 1
 }
+[[ "$APPLE_SILICON_ONLY" == "0" || "$APPLE_SILICON_ONLY" == "1" ]] || {
+  echo "APPLE_SILICON_ONLY accepts only 0 or 1." >&2
+  exit 1
+}
 [[ "$LESSON_HELPER" == "0" || "$LESSON_HELPER" == "1" ]] || {
   echo "LESSON_HELPER accepts only 0 or 1." >&2
   exit 1
 }
-if [[ "$LESSON_HELPER" == "1" ]]; then
+if [[ "$LESSON_HELPER" == "1" && -z "$FROM_APP" ]]; then
   # Before the minutes of the archive, not after them.
   ./scripts/build-lesson-helper.sh --check
 fi
@@ -144,8 +165,8 @@ elif [[ -e Packages/CohereEar/CohereEar.xcframework ]]; then
 fi
 
 if [[ -n "$BUILD_NUMBER_OVERRIDE" ]]; then
-  [[ "$BUILD_NUMBER_OVERRIDE" =~ ^[0-9]+$ ]] || {
-    echo "BUILD_NUMBER_OVERRIDE must consist of numbers only." >&2
+  [[ "$BUILD_NUMBER_OVERRIDE" =~ ^[0-9]+(\.[0-9]+)?$ ]] || {
+    echo "BUILD_NUMBER_OVERRIDE must be a number, or two with a dot for an early version." >&2
     exit 1
   }
   BUILD_OVERRIDES+=(CURRENT_PROJECT_VERSION="$BUILD_NUMBER_OVERRIDE")
@@ -184,61 +205,90 @@ else
   NOTARY_ARGS=()
 fi
 
-echo "→ Generating a project"
-XCODEGEN=$(./scripts/pinned-xcodegen.sh)
-(cd apps/macos && "$XCODEGEN" generate >/dev/null)
-
 echo "→ Build configuration $BUILD_CONFIGURATION"
 rm -rf "$BUILD_DIR" "$DMG_DIR"
 mkdir -p "$BUILD_DIR" "$DMG_DIR"
 
 PACKAGE_CACHE="$BUILD_DIR/SourcePackages"
-echo "→ I allow immutable package revisions"
-xcodebuild -resolvePackageDependencies \
-  -project "$PROJECT" \
-  -scheme "$SCHEME" \
-  -clonedSourcePackagesDirPath "$PACKAGE_CACHE" >/dev/null
+SLICES=("arm64 x86_64" "x86_64 arm64")
+ARCH_ARGS=()
+if [[ "$APPLE_SILICON_ONLY" == "1" ]]; then
+  # The packages and what was compiled stay for the next early version. A fresh
+  # checkout of the packages would have new times, and all of it be compiled again.
+  PACKAGE_CACHE="artifacts/early/packages"
+  SLICES+=("arm64")
+  ARCH_ARGS=(ARCHS=arm64 -derivedDataPath artifacts/early/derived)
+  echo "→ For Apple silicon only"
+fi
+compile_app() {
+  echo "→ Generating a project"
+  XCODEGEN=$(./scripts/pinned-xcodegen.sh)
+  (cd apps/macos && "$XCODEGEN" generate >/dev/null)
 
-if [[ -n "$DEVELOPER_ID" ]]; then
-  SIGN_ARGS=(CODE_SIGN_IDENTITY="$DEVELOPER_ID" CODE_SIGN_STYLE=Manual)
-  if [[ "$RELEASE_KEYCHAIN_ACTIVE" == "1" ]]; then
-    SIGN_ARGS+=("${XCODE_KEYCHAIN_SIGN_ARGS[@]}")
-  fi
-else
-  if [[ "$UNSIGNED_RELEASE_TOPOLOGY" == "1" ]]; then
-    echo "Developer ID is not specified - building the CI-only production topology ad-hoc"
+  echo "→ I allow immutable package revisions"
+  xcodebuild -resolvePackageDependencies \
+    -project "$PROJECT" \
+    -scheme "$SCHEME" \
+    -clonedSourcePackagesDirPath "$PACKAGE_CACHE" >/dev/null
+
+  if [[ -n "$DEVELOPER_ID" ]]; then
+    SIGN_ARGS=(CODE_SIGN_IDENTITY="$DEVELOPER_ID" CODE_SIGN_STYLE=Manual)
+    if [[ "$RELEASE_KEYCHAIN_ACTIVE" == "1" ]]; then
+      SIGN_ARGS+=("${XCODE_KEYCHAIN_SIGN_ARGS[@]}")
+    fi
   else
-    echo "Developer ID is not specified - building a separate Debug probe OpenRambleDev"
+    if [[ "$UNSIGNED_RELEASE_TOPOLOGY" == "1" ]]; then
+      echo "Developer ID is not specified - building the CI-only production topology ad-hoc"
+    else
+      echo "Developer ID is not specified - building a separate Debug probe OpenRambleDev"
+    fi
+    SIGN_ARGS=(CODE_SIGNING_ALLOWED=NO)
   fi
-  SIGN_ARGS=(CODE_SIGNING_ALLOWED=NO)
-fi
 
-ARCHIVE_LOG=$(mktemp)
-# Only temporary files are trapped. A variable once visited here,
-# which was reused below under the path IN THE REPOSITORY - and each rehearsal
-# assemblies silently deleted licenses/CC-BY-4.0.txt, after which release.sh crashed
-# on a "dirty tree" with no hint of a reason.
-trap 'rm -f "$ARCHIVE_LOG"' EXIT
-set +e
-xcodebuild archive \
-  -project "$PROJECT" \
-  -scheme "$SCHEME" \
-  -configuration "$BUILD_CONFIGURATION" \
-  -archivePath "$BUILD_DIR/$SCHEME.xcarchive" \
-  -destination 'generic/platform=macOS' \
-  ONLY_ACTIVE_ARCH=NO \
-  -clonedSourcePackagesDirPath "$PACKAGE_CACHE" \
-  "${SIGN_ARGS[@]}" ${BUILD_OVERRIDES[@]+"${BUILD_OVERRIDES[@]}"} 2>&1 \
-  | tee "$ARCHIVE_LOG" \
-  | grep -E "error:|warning: .*deprecated|ARCHIVE"
-ARCHIVE_STATUS=${PIPESTATUS[0]}
-set -e
-if [[ $ARCHIVE_STATUS -ne 0 ]]; then
-  echo "Archive failed with exit code $ARCHIVE_STATUS" >&2
-  exit "$ARCHIVE_STATUS"
-fi
+  ARCHIVE_LOG=$(mktemp)
+  # Only temporary files are trapped. A variable once visited here,
+  # which was reused below under the path IN THE REPOSITORY - and each rehearsal
+  # assemblies silently deleted licenses/CC-BY-4.0.txt, after which release.sh crashed
+  # on a "dirty tree" with no hint of a reason.
+  trap 'rm -f "$ARCHIVE_LOG"' EXIT
+  set +e
+  xcodebuild archive \
+    -project "$PROJECT" \
+    -scheme "$SCHEME" \
+    -configuration "$BUILD_CONFIGURATION" \
+    -archivePath "$BUILD_DIR/$SCHEME.xcarchive" \
+    -destination 'generic/platform=macOS' \
+    ONLY_ACTIVE_ARCH=NO \
+    ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} \
+    -clonedSourcePackagesDirPath "$PACKAGE_CACHE" \
+    "${SIGN_ARGS[@]}" ${BUILD_OVERRIDES[@]+"${BUILD_OVERRIDES[@]}"} 2>&1 \
+    | tee "$ARCHIVE_LOG" \
+    | grep -E "error:|warning: .*deprecated|ARCHIVE"
+  ARCHIVE_STATUS=${PIPESTATUS[0]}
+  set -e
+  if [[ $ARCHIVE_STATUS -ne 0 ]]; then
+    echo "Archive failed with exit code $ARCHIVE_STATUS" >&2
+    exit "$ARCHIVE_STATUS"
+  fi
+}
+
+# The finished program of an earlier version, bit for bit, only with a higher
+# number, so that Sparkle takes it for newer: the way back from a bad version.
+take_finished_app() {
+  echo "→ Compiling nothing: $FROM_APP becomes build $BUILD_NUMBER_OVERRIDE"
+  codesign --verify --strict "$FROM_APP"
+  mkdir -p "$(dirname "$APP_PATH")"
+  /usr/bin/ditto "$FROM_APP" "$APP_PATH"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER_OVERRIDE" "$APP_PATH/Contents/Info.plist"
+}
 
 APP_PATH="$BUILD_DIR/$SCHEME.xcarchive/Products/Applications/$APP_NAME.app"
+if [[ -n "$FROM_APP" ]]; then
+  take_finished_app
+else
+  compile_app
+fi
+
 if [[ ! -d "$APP_PATH" ]]; then
   echo "The build did not produce the application" >&2
   exit 1
@@ -265,8 +315,10 @@ fi
 # the app is still whole. What a Debug build may have brought is taken out first.
 LESSONS="$APP_PATH/$LESSON_PROGRAM"
 LESSONS_IDENTIFIER="$BUNDLE_ID.lessons"
-take_lesson_helper_out "$APP_PATH"
-if [[ "$LESSON_HELPER" == "1" ]]; then
+[[ -n "$FROM_APP" ]] || take_lesson_helper_out "$APP_PATH"
+if [[ -n "$FROM_APP" ]]; then
+  : # It has what it had.
+elif [[ "$LESSON_HELPER" == "1" ]]; then
   # A signed image gets a helper made from nothing, as it gets a fresh archive.
   if [[ -n "$DEVELOPER_ID" ]]; then
     export LESSON_HELPER_FRESH=1
@@ -282,29 +334,33 @@ fi
 # The full texts of the licenses should be in the artifact itself, and not just
 # links in README. Sources are taken from the same immutable package revisions,
 # with which the application was just built.
-echo "→ Adding full third-party licenses"
-RESOURCES="$APP_PATH/Contents/Resources"
-SPARKLE_LICENSES="$PACKAGE_CACHE/checkouts/Sparkle"
-for source in \
-  "engine/NOTICE.md" \
-  "$SPARKLE_LICENSES/LICENSE"
-do
-  [[ -s "$source" ]] || { echo "No license in resolved dependency: $source" >&2; exit 1; }
-done
-cp "engine/NOTICE.md" "$RESOURCES/ore-NOTICE.txt"
-cp "$SPARKLE_LICENSES/LICENSE" "$RESOURCES/Sparkle-LICENSE.txt"
+add_licenses() {
+  echo "→ Adding full third-party licenses"
+  RESOURCES="$APP_PATH/Contents/Resources"
+  SPARKLE_LICENSES="$PACKAGE_CACHE/checkouts/Sparkle"
+  for source in \
+    "engine/NOTICE.md" \
+    "$SPARKLE_LICENSES/LICENSE"
+  do
+    [[ -s "$source" ]] || { echo "No license in resolved dependency: $source" >&2; exit 1; }
+  done
+  cp "engine/NOTICE.md" "$RESOURCES/ore-NOTICE.txt"
+  cp "$SPARKLE_LICENSES/LICENSE" "$RESOURCES/Sparkle-LICENSE.txt"
 
-# CC BY 4.0 text has been submitted to the repository: the build should not require a network.
-# Checksum remains - the file is legal, silent substitution is unacceptable.
-CC_SOURCE="licenses/CC-BY-4.0.txt"
-CC_SHA=$(shasum -a 256 "$CC_SOURCE" | awk '{print $1}')
-if [[ "$CC_SHA" != "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411" ]]; then
-  echo "CC BY 4.0 legalcode checksum mismatch: $CC_SHA" >&2
-  exit 1
-fi
-cp "$CC_SOURCE" "$RESOURCES/Parakeet-CC-BY-4.0.txt"
+  # CC BY 4.0 text has been submitted to the repository: the build should not require a network.
+  # Checksum remains - the file is legal, silent substitution is unacceptable.
+  CC_SOURCE="licenses/CC-BY-4.0.txt"
+  CC_SHA=$(shasum -a 256 "$CC_SOURCE" | awk '{print $1}')
+  if [[ "$CC_SHA" != "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411" ]]; then
+    echo "CC BY 4.0 legalcode checksum mismatch: $CC_SHA" >&2
+    exit 1
+  fi
+  cp "$CC_SOURCE" "$RESOURCES/Parakeet-CC-BY-4.0.txt"
+}
+[[ -n "$FROM_APP" ]] || add_licenses
 
 # Every executable must support both Macs, including the CLI and Sparkle helpers.
+# In an early version Apple silicon is enough.
 # One file is excepted, by its full path: the lesson helper, which must be for
 # Apple silicon and nothing else, because MLX is. No Intel Mac ever opens it.
 echo "→ Checking universal code"
@@ -318,14 +374,14 @@ while IFS= read -r binary; do
     check_lesson_helper "$LESSONS" "$APP_PATH/$LESSON_KERNELS" "$EXPECTED_MIN_OS"
     continue
   fi
-  if [[ "$ARCHS" != "arm64 x86_64" && "$ARCHS" != "x86_64 arm64" ]]; then
+  if ! grep -Fxq "$ARCHS" <<<"$(printf '%s\n' "${SLICES[@]}")"; then
     echo "Invalid slices in $binary: $ARCHS" >&2
     exit 1
   fi
 done < <(find "$APP_PATH" -type f)
 
 echo "→ Checking the minimum system version"
-for architecture in arm64 x86_64; do
+for architecture in $(lipo -archs "$APP_PATH/Contents/MacOS/$APP_NAME"); do
   MIN_OS=$(vtool -arch "$architecture" -show-build "$APP_PATH/Contents/MacOS/$APP_NAME" 2>/dev/null | awk '/minos/{print $2; exit}')
   echo "  $architecture minos $MIN_OS"
   if [[ "$MIN_OS" != "$EXPECTED_MIN_OS" ]]; then
@@ -649,6 +705,7 @@ EXPECTED_PUBLIC_KEY="$PERMANENT_PUBLIC_KEY" \
 REQUIRE_DEVELOPER_ID="$REQUIRE_DEVELOPER_ID_VALUE" \
 REQUIRE_OFFLINE_RECOGNITION="$REQUIRE_OFFLINE_RECOGNITION" \
 REQUIRE_LESSON_HELPER="$LESSON_HELPER" \
+APPLE_SILICON_ONLY="$APPLE_SILICON_ONLY" \
 ./scripts/smoke-installed-artifact.sh "$DMG_PATH"
 
 shasum -a 256 "$DMG_PATH" | tee "$DMG_PATH.sha256"

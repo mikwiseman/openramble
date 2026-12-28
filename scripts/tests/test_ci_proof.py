@@ -98,7 +98,8 @@ class Release(unittest.TestCase):
         def ask(path):
             if "/jobs" in path:
                 return {"jobs": [{"name": title, "conclusion": end} for title, end in jobs.items()]}
-            return {"workflow_runs": [{"id": 1, "path": module.WORKFLOW}, {"id": 2, "path": "other.yml"}]}
+            ours = {"head_repository": {"full_name": module.REPOSITORY}}
+            return {"workflow_runs": [{"id": 1, "path": module.WORKFLOW, **ours}, {"id": 2, "path": "other.yml", **ours}]}
         with mock.patch.object(module, "tree", return_value=TREE), \
              mock.patch.object(module, "proven", side_effect=proven), \
              mock.patch.object(module, "ask", side_effect=ask), \
@@ -121,6 +122,32 @@ class Release(unittest.TestCase):
         with mock.patch.object(module, "runs_of", return_value=[]):
             self.assertEqual(module.running("abc"), [])
 
+    def test_the_state_of_one_job_on_any_branch(self):
+        def state(proven, status="in_progress", owner=module.REPOSITORY, **job):
+            def ask(path):
+                if "/jobs" in path:
+                    return {"jobs": [{"name": "Dictation on Linux", **job}] if job else []}
+                self.assertNotIn("branch=", path)
+                return {"workflow_runs": [{"id": 1, "path": module.WORKFLOW, "status": status,
+                                           "head_repository": {"full_name": owner}}]}
+            with mock.patch.object(module, "tree", return_value=TREE), \
+                 mock.patch.object(module, "proven", return_value=proven), \
+                 mock.patch.object(module, "ask", side_effect=ask):
+                return module.state("dictation", "abc")
+        self.assertEqual(state(True), "green")
+        self.assertEqual(state(False), "running")
+        self.assertEqual(state(False, **{"status": "in_progress"}), "running")
+        # Red, or left out by a label. Then it has to run somewhere else.
+        self.assertEqual(state(False, **{"conclusion": "skipped", "status": "completed"}), "no")
+        self.assertEqual(state(False, status="completed"), "no")
+        # A stranger's run of the same commit says nothing.
+        self.assertEqual(state(False, owner="somebody/openramble"), "no")
+
+    def test_waiting_ends_with_the_job(self):
+        for end, code in (("green", 0), ("no", 1)):
+            with mock.patch.object(module, "state", side_effect=["running", "running", end]):
+                self.assertEqual(module.wait("dictation", "abc", pause=0), code)
+
     def test_nothing_is_missing_when_all_is_proven(self):
         self.assertEqual(self.missing(lambda proof: True, self.GREEN), [])
 
@@ -142,7 +169,7 @@ class TheWorkflow(unittest.TestCase):
     CI = (ROOT / ".github/workflows/ci.yml").read_text()
 
     def test_a_release_asks_for_jobs_that_exist(self):
-        for title in [*module.RELEASE_PROOFS, *module.RELEASE_RESULTS]:
+        for title in [*module.TITLES.values(), *module.RELEASE_RESULTS]:
             self.assertRegex(self.CI, rf"(?m)^    name: {re.escape(title)}$")
 
     def test_every_job_is_planned_and_leaves_its_proof(self):
@@ -161,7 +188,7 @@ class TheWorkflow(unittest.TestCase):
             place = Path(folder)
             (place / "python3").write_text('#!/bin/bash\nshift 2\nprintf \'%s\\n\' "$@"\n')
             (place / "python3").chmod(0o755)
-            areas = dict.fromkeys(["APPLE", "IOS", "RUST", "DESKTOP", "MAC_RELEASE", "MAC_IMAGE"], "true")
+            areas = dict.fromkeys(["DICTATION", "APPLE", "IOS", "RUST", "DESKTOP", "MAC_RELEASE", "MAC_IMAGE"], "true")
             return subprocess.run(
                 ["bash", "-euo", "pipefail", "-c", part], capture_output=True, text=True, check=True, timeout=20,
                 env={"PATH": f"{place}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(place / "output"), **areas, **environment}).stdout
@@ -170,7 +197,8 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn("mac-app=true", self.planned(EVENT_NAME="pull_request", NO_MAC="false"))
         without = self.planned(EVENT_NAME="pull_request", NO_MAC="true")
         self.assertIn("mac-app=false", without)
-        self.assertNotIn("=true", without)
+        # Linux machines are not short.
+        self.assertEqual(re.findall(r"(.+)=true", without), ["dictation"])
         self.assertIn("::notice::", without)
         # Only a pull request has labels, and taking this one off has to start the run.
         self.assertIn("NO_MAC: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'no mac') }}", self.CI)

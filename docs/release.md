@@ -140,6 +140,35 @@ GitHub gives the account five Macs at a time, for all branches together. A pull
 request that can wait gets the label `no mac`: it runs everything but the Mac
 jobs, and taking the label off starts them.
 
+### Early versions
+
+```bash
+./scripts/early.py --try      # everything but publishing
+./scripts/early.py            # and out it goes
+```
+
+For the people who switched on early versions in Settings. It is made of any commit that
+is on GitHub, needs no merge, and is for Apple silicon only. It stands in the same feed
+under the channel `early`, which nobody else is offered, with a number like 153.2: higher
+than the normal version before it and lower than the next one, so everybody comes back to
+the normal way by themselves. On GitHub it is a pre-release with the tag `early-153.2`.
+
+Before anybody gets it, three questions are asked, because nothing repairs them later: are
+the dictation tests green, does the finished app dictate without a network and open in an
+empty home, and would the version that people have accept it as an update. All other tests
+run when it is out, and if one is red the version leaves the feed again. That does not help
+those who have it already:
+
+```bash
+./scripts/early.py back early-153.1   # the last good one again, as 153.3
+./scripts/early.py back v0.72.0       # or the last normal version
+./scripts/early.py take-out 153.2     # only stop offering one
+```
+
+`back` compiles nothing. It takes the published program, gives it a higher number and has
+it signed and notarized once more. How long every step took is in
+`~/.openramble/early/times.jsonl`.
+
 ### Build, sign, notarize, and update the feed
 
 `ship.sh` calls this; run it directly only when you want the build without the

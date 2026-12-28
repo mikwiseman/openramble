@@ -32,6 +32,8 @@ REQUIRE_DEVELOPER_ID="${REQUIRE_DEVELOPER_ID:-0}"
 REQUIRE_OFFLINE_RECOGNITION="${REQUIRE_OFFLINE_RECOGNITION:-0}"
 # 1: the image must have the lesson helper. One that is there is always checked.
 REQUIRE_LESSON_HELPER="${REQUIRE_LESSON_HELPER:-0}"
+# 1: an early version, whose own programs are for Apple silicon alone.
+APPLE_SILICON_ONLY="${APPLE_SILICON_ONLY:-0}"
 
 for value_name in EXPECTED_VERSION EXPECTED_BUILD EXPECTED_MIN_OS EXPECTED_FEED_URL EXPECTED_PUBLIC_KEY; do
   [[ -n "${!value_name}" ]] || {
@@ -45,6 +47,10 @@ done
 }
 [[ "$REQUIRE_OFFLINE_RECOGNITION" == "0" || "$REQUIRE_OFFLINE_RECOGNITION" == "1" ]] || {
   echo "REQUIRE_OFFLINE_RECOGNITION accepts only 0 or 1." >&2
+  exit 1
+}
+[[ "$APPLE_SILICON_ONLY" == "0" || "$APPLE_SILICON_ONLY" == "1" ]] || {
+  echo "APPLE_SILICON_ONLY accepts only 0 or 1." >&2
   exit 1
 }
 [[ "$REQUIRE_LESSON_HELPER" == "0" || "$REQUIRE_LESSON_HELPER" == "1" ]] || {
@@ -337,13 +343,16 @@ while IFS= read -r binary; do
   # The one exception, by its full path. It was held to arm64 alone above.
   [[ "$binary" != "$LESSONS" ]] || continue
   archs=$(lipo -archs "$binary")
-  [[ "$archs" == "arm64 x86_64" || "$archs" == "x86_64 arm64" ]] || {
+  [[ "$archs" == "arm64 x86_64" || "$archs" == "x86_64 arm64" \
+     || ( "$APPLE_SILICON_ONLY" == "1" && "$archs" == "arm64" ) ]] || {
     echo "Not universal arm64/x86_64: $binary ($archs)" >&2
     exit 1
   }
 done < <(find "$APP" -type f)
 
-for architecture in arm64 x86_64; do
+OWN_SLICES=(arm64 x86_64)
+[[ "$APPLE_SILICON_ONLY" == "0" ]] || OWN_SLICES=(arm64)
+for architecture in "${OWN_SLICES[@]}"; do
   for binary in "$EXECUTABLE" "$CLI"; do
     minos=$(vtool -arch "$architecture" -show-build "$binary" | awk '/minos/{print $2; exit}')
     [[ "$minos" == "$EXPECTED_MIN_OS" ]] || {
@@ -432,4 +441,4 @@ sys.exit(4)'
     scripts/tests/test-cli-transcription.py --cli "$CLI" --audio "$FIXTURE"
 fi
 
-echo "Installed artifact smoke: exact identity/version/build/feed/key/minOS, universal arm64/x86_64 code ($HOST_ARCH run here), mounted DMG layout, embedded inference runtime and CLI, entitlement, signature and resources OK. Lesson helper: $LESSONS_SUMMARY."
+echo "Installed artifact smoke: exact identity/version/build/feed/key/minOS, ${OWN_SLICES[*]} code ($HOST_ARCH run here), mounted DMG layout, embedded inference runtime and CLI, entitlement, signature and resources OK. Lesson helper: $LESSONS_SUMMARY."

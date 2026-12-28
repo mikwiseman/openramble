@@ -18,6 +18,8 @@ a commit is still green after it.
     proof.py plan JOB=true JOB=false ... which jobs still have to run (CI)
     proof.py missing SHA                 what a release of this commit still lacks
     proof.py running SHA                 what of it GitHub hasn't finished yet
+    proof.py state JOB SHA               green, running or no, on any branch of ours
+    proof.py wait JOB SHA                waits while it is running; 0 if it was green
     proof.py here JOB                    the file that says JOB was green on this Mac
 """
 
@@ -30,6 +32,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY") or "mikwiseman/openramble"
@@ -51,6 +54,8 @@ NEVER_READ = (
     ".github/workflows/again.yml",
 )
 JOBS = {
+    # On Linux, scripts/test-on-linux.py.
+    "dictation": ("apps/android/",),
     "packages": ("apps/android/",),
     "mac-app": ("apps/android/",),
     "mac-image": ("apps/android/",),
@@ -72,6 +77,7 @@ RELEASE_PROOFS = {
     "Mac core and bridge": "mac-core",
     "Intel Mac": "intel",
 }
+TITLES = {**{job: title for title, job in RELEASE_PROOFS.items()}, "dictation": "Dictation on Linux"}
 RELEASE_RESULTS = {
     "Network surface": "network-surface",
     "Lesson helper": "lesson-helper",
@@ -154,12 +160,13 @@ def plan(wanted: dict[str, bool]) -> dict[str, bool]:
     return run
 
 
-def runs_of(sha: str) -> list[tuple[dict, dict[str, dict]]]:
+def runs_of(sha: str, on: str = "&branch=main") -> list[tuple[dict, dict[str, dict]]]:
     """Every CI run of main for this commit, with its jobs by name."""
-    runs = ask(f"repos/{REPOSITORY}/actions/runs?head_sha={sha}&branch=main&per_page=50")
+    runs = ask(f"repos/{REPOSITORY}/actions/runs?head_sha={sha}{on}&per_page=50")
     found = []
     for run in runs["workflow_runs"]:
-        if run["path"].split("@")[0] == WORKFLOW:
+        ours = (run.get("head_repository") or {}).get("full_name") == REPOSITORY
+        if ours and run["path"].split("@")[0] == WORKFLOW:
             jobs = ask(f"repos/{REPOSITORY}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
             found.append((run, {job["name"]: job for job in jobs}))
     return found
@@ -186,6 +193,21 @@ def running(sha: str) -> list[str]:
         # GitHub lists a job only once the job it waits for is done.
         if any(title not in jobs or jobs[title]["status"] != "completed" for jobs in unfinished)
     ]
+
+
+def state(job: str, sha: str) -> str:
+    if proven(name(job, tree(sha))):
+        return "green"
+    # A job that waits for another one isn't listed yet.
+    unfinished = [jobs for run, jobs in runs_of(sha, on="") if run["status"] != "completed"]
+    return "running" if any(jobs.get(TITLES[job], {}).get("status") != "completed" for jobs in unfinished) else "no"
+
+
+def wait(job: str, sha: str, pause: float = 15) -> int:
+    while (now := state(job, sha)) == "running":
+        time.sleep(pause)
+    print(f"{job}: {now} at GitHub")
+    return 0 if now == "green" else 1
 
 
 def said(*command: str) -> str:
@@ -237,6 +259,11 @@ def main(arguments: list[str]) -> int:
         return 0
     if command in ("missing", "running") and len(rest) == 1:
         print("\n".join((missing if command == "missing" else running)(rest[0])))
+        return 0
+    if command in ("state", "wait") and len(rest) == 2 and rest[0] in TITLES:
+        if command == "wait":
+            return wait(*rest)
+        print(state(*rest))
         return 0
     if command == "here" and len(rest) == 1 and rest[0] in JOBS:
         print(here(rest[0]))

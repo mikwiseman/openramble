@@ -38,6 +38,7 @@ jobs:
       actions: read
     outputs:
       apple: ${{ steps.detect.outputs.apple }}
+      dictation: ${{ steps.proven.outputs.dictation }}
       packages: ${{ steps.proven.outputs.packages }}
       mac_app: ${{ steps.proven.outputs.mac_app }}
       mac_image: ${{ steps.proven.outputs.mac_image }}
@@ -105,6 +106,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
+          DICTATION: ${{ steps.detect.outputs.apple }}
           APPLE: ${{ steps.detect.outputs.apple }}
           IOS: ${{ steps.detect.outputs.ios }}
           RUST: ${{ steps.detect.outputs.rust }}
@@ -125,6 +127,7 @@ jobs:
           pull=$([[ "$EVENT_NAME" == pull_request ]] && echo "$IOS" || echo false)
           main=$([[ "$EVENT_NAME" == pull_request ]] && echo false || echo "$IOS")
           python3 scripts/ci/proof.py plan \
+            dictation="$DICTATION" \
             packages="$APPLE" \
             mac-app="$(any "$APPLE" "$MAC_RELEASE")" \
             mac-image="$MAC_IMAGE" \
@@ -480,7 +483,7 @@ jobs:
   dictation-on-linux:
     name: Dictation on Linux
     needs: changes
-    if: needs.changes.outputs.apple == 'true'
+    if: needs.changes.outputs.dictation == 'true'
     runs-on: ubuntu-24.04
     container: swift:6.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
     timeout-minutes: 20
@@ -488,6 +491,9 @@ jobs:
       - run: apt-get update && apt-get install -y --no-install-recommends python3
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - run: ./scripts/test-on-linux.py
+      - uses: ./.github/actions/proof
+        with:
+          job: dictation
 
   # The arithmetic of a lesson, on the processor: MLX has no Mac in it here. The
   # Mac's own build of the helper is part of the image in "Mac app and release".
@@ -793,7 +799,7 @@ jobs:
         run: ./scripts/check-long-functions.py
 
       - name: Check what decides which tests run
-        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests
+        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_early
 
   # The Intel half of the universal app, built and run where it will run.
   #
