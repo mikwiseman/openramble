@@ -17,8 +17,8 @@ public struct LipReading: Sendable {
 struct LipsSaid: Sendable, Equatable {
     /// What would have been written without them. Nil where that isn't known.
     var without: String?
-    /// What the take shows about whose mouth it is, if the voice turns out to be the person's.
-    var proof: KnownMouth.Proof?
+    /// What may show whose mouth it is. Nil where the lips weren't let in.
+    var evidence: KnownMouth.Evidence?
 }
 
 /// The lips of a take that are still being read, and what is known about whose they are.
@@ -104,12 +104,13 @@ public struct LipListeners: Sendable {
         let mayCount = look.mouth.mayCount(
             lips: seen.sentence, locked: first, english: second, following: own, likeness: near
         )
+        // Asked again, because the person may have had the mouth forgotten meanwhile.
         let vouches = {
-            isThePersons && look.mouth.vouches(
+            isThePersons && look.mouth.isThePersons() && look.mouth.vouches(
                 for: $0, lips: seen.sentence, locked: first, english: second, following: own, likeness: near
             )
         }
-        let lips = LipsSaid(without: withoutLips?.text, proof: mayCount ? KnownMouth.proof(
+        let lips = LipsSaid(without: withoutLips?.text, evidence: mayCount ? .init(
             lips: seen.sentence, locked: first, english: second, following: own, likeness: near
         ) : nil)
         let unchanged = withoutLips.map { Said(text: $0.text, byMouth: false, lips: lips) }

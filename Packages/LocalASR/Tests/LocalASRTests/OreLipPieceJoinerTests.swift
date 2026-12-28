@@ -672,6 +672,52 @@ final class OreLipPieceJoinerTests: XCTestCase {
         XCTAssertNil(superseded, "today's text stands")
     }
 
+    /// The key goes down again while the lips of a whisper are being read. The next take waits
+    /// with its pictures, and if it is dropped, it doesn't take the reader along.
+    func testAWhisperThatIsBeingReadKeepsTheReaderWhileTheNextTakeIsSaid() async throws {
+        for isDropped in [true, false] {
+            let (joiner, reader, _) = makeJoiner()
+            let gate = TestGate()
+            reader.setFinishGate(gate)
+            let first = DictationSessionID(), next = DictationSessionID()
+            let request = LipLookRequest(crops: makeCrops(frameCount: 6), sessionID: first, deadline: .seconds(5))
+            let looking = Task { await joiner.look(request) }
+            for _ in 0..<500 where reader.finishCalls == 0 { try await Task.sleep(for: .milliseconds(2)) }
+
+            func sayTheNext(from slot: Int) async {
+                await joiner.beginTake(session: next, gridStart: 0)
+                for slot in slot..<slot + 3 {
+                    await joiner.feedCut(makeCut(at: Double(slot) / 25, pixel: 2), session: next)
+                }
+            }
+            await sayTheNext(from: 0)
+            if isDropped { await joiner.cancelTake(session: next) }
+            await gate.open()
+            reader.setFinishGate(nil)
+            let reading = await looking.value
+            XCTAssertEqual(reading?.sentence, "the cat sat")
+            let chances = await reading?.chances(["the cat sat"])
+            XCTAssertEqual(chances?.count, 1, "asked about the sentences")
+            XCTAssertEqual(reader.begins, [first])
+
+            // The first is over. A dropped take doesn't come back, any other is read whole.
+            await joiner.cancelTake(session: first)
+            XCTAssertEqual(reader.cancelled, [first])
+            if isDropped {
+                await sayTheNext(from: 3)
+                XCTAssertEqual(reader.begins, [first])
+            } else {
+                await joiner.feedCut(makeCut(at: 0.12, pixel: 2), session: next)
+                let after = await joiner.look(
+                    LipLookRequest(crops: makeCrops(frameCount: 4, pixel: 2), sessionID: next, deadline: .seconds(5))
+                )
+                XCTAssertEqual(after?.sentence, "the cat sat")
+                XCTAssertEqual(reader.begins, [first, next])
+                XCTAssertEqual(reader.fedPictures, [2, 2, 2, 2])
+            }
+        }
+    }
+
     func testCancelledTakeIsOverForGood() async throws {
         let (joiner, reader, _) = makeJoiner()
         let take = DictationSessionID()
