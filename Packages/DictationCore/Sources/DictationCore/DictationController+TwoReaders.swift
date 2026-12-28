@@ -34,24 +34,27 @@ extension DictationController {
     /// `isProven`: the voice alone has shown that it is the person's whisper.
     nonisolated static func readTwice(
         _ signs: AimSigns, recognized: ASRResult, samples: [Float], by source: SecondEarSource,
-        expectsEnglish: Bool, scope: TakeScope, look: LipLook? = nil, isProven: Bool = true, begins: @Sendable () -> Void
+        mayRead: Bool = true, expectsEnglish: Bool, scope: TakeScope, look: LipLook? = nil, isProven: Bool = true,
+        begins: @Sendable () -> Void
     ) async -> TwiceRead {
         // Three dots are no word.
-        let firstWords = EmptyTakeFallback.hasSpokenContent(recognized.text)
-            ? recognized.text.split(whereSeparator: \.isWhitespace).count : 0
+        let firstWords = TwoReaders.wordCount(recognized.text)
+        let isEnglish = source.language(of: recognized.text) == .english
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
-              signs.whisper >= 0.5 || signs.nobody >= 0.5 else { return .notAsked }
-        let look = signs.whisper >= 0.5 && source.lipListeners != nil ? look : nil
-        // The lips say a whole sentence, so a few words of it are as open to them as none.
-        let saysNoLanguage = firstWords == 0 || look != nil && SecondEar.mayBeShortEnglish(recognized.text)
-        guard saysNoLanguage ? expectsEnglish : source.language(of: recognized.text) == .english else { return .notAsked }
+              signs.whisper >= 0.5 || signs.nobody >= 0.5,
+              // Three words or fewer don't say which language they are in.
+              firstWords == 0 || SecondEar.mayBeShortEnglish(recognized.text) ? expectsEnglish : isEnglish else {
+            return .notAsked
+        }
+        let look = mayRead && signs.whisper >= 0.5 && source.lipListeners != nil ? look : nil
         let route = TwoReaders.route(signs, firstWords: firstWords)
         if route == .nobody { return .nobody }
         // Only the lips can tell the person's words from a neighbour's where the first one wrote nothing.
+        // After a gap in the sound nobody reads it again, but a refusal stands.
         let unasked: TwiceRead? = switch route {
         case .blank: .blank
         case .today: .notAsked
-        case .nobody, .second: nil
+        case .nobody, .second: mayRead && isEnglish ? nil : .notAsked
         }
         if look == nil, let unasked { return unasked }
         begins()

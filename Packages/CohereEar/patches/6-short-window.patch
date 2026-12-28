@@ -1,7 +1,9 @@
 Whisper listens to half a minute, however short the take, and most of its time
 goes into that. TheStage AI taught TheWhisper windows of 10, 15 and 20 s too, so
 a short take gets the smallest one that holds it. On an M5 Max five seconds of
-speech then take 63 ms instead of 153. Nothing but TheWhisper runs through this file.
+speech then take 63 ms instead of 153. It hears a little less that way, so
+cohere_ear.c fills a take up to half a minute itself until a Mac proves too slow.
+Nothing but TheWhisper runs through this file.
 
 --- a/src/arch/whisper/model.cpp
 +++ b/src/arch/whisper/model.cpp

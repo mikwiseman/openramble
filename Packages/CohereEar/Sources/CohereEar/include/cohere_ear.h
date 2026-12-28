@@ -6,7 +6,7 @@
 // that, and on Intel, cohere_ear_is_built() is false and nothing can be opened.
 //
 //   cohere_ear * e = cohere_ear_open("ear.gguf");
-//   if (cohere_ear_run(e, samples, count, NULL, NULL) == COHERE_EAR_READ) puts(cohere_ear_text(e));
+//   if (cohere_ear_run(e, samples, count, false, NULL, NULL) == COHERE_EAR_READ) puts(cohere_ear_text(e));
 //
 // One reader belongs to one thread at a time. Two never read at once.
 #ifndef COHERE_EAR_H
@@ -38,7 +38,11 @@ void         cohere_ear_close(cohere_ear * ear);
 // Reads mono 16 kHz samples in [-1, 1]. `stops` may be NULL; it is asked before
 // the sound is looked at and before every piece of a word, and true ends the
 // reading. The sound itself is looked at in one go, which nothing interrupts.
-cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_t count,
+//
+// TheWhisper looks at half a minute, however short the clip. With `hurries` it looks
+// at the shortest of the 10, 15, 20 and 30 s it was taught that holds the clip: less
+// exact, and in a third to a half of the time.
+cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_t count, bool hurries,
                                  bool (*stops)(void * user), void * user);
 
 // What the last reading heard, "" when it did not end well. Valid until the
