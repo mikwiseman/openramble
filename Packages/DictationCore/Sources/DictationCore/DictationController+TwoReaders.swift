@@ -7,7 +7,7 @@ enum TwiceRead: Sendable, Equatable {
     /// The first recognizer's words stand.
     case first
     /// `byMouth`: the camera saw the person say it, so nobody has to ask whose whisper it is.
-    /// `lips` keeps the comparison for statistics and the audio answer if the camera is revoked.
+    /// `lips` is there where they were read, and nobody writes by it: it is only counted.
     case text(String, waited: Duration, byMouth: Bool = false, lips: LipsSaid? = nil)
     /// The network heard nobody speak to this Mac.
     case nobody
@@ -115,7 +115,7 @@ extension DictationController {
                 } else {
                     await looking.value
                 }
-                return !Task.isCancelled && look.isCurrent ? reading : nil
+                return !Task.isCancelled && look.isWanted ? reading : nil
             }, sawNobody: look.sawNobody)
             let said = await look.decide(in: scope, upTo: ordinary, orWhileSeen: wait) {
                 await listeners.sentence(
@@ -126,14 +126,11 @@ extension DictationController {
             if let said, let words = keeping(said.text) {
                 let waited = asked.duration(to: .now)
                 var lips = said.lips
-                if lips != nil {
-                    let audio = withoutLips(second)
-                    if case let .text(value, _, _, _) = audio { lips?.audioOnly = value }
-                    if firstWords > 0, !isEnglish {
-                        lips?.without = recognized.text
-                    } else if lips?.without == nil {
-                        lips?.without = audio.words(orFirst: recognized.text)
-                    }
+                if lips != nil, firstWords > 0, source.language(of: recognized.text) != .english {
+                    // Nobody would have asked the second one.
+                    lips?.without = recognized.text
+                } else if lips != nil, lips?.without == nil {
+                    lips?.without = withoutLips(second).words(orFirst: recognized.text)
                 }
                 return .text(words, waited: waited, byMouth: said.byMouth, lips: lips)
             }

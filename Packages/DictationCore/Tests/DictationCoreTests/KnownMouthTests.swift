@@ -73,11 +73,54 @@ final class KnownMouthTests: XCTestCase {
 
     private final class Kept: @unchecked Sendable { var words: [Bool] = [] }
 
-    private func sure(_ mouth: KnownMouth, _ lips: String, after seconds: Int = 0) -> Bool {
-        mouth.mayCount(
-            lips: lips, locked: "send the new files today", english: "send the new file today", likeness: 0.4,
-            now: start + .seconds(seconds)
-        )
+    /// A take on which both ears agree, typed for its voice where nobody doubts it.
+    private func sure(_ mouth: KnownMouth, _ lips: String, isAccepted: Bool = true, after seconds: Int = 0) -> Bool {
+        let locked = "send the new files today", english = "send the new file today", now = start + .seconds(seconds)
+        let counts = mouth.mayCount(lips: lips, locked: locked, english: english, likeness: 0.4, now: now)
+        let proof = KnownMouth.proof(lips: lips, locked: locked, english: english, following: nil, likeness: 0.4)
+        if let proof, isAccepted { mouth.accept(proof, now: now) }
+        return counts
+    }
+
+    /// What a take shows. The voice has to be a little like the person's, and the lips have to
+    /// say more than a word that fits by chance.
+    func testWhatATakeShowsAboutTheMouth() {
+        func proof(_ lips: String, _ locked: String, _ english: String, _ following: String? = nil, _ likeness: Double = 0.4) -> KnownMouth.Proof? {
+            KnownMouth.proof(lips: lips, locked: locked, english: english, following: following, likeness: likeness)
+        }
+        let said = "tovi peka davo luma"
+        XCTAssertEqual(proof(said, said, said), .forGood)
+        XCTAssertEqual(proof(said, said, "nalu veko"), .forAWhile, "only one ear")
+        XCTAssertEqual(proof(said, "", "nalu veko", said), .forAWhile, "whoever follows the voice")
+        XCTAssertNil(proof(said, "", said), "anybody's words")
+        XCTAssertNil(proof(said, said, said, said, 0.24), "somebody else's voice")
+        XCTAssertNil(proof("nalu veko bivo", said, said))
+        XCTAssertNil(proof("tovi", "tovi", "tovi"))
+    }
+
+    /// Agreeing makes nobody the person. A take of theirs does, for a while.
+    func testAMouthIsThePersonsOnceTheVoiceWasAccepted() {
+        let said = "tovi peka davo luma"
+        XCTAssertTrue(mayCount(said, locked: said, likeness: 0.4))
+        XCTAssertTrue(mouth.isKnown(now: start))
+        XCTAssertFalse(mouth.isThePersons(now: start))
+        mouth.accept(.forAWhile, now: start)
+        XCTAssertTrue(mouth.isThePersons(now: start + .seconds(599)))
+        XCTAssertFalse(mouth.isThePersons(now: start + .seconds(601)))
+        XCTAssertTrue(mouth.forPractice().isThePersons(now: start))
+        XCTAssertFalse(mayCount("nalu veko bivo ranu", locked: "send the new files", english: "send the new file", likeness: 0.4))
+        XCTAssertFalse(mouth.isThePersons(now: start), "somebody else sat down")
+    }
+
+    /// The words that anybody hears in the room, on the lips that the camera sees, in a voice
+    /// that isn't the person's: that is somebody else, whoever sat there before.
+    func testAKnownMouthVouchesForNoOtherVoice() {
+        let said = "tovi peka davo luma"
+        for (english, likeness, vouches) in [(said, 0.4, true), (said, 0.1, false), ("nalu veko bivo", 0.1, true)] {
+            XCTAssertEqual(mouth.vouches(
+                for: said, lips: said, locked: said, english: english, following: said, likeness: likeness
+            ), vouches, "\(english) \(likeness)")
+        }
     }
 
     /// One sure whisper is enough, and the app hears of it once.
@@ -95,7 +138,7 @@ final class KnownMouthTests: XCTestCase {
     func testWhatOneEarHeardIsForgottenAfterAWhile() {
         let kept = Kept(), mouth = KnownMouth { kept.words.append($0) }
         XCTAssertTrue(mouth.mayCount(lips: "tovi peka davo", locked: "tovi peka davo", english: "nalu", likeness: 0.4, now: start))
-        XCTAssertTrue(mouth.mayCount(lips: "tovi peka davo", locked: "tovi peka davo", english: "tovi peka davo", likeness: 0.1, now: start))
+        mouth.accept(.forAWhile, now: start)
         XCTAssertFalse(mouth.isKnown(now: start + .seconds(601)))
         XCTAssertEqual(kept.words, [])
     }
@@ -129,9 +172,7 @@ final class KnownMouthTests: XCTestCase {
     /// A whisper that waits for a click proves nothing for good.
     func testADoubtfulWhisperIsNotRemembered() {
         let kept = Kept(), mouth = KnownMouth { kept.words.append($0) }
-        XCTAssertTrue(mouth.mayCount(
-            lips: "tovi peka davo", locked: "tovi peka davo", english: "tovi peka davo", likeness: 0.4, isProven: false, now: start
-        ))
+        XCTAssertTrue(sure(mouth, "send a new file today", isAccepted: false))
         XCTAssertFalse(mouth.isKnown(now: start + .seconds(601)))
         XCTAssertEqual(kept.words, [])
     }

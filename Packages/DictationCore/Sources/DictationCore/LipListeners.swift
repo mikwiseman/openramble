@@ -17,9 +17,8 @@ public struct LipReading: Sendable {
 struct LipsSaid: Sendable, Equatable {
     /// What would have been written without them. Nil where that isn't known.
     var without: String?
-    /// The guarded second reading for camera withdrawal. Nil keeps the primary.
-    /// The comparison for statistics may instead include the voice-following reader.
-    var audioOnly: String?
+    /// What the take shows about whose mouth it is, if the voice turns out to be the person's.
+    var proof: KnownMouth.Proof?
 }
 
 /// The lips of a take that are still being read, and what is known about whose they are.
@@ -65,8 +64,8 @@ public struct LipListeners: Sendable {
     /// What becomes of a take.
     struct Said: Sendable, Equatable {
         let text: String
-        /// The lips said it, too, and the same as the person's voice: nobody has to ask whose
-        /// take it is.
+        /// The person's lips said it, too, and the same as their voice: nobody has to ask
+        /// whose take it is.
         let byMouth: Bool
         /// Set where the lips were read: the numbers count what they changed.
         var lips: LipsSaid?
@@ -89,7 +88,9 @@ public struct LipListeners: Sendable {
         // Nothing is left to choose then. The lips are waited for only to vouch for the person.
         let isSettled = earsAgree || isAlone && own.map { LipTeam.isNearly(second, $0) } == true
             && 2 * LipTeam.words(second).count >= ears.count
-        if isSettled, isProven, !ears.isEmpty, look.mouth.isKnown() { return earsAgree ? Said(text: second, byMouth: false) : nil }
+        // Asked before this take has its say about the mouth.
+        let isThePersons = look.mouth.isThePersons()
+        if isSettled, isProven, !ears.isEmpty, isThePersons { return earsAgree ? Said(text: second, byMouth: false) : nil }
 
         let heard = isAlone ? nil : own.flatMap { own -> String? in
             switch LipTeam.heardBesideOthers(locked: first, english: second, following: own) {
@@ -101,15 +102,22 @@ public struct LipListeners: Sendable {
         let withoutLips = (earsAgree ? second : possible(heard, in: samples)).map { Said(text: $0, byMouth: false) }
         guard let near = await likeness(samples).flatMap(Self.middle), let seen = await look.read() else { return withoutLips }
         let mayCount = look.mouth.mayCount(
-            lips: seen.sentence, locked: first, english: second, following: own, likeness: near, isProven: isProven
+            lips: seen.sentence, locked: first, english: second, following: own, likeness: near
         )
-        let vouches = { look.mouth.vouches(for: $0, lips: seen.sentence, locked: first, following: own) }
-        let lips = LipsSaid(without: withoutLips?.text)
+        let vouches = {
+            isThePersons && look.mouth.vouches(
+                for: $0, lips: seen.sentence, locked: first, english: second, following: own, likeness: near
+            )
+        }
+        let lips = LipsSaid(without: withoutLips?.text, proof: mayCount ? KnownMouth.proof(
+            lips: seen.sentence, locked: first, english: second, following: own, likeness: near
+        ) : nil)
         let unchanged = withoutLips.map { Said(text: $0.text, byMouth: false, lips: lips) }
+        guard mayCount else { return unchanged }
         if isSettled {
             return vouches(second) ? possible(second, in: samples).map { Said(text: $0, byMouth: true, lips: lips) } : unchanged
         }
-        guard mayCount, let chosen = await choose(first, second, own, seen, near, in: samples) else { return unchanged }
+        guard let chosen = await choose(first, second, own, seen, near, in: samples) else { return unchanged }
         return possible(chosen, in: samples).map { Said(text: $0, byMouth: vouches(chosen), lips: lips) }
     }
 

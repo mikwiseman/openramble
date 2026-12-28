@@ -178,7 +178,10 @@ final class TwiceReadTests: XCTestCase {
     /// The lips say a sentence and are sure of it, less so of the others.
     private func look(_ sentence: String?, isKnown: Bool = false, asked: Counter = Counter()) -> LipLook {
         let mouth = KnownMouth()
-        if isKnown { _ = mouth.mayCount(lips: "see you tomorrow", locked: "see you tomorrow", english: "", likeness: 0.4) }
+        if isKnown {
+            _ = mouth.mayCount(lips: "see you tomorrow", locked: "see you tomorrow", english: "", likeness: 0.4)
+            mouth.accept(.forAWhile)
+        }
         return LipLook(mouth: mouth) {
             asked.add()
             return sentence.map { sentence in
@@ -208,11 +211,11 @@ final class TwiceReadTests: XCTestCase {
 
     /// Beside a loud colleague both ears write the colleague, or nothing.
     func testTheReadingThatFollowsTheVoiceVouchesForTheMouth() async throws {
-        for first in ["", "so I told him that"] {
-            let look = look("call him in march")
+        for (first, isKnown) in [("", true), ("so I told him that", true), ("", false), ("so I told him that", false)] {
+            let look = look("call him in march", isKnown: isKnown)
             let source = source(hears: "so I told him", likeness: 0.1, following: "call him in march")
             let read = try await read(first, source, look)
-            guard case .text("call him in march", _, true, _) = read else { return XCTFail("\(read)") }
+            guard case .text("call him in march", _, isKnown, _) = read else { return XCTFail("\(read)") }
             XCTAssertTrue(look.mouth.isKnown())
         }
     }
@@ -240,7 +243,7 @@ final class TwiceReadTests: XCTestCase {
         let alone = [0.0, 1, 0, 0, 0, 0]
         let source = source(hears: "Send the new blue file.", likeness: 0.4, following: "send a new blue file")
         let known = KnownMouth()
-        _ = known.mayCount(lips: "see you tomorrow", locked: "see you tomorrow", english: "", likeness: 0.4)
+        known.accept(.forAWhile)
         let slow = LipLook(mouth: known) {
             try? await Task.sleep(for: .seconds(30))
             return nil
@@ -293,7 +296,7 @@ final class TwiceReadTests: XCTestCase {
             },
             likeness: { _ in [0.1] }
         )
-        let quick = look(own)
+        let quick = look(own, isKnown: true)
         let look = LipLook(mouth: quick.mouth, read: {
             guard sees else { return nil }
             try? await clock.sleep(until: clock.start + lipsAfter, tolerance: nil)
@@ -355,6 +358,7 @@ final class TwiceReadTests: XCTestCase {
         guard case .text("Send the new file.", _, _, _) = try await read("send the new file", source, look) else { return XCTFail() }
         XCTAssertTrue(look.mouth.isKnown())
         XCTAssertEqual(first.count, 1)
+        look.mouth.accept(.forGood)
         let slow = LipLook(mouth: look.mouth) {
             later.add()
             try? await Task.sleep(for: .seconds(30))
@@ -371,9 +375,9 @@ final class TwiceReadTests: XCTestCase {
         }
         let source = source(hears: "send the new file", likeness: 0.4)
         let chosen = try await read("send the blue file", source, look("send the blue files"))
-        XCTAssertEqual(lips(chosen), LipsSaid(without: "send the new file", audioOnly: "send the new file"))
+        XCTAssertEqual(lips(chosen), LipsSaid(without: "send the new file", proof: .forGood))
         let agreed = try await read("send the new file", source, look("send a new file"))
-        XCTAssertEqual(lips(agreed), LipsSaid(without: "send the new file", audioOnly: "send the new file"), "nothing to change")
+        XCTAssertEqual(lips(agreed), LipsSaid(without: "send the new file", proof: .forGood), "nothing to change")
         let unseen = try await read("send the blue file", source, look(nil))
         XCTAssertNil(lips(unseen))
         // Beside a loud colleague nobody else heard the person.
@@ -491,7 +495,7 @@ final class TwiceReadTests: XCTestCase {
 
             let own = "open week end today"
             helper.lipListeners = listeners(following: own)
-            let corrected = try await read("open week end tomorrow", helper, look(own))
+            let corrected = try await read("open week end tomorrow", helper, look(own, isKnown: true))
             guard case .text(own, _, true, _) = corrected else { return XCTFail("\(corrected)") }
         }
     }
@@ -500,8 +504,8 @@ final class TwiceReadTests: XCTestCase {
         for number in ["15550199", "15550198"] {
             let heard = "please call \(number) again tomorrow"
             let reply = try await read("please call +15550199 again tomorrow",
-                                       source(hears: heard, likeness: 0.6), look(heard), samples: 80_000)
-            guard case .text(let text, _, true, _) = reply else { return XCTFail("\(reply)") }
+                                       source(hears: heard, likeness: 0.6), look(heard, isKnown: true), samples: 80_000)
+            guard case .text(let text, _, _, _) = reply else { return XCTFail("\(reply)") }
             XCTAssertEqual(text, number == "15550199" ? "please call +15550199 again tomorrow" : heard)
         }
     }

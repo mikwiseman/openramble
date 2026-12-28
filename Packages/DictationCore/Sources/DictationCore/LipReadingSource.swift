@@ -6,7 +6,8 @@ import Foundation
 /// - When Take 2 begins (or enters lip reading), any in-flight Take 1 lip
 ///   resolution is superseded and cancelled immediately: Take 1 returns today's
 ///   text byte-for-byte without waiting for a slow or cancellation-deaf reader,
-///   and Take 2 never queues behind Take 1.
+///   and Take 2 never queues behind Take 1. The lips of a whisper are the one
+///   exception: they go on until Take 2 is spoken (`LipLook.decide`).
 /// - A late result from an earlier `takeNumber` can never replace a later take.
 public final class LipTakeCoordinator: @unchecked Sendable {
     /// What the takes so far say about whose mouth the camera sees.
@@ -16,6 +17,8 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     private struct InFlight {
         let takeNumber: UInt64
         let sessionID: DictationSessionID
+        /// The next press leaves it alone, only a cancel ends it.
+        let outlastsPress: Bool
         let supersede: @Sendable () -> Void
     }
 
@@ -66,7 +69,7 @@ public final class LipTakeCoordinator: @unchecked Sendable {
             if nextNumber == 0 { nextNumber = 1 }
             let number = nextNumber
             latestNumber = number
-            if let old = inFlight, old.takeNumber < number {
+            if let old = inFlight, old.takeNumber < number, !old.outlastsPress {
                 inFlight = nil
                 return (number, old)
             }
@@ -103,18 +106,24 @@ public final class LipTakeCoordinator: @unchecked Sendable {
         }
     }
 
+    /// Whether the camera or the take itself was called off. A newer take isn't that.
+    fileprivate func isCancelled(takeNumber: UInt64) -> Bool {
+        lock.withLock { takeNumber <= cancelledThrough }
+    }
+
     /// Registers an active resolution flight for `takeNumber`. Returns `false`
     /// without registering if `takeNumber` was already cancelled or superseded.
     fileprivate func registerFlight(
         takeNumber: UInt64,
         sessionID: DictationSessionID,
+        outlastsPress: Bool = false,
         supersede: @escaping @Sendable () -> Void
     ) -> Bool {
         let (accepted, staleOlder): (Bool, InFlight?) = lock.withLock {
             guard takeNumber > 0, takeNumber > cancelledThrough else {
                 return (false, nil)
             }
-            if latestNumber > takeNumber {
+            if latestNumber > takeNumber, !outlastsPress {
                 return (false, nil)
             }
             if takeNumber > latestNumber {
@@ -122,7 +131,9 @@ public final class LipTakeCoordinator: @unchecked Sendable {
                 if nextNumber < takeNumber { nextNumber = takeNumber }
             }
             let old = inFlight
-            inFlight = InFlight(takeNumber: takeNumber, sessionID: sessionID, supersede: supersede)
+            inFlight = InFlight(
+                takeNumber: takeNumber, sessionID: sessionID, outlastsPress: outlastsPress, supersede: supersede
+            )
             return (true, old)
         }
         if let staleOlder, staleOlder.takeNumber != takeNumber {
@@ -142,13 +153,19 @@ public final class LipTakeCoordinator: @unchecked Sendable {
 }
 
 extension LipLook {
-    var isCurrent: Bool {
+    /// The camera wasn't switched off, nor the take thrown away.
+    var isWanted: Bool {
         guard let take else { return true }
-        return take.coordinator.isCurrent(takeNumber: take.number)
+        return !take.coordinator.isCancelled(takeNumber: take.number)
     }
 
-    /// A new press ends just the wait for the film, even during scoring. The English
-    /// reading is already in hand and can still supply this take's words.
+    /// A camera that is switched off ends the wait for the film at once, even during scoring.
+    /// The English reading is in hand and can still supply this take's words.
+    ///
+    /// The next press doesn't: whoever dictates quickly would lose the sentence that only
+    /// the lips know. While the person speaks nobody waits for this take, and the wait ends
+    /// when the next key comes up (`TakeScope.endOptionalWaits`), or as soon as the next take
+    /// needs the reader for itself.
     /// - Parameter longest: how long it may take as long as the camera hasn't said that it
     ///   saw no mouth.
     func decide(
@@ -164,9 +181,11 @@ extension LipLook {
             return sawNobody() ? nil : await scope.inTime(upTo: scope.clock.now.duration(to: end)) { await work.value }
         }
         guard let take else { return await inTime() }
-        guard isCurrent else { return nil }
+        guard isWanted else { return nil }
         let task = Task { await inTime() }
-        guard take.coordinator.registerFlight(takeNumber: take.number, sessionID: scope.id, supersede: { task.cancel() }) else {
+        guard take.coordinator.registerFlight(
+            takeNumber: take.number, sessionID: scope.id, outlastsPress: true, supersede: { task.cancel() }
+        ) else {
             task.cancel()
             return nil
         }
@@ -176,7 +195,7 @@ extension LipLook {
         } onCancel: {
             task.cancel()
         }
-        return isCurrent ? answer : nil
+        return isWanted ? answer : nil
     }
 }
 
@@ -366,6 +385,7 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
     private let forwarder: Task<Void, Never>
     private let lock = NSLock()
     private var phase: Phase = .active
+    private var wasFilmRead = false
 
     public init(
         sessionID: DictationSessionID,
@@ -415,8 +435,12 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         return snapshot
     }
 
-    /// The take is over: stops the camera if it still runs, and the reader if it
-    /// was given anything of this take while the key was held.
+    /// The reader is given the whole film now, after the key came up (`LipReadingCoordinator.look`).
+    func filmIsRead() { lock.withLock { wasFilmRead = true } }
+
+    /// The take is over: stops the camera if it still runs, and frees what the reader has
+    /// of it. It may be through with a film that nobody asks about any more: nothing else
+    /// would take those pictures out of its memory then.
     public func cancel() {
         let before = lock.withLock {
             defer { phase = .cancelled }
@@ -428,9 +452,9 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         forwarder.cancel()
         let session = sessionID
         let joiner = source.joiner
-        let isReading = sound.isOpen
+        let hasPictures = sound.isOpen || lock.withLock { wasFilmRead }
         // Neither waits for the other one.
-        if isReading {
+        if hasPictures {
             Task.detached(priority: .userInitiated) { await joiner.cancelTake(session: session) }
         }
         if before != .finished {
