@@ -165,6 +165,9 @@ those who have it already:
 ./scripts/early.py take-out 153.2     # only stop offering one
 ```
 
+Take the last good early version if there is one. 0.72 has no switch for early versions:
+whoever goes back to it is offered nothing before the next normal version.
+
 `back` compiles nothing. It takes the published program, gives it a higher number and has
 it signed and notarized once more. How long every step took is in
 `~/.openramble/early/times.jsonl`.

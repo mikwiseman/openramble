@@ -371,11 +371,14 @@ def forward(trying: bool, say: str) -> None:
         raise Stop("The files changed while it was built. Start again.")
     image = IMAGE / f"OpenRamble-{version}.dmg"
     signature = check_finished(steps, image, feed)
-    symbols = Path(said("python3", "scripts/archive-release-symbols.py", str(ARCHIVE),
-                        str(HOME / "symbols"), "--commit", sha).splitlines()[-1])
-    if not trying:
-        with steps.timed("publishing"):
-            publish(number, version, image, signature, notes, sha, [symbols])
+    # Kept with the pre-release only. A copy here would refuse the second try after a
+    # failed one: the same number, and a program that was signed a minute later.
+    with tempfile.TemporaryDirectory() as folder:
+        symbols = Path(said("python3", "scripts/archive-release-symbols.py", str(ARCHIVE),
+                            folder, "--commit", sha).splitlines()[-1])
+        if not trying:
+            with steps.timed("publishing"):
+                publish(number, version, image, signature, notes, sha, [symbols])
     report(steps, number, sha, time.monotonic() - begun, trying)
     if not trying:
         test_the_rest(number, sha)
