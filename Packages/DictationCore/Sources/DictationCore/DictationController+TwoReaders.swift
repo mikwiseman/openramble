@@ -33,6 +33,7 @@ extension DictationController {
         switch TwoReaders.route(signs, firstWords: firstWords) {
         case .nobody: return .nobody
         case .blank: return .blank
+        case .today: return .notAsked
         case .second: break
         }
         begins()
@@ -41,11 +42,8 @@ extension DictationController {
         // Who had no time for it now isn't asked the same a second time.
         guard let second else { return asked.duration(to: .now) < limit ? .notAsked : .first }
         guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
-              EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else {
-            // A whisper alone that the first one missed: the ways back from silence are still open.
-            return firstWords == 0 ? .notAsked : .first
-        }
-        if !source.taught.isEmpty, firstWords > 0 {
+              EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else { return .first }
+        if !source.taught.isEmpty {
             let kept = SecondEar.keeping(in: recognized.text, afterDictionary: recognized.text, taught: source.taught)
             if !kept.isEmpty {
                 let changes = SecondEar.steps(
