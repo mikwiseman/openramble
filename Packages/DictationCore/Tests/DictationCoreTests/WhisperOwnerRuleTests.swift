@@ -441,6 +441,26 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(out.waiting, "Colleague speaking")
     }
 
+    func testAimedNobodyWithBlankPrimaryCannotRecoverABystander() async throws {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in [] }
+        let lock = (0..<24).flatMap { i -> [Float] in [0.3, 0.3, i.isMultiple(of: 2) ? -1 : 0, 1] }
+        let voice = LeadingEarSource.Voice(mark: [1], lock: lock)
+        XCTAssertTrue(BlankTake.mayBeAWhisper(voice))
+        ear.leadingEnglish = LeadingEnglishSource(
+            voice: { _ in voice }, hearAhead: { _, _ in }, read: { _, _, _ in "someone else" }
+        )
+        let out = try await runTake(
+            samples: Self.whisperNoise, signs: AimSigns([0, 0, 0.1, 0, 0.9, -6]),
+            transcribeSamples: { _ in
+                ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: ear, configure: { $0.expectsEnglish = true }
+        )
+        XCTAssertTrue(out.typed.isEmpty, "\(out.typed)")
+        XCTAssertNil(out.waiting)
+    }
+
     func testDoesNotLandHoldsTodaysTextEvenWhenDraftHoldIsOffOrSpokenLikenessIsHigh() async throws {
         for useDraftHold in [false, true] {
             let raw = Self.raw48()
