@@ -57,7 +57,7 @@ Your voice and your words stay on your device. Ramble has no account, no analyti
 The Mac app reaches the internet from two places, and your local network from one:
 
 1. **Models** (`ModelDownloading.swift`), only when you press Download. Every file is requested from one pinned revision and checked against its SHA-256 checksum before it is used.
-2. **Updates on the Mac** (`SparkleUpdater.swift`). Once a day it asks GitHub Pages for the newest version number. You can turn this off. Nothing is downloaded or installed until you click.
+2. **Updates on the Mac** (`SparkleUpdater.swift`). Once a day it asks GitHub Pages for the newest version number. You can turn this off. Nothing is downloaded or installed until you click. **Try new things early** in Settings asks for the same list and offers you the early versions in it too.
 3. **Your own devices** (`Nearby.swift`), if you add one. From version 0.66 they share your dictionary and your word counts over your local network, encrypted, never over the internet.
 
 An [automatic check](scripts/check-network-surface.sh) fails the build if any other code reaches for the network (besides two local-file-only audio wrappers). [Everything Ramble stores and sends](docs/privacy.md)

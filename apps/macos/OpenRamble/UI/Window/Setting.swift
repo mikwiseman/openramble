@@ -11,7 +11,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
     case appearance, language, presence, login, aiApps, commandLine, speechModel, hebrew
-    case updates, version, problemLog, report, howItWorks, credits
+    case updates, tryEarly, version, problemLog, report, howItWorks, credits
 
     var id: Self { self }
 
@@ -23,7 +23,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys, .clicker: .shortcuts
         case .keep, .cover, .spotlight, .everything, .permissions, .devices: .privacy
         case .appearance, .language, .presence, .login, .aiApps, .commandLine, .speechModel, .hebrew,
-             .updates, .version, .problemLog, .report, .howItWorks, .credits: .ramble
+             .updates, .tryEarly, .version, .problemLog, .report, .howItWorks, .credits: .ramble
         }
     }
 
@@ -69,6 +69,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .speechModel: .speechModel
         case .hebrew: .hebrew
         case .updates: .updates
+        case .tryEarly: .tryEarly
         case .version: .version
         case .problemLog: .problemLog
         case .report: .report
@@ -124,6 +125,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .speechModel: L10n.tr("Speech model", language: language)
         case .hebrew: L10n.tr("Hebrew", language: language)
         case .updates: L10n.mac("Look for updates", language: language)
+        case .tryEarly: L10n.mac("Try new things early", language: language)
         case .version: L10n.mac("Version", language: language)
         case .problemLog: L10n.mac("Keep a problem log on this Mac", language: language)
         case .report: L10n.mac("Something is wrong", language: language)
@@ -251,6 +253,8 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             [L10n.mac("25 languages", language: language), L10n.mac("Personalize on this Mac", language: language)]
         case .updates:
             [L10n.mac("You choose when to install", language: language)]
+        case .tryEarly:
+            [EarlyAccess().hint(language: language)] + Experiment.all.map { $0.title(language) }
         case .problemLog:
             [L10n.mac("Never your words", language: language)]
         case .report:

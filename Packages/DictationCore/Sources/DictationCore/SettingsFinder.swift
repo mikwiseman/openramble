@@ -11,7 +11,7 @@ public enum SettingsSearchKey: String, CaseIterable, Hashable, Sendable {
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
     case appearance, language, presence, login, aiApps, commandLine, speechModel, hebrew
-    case updates, version, problemLog, report, howItWorks, credits
+    case updates, tryEarly, version, problemLog, report, howItWorks, credits
 }
 
 /// Pure, stateless finder for Settings rows.
@@ -443,6 +443,7 @@ public enum SettingsSearchWords: Sendable {
         .speechModel: ["asr", "offline", "parakeet", "download", "recognition", "personal model", "cleaner"],
         .hebrew: ["ivrit", "rtl", "israel", "language model", "keyboard"],
         .updates: ["auto update", "sparkle", "upgrade", "new version", "release", "check"],
+        .tryEarly: ["beta", "test version", "experiments", "experimental", "preview", "labs"],
         .version: ["build", "about", "release", "number", "check now", "info"],
         .problemLog: ["debug", "diagnostics", "logs", "troubleshooting", "console", "trace"],
         .report: ["bug", "issue", "feedback", "support", "crash", "diagnostics", "zip"],
@@ -491,6 +492,7 @@ public enum SettingsSearchWords: Sendable {
         .speechModel: ["модель", "распознавание", "офлайн", "загрузка", "дополнительные модели", "обучение"],
         .hebrew: ["иврит", "израиль", "клавиатура", "справа налево", "модель"],
         .updates: ["обновления", "автообновление", "новая версия", "проверка", "релиз"],
+        .tryEarly: ["бета", "тестовая версия", "эксперименты", "экспериментальные", "предварительная версия"],
         .version: ["версия", "сборка", "о программе", "номер", "проверить сейчас"],
         .problemLog: ["логи", "журнал", "отладка", "диагностика", "ошибки"],
         .report: ["ошибка", "баг", "поддержка", "отчёт", "проблема", "папка поддержки"],
@@ -726,6 +728,9 @@ public enum SettingsSearchWords: Sendable {
                 L10n.tr("Check now", language: language),
                 L10n.tr("Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use.", language: language),
             ]
+        case .tryEarly:
+            // The same word in all of them.
+            ["beta"]
         case .version:
             [
                 L10n.tr("Check now", language: language),

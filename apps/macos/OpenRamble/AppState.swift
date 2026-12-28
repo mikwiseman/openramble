@@ -1805,6 +1805,17 @@ public final class AppState {
     /// Most recently observed raw camera UID (used to query per-(camera, mic) offset).
     @ObservationIgnored var activeLipCameraUID: String?
 
+    /// "Try new things early", and what the person chose for each experiment.
+    var early: EarlyAccess {
+        didSet {
+            guard oldValue != early else { return }
+            early.save(in: defaults)
+            if oldValue.isOn != early.isOn { updater.earlyAccessChanged(isOn: early.isOn) }
+        }
+    }
+
+    func isTrying(_ experiment: Experiment) -> Bool { early.tries(experiment) }
+
     public var autoPauseMedia: Bool {
         didSet {
             guard oldValue != autoPauseMedia else { return }
@@ -2583,6 +2594,7 @@ public final class AppState {
             driver: environment.mediaTransportDriver,
             isEnabled: storedAutoPause
         )
+        early = EarlyAccess.atLaunch(in: environment.defaults)
         quieterSound = environment.defaults.object(forKey: RoadmapKeys.quieterSound) as? Bool
             ?? SettingsDefaults.quieterSound
         checksWordsTwice = environment.defaults.object(forKey: RoadmapKeys.checksWordsTwice) as? Bool

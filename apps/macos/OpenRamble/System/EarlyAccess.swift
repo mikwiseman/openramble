@@ -1,0 +1,138 @@
+import DictationCore
+import Foundation
+
+/// Something new that people may try before it is proven.
+///
+/// To add one: write it here as a `static let`, put it into `all`, and ask
+/// `state.isTrying(.itsName)` where it does its work. The words go into the
+/// Mac's glossary in every language. Once it is proven, or turned out to be a
+/// bad idea, take it out here and it is gone from Settings.
+struct Experiment: Identifiable, Sendable {
+    /// Its name in the settings on the disk. It never changes, and a new
+    /// experiment never takes over an old one's.
+    let id: String
+    let title: @Sendable (AppLanguage?) -> String
+    /// What it does for the person, in one sentence.
+    let sentence: @Sendable (AppLanguage?) -> String
+    /// Whether it is on for whoever tries new things early, until they say
+    /// otherwise. Only for what can lose nobody's words.
+    let startsOn: Bool
+
+    /// What this version has, in the order of the page.
+    static let all: [Experiment] = []
+}
+
+/// "Try new things early".
+///
+/// On, two things change. Sparkle may also offer the early versions, which stand
+/// in the same feed under a channel of their own, and the experiments of this
+/// version work. Off, no experiment does anything, in no version, and the next
+/// normal version replaces the early one. So the same code makes both.
+struct EarlyAccess: Equatable, Sendable {
+    static let key = "triesNewThingsEarly"
+    static let choicesKey = "experimentChoices"
+    /// The name that the early versions carry in `docs/appcast.xml`.
+    static let channel = "early"
+
+    /// Early versions are built for Apple silicon only.
+    static let isOffered: Bool = {
+        #if arch(arm64)
+        true
+        #else
+        false
+        #endif
+    }()
+
+    var isOn = false
+    /// What the person chose for single experiments, by their ids.
+    var choices: [String: Bool] = [:]
+
+    init(isOn: Bool = false, choices: [String: Bool] = [:]) {
+        self.isOn = isOn
+        self.choices = choices
+    }
+
+    init(in defaults: UserDefaults, isOffered: Bool = Self.isOffered) {
+        isOn = isOffered && defaults.bool(forKey: Self.key)
+        choices = defaults.dictionary(forKey: Self.choicesKey) as? [String: Bool] ?? [:]
+    }
+
+    func save(in defaults: UserDefaults) {
+        defaults.set(isOn, forKey: Self.key)
+        defaults.set(choices, forKey: Self.choicesKey)
+    }
+
+    /// What was saved. Somebody who put an early version on this Mac by hand and
+    /// never saw the switch would get no other one, so it turns on by itself
+    /// then, once. Whoever turned it off keeps it off.
+    static func atLaunch(
+        in defaults: UserDefaults, build: String? = ownBuild, isOffered: Bool = Self.isOffered
+    ) -> EarlyAccess {
+        if isOffered, defaults.object(forKey: key) == nil, isEarly(build: build) {
+            defaults.set(true, forKey: key)
+        }
+        return EarlyAccess(in: defaults, isOffered: isOffered)
+    }
+
+    /// Early versions count in a second part, 153.1 and 153.2. The normal
+    /// versions are 153 and 154, so the next one is always newer.
+    static func isEarly(build: String?) -> Bool {
+        build?.contains(".") ?? false
+    }
+
+    /// Nil in tests, where the running program is Apple's and has a number of
+    /// its own.
+    private static var ownBuild: String? {
+        guard Bundle.main.bundleIdentifier == "is.waiwai.dictation" else { return nil }
+        return Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+    }
+
+    /// Where Sparkle may look besides the normal versions, which always count.
+    var channels: Set<String> { isOn ? [Self.channel] : [] }
+
+    func tries(_ experiment: Experiment) -> Bool {
+        isOn && (choices[experiment.id] ?? experiment.startsOn)
+    }
+
+    /// The line under the switch.
+    func hint(experiments: [Experiment] = Experiment.all, language: AppLanguage? = nil) -> String {
+        guard isOn else {
+            return L10n.mac("New features reach you first. They can still have faults", language: language)
+        }
+        return experiments.isEmpty
+            ? L10n.mac("Early versions come as updates. There is nothing to try in this one yet", language: language)
+            : L10n.mac("Early versions come as updates. Turn this off, and everything below stops", language: language)
+    }
+}
+
+/// How somebody says what worked. Ramble sends nothing: it opens a form in the
+/// browser or a letter in the mail app, and the person writes and sends it.
+enum EarlyFeedback {
+    static let address = "hi@mikwiseman.com"
+
+    /// The form is public, so the link carries nothing but the version.
+    static func form(version: String) -> URL {
+        RambleLinks.source.appending(path: "issues/new").appending(queryItems: [
+            URLQueryItem(name: "template", value: "early.yml"),
+            URLQueryItem(name: "version", value: version),
+        ])
+    }
+
+    /// Under the empty lines stands what helps to understand the answer, in
+    /// English because it is read by us. The person sees it and can delete it.
+    static func letter(
+        version: String, system: String, early: EarlyAccess, experiments: [Experiment] = Experiment.all
+    ) -> URL {
+        let facts = ["Ramble \(version), macOS \(system)"]
+            + experiments.map { "\($0.title(.english)): \(early.tries($0) ? "on" : "off")" }
+        var letter = URLComponents()
+        letter.scheme = "mailto"
+        letter.path = address
+        letter.queryItems = [
+            URLQueryItem(name: "subject", value: "Ramble \(version)"),
+            URLQueryItem(name: "body", value: (["", "", "", "--"] + facts).joined(separator: "\r\n")),
+        ]
+        // Made of parts that are always valid.
+        return letter.url!
+    }
+}

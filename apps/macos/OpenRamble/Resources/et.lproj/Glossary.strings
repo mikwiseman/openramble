@@ -484,3 +484,9 @@
 "Start voice note" = "Alusta häälmärget";
 "Start meeting recording" = "Salvesta koosolek";
 "For a group, first choose “%@”." = "Mitme kõneleja korral vali esmalt „%@“.";
+"Try new things early" = "Proovi uut varem";
+"New features reach you first. They can still have faults" = "Uued funktsioonid jõuavad teieni esimesena. Neis võib veel vigu olla";
+"Early versions come as updates. There is nothing to try in this one yet" = "Varased versioonid tulevad värskendustena. Selles pole veel midagi proovida";
+"Early versions come as updates. Turn this off, and everything below stops" = "Varased versioonid tulevad värskendustena. Lülitage see välja ja kõik allpool peatub";
+"What worked, what didn’t?" = "Mis toimis ja mis mitte?";
+"You write it and send it yourself. Ramble sends nothing" = "Kirjutate ja saadate ise. Ramble ei saada midagi";

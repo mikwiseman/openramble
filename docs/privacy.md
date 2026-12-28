@@ -30,7 +30,7 @@ The Mac app connects to the internet only to download a speech model and to chec
 | Check for updates | About once a day, unless turned off in Settings | GitHub Pages | Your IP address and the app version |
 | Download an update | Only after you click | GitHub Releases | Your IP address and the download request |
 
-The update check sends no report about your Mac, its system version, or its language. Ramble asks for one exact revision of each model and checks every file against its SHA-256 checksum before it is used.
+The update check sends no report about your Mac, its system version, or its language. With **Try new things early** on, Ramble asks for the same list in the same way, and picks the early versions from it on your Mac. What you think of them is sent only by you, in your browser or your mail app. Ramble asks for one exact revision of each model and checks every file against its SHA-256 checksum before it is used.
 
 - **Windows and Linux:** Connects to the internet only when you start the download of the speech model (Hugging Face first, GitHub Releases fallback). A 7 MB speaker model (Hugging Face) comes with it. Every file is checked against its SHA-256 checksum before installing. Ramble does not look for updates there.
 - **iPhone:** Connects to the internet only when you tap Download, for the speech model (Hugging Face first, GitHub Releases fallback) and the 14 MB speaker model for Voice Lock (Hugging Face), verifying every SHA-256 checksum before installing. The Dictation Keyboard makes no connection at all. It hears through a web view, the only microphone iOS gives a keyboard, and that view shows one page built into the keyboard, which can load nothing.

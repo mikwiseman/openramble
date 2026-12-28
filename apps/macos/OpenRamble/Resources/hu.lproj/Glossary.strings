@@ -484,3 +484,9 @@
 "Start voice note" = "Hangjegyzet indítása";
 "Start meeting recording" = "Megbeszélés rögzítése";
 "For a group, first choose “%@”." = "Csoport esetén először válassza a „%@” lehetőséget.";
+"Try new things early" = "Újdonságok kipróbálása korábban";
+"New features reach you first. They can still have faults" = "Az új funkciók Önhöz érkeznek először. Még lehetnek bennük hibák";
+"Early versions come as updates. There is nothing to try in this one yet" = "A korai verziók frissítésként érkeznek. Ebben még nincs mit kipróbálni";
+"Early versions come as updates. Turn this off, and everything below stops" = "A korai verziók frissítésként érkeznek. Ha ezt kikapcsolja, minden leáll, ami alatta van";
+"What worked, what didn’t?" = "Mi működött, és mi nem?";
+"You write it and send it yourself. Ramble sends nothing" = "Ön írja meg és küldi el. A Ramble semmit sem küld";

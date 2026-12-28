@@ -484,3 +484,9 @@
 "Start voice note" = "Začni beležko";
 "Start meeting recording" = "Posnemi sestanek";
 "For a group, first choose “%@”." = "Za skupino najprej izberite »%@«.";
+"Try new things early" = "Preizkusi novosti prej";
+"New features reach you first. They can still have faults" = "Nove funkcije najprej dobite vi. V njih so lahko še napake";
+"Early versions come as updates. There is nothing to try in this one yet" = "Zgodnje različice pridejo kot posodobitve. V tej še ni ničesar za preizkus";
+"Early versions come as updates. Turn this off, and everything below stops" = "Zgodnje različice pridejo kot posodobitve. Če to izklopite, se vse spodaj ustavi";
+"What worked, what didn’t?" = "Kaj je delovalo in kaj ne?";
+"You write it and send it yourself. Ramble sends nothing" = "Napišete in pošljete sami. Ramble ne pošilja ničesar";

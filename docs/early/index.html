@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The page asks this server for its own files and the list of versions, and nobody for anything else. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Try Ramble early</title>
+    <meta name="description" content="New things in Ramble for the Mac, before everybody else gets them." />
+    <link rel="canonical" href="https://mikwiseman.github.io/openramble/early/" />
+    <meta property="og:title" content="Try Ramble early" />
+    <meta property="og:description" content="New things in Ramble for the Mac, before everybody else gets them." />
+    <meta property="og:url" content="https://mikwiseman.github.io/openramble/early/" />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="blocks.css" />
+    <link rel="stylesheet" href="page.css" />
+    <link rel="preload" href="../appcast.xml" as="fetch" crossorigin />
+    <script src="appearance.js"></script>
+    <script type="module" src="page.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="name" href="https://ramble.is/">
+        <!-- mark.svg, in the colour of the words beside it. -->
+        <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M1 3.5H4.5V5.5C5.6 3.3 7.4 2 9.5 2V6.5C6.4 6.5 5 8 5 11V14H1Z" /><circle fill="currentColor" cx="13" cy="4.25" r="1.75" /></svg>
+        Ramble
+      </a>
+    </header>
+
+    <main>
+      <section id="hello">
+        <h1>Try new things early</h1>
+        <p id="lead">New features in Ramble for the Mac come here first. They can still have faults.</p>
+        <!-- Without scripts, and when the list of versions does not come, this leads to them. -->
+        <a class="btn" id="get" href="https://github.com/mikwiseman/openramble/releases">See all versions</a>
+        <p id="facts" aria-live="polite"></p>
+        <!-- A field in a light breeze. It bends under the hand. -->
+        <canvas id="meadow" aria-hidden="true"></canvas>
+      </section>
+
+      <section id="new" hidden>
+        <h2>New in it</h2>
+        <div id="notes"></div>
+      </section>
+
+      <section id="how">
+        <h2>How it works</h2>
+        <ol>
+          <li>Quit Ramble, open the file and drag the new one into Applications, over the old one. Your words, voice and settings stay.</li>
+          <li>The next early versions come as updates. Each one waits for your click.</li>
+          <li>Enough? Turn off <b>Try new things early</b> in Settings → General. The next normal version takes over.</li>
+        </ol>
+        <p>Does your Ramble have that switch already? Turn it on, and you don’t need this page.</p>
+      </section>
+
+      <section>
+        <h2>What worked, what didn’t?</h2>
+        <p>Ramble sends nothing by itself, no sound, no text and no numbers. So tell us. One sentence is enough.</p>
+        <p class="doors">
+          <a class="btn soft" id="form" href="https://github.com/mikwiseman/openramble/issues/new?template=early.yml">GitHub</a>
+          <a class="btn soft" href="mailto:hi@mikwiseman.com?subject=Ramble%20early">Email</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

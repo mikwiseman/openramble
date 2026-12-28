@@ -36,6 +36,8 @@ The shipping app has exactly three network areas:
 2. Sparkle update checks and downloads through `SparkleUpdater.swift`.
    Scheduled checks are enabled by default and can be disabled in Settings;
    downloading and installing an update always requires a click.
+   "Try new things early" (`EarlyAccess.swift`) asks for nothing else: early
+   versions stand in the same feed, and the Mac picks them.
 3. The person's own devices on the local network, through
    `Packages/RambleCoreFFI/Sources/RambleDevices/Nearby.swift`. It opens
    nothing before the person adds a device, and calls and answers only local

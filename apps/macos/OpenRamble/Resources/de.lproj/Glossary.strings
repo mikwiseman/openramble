@@ -484,3 +484,9 @@
 "Start voice note" = "Sprachnotiz starten";
 "Start meeting recording" = "Meeting aufnehmen";
 "For a group, first choose “%@”." = "Wähle für eine Gruppe zuerst „%@“.";
+"Try new things early" = "Neues früher ausprobieren";
+"New features reach you first. They can still have faults" = "Neue Funktionen kommen zuerst zu dir. Sie können noch Fehler haben";
+"Early versions come as updates. There is nothing to try in this one yet" = "Frühe Versionen kommen als Updates. In dieser gibt es noch nichts auszuprobieren";
+"Early versions come as updates. Turn this off, and everything below stops" = "Frühe Versionen kommen als Updates. Schalte das aus, und alles darunter hört auf";
+"What worked, what didn’t?" = "Was hat geklappt, was nicht?";
+"You write it and send it yourself. Ramble sends nothing" = "Du schreibst und sendest es selbst. Ramble sendet nichts";

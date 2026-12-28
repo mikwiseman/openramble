@@ -1,0 +1,38 @@
+name: How is the early version?
+description: You try new things early. Tell us what worked and what didn’t.
+title: "[Early] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is **public**. One sentence is enough.
+        Leave out recordings, screenshots, names, file paths and anything you dictated.
+        If you need an example, invent one.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Ramble fills this in. It stands in Settings → General.
+      placeholder: "0.73.0 (153.1)"
+    validations:
+      required: true
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked?
+      placeholder: "I whispered in the library and it wrote every word."
+  - type: textarea
+    id: failed
+    attributes:
+      label: What didn’t?
+      description: What did you do, what happened, and which of the experiments was on?
+      placeholder: "With the experiment on, the first word of a sentence went missing twice."
+  - type: dropdown
+    id: keep
+    attributes:
+      label: Should it stay?
+      options:
+        - Yes, give it to everybody
+        - Yes, but not like this
+        - No
+        - I can’t say yet

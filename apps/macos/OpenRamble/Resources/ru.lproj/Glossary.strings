@@ -484,3 +484,9 @@
 "Start voice note" = "Записать заметку";
 "Start meeting recording" = "Записать встречу";
 "For a group, first choose “%@”." = "Если вас несколько, сначала выберите «%@».";
+"Try new things early" = "Пробовать новое раньше всех";
+"New features reach you first. They can still have faults" = "Новые функции приходят к вам первыми. В них ещё бывают ошибки";
+"Early versions come as updates. There is nothing to try in this one yet" = "Ранние версии приходят как обновления. В этой пока нечего пробовать";
+"Early versions come as updates. Turn this off, and everything below stops" = "Ранние версии приходят как обновления. Выключите, и всё ниже остановится";
+"What worked, what didn’t?" = "Что сработало, а что нет?";
+"You write it and send it yourself. Ramble sends nothing" = "Вы пишете и отправляете сами. Ramble ничего не отправляет";

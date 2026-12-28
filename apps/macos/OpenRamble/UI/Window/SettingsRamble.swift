@@ -605,6 +605,57 @@ struct UpdatesRow: View {
     }
 }
 
+/// The switch for early versions, and under it what there is to try. Everything
+/// about it stands here and nowhere else.
+struct EarlyRow: View {
+    var state: AppState
+    var experiments = Experiment.all
+
+    var body: some View {
+        let title = Setting.tryEarly.title
+        if EarlyAccess.isOffered {
+            VStack(alignment: .leading, spacing: 0) {
+                SwitchRow(
+                    title: title, hint: state.early.hint(experiments: experiments), isOn: state.binding(\.early.isOn)
+                )
+                if state.early.isOn {
+                    ForEach(experiments) { experiment in
+                        SwitchRow(
+                            title: experiment.title(nil), hint: experiment.sentence(nil), isOn: isTrying(experiment)
+                        )
+                    }
+                    SettingRow(
+                        title: L10n.mac("What worked, what didn’t?"),
+                        hint: L10n.mac("You write it and send it yourself. Ramble sends nothing")
+                    ) {
+                        // A name, the same in every language.
+                        Button(action: openForm) { Text(verbatim: "GitHub") }.buttonStyle(.pill)
+                        Button(L10n.tr("Email"), action: openLetter).buttonStyle(.pill)
+                    }
+                }
+            }
+        } else {
+            SettingRow(title: title) { RowFact(L10n.tr("Unavailable on this Mac")) }
+        }
+    }
+
+    private func isTrying(_ experiment: Experiment) -> Binding<Bool> {
+        Binding(get: { state.isTrying(experiment) }, set: { state.early.choices[experiment.id] = $0 })
+    }
+
+    private func openForm() {
+        NSWorkspace.shared.open(EarlyFeedback.form(version: VersionRow.number))
+    }
+
+    private func openLetter() {
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        NSWorkspace.shared.open(EarlyFeedback.letter(
+            version: VersionRow.number, system: "\(system.majorVersion).\(system.minorVersion)",
+            early: state.early, experiments: experiments
+        ))
+    }
+}
+
 struct VersionRow: View {
     @ObservedObject var updater: SparkleUpdater
     @State private var isCopied = false
@@ -613,7 +664,7 @@ struct VersionRow: View {
     var body: some View {
         SettingRow(title: Setting.version.title) {
             Button(action: copy) {
-                Text(isCopied ? L10n.tr("Version copied") : number)
+                Text(isCopied ? L10n.tr("Version copied") : Self.number)
                     .written(WindowType.text, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                     .contentShape(.rect)
             }
@@ -632,7 +683,7 @@ struct VersionRow: View {
         Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "?"
     }
 
-    private var number: String { "\(Self.value("CFBundleShortVersionString")) (\(Self.value("CFBundleVersion")))" }
+    static var number: String { "\(Self.value("CFBundleShortVersionString")) (\(Self.value("CFBundleVersion")))" }
 
     private var sentence: String {
         L10n.tr("Version %@ (%@)", Self.value("CFBundleShortVersionString"), Self.value("CFBundleVersion"))
