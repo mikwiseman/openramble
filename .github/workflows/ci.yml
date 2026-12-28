@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # Taking a label off starts a run, because "no mac" held jobs back.
+    types: [opened, synchronize, reopened, unlabeled]
   schedule:
     - cron: "37 2 * * *"
 
@@ -109,8 +111,16 @@ jobs:
           DESKTOP: ${{ steps.detect.outputs.desktop }}
           MAC_RELEASE: ${{ steps.detect.outputs.mac_release }}
           MAC_IMAGE: ${{ steps.detect.outputs.mac_image }}
+          NO_MAC: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'no mac') }}
         run: |
           any() { [[ " $* " == *" true "* ]] && echo true || echo false; }
+          # GitHub gives this account five Macs for all branches together. With the
+          # label "no mac" a pull request leaves them to the others and runs the rest.
+          # Nothing gets past it: these jobs leave no proof, so main runs them.
+          if [[ "$NO_MAC" == true ]]; then
+            APPLE=false; IOS=false; RUST=false; DESKTOP=false; MAC_RELEASE=false; MAC_IMAGE=false
+            echo "::notice::No Mac tested this: the pull request has the label \"no mac\". Take it off to start the Mac jobs."
+          fi
           # A pull request tests the iPhone, main the iPad as well.
           pull=$([[ "$EVENT_NAME" == pull_request ]] && echo "$IOS" || echo false)
           main=$([[ "$EVENT_NAME" == pull_request ]] && echo false || echo "$IOS")

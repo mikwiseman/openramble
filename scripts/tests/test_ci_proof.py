@@ -153,6 +153,29 @@ class TheWorkflow(unittest.TestCase):
             self.assertIn(job, planned)
             self.assertIn(job, left)
 
+    def planned(self, **environment):
+        """What the workflow asks proof.py for, when everything has changed."""
+        begin = self.CI.index('          any() {')
+        part = self.CI[begin:self.CI.index("\n\n  test:\n", begin)]
+        with tempfile.TemporaryDirectory() as folder:
+            place = Path(folder)
+            (place / "python3").write_text('#!/bin/bash\nshift 2\nprintf \'%s\\n\' "$@"\n')
+            (place / "python3").chmod(0o755)
+            areas = dict.fromkeys(["APPLE", "IOS", "RUST", "DESKTOP", "MAC_RELEASE", "MAC_IMAGE"], "true")
+            return subprocess.run(
+                ["bash", "-euo", "pipefail", "-c", part], capture_output=True, text=True, check=True, timeout=20,
+                env={"PATH": f"{place}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(place / "output"), **areas, **environment}).stdout
+
+    def test_a_pull_request_can_leave_the_macs_to_others(self):
+        self.assertIn("mac-app=true", self.planned(EVENT_NAME="pull_request", NO_MAC="false"))
+        without = self.planned(EVENT_NAME="pull_request", NO_MAC="true")
+        self.assertIn("mac-app=false", without)
+        self.assertNotIn("=true", without)
+        self.assertIn("::notice::", without)
+        # Only a pull request has labels, and taking this one off has to start the run.
+        self.assertIn("NO_MAC: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'no mac') }}", self.CI)
+        self.assertRegex(self.CI, r"pull_request:\n(?:    #.*\n)*    types: \[opened, synchronize, reopened, unlabeled\]")
+
     def test_no_proof_step_runs_after_a_failure(self):
         # A step runs only while everything before it was green, unless it says so.
         for step in re.findall(r"(?ms)^      - uses: \./\.github/actions/proof\n.*?(?=^      - |^  [a-z])", self.CI):

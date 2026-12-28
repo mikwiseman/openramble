@@ -136,6 +136,10 @@ finds the proof of its pull request, and the release finds it too. So
 At night CI asks for no proof and runs everything. When GitHub has no machine for
 a job and drops it, `again.yml` starts it again.
 
+GitHub gives the account five Macs at a time, for all branches together. A pull
+request that can wait gets the label `no mac`: it runs everything but the Mac
+jobs, and taking the label off starts them.
+
 ### Build, sign, notarize, and update the feed
 
 `ship.sh` calls this; run it directly only when you want the build without the
