@@ -901,7 +901,9 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
                 let row = ((ry * h) / 12) * stride
                 for rx in 0..<16 {
                     let p = row + ((rx * w) / 16) * 4
-                    sig[ry * 16 + rx] = UInt8((Int(ptr[p + 2]) * 4899 + Int(ptr[p + 1]) * 9617 + Int(ptr[p]) * 1868 + 8192) >> 14)
+                    let red = Int(ptr[p + 2]), green = Int(ptr[p + 1]), blue = Int(ptr[p])
+                    let light: Int = red * 4899 + green * 9617 + blue * 1868 + 8192
+                    sig[ry * 16 + rx] = UInt8(light >> 14)
                 }
             }
             return sig
