@@ -465,7 +465,7 @@ jobs:
             --all-features
 
   # 2,700 of the package's tests, on machines that nobody waits for. Whoever
-  # broke something knows it here after six minutes, while the Macs of "Package
+  # broke something knows it here after four minutes, while the Macs of "Package
   # tests" are still being waited for. They run everything and have the last word.
   dictation-on-linux:
     name: Dictation on Linux

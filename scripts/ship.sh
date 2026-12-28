@@ -132,7 +132,7 @@ fi
 #
 # caffeinate, because a Mac that falls asleep in the middle stops the upload to
 # Apple, and the release waits until somebody touches a key.
-say "Building, signing and notarizing (about 10 minutes when every test has its proof)"
+say "Building, signing and notarizing"
 SPARKLE_KEY_PATH="$SPARKLE_KEY_PATH" \
 DEVELOPER_ID="$DEVELOPER_ID" \
 WAI_MODELS_ROOT="$WAI_MODELS_ROOT" \

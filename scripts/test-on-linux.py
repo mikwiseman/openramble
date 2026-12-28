@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """DictationCore's tests on Linux, where no Mac is needed and nothing waits in line.
 
-    scripts/test-on-linux.py              all of them (six minutes, then two)
+    scripts/test-on-linux.py              all of them (three minutes, then a minute and a half)
     scripts/test-on-linux.py Lips|Whisper only the classes or tests that fit
 
-Needs Swift 6.2 or newer. 2,700 of the package's 2,740 tests run here, the whole
+Needs Swift 6.2 or newer. 2,709 of the package's 2,740 tests run here, the whole
 way of a take among them, so most mistakes show before a Mac has to be found. It
 doesn't replace the Mac: drawing, sound capture and what Apple's own frameworks do
 are left out, and the job "Package tests" still runs everything.
