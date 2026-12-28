@@ -44,4 +44,13 @@ final class KnownMouthTests: XCTestCase {
         XCTAssertFalse(mayCount("nalu veko bivo ranu"))
         XCTAssertFalse(mayCount("", locked: "tovi peka"))
     }
+
+    /// Spoken aloud there is one text. Without Voice Lock it may be a colleague's,
+    /// so it can't make a mouth known.
+    func testWithoutVoiceLockAgreeingCountsForThisTakeOnly() {
+        XCTAssertTrue(mouth.mayCount(lips: "tovi peka davo luma", heard: "tovi beka davo luma", throughLock: false))
+        XCTAssertFalse(mouth.mayCount(lips: "nalu veko bivo ranu", heard: "send the new files", throughLock: false))
+        XCTAssertTrue(mouth.mayCount(lips: "tovi peka davo luma", heard: "tovi beka davo luma", throughLock: true))
+        XCTAssertTrue(mouth.mayCount(lips: "nalu veko bivo ranu", heard: "send the new files", throughLock: true))
+    }
 }

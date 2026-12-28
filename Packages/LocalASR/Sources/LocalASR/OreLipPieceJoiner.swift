@@ -165,10 +165,11 @@ public final class OreLipPieceJoiner<
                     index: heard.context.pieceIndex
                 ).first?.text
             }
-            guard !isUnwanted(),
-                  let text = joined?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
             let lipsBest = seen[0].text.trimmingCharacters(in: .whitespacesAndNewlines)
-            return LipPieceJoinResult(joinedText: text, lipsBest: lipsBest.isEmpty ? nil : lipsBest)
+            // Lips that moved without a word can't show whose they are.
+            guard !isUnwanted(), !lipsBest.isEmpty,
+                  let text = joined?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+            return LipPieceJoinResult(joinedText: text, lipsBest: lipsBest)
         } onCancel: {
             self.end(request.sessionID)
         }

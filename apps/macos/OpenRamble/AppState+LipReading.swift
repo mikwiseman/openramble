@@ -39,6 +39,16 @@ extension AppState {
     /// Never accepts URLs or relative paths (`LipReadingPolicy.LocalModelPath`).
     public static let lipReadingModelPathKey = "lipReadingModelPath"
 
+    /// The lip reader's own folder beside the other models. It comes and goes with this
+    /// one file: whoever deletes it has neither the row nor the camera any more.
+    static let lipReaderFile = "LipReader/lips.gguf"
+
+    private var installedLipReader: String? {
+        guard let file = try? paths.models().appending(path: Self.lipReaderFile, directoryHint: .notDirectory),
+              FileManager.default.fileExists(atPath: file.path) else { return nil }
+        return file.path
+    }
+
     /// Local absolute developer path to the "Eyes" `.eyes` model file
     /// (`SPEC.md`). Optional when a sidecar `.eyes` file sits beside the active
     /// Voice 5.1 model inside `currentEngineDirectory`.
@@ -85,7 +95,7 @@ extension AppState {
     /// What the row says when a file for it is missing: everything goes on
     /// without the lips then, and nobody would know why.
     var missingLips: String? {
-        guard isLipReadingSwitchActive else { return nil }
+        guard isLipReadingSwitchActive, installedLipReader == nil else { return nil }
         let lips = VoicePackRowPlan.itemName(.lips)
         if voicePack.summary.missingItems.contains(.lips) { return ReadsMyLipsCopy.missing(lips) }
         guard secondEars.lacksEnglishEyes else { return nil }
@@ -105,7 +115,7 @@ extension AppState {
     var showsReadsMyLipsSetting: Bool {
         guard lipReadingBuildEnabled else { return false }
         let ownFile = defaults.string(forKey: Self.eyesModelPathKey)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return readsMyLips || voicePack.canHave(.lips) || ownFile?.isEmpty == false
+        return readsMyLips || voicePack.canHave(.lips) || installedLipReader != nil || ownFile?.isEmpty == false
             || transcriber?.resolvedEyesModelPath != nil
     }
 
@@ -174,7 +184,7 @@ extension AppState {
             )
         }
 
-        let rawPath = defaults.string(forKey: Self.lipReadingModelPathKey)
+        let rawPath = defaults.string(forKey: Self.lipReadingModelPathKey) ?? installedLipReader
         let validatedPath = LipReadingPolicy.LocalModelPath(rawPath)
         let exists: Bool
         if let validatedPath {
@@ -212,6 +222,11 @@ extension AppState {
                 isSwitchOn: false,
                 isPlatformSupported: true
             )
+        }
+        // One camera, one reader: the one with words of its own is there because
+        // somebody put it there.
+        guard installedLipReader == nil else {
+            return EyesHintsPolicy.Configuration(isSwitchOn: false, isPlatformSupported: true)
         }
         guard !isScreenRecordingUsingCamera else {
             return EyesHintsPolicy.Configuration(

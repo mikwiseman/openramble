@@ -49,6 +49,13 @@ final class KnownMouth: @unchecked Sendable {
         }
     }
 
+    /// The same for words spoken aloud, where only one text was heard. Without Voice Lock
+    /// that text can be anybody's, so agreeing with it counts for this one take.
+    func mayCount(lips: String, heard: String, throughLock: Bool) -> Bool {
+        mayCount(lips: lips, locked: throughLock ? heard : "", english: "", likeness: 0)
+            || LipTeam.agreement(lips, heard) >= Self.agrees
+    }
+
     private func isKnown(at now: ContinuousClock.Instant) -> Bool {
         proven.map { $0.duration(to: now) < Self.lasts } ?? false
     }

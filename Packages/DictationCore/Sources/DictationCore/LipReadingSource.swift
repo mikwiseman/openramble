@@ -643,7 +643,8 @@ public enum LipReadingCoordinator {
             answer.give(await read(
                 todayText: todayText, todayWords: todayWords, samples: samples, sampleRate: sampleRate,
                 engineRun: engineRun, usedVoiceLock: usedVoiceLock, needsVoiceLock: needsVoiceLock,
-                pictures: pictures, prepared: prepared, source: source, sessionID: sessionID, until: end
+                pictures: pictures, prepared: prepared, source: source, sessionID: sessionID,
+                mouth: coordinator?.mouth ?? KnownMouth(), until: end
             ))
         }
         let timer = Task.detached(priority: .userInitiated) {
@@ -686,6 +687,7 @@ public enum LipReadingCoordinator {
         prepared: (@Sendable () async -> PreparedTake)?,
         source: LipReadingSource,
         sessionID: DictationSessionID,
+        mouth: KnownMouth,
         until end: ContinuousClock.Instant
     ) async -> LipReadingPolicy.Resolution {
         func today(_ reason: LipReadingPolicy.SkipReason) -> LipReadingPolicy.Resolution {
@@ -807,7 +809,8 @@ public enum LipReadingCoordinator {
             }
             return LipReadingPolicy.resolve(todayText: todayText, decision: decision, outcome: nil)
         }
-        let outcome = await join(spans, by: source, until: end) { range, crops, text, left in
+        let isTheirs = { mouth.mayCount(lips: $0, heard: $1, throughLock: usedVoiceLock) }
+        let outcome = await join(spans, by: source, until: end, isTheirs: isTheirs) { range, crops, text, left in
             let from = Double(range.lowerBound) / Double(sampleRate)
             let to = Double(range.upperBound) / Double(sampleRate)
             return LipPieceJoinRequest(
@@ -824,6 +827,7 @@ public enum LipReadingCoordinator {
         }
         // Nobody waits for the reader to put its things away.
         Task.detached(priority: .userInitiated) { await source.joiner.cancelTake(session: sessionID) }
+        guard let outcome else { return fallback(.mouthVoiceMismatch) }
         let resolved = LipReadingPolicy.resolve(todayText: workingText, decision: decision, outcome: outcome)
         if resolved.source == .today, didDropStrangerWords {
             return .init(text: workingText, source: .joined, skipReason: nil)
@@ -833,12 +837,15 @@ public enum LipReadingCoordinator {
 
     /// Words without a picture stay as the ear heard them, the others are joined
     /// with the lips. One stretch that fails keeps the whole of today's text.
+    /// - Parameter isTheirs: whether these lips may have a say beside this text; see `KnownMouth`.
+    /// - Returns: `nil` where the mouth in the picture isn't the person's.
     private static func join(
         _ spans: [LipVisibilityPlanner.Span],
         by source: LipReadingSource,
         until end: ContinuousClock.Instant,
+        isTheirs: (String, String) -> Bool,
         request: (Range<Int>, LipCropSequence, String, Duration) -> LipPieceJoinRequest
-    ) async -> LipReadingPolicy.LipReadingOutcome {
+    ) async -> LipReadingPolicy.LipReadingOutcome? {
         var texts: [String] = []
         var lipsBest: [String] = []
         for span in spans {
@@ -857,6 +864,7 @@ public enum LipReadingCoordinator {
                 guard LipReadingPolicy.isPlausibleJoinedText(written, forTodayText: text) else { return .nonsense }
                 texts.append(written)
                 if let best = joined.lipsBest?.trimmingCharacters(in: .whitespacesAndNewlines), !best.isEmpty {
+                    guard isTheirs(best, text) else { return nil }
                     lipsBest.append(best)
                 }
             }
