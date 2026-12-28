@@ -100,12 +100,12 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(otherLanguage, .notAsked)
     }
 
-    func testAWhisperAloneThatTheFirstOneMissedIsWrittenByTheSecond() async throws {
-        let alone = [0.0, 1, 0, 0, 0, 0]
-        let found = try await read(alone, take(""), source(hears: "call me back"))
-        guard case .text("call me back", _, _, _) = found else { return XCTFail("\(found)") }
-        let quiet = try await read(alone, take(""), source(hears: ""))
-        XCTAssertEqual(quiet, .notAsked, "the ways back from silence are still tried")
+    /// It can be a stranger who whispers at this Mac. Who it is, the second one can't tell.
+    func testAWhisperAloneThatTheFirstOneMissedGoesOnAsWithoutTheRule() async throws {
+        let asked = Counter()
+        let missed = try await read([0, 1, 0, 0, 0, 0], take(""), source(hears: "call me back", asked: asked))
+        XCTAssertEqual(missed, .notAsked, "the ways back from silence ask for the person's own whisper")
+        XCTAssertEqual(asked.count, 0)
     }
 
     func testTwoSecondsCannotBeAPageEvenWhenWhisperingAlone() async throws {

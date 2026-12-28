@@ -48,20 +48,22 @@ extension DictationController {
         let route = TwoReaders.route(signs, firstWords: firstWords)
         if route == .nobody { return .nobody }
         // Only the lips can tell the person's words from a neighbour's where the first one wrote nothing.
-        guard route == .second || look != nil else { return .blank }
+        let unasked: TwiceRead? = switch route {
+        case .blank: .blank
+        case .today: .notAsked
+        case .nobody, .second: nil
+        }
+        if look == nil, let unasked { return unasked }
         begins()
         let asked = ContinuousClock.now, limit = source.limit(samples.count)
         let looking = look.map { look in Task(priority: .userInitiated) { await look.read() } }
         defer { looking?.cancel() }
         /// What the two readings say on their own.
         func withoutLips(_ second: [TwoReaders.Word]) -> TwiceRead {
-            if route == .blank { return .blank }
+            if let unasked { return unasked }
             guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
-                  EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else {
-                // A whisper alone that the first one missed: the ways back from silence are still open.
-                return firstWords == 0 ? .notAsked : .first
-            }
-            if !source.taught.isEmpty, firstWords > 0 {
+                  EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else { return .first }
+            if !source.taught.isEmpty {
                 let kept = SecondEar.keeping(in: recognized.text, afterDictionary: recognized.text, taught: source.taught)
                 if !kept.isEmpty {
                     let changes = SecondEar.steps(
@@ -83,7 +85,7 @@ extension DictationController {
         let second = await scope.inTime(upTo: limit) { await sure(samples) }
         // Who had no time for it now isn't asked the same a second time.
         guard let second else {
-            if route == .blank { return .blank }
+            if let unasked { return unasked }
             return asked.duration(to: .now) < limit ? .notAsked : .first
         }
         if let looking, let mouth = look?.mouth, let listeners = source.lipListeners {

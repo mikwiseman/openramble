@@ -48,13 +48,18 @@ public enum TwoReaders {
         /// Voice Lock heard none of the person's words, and somebody else is there whose
         /// words the second one would write.
         case blank
+        /// Voice Lock heard none of the person's words in a quiet room. That is a whisper it
+        /// missed, or somebody else's at this Mac: the ways back from silence, which ask
+        /// the person's own whisper first, go on as without this rule.
+        case today
         /// The second one reads it.
         case second
     }
 
     public static func route(_ signs: AimSigns, firstWords: Int) -> Route {
         if signs.nobody >= 0.5 { return .nobody }
-        return firstWords == 0 && max(signs.whisperAlone, signs.voiceAlone) < 0.5 ? .blank : .second
+        if firstWords > 0 { return .second }
+        return max(signs.whisperAlone, signs.voiceAlone) < 0.5 ? .blank : .today
     }
 
     /// The second one's words, or nil where it lost more than half and the first one's stand.
