@@ -28,6 +28,9 @@ red()   { printf '\033[31m%s\033[0m\n' "$1"; }
 
 fail() { red "$1"; exit 1; }
 
+# shellcheck source=lib/checked-tree.sh
+source scripts/lib/checked-tree.sh
+
 # --- Warming up the binary artifact cache ---------------------------------------
 
 warm_artifact_cache() {
@@ -245,7 +248,15 @@ case "$MODE" in
   --fast) run_packages; run_shared_core; run_network_gate ;;
   --app)  run_app ;;
   --ios)  run_ios ;;
-  all|*)  run_packages; run_shared_core; run_app; run_network_gate ;;
+  all|*)
+    note=$(checked_tree_note) || note=""
+    run_packages; run_shared_core; run_app; run_network_gate
+    # Only if the files are still those the check began with.
+    if [[ -n "$note" && "$(checked_tree_note || true)" == "$note" ]]; then
+      mkdir -p "$(dirname "$note")"
+      date > "$note"
+    fi
+    ;;
 esac
 
 green "

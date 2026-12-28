@@ -194,6 +194,7 @@ jobs:
         run: |
           python3 -m unittest scripts.tests.test_release_symbols scripts.tests.test_play_publish
           ./scripts/tests/test-release-policy.sh
+          ./scripts/tests/test-checked-tree.sh
           ./scripts/tests/test-notary-credentials.sh
           ./scripts/tests/test-bootstrap-release-secrets.sh
           ./scripts/tests/test-release-keychain.sh
