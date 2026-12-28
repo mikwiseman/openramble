@@ -53,8 +53,12 @@ contradict it. Ramble can't tell faces apart, so it is the yes that is kept and 
 
 - Of 153 takes with somebody else's mouth none got through. The most alike pair shared 29% of its letters.
 - The person's own mouth pays a little for it, mostly in the first take: 10 to 11 wrong words instead of 8.7 on the 29 people.
-- No click is asked for only where the lips said the very sentence that is written and the person's voice says it, too. In 21 of the 303 takes
-  Voice Lock heard nothing. In 14 of them the lips vouch, and 15 of 100 words are wrong. The other 7 wait for a click, with 74 of 100 wrong.
+- No click is asked for only where the lips said the very sentence that is written and the person's voice says it, too. And
+  only from a mouth that has shown to be the person's: a whisper was typed for its voice alone while the lips said the same. Before that the
+  lips help with the words, and the click stays. Voice Lock lets a neighbour's words through now and then, and it may be the neighbour in the
+  picture. One such whisper is enough for ten minutes: 73 of the 101 practice whispers alone in the room could be it, at least one for 27 of 29
+  people. One on which both ears agree is enough for good (68 of 101).
+- In 21 of the 303 takes Voice Lock heard nothing. In 14 of them the lips vouch, and 15 of 100 words are wrong. The other 7 wait for a click, with 74 of 100 wrong.
 - The English model may not vouch. It also writes what a colleague says, and that colleague may be the one in the picture.
 
 ## What it doesn't show
