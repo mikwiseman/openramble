@@ -6,9 +6,9 @@
 // deletes all temporary files before exiting.
 //
 //   chain-bench [--cpu] [--threads N] [--dir TMPDIR] [--fail-after-print]
-//   chain-bench --lips [--cpu] [--threads N] [--dir TMPDIR]
+//   chain-bench --lips [LIPS.gguf] [--cpu] [--threads N] [--dir TMPDIR]
 //
-// --lips times only the lip reader, in its true size and with made-up weights: what a
+// --lips times only the lip reader, with made-up weights in its true size or a real file: what a
 // person waits for after a take of 3 to 12 s.
 #if defined(_MSC_VER) && !defined(_CRT_SECURE_NO_WARNINGS)
 #define _CRT_SECURE_NO_WARNINGS
@@ -1158,20 +1158,22 @@ static uint8_t * build_sync_weights(void) {
 // What is left to do for the lips when the key comes up: the last of the pictures, a
 // search ten sentences wide and the opinion of three sentences. 2.7 words a second of
 // 1.5 pieces each, as people speak.
-static int bench_lips_take(const char * path, int threads, int force_cpu) {
-    enum { WIDE = 10, SENTENCES = 3, ROUNDS = 5, VOCAB = 1000, LONGEST = 300 };
-    const size_t     size  = build_lips_gguf(path, 1);
+// `real`, if there is one, is read instead of made-up weights at `path`.
+static int bench_lips_take(const char * path, const char * real, int threads, int force_cpu) {
+    enum { WIDE = 10, SENTENCES = 3, ROUNDS = 5, LONGEST = 300 };
+    const size_t     size  = real ? 0 : build_lips_gguf(path, 1);
     const char *     err   = NULL;
-    ore_lips_model * model = ore_lips_model_open(path, &err);
+    ore_lips_model * model = ore_lips_model_open(real ? real : path, &err);
     ore_lips *       lips  = model ? ore_lips_open(model, threads) : NULL;
     uint8_t *        film  = (uint8_t *) malloc((size_t) LONGEST * 96u * 96u);
-    static float     logp[VOCAB];
-    int              ok = lips != NULL && film != NULL;
+    float *          logp  = model ? (float *) malloc((size_t) ore_lips_model_vocab(model) * sizeof(float)) : NULL;
+    int              ok = lips != NULL && film != NULL && logp != NULL;
     if (ok) {
         for (size_t i = 0; i < (size_t) LONGEST * 96u * 96u; ++i) film[i] = (uint8_t) ((i * 37u + 13u) & 255u);
         if (force_cpu) ore_lips_set_gpu_enabled(lips, 0);
-        printf("the lips, made-up weights, %.0f MB, on the %s, milliseconds, the best of %d\n", (double) size / 1e6,
-               ore_lips_uses_gpu(lips) ? "graphics chip" : "processor", ROUNDS);
+        if (real) printf("the lips, a real file");
+        else printf("the lips, made-up weights, %.0f MB", (double) size / 1e6);
+        printf(", on the %s, milliseconds, the best of %d\n", ore_lips_uses_gpu(lips) ? "graphics chip" : "processor", ROUNDS);
         printf("%8s %14s %8s %8s %8s %8s\n", "seconds", "while held/s", "finish", "search", "opinion", "together");
     } else {
         fprintf(stderr, "lips open failed: %s\n", err ? err : "?");
@@ -1208,7 +1210,8 @@ static int bench_lips_take(const char * path, int threads, int force_cpu) {
     free(film);
     if (lips) ore_lips_close(lips);
     if (model) ore_lips_model_close(model);
-    remove(path);
+    free(logp);
+    if (!real) remove(path);
     return ok ? 0 : 1;
 }
 
@@ -1219,10 +1222,14 @@ int main(int argc, char ** argv) {
     int          threads         = 4;
     int          fail_after      = 0;
     int          only_lips       = 0;
+    const char * real_lips       = NULL;
     const char * dir             = "/tmp";
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--cpu")) force_cpu = 1;
-        else if (!strcmp(argv[i], "--lips")) only_lips = 1;
+        else if (!strcmp(argv[i], "--lips")) {
+            only_lips = 1;
+            if (i + 1 < argc && argv[i + 1][0] != '-') real_lips = argv[++i];
+        }
         else if (!strcmp(argv[i], "--threads") && i + 1 < argc) threads = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--dir") && i + 1 < argc) dir = argv[++i];
         else if (!strcmp(argv[i], "--fail-after-print")) fail_after = 1;
@@ -1231,7 +1238,7 @@ int main(int argc, char ** argv) {
     if (only_lips) {
         char path[512];
         snprintf(path, sizeof(path), "%s/cb_lips_%d.gguf", dir, (int) getpid());
-        return bench_lips_take(path, threads, force_cpu);
+        return bench_lips_take(path, real_lips, threads, force_cpu);
     }
 
     const int     n10   = 10 * 16000;

@@ -1941,6 +1941,19 @@ final class AppStateTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: malformed.path))
     }
 
+    func testAPrivateCopyLeavesTheInstalledRamblesStagingAlone() throws {
+        let incoming = root.appending(path: "is.waiwai.dictation/incoming", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: incoming, withIntermediateDirectories: true)
+        let staged = incoming.appending(path: "audio-550E8400-E29B-41D4-A716-446655440000.wav")
+        try Data([1]).write(to: staged)
+
+        try LegacyAgentStagingCleanup.removeAbandonedAudio(
+            bundleIdentifier: "is.waiwai.dictation.private", temporaryDirectory: root
+        )
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: staged.path))
+    }
+
     func testRetiredAgentStagingCleanupCannotEscapeIncomingThroughASymlink() throws {
         let temporary = root.appending(path: "darwin-temp-link", directoryHint: .isDirectory)
         let incoming = temporary
