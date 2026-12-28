@@ -3799,8 +3799,8 @@ public final class DictationController {
             }
             return true
         }
-        // A whisper aimed by the small network is read by both recognizers at once.
-        var isReadTwice = false, heardNobody = false
+        // An English whisper aimed by the small network is read by the second one, too.
+        var isReadTwice = false, heardNobody = false, staysBlank = false
         if let signs = recording.aimSigns, primaryIntact, !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
@@ -3822,6 +3822,7 @@ public final class DictationController {
             switch read {
             case .notAsked, .first: break
             case .nobody: heardNobody = true
+            case .blank: staysBlank = true
             case let .text(text, waited):
                 (recoveredText, effectiveText, effectiveWords) = (text, text, [])
                 onSecondEar?(SecondEarReport(
@@ -3836,7 +3837,7 @@ public final class DictationController {
 
         func isEmpty(_ text: String) -> Bool { text.allSatisfy { $0.isWhitespace || $0.isNewline } }
         // Nobody was heard, but the person may have been too quiet beside others.
-        var mayBeQuiet = !suppressedByVoiceLock && refused.isEmpty && recognized.usedSpeakerConditioning && isEmpty(effectiveText)
+        var mayBeQuiet = !suppressedByVoiceLock && !staysBlank && refused.isEmpty && recognized.usedSpeakerConditioning && isEmpty(effectiveText)
             && bufferedSamples?.isEmpty == false && cleaner(for: session)?.readsWordlessTakes == true
             && cleaner(for: session)?.isOwnerValid == true
 
@@ -4038,7 +4039,7 @@ public final class DictationController {
                 onOthersOnly?(.seconds(Double(samples.count) / 16_000))
             }
 
-            if findsLostWords, recoveredText == nil, !suppressedByVoiceLock, !lockCouldNotCheck, !heardNobody,
+            if findsLostWords, recoveredText == nil, !suppressedByVoiceLock, !lockCouldNotCheck, !heardNobody, !staysBlank,
                recognized.usedSpeakerConditioning, isEmpty(effectiveText),
                seen == nil, looked == nil, !mayBeQuiet,
                let samples = bufferedSamples, !samples.isEmpty {
@@ -4078,7 +4079,7 @@ public final class DictationController {
         /// The last look at a take in which nobody was heard: the person's words
         /// beside somebody louder, or nothing.
         func fromSilence(_ cleaner: (any VoiceCleanerTakeRunning)?) async -> String? {
-            guard !suppressedByVoiceLock, recognized.usedSpeakerConditioning, recoveredText == nil,
+            guard !suppressedByVoiceLock, !staysBlank, recognized.usedSpeakerConditioning, recoveredText == nil,
                   isEmpty(effectiveText), seen == nil, looked == nil,
                   let samples = bufferedSamples, let helper, cleaner?.isOwnerValid != false,
                   let found = await Self.englishFromSilence(samples, by: helper, cleaner: cleaner, refused: refused)

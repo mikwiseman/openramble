@@ -4,11 +4,9 @@ import XCTest
 
 /// When a dictation is read by the second recognizer for `TwoReaders`, and when it isn't.
 final class TwiceReadTests: XCTestCase {
-    private func take(_ text: String, certainty: Double = 0.9, knowsLetters: Bool = true) -> ASRResult {
+    private func take(_ text: String) -> ASRResult {
         let words = text.split(separator: " ").enumerated().map { index, word in
-            var heard = ASRResult.Word(text: String(word), start: Double(index), end: Double(index) + 0.4, confidence: certainty)
-            if knowsLetters { heard.letters = .init(certainty: certainty, first: Double(index), last: Double(index) + 0.4) }
-            return heard
+            ASRResult.Word(text: String(word), start: Double(index), end: Double(index) + 0.4, confidence: 0.9)
         }
         return ASRResult(text: text, words: words, audioDuration: 4, processingDuration: 0.1)
     }
@@ -67,19 +65,27 @@ final class TwiceReadTests: XCTestCase {
     func testWhatFailsChangesNothing() async throws {
         let silent = try await read(whisper, take("send the blue file"), source(hears: nil))
         XCTAssertEqual(silent, .notAsked, "the second one gave no answer")
-        let blind = try await read(whisper, take("send the blue file", knowsLetters: false), source(hears: "send the new file"))
-        XCTAssertEqual(blind, .notAsked, "nobody said how sure the first one was")
+        let lost = try await read(whisper, take("send the blue file"), source(hears: "send"))
+        XCTAssertEqual(lost, .first, "it lost more than half")
     }
 
-    func testNobodyIsNobodyAndSilenceKeepsItsWaysBack() async throws {
+    func testNobodyIsNobodyAndABlankLockBesideOthersStaysBlank() async throws {
         let nobody = try await read([0, 0, 0.2, 0, 0.8, 0], take("so I told him"), source(hears: "so I told him"))
         XCTAssertEqual(nobody, .nobody)
-        let quiet = try await read(whisper, take(""), source(hears: ""))
-        XCTAssertEqual(quiet, .notAsked, "the ways back from silence are still tried")
-        let found = try await read(whisper, take(""), source(hears: "call me back"))
+        let asked = Counter()
+        let beside = try await read(whisper, take(""), source(hears: "so I told him", asked: asked))
+        XCTAssertEqual(beside, .blank)
+        XCTAssertEqual(asked.count, 0, "its words could only be somebody else's")
+        let otherLanguage = try await read(whisper, take(""), source(hears: "so I told him"), expectsEnglish: false)
+        XCTAssertEqual(otherLanguage, .notAsked)
+    }
+
+    func testAWhisperAloneThatTheFirstOneMissedIsWrittenByTheSecond() async throws {
+        let alone = [0.0, 1, 0, 0, 0, 0]
+        let found = try await read(alone, take(""), source(hears: "call me back"))
         guard case .text("call me back", _) = found else { return XCTFail("\(found)") }
-        let unknown = try await read(whisper, take(""), source(hears: "call me back"), expectsEnglish: false)
-        XCTAssertEqual(unknown, .notAsked)
+        let quiet = try await read(alone, take(""), source(hears: ""))
+        XCTAssertEqual(quiet, .notAsked, "the ways back from silence are still tried")
     }
 
     func testTwoSecondsCannotBeAPageEvenWhenWhisperingAlone() async throws {

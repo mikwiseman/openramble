@@ -428,7 +428,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
         let out = try await runTake(
             samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000),
-            signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            signs: AimSigns([0, 1, 0, 0, 0, -0.5]),
             transcribeSamples: { _ in
                 ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
@@ -441,7 +441,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(out.waiting, "Colleague speaking")
     }
 
-    func testAimedNobodyWithBlankPrimaryCannotRecoverABystander() async throws {
+    func testABlankLockBesideOthersCannotRecoverABystander() async throws {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.sureEnglish = { _ in [] }
         let lock = (0..<24).flatMap { i -> [Float] in [0.3, 0.3, i.isMultiple(of: 2) ? -1 : 0, 1] }
@@ -450,15 +450,20 @@ final class WhisperOwnerRuleTests: XCTestCase {
         ear.leadingEnglish = LeadingEnglishSource(
             voice: { _ in voice }, hearAhead: { _, _ in }, read: { _, _, _ in "someone else" }
         )
-        let out = try await runTake(
-            samples: Self.whisperNoise, signs: AimSigns([0, 0, 0.1, 0, 0.9, -6]),
-            transcribeSamples: { _ in
-                ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
-            },
-            secondEar: ear, configure: { $0.expectsEnglish = true }
-        )
-        XCTAssertTrue(out.typed.isEmpty, "\(out.typed)")
-        XCTAssertNil(out.waiting)
+        // The last one is no aimed take: there the English reader does find the bystander.
+        for (signs, typed) in [
+            ([0, 0, 0.1, 0, 0.9, -6], []), ([1, 0, 0, 0, 0, -0.5], []), (nil, ["Someone else"])
+        ] as [([Double]?, [String])] {
+            let out = try await runTake(
+                samples: Self.whisperNoise, signs: signs.flatMap(AimSigns.init),
+                transcribeSamples: { _ in
+                    ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear, configure: { $0.expectsEnglish = true }
+            )
+            XCTAssertEqual(out.typed, typed)
+            XCTAssertNil(out.waiting)
+        }
     }
 
     func testClearestCannotPutBackWordsRemovedByVoiceLock() async throws {
