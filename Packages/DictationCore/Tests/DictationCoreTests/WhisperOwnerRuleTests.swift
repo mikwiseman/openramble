@@ -538,6 +538,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 likeness: { _ in [0.4, 0.4, 0.4] }
             )
             for first in ["", "the other person spoke"] {
+                var counted: [TakeSigns] = []
                 let out = try await runTake(
                     samples: (0..<32_000).map { 0.3 * sin(Float($0) * 0.08) }, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
                     transcribeSamples: { _ in
@@ -547,6 +548,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     draftHold: DraftHoldSource(recordedLikeness: { _ in 0.42 }, spokenLikeness: { _ in 0.42 }),
                     configure: { controller in
                         controller.expectsEnglish = true
+                        controller.onTakeSigns = { counted.append($0) }
                         controller.lipReading = {
                             LipReadingSource(
                                 config: .init(
@@ -559,6 +561,10 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     }
                 )
                 XCTAssertEqual(out.typed, typed, "\(says ?? "-") \(own ?? "-") \(first)")
+                // The lips had a say, and changed nothing that the ear had not heard.
+                XCTAssertEqual(counted.map(\.sawLips), typed.map { _ in true })
+                XCTAssertEqual(counted.compactMap(\.withoutLips), typed.map { $0.lowercased() })
+                XCTAssertEqual(counted.map { $0.counted(at: .now).lipWords }, typed.map { _ in 0 })
                 let hasWords = says != nil || !first.isEmpty
                 XCTAssertEqual(out.finished.first?.holdReason, typed.isEmpty && hasWords ? .unverifiedWhisper : nil)
             }
