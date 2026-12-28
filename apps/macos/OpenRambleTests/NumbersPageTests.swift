@@ -143,6 +143,25 @@ final class NumbersPageTests: XCTestCase {
         XCTAssertEqual(world.state.spokenTakes.map(\.id), world.state.history.map(\.id))
     }
 
+    /// The number of dictations stays the same then, and so does the newest one.
+    func testACorrectedWordIsCountedAnew() async throws {
+        let world = try await WindowWorld(.ordinary)
+        defer { world.close() }
+        let state = world.state
+        let entry = try XCTUnwrap(state.history.first { $0.text.hasPrefix("Can we move dinner") })
+        let before = NumbersPage.Counted(history: state.history, midnights: 0)
+        XCTAssertEqual(before, NumbersPage.Counted(history: state.history, midnights: 0))
+        let dinners = try XCTUnwrap(SpokenFacts(state.spokenTakes).word("dinner")).count
+
+        state.fixWordInHistory(
+            entry: entry, WordCorrection(wordIndex: 3, spoken: "dinner", written: "supper", replaceAll: false, always: false)
+        )
+        XCTAssertNotEqual(before, NumbersPage.Counted(history: state.history, midnights: 0))
+        let facts = SpokenFacts(state.spokenTakes)
+        XCTAssertEqual(facts.word("dinner")?.count, dinners - 1)
+        XCTAssertEqual(facts.word("supper")?.count, 1)
+    }
+
     func testAskingForANumberOpensItsPage() {
         let window = WindowModel()
         window.openNumbers(.lips)
