@@ -149,6 +149,16 @@ extension ModelManifest {
     }
 }
 
+extension ModelManifest {
+    /// Another second recognizer for Russian (`TheWhisperEar`).
+    public static func bundledTheWhisper() throws -> ModelManifest {
+        guard let url = Bundle.module.url(forResource: "second-ear-russian-thewhisper-manifest", withExtension: "json") else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+}
+
 /// Bundled manifests and release validation for the downloadable voice-pack items.
 public enum VoicePackManifests {
     public enum ReleaseValidationError: Error, Sendable, Equatable {
@@ -168,6 +178,7 @@ public enum VoicePackManifests {
         case .cleaner: try ModelManifest.bundledVoiceCleaner()
         case .englishHelper: try ModelManifest.bundledSecondEar(for: .english)
         case .russianHelper: try ModelManifest.bundledSecondEar(for: .russian)
+        case .otherRussianHelper: try ModelManifest.bundledTheWhisper()
         case .lips: try ModelManifest.bundledLips()
         }
     }

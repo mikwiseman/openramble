@@ -52,17 +52,32 @@ public struct SecondEarModel: Sendable, Equatable {
     /// Every one that Ramble can read. Giving one a public address takes no
     /// code: its manifest, `second-ear-russian-manifest.json` for one, is put
     /// beside the others.
-    public static func all() -> [SecondEarModel] {
+    ///
+    /// - Parameter russian: which of the two for Russian. There is only one at a time.
+    public static func all(russian: VoiceBundleItem = .russianHelper) -> [SecondEarModel] {
         var models = [
             SecondEarModel(language: .russian, files: OreSecondEar.published, manifest: manifest(for: .russian)),
         ]
         #if os(macOS)
+        if russian == .otherRussianHelper {
+            models = [.init(language: .russian, files: TheWhisperEar.published, manifest: try? .bundledTheWhisper())]
+        }
         let english = CohereSecondEar.readable
         if !english.isEmpty {
             models.append(.init(language: .english, files: english, manifest: manifest(for: .english)))
         }
         #endif
         return models
+    }
+
+    /// Whether this app can read `TheWhisperEar`'s file: on Apple silicon, built with
+    /// transcribe.cpp.
+    public static var readsTheWhisper: Bool {
+        #if os(macOS)
+        !TheWhisperEar.published.isEmpty
+        #else
+        false
+        #endif
     }
 
     /// The primary GGUF file in `manifest`, ignoring companion sidecars such as

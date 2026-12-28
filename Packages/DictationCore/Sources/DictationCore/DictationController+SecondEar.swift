@@ -864,7 +864,7 @@ extension DictationController {
                   for: language,
                   hasEnglishScribe: source.readers[.english] != nil,
                   hasRussianTaughtEar: source.leading != nil,
-                  hasRussianEar: source.readers[.russian] != nil
+                  hasRussianEar: source.aloneInRussian != nil
               ) else { return nil }
         if chosen != .russianTaughtEar, !door.allowsAll(of: samples.indices) { return nil }
 
@@ -1012,7 +1012,7 @@ extension DictationController {
                     for: language,
                     hasEnglishScribe: taughtEnglish || (allowPlain && hasEnglish),
                     hasRussianTaughtEar: taughtRussian,
-                    hasRussianEar: allowPlain && source.readers[.russian] != nil
+                    hasRussianEar: allowPlain && source.aloneInRussian != nil
                 ) else { continue }
                 let helperSamples: [Float]
                 let helperHeard: Range<Int>
@@ -1077,7 +1077,7 @@ extension DictationController {
 
     private static func spokenLanguage(of text: String, source: SecondEarSource) -> SecondEar.Language? {
         if let lang = source.language(of: text) { return lang }
-        if SecondEar.asks(text), source.leading != nil || source.readers[.russian] != nil {
+        if SecondEar.asks(text), source.leading != nil || source.aloneInRussian != nil {
             return .russian
         }
         if source.readers[.english] != nil,
@@ -1197,7 +1197,7 @@ extension DictationController {
             let joined = prepared.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
             return joined.isEmpty && words.contains(where: { !$0.isEmpty }) ? nil : joined
         case .russianEar:
-            guard door.allowsAll(of: heard), let read = source.readers[.russian],
+            guard door.allowsAll(of: heard), let read = source.aloneInRussian,
                   let answer = await scope.inTime(upTo: left, { await read(samples, firstText) }),
                   let admitted = door.admit(untimed: source.prepared(answer), heard: heard) else { return nil }
             let prepared = admitted.trimmingCharacters(in: .whitespacesAndNewlines)

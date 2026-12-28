@@ -1,6 +1,6 @@
-// cohere_ear.h - a second recognizer for English that reads the same clip as
-// the first: Cohere Transcribe 2.0 on transcribe.cpp, on the graphics processor
-// of an Apple silicon Mac.
+// cohere_ear.h - a second recognizer that reads the same clip as the first, on
+// transcribe.cpp and the graphics processor of an Apple silicon Mac: TheWhisper
+// for Russian, and Cohere Transcribe 2.0 for English.
 //
 // It is asked only for its text. scripts/build-cohere-ear.sh builds it; without
 // that, and on Intel, cohere_ear_is_built() is false and nothing can be opened.

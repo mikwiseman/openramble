@@ -490,3 +490,6 @@
 "Early versions come as updates. Turn this off, and everything below stops" = "Ранні версії приходять як оновлення. Вимкніть, і все нижче зупиниться";
 "What worked, what didn’t?" = "Що спрацювало, а що ні?";
 "You write it and send it yourself. Ramble sends nothing" = "Ви пишете й надсилаєте самі. Ramble нічого не надсилає";
+"Another model for Russian" = "Інша модель для російської";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Тоді «Точніша російська» працює на TheWhisper замість GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Інша необов’язкова російська модель — TheWhisper large-v3-turbo © TheStage AI, ліцензія CC BY 4.0, створена на основі Whisper © OpenAI (MIT). Ми зробили її меншою.";

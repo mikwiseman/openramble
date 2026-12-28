@@ -34,9 +34,24 @@ final class VoicePackController {
         return (wait.map(helpers.waiting) ?? helpers).summary(for: obtainable, formatError: ModelStatus.message(for:))
     }
 
+    /// Which of the two models for Russian its row and its switch are about.
+    private(set) var russian = VoiceBundleItem.russianHelper
+
+    /// The other one may stay on the Mac, but it doesn't go on coming.
+    func useRussian(_ item: VoiceBundleItem) {
+        let before = russian
+        guard item != before else { return }
+        giveUp { $0 == [before] }
+        russian = item
+    }
+
+    private func item(for language: SecondEar.Language) -> VoiceBundleItem {
+        language == .russian ? russian : VoiceBundleItem(language)
+    }
+
     /// How far the model for `language` is.
     func model(for language: SecondEar.Language) -> LanguageModelState {
-        let item = VoiceBundleItem(language)
+        let item = item(for: language)
         // The last click counts, also while an earlier one is still being carried out.
         if leaving.contains(item) { return asked.contains([item]) ? .waiting(isNext: mayFetchModels()) : .removing }
         switch snapshot.states[item] ?? .notInstalled {
@@ -53,7 +68,7 @@ final class VoicePackController {
 
     /// What its switch downloads.
     func megabytes(for language: SecondEar.Language) -> Int {
-        VoiceBundleSummary.megabytes(snapshot.byteCounts[VoiceBundleItem(language)] ?? 0)
+        VoiceBundleSummary.megabytes(snapshot.byteCounts[item(for: language)] ?? 0)
     }
 
     /// The plan without the files that nobody can get yet.
@@ -145,7 +160,7 @@ final class VoicePackController {
         guard let wishes, !knowsWishes else { return }
         knowsWishes = true
         let languages = (wishes.stringArray(forKey: Self.wishesKey) ?? []).compactMap(SecondEar.Language.init(rawValue:))
-        for language in languages where readyFiles[VoiceBundleItem(language)] == nil { switchOn(language) }
+        for language in languages where readyFiles[item(for: language)] == nil { switchOn(language) }
         keepWishes()
     }
 
@@ -184,7 +199,7 @@ final class VoicePackController {
 
     /// The person switched it on: it comes as soon as it is its turn.
     func switchOn(_ language: SecondEar.Language) {
-        let item = VoiceBundleItem(language)
+        let item = item(for: language)
         guard store != nil, canHave(item), !asked.contains([item]) else { return }
         problems[item] = nil
         doubted.remove(language)
@@ -195,7 +210,7 @@ final class VoicePackController {
     /// The person switched it off: what is on its way stops, and what is here goes,
     /// a damaged one that was about to come anew too.
     func switchOff(_ language: SecondEar.Language) {
-        let item = VoiceBundleItem(language)
+        let item = item(for: language)
         problems[item] = nil
         giveUp { $0 == [item] }
         remove([item]) {}
@@ -207,8 +222,9 @@ final class VoicePackController {
     func doubt(_ language: SecondEar.Language) {
         guard let store, case .on(isManaged: true) = model(for: language),
               doubted.insert(language).inserted else { return }
+        let item = item(for: language)
         Task { @MainActor [weak self] in
-            let next = await store.readEveryByte(of: VoiceBundleItem(language))
+            let next = await store.readEveryByte(of: item)
             self?.snapshot = next
             await self?.syncReadyFiles(from: store)
         }

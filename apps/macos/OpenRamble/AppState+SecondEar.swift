@@ -117,6 +117,24 @@ extension AppState {
         }
     }
 
+    /// The model for Russian: the second one while the person tries it, in an app that
+    /// can read it.
+    private var russianModel: VoiceBundleItem {
+        isTrying(.otherRussian) && SecondEarModel.readsTheWhisper ? .otherRussianHelper : .russianHelper
+    }
+
+    func openSecondEars(modelsRoot: URL) {
+        voicePack.useRussian(russianModel)
+        secondEars.open(SecondEarModel.all(russian: russianModel), in: modelsRoot, downloader: modelDownloader)
+    }
+
+    /// An experiment was switched.
+    func experimentsChanged() {
+        guard voicePack.russian != russianModel, let modelsRoot = try? paths.models() else { return }
+        openSecondEars(modelsRoot: modelsRoot)
+        Task { await secondEars.refresh() }
+    }
+
     /// The person switched on the better model of a language.
     func switchOnModel(for language: SecondEar.Language) {
         // `defaults write` can keep all of them silent, and then the switch would lie.
@@ -182,6 +200,7 @@ extension AppState {
             readers: readers,
             isEnglish: SecondEars.isEnglish
         )
+        source.russianNeverWritesAlone = secondEars.russianNeverWritesAlone
         source.whisperReaders = secondEars.whisperReaders
         if let limit = secondEars.limit { source.limit = { _ in limit } }
         if voiceLockEnabled {

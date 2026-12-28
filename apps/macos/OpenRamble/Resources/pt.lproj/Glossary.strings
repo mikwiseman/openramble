@@ -490,3 +490,6 @@
 "Early versions come as updates. Turn this off, and everything below stops" = "As versões antecipadas chegam como atualizações. Desative isto e tudo abaixo para";
 "What worked, what didn’t?" = "O que funcionou e o que não?";
 "You write it and send it yourself. Ramble sends nothing" = "Você mesmo escreve e envia. O Ramble não envia nada";
+"Another model for Russian" = "Outro modelo para o russo";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "“Russo mais preciso” usa então o TheWhisper em vez do GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "O outro modelo opcional de russo é o TheWhisper large-v3-turbo © TheStage AI, licenciado sob CC BY 4.0, feito a partir do Whisper © OpenAI (MIT). Nós o deixamos menor.";

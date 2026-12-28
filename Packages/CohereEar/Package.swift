@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// The second recognizer for English, for `CohereSecondEar` in LocalASR.
+// transcribe.cpp, for `TheWhisperEar` in LocalASR.
 //
 // This manifest has no recognizer in it: a few C functions that say so and give
 // nothing. It is what a fresh checkout, CI and the tests build.

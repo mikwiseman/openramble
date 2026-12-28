@@ -11,9 +11,8 @@ import Foundation
 /// `readable` into `Models/SecondEar`; on a Mac without one nothing of this
 /// is shown, opened or computed.
 ///
-/// Two programs can read the same file and hear the same: transcribe.cpp in an
-/// app that was built with it (`isBuilt`), and Ramble's own engine in every
-/// other one.
+/// Ramble's own engine reads it. An app that was built with transcribe.cpp
+/// (`isBuilt`) has that for `TheWhisperEar`, and here only to compare the two.
 ///
 /// `read` gives nothing when anything is wrong: no file, another file, no
 /// memory, a cancelled take. The caller has the first recognizer's words.
@@ -42,11 +41,11 @@ public final class CohereSecondEar: @unchecked Sendable {
     /// puts it there, for Apple silicon.
     public static var isBuilt: Bool { cohere_ear_is_built() }
 
-    /// The ones this app reads: those its program was measured with. An Intel
+    /// The ones Ramble's own engine was measured with. An Intel
     /// Mac would need longer than anybody waits.
     public static var readable: [ModelManifest.File] {
         #if arch(arm64)
-        isBuilt ? published : Array(published.prefix(2))
+        Array(published.prefix(2))
         #else
         []
         #endif
@@ -111,9 +110,7 @@ public final class CohereSecondEar: @unchecked Sendable {
     private var refusedSidecarAddon: (url: URL, stamp: SecondEarFileStamp)?
 
     public convenience init(file: URL) {
-        self.init(file: file, published: Self.readable) { file in
-            if Self.isBuilt { CohereEarReader(file) } else { OreScribeReader(file) }
-        }
+        self.init(file: file, published: Self.readable) { OreScribeReader($0) }
     }
 
     init(file: URL, published: [ModelManifest.File], open: @escaping @Sendable (URL) -> (any CohereReader)?) {

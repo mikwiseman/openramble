@@ -490,3 +490,6 @@
 "Early versions come as updates. Turn this off, and everything below stops" = "Οι πρώιμες εκδόσεις έρχονται ως ενημερώσεις. Αν το απενεργοποιήσετε, όλα τα παρακάτω σταματούν";
 "What worked, what didn’t?" = "Τι δούλεψε και τι όχι;";
 "You write it and send it yourself. Ramble sends nothing" = "Το γράφετε και το στέλνετε εσείς. Το Ramble δεν στέλνει τίποτα";
+"Another model for Russian" = "Ένα άλλο μοντέλο για τα ρωσικά";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε το TheWhisper αντί για το GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Το άλλο προαιρετικό ρωσικό μοντέλο είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Το κάναμε μικρότερο.";
