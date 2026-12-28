@@ -808,6 +808,8 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
             return
         }
 
+        // A release, cancellation or another press may have won while TCC answered.
+        guard lock.withLock({ state.activeSession == sessionID }) else { return }
         guard let started = backend.startSession(delegate: self, queue: queue) else {
             failStart(for: sessionID)
             return

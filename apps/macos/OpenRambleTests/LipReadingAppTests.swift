@@ -277,7 +277,10 @@ final class LipReadingAppTests: XCTestCase {
         private var _stopCount = 0
         private var _runningTokens: Set<Int> = []
 
-        init(authorized: Bool = true, failStart: Bool = false) {
+        private let checking: @Sendable () -> Void
+
+        init(authorized: Bool = true, failStart: Bool = false, checking: @escaping @Sendable () -> Void = {}) {
+            self.checking = checking
             self._authorized = authorized
             self._failStart = failStart
         }
@@ -289,7 +292,8 @@ final class LipReadingAppTests: XCTestCase {
         func setFailStart(_ value: Bool) { lock.withLock { _failStart = value } }
 
         func isAuthorized() -> Bool {
-            lock.withLock { _authorized }
+            checking()
+            return lock.withLock { _authorized }
         }
 
         func startSession(
@@ -911,6 +915,31 @@ final class LipReadingAppTests: XCTestCase {
         let noopTake = await noop.startCapture(session: DictationSessionID(), audioStartTimestamp: 0)
         XCTAssertNil(noopTake)
         noop.cancelAll()
+    }
+
+    func testCancelDuringAuthorizationCannotStartHardwareAfterwards() async {
+        let entered = DispatchSemaphore(value: 0), resume = DispatchSemaphore(value: 0)
+        let backend = FakeCameraBackend(checking: {
+            entered.signal()
+            _ = resume.wait(timeout: .now() + 5)
+        })
+        let camera = LipCameraCapture(cutter: SpyPixelCutter(), backend: backend)
+        let take = await camera.startCapture(session: DictationSessionID(), audioStartTimestamp: 0)
+        XCTAssertEqual(entered.wait(timeout: .now() + 2), .success)
+        camera.cancelAll()
+        resume.signal()
+        camera.drainCameraQueueForTesting()
+        XCTAssertEqual(backend.startCount, 0)
+        XCTAssertFalse(backend.isRunning)
+        await take?.cancel()
+
+        resume.signal()
+        let next = await camera.startCapture(session: DictationSessionID(), audioStartTimestamp: 1)
+        camera.drainCameraQueueForTesting()
+        XCTAssertTrue(backend.isRunning)
+        await next?.cancel()
+        camera.drainCameraQueueForTesting()
+        XCTAssertFalse(backend.isRunning)
     }
 
     func testCancelledStartCannotOpenTheCamera() async {
