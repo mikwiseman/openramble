@@ -461,6 +461,28 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertNil(out.waiting)
     }
 
+    func testClearestCannotPutBackWordsRemovedByVoiceLock() async throws {
+        let judge = PretendJudge { _, _ in
+            WhisperOwnerAnswer(lands: true, score: 0.94, spoken: false, clearest: Self.clearestAudio)
+        }
+        let out = try await runTake(
+            samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000),
+            transcribeSamples: { _ in
+                ASRResult(text: "mine theirs", words: [
+                    .init(text: "mine", start: 0, end: 0.8, confidence: 1),
+                    .init(text: "theirs", start: 1, end: 1.8, confidence: 1)
+                ], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: false)
+            },
+            whisperVoice: { _ in Self.voice(likeness: 0.7, steps: Self.whisperSteps()) },
+            whisperOwner: WhisperOwnerSource(judge: judge),
+            configure: { controller in
+                controller.filterVoiceLockWords = { _, _ in .keepSubset(keptIndices: [0]) }
+            }
+        )
+        XCTAssertEqual(out.typed, ["Mine"])
+        XCTAssertNil(out.waiting)
+    }
+
     func testDoesNotLandHoldsTodaysTextEvenWhenDraftHoldIsOffOrSpokenLikenessIsHigh() async throws {
         for useDraftHold in [false, true] {
             let raw = Self.raw48()

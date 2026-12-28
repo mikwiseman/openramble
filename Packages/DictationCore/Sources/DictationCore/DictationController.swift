@@ -3715,7 +3715,7 @@ public final class DictationController {
                 await finishWithoutInsertion(session: session)
                 return
             }
-            if eyes(for: session) == nil,
+            if primaryIntact, eyes(for: session) == nil,
                whisperOwnerOutcome(
                    whisperOwnerState, acceptedFromCamera: false, isVoiceLockActive: true,
                    cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false, draftHold: nil, scope: scope
@@ -3949,6 +3949,7 @@ public final class DictationController {
             guard let resolved = await resolveWhisperOwnerBeforeHold(
                 &whisperOwnerState, recording: recording, session: session, releasedAt: releasedAt,
                 scope: scope, bufferedSamples: bufferedSamples, allowedSamples: allowedSamplesForHold,
+                primaryIntact: primaryIntact,
                 effectiveText: effectiveText, effectiveWords: effectiveWords,
                 isVoiceLockActive: voiceLockActiveForHold,
                 cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false,
@@ -4090,7 +4091,7 @@ public final class DictationController {
         }
         // Not `spoken` and not `lands`: if today's text is empty, read `clearest`
         // so the take can wait for a click instead of being thrown away.
-        if whisperOutcomeAtHold == .holdUnverifiedWhisper, !suppressedByVoiceLock,
+        if primaryIntact, whisperOutcomeAtHold == .holdUnverifiedWhisper, !suppressedByVoiceLock,
            isEmpty(effectiveText), seen == nil, looked == nil, !mayBeQuiet,
            let clearest = whisperOwnerState?.answer?.usableClearest {
             let clearHelper = self.helper?.limitingEnglish(self.eyes?.english?.reads)
