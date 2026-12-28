@@ -57,6 +57,7 @@ apps/desktop/src-tauri/gen/
 /.build-ffi/
 Packages/RambleCoreFFI/RambleCoreFFI.xcframework/
 Packages/RambleCoreFFI/Sources/RambleCore/*.swift
+Packages/RambleCoreFFI/.built-from
 
 # Android build outputs and local secrets
 apps/android/.gradle/
