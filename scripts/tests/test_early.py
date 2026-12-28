@@ -355,7 +355,7 @@ class TheWay(unittest.TestCase):
         self.git("push", "--quiet", "origin", "early-153.1")
         # GitHub's download: the program leaves the image where it was asked to.
         (self.place / "bin/gh").write_text(
-            '#!/bin/bash\necho "gh $*" >> "$RAN"\n[[ $2 != download ]] || : > "${@: -1}/OpenRamble-0.73.0.dmg"\n')
+            '#!/bin/bash\necho "gh $*" >> "$RAN"\n[[ $2 != download ]] || touch "${@: -1}"/{OpenRamble-0.73.0.dmg,LICENSES-more-libraries.txt}\n')
         app = self.place / "old/OpenRamble.app"
         (app / "Contents").mkdir(parents=True)
         (app / "Contents/Info.plist").write_bytes(plistlib.dumps({"CFBundleShortVersionString": "0.73.0"}))
@@ -369,6 +369,7 @@ class TheWay(unittest.TestCase):
         self.assertEqual((self.root / "artifacts/dmg/OpenRamble-0.73.0.dmg").read_text(), "153.2\n")
         released = next(line for line in self.ran() if line.startswith("gh release create early-153.2"))
         self.assertIn(good, released)
+        self.assertIn("LICENSES-more-libraries.txt", released)
         # Compiled and tested once already.
         self.assertEqual(sum(line.startswith("build-ffi.sh") for line in self.ran()), 1)
         self.assertEqual(sum(line.startswith("check.sh") for line in self.ran()), 1)

@@ -358,6 +358,8 @@ add_licenses() {
   done
   cp "engine/NOTICE.md" "$RESOURCES/ore-NOTICE.txt"
   cp "$SPARKLE_LICENSES/LICENSE" "$RESOURCES/Sparkle-LICENSE.txt"
+  # The same cargo as in build-ffi.sh.
+  PATH="/opt/homebrew/opt/rustup/bin:$PATH" python3 scripts/rust-licenses.py "$RESOURCES/Rust-LICENSES.txt"
 
   # CC BY 4.0 text has been submitted to the repository: the build should not require a network.
   # Checksum remains - the file is legal, silent substitution is unacceptable.

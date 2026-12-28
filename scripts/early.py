@@ -408,20 +408,26 @@ def back(tag: str) -> None:
     steps = Steps(HOME / f"logs/{number}")
     begun = time.monotonic()
     with tempfile.TemporaryDirectory() as folder:
-        said("gh", "release", "download", tag, "--repo", REPOSITORY, "--pattern", "OpenRamble-*.dmg", "--dir", folder)
+        # With the notices that 0.72 and the first early version had beside the program. Later
+        # ones have them inside.
+        said("gh", "release", "download", tag, "--repo", REPOSITORY, "--pattern", "OpenRamble-*.dmg",
+             "--pattern", "LICENSES-*.txt", "--dir", folder)
         with app_in(next(Path(folder).glob("*.dmg"))) as old:
             version = plistlib.loads((old / "Contents/Info.plist").read_bytes())["CFBundleShortVersionString"]
             print(f"→ {tag} comes out again as early version {number}")
             steps.start("the signed image", "./scripts/build-dmg.sh", FROM_APP=str(old), APPLE_SILICON_ONLY="1",
                         BUILD_NUMBER_OVERRIDE=number, REQUIRE_NOTARIZATION="1")
             steps.finish()
-    image = IMAGE / f"OpenRamble-{version}.dmg"
-    signature = check_finished(steps, image, feed)
-    said("git", "fetch", "--quiet", "origin", "tag", tag)
-    sha = said("git", "rev-list", "-n", "1", tag)
-    with steps.timed("publishing"):
-        publish(number, version, image, signature, f"This is {tag.replace('early-', 'early version ')} again. "
-                "The one after it had a fault.\n", sha, [])
+        image = IMAGE / f"OpenRamble-{version}.dmg"
+        signature = check_finished(steps, image, feed)
+        said("git", "fetch", "--quiet", "origin", "tag", tag)
+        sha = said("git", "rev-list", "-n", "1", tag)
+        notes = f"This is {tag.replace('early-', 'early version ')} again. The one after it had a fault.\n"
+        notices = list(Path(folder).glob("LICENSES-*.txt"))
+        for one in notices:
+            notes += f"\nLicences of further libraries in the app: [{one.name}]({DOWNLOADS}/early-{number}/{one.name}).\n"
+        with steps.timed("publishing"):
+            publish(number, version, image, signature, notes, sha, notices)
     report(steps, number, sha, time.monotonic() - begun, False)
 
 

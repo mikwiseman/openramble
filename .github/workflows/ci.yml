@@ -322,7 +322,7 @@ jobs:
           lessons=$([[ "$(lesson_helper_wanted)" == 1 ]] && echo lessons-LICENSES.txt || true)
           for file in \
             LICENSE NOTICE THIRD_PARTY_LICENSES.md \
-            model-manifest.json Sparkle-LICENSE.txt \
+            model-manifest.json Sparkle-LICENSE.txt Rust-LICENSES.txt \
             ore-NOTICE.txt $lessons \
             Parakeet-CC-BY-4.0.txt \
             Onest.ttf Onest-OFL.txt
@@ -801,7 +801,7 @@ jobs:
         run: ./scripts/check-long-functions.py
 
       - name: Check what decides which tests run
-        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_mac_tests scripts.tests.test_early
+        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_mac_tests scripts.tests.test_early scripts.tests.test_rust_licenses
 
   # The Intel half of the universal app, built and run where it will run.
   #
