@@ -310,7 +310,7 @@ final class LanguageModelRowTests: XCTestCase {
     private var root: URL!
     private var downloads: DownloadsByHand!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         #if !arch(arm64)
         throw XCTSkip("A second reading needs Apple silicon")
         #endif
@@ -319,7 +319,7 @@ final class LanguageModelRowTests: XCTestCase {
         downloads = DownloadsByHand(folder: root)
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         downloads?.stop()
         if let root { try? FileManager.default.removeItem(at: root) }
     }

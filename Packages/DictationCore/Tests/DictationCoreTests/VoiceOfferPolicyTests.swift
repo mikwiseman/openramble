@@ -577,15 +577,20 @@ final class VoiceOfferPolicyTests: XCTestCase {
         state.recordShown(.voice, at: baseTime)
         state.recordNotNow(.voice)
         state.recordShown(.whisper, at: baseTime.addingTimeInterval(86_400))
+        state.recordShown(.firstWhisper, at: baseTime.addingTimeInterval(2 * 86_400))
 
         let data = try JSONEncoder().encode(state)
         let decoded = try JSONDecoder().decode(VoiceOfferState.self, from: data)
         XCTAssertEqual(decoded, state)
 
         let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        XCTAssertEqual(Set(raw.keys), ["voice", "whisper"])
-        let voiceDict = try XCTUnwrap(raw["voice"] as? [String: Any])
-        XCTAssertEqual(Set(voiceDict.keys), ["shownCount", "notNowCount", "lastShownAt"])
+        // For each offer: how often it was shown, how often it was turned down,
+        // and when it was shown last. README's privacy part says the same.
+        XCTAssertEqual(Set(raw.keys), ["voice", "whisper", "firstWhisper"])
+        for (offer, said) in raw {
+            let counted = try XCTUnwrap(said as? [String: Any], offer)
+            XCTAssertEqual(Set(counted.keys), ["shownCount", "notNowCount", "lastShownAt"], offer)
+        }
     }
 
     // MARK: - Copy

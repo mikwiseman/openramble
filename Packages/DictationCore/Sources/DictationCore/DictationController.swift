@@ -4926,7 +4926,9 @@ public final class DictationController {
                 acceptedFromCamera = true
             }
             endLips(for: session)
-            if shouldContinue(session), !isRunningTakeDeleted, !transformed || audioFallback == nil {
+            // Asked beforehand: Swift 6.1 allows no local property in the right half of ||.
+            let isWithoutFallback = audioFallback == nil
+            if shouldContinue(session), !isRunningTakeDeleted, !transformed || isWithoutFallback {
                 let confirmedText = audioFallback?.output.text ?? finalOutput.text
                 if let language = finalHelper?.language(of: confirmedText) {
                     expectsEnglish = language == .english

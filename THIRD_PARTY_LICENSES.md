@@ -292,7 +292,7 @@ OpenRamble's own engine (`engine/include/ore_ear.h`).
   RealMAN, BUT ReverbDB, MUSAN, SONYC-UST and CHiME-3 noise (CC BY 4.0), FSD50K
   (the CC0 1.0 part), and the simulated rooms of OpenSLR 28 (Apache 2.0).
 
-```text
+```
   MIT License
 
   Copyright (c) 2026 Giga
@@ -315,24 +315,6 @@ OpenRamble's own engine (`engine/include/ore_ear.h`).
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 ```
-
-### Optional sound cleaner (WeSep `bsrnn_ecapa_vox1`, 8-bit conversion)
-
-An optional download for Macs with Apple silicon. It takes other voices out of a
-dictation while Voice Lock is on.
-
-- Upstream weights:
-  https://www.modelscope.cn/datasets/wenet/wesep_pretrained_models
-  (the WeNet group, Apache License 2.0, full text in `licenses/Apache-2.0.txt`)
-- Our file: https://huggingface.co/mikwiseman/openramble-voice-cleaner
-  - `wesep-cleaner-8bit.bin` (31445576 bytes, SHA-256
-    `00a84eae73e0c593208a0053f87f0d1855523b51dd943e214de84c593ed527b1`)
-- Changed by WaiWai, LLC: the weights are rounded to 8 bits and packed into one
-  file. The program that runs them, `engine/src/ore_cleaner.c`, is our own.
-- Voice encoder inside it: ECAPA-TDNN of WeSpeaker
-  (https://github.com/wenet-e2e/wespeaker)
-- Training data of both: VoxCeleb1 by the Visual Geometry Group, University of
-  Oxford (CC BY 4.0), https://mm.kaist.ac.kr/datasets/voxceleb/
 
 ### Parakeet TDT 0.6B v3 Hebrew, GGUF conversion (optional)
 
@@ -921,6 +903,21 @@ Version 0.72 does not ship or offer downloads for any of the files below. The
 source code can still read them if somebody places them in the app's local
 folders by hand. Wherever a repository, revision, size, checksum, origin, or
 license is not stated in the trees, it is marked "not confirmed".
+
+### Voice cleaner (WeSep `bsrnn_ecapa_vox1`, 8-bit conversion)
+
+`wesep-cleaner-8bit.bin` (about 31 MB) can be placed by hand on Mac, Windows,
+and Linux (`Models/VoiceCleaner/` on Mac). `voice-cleaner-manifest.json`
+(`voice-cleaner-wesep-8bit`) is a placeholder; its published repository,
+revision, exact byte count, and SHA-256 checksum are not confirmed.
+
+- Upstream weights:
+  https://www.modelscope.cn/datasets/wenet/wesep_pretrained_models
+  (the WeNet group, Apache License 2.0)
+- Changed by us: the weights are rounded to 8 bits and packed into one file.
+  The program that runs them, `engine/src/ore_cleaner.c`, is our own.
+- Voice encoder inside it: ECAPA-TDNN of WeSpeaker, trained on VoxCeleb
+  (CC BY 4.0): https://github.com/wenet-e2e/wespeaker
 
 ### Another packing of the Russian model
 
