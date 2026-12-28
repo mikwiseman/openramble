@@ -26,6 +26,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Names what begins and how long the script has run, so a slow step shows itself.
+step() { printf '→ %s (%d:%02d)\n' "$1" $((SECONDS / 60)) $((SECONDS % 60)); }
+
 SCHEME="OpenRamble"
 PROJECT="apps/macos/OpenRamble.xcodeproj"
 BUILD_DIR="artifacts/build"
@@ -153,7 +156,7 @@ fi
 # scripts/release.sh, which refuses an artifact carrying the marker.
 if [[ "${OPENRAMBLE_DIAGNOSTICS:-0}" == "1" ]]; then
   BUILD_OVERRIDES+=(OPENRAMBLE_DIAGNOSTICS_CONDITION=OPENRAMBLE_DIAGNOSTICS)
-  echo "→ Diagnostics build: per-take records go to Application Support/OpenRamble/Diagnostics"
+  step "Diagnostics build: per-take records go to Application Support/OpenRamble/Diagnostics"
   echo "  This artifact must not be distributed."
 fi
 
@@ -163,7 +166,7 @@ fi
 # refuses such a folder.
 if [[ "${WITH_ENGLISH_HELPER:-0}" == "1" ]]; then
   ./scripts/build-cohere-ear.sh --check || exit 1
-  echo "→ With the second recognizer for English"
+  step "With the second recognizer for English"
   echo "  This artifact must not be distributed."
 elif [[ -e Packages/CohereEar/CohereEar.xcframework ]]; then
   echo "This folder holds the second recognizer for English, which is not for the public yet." >&2
@@ -178,7 +181,7 @@ if [[ -n "$BUILD_NUMBER_OVERRIDE" ]]; then
     exit 1
   }
   BUILD_OVERRIDES+=(CURRENT_PROJECT_VERSION="$BUILD_NUMBER_OVERRIDE")
-  echo "→ Build number override: $BUILD_NUMBER_OVERRIDE"
+  step "Build number override: $BUILD_NUMBER_OVERRIDE"
 fi
 
 if [[ -n "$DEVELOPER_ID" || "$UNSIGNED_RELEASE_TOPOLOGY" == "1" ]]; then
@@ -197,7 +200,7 @@ else
 fi
 
 if [[ "$UNSIGNED_RELEASE_TOPOLOGY" == "1" ]]; then
-  echo "→ CI-only unsigned production Release topology"
+  step "CI-only unsigned production Release topology"
 fi
 
 if [[ -n "$NOTARY_PROFILE" || -n "$NOTARY_KEY" || -n "$NOTARY_KEY_ID" \
@@ -213,7 +216,7 @@ else
   NOTARY_ARGS=()
 fi
 
-echo "→ Build configuration $BUILD_CONFIGURATION"
+step "Build configuration $BUILD_CONFIGURATION"
 rm -rf "$BUILD_DIR" "$DMG_DIR"
 mkdir -p "$BUILD_DIR" "$DMG_DIR"
 
@@ -226,14 +229,14 @@ if [[ "$APPLE_SILICON_ONLY" == "1" ]]; then
   PACKAGE_CACHE="artifacts/early/packages"
   SLICES+=("arm64")
   ARCH_ARGS=(ARCHS=arm64 -derivedDataPath artifacts/early/derived)
-  echo "→ For Apple silicon only"
+  step "For Apple silicon only"
 fi
 compile_app() {
-  echo "→ Generating a project"
+  step "Generating a project"
   XCODEGEN=$(./scripts/pinned-xcodegen.sh)
   (cd apps/macos && "$XCODEGEN" generate >/dev/null)
 
-  echo "→ I allow immutable package revisions"
+  step "I allow immutable package revisions"
   xcodebuild -resolvePackageDependencies \
     -project "$PROJECT" \
     -scheme "$SCHEME" \
@@ -269,9 +272,10 @@ compile_app() {
     ONLY_ACTIVE_ARCH=NO \
     ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} \
     -clonedSourcePackagesDirPath "$PACKAGE_CACHE" \
+    -showBuildTimingSummary \
     "${SIGN_ARGS[@]}" ${BUILD_OVERRIDES[@]+"${BUILD_OVERRIDES[@]}"} 2>&1 \
     | tee "$ARCHIVE_LOG" \
-    | grep -E "error:|warning: .*deprecated|ARCHIVE"
+    | grep -E "error:|warning: .*deprecated|ARCHIVE|\| [0-9.]+ seconds"
   ARCHIVE_STATUS=${PIPESTATUS[0]}
   set -e
   if [[ $ARCHIVE_STATUS -ne 0 ]]; then
@@ -283,7 +287,7 @@ compile_app() {
 # The finished program of an earlier version, bit for bit, only with a higher
 # number, so that Sparkle takes it for newer: the way back from a bad version.
 take_finished_app() {
-  echo "→ Compiling nothing: $FROM_APP becomes build $BUILD_NUMBER_OVERRIDE"
+  step "Compiling nothing: $FROM_APP becomes build $BUILD_NUMBER_OVERRIDE"
   codesign --verify --strict "$FROM_APP"
   mkdir -p "$(dirname "$APP_PATH")"
   /usr/bin/ditto "$FROM_APP" "$APP_PATH"
@@ -336,14 +340,14 @@ elif [[ "$LESSON_HELPER" == "1" ]]; then
   mkdir -p "$BUILD_DIR/$SCHEME.xcarchive/dSYMs"
   cp -R "$BUILD_DIR/lesson-helper/ramble-lessons.dSYM" "$BUILD_DIR/$SCHEME.xcarchive/dSYMs/"
 else
-  echo "→ Without the lesson helper: this app does not offer to learn a voice"
+  step "Without the lesson helper: this app does not offer to learn a voice"
 fi
 
 # The full texts of the licenses should be in the artifact itself, and not just
 # links in README. Sources are taken from the same immutable package revisions,
 # with which the application was just built.
 add_licenses() {
-  echo "→ Adding full third-party licenses"
+  step "Adding full third-party licenses"
   RESOURCES="$APP_PATH/Contents/Resources"
   SPARKLE_LICENSES="$PACKAGE_CACHE/checkouts/Sparkle"
   for source in \
@@ -371,7 +375,7 @@ add_licenses() {
 # In an early version Apple silicon is enough.
 # One file is excepted, by its full path: the lesson helper, which must be for
 # Apple silicon and nothing else, because MLX is. No Intel Mac ever opens it.
-echo "→ Checking universal code"
+step "Checking universal code"
 while IFS= read -r binary; do
   if ! file "$binary" | grep -q 'Mach-O'; then
     continue
@@ -388,7 +392,7 @@ while IFS= read -r binary; do
   fi
 done < <(find "$APP_PATH" -type f)
 
-echo "→ Checking the minimum system version"
+step "Checking the minimum system version"
 for architecture in $(lipo -archs "$APP_PATH/Contents/MacOS/$APP_NAME"); do
   MIN_OS=$(vtool -arch "$architecture" -show-build "$APP_PATH/Contents/MacOS/$APP_NAME" 2>/dev/null | awk '/minos/{print $2; exit}')
   echo "  $architecture minos $MIN_OS"
@@ -402,7 +406,7 @@ done
 # user-issued universal access. Debug-probe intentionally uses
 # separate .dev identifier. We check before the signature, because his signature and
 # pins.
-echo "→ Checking ID"
+step "Checking ID"
 ACTUAL_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Contents/Info.plist" 2>/dev/null || true)
 echo "  $ACTUAL_BUNDLE_ID"
 if [[ "$ACTUAL_BUNDLE_ID" != "$BUNDLE_ID" ]]; then
@@ -412,7 +416,7 @@ if [[ "$ACTUAL_BUNDLE_ID" != "$BUNDLE_ID" ]]; then
 fi
 
 ACTUAL_BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP_PATH/Contents/Info.plist" 2>/dev/null || true)
-echo "→ Build number: $ACTUAL_BUILD_NUMBER"
+step "Build number: $ACTUAL_BUILD_NUMBER"
 EXPECTED_BUILD_NUMBER="${BUILD_NUMBER_OVERRIDE:-$PROJECT_BUILD}"
 if [[ "$ACTUAL_BUILD_NUMBER" != "$EXPECTED_BUILD_NUMBER" ]]; then
   echo "Wrong build number: expected $EXPECTED_BUILD_NUMBER, got ${ACTUAL_BUILD_NUMBER:-missing}." >&2
@@ -466,7 +470,7 @@ for component in "${NESTED_CODE_COMPONENTS[@]}"; do
 done
 
 if [[ -n "$DEVELOPER_ID" ]]; then
-  echo "→ I sign"
+  step "I sign"
 
   CODESIGN_ARGS=(--force)
   if [[ "$RELEASE_KEYCHAIN_ACTIVE" == "1" ]]; then
@@ -512,7 +516,7 @@ if [[ -n "$DEVELOPER_ID" ]]; then
   # Verify the outer seal and every expected nested code object independently.
   # This makes a missing/replaced helper visible and avoids recursive verification
   # silently changing which code is considered part of the release.
-  echo "→ Checking signature"
+  step "Checking signature"
   codesign --verify --strict --verbose=2 "$APP_PATH"
 
   # Why check: the missing component will remain with an ad-hoc signature
@@ -539,9 +543,9 @@ else
   # inside out. A normal local probe uses its .dev identity; the production
   # identifier is available only in the ephemeral CI topology check.
   if [[ "$UNSIGNED_RELEASE_TOPOLOGY" == "1" ]]; then
-    echo "→ Applying verifiable ad-hoc signatures to the CI Release topology"
+    step "Applying verifiable ad-hoc signatures to the CI Release topology"
   else
-    echo "→ Applying verifiable ad-hoc signatures to the Debug probe"
+    step "Applying verifiable ad-hoc signatures to the Debug probe"
   fi
   codesign --force --sign - --identifier "$CLI_IDENTIFIER" "$CLI"
   # With the hardened runtime here too, so that CI runs the helper under the
@@ -563,7 +567,7 @@ else
   done
 fi
 
-echo "→ Assembling the image"
+step "Assembling the image"
 STAGING="$DMG_DIR/staging"
 mkdir -p "$STAGING"
 cp -R "$APP_PATH" "$STAGING/"
@@ -584,7 +588,7 @@ hdiutil create -volname "$APP_NAME" -srcfolder "$STAGING" -ov -format UDZO "$DMG
 rm -rf "$STAGING"
 
 if [[ -n "$DEVELOPER_ID" ]]; then
-  echo "→ Signing DMG"
+  step "Signing DMG"
   codesign "${CODESIGN_ARGS[@]}" \
     --timestamp --sign "$DEVELOPER_ID" "$DMG_PATH"
   codesign --verify --verbose=2 "$DMG_PATH"
@@ -596,7 +600,7 @@ if [[ -n "$DEVELOPER_ID" && ${#NOTARY_ARGS[@]} -gt 0 ]]; then
     echo "A notarized build requires recognition with network denied." >&2
     exit 1
   fi
-  echo "→ Sending for notarization (this takes a few minutes)"
+  step "Sending for notarization (this takes a few minutes)"
   NOTARY_RESULT=""
   NOTARY_ID=""
   NOTARY_COMMAND_STATUS=1
@@ -688,7 +692,7 @@ PY
   xcrun stapler staple "$DMG_PATH"
   xcrun stapler validate "$DMG_PATH"
   spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG_PATH"
-  echo "→ Notarized"
+  step "Notarized"
 else
   if [[ "$REQUIRE_NOTARIZATION" == "1" ]]; then
     echo "Notarization is required, but Developer ID or credentials are not specified." >&2
@@ -697,7 +701,7 @@ else
   echo "Notarization missing: this is not an installable beta"
 fi
 
-echo "→ Mounting and checking the exact DMG"
+step "Mounting and checking the exact DMG"
 if [[ -n "$DEVELOPER_ID" ]]; then
   REQUIRE_DEVELOPER_ID_VALUE=1
 else
