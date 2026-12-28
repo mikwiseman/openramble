@@ -76,7 +76,7 @@ final class VoicePackManifestTests: XCTestCase {
 
     /// An item nobody meant to offer must keep its placeholder.
     func testAnUnpublishedItemWithAnAddressFailsTheRelease() throws {
-        let offered: Set<VoiceBundleItem> = [.cleaner, .englishHelper, .russianHelper]
+        let offered: Set<VoiceBundleItem> = [.cleaner, .englishHelper, .russianHelper, .otherRussianHelper]
         var manifests = try VoicePackManifests.allBundled()
         for item in offered { manifests[item] = Self.publishedManifest(for: item) }
         try VoicePackManifests.validateForRelease(manifests, published: offered)
