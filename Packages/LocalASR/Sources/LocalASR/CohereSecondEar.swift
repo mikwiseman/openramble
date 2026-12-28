@@ -807,6 +807,8 @@ protocol CohereReader: AnyObject {
     func setAddonEnabled(_ enabled: Bool)
     /// Releases temporary CPU/GPU scratch while keeping the model mapped.
     func trim()
+    /// From here on it takes a quicker way, where it has one.
+    func hurry()
     /// Has the graphics processor touch everything a reading needs.
     func warmUp() -> CohereReading
 }
@@ -848,6 +850,7 @@ extension CohereReader {
     func loadAddon(from _: URL?) -> Bool { false }
     func setAddonEnabled(_: Bool) {}
     func trim() {}
+    func hurry() {}
 }
 
 /// Pre-temporal `[pictureCount * width]` mouth picture rows (`ore_eyes_pictures`)
@@ -896,6 +899,7 @@ public struct MouthConditioning: Sendable, Equatable {
 /// transcribe.cpp; see cohere_ear.h.
 final class CohereEarReader: CohereReader {
     private let ear: OpaquePointer
+    private var hurries = false
 
     init?(_ file: URL) {
         guard let ear = cohere_ear_open(file.path) else { return nil }
@@ -904,9 +908,11 @@ final class CohereEarReader: CohereReader {
 
     deinit { cohere_ear_close(ear) }
 
+    func hurry() { hurries = true }
+
     func read(_ samples: [Float], knowing _: String, until stop: CohereSecondEar.Stop) -> CohereReading {
         withExtendedLifetime(stop) {
-            let result = cohere_ear_run(ear, samples, Int32(samples.count), { stop in
+            let result = cohere_ear_run(ear, samples, Int32(samples.count), hurries, { stop in
                 guard let stop else { return false }
                 return Unmanaged<CohereSecondEar.Stop>.fromOpaque(stop).takeUnretainedValue().isAsked
             }, Unmanaged.passUnretained(stop).toOpaque())
@@ -921,7 +927,7 @@ final class CohereEarReader: CohereReader {
     func warmUp() -> CohereReading {
         // Half a second without speech, and it is enough to begin.
         var asked: Int32 = 0
-        let result = cohere_ear_run(ear, [Float](repeating: 0, count: 8000), 8000, { asked in
+        let result = cohere_ear_run(ear, [Float](repeating: 0, count: 8000), 8000, hurries, { asked in
             guard let asked = asked?.assumingMemoryBound(to: Int32.self) else { return true }
             asked.pointee += 1
             return asked.pointee > 5

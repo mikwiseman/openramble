@@ -13,9 +13,9 @@ cohere_ear * cohere_ear_open(const char * path) {
 
 void cohere_ear_close(cohere_ear * ear) { (void) ear; }
 
-cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_t count,
+cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_t count, bool hurries,
                                  bool (*stops)(void * user), void * user) {
-    (void) ear, (void) samples, (void) count, (void) stops, (void) user;
+    (void) ear, (void) samples, (void) count, (void) hurries, (void) stops, (void) user;
     return COHERE_EAR_BROKEN;
 }
 
