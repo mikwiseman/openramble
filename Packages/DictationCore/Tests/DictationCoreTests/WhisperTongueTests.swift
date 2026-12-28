@@ -90,6 +90,20 @@ final class WhisperTongueTests: XCTestCase {
         ))
     }
 
+    /// Greek for somebody who has no Greek is wrong for sure, and anything is nearer.
+    func testLettersOfNobodysLanguageDoNotStay() {
+        let two = tongue(["it", "es", "en"])
+        for stray in ["ντομάνι αρίβο ουν πο", "домани ариво ун по"] {
+            // Two of the languages have this word, and English is the person's as well.
+            XCTAssertTrue(two.accepts("No.", for: stray, seconds: 1), stray)
+            XCTAssertTrue(two.accepts("I will come a little later.", for: stray, seconds: 3), stray)
+            XCTAssertFalse(two.accepts("Ich komme morgen etwas später.", for: stray, seconds: 3), stray)
+            XCTAssertFalse(two.accepts("ντομάνι", for: stray, seconds: 3), stray)
+            XCTAssertFalse(two.accepts("…", for: stray, seconds: 3), stray)
+            XCTAssertFalse(tongue(["it", "el", "ru"]).accepts("No.", for: stray, seconds: 1), stray)
+        }
+    }
+
     // MARK: What it is told
 
     private final class Asked: @unchecked Sendable {
@@ -121,6 +135,10 @@ final class WhisperTongueTests: XCTestCase {
         let mixed = await told(["fr", "en"], first: "ζε βουντρέ βενίρ", hears: "je voudrais come tomorrow", whenTold: full)
         XCTAssertEqual(mixed.asked, ["?", "fr"])
         XCTAssertEqual(mixed.text, full)
+        // Two of the four, and one word that both have: nobody can tell it one.
+        let short = await told(["it", "es"], first: "νο", hears: "No.")
+        XCTAssertEqual(short.asked, ["?"])
+        XCTAssertEqual(short.text, "No.")
         // Told, it wrote nothing: what it heard by itself is as good as before.
         let once = await told(["fr", "en"], first: "make it a little line", hears: full)
         XCTAssertEqual(once.text, full)
@@ -186,9 +204,12 @@ final class WhisperTongueTests: XCTestCase {
 
     /// Without the switch, and for an answer that may not stand, all is as before.
     func testOtherwiseEverythingGoesOnAsWithoutIt() async {
-        for tongue in [nil, tongue(["it", "en"], says: nil), tongue(["it", "en"], says: "I will come tomorrow.")] {
+        let english = "I will come tomorrow."
+        for (tongue, stray) in [
+            (nil, true), (tongue(["it", "en"], says: nil), true), (tongue(["it", "en"], says: english), false),
+        ] {
             // 0.72: the English one doesn't write a whisper in another language in English.
-            for first in ["domani arrivo un po più tardi", "ντομάνι αρίβο ουν πο"] {
+            for first in ["domani arrivo un po più tardi"] + (stray ? ["ντομάνι αρίβο ουν πο"] : []) {
                 let kept = await written(source(tongue), text: first)
                 XCTAssertNil(kept.written, first)
                 XCTAssertTrue(kept.run.output.text.lowercased().hasPrefix(first), first)
@@ -196,6 +217,9 @@ final class WhisperTongueTests: XCTestCase {
             let english = await written(source(tongue), text: "i will come a little late")
             XCTAssertEqual(english.written?.text, "I will come a little later tomorrow.")
         }
+        // Greek letters of somebody without Greek: English that it heard by itself is nearer.
+        let nearer = await written(source(tongue(["it", "en"], says: english)), text: "ντομάνι αρίβο ουν πο")
+        XCTAssertEqual(nearer.written?.text, english)
     }
 
     func testAnOrdinaryVoiceAndSoundNobodyMayHearAgainAreNotItsBusiness() async {

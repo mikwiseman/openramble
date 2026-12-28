@@ -43,10 +43,9 @@ public struct WhisperTongue: Sendable {
             // Nothing says that it isn't in a language the second one doesn't know.
             return speaksOne && personal.isSubset(of: Self.known) && !hasRussian
         }
-        if SecondEar.hasRussianLetter(first) {
-            return speaksOne && !hasRussian && personal.isDisjoint(with: Self.cyrillic)
+        guard SecondEar.isLatinText(first) else {
+            return speaksOne && isStray(first) && !(hasRussian && SecondEar.hasRussianLetter(first))
         }
-        guard SecondEar.isLatinText(first) else { return speaksOne && !personal.contains("el") }
         guard let language = sure(first) else { return speaksOne }
         if Self.languages.contains(language) { return true }
         // Its English may be invented. Another language the person has is most likely right.
@@ -68,9 +67,19 @@ public struct WhisperTongue: Sendable {
     }
 
     /// Whether `heard` may stand in for `first`: it is in one of the four, and the person
-    /// has that language, or the first one heard it as well.
+    /// has that language, or the first one heard it as well. A `first` in letters the person
+    /// doesn't write is wrong for sure. It gives way to all that they could have said.
     func accepts(_ heard: String, for first: String, seconds: Double) -> Bool {
-        EnglishEyesRule.says(heard, seconds: seconds) && spoken(in: heard).map { mayBe($0, for: first) } == true
+        guard EnglishEyesRule.says(heard, seconds: seconds) else { return false }
+        let language = spoken(in: heard)
+        guard isStray(first) else { return language.map { mayBe($0, for: first) } == true }
+        return SecondEar.isLatinText(heard) && language.map { $0 == "en" || personal.contains($0) } != false
+    }
+
+    /// Whether `text` is in Greek or Cyrillic letters, and none of the person's languages is.
+    private func isStray(_ text: String) -> Bool {
+        guard !personal.isEmpty, !SecondEar.isLatinText(text) else { return false }
+        return SecondEar.hasRussianLetter(text) ? personal.isDisjoint(with: Self.cyrillic) : !personal.contains("el")
     }
 
     /// Whether `text` is in one of the four.
@@ -102,14 +111,11 @@ extension DictationController {
     ) async -> String? {
         guard let tongue = source.tongue, samples.count <= SecondEarSource.longestTake, door.allowsAll(of: samples.indices),
               tongue.mayAsk(about: first, hasRussian: source.leading != nil || source.readers[.russian] != nil) else { return nil }
-        // This take is known to be a whisper, so there are words in it. Told of
-        // some, the reader tries once more where it would write nothing.
-        let hint = first.isEmpty ? "\u{2026}" : first
         let seconds = Double(samples.count) / 16_000
         func reading(in language: String?) async -> String? {
             let left = ContinuousClock.now.duration(to: end)
             guard left > .zero else { return nil }
-            return await scope.inTime(upTo: left) { await tongue.read(samples, hint, voice, language) }
+            return await scope.inTime(upTo: left) { await tongue.read(samples, first, voice, language) }
         }
         var texts: [String] = []
         var language = tongue.language(toTellAbout: first)
@@ -117,8 +123,7 @@ extension DictationController {
             language = tongue.language(toTellAfter: heard, for: first)
             texts = [heard]
         }
-        guard let language else { return nil }
-        if let told = await reading(in: language) { texts.insert(told, at: 0) }
+        if let language, let told = await reading(in: language) { texts.insert(told, at: 0) }
         return texts.first { tongue.accepts($0, for: first, seconds: seconds) }
             .flatMap { door.admit(untimed: $0, heard: samples.indices) }?
             .trimmingCharacters(in: .whitespacesAndNewlines)
