@@ -33,7 +33,7 @@ public final class OreKeeper: @unchecked Sendable {
 
     deinit { ore_keeper_close(handle) }
 
-    /// The sound aimed at the person, as loud as microphone 1 and as long as the
+    /// The sound aimed at the person, as loud as the first live microphone and as long as the
     /// take, with what the network thinks it is. Nil: microphone 1 stays what is read.
     public func aim(_ planar16k: [[Float]]) -> (sound: [Float], signs: AimSigns)? {
         guard planar16k.count == Self.channels, let count = planar16k.first?.count,
@@ -58,7 +58,9 @@ public final class OreKeeper: @unchecked Sendable {
         let signs = AimSigns([kind.0, kind.1, kind.2, kind.3, kind.4, result.kept].map(Double.init))
         // Silence out of a sound that had some is a fault, not an answer.
         guard status == Int32(ORE_KEEPER_OK.rawValue), let signs, aimed.allSatisfy(\.isFinite) else { return nil }
-        let wanted = Self.loudness(planar16k[0]), own = Self.loudness(aimed)
+        // Match the beam's reference. A dead first microphone would mute a usable beam.
+        let wanted = planar16k.lazy.map(Self.loudness).first { $0 > 0 } ?? 0
+        let own = Self.loudness(aimed)
         guard own > 0 else { return wanted > 0 ? nil : (aimed, signs) }
         let gain = Float(wanted / own)
         return (aimed.map { $0 * gain }, signs)
@@ -121,8 +123,15 @@ final class OreKeeperSession: ThreeMicSession {
 
     func joinedWithSigns(planar: [[Float]], fddt _: [Float]?) -> (sound: [Float], signs: AimSigns?)? {
         guard planar.count == OreKeeper.channels,
-              let aimed = keeper.aim(step == 1 ? planar : planar.map(OreThreeMicJoiner.decimate3x)) else { return nil }
-        return (aimed.sound, aimed.signs)
+              let frames = planar.first?.count, frames >= step, frames <= OreKeeper.longest * step,
+              planar.allSatisfy({ $0.count == frames }) else { return nil }
+        let heard = step == 1 ? planar : planar.map(OreThreeMicJoiner.decimate3x)
+        // With a dead or covered microphone the network takes the person for nobody.
+        switch ThreeMicBalance.of(heard) {
+        case .even: return keeper.aim(heard).map { ($0.sound, $0.signs) }
+        case .first: return nil
+        case let .instead(other): return (heard[other], nil)
+        }
     }
 
     func enrollQuietOwnerDirection(planar _: [[Float]]) -> Bool { false }

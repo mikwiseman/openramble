@@ -261,10 +261,13 @@ static int window_out(ore_seat * s, int64_t t, int64_t total, float * out) {
         y[k][1] = yi * g;
         if (k > 80 && k < 224) hi += y[k][0] * y[k][0] + y[k][1] * y[k][1];
     }
-    const double left = SEAT_DB_COEF * log((hi + 1e-12) / ((double) s->raw[r] + 1e-12));
-    const int h = (int) floor((left + 80.0) * 20.0);
-    s->hist[h < 0 ? 0 : h >= HIST ? HIST - 1 : h]++;
-    s->held++;
+    // Silent frames carry no evidence of a voice. Two equal noise floors give a misleading 0 dB.
+    if (s->raw[r] > 0.0f) {
+        const double left = SEAT_DB_COEF * log((hi + 1e-12) / ((double) s->raw[r] + 1e-12));
+        const int h = (int) floor((left + 80.0) * 20.0);
+        s->hist[h < 0 ? 0 : h >= HIST ? HIST - 1 : h]++;
+        s->held++;
+    }
     y[0][1] = y[N / 2][1] = 0.0;
     for (int k = 1; k < N / 2; ++k) { y[N - k][0] = y[k][0]; y[N - k][1] = -y[k][1]; }
     fft(s, y, 1);
@@ -319,7 +322,7 @@ int ore_seat_push(ore_seat * s, const float * const mic[3], int n, float * out) 
 }
 
 int ore_seat_flush(ore_seat * s, float * out) {
-    if (!s || !out || !s->got) return 0;
+    if (!s || !out || s->given == s->got) return 0;
     int w = 0;
     const int64_t total   = (s->got + HOP - 1) / HOP + 1;
     const int64_t weighed = s->frames - MED > 0 ? s->frames - MED : 0;

@@ -2542,11 +2542,12 @@ static void job_build_fddt(void * v, int begin, int end, int thread) {
     }
 }
 
-// With `only_voices` there is no owner and there are no rows: the pass is for who speaks.
-// With `plain_only` skips `find_parts` and `count_voices` so voiced stays in {0, 1}.
+// Step rows keep energy and voicing even without owner prototypes or a marks buffer.
+typedef enum { FDDT_NORMAL, FDDT_PLAIN, FDDT_VOICES, FDDT_STEPS } fddt_mode;
+
 static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int n_samples,
                                    const float * protos, const float * handicaps, int n_protos,
-                                   int only_voices, int plain_only,
+                                   fddt_mode mode,
                                    float * out_fddt, float * out_raw_long, float * out_marks,
                                    int max_steps, int * out_n_steps,
                                    double * score_sum, int * total_loud, const spk_watch * watch) {
@@ -2575,8 +2576,10 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
         t_out = (n_samples + ORE_SPEAKER_STEP_SAMPLES - 1) / ORE_SPEAKER_STEP_SAMPLES;
     }
 
-    // Lock OFF (`protos == NULL && n_protos == 0`) without step marks: return all-zero [T][4].
-    if (!protos && n_protos == 0 && !only_voices && !out_marks) {
+    const int only_voices = mode == FDDT_VOICES;
+    const int plain_only = mode == FDDT_PLAIN;
+    const int no_owner = !protos && n_protos == 0;
+    if (no_owner && !only_voices && mode != FDDT_STEPS) {
         if (out_n_steps) *out_n_steps = t_out;
         if (out_fddt && max_steps > 0 && t_out > 0) {
             const int n_write = ORE_MIN(t_out, max_steps);
@@ -2587,7 +2590,7 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
 
     float norm_protos[ORE_SPEAKER_MAX_PROTOS][SPK_DIM];
     float norm_handicaps[ORE_SPEAKER_MAX_PROTOS];
-    if (!only_voices && !(out_marks && !protos && n_protos == 0)) {
+    if (!only_voices && !no_owner) {
         if (!normalize_protos(protos, n_protos, norm_protos) ||
             !validate_handicaps(handicaps, n_protos, norm_handicaps)) {
             return ORE_ERR_INVALID;
@@ -2843,7 +2846,7 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
 // rows join up as if it had been read at once.
 static ore_status build_fddt_pieces(ore_speaker * spk, const float * samples, int n_samples, int most,
                                     const float * protos, const float * handicaps, int n_protos,
-                                    int only_voices, int plain_only,
+                                    fddt_mode mode,
                                     float * out_fddt, float * out_raw_long, float * out_marks,
                                     int max_steps, int * out_n_steps,
                                     int * out_best_proto, const spk_watch * watch) {
@@ -2868,7 +2871,7 @@ static ore_status build_fddt_pieces(ore_speaker * spk, const float * samples, in
             (room && out_raw_long && n_protos > 0) ? (out_raw_long + (size_t) done * (size_t) n_protos) : NULL;
         float *          mark_dst = (room && out_marks) ? (out_marks + (size_t) done * SPK_DIM) : NULL;
         const ore_status st = build_fddt_piece(
-            spk, samples ? samples + at : NULL, n, protos, handicaps, n_protos, only_voices, plain_only,
+            spk, samples ? samples + at : NULL, n, protos, handicaps, n_protos, mode,
             fddt_dst, raw_dst, mark_dst, room, &steps,
             out_best_proto ? score_sum : NULL, out_best_proto ? &total_loud : NULL, watch);
         if (st != ORE_OK) return st;
@@ -2890,7 +2893,7 @@ ore_status ore_speaker_build_fddt_marks_detail(ore_speaker * spk, const float * 
     if (out_best_proto) *out_best_proto = 0;
     if (max_steps > 0 && !out_fddt) return ORE_ERR_INVALID;
     const spk_watch watch = { stop, user };
-    return build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, 0, 0,
+    return build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, FDDT_NORMAL,
                              out_fddt, out_raw_long, NULL, max_steps, out_n_steps, out_best_proto,
                              stop ? &watch : NULL);
 }
@@ -2902,7 +2905,7 @@ ore_status ore_speaker_build_fddt_plain(ore_speaker * spk, const float * samples
     if (out_best_proto) *out_best_proto = 0;
     if (max_steps > 0 && !out_fddt) return ORE_ERR_INVALID;
     const spk_watch watch = { stop, user };
-    return build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, 0, 1,
+    return build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, FDDT_PLAIN,
                              out_fddt, NULL, NULL, max_steps, out_n_steps, out_best_proto, stop ? &watch : NULL);
 }
 
@@ -2914,7 +2917,7 @@ ore_status ore_speaker_step_marks(ore_speaker * spk, const float * samples, int 
     if (out_n_steps) *out_n_steps = 0;
     if (max_steps > 0 && !out_marks && !out_fddt) return ORE_ERR_INVALID;
     const spk_watch watch = { stop, user };
-    return build_fddt_pieces(spk, samples, n, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, 0, 0,
+    return build_fddt_pieces(spk, samples, n, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, FDDT_STEPS,
                              out_fddt, NULL, out_marks, max_steps, out_n_steps, NULL, stop ? &watch : NULL);
 }
 
@@ -2942,7 +2945,7 @@ void ore_speaker_last_voices(const ore_speaker * spk, ore_speaker_voices * out) 
 ore_status ore_speaker_count_voices(ore_speaker * spk, const float * samples, int n_samples,
                                     ore_speaker_voices * out) {
     if (!out) return ORE_ERR_INVALID;
-    const ore_status st = build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, NULL, NULL, 0, 1, 0,
+    const ore_status st = build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, NULL, NULL, 0, FDDT_VOICES,
                                             NULL, NULL, NULL, 0, NULL, NULL, NULL);
     ore_speaker_last_voices(st == ORE_OK ? spk : NULL, out);
     return st;
@@ -3299,9 +3302,9 @@ int ore_speaker_test_fddt_synthetic(int threads_a, int threads_b) {
     for (int most = 2 * sr; most <= 3 * sr && ok; most += sr) {
         const int cut = most == 2 * sr ? most : 26 * ORE_SPEAKER_STEP_SAMPLES;
         int       tp = 0, t1 = 0, t2 = 0;
-        if (build_fddt_pieces(ma, clip, n, most, emb_a, NULL, 1, 0, 0, fddt_b, NULL, NULL, MAX_T, &tp, NULL, NULL) != ORE_OK || tp != ta) ok = 0;
-        if (ok && build_fddt_piece(ma, clip, cut, emb_a, NULL, 1, 0, 0, fddt_off, NULL, NULL, MAX_T, &t1, NULL, NULL, NULL) != ORE_OK) ok = 0;
-        if (ok && build_fddt_piece(ma, clip + cut, n - cut, emb_a, NULL, 1, 0, 0, fddt_off + t1 * 4, NULL, NULL, MAX_T - t1, &t2, NULL, NULL, NULL) != ORE_OK) ok = 0;
+        if (build_fddt_pieces(ma, clip, n, most, emb_a, NULL, 1, FDDT_NORMAL, fddt_b, NULL, NULL, MAX_T, &tp, NULL, NULL) != ORE_OK || tp != ta) ok = 0;
+        if (ok && build_fddt_piece(ma, clip, cut, emb_a, NULL, 1, FDDT_NORMAL, fddt_off, NULL, NULL, MAX_T, &t1, NULL, NULL, NULL) != ORE_OK) ok = 0;
+        if (ok && build_fddt_piece(ma, clip + cut, n - cut, emb_a, NULL, 1, FDDT_NORMAL, fddt_off + t1 * 4, NULL, NULL, MAX_T - t1, &t2, NULL, NULL, NULL) != ORE_OK) ok = 0;
         if (ok && (t1 + t2 != tp || memcmp(fddt_b, fddt_off, (size_t) tp * 4u * sizeof(float)) != 0)) ok = 0;
     }
 

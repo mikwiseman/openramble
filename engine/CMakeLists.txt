@@ -548,3 +548,7 @@ if(ORE_TCPP_PREFIX)
     target_link_libraries(kbench-ggml PRIVATE ore)
     ore_link_tcpp(kbench-ggml)
 endif()
+
+add_executable(test_keeper_inputs tests/test_keeper_inputs.c)
+target_link_libraries(test_keeper_inputs PRIVATE ore)
+add_test(NAME test_keeper_inputs COMMAND test_keeper_inputs ${CMAKE_CURRENT_BINARY_DIR}/keeper_test.bin)

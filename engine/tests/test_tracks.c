@@ -120,6 +120,13 @@ static void test_rejection_edges(void) {
     CHECK(ore_tracks_split(xyz, ORE_TRACKS_MAX_SAMPLES + 1, out, NULL) == ORE_TRACKS_DURATION, "long n");
     CHECK(ore_tracks_split(xyz, n, out, NULL) == ORE_TRACKS_LEVEL, "all silence");
 
+    // Planar buffers can be slices of a larger allocation. Check the
+    // ranges before classifying a silent take or using any output as scratch.
+    const float *planes[3] = { xyz, xyz + n, xyz + 2*n };
+    CHECK(ore_tracks_split_planar(planes, n, out, out+n-1, NULL) == ORE_TRACKS_INVALID, "overlapping tracks");
+    planes[2] = (const float *)(out + n - 1);
+    CHECK(ore_tracks_split_planar(planes, n, out, out+n, NULL) == ORE_TRACKS_INVALID, "input overlaps tracks");
+
     // Identical channels -> rank 1 -> rejected.
     make_bursts(xyz, n, 123);
     memcpy(xyz + n, xyz, (size_t) n * sizeof(float));

@@ -160,6 +160,13 @@ static void check_suite(const char * label, ore_speaker * spk1, ore_speaker * sp
         CHECK((got_fddt0[t * 4 + 3] > 0.0f) == (ref_fddt[t * 4 + 3] > 0.0f), "%s: voiced mismatch", label);
     }
 
+    // Omitting the marks output must not turn a voiced take into silence.
+    CHECK(ore_speaker_step_marks(spk1, pcm, N, NULL, fddt_gpu, NULL, NULL, 0,
+                                 MAX_T, &T_no_p, NULL, NULL) == ORE_OK && T_no_p == T_ref,
+          "%s: rows without marks", label);
+    CHECK(memcmp(fddt_gpu, got_fddt0, (size_t) T_ref * 4 * sizeof(float)) == 0,
+          "%s: omitting marks changed energy or voicing", label);
+
     // 4. Metal vs CPU parity (when GPU is available)
     ore_speaker_set_gpu_enabled(spk4, 1);
     int T_gpu = 0;

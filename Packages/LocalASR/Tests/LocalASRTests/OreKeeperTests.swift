@@ -37,6 +37,45 @@ final class OreKeeperTests: XCTestCase {
         XCTAssertEqual(keeper.aim(take)?.sound, aimed.sound, "the same take twice")
     }
 
+    func testDeadFirstMicrophoneKeepsTheNextLiveChannelLevel() throws {
+        let keeper = try opened()
+        var take = microphones(8_000)
+        for channel in 1...2 {
+            take[channel - 1] = Array(repeating: 0, count: take[0].count)
+            let aimed = try XCTUnwrap(keeper.aim(take))
+            XCTAssertEqual(loudness(aimed.sound) / loudness(take[channel]), 1, accuracy: 0.001)
+        }
+    }
+
+    /// Its opinion of such a take would silence the person.
+    func testADeadOrCoveredMicrophoneIsNotAskedForAnOpinion() throws {
+        let keeper = try opened()
+        let session = try XCTUnwrap(OreKeeperSession(keeper: keeper, sampleRate: 16_000, channels: 3))
+        let take = microphones()
+        XCTAssertNotNil(session.joinedWithSigns(planar: take, fddt: nil)?.signs)
+        for left in [Float(0), 0.1] {
+            var covered = take
+            covered[0] = take[0].map { $0 * left }
+            let other = try XCTUnwrap(session.joinedWithSigns(planar: covered, fddt: nil))
+            XCTAssertNil(other.signs)
+            XCTAssertEqual(other.sound, take[2], "the louder of the two that hear")
+            for index in 1...2 {
+                covered = take
+                covered[index] = take[index].map { $0 * left }
+                XCTAssertNil(session.joinedWithSigns(planar: covered, fddt: nil), "microphone 1 is read as ever")
+            }
+        }
+    }
+
+    func testSessionChecksRawFramesBeforeRoundingTo16kHz() throws {
+        let keeper = try opened()
+        let session = try XCTUnwrap(OreKeeperSession(keeper: keeper, sampleRate: 48_000, channels: 3))
+        let raw = hum(4_802, 200, 0.01)
+        XCTAssertNil(session.joinOffline(planar: [raw, Array(raw.dropLast()), raw], fddt: nil))
+        XCTAssertEqual(session.joinOffline(planar: [raw, raw, raw], fddt: nil)?.count, 1_600)
+        XCTAssertNil(OreKeeperSession(keeper: keeper, sampleRate: 44_100, channels: 3))
+    }
+
     /// Whatever it can't aim stays the first microphone's.
     func testWhatItCannotAimItLeavesAlone() throws {
         let keeper = try opened()
