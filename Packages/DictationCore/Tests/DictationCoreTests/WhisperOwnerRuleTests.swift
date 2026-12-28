@@ -483,6 +483,55 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertNil(out.waiting)
     }
 
+    func testBlankAimedWhisperFollowsLastConfirmedLanguageWithOnlyEnglishInstalled() async throws {
+        for (text, english) in [
+            ("please open that window", true),
+            ("откройте окно в комнате", false),
+            ("תפתח את החלון בבקשה", false),
+            ("apri la finestra per favore", false)
+        ] {
+            let capture = RawThreeMicCapture(
+                samples: Self.whisperNoise, rawAudio: nil, signs: AimSigns([0, 1, 0, 0, 0, 0])
+            )
+            let result = MeasurementBox<ASRResult>()
+            let words = text.split(separator: " ").enumerated().map { index, word in
+                let t = Double(index) * 0.3
+                var w = ASRResult.Word(text: String(word), start: t, end: t + 0.2, confidence: 1)
+                w.letters = .init(certainty: 1, first: t, last: t + 0.2)
+                return w
+            }
+            result.set(ASRResult(text: text, words: words, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true))
+            let inserter = FakeInserter()
+            let controller = DictationController(
+                capture: capture, transcribe: { _ in result.get()! }, transcribeSamples: { _ in result.get()! },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+                disposer: RecordingFileDisposer(remove: { _ in }, exists: { _ in false }, intentPersistence: { $0 }),
+                pipeline: { _ in TextPipeline() }
+            )
+            controller.expectsEnglish = !english
+            controller.secondEar = {
+                var source = SecondEarSource(
+                    taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in english }
+                )
+                source.sureEnglish = { _ in
+                    [TwoReaders.Word(text: "reply", certainty: 0.99, start: 0, end: 0.5)]
+                }
+                return source
+            }
+            for _ in 0..<2 {
+                controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+                for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+                XCTAssertEqual(controller.state, .listening)
+                controller.stop()
+                for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
+                XCTAssertEqual(controller.state, .idle)
+                result.set(ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true))
+            }
+            let typed = await inserter.insertedTexts
+            XCTAssertEqual(typed.dropFirst().map { $0.lowercased() }, english ? ["reply"] : [], text)
+        }
+    }
+
     func testDoesNotLandHoldsTodaysTextEvenWhenDraftHoldIsOffOrSpokenLikenessIsHigh() async throws {
         for useDraftHold in [false, true] {
             let raw = Self.raw48()
