@@ -74,7 +74,11 @@ class Suite:
         groups = []
         for module, classes in self.modules.items():
             for part in [list(classes)] if module in IN_ONE else [[one] for one in classes]:
-                groups.append(self.group(module, part, [test for one in part for test in classes[one]]))
+                tests = [test for one in part for test in classes[one]]
+                if part[0] in side_by_side.ONE_BY_ONE:
+                    groups += [self.group(module, [test], [test]) for test in tests]
+                else:
+                    groups.append(self.group(module, part, tests))
         return groups
 
     def tests(self) -> list[tuple[str, str]]:

@@ -57,7 +57,7 @@ for one in sys.argv[2].split(","):
 
 
 class MacTests(unittest.TestCase):
-    def run_tests(self, *listed: str, of: str = "One") -> tuple[int, str, list[str]]:
+    def run_tests(self, *listed: str, of: str = "One", in_order: bool = False) -> tuple[int, str, list[str]]:
         with tempfile.TemporaryDirectory() as folder:
             tools, package = Path(folder) / "tools", Path(folder) / ("apps/macos" if of == "app" else "Packages/One")
             tools.mkdir()
@@ -73,7 +73,8 @@ class MacTests(unittest.TestCase):
                     contextlib.redirect_stdout(out):
                 code = module.main([of])
             started = package / "started"
-            return code, out.getvalue(), sorted(started.read_text().split()) if started.exists() else []
+            names = started.read_text().split() if started.exists() else []
+            return code, out.getvalue(), names if in_order else sorted(names)
 
     def test_every_class_has_a_program_of_its_own_and_every_test_counts(self):
         code, out, started = self.run_tests("OneTests.A/testX", "OneTests.A/testSkip", "OneTests.B/testY")
@@ -87,6 +88,14 @@ class MacTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(started, ["OneTests.A"])
         self.assertIn("One: Executed 1 tests, with 0 tests skipped and 0 failures", out)
+
+    def test_a_long_class_is_run_test_by_test_and_first(self):
+        listed = [f"AppTests.A/test{n}" for n in range(3)] + ["AppTests.WindowPicturesTests/testX", "AppTests.WindowPicturesTests/testY"]
+        with mock.patch.object(module, "WORKERS", 1):
+            code, out, started = self.run_tests(*listed, of="app", in_order=True)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(started, ["AppTests.WindowPicturesTests/testX", "AppTests.WindowPicturesTests/testY", "AppTests.A"])
+        self.assertIn("The app: Executed 5 tests, with 0 tests skipped and 0 failures", out)
 
     def test_the_app(self):
         code, out, started = self.run_tests("AppTests.A/testX", "AppTests.B/testSkip", of="app")

@@ -26,6 +26,8 @@ SECOND_TRIES = 5
 # Its 100,000 made-up dictations take twelve minutes and count known faults too.
 # The class skips itself unless its name was asked for, and here every class is.
 ONLY_BY_NAME = {"Fuzz100k"}
+# Draws every page in every size: over three of the app's three and a half minutes.
+ONE_BY_ONE = {"WindowPicturesTests"}
 
 
 class Group(NamedTuple):
@@ -47,8 +49,9 @@ def listed(said: str) -> dict[str, dict[str, list[str]]]:
 def run(groups: list[Group], workers: int, limit: float, ended) -> dict[str, str]:
     """How every test ended, by Module.Class/test. `ended` gets each group with its output, one at a time."""
     waiting: queue.SimpleQueue[Group] = queue.SimpleQueue()
-    # The big ones first, so that none of them is left for the end.
-    for group in sorted(groups, key=lambda group: -len(group.tests)):
+    # The big ones first, so that none of them is left for the end. One test alone
+    # has a group of its own because it takes long.
+    for group in sorted(groups, key=lambda group: (group.tests[0].split("/")[0] not in ONE_BY_ONE, -len(group.tests))):
         waiting.put(group)
     results: dict[str, str] = {}
     turn = threading.Lock()

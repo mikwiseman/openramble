@@ -228,7 +228,11 @@ if [[ "$APPLE_SILICON_ONLY" == "1" ]]; then
   # checkout of the packages would have new times, and all of it be compiled again.
   PACKAGE_CACHE="artifacts/early/packages"
   SLICES+=("arm64")
-  ARCH_ARGS=(ARCHS=arm64 -derivedDataPath artifacts/early/derived)
+  # As one whole, the optimizer goes through all of DictationCore on one processor
+  # core, over three minutes after every change. File by file it uses all of them,
+  # and does only what changed. The text steps are as quick either way.
+  ARCH_ARGS=(ARCHS=arm64 -derivedDataPath artifacts/early/derived
+             "SWIFT_COMPILATION_MODE=${SWIFT_COMPILATION_MODE:-singlefile}")
   step "For Apple silicon only"
 fi
 compile_app() {
