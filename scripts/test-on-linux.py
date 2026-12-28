@@ -107,8 +107,6 @@ if os.geteuid() == 0:
         "RecordingRecoveryStoreTests.testCrossDirectoryManifestFiltersDestinationWhenLaunchUnlinkFails",
     ]
 KNOWN_NAMES = {one for tests in KNOWN.values() for one in tests}
-# They run only when somebody names them.
-ONLY_BY_NAME = {"Fuzz100k"}
 
 
 def write(path: Path, text: bytes) -> None:
@@ -259,7 +257,7 @@ def main(arguments: list[str]) -> int:
         (bundle, name, tests)
         for bundle, all_of_it in listed.items()
         for name, tests in all_of_it.items()
-        if (any(re.search(pattern, one.replace("/", ".")) for one in tests) if pattern else name not in ONLY_BY_NAME)
+        if (any(re.search(pattern, one.replace("/", ".")) for one in tests) if pattern else name not in side_by_side.ONLY_BY_NAME)
     ]
     if not classes:
         raise SystemExit(f"No test fits {pattern}." if pattern else "swift test list names no tests.")

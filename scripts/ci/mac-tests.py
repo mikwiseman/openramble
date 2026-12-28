@@ -48,7 +48,11 @@ class Suite:
     """Built tests: their folder, the products beside them, and what they are, by module and class."""
 
     def __init__(self, name: str, folder: Path, products: Path, modules: dict[str, dict[str, list[str]]]):
-        self.name, self.folder, self.modules = name, folder, modules
+        self.name, self.folder = name, folder
+        self.modules = {
+            module: {one: tests for one, tests in classes.items() if one not in side_by_side.ONLY_BY_NAME}
+            for module, classes in modules.items()
+        }
         self.bundles = {bundle.stem: bundle for bundle in products.glob("*.xctest")}
         # XCTest's own program, told what Apple's tools tell it: where the frameworks and our libraries lie.
         # `env` does the telling, because the system takes these two names away from Python.

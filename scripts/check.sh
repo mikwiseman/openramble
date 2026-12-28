@@ -99,7 +99,7 @@ once() {
 
 # What scripts/ci/mac-tests.py says at its end, and which tests needed a second try.
 said_side_by_side() {
-  grep -E "^  (red at first|green alone)|: Executed [0-9]+ tests, with|^Side by side" "$1"
+  grep -E "^  (red at first|green alone)|: Executed [0-9]+ tests, with|^Longest: |^Side by side" "$1"
 }
 
 run_packages() {

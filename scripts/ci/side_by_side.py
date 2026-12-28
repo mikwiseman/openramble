@@ -23,6 +23,9 @@ ENDED = re.compile(r"Test Case '(?:-\[(?:\w+\.)?)?(\w+)[ .](\w+)\]?' (passed|fai
 LISTED = re.compile(r"(\w+)\.(\w+)/(\w+)")
 FINE = ("passed", "skipped")
 SECOND_TRIES = 5
+# Its 100,000 made-up dictations take twelve minutes and count known faults too.
+# The class skips itself unless its name was asked for, and here every class is.
+ONLY_BY_NAME = {"Fuzz100k"}
 
 
 class Group(NamedTuple):

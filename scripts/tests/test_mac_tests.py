@@ -82,6 +82,12 @@ class MacTests(unittest.TestCase):
         self.assertIn("One: Executed 3 tests, with 1 tests skipped and 0 failures", out)
         self.assertIn("Test run with 2 tests", out)
 
+    def test_what_runs_only_by_name_stays_out(self):
+        code, out, started = self.run_tests("OneTests.A/testX", "OneTests.Fuzz100k/testRed")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(started, ["OneTests.A"])
+        self.assertIn("One: Executed 1 tests, with 0 tests skipped and 0 failures", out)
+
     def test_the_app(self):
         code, out, started = self.run_tests("AppTests.A/testX", "AppTests.B/testSkip", of="app")
         self.assertEqual(code, 0, out)
