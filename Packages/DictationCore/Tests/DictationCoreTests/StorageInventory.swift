@@ -465,8 +465,25 @@ public enum StorageInventory {
                 directBackupExclusion: false
             ),
             FileEntry(
+                name: "Models/LipReader",
+                match: .exact("Models/LipReader"),
+                what: "Folder of the lip reader that has words of its own",
+                deletedBy: [.manualOrAppRemoval],
+                mode: nil,
+                backup: .excluded
+            ),
+            FileEntry(
+                name: "Models/LipReader/*",
+                match: .prefix("Models/LipReader/"),
+                what: "The lip reader's file",
+                deletedBy: [.manualOrAppRemoval],
+                mode: nil,
+                backup: .excluded,
+                directBackupExclusion: false
+            ),
+            FileEntry(
                 name: "Models/<managed-model>/*",
-                match: .regex(#"^Models/(?!Personal(?:/|$)|SecondEar(?:/|$)|VoiceCleaner(?:/|$)|Eyes(?:/|$))[^/]+(?:/.*)?$"#),
+                match: .regex(#"^Models/(?!Personal(?:/|$)|SecondEar(?:/|$)|VoiceCleaner(?:/|$)|Eyes(?:/|$)|LipReader(?:/|$))[^/]+(?:/.*)?$"#),
                 what: "Downloaded speech, speaker, Hebrew, teacher, or Extra model files",
                 deletedBy: [.removeModel, .removeExtraModels, .deletePersonalModel],
                 mode: nil,

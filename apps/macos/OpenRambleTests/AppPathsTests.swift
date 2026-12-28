@@ -67,6 +67,17 @@ final class AppPathsTests: XCTestCase {
         XCTAssertFalse(named.hasPrefix(URL.libraryDirectory.path))
     }
 
+    /// A private copy never reads or writes what belongs to the installed Ramble.
+    func testAPrivateCopyKeepsEverythingInAFolderOfItsOwn() throws {
+        let installed = AppPaths(root: AppPaths.root(in: root, ownFolder: nil))
+        XCTAssertEqual(try installed.support().path, try paths.support().path)
+        XCTAssertEqual(AppPaths.root(in: root, ownFolder: ""), root)
+
+        let copy = try AppPaths(root: AppPaths.root(in: root, ownFolder: "Ramble Lips")).support()
+        XCTAssertEqual(copy.path, root.appending(path: "Ramble Lips/OpenRamble").path)
+        XCTAssertFalse(copy.path.hasPrefix(try installed.support().path))
+    }
+
     func testLegacySupportDirectoryIsMigrated() throws {
         let legacy = root.appending(path: ["Wai", "Dictation"].joined(), directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)

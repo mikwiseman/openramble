@@ -598,7 +598,17 @@ public struct AppPaths: Sendable {
         else {
             preconditionFailure("The system did not report the Application Support location")
         }
-        return AppPaths(root: base)
+        return AppPaths(root: Self.root(
+            in: base, ownFolder: Bundle.main.object(forInfoDictionaryKey: "RambleOwnFolder") as? String
+        ))
+    }
+
+    /// A copy made by `scripts/make-private-copy.sh` stands beside the installed Ramble
+    /// and names a folder of its own in its Info.plist. No published build has the key.
+    static func root(in base: URL, ownFolder: String?) -> URL {
+        guard let ownFolder, !ownFolder.isEmpty else { return base }
+        precondition(!ownFolder.contains("/") && !ownFolder.hasPrefix("."), "Not the name of a folder: \(ownFolder)")
+        return base.appending(path: ownFolder, directoryHint: .isDirectory)
     }
 
     /// Separate from recordings and from the opt-in performance research build.
