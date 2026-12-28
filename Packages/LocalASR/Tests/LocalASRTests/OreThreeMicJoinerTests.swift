@@ -572,10 +572,10 @@ final class OreThreeMicJoinerTests: XCTestCase {
         // Reload in a fresh store instance.
         let reloaded = OreThreeMicDirectionStore(fileURL: priorURL)
         let loaded = try XCTUnwrap(reloaded.load(channels: 3))
-        XCTAssertEqual(loaded.magic, ORE_MICS_RTF_PRIOR_MAGIC)
-        XCTAssertEqual(loaded.version, ORE_MICS_RTF_PRIOR_VERSION)
+        XCTAssertEqual(loaded.pointer.pointee.magic, ORE_MICS_RTF_PRIOR_MAGIC)
+        XCTAssertEqual(loaded.pointer.pointee.version, ORE_MICS_RTF_PRIOR_VERSION)
         XCTAssertEqual(loaded.takes, 1.0, accuracy: 1e-4)
-        XCTAssertGreaterThan(loaded.confidence, 0.2)
+        XCTAssertGreaterThan(loaded.pointer.pointee.confidence, 0.2)
 
         // Faulty take with dead channel 1 must be rejected without corrupting stored prior.
         var deadCh1 = quiet
