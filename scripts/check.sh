@@ -105,9 +105,10 @@ run_packages() {
     # -warnings-as-errors because that is what CI does. Without it this script
     # said "everything is green" on code CI then rejected, which is worse than
     # no check at all: it spends the trust it was built to earn.
+    # --skip-build, or the tests, asked for without that flag, compile it all again.
     if swift build --package-path "Packages/$package" --build-tests \
          -Xswiftc -warnings-as-errors > "$log" 2>&1 \
-       && ./scripts/ci/watch-tests.py 300 swift test --package-path "Packages/$package" >> "$log" 2>&1; then
+       && ./scripts/ci/watch-tests.py 300 swift test --skip-build --package-path "Packages/$package" >> "$log" 2>&1; then
       # We look for the line with the counter in the entire output, not in the tail: after it
       # swift-testing prints its lines, and tail does not catch it.
       grep -E "Executed [0-9]+ tests, with|Test run with [0-9]+ tests" "$log" \
