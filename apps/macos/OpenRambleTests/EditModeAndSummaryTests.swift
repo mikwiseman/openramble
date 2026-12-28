@@ -60,6 +60,69 @@ final class EditModeAndSummaryTests: XCTestCase {
         XCTAssertEqual(secondInserted, "Normal verbatim dictation.")
     }
 
+    private func failedEdit() async throws -> AppState {
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.refreshPermissions()
+        harness.focusedField.selected = "The original selection."
+        harness.transcription.text = "Make it shorter."
+        harness.editSelectionMonitor.onPress?()
+        for _ in 0..<400 where state.dictationState != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(state.isEditingSelection)
+        harness.intelligence.available = false
+        harness.editSelectionMonitor.onPress?()
+        for _ in 0..<400 where state.dictationState != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertFalse(state.isEditingSelection)
+        return state
+    }
+
+    func testVoiceEditRetriesTheRewriteWithoutPastingItsInstruction() async throws {
+        let state = try await failedEdit()
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(entry.text, "Make it shorter.")
+        XCTAssertNotNil(state.historyAudioURL(for: entry))
+        XCTAssertEqual(state.waitingWords?.words, entry.text)
+        XCTAssertEqual(state.waitingWords?.actionVerb, L10n.tr("Retry"))
+        XCTAssertNil(state.lastTakeText)
+        XCTAssertNil(state.lastNotice?.recoverableText)
+        XCTAssertTrue(state.menuTakes.isEmpty)
+        XCTAssertTrue(harness.copied.isEmpty)
+
+        harness.intelligence.available = true
+        harness.intelligence.rewrittenResult = "  "
+        state.performWaitingAction()
+        for _ in 0..<400 where state.isRecoveryOperationActive { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(state.waitingWords?.words, entry.text)
+        XCTAssertTrue(harness.copied.isEmpty)
+        let sent = await harness.inserter.insertedTexts
+        XCTAssertTrue(sent.isEmpty)
+
+        harness.intelligence.rewrittenResult = "Shorter."
+        state.retryRecoveredText()
+        for _ in 0..<400 where state.isRecoveryOperationActive { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(harness.intelligence.lastRewrite?.instruction, entry.text)
+        let retried = await harness.inserter.insertedTexts
+        XCTAssertEqual(retried, ["Shorter."])
+        XCTAssertEqual(state.lastTakeText, "Shorter.")
+        XCTAssertNil(state.waitingWords)
+        XCTAssertEqual(state.history, [entry])
+        XCTAssertTrue(harness.copied.isEmpty)
+    }
+
+    func testDeletingTheFailedEditCancelsItsRetry() async throws {
+        let state = try await failedEdit()
+        let entry = try XCTUnwrap(state.history.first)
+        harness.intelligence.available = true
+        state.performWaitingAction()
+        state.deleteHistoryEntry(entry)
+        for _ in 0..<400 where state.isRecoveryOperationActive { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.lastTakeText)
+        let sent = await harness.inserter.insertedTexts
+        XCTAssertTrue(sent.isEmpty)
+        XCTAssertTrue(harness.copied.isEmpty)
+    }
+
     func testEditCannotReplaceANewerSelection() async throws {
         let state = harness.makeState()
         await state.refreshModelState()

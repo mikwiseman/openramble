@@ -102,6 +102,15 @@ WAI_MODELS_ROOT="${WAI_MODELS_ROOT:-$MODELS_ROOT_DEFAULT}"
   || fail "No model under $WAI_MODELS_ROOT.
 The release dictates for real and cannot do it without one:
   asr-bench import <dir with parakeet-tdt-0.6b-v3-Q8_0.gguf>"
+[[ -d "$WAI_MODELS_ROOT/speaker-diarization-coreml" ]] \
+  || echo "No speaker models under $WAI_MODELS_ROOT: the tests that need them are skipped."
+
+# The helper behind "Learn my voice" needs Xcode 26.4 and its Metal compiler.
+# shellcheck source=lib/lesson-helper.sh
+source scripts/lib/lesson-helper.sh
+if [[ "$(lesson_helper_wanted)" == "1" ]]; then
+  ./scripts/build-lesson-helper.sh --check || fail "This Mac cannot build the lesson helper."
+fi
 
 if $DRY_RUN; then
   say "Dry run: everything above is what a real ship would have checked"

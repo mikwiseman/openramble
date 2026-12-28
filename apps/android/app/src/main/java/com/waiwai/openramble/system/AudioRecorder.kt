@@ -337,6 +337,27 @@ open class AudioRecorder {
     private val previewRing = FloatArray(WavFile.SAMPLE_RATE * 25) // last 25 seconds for live preview
     private var ringWritePos = 0
     private var ringCount = 0
+    @Volatile
+    private var ringSession = 0L
+
+    private fun clearPreviewRing(session: Long? = null) {
+        synchronized(ringLock) {
+            if (session != null && session != ringSession) return
+            previewRing.fill(0f)
+            ringWritePos = 0
+            ringCount = 0
+        }
+    }
+
+    /** Erases buffered preview samples once no capture is active. */
+    internal fun clearPreviewIfIdle() {
+        synchronized(ringLock) {
+            if (recording.get()) return
+            previewRing.fill(0f)
+            ringWritePos = 0
+            ringCount = 0
+        }
+    }
 
     open val isRecording: Boolean
         get() = recording.get()
@@ -378,9 +399,11 @@ open class AudioRecorder {
         val record = createAudioRecord(bufferSize)
             ?: throw IllegalStateException("Microphone is unavailable on this device.")
 
-        synchronized(ringLock) {
+        val session = synchronized(ringLock) {
+            previewRing.fill(0f)
             ringWritePos = 0
             ringCount = 0
+            ++ringSession
         }
         val previousBytes = if (append) {
             require(destination.isFile && destination.length() >= WavFile.HEADER_BYTES)
@@ -409,7 +432,7 @@ open class AudioRecorder {
         activeInputDeviceUid = formatRoutedDevice(record)
         activeInputDeviceName = formatRoutedDeviceName(record)
         worker = thread(name = "openramble-audio-capture", isDaemon = true) {
-            captureLoop(record, destination, previousBytes, onFrame)
+            captureLoop(record, destination, previousBytes, session, onFrame)
         }
     }
 
@@ -452,6 +475,7 @@ open class AudioRecorder {
         record: AudioRecord,
         destination: File,
         previousBytes: Long,
+        session: Long,
         onFrame: ((FloatArray) -> Unit)?,
     ) {
         val end = try {
@@ -459,24 +483,31 @@ open class AudioRecorder {
                 read = { record.read(it, 0, it.size) },
                 destination = destination,
                 previousBytes = previousBytes,
-                running = recording::get,
+                running = { recording.get() && session == ringSession },
                 isAway = { awaySince != 0L },
-                onSound = { samples, count -> heard(record, samples, count, onFrame) },
+                onSound = { samples, count -> heard(record, samples, count, session, onFrame) },
             )
         } finally {
             runCatching { record.unregisterAudioRecordingCallback(silence) }
             runCatching { record.stop() }
             runCatching { record.release() }
             currentLevel = 0f
+            clearPreviewRing(session)
         }
         // Nobody asked for the end, so whoever waits is told why it came.
-        if (recording.get()) {
+        if (recording.get() && session == ringSession) {
             brokenOff = if (end == CaptureEnd.STOPPED) CaptureEnd.MICROPHONE_STOPPED else end
             recording.set(false)
         }
     }
 
-    private fun heard(record: AudioRecord, samples: ShortArray, count: Int, onFrame: ((FloatArray) -> Unit)?) {
+    private fun heard(
+        record: AudioRecord,
+        samples: ShortArray,
+        count: Int,
+        session: Long,
+        onFrame: ((FloatArray) -> Unit)?,
+    ) {
         if (activeInputDeviceUid == null) {
             activeInputDeviceUid = formatRoutedDevice(record)
             activeInputDeviceName = formatRoutedDeviceName(record)
@@ -484,6 +515,7 @@ open class AudioRecorder {
         val floats = FloatArray(count) { i -> samples[i] / 32768f }
         var sumSq = 0.0
         synchronized(ringLock) {
+            if (session != ringSession) return
             for (f in floats) {
                 sumSq += (f * f).toDouble()
                 previewRing[ringWritePos] = f
@@ -497,6 +529,7 @@ open class AudioRecorder {
     }
 
     open fun stop(): Pair<File?, Double> {
+        val session = ringSession
         recording.set(false)
         worker?.join(3_000L)
         worker = null
@@ -504,6 +537,7 @@ open class AudioRecorder {
         val file = outputFile
         val dur = durationSeconds
         outputFile = null
+        clearPreviewRing(session)
         return file to dur
     }
 

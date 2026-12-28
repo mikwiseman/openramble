@@ -92,6 +92,19 @@ actor SpeechFixtures {
         }
     }
 
+    /// What a muted or dead input records: zeros, not even a room.
+    func nothing(seconds: Double) throws -> URL {
+        let destination = try cached(named: "nothing-\(Int(seconds * 1000))ms")
+        if FileManager.default.fileExists(atPath: destination.path) { return destination }
+
+        return try build(into: destination) { work in
+            let wav = work.appending(path: "nothing.wav", directoryHint: .notDirectory)
+            let samples = [Int16](repeating: 0, count: Int(Double(sampleRate) * seconds))
+            try Self.writeWAV(samples: samples, sampleRate: sampleRate, to: wav)
+            return wav
+        }
+    }
+
     /// A recording with sound and no words: one tap on the desk, a 0.4-peak
     /// decaying click, in the middle of two seconds of the same quiet room.
     func tap() throws -> URL {

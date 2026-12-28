@@ -7,6 +7,7 @@
 
 import { app } from "./app.js";
 import { attribute, make, own, sign } from "./dom.js";
+import { isActionKey, isTypedKey } from "./keys.mjs";
 
 // ---------- a pill is pressed ----------
 
@@ -83,18 +84,24 @@ export function copyPill({ label, copied, kind = "ink", does = "copy", act }) {
   return button;
 }
 
+let spokenFrame = 0;
 /** Said by a screen reader, and shown nowhere. */
 export function announce(text) {
   const voice = document.getElementById("spoken");
+  if (!voice) return;
+  cancelAnimationFrame(spokenFrame);
   voice.textContent = "";
-  requestAnimationFrame(() => (voice.textContent = text));
+  if (!text) return;
+  spokenFrame = requestAnimationFrame(() => {
+    spokenFrame = 0;
+    voice.textContent = text;
+  });
 }
 
 // ---------- a menu ----------
 
 let opened = null;
 export const closeMenu = () => opened?.close();
-export const isMenuOpen = () => opened !== null;
 
 /** Puts a panel beside `anchor`, under it or, where there is no room, above. */
 function float(anchor, panel, { above = false, end = false } = {}) {
@@ -112,7 +119,7 @@ function float(anchor, panel, { above = false, end = false } = {}) {
   if (isAbove) panel.style.bottom = `${innerHeight - at.top + gap}px`;
   else panel.style.top = `${at.bottom + gap}px`;
   panel.style.maxHeight = `${(isAbove ? at.top : innerHeight - at.bottom) - gap * 2}px`;
-  const opens = Boolean(from.getAttribute("aria-haspopup")); // a question is not a menu of its button
+  const opens = panel.getAttribute("role") === "menu" && from.getAttribute("aria-haspopup") === "menu"; // a question is not a menu of its button
   if (opens) attribute(from, "aria-expanded", "true");
   const outside = (event) => {
     if (panel.contains(event.target)) return;
@@ -128,7 +135,14 @@ function float(anchor, panel, { above = false, end = false } = {}) {
     removeEventListener("pointerdown", outside, true);
     removeEventListener("resize", away);
     removeEventListener("blur", away);
-    if (isBack && from.isConnected) from.focus({ preventScroll: true });
+    if (!isBack) return;
+    // A question may have opened over a correction, or its opener may have been drawn anew.
+    const dialog = document.querySelector('[aria-modal="true"]');
+    const opener = from.under ?? from; // a menu at the pointer has only a place
+    const does = opener.dataset?.does;
+    const back = opener.isConnected ? opener : does && document.querySelector(`[data-does="${CSS.escape(does)}"]`);
+    const target = dialog && !dialog.contains(back) ? dialog.querySelector("input") : back;
+    (target ?? document.getElementById("sheet"))?.focus({ preventScroll: true });
   };
   const away = () => close();
   addEventListener("pointerdown", outside, true);
@@ -154,15 +168,16 @@ export function openMenu(anchor, items, { name, above, end, at } = {}) {
     .map((item) => {
       if (!item) return host.appendChild(make("hr"));
       const isChoice = item.isChosen !== undefined;
+      const keysId = item.keys && `menu-keys-${(names += 1)}`;
       const button = make(
         "button",
         {
           type: "button", className: `menu-item${item.isDanger ? " is-danger" : ""}`, tabIndex: -1, disabled: Boolean(item.isDisabled), lang: item.lang,
-          role: isChoice ? "menuitemradio" : "menuitem", "aria-checked": isChoice ? String(item.isChosen) : undefined, dataset: { does: item.does },
+          role: isChoice ? "menuitemradio" : "menuitem", "aria-checked": isChoice ? String(item.isChosen) : undefined, "aria-describedby": keysId, dataset: { does: item.does },
         },
-        items.some((one) => one?.isChosen !== undefined) && make("span", { className: "menu-tick" }, item.isChosen && sign("il-check")),
+        items.some((one) => one?.isChosen !== undefined) && make("span", { className: "menu-tick", "aria-hidden": "true" }, item.isChosen && sign("il-check")),
         make("span", { className: "menu-words" }, item.isName ? own(item.label) : item.label, item.hint && make("small", {}, item.hint)),
-        item.keys && make("kbd", {}, item.keys),
+        item.keys && make("kbd", { id: keysId, "aria-hidden": "true" }, item.keys),
       );
       button.addEventListener("click", () => {
         close(true);
@@ -176,11 +191,12 @@ export function openMenu(anchor, items, { name, above, end, at } = {}) {
   let typed = "";
   let typedAt = 0;
   host.addEventListener("keydown", (event) => {
+    if (!isActionKey(event) && !isTypedKey(event)) return;
     const now = buttons.indexOf(document.activeElement);
     const to = { ArrowDown: now + 1, ArrowUp: now < 0 ? -1 : now - 1, Home: 0, End: -1 }[event.key];
     if (to !== undefined) buttons.at(to % buttons.length)?.focus();
     else if (event.key === "Escape" || event.key === "Tab") close(true);
-    else if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.altKey) {
+    else if (isTypedKey(event)) {
       typed = event.timeStamp - typedAt < 700 ? typed + event.key : event.key;
       typedAt = event.timeStamp;
       buttons.find((one) => one.textContent.trim().toLocaleLowerCase().startsWith(typed.toLocaleLowerCase()))?.focus();
@@ -190,8 +206,8 @@ export function openMenu(anchor, items, { name, above, end, at } = {}) {
   });
   (buttons.find((one) => one.getAttribute("aria-checked") === "true") ?? buttons[0])?.focus({ preventScroll: false });
 }
-function pointAt({ x, y }, focus) {
-  return { getBoundingClientRect: () => new DOMRect(x, y - 6, 0, 0), contains: () => false, setAttribute() {}, removeAttribute() {}, getAttribute: () => null, get isConnected() { return focus.isConnected; }, focus: (how) => focus.focus(how) };
+function pointAt({ x, y }, under) {
+  return { under, getBoundingClientRect: () => new DOMRect(x, y - 6, 0, 0), contains: () => false, setAttribute() {}, removeAttribute() {}, getAttribute: () => null };
 }
 
 /**
@@ -199,13 +215,22 @@ function pointAt({ x, y }, focus) {
  * first: a small panel at `anchor` with a sentence and two buttons.
  */
 export function ask(anchor, { title, text, yes, no = app.say.label("cancel"), isDanger, above, act }) {
+  const askId = (names += 1);
+  const titleId = title ? `ask-title-${askId}` : undefined;
   const paragraphs = [text].flat().filter(Boolean).map((one) => make("p", {}, one));
+  const descId = paragraphs.length ? `ask-text-${askId}` : undefined;
   const go = pill({ label: yes, kind: "ink", isDanger, does: "yes", act: () => (close(true), act()) });
   const stay = pill({ label: no, kind: "quiet", does: "no", act: () => close(true) });
-  const panel = make("div", { className: "menu asks", role: "alertdialog", "aria-label": title ?? paragraphs[0]?.textContent, tabIndex: -1 },
-    title && make("strong", {}, title), ...paragraphs, make("div", { className: "asks-foot" }, stay, go));
+  const panel = make("div", {
+    className: "menu asks", role: "alertdialog", "aria-modal": "true",
+    "aria-labelledby": titleId, "aria-label": titleId ? undefined : paragraphs[0]?.textContent, "aria-describedby": descId, tabIndex: -1,
+  },
+    title && make("h2", { id: titleId }, title),
+    paragraphs.length > 0 && make("div", { id: descId }, ...paragraphs),
+    make("div", { className: "asks-foot" }, stay, go));
   const close = float(anchor, panel, { above });
   panel.addEventListener("keydown", (event) => {
+    if (!isActionKey(event)) return;
     if (event.key === "Escape") close(true);
     else if (event.key === "Tab") (document.activeElement === go ? stay : go).focus();
     else return;
@@ -259,9 +284,18 @@ export function textTabs({ name, options, choice, choose, isSmall, does = "tab" 
 let names = 0;
 /** One setting: its name, a hint under it where the name is not enough, and what changes it. */
 export function settingRow({ id, title, hint, control = [], className = "" }) {
+  const hintId = hint ? `setting-hint-${(names += 1)}` : undefined;
+  const controls = [control].flat().filter((one) => one !== undefined && one !== null && one !== false);
+  if (hintId) {
+    for (const one of controls) {
+      if (one?.nodeType === 1 && ["button", "input", "select", "textarea"].includes(one.localName) && !one.getAttribute("aria-describedby")) {
+        one.setAttribute("aria-describedby", hintId);
+      }
+    }
+  }
   return make("div", { className: `setting ${className}`.trim(), dataset: { setting: id }, tabIndex: -1 },
-    make("div", { className: "setting-name" }, make("span", {}, title), hint && make("small", {}, hint)),
-    make("div", { className: "setting-control" }, [control].flat()));
+    make("div", { className: "setting-name" }, make("span", {}, title), hint && make("small", { id: hintId }, hint)),
+    make("div", { className: "setting-control" }, controls));
 }
 /** A setting that is on or off. A click anywhere on the row turns it. */
 export function switchRow({ id, title, hint, isOn, turn, isDisabled }) {
@@ -288,11 +322,11 @@ export const scrollPage = (className, ...inside) => make("div", { className: `pa
 
 /** Something is wrong here, or asks to be known: a sign and a sentence, and what helps. */
 export const note = (text, { icon = "need", control } = {}) =>
-  make("div", { className: "note", role: "status" }, icon && make("i", { className: `sg ${icon}`, "aria-hidden": "true" }), make("span", {}, text), control);
+  make("div", { className: "note" }, icon && make("i", { className: `sg ${icon}`, "aria-hidden": "true" }), make("span", {}, text), control);
 
 /** Ten blocks that fill one after another. */
 export function progress(name) {
-  const bar = make("span", { className: "prog", role: "progressbar", "aria-label": name, "aria-valuemin": 0, "aria-valuemax": 100 }, Array.from({ length: 10 }, () => make("i")));
+  const bar = make("span", { className: "prog", role: "progressbar", "aria-label": name, "aria-valuemin": 0, "aria-valuemax": 100 }, Array.from({ length: 10 }, () => make("i", { "aria-hidden": "true" })));
   /** `fraction` is 0...1. */
   bar.fill = (fraction, isStalled = false) => {
     const tenths = Math.max(0, Math.min(1, fraction || 0)) * 10;

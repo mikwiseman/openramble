@@ -15,7 +15,7 @@ pub type Sound = (Arc<Vec<f32>>, u32);
 
 struct Held {
     entry: HistoryEntry,
-    sound: Sound,
+    sound: Option<Sound>,
     /// What a crash would leave of it. Gone with the first word.
     files: Option<TakeFiles>,
 }
@@ -31,8 +31,20 @@ impl HeldTakes {
             0,
             Held {
                 entry,
-                sound,
+                sound: Some(sound),
                 files,
+            },
+        );
+    }
+
+    /// Hold delivered words whose History write failed, without keeping audio.
+    pub fn add_text(&self, entry: HistoryEntry) {
+        self.held().insert(
+            0,
+            Held {
+                entry,
+                sound: None,
+                files: None,
             },
         );
     }
@@ -44,7 +56,34 @@ impl HeldTakes {
     pub fn sound(&self, id: &str) -> Option<Sound> {
         let held = self.held();
         let one = held.iter().find(|held| held.entry.id == id)?;
-        Some(one.sound.clone())
+        one.sound.clone()
+    }
+
+    pub fn has_sound(&self, id: &str) -> bool {
+        self.held()
+            .iter()
+            .find(|held| held.entry.id == id)
+            .is_some_and(|one| one.sound.is_some())
+    }
+
+    /// Drop held audio for delivered rows, keeping their text in the list.
+    pub fn drop_sound(&self, ids: &[String]) -> bool {
+        if ids.is_empty() {
+            return false;
+        }
+        let mut held = self.held();
+        let mut dropped = false;
+        for one in held.iter_mut() {
+            if ids.contains(&one.entry.id) {
+                if one.sound.take().is_some() {
+                    dropped = true;
+                }
+                if let Some(files) = one.files.take() {
+                    files.remove();
+                }
+            }
+        }
+        dropped
     }
 
     /// Whether recognizing it ended the app itself, at an earlier start.
@@ -71,6 +110,23 @@ impl HeldTakes {
         };
         one.entry.text = words.trim().to_string();
         one.entry.voice_lock_suppressed = voice_lock_suppressed;
+        if let Some(files) = one.files.take() {
+            files.remove();
+        }
+        true
+    }
+
+    /// Replace a held take's words only when its current text matches `original`.
+    pub fn replace_if_matches(&self, id: &str, original: &str, words: &str) -> bool {
+        let mut held = self.held();
+        let Some(one) = held.iter_mut().find(|held| {
+            held.entry.id == id
+                && !held.entry.voice_lock_suppressed
+                && (held.entry.text == original || held.entry.text.trim() == original.trim())
+        }) else {
+            return false;
+        };
+        one.entry.text = words.trim().to_string();
         if let Some(files) = one.files.take() {
             files.remove();
         }

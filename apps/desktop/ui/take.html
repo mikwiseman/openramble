@@ -22,6 +22,7 @@
       /* The passive capsule becomes interactive only when text needs a home. */
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
+      .is-only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
       html, body { margin: 0; background: transparent; overflow: hidden; }
       body {
@@ -180,7 +181,7 @@
   <body>
     <main id="stage">
       <!-- a take, and how it ended: one line -->
-      <div class="caps" id="caps" role="status" hidden>
+      <div class="caps" id="caps" hidden>
         <canvas class="reeds" id="reeds" aria-hidden="true"></canvas>
         <i class="sg done" id="done" aria-hidden="true" hidden></i>
         <i class="sg need" id="need" aria-hidden="true" hidden></i>
@@ -189,17 +190,21 @@
         <kbd id="ends" aria-hidden="true" hidden></kbd>
       </div>
 
+      <div class="caps actions" id="hebrew" role="region" hidden>
+        <button type="button" class="btn" id="undo-hebrew"></button>
+        <button type="button" class="btn quiet" id="keep-hebrew"></button>
+      </div>
       <!-- words that wait -->
-      <div class="panel" id="panel" hidden>
-        <p class="say" role="status">
+      <div class="panel" id="panel" role="region" aria-labelledby="reason" hidden>
+        <p class="say">
           <i class="sg need" id="reason-need" aria-hidden="true"></i>
           <i class="sg done" id="reason-done" aria-hidden="true" hidden></i>
           <span id="reason"></span>
-          <button type="button" class="eye-btn" id="show-waiting"><span class="ic il-eye" aria-hidden="true"></span></button>
+          <button type="button" class="eye-btn" id="show-waiting" aria-expanded="false" aria-controls="said"><span class="ic il-eye" aria-hidden="true"></span></button>
         </p>
         <div class="said" id="said" hidden>
           <div class="words-box" id="words-box">
-            <p class="words" id="words" dir="auto"></p>
+            <p class="words" id="words" dir="auto" tabindex="-1"></p>
           </div>
           <div class="show-all-row" id="show-all-row" hidden>
             <button type="button" class="btn quiet" id="show-all"></button>
@@ -207,11 +212,13 @@
         </div>
         <p class="note" id="note" hidden></p>
         <div class="actions">
-          <button type="button" class="btn" id="act"><span id="verb"></span><kbd id="key" aria-hidden="true"></kbd></button>
+          <button type="button" class="btn" id="act" aria-describedby="key"><span id="verb"></span><kbd id="key" aria-hidden="true"></kbd></button>
+          <button type="button" class="btn quiet" id="waiting-hebrew" hidden></button>
           <button type="button" class="btn quiet" id="later"></button>
         </div>
       </div>
     </main>
+    <div id="spoken" class="is-only-heard" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <script type="module">
       import { words } from "./l10n.mjs";
@@ -264,30 +271,68 @@
       // ---------- saying ----------
       // What a block says, apart from what it draws. Said when the block
       // arrives and again, on its own, when the language changes.
+      let lastSpoken = "";
+      let spokenFrame = 0;
+      function announce(text) {
+        const next = (text || "").trim();
+        if (!next || next === lastSpoken) return;
+        lastSpoken = next;
+        const voice = el("spoken");
+        cancelAnimationFrame(spokenFrame);
+        voice.textContent = "";
+        spokenFrame = requestAnimationFrame(() => {
+          spokenFrame = 0;
+          voice.textContent = next;
+        });
+      }
+      function clearSpoken() {
+        cancelAnimationFrame(spokenFrame);
+        spokenFrame = 0;
+        lastSpoken = "";
+        el("spoken").textContent = "";
+      }
+
       function sayTake({ mark, key }) {
-        el("ends").textContent = key ? say.say(`key.${key}`) : "";
+        const ends = key ? say.say(`key.${key}`) : "";
+        el("ends").textContent = ends;
         const label = { recording: "take.listening", handsFree: "take.handsFree", starting: null }[mark];
         const word = label === null ? "" : say.label(label ?? "take.writing");
+        const spoken = `${word || say.label("take.starting")}${ends && `: ${ends}`}`;
         el("word").textContent = word;
-        el("caps").setAttribute("aria-label", word || say.label("take.starting"));
+        el("caps").setAttribute("aria-label", spoken);
+        announce(spoken);
       }
 
       function saySample() {
-        el("word").textContent = say.label("take.sample");
-        el("caps").setAttribute("aria-label", el("word").textContent);
+        const word = say.label("take.sample");
+        el("word").textContent = word;
+        el("caps").setAttribute("aria-label", word);
+        announce(word);
       }
 
       function sayEnding({ ending }) {
         const word = say.label(`take.${ending}`, { shortcut: say.say("key.paste") });
         el("word").textContent = word;
         el("caps").setAttribute("aria-label", word);
+        announce(word);
+      }
+
+      function sayHebrew({ retry }) {
+        const choice = say.label(retry ? "voice.retry" : "take.notHebrew");
+        el("undo-hebrew").textContent = choice;
+        el("keep-hebrew").textContent = say.label("wizard.done");
+        el("hebrew").setAttribute("aria-label", choice);
+        announce(choice);
       }
 
       function sayWaiting({ copied, job, key, keptNowhereElse }) {
-        el("note").textContent = say.say("take.notKept");
-        el("reason").textContent = copied
+        const notKept = say.say("take.notKept");
+        const reason = copied
           ? say.say("take.onClipboard", { shortcut: say.say("key.paste") })
           : say.say("take.notPasted");
+        el("note").textContent = notKept;
+        el("reason").textContent = reason;
+        announce(keptNowhereElse ? `${reason} ${notKept}` : reason);
         el("verb").textContent = say.label(job === "copy" ? "take.copy" : "take.paste");
         // The key as it is drawn on its cap: its side in the language in
         // use, then the legend printed on the key.
@@ -299,6 +344,9 @@
         later.hidden = keptNowhereElse && !copied && job === "copy";
         later.textContent = say.label(copied ? "wizard.done" : keptNowhereElse ? "take.copy" : "take.later");
         later.title = keptNowhereElse ? "" : say.say("take.laterKeeps");
+        const act = el("act");
+        if (copied && document.activeElement === act) later.focus({ preventScroll: true });
+        act.hidden = copied;
         sayEye();
         el("show-all").textContent = say.label("take.showAll");
       }
@@ -308,13 +356,19 @@
         eye.classList.toggle("is-covered", !waitingShown);
         eye.title = say.label(waitingShown ? "history.coverText" : "history.showText");
         eye.setAttribute("aria-label", eye.title);
+        eye.setAttribute("aria-expanded", String(waitingShown));
       }
 
       function sayBlock(block) {
         if (block.kind === "take") sayTake(block);
         if (block.kind === "sample") saySample();
         if (block.kind === "ending") sayEnding(block);
-        if (block.kind === "waiting") sayWaiting(block);
+        if (block.kind === "hebrew") sayHebrew(block);
+        if (block.kind === "waiting") {
+          sayWaiting(block);
+          el("waiting-hebrew").hidden = !block.hebrewTake;
+          el("waiting-hebrew").textContent = say.label(block.hebrewRetry ? "voice.retry" : "take.notHebrew");
+        }
       }
 
       // How the reeds stand in each size: the room beside them, and how far
@@ -402,7 +456,6 @@
         el("note").hidden = !keptNowhereElse;
         el("reason-need").toggleAttribute("hidden", copied);
         el("reason-done").toggleAttribute("hidden", !copied);
-        el("act").hidden = copied;
         el("key").toggleAttribute("data-down", keyDown);
       }
 
@@ -415,16 +468,18 @@
       let leaving;
       function leave() {
         mark = "";
+        clearSpoken();
         if (shown === "hidden") return;
         shown = "hidden";
-        for (const id of ["caps", "panel"]) el(id).classList.add("is-leaving");
+        for (const id of ["caps", "panel", "hebrew"]) el(id).classList.add("is-leaving");
         clearTimeout(leaving);
         leaving = setTimeout(gone, ms(still.matches ? "--cross-fade" : "--capsule-out"));
       }
       function gone() {
         clearTimeout(leaving);
         leaving = undefined;
-        for (const id of ["caps", "panel"]) {
+        clearSpoken();
+        for (const id of ["caps", "panel", "hebrew"]) {
           el(id).classList.remove("is-leaving");
           el(id).hidden = true;
         }
@@ -449,7 +504,7 @@
         stopClock();
         el("caps").classList.remove("has-time");
         const kind = block.kind;
-        if (kind === "waiting" || kind === "ending") reeds.clear();
+        if (kind === "waiting" || kind === "ending" || kind === "hebrew") reeds.clear();
         if (kind === "hidden") {
           leave();
           return;
@@ -462,7 +517,8 @@
           el("words").textContent = "";
           el("said").hidden = true;
         }
-        el("caps").hidden = kind === "waiting";
+        el("caps").hidden = kind === "waiting" || kind === "hebrew";
+        el("hebrew").hidden = kind !== "hebrew";
         el("panel").hidden = kind !== "waiting";
         if (kind === "take") drawTake(block);
         if (kind === "sample") drawSample(block);
@@ -471,9 +527,9 @@
         sayBlock(block);
 
         // The capsule arrives once; after that it only changes.
-        const surface = el(kind === "waiting" ? "panel" : "caps");
+        const surface = el(kind === "waiting" ? "panel" : kind === "hebrew" ? "hebrew" : "caps");
         const wasCapsule = ["take", "sample", "ending"].includes(shown);
-        if (kind !== shown && !(kind !== "waiting" && wasCapsule)) {
+        if (kind !== shown && !(surface === el("caps") && wasCapsule)) {
           surface.style.animation = "none";
           void surface.offsetWidth;
           surface.style.animation = "";
@@ -500,6 +556,20 @@
         }
       }
 
+      let recovering = false;
+      async function hebrewAction(dismiss) {
+        const take = latest?.kind === "hebrew" ? latest.take : latest?.hebrewTake;
+        if (!take || recovering) return;
+        recovering = true;
+        try {
+          await invoke("hebrew_action", { take, dismiss });
+        } finally {
+          recovering = false;
+        }
+      }
+      el("undo-hebrew").addEventListener("click", () => hebrewAction(false));
+      el("waiting-hebrew").addEventListener("click", () => hebrewAction(false));
+      el("keep-hebrew").addEventListener("click", () => hebrewAction(true));
       el("act").addEventListener("click", () => invoke("take_block_act"));
       el("later").addEventListener("click", () => invoke("take_block_later"));
       el("show-waiting").addEventListener("click", () => {
@@ -509,8 +579,10 @@
         fit();
       });
       el("show-all").addEventListener("click", () => {
+        const hadFocus = document.activeElement === el("show-all");
         waitingExpanded = true;
         syncWaitingText();
+        if (hadFocus) el("words").focus({ preventScroll: true });
         fit();
       });
       // The web view's own menu has nothing to offer a block.

@@ -351,8 +351,17 @@ actor FakeCapture: AudioCapturing {
     private var duration: TimeInterval = 2.0
     /// The take's PCM, when a test needs to say what it sounded like.
     private var bufferedSamples: [Float]?
+    private var liveAudioSink: (@Sendable ([Float]) -> Void)?
 
     private let file: URL
+    /// Each take has a file of its own, as with the real microphone: the file of
+    /// a take that History holds is deleted in the background, and one that is
+    /// deleted late must not take the next take's sound with it.
+    private var takeFile: URL {
+        guard startCount > 1 else { return file }
+        let name = file.deletingPathExtension().lastPathComponent
+        return file.deletingLastPathComponent().appending(path: "\(name)-\(startCount).\(file.pathExtension)")
+    }
     /// Whether sound is being kept out of the take right now.
     nonisolated let pause = OSAllocatedUnfairLock(initialState: false)
     nonisolated func setPaused(_ paused: Bool) -> Bool {
@@ -369,8 +378,24 @@ actor FakeCapture: AudioCapturing {
 
     func setDuration(_ value: TimeInterval) { duration = value }
     func setBufferedSamples(_ samples: [Float]?) { bufferedSamples = samples }
+    func setLiveAudioSink(_ sink: (@Sendable ([Float]) -> Void)?) { liveAudioSink = sink }
+    func emitLiveAudio(_ samples: [Float]) { liveAudioSink?(samples) }
 
     func takeBufferedSamples() async -> [Float]? { bufferedSamples }
+
+    /// Whoever listens along while the take runs.
+    private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
+    private(set) var streamsUnbrokenSpeechHistory: [Bool] = []
+
+    func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async { liveSink = sink }
+    func setStreamsUnbrokenSpeech(_ enabled: Bool) async { streamsUnbrokenSpeechHistory.append(enabled) }
+
+    /// The person has said this so far.
+    func hear(_ samples: [Float]) { liveSink?(.look(samples: samples, baseOffset: 0)) }
+
+    func startSpeculative(_ samples: [Float]) {
+        liveSink?(.startSpeculative(samples: samples, baseOffset: 0))
+    }
 
     func holdStarts() { isHoldingStarts = true }
 
@@ -384,6 +409,7 @@ actor FakeCapture: AudioCapturing {
     /// The same for the moment after: the microphone runs and hears nothing.
     private var isHoldingWake = false
     private var heldWakes: [CheckedContinuation<Void, Never>] = []
+    var isWaitingForWake: Bool { !heldWakes.isEmpty }
 
     func holdWake() { isHoldingWake = true }
 
@@ -412,15 +438,15 @@ actor FakeCapture: AudioCapturing {
         }
         startCount += 1
         isRecording = true
-        return file
+        return takeFile
     }
 
     func stopRecording() async throws -> (url: URL, duration: TimeInterval) {
         stopCount += 1
         isRecording = false
         // Real sound: a take that is cut off goes into the list with it.
-        try writeAbandonedTestWAV(to: file, sampleBytes: 32_000, isClosed: true)
-        return (file, duration)
+        try writeAbandonedTestWAV(to: takeFile, sampleBytes: 32_000, isClosed: true)
+        return (takeFile, duration)
     }
 
     func abortRecording() async {
@@ -648,6 +674,7 @@ final class AppHarness {
     let recordingMonitor = FakeShortcutMonitor()
     let screenRecordingMonitor = FakeShortcutMonitor()
     let momentFlagMonitor = FakeShortcutMonitor()
+    var soundVolumeDriver: any SoundVolumeDriving = NoOpSoundVolumeDriver()
     /// The engine imported files are transcribed with.
     let importEngine = ScriptedImportRecognizer()
     let overlay = FakeOverlay()
@@ -680,6 +707,9 @@ final class AppHarness {
     var cleanupLegacyAgentStaging: @Sendable () throws -> Void = {}
     var screenCameraPermission: Permissions.CaptureState = .granted
     var screenMicrophonePermission: Permissions.CaptureState = .granted
+    /// What the person answers when macOS asks for the camera, and how often it asked.
+    var cameraAnswer: Permissions.CaptureState = .granted
+    var cameraRequests = 0
     var screenDisplays = [ScreenDisplayOption(id: 1, name: "Built-in Retina Display")]
 
     /// Every prompt the "Still recording?" capsule was asked to show.
@@ -805,8 +835,23 @@ final class AppHarness {
     var keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en"])
     /// Where a test announces a switch of keyboards.
     let keyboardNotifications = NotificationCenter()
+    /// What "Learn my voice" finds on this Mac. Without it there is no helper,
+    /// as on an Intel Mac.
+    var lessons: LessonCenter.Surroundings?
     /// Optional microphone UID override for per-microphone Voice Lock tests.
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
+    /// Optional hidden lip-reading test overrides (off by default so existing tests
+    /// run with zero camera/reader work).
+    var lipReadingBuildEnabled: Bool = AppEnvironment.defaultLipReadingBuildEnabled
+    var makeLipCameraOverride: (@Sendable () -> any LipCameraCapturing)?
+    var makeLipJoinerOverride: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)?
+    var makeLipVoiceMatcherOverride: (@Sendable (LipReadingPolicy.LocalModelPath) -> (any LipVoiceMatching)?)?
+    var makeLipLearnerOverride: (@Sendable (LipReadingPolicy.LocalModelPath, URL) -> (any LipMapAdapting)?)?
+    var lipLearningSyncScorerOverride: (@Sendable ([Float], Int, EyesLearningCapture) -> (mouthMatchScore: Double, acousticCondition: LipReadingPolicy.AcousticCondition?)?)?
+    var lipLearningDateProviderOverride: (@Sendable () -> Date)?
+    var lipReadingClockOverride: (@Sendable () -> Double)?
+    var lipReadingDeadlineOverride: Duration = LipReadingPolicy.defaultDeadline
+    var lipReadingLanguageDetectorOverride: (@Sendable (String) -> Bool)?
 
     func makeState() -> AppState {
         let state = makeStateWithScreenFacingPanels()
@@ -814,6 +859,7 @@ final class AppHarness {
         // screen and Core Audio work; a test records what would be shown.
         state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
         state.otherMicrophoneProbe = { false }
+        state.isOverFullScreenTalk = { false }
         state.doubtsItsModel = false
         // No page of a test reaches the tester's Downloads or browser.
         state.pagesFolder = root
@@ -834,6 +880,7 @@ final class AppHarness {
                 screenRecordingShortcutMonitor: screenRecordingMonitor,
                 editSelectionShortcutMonitor: editSelectionMonitor,
                 momentFlagShortcutMonitor: momentFlagMonitor,
+                soundVolumeDriver: soundVolumeDriver,
                 protectedInputDevice: protectedInputDeviceOverride ?? { _ in nil },
                 intelligence: intelligence,
                 inserter: inserterOverride ?? inserter,
@@ -864,7 +911,9 @@ final class AppHarness {
                             text: transcription.text,
                             words: transcription.words,
                             audioDuration: 2,
-                            processingDuration: 0.05
+                            processingDuration: 0.05,
+                            usedSpeakerConditioning: transcription.usedSpeakerConditioning,
+                            engineRun: 1
                         )
                     }
                 },
@@ -919,6 +968,12 @@ final class AppHarness {
                 listScreenDisplays: { [weak self] in self?.screenDisplays ?? [] },
                 announcer: announcer,
                 openSystemAudioSettings: { [weak self] in self?.systemAudioSettingsOpened += 1 },
+                requestCamera: { [weak self] in
+                    guard let self else { return false }
+                    cameraRequests += 1
+                    screenCameraPermission = cameraAnswer
+                    return cameraAnswer == .granted
+                },
                 // Inaudible in the app; silent in the suite all the same.
                 playSystemAudioProbe: {},
                 // Remove rather than trash: a suite that fills the developer's
@@ -937,8 +992,18 @@ final class AppHarness {
                     self?.keyboardLanguages ?? KeyboardLanguages(current: "en", enabled: ["en"])
                 },
                 keyboardNotifications: keyboardNotifications,
-                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:)
-            )
+                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:),
+                lipReadingBuildEnabled: lipReadingBuildEnabled,
+                makeLipCamera: makeLipCameraOverride,
+                makeLipJoiner: makeLipJoinerOverride,
+                makeLipVoiceMatcher: makeLipVoiceMatcherOverride,
+                makeLipLearner: makeLipLearnerOverride,
+                lipLearningSyncScorer: lipLearningSyncScorerOverride,
+                lipLearningDateProvider: lipLearningDateProviderOverride ?? { Date() },
+                lipReadingClock: lipReadingClockOverride ?? { LipMonotonicClock.seconds() },
+                lipReadingDeadline: lipReadingDeadlineOverride,
+                lipReadingLanguageDetector: lipReadingLanguageDetectorOverride ?? SecondEars.isEnglish
+            ).learning(in: lessons)
         )
     }
 
@@ -961,6 +1026,11 @@ final class AppHarness {
     /// The 14 MB CoreML speaker diarization bundle, verified and on disk.
     func installDiarizationModelMarker() throws {
         try installMarker(for: try ModelManifest.bundledDiarization())
+    }
+
+    /// The teacher behind "Learn my voice", verified and on disk.
+    func installLessonTeacherMarker() throws {
+        try installMarker(for: try ModelManifest.bundledLessonTeacher())
     }
 
     /// Where the speaker diarization model would be installed under this harness.
@@ -1038,7 +1108,8 @@ final class AppHarness {
                 .init(
                     path: file.path,
                     byteCount: file.byteCount,
-                    modifiedAt: values.contentModificationDate
+                    modifiedAt: values.contentModificationDate,
+                    identity: SecondEarFileStamp(of: url)
                 )
             )
         }
@@ -1048,6 +1119,14 @@ final class AppHarness {
             installedFiles: installedFiles.sorted { $0.path < $1.path }
         )
         try JSONEncoder().encode(marker).write(to: layout.readyMarker)
+    }
+}
+
+private extension AppEnvironment {
+    func learning(in lessons: LessonCenter.Surroundings?) -> AppEnvironment {
+        var environment = self
+        environment.lessons = lessons
+        return environment
     }
 }
 
@@ -1130,7 +1209,9 @@ final class BlockingModelDownloader: ModelDownloading, @unchecked Sendable {
 
 @MainActor
 final class FakeHotkeyMonitor: HotkeyMonitoring {
+    // Hardware state can change independently of callback delivery.
     var isKeyDown = true
+    var releasedAt: ContinuousClock.Instant?
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?
     var onDoubleTap: (() -> Void)?
@@ -1162,6 +1243,7 @@ final class FakeHotkeyMonitor: HotkeyMonitoring {
 /// Pre-known recognition response.
 final class FakeTranscription: @unchecked Sendable {
     var text = "Ping test"
+    var usedSpeakerConditioning = false
     /// Word timings, for the takes where a pause matters.
     var words: [ASRResult.Word] = []
     var error: (any Error)?
@@ -1244,6 +1326,10 @@ actor ScriptedImportRecognizer: DictationRecognizing {
     private(set) var vocabularies: [[String]] = []
     func setVocabulary(_ terms: [String]) { vocabularies.append(terms) }
 
+    /// The languages handed over last, nil when none ever were.
+    private(set) var languages: [String]?
+    func setLanguages(_ codes: [String]) { languages = codes }
+
     var isPrepared: Bool { loaded != nil }
     var isBusy: Bool { false }
     /// A decode is waiting for `releaseDecode()`.
@@ -1301,6 +1387,17 @@ actor ScriptedImportRecognizer: DictationRecognizing {
 }
 
 actor ReadinessControlledRecognizer: DictationRecognizing {
+    nonisolated let hasSpeakerConditioning: Bool
+    /// Whose voice each file was read with, nothing where it was read without one.
+    private(set) var personsAskedFor: [SpeakerConditioning?] = []
+
+    init(hasSpeakerConditioning: Bool = false) { self.hasSpeakerConditioning = hasSpeakerConditioning }
+
+    func transcribe(fileURL: URL, speakerConditioning: SpeakerConditioning?) async throws -> ASRResult {
+        personsAskedFor.append(speakerConditioning)
+        return try await transcribe(fileURL: fileURL)
+    }
+
     private var prepared = false
     private(set) var warmUps = 0
     /// How many times the engine was actually asked to load the model.
@@ -1342,12 +1439,15 @@ actor ReadinessControlledRecognizer: DictationRecognizing {
 
     /// What a file decode answers: "Recognize again" reads a take's kept audio.
     private var fileResult = ASRResult(text: "", audioDuration: 1, processingDuration: 0)
+    private var fileHandler: (@Sendable (URL) async throws -> ASRResult)?
     private(set) var fileDecodes = 0
 
     func setFileResult(_ result: ASRResult) { fileResult = result }
+    func setFileHandler(_ handler: (@Sendable (URL) async throws -> ASRResult)?) { fileHandler = handler }
 
     func transcribe(fileURL: URL) async throws -> ASRResult {
         fileDecodes += 1
+        if let fileHandler { return try await fileHandler(fileURL) }
         return fileResult
     }
 

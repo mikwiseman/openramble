@@ -16,13 +16,18 @@ const LEAD: usize = 24;
 /// How much is shown after the first found word.
 const TRAIL: usize = 150;
 
-/// Around the first of `terms`, which are folded and all in the document.
-pub(crate) fn exact(document: &Document, terms: &[String]) -> Hit {
+/// Around the unique spoken pair, otherwise the first of the folded terms.
+pub(crate) fn exact(document: &Document, terms: &[String], adjacent: bool) -> Hit {
     let text = Folded::new(&document.text);
-    let first = terms
+    let mut first = terms
         .iter()
         .filter_map(|term| Some((text.ranges(term).next()?, term)))
         .min_by_key(|(range, _)| range.start);
+    if adjacent {
+        if let Some(pair) = unique_pair(document, &text, terms) {
+            first = Some((pair, &terms[0]));
+        }
+    }
     // Found by its title: the words themselves start at the beginning.
     let Some((range, term)) = first else {
         return opening(document, &text);
@@ -36,6 +41,92 @@ pub(crate) fn exact(document: &Document, terms: &[String]) -> Hit {
         start_ms: start_ms(term, range.start, document, &text),
         snippet,
     }
+}
+
+/// Prefer the first word of the only intact phrase in a timed transcript.
+/// A space or tab can join its words, but never a line break.
+fn unique_pair(document: &Document, text: &Folded, terms: &[String]) -> Option<Range<usize>> {
+    let [one, two] = terms else { return None };
+    if document.spans.is_empty()
+        || one == two
+        || !terms.iter().all(|t| t.chars().all(char::is_alphanumeric))
+    {
+        return None;
+    }
+    let chars = &text.characters;
+    // A soft hyphen or an invisible joiner can sit inside a word.
+    let in_word = |c: &char| {
+        c.is_alphanumeric()
+            || matches!(
+                c,
+                '_' | '\u{ad}' | '\u{200b}'..='\u{200d}' | '\u{2060}' | '\u{feff}'
+            )
+    };
+    // A folded match can end halfway through a letter ("gros" in "groß").
+    let whole =
+        |r: &Range<usize>, term: &str| fold(&chars[r.clone()].iter().collect::<String>()) == term;
+    let mut following = text.ranges(two).peekable();
+    let mut found = None;
+    for first in text.ranges(one) {
+        while following.peek().is_some_and(|r| r.start <= first.end) {
+            following.next();
+        }
+        let Some(second) = following.peek() else {
+            break;
+        };
+        if chars[..first.start].last().is_some_and(in_word)
+            || chars.get(second.end).is_some_and(in_word)
+            || !chars[first.end..second.start]
+                .iter()
+                .all(|c| matches!(c, ' ' | '\t'))
+            || !whole(&first, one)
+            || !whole(second, two)
+        {
+            continue;
+        }
+        if found.replace(first).is_some() {
+            return None;
+        }
+    }
+    let first = found?;
+    // A variant can keep the earlier start, never supply a new one.
+    let earlier = fold(&chars[..first.start].iter().collect::<String>());
+    for line in earlier.split(|c| is_newline(c) || ends(c)) {
+        let words = line.split(|c: char| !c.is_alphanumeric() && !matches!(c, '\'' | '’'));
+        let mut after_first = false;
+        for word in words.filter(|word| !word.is_empty()) {
+            if after_first && variant(word, two) {
+                return None;
+            }
+            after_first = variant(word, one);
+        }
+    }
+    let mut rest = document.text.as_str();
+    for (i, span) in document.spans.iter().enumerate() {
+        if i > 0 {
+            rest = rest.strip_prefix('\n')?;
+        }
+        rest = rest.strip_prefix(&span.text)?;
+    }
+    rest.is_empty().then_some(first)
+}
+
+/// Allow attached Hebrew prefixes and changes to a Russian ending (й folds to и).
+fn variant(word: &str, term: &str) -> bool {
+    if word.starts_with(term) {
+        return true;
+    }
+    if let Some(prefix) = word.strip_suffix(term) {
+        return prefix.chars().all(|c| "משהוכלב".contains(c));
+    }
+    let same = word
+        .chars()
+        .zip(term.chars())
+        .take_while(|(a, b)| a == b)
+        .count();
+    same >= 3
+        && term.chars().count() <= same + 2
+        && term.chars().skip(same).all(|c| "аеиоуыэюяь".contains(c))
 }
 
 /// Around the sentence that says the most of what was asked.

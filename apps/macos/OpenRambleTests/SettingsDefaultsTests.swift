@@ -93,6 +93,34 @@ final class SettingsDefaultsTests: XCTestCase {
         XCTAssertFalse(state.voiceLockEnabled)
     }
 
+    /// An old enabled preference can outlive its profile. When the UI says
+    /// Everyone, dictation cannot obtain fresh audio to enroll a speaker.
+    func testEveryoneNeverFeedsDictationAudioToVoiceEnrollment() async throws {
+        try harness.installModelMarker()
+        try harness.installDiarizationModelMarker()
+        harness.defaults.set(true, forKey: "voiceLockEnabled")
+        let state = harness.makeState()
+        await state.refreshModelState()
+        let filter = try XCTUnwrap(state.controller?.filterVoiceLockWords)
+        XCTAssertTrue(state.diarizationModelState.isReady)
+        XCTAssertTrue(state.voiceLockEnabled)
+        let partial = VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 3, sampleCount: 1, enrolledDeviceUID: "desk"
+        )
+        let cases: [[String: VoiceLockProfile]] = [[:], ["desk": partial]]
+        for profiles in cases {
+            state.voiceLockProfiles = profiles
+            XCTAssertFalse(state.isVoiceLockActive)
+            let outcome = await filter([ASRResult.Word(text: "Hello", start: 0, end: 1)]) {
+                XCTFail("Everyone must not request a voice sample from a dictation")
+                return nil
+            }
+            XCTAssertEqual(outcome, .passThrough(.profileNotReady))
+            XCTAssertEqual(state.voiceLockProfiles, profiles)
+        }
+    }
+
     /// "Only me" before the voice is known here opens the page that teaches it;
     /// "Everyone here" only turns the lock off.
     func testOnlyMeAsksForTheVoiceWhenItIsNotKnownHere() {

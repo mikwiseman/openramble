@@ -95,6 +95,9 @@ struct LiveTake: Sendable, Equatable {
     /// How much audio is waiting to be written.
     var waiting: Int { segmenter.pendingSampleCount }
 
+    /// From here on it is speech, in this take.
+    var speech: Float { limit }
+
     /// What is softer than this is no word, however softly it is said. What
     /// lies between it and speech may be one. The Mac's floor, lower for a
     /// quiet voice as the limit of speech is.

@@ -4,14 +4,15 @@
 // the place of each is known without laying it out.
 
 import { app, attempt, invoke, on, tell } from "./app.js";
-import { clock, closeMenu, openMenu, textTabs } from "./controls.js";
-import { inTurn, make, own, part, show, sign, write } from "./dom.js";
+import { announce, clock, closeMenu, openMenu, textTabs } from "./controls.js";
+import { attribute, inTurn, make, own, part, show, sign, write } from "./dom.js";
+import { ctrlLetter, isActionKey, isPlainKey } from "./keys.mjs";
 import { SCOPES, begun, coveredShare, isJustMade, isRecording, isWordless, keepSame, lengthOf, lineOf, parts, passage } from "./list-index.mjs";
 import * as place from "./place.mjs";
 import { recorder } from "./recorder.js";
 import { rowLine } from "./row-line.js";
 import { matching, plain } from "./settings-list.mjs";
-import { sound } from "./sound.js";
+import { isCovered, sound } from "./sound.js";
 
 /** In a page whose letters are 16 high. Larger text has higher rows: `measure`. */
 const FEET = { heading: 34, row: 55, find: 36, live: 55, nothing: 60 };
@@ -42,20 +43,25 @@ const nameOf = (item) => item.id ?? item.key;
 
 export function side(frame) {
   // ---------- the search ----------
-  const field = make("input", { type: "text", id: "search", autocomplete: "off", spellcheck: false });
-  const keys = make("kbd", { "aria-hidden": "true" }, "Ctrl F");
+  const field = make("input", { type: "text", role: "searchbox", id: "search", autocomplete: "off", spellcheck: false, "aria-describedby": "search-keys" });
+  const keys = make("kbd", { id: "search-keys", "aria-hidden": "true" }, "Ctrl F");
   const clear = make("button", { type: "button", className: "clear", dataset: { does: "clear-search" } }, sign("il-close"));
   const search = make("label", { className: "search" }, sign("il-search"), field, keys, clear);
 
   const search_ = { query: "", found: null, scope: "all" };
   let waiting = null;
+  let composing = false;
+  let wasNothing = false; // said for these letters already: the list is read again whenever something was said
   const look = inTurn(async () => {
     const query = search_.query.trim();
-    if (!query) return;
+    if (composing || !query) return;
     const answer = await invoke("search_everything", { query }).catch(() => ({ exact: [], related: [] }));
-    if (query !== search_.query.trim()) return;
+    if (composing || query !== search_.query.trim()) return;
     search_.found = { exact: keepSame(search_.found?.exact ?? [], answer.exact), related: keepSame(search_.found?.related ?? [], answer.related) };
     sort();
+    const isNothing = items.length === 1 && items[0].kind === "nothing";
+    if (isNothing && !wasNothing) announce(items[0].title);
+    wasNothing = isNothing;
     answered?.();
     answered = null;
   });
@@ -65,22 +71,45 @@ export function side(frame) {
   function type(query) {
     // A search begins in everything: under Recordings it would say that a dictation is not there.
     if (!search_.query.trim() && query.trim()) search_.scope = "all";
+    if (query !== search_.query) {
+      wasNothing = false;
+      answered = null;
+    }
     search_.query = query;
-    if (field.value !== query) field.value = query;
+    if (field.value !== query) {
+      field.value = query;
+      composing = false; // the word that was being composed is gone
+    }
     show(keys, !query);
+    attribute(field, "aria-describedby", query ? null : keys.id);
     show(clear, Boolean(query));
     clearTimeout(waiting);
     if (query.trim()) waiting = setTimeout(look, PAUSE);
-    else search_.found = null;
+    else {
+      search_.found = null;
+      answered = null;
+    }
     paintScopes();
     sort();
   }
-  field.addEventListener("input", () => type(field.value));
+  // Wait for the whole word, including when the final input precedes compositionend.
+  field.addEventListener("compositionstart", () => (composing = true));
+  field.addEventListener("compositionend", () => {
+    composing = false;
+    type(field.value);
+  });
+  field.addEventListener("input", (event) => {
+    if (event.isComposing) composing = true;
+    type(field.value);
+  });
   clear.addEventListener("click", () => {
+    composing = false;
+    answered = null;
     type("");
     field.focus();
   });
   field.addEventListener("keydown", (event) => {
+    if (!isPlainKey(event)) return;
     if (event.key === "ArrowDown") {
       // The first row is marked and not opened yet: Enter opens it.
       active = stops[0] ?? null;
@@ -199,7 +228,23 @@ export function side(frame) {
     const isWaiting = isSearching && !search_.found; // its answer is on its way: what stood there stays
     const note = (id) => ({ kind: "nothing", key: "nothing", title: app.say.label(id) });
     if (isWaiting && items.length) {
-      items = [...finds(), ...items.filter(({ kind, key }) => ["heading", "row"].includes(kind) && key !== "finds")];
+      // Drop deleted rows and empty headings even while search results are still pending.
+      const live = new Map([
+        ...(search_.scope === "recordings" ? [] : app.history),
+        ...(search_.scope === "dictations" ? [] : app.recordings),
+      ].map((row) => [row.id, row]));
+      const kept = [];
+      let heading = null;
+      for (const item of items) {
+        if (item.kind === "heading" && item.key !== "finds") heading = item;
+        else if (item.kind === "row" && live.has(item.id)) {
+          if (heading) kept.push(heading);
+          heading = null;
+          const row = live.get(item.id);
+          kept.push(row === item.row ? item : { ...item, row });
+        }
+      }
+      items = [...finds(), ...kept];
       if (!items.length) items.push(note("history.nothingFound"));
     } else {
       items = finds();
@@ -326,7 +371,7 @@ export function side(frame) {
     if (item.kind === "live") {
       const isOver = !recorder.isRunning;
       const words = isOver ? "window.lastRecording" : { paused: "take.paused", saving: "take.writing" }[recorder.phase] ?? "meetings.recording";
-      const node = make("div", { className: "row", role: "option", id: "row-live" }, make("div", { className: "row-head" }, make("i", { className: `dot is-small${recorder.phase === "live" ? "" : " is-open"}` }), app.say.label(words)), make("div", { className: "row-foot" }, make("span", { className: "row-time" }, app.say.time(recorder.startedAt))));
+      const node = make("div", { className: "row", role: "option", id: "row-live" }, make("div", { className: "row-head" }, make("i", { className: `dot is-small${recorder.phase === "live" ? "" : " is-open"}`, "aria-hidden": "true" }), app.say.label(words)), make("div", { className: "row-foot" }, make("span", { className: "row-time" }, app.say.time(recorder.startedAt))));
       node.addEventListener("click", () => open(item));
       return { node, close };
     }
@@ -344,7 +389,7 @@ export function side(frame) {
     else if (row.voiceLockSuppressed) head.append(quiet(app.say.label("history.anotherVoice")));
     else if (!isIt && isWordless(row)) head.append(quiet(app.say.label("history.wordless")));
     else if (hit && !app.preferences.coverHistory) head.append(...marked(passage(hit)));
-    else if (covered && !(isIt && row.title) && text) head.append(make("i", { className: "cover", "aria-hidden": "true" }));
+    else if (covered && !(isIt && row.title) && text) head.append(make("i", { className: "cover", "aria-hidden": "true" }), make("span", { className: "is-only-heard" }, app.say.say("said.covered")));
     else if (text) head.append(own(lineOf(text)));
     // It has no words yet, or nobody spoke. It does not run any more.
     else head.append(quiet(app.say.when(begun(row))));
@@ -390,7 +435,7 @@ export function side(frame) {
       paintRows();
     };
     input.addEventListener("keydown", (event) => {
-      if (!event.isComposing && ["Enter", "Escape"].includes(event.key)) {
+      if (isActionKey(event) && ["Enter", "Escape"].includes(event.key)) {
         event.preventDefault();
         // First, because a field that loses the keyboard keeps the name.
         finish(event.key === "Enter");
@@ -483,18 +528,18 @@ export function side(frame) {
     event.preventDefault();
     event.stopPropagation();
     const row = items[whereIs.get(id)].row;
-    const chosen = place.chosen(frame.place.page);
+    const chosen = frame.chosen;
     const ids = chosen.includes(id) ? chosen : [id];
     active = id;
     paintRows();
     openMenu(list, [
-      ids.length === 1 && !isRecording(row) && !isWordless(row) && { label: app.say.label("history.copy"), keys: "Ctrl C", act: () => frame.copySaid(ids) },
+      ids.length === 1 && !isRecording(row) && !isWordless(row) && { label: app.say.label("history.copy"), keys: "Ctrl C", isDisabled: isCovered() || row.voiceLockSuppressed, act: () => frame.copySaid(ids) },
       ids.length === 1 && isRecording(row) && { label: app.say.label("window.rename"), keys: "F2", act: () => rename(id) },
       { label: app.say.label("history.delete"), keys: "Del", isDanger: true, act: () => frame.deleteSaid(ids) },
     ].filter(Boolean), { name: app.say.label("window.more"), at: { x: event.clientX, y: event.clientY } });
   });
   list.addEventListener("keydown", (event) => {
-    if (event.target !== list) return;
+    if (event.target !== list || !isActionKey(event)) return;
     const now = stops.indexOf(active);
     const here = items[whereIs.get(active)];
     const page = Math.max(1, Math.floor((list.clientHeight - end()) / HEIGHTS.row) - 1);
@@ -502,21 +547,22 @@ export function side(frame) {
     const chosen = place.chosen(frame.place.page).filter((id) => whereIs.has(id));
     // The ring stands on something that is not open: what is open is not meant then.
     const isBeside = isByKeys && here && !chosen.includes(here.id);
-    if (to !== undefined && !event.altKey) {
+    const isPlain = !event.ctrlKey;
+    if (to !== undefined) {
       if (event.key === "ArrowUp" && now <= 0) field.focus();
       else if (stops.length) step(stops[Math.max(0, Math.min(stops.length - 1, to))], event.shiftKey);
-    } else if (["Enter", " "].includes(event.key) && isBeside) {
+    } else if (isPlain && ["Enter", " "].includes(event.key) && isBeside) {
       if (here.kind === "row") choose([(anchor = here.id)]);
       else {
         open(here);
         frame.land();
       }
-    } else if (event.key === "Enter" && chosen.length) frame.land();
-    else if (event.ctrlKey && event.code === "KeyA" && order.length) choose(order, { isAdding: true });
+    } else if (isPlain && event.key === "Enter" && chosen.length) frame.land();
+    else if (ctrlLetter(event) === "a" && order.length) choose(order, { isAdding: true });
     else if (isBeside) return;
-    else if (event.key === " " && chosen.length === 1) event.repeat || frame.playSaid(chosen[0]);
-    else if (event.key === "F2" && chosen.length === 1) rename(chosen[0]);
-    else if (["Delete", "Backspace"].includes(event.key) && chosen.length) event.repeat || frame.deleteSaid(chosen);
+    else if (isPlain && event.key === " " && chosen.length === 1) event.repeat || frame.playSaid(chosen[0]);
+    else if (isPlain && event.key === "F2" && chosen.length === 1) rename(chosen[0]);
+    else if (isPlain && ["Delete", "Backspace"].includes(event.key) && chosen.length) event.repeat || frame.deleteSaid(chosen);
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -535,11 +581,11 @@ export function side(frame) {
     sort();
   }).observe(list);
 
-  const fold = make("button", { type: "button", className: "pill is-quiet is-round fold", dataset: { does: "fold" } }, sign("il-side"));
+  const fold = make("button", { type: "button", className: "pill is-quiet is-round fold", "aria-controls": "side", "aria-expanded": "true", dataset: { does: "fold" } }, sign("il-side"));
   fold.addEventListener("click", () => frame.toggleList());
-  const node = make("aside", { className: "side" },
+  const node = make("aside", { className: "side", id: "side" },
     make("div", { className: "side-top" }, search, fold),
-    make("nav", { className: "places" }, places.map(({ button }) => button)),
+    make("nav", { className: "places", "aria-label": "Ramble" }, places.map(({ button }) => button)),
     scopes.host, list, make("div", { className: "list-end", "aria-hidden": "true" }));
 
   let said = null;
@@ -550,7 +596,7 @@ export function side(frame) {
       list.setAttribute("aria-label", app.say.label("window.everything"));
       field.placeholder = app.say.label("history.search");
       field.setAttribute("aria-label", field.placeholder);
-      search.title = `${field.placeholder} (Ctrl+F)`;
+      search.title = field.placeholder;
       clear.title = app.say.label("window.clearSearch");
       clear.setAttribute("aria-label", clear.title);
       fold.title = app.say.label("window.fold");
@@ -571,6 +617,8 @@ export function side(frame) {
     if (changed.has("shown")) seenSince = Date.now() / 1000;
     if (changed.has("notes")) layEnd();
     if (changed.has("hidden")) {
+      composing = false;
+      answered = null;
       closeMenu();
       type("");
       byKeys(false);
@@ -609,6 +657,10 @@ export function side(frame) {
       field.focus();
       field.select();
     },
-    clearSearch: () => type(""),
+    clearSearch() {
+      composing = false;
+      answered = null;
+      type("");
+    },
   };
 }

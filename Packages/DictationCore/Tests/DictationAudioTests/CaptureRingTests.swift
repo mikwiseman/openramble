@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreAudio
+import os
 import XCTest
 @testable import DictationAudio
 
@@ -141,6 +142,7 @@ final class CaptureRingTests: XCTestCase {
         ring.finish()
 
         XCTAssertEqual(received.overflowCount, 1)
+        XCTAssertTrue(ring.hasOverflowed, "the take is told what happened, not that the microphone is gone")
         XCTAssertEqual(received.all.map(\.first), (0..<ring.slotCount).map(Float.init))
     }
 
@@ -267,5 +269,92 @@ final class CaptureRingTests: XCTestCase {
 
         XCTAssertEqual(received.all.count, 1)
         XCTAssertEqual(received.all.first?.first, 0.25)
+    }
+
+    /// Pause boundaries are stamped on the audio thread when each cycle enters
+    /// the ring, so a delayed worker draining across Space retains speech caught
+    /// before Space and excludes private speech caught during Space.
+    func testRingStampsPauseBoundariesAtCaptureNotDequeue() throws {
+        let ring = try XCTUnwrap(CaptureRing(format: format, framesPerCycle: 512))
+        let gate = CapturePauseGate(seamSamples: 512)
+        let initial = gate.attachStampSink { [weak ring] raw in ring?.setPauseStamp(raw) }
+        ring.setPauseStamp(initial)
+
+        // Write cycles across pause & resume BEFORE the worker starts draining.
+        Cycle(value: 0.3, sampleTime: 0).write(into: ring)
+        gate.setPaused(true)
+        Cycle(value: -0.4, sampleTime: 512).write(into: ring)
+        Cycle(value: -0.5, sampleTime: 1_024).write(into: ring)
+        gate.setPaused(false)
+        Cycle(value: 0.2, sampleTime: 1_536).write(into: ring)
+
+        let admitted = OSAllocatedUnfairLock<[Float]>(initialState: [])
+        let thread = Thread {
+            ring.runStamped({
+                { buffer, _, stamp in
+                    guard let ptr = buffer.floatChannelData?[0] else { return }
+                    let samples = Array(UnsafeBufferPointer(start: ptr, count: Int(buffer.frameLength)))
+                    let kept = gate.admit(samples, at: stamp)
+                    admitted.withLock { $0 += kept }
+                }
+            }, onOverflow: {})
+        }
+        thread.start()
+        ring.finish()
+
+        let out = admitted.withLock { $0 }
+        XCTAssertEqual(out.count, 512 + 512 + 512)
+        XCTAssertEqual(out.filter { $0 > 0.25 }.count, 512, "pre-pause speech kept")
+        XCTAssertEqual(out.filter { $0 == 0 }.count, 512, "pause seam silence")
+        XCTAssertEqual(out.filter { $0 < 0 }.count, 0, "private paused speech excluded")
+        XCTAssertEqual(out.last ?? 0, 0.2, accuracy: 1e-4)
+        XCTAssertEqual(gate.committedSampleCount, out.count)
+    }
+
+    /// AudioHardware.h allows a disabled stream to deliver `mData == nil` with
+    /// nonzero `mDataByteSize`. Zero the destination slot so previous ring
+    /// audio from an earlier rotation can never replay.
+    func testNilDataWithValidByteCountCannotReplayOldAudio() throws {
+        let ring = try XCTUnwrap(CaptureRing(format: format, framesPerCycle: 512))
+        let received = Received()
+        for n in 0..<ring.slotCount {
+            Cycle(value: 0.25, sampleTime: Double(n * 512)).write(into: ring)
+        }
+        let handler: CaptureHandler = { buffer, time in
+            received.add(buffer, time)
+            guard Int(time.sampleTime) == (ring.slotCount - 1) * 512 else { return }
+            for n in 0..<12 {
+                var list = AudioBufferList()
+                var stamp = AudioTimeStamp()
+                stamp.mSampleTime = Double((ring.slotCount + n) * 512)
+                stamp.mFlags = .sampleTimeValid
+                list.mNumberBuffers = 1
+                list.mBuffers = AudioBuffer(mNumberChannels: 1, mDataByteSize: 512 * 4, mData: nil)
+                ring.write(&list, at: &stamp)
+            }
+            _ = ring.sealForFreeze()
+        }
+        ring.run({ handler }, onOverflow: { received.overflowed() })
+        ring.finish()
+        XCTAssertEqual(received.overflowCount, 0)
+        XCTAssertEqual(received.all.prefix(ring.slotCount).filter { $0.first == 0.25 }.count, ring.slotCount)
+        XCTAssertTrue(received.all.dropFirst(ring.slotCount).allSatisfy { $0.first == 0 })
+    }
+
+    func testRingHasOverflowedLatchesAfterOverflow() throws {
+        let ring = try XCTUnwrap(CaptureRing(format: format, framesPerCycle: 512))
+        XCTAssertFalse(ring.hasOverflowed)
+        for n in 0..<(ring.slotCount + 2) {
+            Cycle(value: 0.25, sampleTime: Double(n * 512)).write(into: ring)
+        }
+        XCTAssertTrue(ring.hasOverflowed)
+        let sealed = ring.sealForFreeze()
+        XCTAssertTrue(sealed.overflowed)
+        // A sealed ring waits for its worker to drain every accepted cycle.
+        let received = Received()
+        _ = worker(ring, into: received)
+        ring.finish()
+        XCTAssertTrue(ring.hasOverflowed)
+        XCTAssertEqual(received.all.count, ring.slotCount)
     }
 }

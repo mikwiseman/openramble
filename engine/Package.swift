@@ -18,6 +18,7 @@ let package = Package(
             publicHeadersPath: "include",
             cSettings: [.unsafeFlags(["-O3"])],
             linkerSettings: [
+                .linkedFramework("Accelerate", .when(platforms: [.macOS])),
                 .linkedFramework("Metal", .when(platforms: [.macOS, .iOS])),
                 .linkedFramework("Foundation", .when(platforms: [.macOS, .iOS])),
             ]

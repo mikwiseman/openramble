@@ -5,6 +5,7 @@ import { copyPill, morePill, openMenu, peekPill, pill, scrollPage } from "./cont
 import { make, part, show, write } from "./dom.js";
 import { unlessCovered } from "./covered.js";
 import { footLine, pageWithFoot } from "./foot.js";
+import { isPlainKey } from "./keys.mjs";
 import { lengthOf } from "./list-index.mjs";
 import { recorder } from "./recorder.js";
 import { bare, canContinue, heardPart, isLong, lineOver, stateOf, wordFrom } from "./said-rules.mjs";
@@ -49,7 +50,7 @@ export function theDictation(frame, page) {
   let isPeeked = false; // it is seen while its button is held
   let words = null; // the words that can be clicked, where they are on the page
 
-  const line = make("p", { className: "said-when" });
+  const line = make("h1", { className: "said-when" });
   const tabs = part(make("div", { className: "said-tabs" }));
   const said = part(make("div"));
   const box = make("div", { className: "said-box" }, said.host);
@@ -150,7 +151,11 @@ export function theDictation(frame, page) {
       words?.close();
       words = state === "words" ? saidWords(row.text, { choose: fix }) : state === "theirWords" ? saidWords(row.text) : null;
       // The panel stays while its word still stands there.
-      if (panel && (state !== "words" || !words.words[panel.at] || bare(words.wordAt(panel.at)) !== panel.heard)) closePanel();
+      if (panel && (state !== "words" || !words.words[panel.at] || bare(words.wordAt(panel.at)) !== panel.heard)) {
+        const hadPanel = panel.node.contains(document.activeElement);
+        closePanel();
+        if (hadPanel) queueMicrotask(() => land());
+      }
       if (panel) queueMicrotask(() => panel && words?.open(panel.at));
       if (words) return words.node;
       if (state === "shaped") return shapedWords(shaped.text);
@@ -165,6 +170,7 @@ export function theDictation(frame, page) {
     const goesOn = canContinue(row, now);
     const isFree = !recorder.isRunning && app.phase === "idle";
     if (goesOn) expires = setTimeout(paint, Math.min(row.continueUntil - now, 3600) * 1000 + 50);
+    const hadActions = actions.host.contains(document.activeElement);
     actions.draw([row, state, goesOn, isFree], () => {
       const hasWords = ["words", "shaped", "theirWords"].includes(state);
       return [
@@ -175,6 +181,9 @@ export function theDictation(frame, page) {
         morePill({ items: () => more(state) }),
       ];
     });
+    if (hadActions && (!actions.host.contains(document.activeElement) || document.activeElement?.disabled)) {
+      (actions.host.querySelector(".pill:not(:disabled)") ?? box.querySelector('[data-does="words"]') ?? frame.host.querySelector("#sheet"))?.focus({ preventScroll: true });
+    }
   }
   function more(state) {
     const button = actions.host.querySelector("[data-does=more]");
@@ -210,7 +219,7 @@ export function theDictation(frame, page) {
 
   /** Space plays, wherever on the page the keyboard is and does not press something itself. */
   const plays = (event) => {
-    if (event.key !== " " || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key !== " " || event.defaultPrevented || !isPlainKey(event)) return;
     const isHere = node.contains(event.target) || event.target.contains(node);
     if (!isHere || event.target.closest("button, input, [role=slider]")) return;
     event.preventDefault();

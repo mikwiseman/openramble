@@ -222,7 +222,8 @@ final class AppStateIdleTests: XCTestCase {
 
     /// What is written down before bed is not thrown away: the person has already said it.
     func testScenario009() async throws {
-        let state = try await makeReadyState()
+        // A tenth of a second holds no word, and the end of such a take has its own reason.
+        let state = try await makeReadyState(recordingDuration: 2)
         monitor.onPress?()
         try await waitFor("recording has started") { state.dictationState == .listening }
 
@@ -328,6 +329,23 @@ final class AppStateIdleTests: XCTestCase {
         XCTAssertEqual(state.lastNotice?.message.contains("audio device was disconnected"), true)
         let recording = await capture.isRecording
         XCTAssertFalse(recording)
+    }
+
+    /// The Mac was too busy to take in all of the sound. The microphone is still
+    /// there, so nobody is told that it was disconnected.
+    func testASoundWithAHoleIsKeptAndTheMicrophoneIsNotBlamed() async throws {
+        let state = try await makeReadyState(recordingDuration: 2)
+        monitor.onPress?()
+        try await waitFor("recording has started") { state.dictationState == .listening }
+        let running = await capture.session
+        harness.captureFailure?(try XCTUnwrap(running), .soundLost)
+
+        try await waitFor("the take is in the list, with its sound") {
+            state.dictationState == .idle && state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
+        }
+        XCTAssertEqual(state.history.first?.isUnfinished, true)
+        XCTAssertEqual(state.lastNotice?.message.contains("Recording stopped unexpectedly."), true)
+        XCTAssertEqual(state.lastNotice?.message.contains("disconnected"), false)
     }
 
     /// After disconnect, recognition does not start on the trimmed audio, and

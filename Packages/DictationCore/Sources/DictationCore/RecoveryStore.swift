@@ -172,47 +172,67 @@ private final class RecordingRecoveryTransactionGate: @unchecked Sendable {
     func release() { lock.withLock { occupied = false } }
 }
 
-/// A take is followed from before capture starts. Keep its owner alive
-/// across a rename even if a paste lands while the filesystem is busy.
-private final class TakeFiles: @unchecked Sendable {
-    private struct Entry { weak var file: RecordingDisposition? }
+private final class RetryMoveTracker: @unchecked Sendable {
+    private struct RecordedMove {
+        let source: URL
+        let sourceName: String
+        let destination: URL
+        let sequence: UInt64
+    }
+
     private let lock = NSLock()
-    private var entries: [Entry] = []
+    private var followed: [RecordingDisposition] = []
+    private var recentMoves: [RecordedMove] = []
+    private let maximumEntries = 64
 
     func follow(_ file: RecordingDisposition) {
-        lock.withLock {
-            entries.removeAll { $0.file == nil || $0.file === file }
-            entries.append(Entry(file: file))
-        }
-    }
-
-    private func owners(of url: URL) -> [RecordingDisposition] {
-        let files = lock.withLock { entries.compactMap(\.file) }
-        return files.filter { $0.owns(url) }
-    }
-
-    func retired(_ url: URL) -> Bool {
-        owners(of: url).contains { $0.state == .deleteRequested }
-    }
-
-    func move(_ source: URL, to destination: URL, using manager: FileManager, _ action: () throws -> Void) throws {
-        let files = owners(of: source)
-        do {
-            try action()
-        } catch {
-            // A wrapper can throw after the atomic rename succeeded.
-            if !manager.fileExists(atPath: source.path), manager.fileExists(atPath: destination.path) {
-                for file in files { file.moved(from: source, to: destination) }
+        let retroactive: [(URL, URL)] = lock.withLock {
+            followed.removeAll { $0 === file || $0.state == .published }
+            followed.append(file)
+            if followed.count > maximumEntries {
+                followed.removeFirst(followed.count - maximumEntries)
             }
-            throw error
+            return recentMoves.compactMap { move in
+                move.sequence > file.creationSequence ? (move.source, move.destination) : nil
+            }
         }
-        // A concurrent Delete All or successful paste wins here too.
-        for file in files { file.moved(from: source, to: destination) }
+        for (source, destination) in retroactive {
+            file.moved(from: source, to: destination)
+        }
+    }
+
+    func isRetired(_ url: URL) -> Bool {
+        let targets: [RecordingDisposition] = lock.withLock { followed }
+        return targets.contains { $0.state == .deleteRequested && $0.owns(url) }
+    }
+
+    func isInWork(_ url: URL) -> Bool {
+        let targets: [RecordingDisposition] = lock.withLock { followed }
+        return targets.contains { $0.isInWork && $0.owns(url) }
+    }
+
+    func recordMove(from source: URL, to destination: URL) {
+        let move = RecordedMove(
+            source: source,
+            sourceName: source.nameThroughLinks,
+            destination: destination,
+            sequence: RecordingDispositionSequence.next()
+        )
+        let targets: [RecordingDisposition] = lock.withLock {
+            recentMoves.removeAll { $0.sourceName == move.sourceName }
+            recentMoves.append(move)
+            if recentMoves.count > maximumEntries {
+                recentMoves.removeFirst(recentMoves.count - maximumEntries)
+            }
+            return followed
+        }
+        for file in targets {
+            file.moved(from: source, to: destination)
+        }
     }
 }
 
 private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable {
-    private let takeFiles: TakeFiles
     private let directory: URL
     private let fileManager: FileManager
     private let gate: RecordingRecoveryTransactionGate
@@ -220,6 +240,7 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
     private let maximumAge: TimeInterval
     private let maximumBytes: Int64
     private let mayForget: @Sendable () -> Bool
+    private let retryTracker: RetryMoveTracker
     private let maintenanceLock = NSLock()
     private var maintenanceInFlight = false
     private var maintenancePending = false
@@ -231,16 +252,16 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
         maximumAge: TimeInterval,
         maximumBytes: Int64,
         mayForget: @escaping @Sendable () -> Bool,
-        takeFiles: TakeFiles,
+        retryTracker: RetryMoveTracker = RetryMoveTracker(),
         gate: RecordingRecoveryTransactionGate = .shared
     ) {
-        self.takeFiles = takeFiles
         self.directory = directory
         self.fileManager = fileManager
         self.maximumCount = maximumCount
         self.maximumAge = maximumAge
         self.maximumBytes = maximumBytes
         self.mayForget = mayForget
+        self.retryTracker = retryTracker
         self.gate = gate
     }
 
@@ -310,9 +331,8 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
                 return false
             }
             if ticket.sourceURL.standardizedFileURL != ticket.destinationURL.standardizedFileURL {
-                try takeFiles.move(ticket.sourceURL, to: ticket.destinationURL, using: fileManager) {
-                    try fileManager.moveItem(at: ticket.sourceURL, to: ticket.destinationURL)
-                }
+                try fileManager.moveItem(at: ticket.sourceURL, to: ticket.destinationURL)
+                retryTracker.recordMove(from: ticket.sourceURL, to: ticket.destinationURL)
             }
             if ticket.deleteRequested {
                 ticket.complete(.deleted)
@@ -336,6 +356,9 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
             let destinationExists = fileManager.fileExists(atPath: ticket.destinationURL.path)
             let sourceExists = fileManager.fileExists(atPath: ticket.sourceURL.path)
             if destinationExists, ticket.sourceURL == ticket.destinationURL || !sourceExists {
+                if ticket.sourceURL.standardizedFileURL != ticket.destinationURL.standardizedFileURL {
+                    retryTracker.recordMove(from: ticket.sourceURL, to: ticket.destinationURL)
+                }
                 ticket.complete(.committed(ticket.destinationURL))
                 return true
             } else {
@@ -417,13 +440,19 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
 
 /// WAV remaining after a technical error and available for re-ASR.
 public protocol RecordingRecoveryStoring: Sendable {
-    func follow(_ file: RecordingDisposition)
     func preserve(_ source: URL) async throws -> URL?
     func beginPreserve(_ source: URL) -> RecordingRecoveryTicket
+    @discardableResult func deleteWaiting(before: Date, excluding: Set<URL>) async -> Bool
+    func followRetry(_ file: RecordingDisposition)
+    /// Writes down that these files go, and leaves them to their reader. `false`
+    /// when that could not be written.
+    func markDeleted(_ files: [URL]) async -> Bool
 }
 
 extension RecordingRecoveryStoring {
-    public func follow(_ file: RecordingDisposition) {}
+    @discardableResult public func deleteWaiting(before: Date, excluding: Set<URL>) async -> Bool { true }
+    public func followRetry(_ file: RecordingDisposition) {}
+    public func markDeleted(_ files: [URL]) async -> Bool { true }
 
     public func beginPreserve(_ source: URL) -> RecordingRecoveryTicket {
         let ticket = RecordingRecoveryTicket(
@@ -494,15 +523,15 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
     private var maintenanceTask: Task<Void, Never>?
     private var maintenanceGeneration: UInt64 = 0
     private var maintainedTakesDirectory: URL?
+    private nonisolated let retryTracker = RetryMoveTracker()
+
+    public nonisolated func followRetry(_ file: RecordingDisposition) {
+        retryTracker.follow(file)
+    }
     private var maintenanceObservers: [
         UUID: AsyncStream<AbandonedRecordingImportResult>.Continuation
     ] = [:]
     private nonisolated let transactionCoordinator: RecordingRecoveryTransactionCoordinator
-    private nonisolated let takeFiles = TakeFiles()
-
-    public nonisolated func follow(_ file: RecordingDisposition) {
-        takeFiles.follow(file)
-    }
 
     /// Age, number and size count only while `mayForget` says so. Who keeps
     /// their dictations keeps the unfinished ones too, for as long as they
@@ -541,7 +570,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             maximumAge: maximumAge,
             maximumBytes: maximumBytes,
             mayForget: mayForget,
-            takeFiles: takeFiles
+            retryTracker: retryTracker
         )
     }
 
@@ -579,7 +608,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             maximumAge: maximumAge,
             maximumBytes: maximumBytes,
             mayForget: { true },
-            takeFiles: takeFiles
+            retryTracker: retryTracker
         )
     }
 
@@ -654,9 +683,17 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             destination = directory.appending(
                 path: "recording-\(ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-"))-\(UUID().uuidString.prefix(8)).wav"
             )
-            try takeFiles.move(source, to: destination, using: fileManager) {
+            do {
                 try fileManager.moveItem(at: source, to: destination)
+            } catch {
+                // A wrapper can throw after the atomic rename succeeded.
+                if !fileManager.fileExists(atPath: source.path),
+                   fileManager.fileExists(atPath: destination.path) {
+                    retryTracker.recordMove(from: source, to: destination)
+                }
+                throw error
             }
+            retryTracker.recordMove(from: source, to: destination)
         }
         // The move is the commit point. Retention maintenance is retried at
         // launch and may not retroactively convert a valid destination into a
@@ -738,9 +775,9 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         for entry in entries where entry.pathExtension.lowercased() == "wav" {
             // Recheck at the point of use. Another running instance may have
             // persisted Escape/success after the initial directory scan.
-            if takeFiles.retired(entry) || tombstoned.contains(entry.standardizedFileURL)
-                || hasDeletionIntent(for: entry, allowedParents: allowedParents) {
-                try? fileManager.removeItem(at: entry)
+            if tombstoned.contains(entry.standardizedFileURL)
+                || hasDeletionIntent(for: entry, allowedParents: allowedParents)
+                || retryTracker.isRetired(entry) || retryTracker.isInWork(entry) {
                 continue
             }
             // A kernel lease is causal ownership. Unlike mtime it remains
@@ -913,6 +950,22 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         return next
     }
 
+    @discardableResult
+    private func removeWhenFree(_ file: URL) -> Bool {
+        // Its words are still on their way. The mark stays, and the file goes
+        // with the take, or at the next launch.
+        guard !retryTracker.isInWork(file) else { return false }
+        guard let lease = RecordingFileLease.claimExclusiveIfAvailable(at: file) else { return false }
+        defer { lease.release() }
+        guard (try? fileManager.removeItem(at: file)) != nil else { return false }
+        let marker = RecordingDeletionIntent.markerURL(for: file)
+        if !fileManager.fileExists(atPath: file.path),
+           RecordingDeletionIntent.targetURL(for: marker, fileManager: fileManager) != nil {
+            try? fileManager.removeItem(at: marker)
+        }
+        return true
+    }
+
     /// Finish exact delete intents left by a killed process or a wedged unlink.
     ///
     /// An absent target is never enough to clear its intent: another instance
@@ -940,9 +993,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
                 var everyTargetConfirmedRemoved = true
                 for target in targets {
                     tombstoned.insert(target.standardizedFileURL)
-                    let existedBefore = fileManager.fileExists(atPath: target.path)
-                    try? fileManager.removeItem(at: target)
-                    if !existedBefore || fileManager.fileExists(atPath: target.path) {
+                    if !removeWhenFree(target) || fileManager.fileExists(atPath: target.path) {
                         everyTargetConfirmedRemoved = false
                     }
                 }
@@ -957,11 +1008,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
                 fileManager: fileManager
             ) else { continue }
             tombstoned.insert(target.standardizedFileURL)
-            let existedBefore = fileManager.fileExists(atPath: target.path)
-            try? fileManager.removeItem(at: target)
-            if existedBefore, !fileManager.fileExists(atPath: target.path) {
-                try? fileManager.removeItem(at: marker)
-            }
+            removeWhenFree(target)
         }
         return tombstoned
     }
@@ -1017,13 +1064,15 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             else { continue }
             let final = partial.deletingPathExtension()
 
-            if takeFiles.retired(partial) || takeFiles.retired(final)
-                || initiallyTombstoned.contains(partial.standardizedFileURL)
+            if initiallyTombstoned.contains(partial.standardizedFileURL)
                 || initiallyTombstoned.contains(final.standardizedFileURL)
                 || hasDeletionIntent(for: partial)
                 || hasDeletionIntent(for: final) {
-                try? fileManager.removeItem(at: partial)
-                try? fileManager.removeItem(at: final)
+                removeWhenFree(partial)
+                removeWhenFree(final)
+                continue
+            }
+            if retryTracker.isRetired(partial) || retryTracker.isRetired(final) {
                 continue
             }
 
@@ -1114,10 +1163,9 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         promoted: inout Set<URL>
     ) throws {
         do {
-            try takeFiles.move(partial, to: final, using: fileManager) {
-                try partialMover(partial, final)
-            }
+            try partialMover(partial, final)
             promoted.insert(final.standardizedFileURL)
+            retryTracker.recordMove(from: partial, to: final)
         } catch {
             // Some filesystem wrappers report an error after an atomic rename
             // became visible. A previously validated source that disappeared
@@ -1125,6 +1173,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             if !fileManager.fileExists(atPath: partial.path),
                fileManager.fileExists(atPath: final.path) {
                 promoted.insert(final.standardizedFileURL)
+                retryTracker.recordMove(from: partial, to: final)
                 return
             }
             // Before-effect or ambiguous failure: retain whichever candidate
@@ -1277,9 +1326,58 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         )
         let tombstoned = tombstonedRecovery.union(tombstonedTakes)
         return try entries()
-            .filter { !tombstoned.contains($0.url.standardizedFileURL) }
+            .filter { !tombstoned.contains($0.url.standardizedFileURL) && !retryTracker.isRetired($0.url) }
             .sorted { $0.date > $1.date }
             .map(\.url)
+    }
+
+    public func markDeleted(_ files: [URL]) -> Bool {
+        var isWritten = true
+        // Registered paths include pending creations and publication renames
+        // already in flight; mark them even while absent so a crash after
+        // Delete all cannot recover them.
+        for file in files where RecordingDeletionIntent.owns(file) && !hasDeletionIntent(for: file) {
+            if (try? RecordingDeletionIntent.persist(for: file, fileManager: fileManager)) == nil { isWritten = false }
+        }
+        return isWritten
+    }
+
+    /// Only an explicit Delete All or a switch to History off calls this.
+    /// A launch with History already off must still recover a crashed take.
+    @discardableResult
+    public func deleteWaiting(before: Date, excluding: Set<URL>) async -> Bool {
+        let takes = maintainedTakesDirectory ?? directory.deletingLastPathComponent()
+            .appending(path: "Takes", directoryHint: .isDirectory)
+        let kept = Set(excluding.map(\.nameThroughLinks))
+        func scan(_ folder: URL, deleting: Bool) throws -> Bool {
+            let files = try fileManager.contentsOfDirectory(
+                at: folder, includingPropertiesForKeys: [.creationDateKey, .isRegularFileKey]
+            )
+            var empty = true
+            for file in files where RecordingDeletionIntent.owns(file) {
+                let name = file.lastPathComponent
+                let ours = folder == takes
+                    ? name.hasPrefix("take-") || name.hasPrefix("memory-recovery-")
+                    : name.hasPrefix("recording-")
+                guard ours, !kept.contains(file.nameThroughLinks) else { continue }
+                guard let values = try? file.resourceValues(forKeys: [.creationDateKey, .isRegularFileKey]),
+                      let created = values.creationDate else { empty = false; continue }
+                guard values.isRegularFile == true, created <= before else { continue }
+                empty = false
+                if deleting, !removeWhenFree(file), !hasDeletionIntent(for: file) {
+                    _ = try? RecordingDeletionIntent.persist(for: file, fileManager: fileManager)
+                }
+            }
+            return empty
+        }
+        // Count even tombstoned files. The list offered for recovery hides them.
+        for folder in [takes, directory] { _ = try? scan(folder, deleting: true) }
+        for folder in [takes, directory] {
+            do { if try !scan(folder, deleting: false) { return false } }
+            catch let error as CocoaError where error.code == .fileReadNoSuchFile { continue }
+            catch { return false }
+        }
+        return true
     }
 
     public func delete(_ url: URL) throws {
@@ -1302,7 +1400,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]
         )
         return try urls.filter {
-            $0.pathExtension.lowercased() == "wav" && !takeFiles.retired($0) && !hasDeletionIntent(for: $0)
+            $0.pathExtension.lowercased() == "wav" && !retryTracker.isRetired($0) && !hasDeletionIntent(for: $0)
         }.map { url in
             let values = try url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
             guard let date = values.contentModificationDate, let size = values.fileSize else {

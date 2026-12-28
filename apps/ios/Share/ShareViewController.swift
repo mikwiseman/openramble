@@ -139,7 +139,7 @@ final class ShareViewController: UIViewController {
             try Task.checkCancellation()
             await writer.setActiveCPUThreads(2)
             let polish = Self.loadPolish()
-            await writer.know(polish.vocabulary)
+            await writer.know(polish)
 
             let words = try await writer.write(
                 fileURL: url,

@@ -364,64 +364,6 @@ final class ModelStoreTests: XCTestCase {
         )
     }
 
-    /// After an update nobody waits until the whole model is read again. The record
-    /// written before file numbers counts, and from then on a replaced file is noticed.
-    func testARecordWithoutFileNumbersCountsAndGetsThem() async throws {
-        let manifest = makeManifest()
-        let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])
-        let layout = try ModelInstallLayout(manifest: manifest, root: root)
-        let store = ModelStore(manifest: manifest, layout: layout, downloader: downloader)
-        await store.install()
-        let target = layout.engineDirectory.appending(path: "vocab.json")
-        let date = Date(timeIntervalSince1970: 1_700_000_000)
-        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: target.path)
-        let installed = await store.refreshState()
-        XCTAssertTrue(installed.isReady)
-        var record = try XCTUnwrap(
-            JSONSerialization.jsonObject(with: Data(contentsOf: layout.readyMarker)) as? [String: Any]
-        )
-        let files = try XCTUnwrap(record["installedFiles"] as? [[String: Any]])
-        XCTAssertTrue(files.allSatisfy { $0["fileNumber"] != nil })
-        record["installedFiles"] = files.map { $0.filter { $0.key != "fileNumber" } }
-        try JSONSerialization.data(withJSONObject: record).write(to: layout.readyMarker)
-        // Written in place with the same size and date: only reading it would show it.
-        let handle = try FileHandle(forWritingTo: target)
-        try handle.write(contentsOf: Data(repeating: 0x78, count: fileB.count))
-        try handle.close()
-        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: target.path)
-
-        let updated = await store.refreshState()
-        XCTAssertTrue(updated.isReady, "the model was read again")
-        let renewed = try JSONDecoder().decode(
-            ModelReadyMarker.self, from: Data(contentsOf: layout.readyMarker)
-        )
-        XCTAssertEqual(renewed.installedFiles?.contains { $0.fileNumber == nil }, false)
-
-        try Data(repeating: 0x79, count: fileB.count).write(to: target, options: .atomic)
-        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: target.path)
-        let replaced = await store.refreshState()
-        XCTAssertTrue(replaced.requiresRepair)
-    }
-
-    func testAtomicReplacementOfTheSameSizeAndDateIsRecheckedBeforeUse() async throws {
-        let manifest = makeManifest()
-        let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])
-        let layout = try ModelInstallLayout(manifest: manifest, root: root)
-        let store = ModelStore(manifest: manifest, layout: layout, downloader: downloader)
-        await store.install()
-        let target = layout.engineDirectory.appending(path: "vocab.json")
-        let time = Date(timeIntervalSince1970: 1_700_000_000)
-        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
-        let good = await store.refreshState()
-        XCTAssertTrue(good.isReady)
-        XCTAssertNotNil(ModelInstallLayout.readyEngineDirectory(manifests: [manifest], root: root))
-        try Data(repeating: 0x78, count: fileB.count).write(to: target, options: .atomic)
-        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
-        let changed = await store.refreshState()
-        XCTAssertTrue(changed.requiresRepair)
-        XCTAssertNil(ModelInstallLayout.readyEngineDirectory(manifests: [manifest], root: root))
-    }
-
     func testRefreshDetectsSameSizeMutation() async throws {
         let manifest = makeManifest()
         let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])
@@ -439,6 +381,20 @@ final class ModelStoreTests: XCTestCase {
         }
     }
 
+    /// Somebody put another file there, or wrote into it, and set its old date.
+    func testAnotherFileOfTheSameSizeAndDateIsFoundAtOnce() async throws {
+        let manifest = makeManifest()
+        let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])
+        let (store, layout) = makeStore(manifest: manifest, downloader: downloader)
+        await store.install()
+        let target = layout.engineDirectory.appending(path: "vocab.json")
+        let date = try FileManager.default.attributesOfItem(atPath: target.path)[.modificationDate]
+        try Data(repeating: 0x78, count: fileB.count).write(to: target)
+        try FileManager.default.setAttributes([.modificationDate: try XCTUnwrap(date)], ofItemAtPath: target.path)
+        let state = await store.refreshState()
+        XCTAssertTrue(state.requiresRepair, "\(state)")
+    }
+
     /// A disk that lost a part of the file leaves its size and its time.
     func testDamageThatKeepsSizeAndTimeIsFoundWhenEveryByteIsRead() async throws {
         let manifest = makeManifest()
@@ -454,6 +410,18 @@ final class ModelStoreTests: XCTestCase {
 
         try Data(repeating: 0x78, count: fileB.count).write(to: target)
         try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+        // Writing leaves a new change time. A disk that rots leaves none.
+        let marker = try JSONDecoder().decode(ModelReadyMarker.self, from: Data(contentsOf: layout.readyMarker))
+        let untouched = marker.installedFiles?.map {
+            ModelReadyMarker.InstalledFile(
+                path: $0.path, byteCount: $0.byteCount, modifiedAt: $0.modifiedAt,
+                identity: SecondEarFileStamp(of: layout.engineDirectory.appending(path: $0.path))
+            )
+        }
+        try JSONEncoder().encode(ModelReadyMarker(
+            revision: marker.revision, runtimeVersion: marker.runtimeVersion, fileCount: marker.fileCount,
+            totalByteCount: marker.totalByteCount, verifiedAt: marker.verifiedAt, installedFiles: untouched
+        )).write(to: layout.readyMarker)
         let looked = await store.refreshState()
         XCTAssertTrue(looked.isReady, "the size and the time tell nothing")
 
@@ -687,6 +655,182 @@ final class ModelStoreTests: XCTestCase {
         guard case .repairRequired = state else {
             return XCTFail("\u{041F}\u{043E}\u{0434}\u{043C}\u{0435}\u{043D}\u{0451}\u{043D}\u{043D}\u{044B}\u{0439} \u{0444}\u{0430}\u{0439}\u{043B} \u{043E}\u{0431}\u{044F}\u{0437}\u{0430}\u{043D} \u{0442}\u{0440}\u{0435}\u{0431}\u{043E}\u{0432}\u{0430}\u{0442}\u{044C} \u{0432}\u{043E}\u{0441}\u{0441}\u{0442}\u{0430}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}\u{0438}\u{044F}, \u{043F}\u{043E}\u{043B}\u{0443}\u{0447}\u{0435}\u{043D}\u{043E}: \(state)")
         }
+    }
+
+    /// After an update nobody waits until the whole model is read again. The record
+    /// written before file numbers counts, and from then on a replaced file is noticed.
+    func testARecordWithoutFileNumbersCountsAndGetsThem() async throws {
+        let manifest = makeManifest()
+        let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])
+        let layout = try ModelInstallLayout(manifest: manifest, root: root)
+        let store = ModelStore(manifest: manifest, layout: layout, downloader: downloader)
+        await store.install()
+        let target = layout.engineDirectory.appending(path: "vocab.json")
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: target.path)
+        let installed = await store.refreshState()
+        XCTAssertTrue(installed.isReady)
+        var record = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: layout.readyMarker)) as? [String: Any]
+        )
+        let files = try XCTUnwrap(record["installedFiles"] as? [[String: Any]])
+        XCTAssertTrue(files.allSatisfy { $0["identity"] != nil })
+        record["installedFiles"] = files.map { $0.filter { $0.key != "identity" } }
+        try JSONSerialization.data(withJSONObject: record).write(to: layout.readyMarker)
+        // Written in place with the same size and date: only reading it would show it.
+        let handle = try FileHandle(forWritingTo: target)
+        try handle.write(contentsOf: Data(repeating: 0x78, count: fileB.count))
+        try handle.close()
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: target.path)
+
+        let updated = await store.refreshState()
+        XCTAssertTrue(updated.isReady, "the model was read again")
+        let renewed = try JSONDecoder().decode(
+            ModelReadyMarker.self, from: Data(contentsOf: layout.readyMarker)
+        )
+        XCTAssertEqual(renewed.installedFiles?.contains { $0.identity == nil }, false)
+
+        try Data(repeating: 0x79, count: fileB.count).write(to: target, options: .atomic)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: target.path)
+        let replaced = await store.refreshState()
+        XCTAssertTrue(replaced.requiresRepair)
+    }
+
+    func testAtomicReplacementOfTheSameSizeAndDateIsRecheckedBeforeUse() async throws {
+        let manifest = makeManifest()
+        let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])
+        let layout = try ModelInstallLayout(manifest: manifest, root: root)
+        let store = ModelStore(manifest: manifest, layout: layout, downloader: downloader)
+        await store.install()
+        let target = layout.engineDirectory.appending(path: "vocab.json")
+        let time = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+        let good = await store.refreshState()
+        XCTAssertTrue(good.isReady)
+        XCTAssertNotNil(ModelInstallLayout.readyEngineDirectory(manifests: [manifest], root: root))
+        try Data(repeating: 0x78, count: fileB.count).write(to: target, options: .atomic)
+        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+        let changed = await store.refreshState()
+        XCTAssertTrue(changed.requiresRepair)
+        XCTAssertNil(ModelInstallLayout.readyEngineDirectory(manifests: [manifest], root: root))
+    }
+
+    /// Public 0.70.3 wrote `fileNumber` instead of `identity`. Upgrading over a
+    /// replaced GGUF with the same size, modification date and header must catch
+    /// the changed file number instead of trusting it.
+    func testLegacyFileNumberMarkerCatchesDamagedReplacementWithSameSizeDateAndHeader() async throws {
+        let gguf = Data("GGUF".utf8) + Data(repeating: 0x01, count: 60)
+        let manifest = ModelManifest(
+            modelID: "test-model",
+            repository: "acme/test",
+            revision: String(repeating: "a", count: 40),
+            runtimeVersion: "0.15.5",
+            quantization: "test",
+            license: "CC-BY-4.0",
+            files: [
+                .init(path: "model.gguf", byteCount: Int64(gguf.count), sha256: sha256(gguf)),
+            ]
+        )
+        let downloader = FakeDownloader(contents: ["model.gguf": gguf])
+        let layout = try ModelInstallLayout(manifest: manifest, root: root)
+        let store = ModelStore(manifest: manifest, layout: layout, downloader: downloader)
+        await store.install()
+
+        let target = layout.engineDirectory.appending(path: "model.gguf")
+        let time = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+        let ready = await store.refreshState()
+        XCTAssertTrue(ready.isReady)
+
+        let originalAttributes = try FileManager.default.attributesOfItem(atPath: target.path)
+        let originalNumber = try XCTUnwrap(
+            (originalAttributes[.systemFileNumber] as? NSNumber)?.uint64Value
+        )
+        var record = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: layout.readyMarker)) as? [String: Any]
+        )
+        let files = try XCTUnwrap(record["installedFiles"] as? [[String: Any]])
+        record["installedFiles"] = files.map { entry in
+            var legacy = entry.filter { $0.key != "identity" }
+            legacy["fileNumber"] = NSNumber(value: originalNumber)
+            return legacy
+        }
+        try JSONSerialization.data(withJSONObject: record).write(to: layout.readyMarker)
+
+        let damaged = Data("GGUF".utf8) + Data(repeating: 0x02, count: 60)
+        XCTAssertEqual(damaged.count, gguf.count)
+        try damaged.write(to: target, options: .atomic)
+        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+        let replacedAttributes = try FileManager.default.attributesOfItem(atPath: target.path)
+        let replacedNumber = try XCTUnwrap(
+            (replacedAttributes[.systemFileNumber] as? NSNumber)?.uint64Value
+        )
+        XCTAssertNotEqual(replacedNumber, originalNumber)
+
+        XCTAssertNil(ModelInstallLayout.readyEngineDirectory(manifests: [manifest], root: root))
+        let inspected = await store.inspectInstalledState()
+        XCTAssertTrue(inspected.requiresRepair, "\(inspected)")
+        let refreshed = await store.refreshState()
+        XCTAssertTrue(refreshed.requiresRepair, "\(refreshed)")
+    }
+
+    /// An honest upgrade from a public 0.70.3 `fileNumber` marker accepts an
+    /// untouched file without rehashing it and rewrites the marker with `identity`.
+    func testLegacyFileNumberMarkerUpgradesWithoutRehashingUnchangedFile() async throws {
+        let gguf = Data("GGUF".utf8) + Data(repeating: 0x01, count: 60)
+        let manifest = ModelManifest(
+            modelID: "test-model",
+            repository: "acme/test",
+            revision: String(repeating: "a", count: 40),
+            runtimeVersion: "0.15.5",
+            quantization: "test",
+            license: "CC-BY-4.0",
+            files: [
+                .init(path: "model.gguf", byteCount: Int64(gguf.count), sha256: sha256(gguf)),
+            ]
+        )
+        let downloader = FakeDownloader(contents: ["model.gguf": gguf])
+        let layout = try ModelInstallLayout(manifest: manifest, root: root)
+        let store = ModelStore(manifest: manifest, layout: layout, downloader: downloader)
+        await store.install()
+
+        let target = layout.engineDirectory.appending(path: "model.gguf")
+        let time = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+        let ready = await store.refreshState()
+        XCTAssertTrue(ready.isReady)
+
+        let originalAttributes = try FileManager.default.attributesOfItem(atPath: target.path)
+        let originalNumber = try XCTUnwrap(
+            (originalAttributes[.systemFileNumber] as? NSNumber)?.uint64Value
+        )
+        var record = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: layout.readyMarker)) as? [String: Any]
+        )
+        let files = try XCTUnwrap(record["installedFiles"] as? [[String: Any]])
+        record["installedFiles"] = files.map { entry in
+            var legacy = entry.filter { $0.key != "identity" }
+            legacy["fileNumber"] = NSNumber(value: originalNumber)
+            return legacy
+        }
+        try JSONSerialization.data(withJSONObject: record).write(to: layout.readyMarker)
+
+        // Keeping the same file number, size and date proves refresh migrates
+        // without reading the whole file again.
+        let handle = try FileHandle(forWritingTo: target)
+        try handle.seek(toOffset: 4)
+        try handle.write(contentsOf: Data(repeating: 0x03, count: 60))
+        try handle.close()
+        try FileManager.default.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+
+        XCTAssertNotNil(ModelInstallLayout.readyEngineDirectory(manifests: [manifest], root: root))
+        let upgraded = await store.refreshState()
+        XCTAssertTrue(upgraded.isReady, "matching fileNumber must not rehash on upgrade: \(upgraded)")
+        let renewed = try JSONDecoder().decode(
+            ModelReadyMarker.self, from: Data(contentsOf: layout.readyMarker)
+        )
+        XCTAssertEqual(renewed.installedFiles?.contains { $0.identity == nil }, false)
+        XCTAssertEqual(renewed.installedFiles?.contains { $0.fileNumber != nil }, false)
     }
 
     func testProgressIsReportedWhileDownloading() {

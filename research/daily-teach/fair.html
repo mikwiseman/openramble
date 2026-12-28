@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>What did you say?</title>
+<style>
+:root { color-scheme: light dark; --ink: #111; --soft: #6b6b6b; --line: #d9d9d9; --paper: #fff; --over: #f4f4f4 }
+@media (prefers-color-scheme: dark) { :root { --ink: #f2f2f2; --soft: #a0a0a0; --line: #3a3a3a; --paper: #141414; --over: #1f1f1f } }
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--paper); color: var(--ink); font: 300 20px/1.45 Geologica, system-ui, sans-serif }
+main { width: min(880px, 100vw - 48px); padding: 40px 0 }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 24px }
+h1 { margin: 0; font-size: 40px; line-height: 1.15; font-weight: 300; letter-spacing: -.02em }
+p { max-width: 34em }
+#where, footer { color: var(--soft); font-size: 17px }
+#where { white-space: nowrap }
+#way { height: 2px; margin-top: 18px; background: var(--line) }
+#way i { display: block; height: 100%; background: var(--ink); transition: width .25s }
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 18px; cursor: pointer }
+button:hover { background: var(--over) }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+.main { margin: 32px 0 28px; padding: 14px 28px; border-radius: 99px; background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.main:hover { background: var(--ink); opacity: .85 }
+.text { display: grid; grid-template-columns: 40px 1fr; width: 100%; text-align: start; padding: 20px 24px; margin-bottom: 12px; font-size: 24px; color: var(--soft) }
+.text b { font-weight: 500; color: var(--ink) }
+.text b.nothing { font-weight: 300; border-bottom: 1px solid var(--soft); padding: 0 14px; margin-right: 6px }
+.text kbd { font: inherit; font-size: 17px; line-height: 35px }
+.said { border-color: var(--ink) }
+.row { display: flex; gap: 12px; margin-top: 10px }
+.row button { padding: 12px 24px; border-radius: 99px }
+.row .plain { border-color: transparent; color: var(--soft) }
+footer { margin-top: 36px }
+dl { display: grid; grid-template-columns: max-content 1fr max-content; gap: 18px 24px; align-items: center; margin: 44px 0 32px }
+dt, dd { margin: 0 }
+dd i { display: block; height: 14px; min-width: 2px; border-radius: 7px; background: var(--ink) }
+dd + dd { font-size: 28px; font-variant-numeric: tabular-nums }
+@media (prefers-reduced-motion: reduce) { #way i { transition: none } }
+</style>
+<main id="main" aria-live="polite"></main>
+<audio id="sound" preload="auto"></audio>
+<script>
+"use strict";
+const main = document.getElementById("main"), sound = document.getElementById("sound");
+let places, answers, at = -1;
+const make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e };
+const play = () => { sound.currentTime = 0; sound.play().catch(() => {}) };
+const next = () => { for (let i = 1; i <= places.length; i++) { const k = (at + i) % places.length; if (!(k in answers)) return k } return -1 };
+
+async function say(what) {
+  const r = await fetch("answer", { method: "POST", body: JSON.stringify({ place: at, say: what }) }).catch(() => null);
+  if (!r || !r.ok) return main.append(make("p", { textContent: "Your answer wasn’t saved, because the program behind this page has stopped. Nothing you chose before is lost." }));
+  answers[at] = what;
+  show(next(), true);
+}
+
+function text(number, said, { before, after }) {
+  const words = make("span", {}, before, before ? " " : "", make("b", { textContent: said, className: said ? "" : "nothing", ariaLabel: said || "no word here" }), after ? " " : "", after);
+  return make("button", { className: "text" + (answers[at] === number ? " said" : ""), onclick: () => say(number) }, make("kbd", { textContent: number + 1 }), words);
+}
+
+async function done() {
+  at = -1;
+  const n = await (await fetch("count")).json(), names = { alone: "Ramble alone", lessons: "With lessons on your voice", helper: "With a second model", both: "With both" };
+  const list = make("dl");
+  for (const [way, right] of Object.entries(n.right)) {
+    const bar = make("i");
+    bar.style.width = 100 * right / n.heard + "%";
+    list.append(make("dt", { textContent: names[way] }), make("dd", {}, bar), make("dd", { textContent: right }));
+  }
+  main.replaceChildren(make("h1", { textContent: "Thank you. That was the last one." }), list,
+    make("p", { textContent: `So many of the ${n.heard} moments did each way get right. They were chosen because the ways disagree there, so this says who is ahead and not how good Ramble is.` }),
+    make("footer", { textContent: "You can close this page." }));
+}
+
+function show(i, start) {
+  if (i < 0) return done();
+  at = i;
+  sound.src = "sound/" + i;
+  const bar = make("i");
+  bar.style.width = 100 * Object.keys(answers).length / places.length + "%";
+  main.replaceChildren(
+    make("header", {}, make("h1", { textContent: "What did you say?" }), make("span", { id: "where", textContent: `${i + 1} of ${places.length}` })), make("div", { id: "way" }, bar),
+    make("button", { className: "main", textContent: "Play again", onclick: play }),
+    ...places[i].texts.map((said, k) => text(k, said, places[i])),
+    make("div", { className: "row" }, make("button", { textContent: "None, or all the same", onclick: () => say("none") }),
+      make("button", { className: "plain", textContent: "Back", hidden: i === 0, onclick: () => show(i - 1, true) })),
+    make("footer", { textContent: `Keys: space plays, ${places[i].texts.map((_, k) => k + 1).join(", ")} choose, 0 for none. Nothing leaves this Mac.` }));
+  if (start) play();
+}
+
+function begin() {
+  const some = Object.keys(answers).length;
+  main.replaceChildren(make("h1", { textContent: some ? "Go on where you stopped?" : "What did you say?" }),
+    make("p", { textContent: `You’ll hear ${places.length - some} short moments from your own dictations. Pick the words you really said. An empty line means no word. Marks, capitals and um don’t count.` }),
+    make("p", { textContent: "Four ways of listening wrote these words. The page doesn’t tell which is which until the end, so trust your ears. You can stop at any time and come back." }),
+    make("button", { className: "main", textContent: some ? "Go on" : "Start", onclick: () => show(next(), true) }),
+    make("footer", { textContent: "The sound and your answers stay on this Mac." }));
+}
+
+addEventListener("keydown", (e) => {
+  if (at < 0 || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  const n = "1234".indexOf(e.key), act = e.key === " " ? play : e.key === "0" ? () => say("none") : n >= 0 && n < places[at].texts.length ? () => say(n) : null;
+  if (act) { e.preventDefault(); act() }
+});
+
+(async () => {
+  ({ places, answers } = await (await fetch("places")).json());
+  next() < 0 ? done() : begin();
+})();
+</script>
+</html>

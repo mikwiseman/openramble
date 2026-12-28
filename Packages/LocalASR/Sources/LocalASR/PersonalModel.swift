@@ -62,8 +62,23 @@ public actor PersonalModelFolder {
     }
 
     public func look() -> PersonalModel {
+        // It can be made again from what the person has, like any model here.
+        LocalFile.hardenPrivateTree(at: root)
         let noteFile = root.appending(path: "voice.json", directoryHint: .notDirectory)
-        guard FileManager.default.fileExists(atPath: noteFile.path) else { return .none }
+        guard FileManager.default.fileExists(atPath: noteFile.path) else {
+            // A version can reach disk before its note. Keep it visible for deletion,
+            // without selecting it or mistaking an unfinished lesson for a version.
+            let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
+            let versions = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: Array(keys))
+            for version in versions ?? [] {
+                let name = version.lastPathComponent
+                guard name.count == 12, name.allSatisfy({ $0.isASCII && $0.isHexDigit }),
+                      let info = try? version.resourceValues(forKeys: keys),
+                      info.isDirectory == true, info.isSymbolicLink == false else { continue }
+                if FileManager.default.fileExists(atPath: version.appending(path: Self.fileName).path) { return .damaged }
+            }
+            return .none
+        }
         // The sum also names the folder, so it has to be a sum and not a path.
         guard let note = try? JSONDecoder().decode(Note.self, from: LocalFile.read(noteFile)),
               note.sha256.count == 64, note.sha256.allSatisfy({ $0.isASCII && $0.isHexDigit })
@@ -98,12 +113,9 @@ public actor PersonalModelFolder {
             return false
         }
         // Without the marker the next look reads the file again. Nothing else is lost.
-        try? JSONEncoder().encode(seen).write(to: marker, options: .atomic)
-        // It can be made again from what the person has, like any model here.
-        var folder = directory
-        var noBackup = URLResourceValues()
-        noBackup.isExcludedFromBackup = true
-        try? folder.setResourceValues(noBackup)
+        if let encoded = try? JSONEncoder().encode(seen) {
+            try? LocalFile.writeOutOfBackup(encoded, to: marker)
+        }
         return true
     }
 }

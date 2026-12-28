@@ -93,6 +93,12 @@ enum EnglishNumbers {
         Array(smalls.keys) + Array(ordinals.keys) + Array(scales.keys) + ["hundred", "m", "am", "pm"]
     )
 
+    /// Whether a lowercased plain word is an English number word.
+    static func isNumberWord(_ word: String) -> Bool {
+        smalls[word] != nil || ordinals[word] != nil || decades[word] != nil || scales[word] != nil
+            || word == "hundred" || word == "zero" || word == "oh"
+    }
+
     /// One to nineteen and the tens. "Zero" and "oh" are only digits.
     static func small(_ word: String) -> Int? { smalls[word] }
 

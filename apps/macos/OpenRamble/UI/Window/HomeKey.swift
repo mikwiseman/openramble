@@ -72,7 +72,7 @@ struct KeyWord: View {
 
 /// How the key looks: a little smaller than the words round it, with a rim that
 /// is how far it goes down.
-private struct KeyFace: View {
+struct KeyFace: View {
     let name: String
     /// Of the sentence it stands in.
     let size: CGFloat

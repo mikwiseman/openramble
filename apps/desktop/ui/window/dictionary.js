@@ -6,6 +6,7 @@ import { app, attempt, changeTerms, tell } from "./app.js";
 import { announce, morePill, note, openMenu, pageTitle, pill, scrollPage, well } from "./controls.js";
 import { direct, make, own, part, show, sign, write } from "./dom.js";
 import { advice, canAdd, entryOf, glimpse, hint, matching, missing, rowsOf, SEARCHED_ABOVE, writtenNow } from "./dictionary-rules.mjs";
+import { ctrlLetter, isActionKey, isPlainKey } from "./keys.mjs";
 import { longList } from "./long-list.js";
 
 /** What was begun in the two fields. It waits there until it was added, wherever the window goes. */
@@ -30,7 +31,7 @@ export function dictionaryPage(frame, page) {
   const said = well({ name: say.label("guide.said"), value: draft.said, does: "said", "aria-describedby": "word-hint" });
   const written = well({ name: say.label("terms.writes"), value: draft.written, does: "written", "aria-describedby": "word-hint" });
   const advised = make("p", { className: "word-hint", id: "word-hint" });
-  const arrow = () => make("span", { className: "word-arrow" }, sign("il-arrow"));
+  const arrow = () => make("span", { className: "word-arrow", "aria-hidden": "true" }, sign("il-arrow"));
   const form = make("div", { className: "word-columns word-form", role: "group", "aria-label": say.label("terms.addWord") },
     said, arrow(), written, pill({ label: say.label("terms.add"), kind: "ink", isLarge: true, does: "add", act: add }), advised);
 
@@ -54,7 +55,7 @@ export function dictionaryPage(frame, page) {
   }
   form.addEventListener("input", type);
   form.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.isComposing || event.repeat || event.target.localName !== "input") return;
+    if (event.key !== "Enter" || !isActionKey(event) || event.target.localName !== "input") return;
     event.preventDefault();
     add();
   });
@@ -136,7 +137,7 @@ export function dictionaryPage(frame, page) {
   };
   find.addEventListener("input", look);
   find.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !find.value) return;
+    if (!isPlainKey(event) || event.key !== "Escape" || !find.value) return;
     find.value = "";
     look();
   });
@@ -161,12 +162,12 @@ export function dictionaryPage(frame, page) {
   }
   function drawRow(row, at, count) {
     const isSeveral = row.entries.length > 1;
-    const word = make("button", { type: "button", className: "word-written", title: say.say("terms.fixWord"), "aria-haspopup": isSeveral ? "menu" : undefined, dataset: { does: `fix-${row.id}` } }, own(row.written));
+    const word = make("button", { type: "button", className: "word-written", title: say.say("terms.fixWord"), "aria-haspopup": isSeveral ? "menu" : undefined, "aria-expanded": isSeveral ? "false" : undefined, dataset: { does: `fix-${row.id}` } }, own(row.written));
     word.addEventListener("click", () =>
       isSeveral ? openMenu(word, row.entries.map((entry) => ({ label: glimpse(entry.spoken), isName: true, act: () => fix(entry) })), { name: say.label("guide.said") }) : fix(row.entries[0]));
     const away = pill({
       icon: "il-close", title: say.label("terms.remove"), kind: "quiet", does: `remove-${row.id}`,
-      "aria-label": say.say("terms.removeWord", { word: glimpse(row.written) }), "aria-haspopup": row.parts.length ? "menu" : undefined,
+      "aria-label": say.say("terms.removeWord", { word: glimpse(row.written) }), "aria-haspopup": row.parts.length ? "menu" : undefined, "aria-expanded": row.parts.length ? "false" : undefined,
       act: () => (row.parts.length ? openMenu(away, waysOut(row), { name: row.written, end: true }) : remove(row)),
     });
     away.classList.add("word-away");
@@ -243,14 +244,15 @@ export function dictionaryPage(frame, page) {
     write(removed, removal ? say.say("terms.removed", { word: glimpse(removal.entries[0].spoken) }) : "");
   }
 
-  /** Ctrl+Z brings a word back, where nothing is being written. */
+  /** Ctrl+Z brings a word back, where nothing is being written. The note over the Record button has an Undo of its own. */
   function key(event) {
-    if (!visit.removal || event.defaultPrevented || !event.ctrlKey || event.shiftKey || event.altKey || (event.key.toLowerCase() !== "z" && event.code !== "KeyZ")) return;
-    if (event.target.closest?.("input, textarea, .menu")) return;
+    if (!visit.removal || event.defaultPrevented || event.repeat || ctrlLetter(event) !== "z") return;
+    if (event.target.closest?.("input, textarea, [contenteditable], .menu, .record-note")) return;
     event.preventDefault();
     event.stopPropagation(); // what was deleted from the list before it waits its turn
     undo();
   }
+  // The keyboard may be on the sheet or in the list: a press beside the words takes it there.
   addEventListener("keydown", key, true);
 
   direct(said);

@@ -1,5 +1,6 @@
 package com.waiwai.openramble
 
+import com.waiwai.openramble.engine.EngineWork
 import com.waiwai.openramble.engine.RecognizeResult
 import com.waiwai.openramble.engine.SpeechEngine
 import com.waiwai.openramble.model.AppSettings
@@ -38,7 +39,11 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /** However a recording ends, its words reach the person: in the field they were for, or in the app. */
@@ -77,6 +82,8 @@ class WordsArriveTest {
         var waitsFor: CompletableDeferred<Unit>? = null
         var runs = 0
         var loudest = 0f
+        val microphoneRuns = mutableListOf<Boolean>()
+        val cuts = mutableListOf<Pair<Boolean, Boolean>>()
         override val isReady = true
         override suspend fun recognize(
             samples: FloatArray,
@@ -84,7 +91,10 @@ class WordsArriveTest {
             fddt: FloatArray?,
             owner: Any?,
             marks: Boolean,
+            fromMicrophone: Boolean,
         ): RecognizeResult {
+            microphoneRuns += fromMicrophone
+            if (owner is EngineWork) cuts.add(owner.cutBefore to owner.cutAfter)
             runs++
             loudest = samples.max()
             waitsFor?.await()
@@ -92,7 +102,8 @@ class WordsArriveTest {
         }
     }
 
-    private val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val mainExecutor = Executors.newSingleThreadExecutor()
+    private val main = mainExecutor.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + main)
     private val microphone = Microphone()
     private val engine = Engine()
@@ -123,18 +134,21 @@ class WordsArriveTest {
         keep: KeepDictations = KeepDictations.NEVER,
         onScreen: Boolean = true,
         copies: Boolean = false,
+        onCopy: (String) -> Unit = {},
+        disk: Executor = Executor { it.run() },
     ) = onMain {
         AppSettings(context).setKeepDictations(keep)
         AppSettings(context).setAutoCopy(copies)
         DictationController(
             context = context,
             scope = scope,
-            store = TakeStore(dir),
+            store = TakeStore(dir, disk = disk),
             wordBook = WordBook(File(tmp.root, "words.json")),
             settings = AppSettings(context),
             engine = engine,
             recorder = microphone,
             text = { "sentence $it" },
+            copyToClipboard = onCopy,
         ).also {
             it.isOnScreen = onScreen
             it.writeWhatWasCutOff()
@@ -260,6 +274,34 @@ class WordsArriveTest {
     }
 
     // ---- Written once more ----------------------------------------------------
+
+    @Test
+    fun bothPiecesOfAnImportKeepTheirCutsWithoutUsingKeyboardLanguages() {
+        val app = app(KeepDictations.FOREVER)
+        val id = cutOff()
+        WavFile.writePcm16(File(dir, "$id.wav"), ShortArray(40 * WavFile.SAMPLE_RATE) { 1_000 })
+        onMain {
+            app.store.add(Take(id = id, audioFileName = "$id.wav", sourceKind = "import", state = TakeState.SILENT))
+            app.rewriteTake(id)
+        }
+        until("written") { app.store.take(id)?.hasWords == true && app.isDone() }
+        assertEquals(listOf(false, false), engine.microphoneRuns)
+        assertEquals(listOf(false to true, true to false), engine.cuts)
+    }
+
+    @Test
+    fun onlyDictationsUseThePhonesLanguagesWhenWrittenAgain() {
+        val app = app(KeepDictations.FOREVER)
+        for (kind in listOf("dictation", "import", "voice_note", "dictation")) {
+            val id = cutOff()
+            onMain {
+                app.store.add(Take(id = id, audioFileName = "$id.wav", sourceKind = kind, state = TakeState.SILENT))
+                app.rewriteTake(id)
+            }
+            until("written") { app.store.take(id)?.hasWords == true && app.isDone() }
+        }
+        assertEquals(listOf(true, false, false, true), engine.microphoneRuns)
+    }
 
     @Test
     fun writingAgainHearsAQuietVoiceAndKeepsTheWordsWhenThereAreNoneNow() {
@@ -416,17 +458,336 @@ class WordsArriveTest {
 
     @Test
     fun wordsOfADeletedDictationAreNotCopied() {
-        val app = app(KeepDictations.FOREVER, copies = true)
+        val copied = mutableListOf<String>()
+        val app = app(KeepDictations.FOREVER, copies = true, onCopy = { copied += it })
         engine.waitsFor = CompletableDeferred()
         app.dictate()
         until("the engine works") { engine.runs == 1 }
         onMain { app.deleteTake(app.store.takes.value.single().id) }
         engine.waitsFor!!.complete(Unit)
         until("written") { app.isDone() }
+        assertTrue("deleted dictation must not be copied", copied.isEmpty())
         assertEquals("it can still be undone", Notice.DeleteUndo, app.ui.value.notice)
         assertNull(app.ui.value.stageResult)
         onMain { app.undoDelete() }
+        assertTrue("Undo must not copy", copied.isEmpty())
         assertEquals(listOf("Said before the call."), app.texts())
+
+        // Undo before recognition finishes restores the row, not the delivery.
+        engine.waitsFor = CompletableDeferred()
+        engine.says = "Undone early."
+        app.dictate()
+        until("the second dictation runs") { engine.runs == 2 }
+        val secondId = app.store.takes.value.first { it.state == TakeState.WRITING }.id
+        onMain {
+            app.deleteTake(secondId)
+            app.undoDelete()
+        }
+        engine.waitsFor!!.complete(Unit)
+        until("second written") { app.store.take(secondId)?.text == "Undone early." && app.isDone() }
+        assertTrue("Undo mid-writing must not deliver to clipboard", copied.isEmpty())
+    }
+
+    @Test
+    fun deletingWritingKeyboardDictationStopsDeliveryAndVoiceLockNeverReachesKeyboard() {
+        val app = app(KeepDictations.FOREVER)
+        val field = mutableListOf<String>()
+        engine.waitsFor = CompletableDeferred()
+        onMain { app.startRecording(KeyboardField("com.example.chat") { field += it; false }); app.stopAndTranscribe() }
+        until("the engine works") { engine.runs == 1 }
+        onMain { app.deleteTake(app.store.takes.value.single().id) }
+        engine.waitsFor!!.complete(Unit)
+        until("written") { app.isDone() }
+
+        assertTrue("deleted keyboard dictation must not reach field", field.isEmpty())
+        assertEquals("Undo notice must stay intact", Notice.DeleteUndo, app.ui.value.notice)
+        assertNull(app.ui.value.stageResult)
+        onMain { app.undoDelete() }
+        assertEquals(listOf("Said before the call."), app.texts())
+        assertTrue(field.isEmpty())
+
+        // Voice-Lock-rejected speech must never reach the keyboard, whether single-deleted, live, or cleared.
+        lockToAnotherVoice()
+        val locked = app(KeepDictations.FOREVER)
+        val lockedField = mutableListOf<String>()
+        engine.waitsFor = CompletableDeferred()
+        onMain { locked.startRecording(KeyboardField("com.example.chat") { lockedField += it; true }); locked.stopAndTranscribe() }
+        until("locked engine works") { engine.runs == 2 }
+        val writingId = locked.store.takes.value.first { it.state == TakeState.WRITING }.id
+        onMain { locked.deleteTake(writingId) }
+        engine.waitsFor!!.complete(Unit)
+        until("locked written") { locked.isDone() }
+        assertTrue("rejected speech must never reach keyboard", lockedField.isEmpty())
+        assertEquals(Notice.DeleteUndo, locked.ui.value.notice)
+        onMain { locked.undoDelete() }
+        assertTrue(locked.store.take(writingId)!!.voiceLockSuppressed)
+        assertTrue(lockedField.isEmpty())
+
+        engine.waitsFor = CompletableDeferred()
+        onMain { locked.startRecording(KeyboardField("com.example.chat") { lockedField += it; true }); locked.stopAndTranscribe() }
+        until("cleared locked engine works") { engine.runs == 3 }
+        onMain { locked.clearAllTakes() }
+        engine.waitsFor!!.complete(Unit)
+        until("cleared locked written") { locked.isDone() }
+        assertTrue("cleared rejected speech must never reach keyboard", lockedField.isEmpty())
+        assertNull("cleared rejected speech must not wait in stageResult", locked.ui.value.stageResult)
+    }
+
+    @Test
+    fun clearAllWhileWritingStillCopiesOnceAndKeepsNothing() {
+        val copied = mutableListOf<String>()
+        val app = app(KeepDictations.FOREVER, copies = true, onCopy = { copied += it })
+        val older = cutOff()
+        onMain { app.store.add(Take(id = older, audioFileName = "$older.wav", durationSec = 2.0, text = "Older.", state = TakeState.WRITTEN)) }
+
+        engine.waitsFor = CompletableDeferred()
+        app.dictate()
+        until("the engine works") { engine.runs == 1 }
+        onMain { app.clearAllTakes() }
+        engine.waitsFor!!.complete(Unit)
+        until("written") { app.isDone() }
+
+        assertEquals(listOf("Said before the call."), copied)
+        assertEquals(Notice.Copied, app.ui.value.notice)
+        assertTrue(app.store.takes.value.isEmpty())
+        assertNull(app.ui.value.stageResult)
+        assertNull(app.ui.value.lastCopiedTakeId)
+        assertNull(app.ui.value.recentlyKeptTakeId)
+        assertTrue(app.ui.value.draftsByTakeId.isEmpty())
+        assertTrue(app.ui.value.progressByTakeId.isEmpty())
+        assertEquals(listOf("takes.json"), dir.list()!!.toList())
+        assertTrue(app(KeepDictations.FOREVER).store.takes.value.isEmpty())
+    }
+
+    @Test
+    fun clearAllWhileWritingWithAutoCopyOffWaitsInMemoryOnce() {
+        val copied = mutableListOf<String>()
+        val app = app(KeepDictations.FOREVER, copies = false, onCopy = { copied += it })
+        val older = cutOff()
+        onMain { app.store.add(Take(id = older, audioFileName = "$older.wav", durationSec = 2.0, text = "Older.", state = TakeState.WRITTEN)) }
+
+        engine.waitsFor = CompletableDeferred()
+        app.dictate()
+        until("the engine works") { engine.runs == 1 }
+        onMain { app.clearAllTakes() }
+        engine.waitsFor!!.complete(Unit)
+        until("written") { app.isDone() }
+
+        assertTrue("autoCopy is off", copied.isEmpty())
+        val waiting = app.ui.value.stageResult
+        assertEquals("Said before the call.", waiting?.text)
+        assertNull("memory-only result keeps no audio file", waiting?.audioFileName)
+        assertTrue(app.store.takes.value.isEmpty())
+        assertNull(app.ui.value.lastCopiedTakeId)
+        assertNull(app.ui.value.recentlyKeptTakeId)
+        assertEquals(listOf("takes.json"), dir.list()!!.toList())
+        assertTrue(app(KeepDictations.FOREVER).store.takes.value.isEmpty())
+
+        // Taking the waiting words once copies them and leaves nothing in memory.
+        onMain { app.copyTake(waiting!!) }
+        assertEquals(listOf("Said before the call."), copied)
+        assertNull(app.ui.value.stageResult)
+        assertNull(app.ui.value.lastCopiedTakeId)
+    }
+
+    @Test
+    fun clearAllWhileWritingStillDeliversToKeyboardAndKeepsOpenMicAndForgetsDiscard() {
+        val copied = mutableListOf<String>()
+        val app = app(KeepDictations.FOREVER, onCopy = { copied += it })
+        val field = mutableListOf<String>()
+        engine.waitsFor = CompletableDeferred()
+        onMain { app.startRecording(KeyboardField("com.example.chat") { field += it; true }); app.stopAndTranscribe() }
+        until("the engine works") { engine.runs == 1 }
+        onMain { app.clearAllTakes() }
+        engine.waitsFor!!.complete(Unit)
+        until("delivered") { app.isDone() }
+
+        assertEquals(listOf("Said before the call."), field)
+        assertNull(app.ui.value.stageResult)
+        assertTrue(app.store.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), dir.list()!!.toList())
+
+        // When the keyboard field is gone, accepted words wait once in the memory-only result.
+        engine.waitsFor = CompletableDeferred()
+        engine.says = "Field closed."
+        onMain { app.startRecording(KeyboardField("com.example.chat") { false }); app.stopAndTranscribe() }
+        until("the second engine run works") { engine.runs == 2 }
+        onMain { app.clearAllTakes() }
+        engine.waitsFor!!.complete(Unit)
+        until("staged") { app.isDone() }
+
+        val waiting = app.ui.value.stageResult
+        assertEquals("Field closed.", waiting?.text)
+        assertNull(waiting?.audioFileName)
+        assertEquals(sentence(R.string.notice_words_in_ramble), app.ui.value.notice)
+        assertTrue(app.store.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), dir.list()!!.toList())
+        assertTrue(app(KeepDictations.FOREVER).store.takes.value.isEmpty())
+        onMain { app.copyTake(waiting!!) }
+        assertEquals(listOf("Field closed."), copied)
+        assertNull(app.ui.value.stageResult)
+        assertNull(app.ui.value.lastCopiedTakeId)
+
+        // A take whose microphone is still open goes on and is stored as usual.
+        engine.waitsFor = null
+        engine.says = "Said before the call."
+        val older = cutOff()
+        onMain { app.store.add(Take(id = older, audioFileName = "$older.wav", durationSec = 2.0, text = "Older.", state = TakeState.WRITTEN)) }
+        onMain { app.startRecording() }
+        onMain { app.clearAllTakes() }
+        assertTrue(app.store.takes.value.isEmpty())
+        assertTrue(app.ui.value.isRecording)
+        onMain { app.stopAndTranscribe() }
+        until("stored as usual") { app.texts() == listOf("Said before the call.") && app.isDone() }
+
+        // A pending discard cannot be undone after Delete all.
+        onMain { app.startRecording(); app.discardRecording() }
+        assertEquals(Notice.DiscardUndo, app.ui.value.notice)
+        onMain { app.clearAllTakes() }
+        assertNull(app.ui.value.notice)
+        onMain { app.undoDiscard() }
+        assertTrue(app.store.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), dir.list()!!.toList())
+    }
+
+    @Test
+    fun clearAllDuringContinuationMergeDeliversOnlyNewAdditionWithoutOldText() {
+        // Case 1: Delete all happens while waiting for the merge, so the merge aborts.
+        for (copies in listOf(true, false)) {
+            val copied = mutableListOf<String>()
+            val app = app(KeepDictations.FOREVER, copies = copies, onCopy = { copied += it })
+            val baseId = cutOff()
+            onMain { app.store.add(Take(id = baseId, audioFileName = "$baseId.wav", durationSec = 2.0, text = "First.", state = TakeState.WRITTEN)) }
+            engine.waitsFor = CompletableDeferred()
+            engine.says = "Second."
+            val runsBefore = engine.runs
+            onMain { app.startContinuation(baseId); app.stopAndTranscribe() }
+            until("engine works") { engine.runs == runsBefore + 1 }
+            runBlocking { app.joining.lock() }
+            engine.waitsFor!!.complete(Unit)
+            Thread.sleep(150)
+            onMain {
+                app.clearAllTakes()
+                app.joining.unlock()
+            }
+            until("done") { app.isDone() }
+
+            if (copies) {
+                assertEquals(listOf("Second."), copied)
+                assertNull(app.ui.value.stageResult)
+            } else {
+                assertTrue(copied.isEmpty())
+                assertEquals("Second.", app.ui.value.stageResult?.text)
+                assertNull(app.ui.value.stageResult?.audioFileName)
+            }
+            assertTrue(app.store.takes.value.isEmpty())
+            assertEquals(listOf("takes.json"), dir.list()!!.toList())
+        }
+
+        // Case 2: The merge succeeds on IO, then Delete all runs on Main before the merge result arrives there.
+        val copied = mutableListOf<String>()
+        var controller: DictationController? = null
+        var baseId: String? = null
+        val triggered = AtomicBoolean(false)
+        val clearedScheduled = CountDownLatch(1)
+        val app = app(
+            keep = KeepDictations.FOREVER,
+            copies = false,
+            onCopy = { copied += it },
+            disk = Executor { task ->
+                task.run()
+                val c = controller
+                val id = baseId
+                if (c != null && id != null && c.store.take(id)?.segmentCount == 2 && triggered.compareAndSet(false, true)) {
+                    clearedScheduled.countDown()
+                    // Queued on Main strictly ahead of withContext(Dispatchers.IO)'s resumption.
+                    mainExecutor.execute { c.clearAllTakes() }
+                }
+            },
+        )
+        controller = app
+        val targetId = cutOff()
+        baseId = targetId
+        onMain { app.store.add(Take(id = targetId, audioFileName = "$targetId.wav", durationSec = 2.0, text = "First.", state = TakeState.WRITTEN)) }
+        engine.waitsFor = null
+        engine.says = "Second."
+        onMain { app.startContinuation(targetId); app.stopAndTranscribe() }
+        assertTrue(clearedScheduled.await(5, TimeUnit.SECONDS))
+        until("done") { app.isDone() }
+
+        assertTrue(copied.isEmpty())
+        assertEquals("only the new addition, never the deleted original", "Second.", app.ui.value.stageResult?.text)
+        assertNull(app.ui.value.stageResult?.audioFileName)
+        assertTrue(app.store.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), dir.list()!!.toList())
+    }
+
+    @Test
+    fun deletingWritingContinuationPartDuringMergeStopsAppendAndCopy() {
+        val copied = mutableListOf<String>()
+        val app = app(KeepDictations.FOREVER, copies = true, onCopy = { copied += it })
+        val baseId = cutOff()
+        onMain { app.store.add(Take(id = baseId, audioFileName = "$baseId.wav", durationSec = 2.0, text = "First.", state = TakeState.WRITTEN)) }
+        engine.waitsFor = CompletableDeferred()
+        engine.says = "Second."
+        onMain { app.startContinuation(baseId); app.stopAndTranscribe() }
+        until("engine works") { engine.runs == 1 }
+        val partId = app.store.takes.value.first { it.id != baseId }.id
+
+        runBlocking { app.joining.lock() }
+        engine.waitsFor!!.complete(Unit)
+        Thread.sleep(150)
+        onMain {
+            app.deleteTake(partId)
+            app.joining.unlock()
+        }
+        until("done") { app.isDone() }
+
+        assertTrue("deleted continuation part must not be copied", copied.isEmpty())
+        assertEquals("First.", app.store.take(baseId)?.text)
+        assertEquals(1, app.store.take(baseId)?.segmentCount)
+        assertEquals(Notice.DeleteUndo, app.ui.value.notice)
+        assertNull(app.ui.value.stageResult)
+        onMain { app.undoDelete() }
+        assertEquals("Second.", app.store.take(partId)?.text)
+        assertTrue(copied.isEmpty())
+    }
+
+    @Test
+    fun confirmedNeverClearsPreviousStageResultAndDeliversWritingTakeOnce() {
+        val copied = mutableListOf<String>()
+        val app = app(KeepDictations.FOREVER, copies = true, onCopy = { copied += it })
+        val firstGate = CompletableDeferred<Unit>()
+        engine.waitsFor = firstGate
+        app.dictate()
+        until("first running") { engine.runs == 1 }
+
+        val secondGate = CompletableDeferred<Unit>()
+        engine.waitsFor = secondGate
+        app.dictate()
+        until("second running") { engine.runs == 2 }
+
+        // First finishes while second is still writing, so stageResult holds the completed take.
+        engine.says = "First."
+        firstGate.complete(Unit)
+        until("first staged") { app.ui.value.stageResult?.text == "First." }
+        engine.says = "Second."
+        assertEquals(2, app.store.takes.value.size)
+
+        assertTrue(onMain { app.deletesDictations(KeepDictations.NEVER) })
+        onMain {
+            app.settings.setKeepDictations(KeepDictations.NEVER)
+            app.applyRetention()
+        }
+        assertNull("previous stageResult must be cleared", app.ui.value.stageResult)
+        assertTrue("writing row must not stay on disk", app.store.takes.value.isEmpty())
+
+        secondGate.complete(Unit)
+        until("second delivered") { app.isDone() }
+        assertEquals(listOf("First.", "Second."), copied)
+        assertTrue(app.store.takes.value.isEmpty())
+        assertNull(app.ui.value.stageResult)
+        assertEquals(listOf("takes.json"), dir.list()!!.toList())
     }
 
     @Test

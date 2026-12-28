@@ -143,8 +143,12 @@ public struct ModelInstallLayout: Sendable {
                       values.isSymbolicLink != true,
                       Int64(values.fileSize ?? -1) == file.byteCount
                 else { return false }
-                if let prior = marker.installedFiles?.first(where: { $0.path == file.path })?.fileNumber,
-                   ModelReadyMarker.InstalledFile.number(at: url) != prior { return false }
+                // Discovery must not reopen a rejected file through a size-only check.
+                if let prior = marker.installedFiles?.first(where: { $0.path == file.path }) {
+                    let current = SecondEarFileStamp(of: url)
+                    if let identity = prior.identity, current != identity { return false }
+                    if let number = prior.fileNumber, current?.fileNumber != number { return false }
+                }
                 if file.path.lowercased().hasSuffix(".gguf") {
                     return Self.hasValidGgufMagic(at: url)
                 }
@@ -183,22 +187,26 @@ public struct ModelReadyMarker: Codable, Sendable, Equatable {
         public let path: String
         public let byteCount: Int64
         public let modifiedAt: Date?
-
-        // An atomic replacement can keep both size and modification date.
-        // Existing markers decode with nil and get their number on refresh.
+        // An atomic replacement or in-place write can keep both size and modification date.
+        // Existing markers decode with nil and get their stamp on refresh.
+        let identity: SecondEarFileStamp?
+        // Public 0.70.3 markers recorded only the file number without a full stamp.
         let fileNumber: UInt64?
 
-        func numbered(_ number: UInt64?) -> Self {
-            fileNumber == nil
-                ? Self(path: path, byteCount: byteCount, modifiedAt: modifiedAt, fileNumber: number) : self
+        func stamped(_ identity: SecondEarFileStamp?) -> Self {
+            guard self.identity == nil else { return self }
+            if let fileNumber, identity?.fileNumber != fileNumber { return self }
+            return Self(path: path, byteCount: byteCount, modifiedAt: modifiedAt, identity: identity)
         }
 
-        static func number(at url: URL) -> UInt64? {
-            let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
-            return (attributes?[.systemFileNumber] as? NSNumber)?.uint64Value
-        }
-
-        public init(path: String, byteCount: Int64, modifiedAt: Date?, fileNumber: UInt64? = nil) {
+        public init(
+            path: String,
+            byteCount: Int64,
+            modifiedAt: Date?,
+            identity: SecondEarFileStamp? = nil,
+            fileNumber: UInt64? = nil
+        ) {
+            self.identity = identity
             self.fileNumber = fileNumber
             self.path = path
             self.byteCount = byteCount

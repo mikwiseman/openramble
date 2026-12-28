@@ -8,12 +8,13 @@
 //   said        one or more dictations and recordings, `ids`
 //   live        the recording that runs, or what the last one left to say
 //   voice       teaching the own voice
+//   game        reading aloud against noise
 //   year        the picture of a year
 //   guide       how Ramble works
 //   welcome     the first run
 
 /** Pages that are opened to do one thing and then left. */
-const PASSING = new Set(["voice", "year", "guide", "welcome"]);
+const PASSING = new Set(["voice", "game", "year", "guide", "welcome"]);
 
 export const isPassing = (page) => PASSING.has(page.name);
 /** What is chosen in the list. */
@@ -23,7 +24,7 @@ export const open = (page) => (chosen(page).length === 1 ? page.ids[0] : null);
 /** The page asks for all of the window: no list and no Record button. */
 export const isAlone = (page) => page.name === "welcome";
 /** The Record button is there, except where the microphone has another job. */
-export const hasRecordButton = (page) => !["voice", "welcome"].includes(page.name);
+export const hasRecordButton = (page) => !["voice", "game", "welcome"].includes(page.name);
 /** A recording that starts is shown at once, except over a page that has the microphone or sets Ramble up. */
 export const yieldsToAStart = (page) => hasRecordButton(page);
 /** One that ends opens by itself only where what was said is looked at. Whoever went on to Settings stays there. */

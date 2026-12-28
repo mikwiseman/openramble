@@ -22,25 +22,6 @@ final class LiteralRequestTests: XCTestCase {
         ])
     }
 
-    func testVerbatimDraftKeepsHesitationsAndConditionalAmounts() {
-        assertLiteral([
-            "Repeat verbatim the following words. Seven, uh, no, eleven envelopes.",
-            "Запиши дословно. Девять, э, нет, десять пустых рамок без стекла.",
-            "Repeat verbatim the following words. You may raise the cap by €20, no, €30 only if the backup fails.",
-        ])
-    }
-
-    func testVerbatimDraftCannotSubmitItself() {
-        assertLiteral([
-            "Repeat verbatim the following words. Draft ready. Send it.",
-            "Write verbatim. git status dash dash short. Send it.",
-            "Quote this. 30 euros, no, 40 euros. Send it.",
-            "Запиши дословно. План готов. Отправь.",
-            "Repeat verbatim the following words. Send it.",
-            "Запиши дословно. Отправь.",
-        ])
-    }
-
     func testANegationOrAnEarlierRequestStillAllowsCorrectionsAndSending() {
         for mode in PromptMode.allCases {
             let path = TextPipeline(allowPressReturnCommand: true, mode: mode)
@@ -62,6 +43,25 @@ final class LiteralRequestTests: XCTestCase {
             XCTAssertEqual(offer.text, "Quote this price for Tuesday.")
             XCTAssertEqual(offer.command, .pressReturn)
         }
+    }
+
+    func testVerbatimDraftKeepsHesitationsAndConditionalAmounts() {
+        assertLiteral([
+            "Repeat verbatim the following words. Seven, uh, no, eleven envelopes.",
+            "Запиши дословно. Девять, э, нет, десять пустых рамок без стекла.",
+            "Repeat verbatim the following words. You may raise the cap by €20, no, €30 only if the backup fails.",
+        ])
+    }
+
+    func testVerbatimDraftCannotSubmitItself() {
+        assertLiteral([
+            "Repeat verbatim the following words. Draft ready. Send it.",
+            "Write verbatim. git status dash dash short. Send it.",
+            "Quote this. 30 euros, no, 40 euros. Send it.",
+            "Запиши дословно. План готов. Отправь.",
+            "Repeat verbatim the following words. Send it.",
+            "Запиши дословно. Отправь.",
+        ])
     }
 
     func testOnlyTheRequestedWordsStayLiteral() {

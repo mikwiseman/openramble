@@ -22,15 +22,6 @@
 "Download again · %@ MB" = "Erġa' niżżel · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Qed jitgħallem leħnek: %@ minn %@ s.";
 "Think out loud in a loud room." = "Aħseb b’leħen għoli f’kamra storbjuża.";
-"Try an example" = "Ipprova eżempju";
-"Give feedback on GitHub…" = "Agħti l-opinjoni tiegħek fuq GitHub…";
-"Let’s meet at five." = "Niltaqgħu fil-ħamsa.";
-"Two coffees, please." = "Żewġ kafè, jekk jogħġbok.";
-"Preview “%@”" = "Ara eżempju ta’ “%@”";
-"Choose “Only me” to help keep nearby voices out of your text." = "Agħżel “Jien biss” biex tgħin tħalli l-ilħna ta’ madwarek barra mit-test.";
-"Click “%@” below to start a voice note." = "Agħfas “%@” isfel biex tibda nota bil-vuċi.";
-"For a call, click the arrow and choose “%@”." = "Għal telefonata, agħfas il-vleġġa u agħżel “%@”.";
-"For a group, first choose “%@”." = "Għal grupp, l-ewwel agħżel “%@”.";
 "Only me" = "Jien biss";
 "Everyone here" = "Kulħadd hawn";
 "Appearance" = "Dehra";
@@ -48,6 +39,7 @@
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Il-fajl bid-dettaturi tiegħek kellu l-ħsara. Ramble irkupra dak li seta’. Id-dettaturi mingħajr kliem jistgħu jingħarfu mill-ġdid.";
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Leħnek ma nstemax. Ir-reġistrazzjoni tibqa’ biss sakemm toħroġ minn Ramble.";
 "This dictation couldn’t be saved." = "Din id-dettatura ma setgħetx tiġi ssejvjata.";
+"Only in memory. Paste or delete these words before quitting." = "Fil-memorja biss. Waħħal jew ħassar dan il-kliem qabel toħroġ.";
 "Saved in Ramble." = "Issejvjat f’Ramble.";
 "It is no longer in Ramble." = "Dan m’għadux f’Ramble.";
 "Ramble needs its speech model first. It is in Settings." = "L-ewwel Ramble jeħtieġ il-mudell tad-diskors tiegħu. Issibu fl-Issettjar.";
@@ -61,6 +53,7 @@
 "Record with this Mac’s sound" = "Irreġistra bl-awdjo ta’ dan il-Mac";
 "Search" = "Fittex";
 "Home" = "Bidu";
+"Give feedback on GitHub…" = "Agħti l-opinjoni tiegħek fuq GitHub…";
 
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Iżomm il-kliem fil-clipboard u f’Ramble";
@@ -89,7 +82,6 @@
 "Hear you" = "Jismagħk";
 "Type for you" = "Jikteb għalik";
 "Know the words" = "Jagħraf il-kliem";
-"Know your voice" = "Jaf leħnek";
 "Optional. In a loud room, Ramble helps filter out other speakers." = "Mhux obbligatorju. F’kamra storbjuża, Ramble jgħin biex jiffiltra kelliema oħra.";
 
 /* HomePage */
@@ -101,7 +93,6 @@
 "Clear search" = "Neħħi t-tfittxija";
 
 /* SettingsPage */
-"Hands-free" = "Mingħajr ma żżomm it-tast";
 "Press twice to start hands-free. Press once more to finish." = "Agħfas darbtejn biex tiddetta mingħajr ma żżomm it-tast magħfus. Agħfas darba oħra biex tispiċċa.";
 "Only with your hands free" = "Fid-dettatura mingħajr idejn biss";
 "Sound in a browser keeps playing" = "Il-ħoss fil-browser ikompli għaddej";
@@ -119,7 +110,8 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Tħassar id-dettaturi eqdem?";
-"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Id-dettaturi kollha u l-awdjo tagħhom jitneħħew minn dan il-Mac, anke dawk miżmuma. Il-ġodda ma jinżammux.";
+"Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder." = "L-awdjo mingħajr test jista’ jibqa’ sakemm tagħlaq Ramble. Id-dettaturi mhux lesti jistgħu jibqgħu fil-fowlder “Reġistrazzjonijiet irkuprati”. Meta jkun miftuħ, Ramble jneħħi minn hemm il-fajls li ilhom aktar minn 7 ijiem.";
+"This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Jitħassru d-dettaturi ssejvjati u l-awdjo tagħhom, inklużi d-dettaturi miżmuma u l-awdjo fil-fowlder “Reġistrazzjonijiet irkuprati”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Id-dettaturi eqdem minn %@ u l-awdjo tagħhom jitneħħew minn dan il-Mac. Dawk miżmuma jibqgħu.";
 "On this Mac" = "Fuq dan il-Mac";
 "Nothing yet" = "Għad m’hemm xejn";
@@ -231,6 +223,8 @@
 /* Setting */
 "Key to hold" = "Tasta li nżomm";
 "Ramble hears" = "Ramble jisma’";
+"“%@” helps keep other voices out of the text. Saved audio can still include them." = "“%@” jgħin biex kliem ħaddieħor ma jidħolx fit-test. Il-vuċijiet tal-oħrajn xorta jistgħu jinstemgħu fir-reġistrazzjoni ssejvjata.";
+"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Il-profil tal-vuċi tiegħek jibqa’ fuq dan il-Mac. Meta tlesti l-qari b’leħen għoli, jinxtegħel “%@”. Mis-settings tista’ tagħżel “%@” jew tħassar il-profil.";
 "My voice" = "Leħni";
 "Where the words show" = "Fejn jidher il-kliem";
 "Size of the listening window" = "Daqs tat-tieqa tad-dettatura";
@@ -240,7 +234,10 @@
 "Like this" = "Hekk";
 "It still grows when something needs you" = "Xorta jikber meta xi ħaġa teħtieġ l-attenzjoni";
 "Finish when I stop talking" = "Temm meta nieqaf nitkellem";
+"Hands-free" = "Mingħajr ma żżomm it-tast";
 "Pause music while I talk" = "Ippawża l-mużika waqt li nitkellem";
+"Turn sound down while I talk" = "Baxxi l-ħoss waqt li nitkellem";
+"Only on built-in speakers, unless Ramble detects a call" = "Fuq il-lawdspikers integrati biss, ħlief jekk Ramble jaqbad sejħa";
 "Write in the app I started in" = "Ikteb fl-app li bdejt fiha";
 "Space after each dictation" = "Spazju wara kull dettatura";
 "Sound when words did not land" = "Ħoss meta l-kliem ma jasalx f’postu";
@@ -320,11 +317,11 @@
 "Forget my voice…" = "Insa leħni…";
 "Getting what tells voices apart" = "Qed jitniżżel il-mudell li jiddistingwi l-vuċijiet";
 "Telling voices apart needs one more small download" = "Biex jiddistingwi l-vuċijiet jeħtieġ jitniżżel mudell żgħir ieħor";
-"The download for telling voices apart failed" = "It-tniżżil tal-mudell li jiddistingwi l-vuċijiet ma rnexxiex";
-"They stay hidden while Ramble hears only you." = "Jibqa’ moħbi waqt li Ramble jisma’ lilek biss.";
+"The download for telling voices apart failed" = "Ma rnexxiex it-tniżżil biex jingħarfu l-vuċijiet";
+"They stay hidden while Voice Lock is on." = "Jibqa’ moħbi waqt li Voice Lock ikun mixgħul.";
 
 /* VoiceRules */
-"Ramble knows your voice." = "Ramble jaf leħnek.";
+"Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble jaf leħnek. F’kamra storbjuża, Ramble issa jgħin biex jiffiltra kelliema oħra.";
 "Learned from your latest dictations on this Mac." = "Mitgħallem mill-aħħar dettaturi tiegħek fuq dan il-Mac.";
 "Read it aloud instead" = "Aqrah b’leħen għoli minflok";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Aqra dan b’leħen għoli, kif titkellem is-soltu. Jieħu madwar 15-il sekonda, darba biss.";
@@ -348,6 +345,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Fuq macOS 15, ittraduċi fit-tieqa ta’ Ramble.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Tgħallem leħni";
+"Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac." = "Ramble jista’ jitgħallem mid-dettati ssejvjati waqt li l-Mac jiċċarġja billejl. Kollox jibqa’ fuq dan il-Mac.";
+"Needs one download of %@ MB." = "Hemm bżonn tniżżila waħda ta’ %@ MB.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble juża l-mudell standard. Dak li tgħallem jibqa’ fuq dan il-Mac sakemm tħassru.";
+"There is nothing to learn from while “%@” is set to “%@”." = "M’hemm xejn minn xiex jitgħallem sakemm “%@” ikun fuq “%@”.";
+"Downloading, %@" = "Qed jitniżżel, %@";
+"%@ of %@ minutes of your dictations so far." = "S’issa %@ minn %@ min tad-dettaturi tiegħek.";
+"%@ of %@ new minutes of your dictations so far." = "S’issa %@ minn %@ min ġodda tad-dettaturi tiegħek.";
+"Learns tonight, while your Mac is charging." = "Jitgħallem illejla waqt li l-Mac jiċċarġja.";
+"Learn now" = "Tgħallem issa";
+"Learning, %@" = "Qed jitgħallem, %@";
+"Learning, %@. It goes on when Ramble is free." = "Qed jitgħallem, %@. Ikompli meta Ramble ikun liberu.";
+"Ramble has learned from your dictations." = "Ramble tgħallem mid-dettaturi tiegħek.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Tgħallem minn %@ min: %@ inqas żbalji f’dettaturi li qatt ma kien sema’.";
+"The last lesson made nothing better, so nothing changed." = "L-aħħar lezzjoni ma tejbet xejn, għalhekk ma nbidel xejn.";
+"The last lesson broke off. Ramble tries again another night." = "L-aħħar lezzjoni nqatgħet. Ramble jerġa’ jipprova lejl ieħor.";
+"A lesson needs %@ GB of free space on this Mac." = "Lezzjoni teħtieġ %@ GB ta’ spazju ħieles fuq dan il-Mac.";
+"Ramble does not learn in Low Power Mode." = "Ramble ma jitgħallimx fil-modalità ta’ enerġija baxxa.";
+"Deleting what Ramble learned" = "Qed jitħassar dak li tgħallem Ramble";
+"Delete what it learned…" = "Ħassar dak li tgħallem…";
+"Delete what Ramble learned?" = "Tħassar dak li tgħallem Ramble?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble jerġa’ jikteb bil-mudell standard. Dak li tgħallem u dak li tniżżel għalih jitħassru, u jinħelsu sa %@. Id-dettaturi tiegħek jibqgħu.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "L-għalliem opzjonali għal “Tgħallem leħni” huwa TheWhisper large-v3-turbo © TheStage AI, liċenzjat taħt CC BY 4.0, magħmul minn Whisper © OpenAI (MIT). Konverżjoni MLX minn EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Leħnek";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Din il-verżjoni tal-mudell tad-diskors tgħallmet mid-dettaturi tiegħek. Meta tkun mitfija, Ramble juża l-mudell standard.";
@@ -361,3 +383,98 @@
 "Not written down yet" = "Għadha ma nkitbitx";
 "An unfinished dictation is in your list again, with its sound." = "Dettatura mhux mitmuma reġgħet qiegħda fil-lista tiegħek, bl-awdjo tagħha.";
 "Unfinished dictations in your list again, with their sound: %@" = "Dettaturi mhux mitmuma li reġgħu qegħdin fil-lista tiegħek, bl-awdjo tagħhom: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Russu aktar preċiż";
+"More accurate English" = "Ingliż aktar preċiż";
+"More accurate Russian and English" = "Russu u Ingliż aktar preċiżi";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "It-tieni mudell tad-diskors jiċċekkja l-kliem li Ramble mhux ċert minnu. It-test jasal mument wara.";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Tista’ tibqa’ tiddetta. Biex terġa’ tikseb il-mudelli trid terġa’ tniżżel %@ MB.";
+
+/* LearnLips */
+"Learned %@ min · your version is in use" = "Tagħlim: %@ min · il-verżjoni tiegħek qed tintuża";
+"Learned %@ min · not in use yet" = "Tagħlim: %@ min · għadha mhix tintuża";
+"Forget what Ramble learned about your lips?" = "Tinsa dak li Ramble tgħallem dwar xufftejk?";
+"The saved lip sums are removed from this Mac." = "Il-kejl tal-moviment ta’ xufftejk jitħassar mill-Mac.";
+
+/* LittleWords */
+"Ramble uses this word only where it fits." = "Ramble juża din il-kelma biss fejn tgħodd.";
+
+/* Privacy & Credits */
+"Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay." = "Il-profil tal-vuċi, il-mudell personali, ir-reġistrazzjonijiet separati, il-fajls importati, l-istatistika u d-dizzjunarju jibqgħu.";
+"Your voice profile, separate recordings, imported files, statistics and dictionary stay." = "Il-profil tal-vuċi, ir-reġistrazzjonijiet separati, il-fajls importati, l-istatistika u d-dizzjunarju jibqgħu.";
+"Couldn’t forget your voice completely. Ramble will try again next time it starts." = "Ma setax jintesa leħnek għalkollox. Ramble jerġa’ jipprova d-darba li jmiss li jiftaħ.";
+"Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Ma setax jintesa dak li Ramble tgħallem dwar xufftejk. Ramble jerġa’ jipprova d-darba li jmiss li jiftaħ.";
+"Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Ma setax jitħassar dak kollu li tgħallem Ramble. Ramble jerġa’ jipprova d-darba li jmiss li jiftaħ.";
+"Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Mudelli żejda fakultattivi jużaw WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) u piżijiet għall-qari mix-xufftejn (CC BY-SA 4.0).";
+"Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Listi ta’ kliem inklużi jużaw FineWeb-2 (ODC-By 1.0), Habr Q&A u Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) u CMUdict (BSD-2-Clause).";
+"Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Ħsejjes inklużi jużaw DEMAND u Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox u US Marine Band (dominju pubbliku). L-app tuża wkoll transcribe.cpp, ggml u MLX Swift (MIT), Swift Numerics (Apache 2.0) u UniFFI (MPL-2.0).";
+"Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Xi ħaġa nbidlet wara li tlabt lil Ramble iħassarha, għalhekk ma tħassar xejn. Jekk jogħġbok erġa’ ħassarha.";
+"The voices you named in recordings stay." = "L-ilħna li tajthom isem fir-reġistrazzjonijiet jibqgħu.";
+
+/* Welcome examples */
+"In a café" = "F’kafetterija";
+"Whisper one line" = "Lissen vers wieħed bil-mod";
+"Read one line aloud, then whisper it. See what Ramble hears." = "Aqra vers wieħed b’leħen għoli, imbagħad lissnu minn taħt l-ilsien. Ara x’jisma’ Ramble.";
+"Try whispering a little closer to the microphone." = "Ipprova lissen il-kliem minn taħt l-ilsien ftit eqreb lejn il-mikrofonu.";
+"Aloud" = "B’leħen għoli";
+"Last whisper" = "L-aħħar tpespis";
+"Whisper" = "Tpespis";
+"Choose “Only me” to help keep nearby voices out of your text." = "Agħżel “Jien biss” biex tgħin tħalli l-ilħna ta’ madwarek barra mit-test.";
+"Try three built-in microphones" = "Ipprova tliet mikrofoni integrati";
+"With “%@” until you quit Ramble" = "B’“%@” sakemm toħroġ minn Ramble";
+
+/* Optional lessons */
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Sib post kwiet. Pespes qrib il-mikrofonu sakemm Ramble jieqaf jisma’.";
+"Now the same, whispered. It takes about 12 seconds." = "Issa aqra bit-tpespis sakemm Ramble jieqaf jisma’. Tista’ tirrepeti linja.";
+"Soft and steady, just a few more words until it knows me." = "Npespes bil-mod u nieħu l-ħin tiegħi biex ngħid kull kelma.";
+"Close to the microphone in a quiet room, one last line." = "Il-kamra hija kwieta u l-mikrofonu jinsab viċin ħafna tiegħi.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Tista’ l-ewwel terġa’ taqra b’leħen għoli biex tgħin lil Ramble jagħraf it-tpespis tiegħek.";
+"Personalize on this Mac" = "Ippersonalizza fuq dan il-Mac";
+
+/* Voice Lock and Record examples */
+
+/* Onboarding try-it and versioned What's New */
+"Try it" = "Ipprova";
+"Back" = "Lura";
+"Clear" = "Ħassar";
+"Speak your first sentence." = "Għid l-ewwel sentenza tiegħek.";
+"Hold the key, say a sentence, and let go. Your words appear below." = "Żomm il-buttuna, għid sentenza u erħi. Kliemek jidher hawn taħt.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "L-Aċċessibbiltà hija mitfija, allura pprova hawn. Tista’ tippermetti l-kitba f’apps oħra meta trid.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Hekk jaħdem. Ixgħel l-Aċċessibbiltà fis-Settings biex tikteb fi kwalunkwe app.";
+"Try saying" = "Ipprova għid";
+"Your first sentence" = "L-ewwel sentenza tiegħek";
+"“Hello Ramble, this is my first sentence.”" = "“Bonġu Ramble, din hija l-ewwel sentenza tiegħi.”";
+"Speak a test sentence" = "Għid sentenza ta’ prova";
+"Allow typing" = "Ippermetti l-kitba";
+"What’s New in Ramble" = "X’hemm ġdid f’Ramble";
+"What’s new" = "X’hemm ġdid";
+"See what’s new" = "Ara x’hemm ġdid";
+"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Isma’ Voice Lock f’kafetterija, ittestja t-tpespis u pprova l-kmandi tal-vuċi.";
+"Try what’s new in Ramble, right on this Mac." = "Ipprova x’hemm ġdid f’Ramble, direttament fuq dan il-Mac.";
+"Every demo runs locally on this Mac." = "Kull dimostrazzjoni taħdem lokalment fuq dan il-Mac.";
+"Find this anytime in the Help menu." = "Sib dan f’kull ħin fil-menù Għajnuna.";
+"Try it now" = "Ipprova issa";
+"Hide demo" = "Aħbi d-demo";
+"Café Voice Lock" = "Voice Lock f’kafetterija";
+"Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Isma’ kif Ramble jżomm leħnek u jiffiltra barrani jitkellem ħdejk.";
+"Read this line aloud, then press Stop to hear the café mix." = "Aqra din il-linja b’leħen għoli, imbagħad agħfas Waqqaf biex tisma’ t-taħlita tal-kafetterija.";
+"Mixing with the café…" = "Qiegħed iħallat mal-kafetterija…";
+"Speak for about 4 seconds so the café mix can run." = "Tkellem għal madwar 4 sekondi biex tinħoloq it-taħlita tal-kafetterija.";
+"Open Voice Lock" = "Iftaħ Voice Lock";
+"Sleeping Goose whisper check" = "Test tat-tpespis";
+"Read one line aloud, then whisper it, and compare what Ramble hears." = "Aqra linja b’leħen għoli, imbagħad pespesha u qabbel x’jisma’ Ramble.";
+"Voice controls" = "Kmandi bil-vuċi";
+"Open a local command sheet to jump to settings or switch who Ramble hears." = "Iftaħ tieqa lokali tal-kmandi għas-settings jew biex tbiddel lil min jisma’ Ramble.";
+"Voice note or meeting" = "Nota bil-vuċi jew laqgħa";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Agħfas %@ għal nota bil-vuċi mill-mikrofonu biss. Uża l-vleġġa ħdejn Irrekordja għal laqgħa bil-ħoss ta’ dan il-Mac.";
+"Meeting or call" = "Laqgħa jew telefonata";
+"Recorded" = "Irrekordjat";
+"How to start" = "Kif tibda";
+"Your microphone only" = "Il-mikrofonu tiegħek biss";
+"Your microphone and this Mac’s sound" = "Il-mikrofonu tiegħek u l-ħoss ta’ dan il-Mac";
+"Press %@ or click Record. Starts right away." = "Agħfas %@ jew ikklikkja Irrekordja. Jibda mill-ewwel.";
+"Click the arrow beside Record, then “%@”." = "Ikklikkja l-vleġġa ħdejn Irrekordja, imbagħad “%@”.";
+"Start voice note" = "Ibda nota bil-vuċi";
+"Start meeting recording" = "Irrekordja laqgħa";
+"For a group, first choose “%@”." = "Għal grupp, l-ewwel agħżel “%@”.";

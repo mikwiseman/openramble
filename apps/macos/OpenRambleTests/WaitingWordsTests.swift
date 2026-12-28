@@ -108,6 +108,23 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(noField.reason(key: "Right ⌘"), "Copied. Press ⌘V to paste.")
     }
 
+    /// Somebody else's words are in History and one click away, but the tap that
+    /// begins the next dictation must not type them.
+    func testWordsOfAnotherVoiceWaitForAClickNotForTheKey() {
+        var waiting = WaitingWords(words: words, cause: .otherVoice)
+        XCTAssertEqual(waiting.action, .paste)
+        XCTAssertFalse(waiting.keyActs)
+        XCTAssertTrue(waiting.leavesByItself)
+        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "Your voice wasn’t heard. Not pasted.")
+        XCTAssertEqual(
+            waiting.accessibilityLabel(keyName: "Right Command", key: "Right ⌘"), "Your voice wasn’t heard. Not pasted."
+        )
+        waiting.isKeptNowhereElse = true
+        XCTAssertFalse(waiting.leavesByItself, "the only copy stays")
+        XCTAssertTrue(WaitingWords(words: words, cause: .notPasted).keyActs)
+        XCTAssertFalse(WaitingWords(words: words, cause: .notPasted).leavesByItself)
+    }
+
     /// The moment typing works again, the key pastes again.
     func testTypingThatWorksAgainMakesTheKeyPaste() {
         let waiting = WaitingWords(words: words, cause: .typingWorksAgain)

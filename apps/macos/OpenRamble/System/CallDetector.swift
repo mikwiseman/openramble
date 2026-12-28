@@ -105,15 +105,19 @@ public struct CallDetectionPolicy: Sendable {
         self = Self(requiredConsecutiveTicks: requiredConsecutiveTicks)
     }
 
+    /// Chromium and Electron can put either side of a call in an audio helper.
+    static func appBundleID(for id: String) -> String {
+        let bundle = id.components(separatedBy: ".helper.").first ?? id
+        return bundle.hasSuffix(".helper") ? String(bundle.dropLast(".helper".count)) : bundle
+    }
+
     private static func callSource(_ signal: CallDetectionSignal) -> Source? {
         if signal.unidentifiedCall { return Source(apps: ["unknown"], name: nil) }
         var apps = Set<String>()
         var hasUnknown = false
         for id in signal.microphoneUsers {
             guard let id else { hasUnknown = true; continue }
-            // Some Chromium/Electron builds put input in an audio helper.
-            let bundle = id.components(separatedBy: ".helper.").first ?? id
-            let base = bundle.hasSuffix(".helper") ? String(bundle.dropLast(".helper".count)) : bundle
+            let base = appBundleID(for: id)
             // A second, identified recorder (e.g. Codex dictation) is not
             // evidence of a call, even while a messenger retains its input.
             if let name = dedicatedCallApps[base] {

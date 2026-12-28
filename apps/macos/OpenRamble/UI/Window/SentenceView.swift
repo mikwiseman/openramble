@@ -41,6 +41,7 @@ struct SentenceLine<Control: View>: View {
     let role: WindowType.Role
     /// All of it at once, for a screen reader. The controls are read after it.
     let spoken: String
+    var ink = Bauspiel.Palette.caption
     @ViewBuilder let control: (Int) -> Control
 
     var body: some View {
@@ -51,7 +52,7 @@ struct SentenceLine<Control: View>: View {
                         switch part {
                         case let .text(text):
                             Text(verbatim: text)
-                                .written(role, Bauspiel.Palette.caption)
+                                .written(role, ink)
                                 .fixedSize()
                                 .accessibilityHidden(true)
                         case let .slot(slot):

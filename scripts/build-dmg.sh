@@ -14,6 +14,9 @@
 # Run:
 #   ./scripts/build-dmg.sh            Debug-probe: OpenRambleDev
 #   DEVELOPER_ID="…" ./scripts/build-dmg.sh
+#   LESSON_HELPER=1 ./scripts/build-dmg.sh    with the helper that teaches Ramble
+#                                             a voice, which needs Xcode 26.4. Left
+#                                             out while no lesson can begin
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -49,6 +52,9 @@ BUILD_OVERRIDES=()
 source scripts/lib/notary-credentials.sh
 # shellcheck source=lib/release-keychain.sh
 source scripts/lib/release-keychain.sh
+# shellcheck source=lib/lesson-helper.sh
+source scripts/lib/lesson-helper.sh
+LESSON_HELPER=$(lesson_helper_wanted)
 
 project_value() {
   sed -n "s/^ *$1: *\"\{0,1\}\([^\"]*\)\"\{0,1\} *$/\1/p" apps/macos/project.yml | head -1
@@ -92,6 +98,14 @@ fi
   echo "UNSIGNED_RELEASE_TOPOLOGY accepts only 0 or 1." >&2
   exit 1
 }
+[[ "$LESSON_HELPER" == "0" || "$LESSON_HELPER" == "1" ]] || {
+  echo "LESSON_HELPER accepts only 0 or 1." >&2
+  exit 1
+}
+if [[ "$LESSON_HELPER" == "1" ]]; then
+  # Before the minutes of the archive, not after them.
+  ./scripts/build-lesson-helper.sh --check
+fi
 if [[ "$UNSIGNED_RELEASE_TOPOLOGY" == "1" && "${CI:-}" != "true" ]]; then
   echo "UNSIGNED_RELEASE_TOPOLOGY is a CI-only Release-topology check." >&2
   exit 1
@@ -112,6 +126,21 @@ if [[ "${OPENRAMBLE_DIAGNOSTICS:-0}" == "1" ]]; then
   BUILD_OVERRIDES+=(OPENRAMBLE_DIAGNOSTICS_CONDITION=OPENRAMBLE_DIAGNOSTICS)
   echo "→ Diagnostics build: per-take records go to Application Support/OpenRamble/Diagnostics"
   echo "  This artifact must not be distributed."
+fi
+
+# The second recognizer for English is for trying on one Mac until it has been
+# counted on a Mac. Once scripts/build-cohere-ear.sh has built it in a folder it
+# stays there, so an image takes it only when asked to, and scripts/release.sh
+# refuses such a folder.
+if [[ "${WITH_ENGLISH_HELPER:-0}" == "1" ]]; then
+  ./scripts/build-cohere-ear.sh --check || exit 1
+  echo "→ With the second recognizer for English"
+  echo "  This artifact must not be distributed."
+elif [[ -e Packages/CohereEar/CohereEar.xcframework ]]; then
+  echo "This folder holds the second recognizer for English, which is not for the public yet." >&2
+  echo "Remove Packages/CohereEar/CohereEar.xcframework and Packages/CohereEar/Package@swift-6.swift," >&2
+  echo "or set WITH_ENGLISH_HELPER=1 for a build that stays on one Mac." >&2
+  exit 1
 fi
 
 if [[ -n "$BUILD_NUMBER_OVERRIDE" ]]; then
@@ -230,6 +259,26 @@ if [[ -e "$APP_PATH/Contents/Frameworks/CTranscribe.framework" ]]; then
   exit 1
 fi
 
+# The helper that teaches Ramble its owner's voice. It is no target of the
+# project: every build of the app would then fetch and compile MLX and need the
+# newest Xcode. The app offers lessons only if it finds this file, so without it
+# the app is still whole. What a Debug build may have brought is taken out first.
+LESSONS="$APP_PATH/$LESSON_PROGRAM"
+LESSONS_IDENTIFIER="$BUNDLE_ID.lessons"
+take_lesson_helper_out "$APP_PATH"
+if [[ "$LESSON_HELPER" == "1" ]]; then
+  # A signed image gets a helper made from nothing, as it gets a fresh archive.
+  if [[ -n "$DEVELOPER_ID" ]]; then
+    export LESSON_HELPER_FRESH=1
+  fi
+  ./scripts/build-lesson-helper.sh "$BUILD_DIR/lesson-helper"
+  put_lesson_helper_in "$BUILD_DIR/lesson-helper" "$APP_PATH"
+  mkdir -p "$BUILD_DIR/$SCHEME.xcarchive/dSYMs"
+  cp -R "$BUILD_DIR/lesson-helper/ramble-lessons.dSYM" "$BUILD_DIR/$SCHEME.xcarchive/dSYMs/"
+else
+  echo "→ Without the lesson helper: this app does not offer to learn a voice"
+fi
+
 # The full texts of the licenses should be in the artifact itself, and not just
 # links in README. Sources are taken from the same immutable package revisions,
 # with which the application was just built.
@@ -256,6 +305,8 @@ fi
 cp "$CC_SOURCE" "$RESOURCES/Parakeet-CC-BY-4.0.txt"
 
 # Every executable must support both Macs, including the CLI and Sparkle helpers.
+# One file is excepted, by its full path: the lesson helper, which must be for
+# Apple silicon and nothing else, because MLX is. No Intel Mac ever opens it.
 echo "→ Checking universal code"
 while IFS= read -r binary; do
   if ! file "$binary" | grep -q 'Mach-O'; then
@@ -263,6 +314,10 @@ while IFS= read -r binary; do
   fi
   ARCHS=$(lipo -archs "$binary")
   echo "  ${binary#$APP_PATH/}: $ARCHS"
+  if [[ "$LESSON_HELPER" == "1" && "$binary" == "$LESSONS" ]]; then
+    check_lesson_helper "$LESSONS" "$APP_PATH/$LESSON_KERNELS" "$EXPECTED_MIN_OS"
+    continue
+  fi
   if [[ "$ARCHS" != "arm64 x86_64" && "$ARCHS" != "x86_64 arm64" ]]; then
     echo "Invalid slices in $binary: $ARCHS" >&2
     exit 1
@@ -334,6 +389,9 @@ NESTED_CODE_COMPONENTS=(
   "$SPARKLE_VERSION/Updater.app"
   "$SPARKLE"
 )
+if [[ "$LESSON_HELPER" == "1" ]]; then
+  NESTED_CODE_COMPONENTS+=("$LESSONS")
+fi
 for component in "${NESTED_CODE_COMPONENTS[@]}"; do
   if [[ ! -e "$component" ]]; then
     echo "Can't find required nested code component: $component" >&2
@@ -367,6 +425,11 @@ if [[ -n "$DEVELOPER_ID" ]]; then
   # A bare executable has no Info.plist, so without an explicit identifier
   # codesign derives one from the file name.
   sign --identifier "$CLI_IDENTIFIER" "$CLI"
+  # No entitlement. MLX has macOS compile its kernels, in a process of the
+  # system, and writes no machine code into its own memory.
+  if [[ "$LESSON_HELPER" == "1" ]]; then
+    sign --identifier "$LESSONS_IDENTIFIER" "$LESSONS"
+  fi
 
   sign "$SPARKLE_VERSION/XPCServices/Installer.xpc"
   # The only component that Sparkle specifically tells to save
@@ -417,6 +480,11 @@ else
     echo "→ Applying verifiable ad-hoc signatures to the Debug probe"
   fi
   codesign --force --sign - --identifier "$CLI_IDENTIFIER" "$CLI"
+  # With the hardened runtime here too, so that CI runs the helper under the
+  # limits it has in a release.
+  if [[ "$LESSON_HELPER" == "1" ]]; then
+    codesign --force --options runtime --sign - --identifier "$LESSONS_IDENTIFIER" "$LESSONS"
+  fi
   codesign --force --sign - "$SPARKLE_VERSION/XPCServices/Installer.xpc"
   codesign --force --sign - --preserve-metadata=entitlements \
     "$SPARKLE_VERSION/XPCServices/Downloader.xpc"
@@ -580,6 +648,7 @@ EXPECTED_FEED_URL="$OFFICIAL_FEED_URL" \
 EXPECTED_PUBLIC_KEY="$PERMANENT_PUBLIC_KEY" \
 REQUIRE_DEVELOPER_ID="$REQUIRE_DEVELOPER_ID_VALUE" \
 REQUIRE_OFFLINE_RECOGNITION="$REQUIRE_OFFLINE_RECOGNITION" \
+REQUIRE_LESSON_HELPER="$LESSON_HELPER" \
 ./scripts/smoke-installed-artifact.sh "$DMG_PATH"
 
 shasum -a 256 "$DMG_PATH" | tee "$DMG_PATH.sha256"

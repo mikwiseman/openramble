@@ -1,10 +1,13 @@
+import AppKit
+import Combine
+import DictationAudio
 import DictationCore
 import LocalASR
+import Observation
 import SwiftUI
 
-/// The first run: what Ramble is in one sentence, the three things it needs,
-/// and Start. The reeds at the foot grow with the download, and while it runs
-/// the person can teach Ramble their voice.
+/// First-start onboarding: the three essentials, an optional Voice Lock step,
+/// and a live first-sentence "Try it" beat inside setup before landing on Home.
 struct WelcomePage: View {
     var state: AppState
     let window: WindowModel
@@ -13,37 +16,46 @@ struct WelcomePage: View {
     @State private var isTeaching = false
     /// The voice is known, and the speech model came after the lesson.
     @State private var isInCafe = false
+    @State private var localTrial = WelcomeLocalTrial()
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        // One page, so what it does when it comes and goes happens once.
         ZStack {
             if isTeaching {
                 VoicePage(state: state, window: window, leave: { isTeaching = false }, isOver: isInCafe)
+            } else if window.welcomeStage == .tryIt {
+                tryItPage
             } else {
-                steps
+                setupPage
             }
         }
+        .animation(still ? nil : Bauspiel.Motion.move, value: window.welcomeStage)
         .onAppear {
             if state.hasCompletedOnboarding { isAgain = true }
         }
-        // Whoever has all three and goes another way has finished as well.
         .onDisappear {
+            localTrial.cancel()
             state.forgetLesson()
-            if state.microphoneGranted, state.accessibilityGranted, state.modelState.isReady { state.finishOnboarding() }
+            if state.microphoneGranted, state.accessibilityGranted, state.modelState.isReady {
+                state.finishOnboarding()
+            }
         }
         .onChange(of: state.onboardingLaunchRequest, initial: true) { _, request in
             guard let request else { return }
             isAgain = request.isReplay
+            window.welcomeStage = .setup
             state.consumeOnboardingLaunchRequest()
         }
     }
 
-    private var steps: some View {
+    // MARK: - Beat 1: Essentials setup
+
+    private var setupPage: some View {
         GeometryReader { sheet in
             let place = WelcomePlace(sheet: sheet.size.height, offersVoice: voice != nil)
             PageWithFoot(foot: place.foot, reachesUp: true) {
                 ScrollView {
-                    words
+                    setupWords(compact: sheet.size.height < 750)
                         .frame(maxWidth: 636, alignment: .leading)
                         .padding(.horizontal, 32)
                         .padding(.top, place.top)
@@ -55,8 +67,6 @@ struct WelcomePage: View {
                 GrowingReeds(state: state, place: place)
             }
         }
-        // Under the strip of the window's own buttons, which takes the clicks
-        // there.
         .overlay(alignment: .topTrailing) {
             LanguageWord().padding(.top, WindowSize.bar).padding(.trailing, 32)
         }
@@ -70,42 +80,596 @@ struct WelcomePage: View {
         }
     }
 
-    private var words: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(L10n.mac("Think out loud in a loud room."))
-                .written(WindowType.welcome)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            Text(L10n.mac("Ramble writes what you say. It all happens on this Mac."))
-                .written(WindowType.lead, Bauspiel.Palette.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 14)
+    private func setupWords(compact: Bool) -> some View {
+        let title = compact ? WindowType.sentenceNarrow : WindowType.welcome
+        return VStack(alignment: .leading, spacing: compact ? 8 : 14) {
+            VStack(alignment: .leading, spacing: compact ? 6 : 10) {
+                Text(L10n.mac("Think out loud in a loud room."))
+                    .written(title)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(L10n.mac("Ramble writes what you say. It all happens on this Mac."))
+                    .written(WindowType.lead, Bauspiel.Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.bottom, compact ? 2 : 6)
+
             MicrophoneStep(state: state)
             TypingStep(state: state)
             ModelStep(state: state)
             if let voice {
-                VoiceStep(step: voice, offersCafe: voice.isDone && state.canVisitCafe) {
-                    isInCafe = voice.isDone
+                let action = voice.action(canVisitCafe: state.canVisitCafe)
+                VoiceStep(step: voice, action: action) {
+                    if action == .onlyMe {
+                        _ = state.writeOnlyMe(true)
+                        return
+                    }
+                    state.pendingVoiceLockExtraMark = nil
+                    isInCafe = action == .cafe
                     isTeaching = true
                 }
             }
             MoreModels(state: state)
-            WayOut(state: state, isAgain: isAgain, leave: leave).padding(.top, 14)
+            WayOut(
+                state: state,
+                isAgain: isAgain,
+                tryIt: { window.welcomeStage = .tryIt },
+                leave: leave
+            )
+            .padding(.top, compact ? 4 : 10)
         }
+    }
+
+    // MARK: - Beat 2: Live "Try dictation"
+
+    private var tryItPage: some View {
+        WelcomeTryItView(
+            state: state,
+            window: window,
+            isAgain: isAgain,
+            localTrial: localTrial,
+            back: {
+                localTrial.cancel()
+                window.welcomeStage = .setup
+            },
+            finish: leave
+        )
     }
 
     private var voice: WelcomeVoice? {
         WelcomeVoice(
             isAvailable: state.isDiarizationModelAvailable,
             isKnown: state.knowsVoice,
+            isFiltering: state.isVoiceLockActive,
             voiceModel: state.diarizationModelState,
             speechModel: state.modelState
         )
     }
 
     private func leave() {
+        localTrial.cancel()
         state.finishOnboarding()
         if isAgain { window.leave() } else { window.go(to: .home) }
+    }
+}
+
+// MARK: - Live "Try dictation" beat
+
+private struct WelcomeTryItView: View {
+    var state: AppState
+    @Bindable var window: WindowModel
+    let isAgain: Bool
+    var localTrial: WelcomeLocalTrial
+    let back: () -> Void
+    let finish: () -> Void
+
+    @FocusState private var padFocused: Bool
+    @State private var focusAnchor = ScratchpadFocusAnchor()
+    @State private var reeds = ReedMotion(size: .stage)
+    @State private var liveTail = LiveTail()
+    @State private var trialTake = WelcomeTrialTake()
+    @State private var hasUsedVoice = false
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    private var mode: WelcomeTrialRules.Mode {
+        WelcomeTrialRules.mode(accessibilityGranted: state.accessibilityGranted)
+    }
+
+    private var isTrialDictating: Bool {
+        trialTake.isActive(dictationState: state.dictationState, currentSession: state.currentDictationSession)
+    }
+    private var isListening: Bool {
+        (isTrialDictating && (state.dictationState == .preparing || state.dictationState == .listening))
+            || localTrial.phase == .listening
+    }
+    private var isWriting: Bool {
+        (isTrialDictating && (state.dictationState == .transcribing || state.dictationState == .inserting))
+            || localTrial.phase == .transcribing
+    }
+    private var isBusy: Bool { isListening || isWriting }
+    private var hasSentence: Bool { WelcomeTrialRules.hasFirstSentence(window.welcomeTrialText) }
+    private var isCovered: Bool { state.coverHistoryText && hasSentence }
+
+    var body: some View {
+        GeometryReader { sheet in
+            let compact = sheet.size.height < 700
+            let foot = min(200, max(76, sheet.size.height - (compact ? 450 : 510)))
+            PageWithFoot(foot: foot, reachesUp: true) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: compact ? 14 : 18) {
+                        headline(compact: compact)
+                        leadLine
+                        scratchpad(compact: compact)
+                        actions
+                    }
+                    .frame(maxWidth: 636, alignment: .leading)
+                    .padding(.horizontal, 32)
+                    .padding(.top, compact ? 76 : 96)
+                    .padding(.bottom, 16)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            } bottom: {
+                reedsFoot
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            LanguageWord().padding(.top, WindowSize.bar).padding(.trailing, 32)
+        }
+        .onAppear {
+            if mode == .dictation {
+                padFocused = true
+            }
+        }
+        .onDisappear {
+            localTrial.cancel()
+            trialTake.reset()
+            liveTail = LiveTail()
+        }
+        .onChange(of: state.dictationState, initial: true) { _, _ in
+            observeTrialTake()
+        }
+        .onChange(of: state.currentDictationSession, initial: true) { _, _ in
+            observeTrialTake()
+        }
+        .onChange(of: padFocused) { _, _ in
+            observeTrialTake()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
+            observeTrialTake()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            observeTrialTake()
+        }
+        .onReceive(
+            NSWorkspace.shared.notificationCenter
+                .publisher(for: NSWorkspace.didActivateApplicationNotification)
+                .receive(on: RunLoop.main)
+        ) { _ in
+            observeTrialTake()
+        }
+        .onChange(of: isTrialDictating) { _, active in
+            if !active { liveTail = LiveTail() }
+        }
+        .onChange(of: state.coverHistoryText) { _, covered in
+            if covered { liveTail = LiveTail() }
+        }
+        .onChange(of: isCovered) { _, covered in
+            if !covered, mode == .dictation, !hasSentence {
+                padFocused = true
+            }
+        }
+        .onChange(of: isListening) { _, listening in
+            if listening { hasUsedVoice = true }
+        }
+        .onChange(of: state.lastDictation) { _, latest in
+            guard let latest,
+                  trialTake.acceptsCompletion(
+                      session: latest.session,
+                      targetPID: latest.targetProcessIdentifier
+                  )
+            else { return }
+            let text = latest.insertedText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { return }
+            if !window.welcomeTrialText.contains(text) {
+                window.welcomeTrialText = window.welcomeTrialText.isEmpty ? text : "\(window.welcomeTrialText) \(text)"
+            }
+        }
+        .background {
+            if isTrialDictating, let take = state.shownTake {
+                WelcomeLivePreviewWatch(state: state, take: take, liveTail: $liveTail) {
+                    observeTrialTake()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func headline(compact: Bool) -> some View {
+        let role = compact ? WindowType.sentenceNarrow : WindowType.welcome
+        if mode == .dictation {
+            let hold = Sentence(L10n.mac("Hold %@ and speak."))
+            let key = HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0))
+            SentenceLine(
+                sentence: hold,
+                role: role,
+                spoken: hold.spoken([state.hotkey.title]),
+                ink: Bauspiel.Palette.ink
+            ) { _ in
+                KeyWord(state: state, name: key, role: role)
+            }
+            .accessibilityAddTraits(.isHeader)
+        } else {
+            Text(L10n.mac("Speak your first sentence."))
+                .written(role)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private var leadLine: some View {
+        let text = WelcomeTrialRules.lead(
+            mode: mode,
+            hasSentence: hasSentence,
+            dictationState: isTrialDictating ? state.dictationState : .idle,
+            isHandsFree: state.isHandsFreeActive,
+            hotkeyInSentence: state.hotkey.titleInSentence,
+            hotkeyShort: state.hotkey.shortTitle
+        )
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if hasSentence, !isBusy {
+                ToolIcon(symbol: "checkmark", size: 16)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .accessibilityHidden(true)
+            }
+            Text(text)
+                .written(WindowType.lead, hasSentence && !isBusy ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func scratchpad(compact: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let borderColor: Color = if isListening {
+            Bauspiel.Palette.live.opacity(0.55)
+        } else if contrast == .increased {
+            Bauspiel.Palette.edge
+        } else {
+            Bauspiel.Palette.hairline
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            scratchpadHeader
+            scratchpadBody(compact: compact)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Bauspiel.Palette.well, in: shape)
+        .overlay {
+            shape.strokeBorder(borderColor, lineWidth: isListening ? 1.5 : 1)
+        }
+        .animation(still ? nil : Bauspiel.Motion.quick, value: isListening)
+    }
+
+    private var scratchpadHeader: some View {
+        HStack(spacing: 8) {
+            if isListening {
+                Circle()
+                    .fill(Bauspiel.Palette.live)
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                Text(L10n.tr("Listening"))
+                    .written(WindowType.smallStrong)
+            } else if isWriting {
+                WritingSign()
+                Text(L10n.mac("Writing"))
+                    .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
+            } else if hasSentence {
+                ToolIcon(symbol: "checkmark", size: 14)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .accessibilityHidden(true)
+                Text(L10n.mac("Your first sentence"))
+                    .written(WindowType.smallStrong)
+            } else {
+                Text(L10n.mac("Try saying"))
+                    .written(WindowType.smallStrong, Bauspiel.Palette.caption)
+            }
+            Spacer(minLength: 8)
+            if hasSentence, !isBusy {
+                Button(L10n.mac("Clear")) {
+                    window.welcomeTrialText = ""
+                    liveTail = LiveTail()
+                    if mode == .dictation { padFocused = true }
+                }
+                .buttonStyle(.pill(.quiet, height: 28))
+            }
+        }
+        .frame(minHeight: 28)
+    }
+
+    @ViewBuilder
+    private func scratchpadBody(compact: Bool) -> some View {
+        let minHeight: CGFloat = compact ? 72 : 96
+        let textDirection: LayoutDirection = if !window.welcomeTrialText.isEmpty {
+            window.welcomeTrialText.runsRightToLeft ? .rightToLeft : .leftToRight
+        } else {
+            InterfaceDirection.ofContent(in: L10n.shared.language)
+        }
+        let showsLiveWords = isTrialDictating && !liveTail.isEmpty && !state.coverHistoryText
+        ZStack(alignment: .topLeading) {
+            if isCovered {
+                coveredScratchpad(minHeight: minHeight)
+            } else if mode == .dictation {
+                ZStack(alignment: .topLeading) {
+                    if !hasSentence, !showsLiveWords {
+                        Text(WelcomeTrialRules.samplePrompt)
+                            .written(WindowType.wordsLong, Bauspiel.Palette.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .allowsHitTesting(false)
+                    }
+                    // Keep the editor mounted while live words show so macOS
+                    // retains the same focused element for TextInserter's check.
+                    TextEditor(text: $window.welcomeTrialText)
+                        .font(WindowType.wordsLong.font())
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .scrollContentBackground(.hidden)
+                        .focused($padFocused)
+                        .frame(minHeight: minHeight, maxHeight: 150)
+                        .background {
+                            ScratchpadFocusAnchor.Place(anchor: focusAnchor)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                        .opacity(hasSentence && !showsLiveWords ? 1 : 0.01)
+                        .allowsHitTesting(!showsLiveWords)
+                        .accessibilityLabel(L10n.mac("Your first sentence"))
+                }
+                .environment(\.layoutDirection, textDirection)
+            } else if hasSentence {
+                Text(verbatim: window.welcomeTrialText)
+                    .written(WindowType.wordsLong)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+                    .environment(\.layoutDirection, textDirection)
+            } else {
+                Text(WelcomeTrialRules.samplePrompt)
+                    .written(WindowType.wordsLong, Bauspiel.Palette.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+            }
+
+            if showsLiveWords {
+                let quiet: Text = Text(verbatim: liveTail.quiet).foregroundStyle(Bauspiel.Palette.caption)
+                let fresh: Text = Text(verbatim: liveTail.fresh).foregroundStyle(Bauspiel.Palette.ink)
+                (quiet + fresh)
+                    .written(WindowType.wordsLong)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+                    .environment(\.layoutDirection, liveTail.fresh.runsRightToLeft ? .rightToLeft : .leftToRight)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private func coveredScratchpad(minHeight: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L10n.mac("Your words are covered"))
+                .written(WindowType.wordsLong, Bauspiel.Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(L10n.tr("Show text")) { state.coverHistoryText = false }
+                .buttonStyle(.pill(.soft, height: 28))
+        }
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+    }
+
+    @discardableResult
+    private func observeTrialTake() -> Bool {
+        var updated = trialTake
+        updated.observe(
+            state: state.dictationState,
+            session: state.currentDictationSession,
+            mode: mode,
+            padFocused: focusAnchor.isEditorFocused,
+            targetPID: state.currentDictationTargetPID
+        )
+        if updated != trialTake { trialTake = updated }
+        return updated.isActive(
+            dictationState: state.dictationState,
+            currentSession: state.currentDictationSession
+        )
+    }
+
+    private var actions: some View {
+        FlowRow(spacing: 8, lineSpacing: 8) {
+            switch mode {
+            case .dictation:
+                if hasSentence {
+                    Button(isAgain ? L10n.tr("Done") : L10n.tr("Start"), action: finish)
+                        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+                        .keyboardShortcut(.defaultAction)
+                    Button(L10n.mac("Back"), action: back)
+                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
+                } else {
+                    Button(L10n.mac("Back"), action: back)
+                        .buttonStyle(.pill(.soft, height: WindowSize.pillLarge))
+                    Button(isAgain ? L10n.tr("Done") : L10n.tr("Not now"), action: finish)
+                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
+                }
+
+            case .voiceNote:
+                if localTrial.phase == .listening {
+                    Button(L10n.tr("Stop")) { localTrial.finish() }
+                        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+                    Button(L10n.tr("Cancel")) { localTrial.cancel() }
+                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
+                } else if localTrial.phase == .transcribing {
+                    Button(L10n.mac("Writing")) {}
+                        .buttonStyle(.pill(.soft, height: WindowSize.pillLarge))
+                        .disabled(true)
+                } else if hasSentence {
+                    Button(isAgain ? L10n.tr("Done") : L10n.tr("Start"), action: finish)
+                        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+                        .keyboardShortcut(.defaultAction)
+                    Button(L10n.tr("Try again")) { startLocalVoiceNote() }
+                        .buttonStyle(.pill(.soft, height: WindowSize.pillLarge))
+                    Button(L10n.mac("Allow typing")) { state.requestAccessibility() }
+                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
+                } else {
+                    Button(L10n.mac("Speak a test sentence")) { startLocalVoiceNote() }
+                        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+                        .keyboardShortcut(.defaultAction)
+                    Button(L10n.mac("Back"), action: back)
+                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
+                    Button(isAgain ? L10n.tr("Done") : L10n.tr("Not now"), action: finish)
+                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var reedsFoot: some View {
+        let active = isBusy || hasUsedVoice
+        ZStack {
+            if active {
+                ReedsView(motion: reeds, phase: reedPhase) { [state, localTrial] in
+                    if localTrial.phase == .listening {
+                        return localTrial.loudness
+                    }
+                    return state.shownTake?.loudness ?? 0
+                }
+                .transition(.opacity)
+            } else {
+                QuietReeds().transition(.opacity)
+            }
+        }
+        .animation(still ? nil : Bauspiel.Motion.move, value: active)
+    }
+
+    private var reedPhase: ReedField.Phase {
+        if isListening { return state.isRamblePaused ? .paused : .listening }
+        if isWriting { return .writing }
+        return .paused
+    }
+
+    private func startLocalVoiceNote() {
+        localTrial.start(with: state) { text in
+            window.welcomeTrialText = text
+        }
+    }
+}
+
+private struct WelcomeLivePreviewWatch: View {
+    var state: AppState
+    @ObservedObject var take: OverlayModel
+    @Binding var liveTail: LiveTail
+    let mayShowPreview: @MainActor () -> Bool
+
+    var body: some View {
+        Color.clear
+            .onChange(of: take.livePreview, initial: true) { _, words in
+                guard mayShowPreview() else {
+                    liveTail = LiveTail()
+                    return
+                }
+                if let words, !state.coverHistoryText {
+                    liveTail = LiveTail(words)
+                } else if state.dictationState == .preparing || state.dictationState == .listening {
+                    liveTail = LiveTail()
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Runs an in-setup local voice-note test when Accessibility was skipped.
+@MainActor
+@Observable
+final class WelcomeLocalTrial {
+    enum Phase: Equatable {
+        case idle, listening, transcribing
+    }
+
+    private(set) var phase = Phase.idle
+    @ObservationIgnored private var capture: LocalDemoAudioCapture?
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    var loudness: Double { capture?.loudness ?? 0 }
+
+    func start(with state: AppState, onResult: @escaping @MainActor (String) -> Void) {
+        cancel()
+        let source = MicrophoneAudioSource(preferredInputDeviceID: state.preferredInputDeviceID)
+        let mic = LocalDemoAudioCapture(source: source, maxSeconds: 10)
+        capture = mic
+        phase = .listening
+        task = Task { @MainActor [weak self, weak state] in
+            let samples = await mic.listen { Permissions.microphoneCaptureState.isGranted }
+            guard let self, let state, !Task.isCancelled else { return }
+            self.capture = nil
+            guard !samples.isEmpty else {
+                self.phase = .idle
+                return
+            }
+            self.phase = .transcribing
+            let raw = await state.recognizeGamePage(samples: samples, withVoice: false, deviceUID: nil)
+            guard !Task.isCancelled else { return }
+            self.phase = .idle
+            if let raw {
+                let cleaned = state.makePipeline(for: nil).run(raw).output.text
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if !cleaned.isEmpty { onResult(cleaned) }
+            }
+        }
+    }
+
+    func finish() {
+        capture?.finish()
+    }
+
+    func cancel() {
+        task?.cancel()
+        task = nil
+        capture?.cancel()
+        capture = nil
+        phase = .idle
+    }
+}
+
+private extension AppState {
+    var shownTake: OverlayModel? { (overlay as? any TakeShowing)?.shownTake }
+}
+
+/// Checks whether the scratchpad's own editor owns first responder in the
+/// active key window, including offscreen windows hosted without activating NSApp.
+@MainActor
+private final class ScratchpadFocusAnchor {
+    weak var view: NSView?
+
+    var isEditorFocused: Bool {
+        guard let view, let window = view.window, window.isKeyWindow,
+              let responder = window.firstResponder as? NSTextView,
+              responder.isEditable, !responder.isFieldEditor,
+              responder.window === window
+        else { return false }
+        let anchorFrame = view.convert(view.bounds, to: nil)
+        let editorView: NSView = if let scroll = responder.enclosingScrollView { scroll } else { responder }
+        let editorFrame = editorView.convert(editorView.bounds, to: nil)
+        return !anchorFrame.isEmpty && anchorFrame.intersects(editorFrame)
+    }
+
+    struct Place: NSViewRepresentable {
+        let anchor: ScratchpadFocusAnchor
+
+        func makeNSView(context: Context) -> NSView {
+            let view = NSView()
+            anchor.view = view
+            return view
+        }
+
+        func updateNSView(_ view: NSView, context: Context) { anchor.view = view }
     }
 }
 
@@ -240,8 +804,6 @@ private struct ModelStep: View {
                 if act == .cancel { state.cancelModelInstall() } else { state.installModel() }
             }
         }
-        // The state changes many times while it downloads, these words only
-        // when there is something new to say.
         .onChange(of: status.announcement) { _, now in
             SystemAccessibilityAnnouncer().announce(now, urgent: status.tone == .failure)
         }
@@ -250,15 +812,17 @@ private struct ModelStep: View {
 
 private struct VoiceStep: View {
     let step: WelcomeVoice
-    /// The lesson can be heard in a café now.
-    let offersCafe: Bool
-    /// Opens the page of the lesson, to read or to see the café.
+    let action: WelcomeVoice.Action
     let open: () -> Void
 
     var body: some View {
-        let title = L10n.mac("Know your voice")
-        let act = offersCafe ? L10n.mac("Try it in a café") : L10n.tr("Teach")
-        StepRow(title: title, hint: step.hint, isDone: step.isDone, keepsControl: offersCafe) {
+        let title = L10n.tr("Voice Lock")
+        let act = switch action {
+        case .cafe: L10n.mac("Try it in a café")
+        case .onlyMe: HearsChoice.onlyMe.title()
+        case .teach, .finished: L10n.tr("Teach")
+        }
+        StepRow(title: title, hint: step.hint, isDone: step.isFiltering, keepsControl: action == .cafe) {
             Button(act, action: open)
                 .buttonStyle(.pill)
                 .disabled(!step.canTeach)
@@ -311,7 +875,6 @@ private struct ShareBar: View {
                     .fill(Bauspiel.Palette.ink)
                     .frame(width: max(6, 120 * min(1, max(0, share))), height: 6)
             }
-            // In one line with the button beside it.
             .frame(height: WindowSize.pill)
     }
 }
@@ -365,6 +928,7 @@ private struct MoreModels: View {
 private struct WayOut: View {
     var state: AppState
     let isAgain: Bool
+    let tryIt: () -> Void
     let leave: () -> Void
 
     var body: some View {
@@ -374,14 +938,29 @@ private struct WayOut: View {
             typesForYou: state.accessibilityGranted,
             knowsTheWords: state.modelState.isReady
         )
-        HStack(spacing: 8) {
-            Button(exit == .done ? L10n.tr("Done") : L10n.tr("Start"), action: leave)
-                .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
-                .keyboardShortcut(.defaultAction)
-                .disabled(exit == .notYet)
-            if exit == .notYet {
+        FlowRow(spacing: 8, lineSpacing: 8) {
+            switch exit {
+            case .tryDictation, .tryWithoutTyping:
+                Button(L10n.mac("Try it"), action: tryIt)
+                    .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+                    .keyboardShortcut(.defaultAction)
+                Button(L10n.tr("Skip"), action: leave)
+                    .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
+            case .notYet:
+                Button(L10n.tr("Start"), action: leave)
+                    .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(true)
                 Button(L10n.tr("Not now"), action: leave)
                     .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
+            case .done:
+                Button(L10n.tr("Done"), action: leave)
+                    .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+                    .keyboardShortcut(.defaultAction)
+                if state.microphoneGranted, state.modelState.isReady {
+                    Button(L10n.mac("Try it"), action: tryIt)
+                        .buttonStyle(.pill(.soft, height: WindowSize.pillLarge))
+                }
             }
         }
     }
@@ -422,7 +1001,6 @@ private struct GrowingReeds: View {
     let place: WelcomePlace
 
     var body: some View {
-        // No microphone is open here, so there is no sun.
         QuietReeds()
             .frame(height: place.field * WelcomeModel.growth(state.modelState))
             .frame(height: place.foot, alignment: .bottom)

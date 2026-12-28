@@ -276,4 +276,81 @@ final class DictationLogFileTests: XCTestCase {
         XCTAssertFalse(String(decoding: reread.data, as: UTF8.self).contains("PRIVATE_CANARY"))
         XCTAssertEqual(reread.data.split(separator: 10).count, 1, "the untouched line still exports")
     }
+
+    func testSupportLogsDirectoryAndFilesAreExcludedFromBackupsAndHardenedOnOpen() throws {
+        let log = DictationLogFile(directory: root, enabled: true)
+        log.record(.dictationListening)
+        log.flush()
+
+        let file = try XCTUnwrap(
+            FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).first
+        )
+        XCTAssertEqual(try posixMode(of: root), 0o700)
+        XCTAssertTrue(try isExcludedFromBackup(root))
+        XCTAssertEqual(try posixMode(of: file), 0o600)
+        XCTAssertTrue(try isExcludedFromBackup(file))
+
+        // Simulate an existing SupportLogs folder and file from an earlier version
+        // whose permissions were looser and whose backup exclusion was unset.
+        try FileManager.default.setAttributes([.posixPermissions: NSNumber(value: 0o755)], ofItemAtPath: root.path)
+        try FileManager.default.setAttributes([.posixPermissions: NSNumber(value: 0o644)], ofItemAtPath: file.path)
+        // macOS carries `isExcludedFromBackup = false` out a moment later, and would
+        // take the mark off again after the log has set it.
+        for url in [root!, file] {
+            XCTAssertEqual(removexattr(url.path, "com.apple.metadata:com_apple_backup_excludeItem", 0), 0)
+        }
+
+        let reopened = DictationLogFile(directory: root, enabled: true)
+        reopened.flush()
+        XCTAssertEqual(try posixMode(of: root), 0o700)
+        XCTAssertTrue(try isExcludedFromBackup(root))
+        XCTAssertEqual(try posixMode(of: file), 0o600)
+        XCTAssertTrue(try isExcludedFromBackup(file))
+    }
+
+    func testRejectedBackupExclusionIsSurfacedAndRetried() throws {
+        final class Toggle: @unchecked Sendable {
+            private let lock = NSLock()
+            private var accept = false
+            var accepts: Bool { lock.withLock { accept } }
+            func set(_ value: Bool) { lock.withLock { accept = value } }
+        }
+        let toggle = Toggle()
+        let log = DictationLogFile(
+            directory: root,
+            enabled: true,
+            hardenFile: { url in
+                guard toggle.accepts else { return false }
+                return LocalFile.hardenPrivateFile(at: url)
+            },
+            ensureDirectory: { url in
+                _ = try LocalFile.ensurePrivateDirectory(at: url)
+                return toggle.accepts
+            },
+            hardenContents: { url in
+                guard toggle.accepts else { return false }
+                return LocalFile.hardenPrivateDirectoryContents(at: url)
+            }
+        )
+        log.record(.dictationCompleted)
+        let first = log.snapshot()
+        XCTAssertTrue(first.incomplete, "rejected backup exclusion must be surfaced")
+        XCTAssertTrue(log.needsBackupExclusionRetry)
+
+        toggle.set(true)
+        _ = log.snapshot()
+        XCTAssertFalse(log.needsBackupExclusionRetry, "subsequent maintenance clears failure once exclusion succeeds")
+    }
+
+    private func posixMode(of url: URL) throws -> Int {
+        let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+        let num = try XCTUnwrap(attrs[.posixPermissions] as? NSNumber)
+        return num.intValue & 0o777
+    }
+
+    private func isExcludedFromBackup(_ url: URL) throws -> Bool {
+        var copy = url
+        copy.removeAllCachedResourceValues()
+        return try copy.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true
+    }
 }

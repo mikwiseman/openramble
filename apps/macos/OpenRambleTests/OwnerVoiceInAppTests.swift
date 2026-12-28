@@ -1,7 +1,7 @@
 import DictationCore
 import XCTest
 
-/// Voice Lock learns the voice from the dictations this Mac keeps.
+/// Explicit enrollment from saved dictations, independent of opening the Voice page.
 @MainActor
 final class OwnerVoiceInAppTests: XCTestCase {
     private var harness: AppHarness!
@@ -102,6 +102,117 @@ final class OwnerVoiceInAppTests: XCTestCase {
         })
         XCTAssertEqual(state.history.count, 14)
         XCTAssertEqual(state.soundsOfTheOwner().count, 12)
+    }
+
+    func testHeldIncompleteAndBlankTakesCannotTeachTheOwner() async throws {
+        let state = try await launch(dictations: 4)
+        state.history = state.history.enumerated().map { index, entry in
+            HistoryEntry(
+                id: entry.id, date: entry.date, text: index == 2 ? " \n " : entry.text,
+                audioFileName: entry.audioFileName, isUnfinished: index == 1, isOtherVoice: index == 0
+            )
+        }
+        XCTAssertEqual(state.soundsOfTheOwner().map(\.lastPathComponent), ["take-3.wav"])
+    }
+
+    func testDeletingASourceCancelsAnOwnerScanBeforeItCanSave() async throws {
+        try await checkInterruptedScan { state in state.deleteHistoryEntries([state.history[0].id]) }
+    }
+
+    func testClearingHistoryCancelsAnOwnerScanBeforeItCanSave() async throws {
+        try await checkInterruptedScan { state in state.clearHistory() }
+    }
+
+    func testChangingToNeverCancelsAnOwnerScanBeforeItCanSave() async throws {
+        try await checkInterruptedScan { state in state.historyRetention = .never }
+    }
+
+    /// All ten sounds are already in memory. Deleting even the first one must
+    /// invalidate the result, including when the last embedding arrives late.
+    private func checkInterruptedScan(_ change: (AppState) -> Void) async throws {
+        let state = try await launch(dictations: 10)
+        let calls = Counter()
+        let (hold, release) = AsyncStream.makeStream(of: Void.self)
+        defer { release.finish() }
+        state.voiceOfSound = { _ in
+            if await calls.next() == 9 { for await _ in hold { break } }
+            return [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension)
+        }
+        state.learnVoiceFromDictations()
+        let pending = try XCTUnwrap(state.voiceLockTeachingTask)
+        try await wait { await calls.count == 10 }
+        change(state)
+        release.finish()
+        await pending.value
+
+        XCTAssertTrue(pending.isCancelled)
+        XCTAssertNil(state.voiceLockTeachingTask)
+        XCTAssertFalse(state.knowsVoice)
+        XCTAssertFalse(state.voiceLockEnabled)
+        XCTAssertFalse(state.isVoiceFromDictations)
+        XCTAssertNil(harness.makeState().voiceLockProfile)
+    }
+
+    func testHistoryChangesLeaveALiveLessonAlone() async throws {
+        let state = try await launch(dictations: 1)
+        let (hold, release) = AsyncStream.makeStream(of: Void.self)
+        let live = Task { for await _ in hold { break } }
+        state.voiceLockTeachingTask = live
+        state.deleteHistoryEntries([state.history[0].id])
+        XCTAssertFalse(live.isCancelled)
+        XCTAssertNotNil(state.voiceLockTeachingTask)
+        release.finish()
+        await live.value
+        state.resetVoiceLockTeachingUI()
+    }
+
+    /// Teaching Voice Lock again replaces the saved voice and must also clear
+    /// remembered `usualVoices` entries for other microphones, just as
+    /// "Forget my voice" does.
+    func testReteachingVoiceClearsRememberedUsualVoicesForOtherMicrophones() throws {
+        let state = harness.makeState()
+        let required = state.voiceLockGate.requiredEnrolledSeconds
+        let embedding = [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension)
+        let desk = VoiceLockProfile(
+            embedding: embedding,
+            enrolledSeconds: required,
+            sampleCount: 1,
+            enrolledDeviceUID: "desk"
+        )
+        XCTAssertTrue(state.saveVoice(desk))
+        state.voiceLockEnabled = true
+
+        let stored: [String: UsualVoice] = [
+            "desk": UsualVoice(of: desk.updatedAt),
+            "other-mic": UsualVoice(of: desk.updatedAt),
+        ]
+        let usualStore = try XCTUnwrap(state.usualVoicesStore)
+        state.usualVoices = stored
+        XCTAssertFalse(usualStore.load().isEmpty)
+        XCTAssertNil(harness.defaults.object(forKey: AppState.usualVoicesKey))
+
+        // Partial teaching in progress does not replace the voice or clear usualVoices yet.
+        let partial = VoiceLockProfile(
+            embedding: embedding,
+            enrolledSeconds: required / 2,
+            sampleCount: 1,
+            enrolledDeviceUID: "headset"
+        )
+        XCTAssertTrue(state.saveVoice(partial))
+        XCTAssertFalse(usualStore.load().isEmpty)
+
+        // Completing re-teaching replaces all microphones and clears remembered usualVoices.
+        let retaught = VoiceLockProfile(
+            embedding: embedding,
+            enrolledSeconds: required,
+            sampleCount: 1,
+            enrolledDeviceUID: "headset"
+        )
+        XCTAssertTrue(state.saveVoice(retaught))
+        XCTAssertTrue(usualStore.load().isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: usualStore.fileURL.path))
+        XCTAssertNil(harness.defaults.object(forKey: AppState.usualVoicesKey))
+        XCTAssertEqual(Array(state.voiceLockProfiles.keys), ["headset"])
     }
 
     // MARK: - Helpers

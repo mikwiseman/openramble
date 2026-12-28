@@ -1,4 +1,5 @@
 // Xcode 16 does not know yet that AVAudioFormat and AVAudioConverter are Sendable.
+import Accelerate
 @preconcurrency import AVFoundation
 import DictationCore
 import Foundation
@@ -88,6 +89,9 @@ private struct RecordingPCMStorageSnapshot: Sendable {
             chunks.append(chunk)
             cursor = chunk.next
         }
+        // Linked-list prepend stores newest chunks first; reverse so equal
+        // `ingressSequence` chunks preserve exact append (disk) order.
+        chunks.reverse()
 
         chunks.sort {
             $0.frame.ingressSequence < $1.frame.ingressSequence
@@ -456,10 +460,6 @@ final class RecordingFreezeRecoveryContainment: @unchecked Sendable {
     private let lock = NSLock()
     private let maximumOutstanding: Int
     private var reservations: Set<RecordingFreezeRecoveryReservation> = []
-    fileprivate let writers = DispatchGroup()
-    var hasUnfinishedCaptures: Bool {
-        lock.withLock { !reservations.isEmpty } || writers.wait(timeout: .now()) == .timedOut
-    }
 
     init(maximumOutstanding: Int = 2) {
         precondition(maximumOutstanding >= 1)
@@ -485,15 +485,19 @@ final class RecordingFreezeRecoveryContainment: @unchecked Sendable {
 /// Exact-once ownership for one live/cancelled-freeze PCM generation.
 final class RecordingFreezeRecoveryLease: @unchecked Sendable {
     private let lock = NSLock()
-    fileprivate let containment: RecordingFreezeRecoveryContainment
+    private let containment: RecordingFreezeRecoveryContainment
     private var reservation: RecordingFreezeRecoveryReservation?
+    let pending: DispatchGroup
 
     init(
         reservation: RecordingFreezeRecoveryReservation,
-        containment: RecordingFreezeRecoveryContainment = .shared
+        containment: RecordingFreezeRecoveryContainment = .shared,
+        pending: DispatchGroup = DispatchGroup()
     ) {
         self.reservation = reservation
         self.containment = containment
+        self.pending = pending
+        pending.enter()
     }
 
     func release() {
@@ -501,7 +505,10 @@ final class RecordingFreezeRecoveryLease: @unchecked Sendable {
             defer { reservation = nil }
             return reservation
         }
-        if let claimed { containment.release(claimed) }
+        if let claimed {
+            containment.release(claimed)
+            pending.leave()
+        }
     }
 }
 
@@ -685,6 +692,8 @@ final class RecordingPCMBuffer: @unchecked Sendable {
     private var freezeWasCancelled = false
     private var callbacksInFlight = 0
     private var freezeWaiter: CheckedContinuation<FreezeOutcome, Never>?
+    private var callbackDrainWaiter: CheckedContinuation<Void, Never>?
+    private var deferRecoverySnapshot = false
     private var cancelledRecoveryWaiter:
         CheckedContinuation<RecordingPCMStorageSnapshot, Never>?
     private var cancelledRecoverySnapshot: RecordingPCMStorageSnapshot?
@@ -734,6 +743,178 @@ final class RecordingPCMBuffer: @unchecked Sendable {
         lock.lock()
         acceptingFrames = false
         lock.unlock()
+    }
+
+    /// Appends a live three-mic joiner tail flushed during technical recovery
+    /// after hardware admission closed, before the recovery snapshot is taken.
+    func appendRecoveredTail(
+        _ samples: [Float],
+        at instant: ContinuousClock.Instant,
+        preserveAtLimit: Bool = false
+    ) -> AppendResult {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !discarded, !samples.isEmpty else {
+            return AppendResult(
+                wasRejected: true,
+                isFirstFrame: false,
+                didOverflowMemory: false,
+                didReachHardLimit: false,
+                committedSamples: nil
+            )
+        }
+        precondition(nextIngressSequence < UInt64.max, "one recording exhausted its frame sequence")
+        let frame = RecordingPCMFrame(
+            ingressSequence: nextIngressSequence,
+            sampleTime: nil
+        )
+        nextIngressSequence += 1
+
+        if let existing = cancelledRecoverySnapshot {
+            let existingMemoryAvailable = existing.head != nil || existing.totalSamples == 0
+            let remaining = maximumSamples - existing.retainedSampleCount
+            if preserveAtLimit, existingMemoryAvailable, samples.count > remaining {
+                let committed = remaining > 0 ? Array(samples.prefix(remaining)) : []
+                let wasFirst = existing.totalSamples == 0 && !committed.isEmpty
+                let newHead = committed.isEmpty
+                    ? existing.head
+                    : RecordingPCMChunk(
+                        frame: frame,
+                        samples: committed,
+                        next: existing.head,
+                        onRelease: onChunkRelease
+                    )
+                cancelledRecoverySnapshot = RecordingPCMStorageSnapshot(
+                    head: newHead,
+                    deferredReleaseHead: existing.deferredReleaseHead,
+                    retainedSampleCount: existing.retainedSampleCount + committed.count,
+                    totalSamples: existing.totalSamples + committed.count,
+                    firstFrameAt: existing.firstFrameAt ?? (wasFirst ? instant : nil),
+                    onFlatten: existing.onFlatten
+                )
+                return AppendResult(
+                    wasRejected: false,
+                    isFirstFrame: wasFirst,
+                    didOverflowMemory: false,
+                    didReachHardLimit: true,
+                    committedSamples: committed.isEmpty ? nil : committed
+                )
+            }
+            let wasFirst = existing.totalSamples == 0
+            let (newTotal, totalOverflowed) = existing.totalSamples.addingReportingOverflow(samples.count)
+            let resolvedTotal = totalOverflowed ? Int.max : newTotal
+            var didOverflowMemory = false
+            let newHead: RecordingPCMChunk?
+            let newDeferred: RecordingPCMChunk?
+            let newRetained: Int
+            if existingMemoryAvailable {
+                if samples.count <= remaining {
+                    newHead = RecordingPCMChunk(
+                        frame: frame,
+                        samples: samples,
+                        next: existing.head,
+                        onRelease: onChunkRelease
+                    )
+                    newDeferred = existing.deferredReleaseHead
+                    newRetained = existing.retainedSampleCount + samples.count
+                } else {
+                    newHead = nil
+                    newDeferred = existing.head ?? existing.deferredReleaseHead
+                    newRetained = 0
+                    didOverflowMemory = true
+                }
+            } else {
+                newHead = nil
+                newDeferred = existing.deferredReleaseHead
+                newRetained = 0
+            }
+            cancelledRecoverySnapshot = RecordingPCMStorageSnapshot(
+                head: newHead,
+                deferredReleaseHead: newDeferred,
+                retainedSampleCount: newRetained,
+                totalSamples: resolvedTotal,
+                firstFrameAt: existing.firstFrameAt ?? (wasFirst ? instant : nil),
+                onFlatten: existing.onFlatten
+            )
+            return AppendResult(
+                wasRejected: false,
+                isFirstFrame: wasFirst,
+                didOverflowMemory: didOverflowMemory,
+                didReachHardLimit: false,
+                committedSamples: samples
+            )
+        }
+
+        guard !cancelledRecoveryDidProduceSnapshot else {
+            return AppendResult(
+                wasRejected: true,
+                isFirstFrame: false,
+                didOverflowMemory: false,
+                didReachHardLimit: false,
+                committedSamples: nil
+            )
+        }
+
+        let remaining = maximumSamples - retainedSampleCount
+        if preserveAtLimit, memoryAvailable, samples.count > remaining {
+            let committed = remaining > 0 ? Array(samples.prefix(remaining)) : []
+            let wasFirst = totalSamples == 0 && !committed.isEmpty
+            if wasFirst {
+                firstFrameSequence = frame.ingressSequence
+                firstFrameAt = instant
+            }
+            if !committed.isEmpty {
+                chunkHead = RecordingPCMChunk(
+                    frame: frame,
+                    samples: committed,
+                    next: chunkHead,
+                    onRelease: onChunkRelease
+                )
+                retainedSampleCount += committed.count
+                totalSamples += committed.count
+            }
+            acceptingFrames = false
+            return AppendResult(
+                wasRejected: false,
+                isFirstFrame: wasFirst,
+                didOverflowMemory: false,
+                didReachHardLimit: true,
+                committedSamples: committed.isEmpty ? nil : committed
+            )
+        }
+
+        let wasFirst = totalSamples == 0
+        if firstFrameSequence.map({ frame.ingressSequence < $0 }) ?? true {
+            firstFrameSequence = frame.ingressSequence
+            firstFrameAt = instant
+        }
+        let (newTotal, totalOverflowed) = totalSamples.addingReportingOverflow(samples.count)
+        totalSamples = totalOverflowed ? Int.max : newTotal
+        var didOverflowMemory = false
+        if memoryAvailable {
+            if samples.count <= remaining {
+                chunkHead = RecordingPCMChunk(
+                    frame: frame,
+                    samples: samples,
+                    next: chunkHead,
+                    onRelease: onChunkRelease
+                )
+                retainedSampleCount += samples.count
+            } else {
+                deferredReleaseHead = chunkHead
+                chunkHead = nil
+                retainedSampleCount = 0
+                memoryAvailable = false
+                didOverflowMemory = true
+            }
+        }
+        return AppendResult(
+            wasRejected: false,
+            isFirstFrame: wasFirst,
+            didOverflowMemory: didOverflowMemory,
+            didReachHardLimit: false,
+            committedSamples: samples
+        )
     }
 
     func append(
@@ -829,6 +1010,7 @@ final class RecordingPCMBuffer: @unchecked Sendable {
 
     func endFrame() {
         var freezeCompletion: (CheckedContinuation<FreezeOutcome, Never>, FreezeOutcome)?
+        var drainCompletion: CheckedContinuation<Void, Never>?
         var recoveryCompletion: (
             CheckedContinuation<RecordingPCMStorageSnapshot, Never>,
             RecordingPCMStorageSnapshot
@@ -839,8 +1021,12 @@ final class RecordingPCMBuffer: @unchecked Sendable {
         if callbacksInFlight == 0, let waiter = freezeWaiter {
             freezeWaiter = nil
             freezeCompletion = (waiter, .snapshot(takeSnapshotLocked()))
+        } else if callbacksInFlight == 0, let drainWaiter = callbackDrainWaiter {
+            callbackDrainWaiter = nil
+            drainCompletion = drainWaiter
         } else if callbacksInFlight == 0,
                   freezeWasCancelled,
+                  !deferRecoverySnapshot,
                   !cancelledRecoveryDidProduceSnapshot {
             let snapshot = takeSnapshotLocked()
             cancelledRecoveryDidProduceSnapshot = true
@@ -855,6 +1041,7 @@ final class RecordingPCMBuffer: @unchecked Sendable {
         if let (waiter, outcome) = freezeCompletion {
             waiter.resume(returning: outcome)
         }
+        drainCompletion?.resume()
         if let (waiter, snapshot) = recoveryCompletion {
             waiter.resume(returning: snapshot)
         }
@@ -914,6 +1101,56 @@ final class RecordingPCMBuffer: @unchecked Sendable {
         }
     }
 
+    /// Waits up to `callbackGrace` for already-admitted hardware callbacks to
+    /// finish, then fences late callbacks without taking the recovery snapshot
+    /// yet so recovery can flush any pending live three-mic tail into PCM first.
+    func waitForCallbacksOrGrace(callbackGrace: Duration = .milliseconds(50)) async {
+        let shouldWait: Bool = lock.withLock {
+            acceptingFrames = false
+            freezeWasCancelled = true
+            deferRecoverySnapshot = true
+            if discarded || callbacksInFlight == 0 || cancelledRecoveryDidProduceSnapshot {
+                cancelledRecoveryWasSealed = true
+                return false
+            }
+            return true
+        }
+        guard shouldWait else { return }
+        let watchdog = Task.detached(priority: .utility) { [self] in
+            do {
+                try await Task.sleep(for: callbackGrace)
+            } catch {
+                return
+            }
+            sealLateCallbacksForRecovery()
+        }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            lock.lock()
+            if discarded || callbacksInFlight == 0 || cancelledRecoveryWasSealed || cancelledRecoveryDidProduceSnapshot {
+                cancelledRecoveryWasSealed = true
+                lock.unlock()
+                continuation.resume()
+            } else {
+                precondition(callbackDrainWaiter == nil, "callback recovery drain can only be awaited once")
+                callbackDrainWaiter = continuation
+                lock.unlock()
+            }
+        }
+        watchdog.cancel()
+    }
+
+    private func sealLateCallbacksForRecovery() {
+        let waiter: CheckedContinuation<Void, Never>? = lock.withLock {
+            acceptingFrames = false
+            freezeWasCancelled = true
+            cancelledRecoveryWasSealed = true
+            let waiting = callbackDrainWaiter
+            callbackDrainWaiter = nil
+            return waiting
+        }
+        waiter?.resume()
+    }
+
     /// Completes only for a foreground freeze that was cancelled. Historical
     /// chunks and any callback already admitted before stop remain owned here;
     /// flattening happens on the bounded recovery task, never the audio thread.
@@ -923,6 +1160,7 @@ final class RecordingPCMBuffer: @unchecked Sendable {
         retainSamples: @Sendable () -> Bool = { true }
     ) async -> FrozenPCM {
         if let prefrozen, !prefrozen.recoverySnapshotPending {
+            lock.withLock { deferRecoverySnapshot = false }
             guard retainSamples() else {
                 return FrozenPCM(
                     samples: nil,
@@ -933,9 +1171,15 @@ final class RecordingPCMBuffer: @unchecked Sendable {
             return prefrozen
         }
 
-        lock.withLock {
+        let alreadySealed: Bool = lock.withLock {
             acceptingFrames = false
             freezeWasCancelled = true
+            deferRecoverySnapshot = false
+            return cancelledRecoveryWasSealed
+        }
+
+        if alreadySealed {
+            sealCancelledRecoveryPrefix()
         }
 
         // AVFAudio normally finishes an admitted converter callback within a
@@ -943,7 +1187,7 @@ final class RecordingPCMBuffer: @unchecked Sendable {
         // frame, then atomically seal the already committed prefix. A callback
         // wedged forever can therefore retain at most one bounded lease; its
         // eventual append is fenced and cannot mutate the recovered artifact.
-        let watchdog = Task.detached(priority: .utility) { [self] in
+        let watchdog: Task<Void, Never>? = alreadySealed ? nil : Task.detached(priority: .utility) { [self] in
             do {
                 try await Task.sleep(for: callbackGrace)
             } catch {
@@ -952,7 +1196,7 @@ final class RecordingPCMBuffer: @unchecked Sendable {
             sealCancelledRecoveryPrefix()
         }
         let snapshot = await awaitCancelledRecoverySnapshot()
-        watchdog.cancel()
+        watchdog?.cancel()
         guard retainSamples() else {
             return FrozenPCM(
                 samples: nil,
@@ -1015,6 +1259,7 @@ final class RecordingPCMBuffer: @unchecked Sendable {
 
     func discard() {
         var freezeCompletion: CheckedContinuation<FreezeOutcome, Never>?
+        var drainCompletion: CheckedContinuation<Void, Never>?
         var recoveryCompletion: (
             CheckedContinuation<RecordingPCMStorageSnapshot, Never>,
             RecordingPCMStorageSnapshot
@@ -1023,6 +1268,7 @@ final class RecordingPCMBuffer: @unchecked Sendable {
         acceptingFrames = false
         discarded = true
         freezeWasCancelled = true
+        deferRecoverySnapshot = false
         cancelledRecoveryWasSealed = true
         let discardedStorage = RecordingPCMDiscardedStorage(
             chunkHead: chunkHead,
@@ -1037,6 +1283,10 @@ final class RecordingPCMBuffer: @unchecked Sendable {
         if let waiter = freezeWaiter {
             freezeWaiter = nil
             freezeCompletion = waiter
+        }
+        if let drainWaiter = callbackDrainWaiter {
+            callbackDrainWaiter = nil
+            drainCompletion = drainWaiter
         }
         let emptySnapshot = makeEmptySnapshotLocked()
         if let waiter = cancelledRecoveryWaiter {
@@ -1054,6 +1304,7 @@ final class RecordingPCMBuffer: @unchecked Sendable {
         lock.unlock()
         discardReleaseContainment.submit(discardedStorage)
         freezeCompletion?.resume(returning: .cancelled)
+        drainCompletion?.resume()
         if let (waiter, snapshot) = recoveryCompletion {
             waiter.resume(returning: snapshot)
         }
@@ -1352,6 +1603,43 @@ final class RecordingDiskAttachment: @unchecked Sendable {
         }
         disk?.memoryDidOverflow()
         return disk != nil
+    }
+
+    /// Appends a live three-mic joiner tail flushed during technical recovery
+    /// into both PCM and an already-attached disk pipeline before finalization.
+    func appendRecoveredTail(
+        _ samples: [Float],
+        at instant: ContinuousClock.Instant,
+        to pcm: RecordingPCMBuffer
+    ) -> RecordingPCMBuffer.AppendResult {
+        let canContinueOnDisk = lock.withLock {
+            guard case let .attached(pipeline) = state else { return false }
+            return pipeline.disk.recordedFailure == nil
+        }
+        let result = pcm.appendRecoveredTail(
+            samples,
+            at: instant,
+            preserveAtLimit: !canContinueOnDisk
+        )
+        if result.didOverflowMemory { _ = memoryDidOverflow() }
+        if let committed = result.committedSamples { submit(committed) }
+        if result.didReachHardLimit { closeForMemoryLimit() }
+        return result
+    }
+
+    /// Cancels a still-opening background writer without tearing down an
+    /// already-attached disk pipeline so technical recovery can flush the live
+    /// joiner tail into the attached file before sealing it.
+    func cancelOpeningIfNeeded() {
+        var shouldCancelOpen = false
+        lock.withLock {
+            if case .opening = state {
+                state = .unavailable
+                openingFrames.removeAll()
+                shouldCancelOpen = true
+            }
+        }
+        if shouldCancelOpen { cancelOpen() }
     }
 
     /// Closes attachment and transfers a complete pipeline to finalization.
@@ -1671,6 +1959,7 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
     private let device: @Sendable () -> AudioDeviceID?
     private let open: CaptureInputOpener
     private let lease: RecordingEngineShutdownLease
+    private let attachPauseStamp: @Sendable (any CaptureInput) -> Void
     private let prepare: Prepare
 
     init(
@@ -1678,12 +1967,14 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
         device: @escaping @Sendable () -> AudioDeviceID?,
         open: @escaping CaptureInputOpener,
         lease: RecordingEngineShutdownLease,
+        attachPauseStamp: @escaping @Sendable (any CaptureInput) -> Void = { _ in },
         prepare: @escaping Prepare
     ) {
         self.reservation = reservation
         self.device = device
         self.open = open
         self.lease = lease
+        self.attachPauseStamp = attachPauseStamp
         self.prepare = prepare
     }
 
@@ -1693,6 +1984,7 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
             // From here on, whatever happens, this microphone is closed by
             // the lease and by nobody else.
             lease.adopt(microphone)
+            attachPauseStamp(microphone)
             // A device that can hold what it hears starts first and gets its
             // converter after: the person is already speaking, and building
             // the converter is work that can wait for a page on a Mac that
@@ -1729,6 +2021,8 @@ private final class RecordingEngineShutdownLease: @unchecked Sendable {
     private let containment: RecordingEngineShutdownContainment
     private var reservation: RecordingEngineShutdownReservation?
     private var microphone: (any CaptureInput)?
+    private var detachingMicrophone: (any CaptureInput)?
+    private var sealedInputs: Set<ObjectIdentifier> = []
     private var lastMetadata: TakeMicrophone?
 
     init(
@@ -1759,13 +2053,46 @@ private final class RecordingEngineShutdownLease: @unchecked Sendable {
 
     /// Detaches the current input before an in-take hot-swap stops it on the
     /// reopen queue, transferring sole `stop()` ownership to the caller while
-    /// keeping the shutdown reservation alive for the replacement input.
+    /// keeping a reference in `detachingMicrophone` so a concurrent freeze can
+    /// still seal and drain its ring before flushing the live joiner.
     func detachForReplacement() -> (any CaptureInput)? {
         lock.withLock {
             guard reservation != nil else { return nil }
-            defer { microphone = nil }
-            return microphone
+            let current = microphone
+            microphone = nil
+            detachingMicrophone = current
+            return current
         }
+    }
+
+    /// Clears `detachingMicrophone` once the reopen queue finishes stopping and
+    /// draining the previous input.
+    func finishDetachingReplacement(_ input: any CaptureInput) {
+        lock.withLock {
+            if detachingMicrophone === input {
+                detachingMicrophone = nil
+            }
+        }
+    }
+
+    /// Seals whichever input (active or currently detaching during replacement)
+    /// owns a `CaptureRing`, at most once per input instance, so freeze drains
+    /// every accepted cycle before flushing the joiner and closing PCM.
+    func sealActiveOrDetachingInput() -> (drain: AsyncStream<Void>?, overflowed: Bool)? {
+        let target: (any CaptureInput)? = lock.withLock {
+            guard let candidate = microphone ?? detachingMicrophone else { return nil }
+            let id = ObjectIdentifier(candidate)
+            guard sealedInputs.insert(id).inserted else { return nil }
+            return candidate
+        }
+        guard let target else { return nil }
+        if let hal = target as? HALCaptureInput {
+            return hal.sealForFreeze()
+        }
+        if let threeMicInput = target as? any ThreeMicTaggedCaptureInput {
+            return threeMicInput.sealForFreeze()
+        }
+        return nil
     }
 
     /// Installs the replacement input after a hot-swap. Returns `false` if the
@@ -2015,14 +2342,19 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
         self.originalURL = originalURL
         self.finalURL = finalURL
         partialURL = finalURL.appendingPathExtension("partial")
-        // Register both possible names before `materialize()` can suspend or
-        // touch storage. Escape/success deletion therefore owns late files too.
-        disposition?.register([partialURL, finalURL])
         self.samples = samples
         self.sampleRate = sampleRate
         self.disposition = disposition
         self.writerFactory = writerFactory
         self.disposer = disposer
+    }
+
+    private static func startDate(of url: URL) -> Date? {
+        if let date = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate { return date }
+        // startActiveRecording assigns the name even if the file never opens.
+        let parts = url.lastPathComponent.split(separator: "-")
+        guard parts.count == 3, parts[0] == "take", let seconds = Int(parts[1]) else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(seconds))
     }
 
     func materialize() async throws -> URL {
@@ -2037,7 +2369,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
             let writerFactory = writerFactory
             let disposer = disposer
             let created = Task.detached(priority: .utility) {
-                guard disposition?.state != .deleteRequested else {
+                guard disposition?.isDeleted != true else {
                     throw CancellationError()
                 }
                 guard RecordingDiskWriteGate.shared.tryAcquire() else {
@@ -2052,6 +2384,13 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     )
                 }
 
+                // Register before any create, atomically with Delete all's
+                // snapshot. If deletion won the lock, stop before touching disk.
+                guard disposition?.registerForRebuild([partialURL, finalURL]) != false else {
+                    RecordingWriterCloseContainment.shared.release(closeReservation)
+                    RecordingDiskWriteGate.shared.release()
+                    throw CancellationError()
+                }
                 let writer = writerFactory(partialURL, sampleRate)
                 let managedWriter = ManagedRecordingWriter(
                     writer: writer,
@@ -2060,15 +2399,21 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                 do {
                     try writer.open()
                     // `open()` is a non-cancellable syscall and may create the
-                    // path after Escape's first disposal pass. Recheck before
-                    // copying a potentially five-minute buffer; the catch path
-                    // closes the descriptor and removes the registered partial.
-                    guard disposition?.state != .deleteRequested else {
+                    // path after Escape or Delete all. Recheck before copying a
+                    // potentially five-minute buffer; the catch path closes the
+                    // descriptor and removes the registered partial.
+                    guard disposition?.isDeleted != true else {
                         throw CancellationError()
+                    }
+                    // History dates an unfinished take by file creation. A
+                    // late rebuild belongs where the person started speaking.
+                    if disposition?.mayKeepFailedCopy != false,
+                       let began = Self.startDate(of: originalURL) {
+                        try? FileManager.default.setAttributes([.creationDate: began], ofItemAtPath: partialURL.path)
                     }
                     try writer.append(samples)
                     _ = try writer.sealForReading()
-                    guard disposition?.state != .deleteRequested else {
+                    guard disposition?.isDeleted != true else {
                         throw CancellationError()
                     }
                     // Same-directory rename is the publication boundary. A
@@ -2077,19 +2422,25 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     try FileManager.default.moveItem(at: partialURL, to: finalURL)
                 } catch {
                     RecordingDiskWriteGate.shared.release()
-                    // The header or rename may have failed after the last
-                    // sample. Keep just the longer recoverable recording.
-                    if disposition?.state == .deleteRequested || !TakeFile.holdsSpeech(at: partialURL)
-                        || TakeFile.seconds(at: partialURL) <= TakeFile.seconds(at: originalURL) {
+                    // A full disk can refuse the header or the rename when all
+                    // the sound is already down. A copy that holds more of the
+                    // take than its own file stays, and automatic recovery
+                    // finishes it.
+                    let isTheBestRecording = disposition?.isDeleted != true
+                        && disposition?.mayKeepFailedCopy != false
+                        && TakeFile.holdsSpeech(at: partialURL)
+                        && TakeFile.seconds(at: partialURL) > TakeFile.seconds(at: originalURL)
+                    if disposition?.isDeleted == true || !isTheBestRecording {
                         disposer(partialURL)
                     } else if TakeFile.holdsSpeech(at: originalURL) {
+                        // Both files would come back as separate dictations.
                         disposer(originalURL)
                     }
                     managedWriter.scheduleAbandon()
                     throw error
                 }
                 RecordingDiskWriteGate.shared.release()
-                guard disposition?.state != .deleteRequested else {
+                guard disposition?.isDeleted != true else {
                     managedWriter.scheduleAbandon(deleteURL: finalURL)
                     throw CancellationError()
                 }
@@ -2104,8 +2455,8 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                 defer { RecordingDurabilityGate.shared.release() }
                 do {
                     try managedWriter.synchronizeAndClose()
-                    if disposition?.state == .deleteRequested {
-                        RecordingFileDisposer.shared.submit(finalURL)
+                    if disposition?.isDeleted == true {
+                        disposer(finalURL)
                         throw CancellationError()
                     }
                     return finalURL
@@ -2114,8 +2465,10 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     // WAVWriter releases its descriptor even when fsync/close
                     // reports an error; retain the final as recovery evidence
                     // and surface durability only as a diagnostic failure.
-                    if disposition?.state != .deleteRequested, TakeFile.holdsSpeech(at: originalURL),
-                       TakeFile.seconds(at: finalURL) >= TakeFile.seconds(at: originalURL) {
+                    if disposition?.isDeleted == true {
+                        disposer(finalURL)
+                    } else if TakeFile.holdsSpeech(at: originalURL),
+                              TakeFile.seconds(at: finalURL) >= TakeFile.seconds(at: originalURL) {
                         disposer(originalURL)
                     }
                     throw error
@@ -2138,6 +2491,7 @@ final class DeviceContinuity: @unchecked Sendable {
     private var next: AVAudioFramePosition?
     private var missing: AVAudioFramePosition = 0
     private var sampleRate: Double = 0
+    private var extraLost: Duration = .zero
 
     func observe(sampleTime: AVAudioFramePosition?, frames: AVAudioFrameCount, sampleRate rate: Double) {
         guard let sampleTime else { return }
@@ -2148,6 +2502,12 @@ final class DeviceContinuity: @unchecked Sendable {
         }
     }
 
+    /// Records a measured dead-air gap across a mid-take input replacement.
+    func recordGap(_ duration: Duration) {
+        guard duration > .zero else { return }
+        lock.withLock { extraLost += duration }
+    }
+
     /// Drops the running sample-time anchor when an input is reopened mid-take
     /// so a new stream's sample timeline does not appear as missing audio.
     func resetAnchor() {
@@ -2155,7 +2515,10 @@ final class DeviceContinuity: @unchecked Sendable {
     }
 
     var lost: Duration {
-        lock.withLock { sampleRate > 0 ? .seconds(Double(missing) / sampleRate) : .zero }
+        lock.withLock {
+            let sampleLoss: Duration = sampleRate > 0 ? .seconds(Double(missing) / sampleRate) : .zero
+            return sampleLoss + extraLost
+        }
     }
 }
 
@@ -2180,9 +2543,9 @@ private final class RecordingStreamHealthMonitor: @unchecked Sendable {
         lock.withLock { state.noteInputReconfigured(kind: kind, at: now) }
     }
 
-    func noteReconfigured(kind: MicrophoneKind) {
+    func noteReconfigured(kind: MicrophoneKind, mayBeginSilent: Bool = false) {
         let now = elapsed()
-        lock.withLock { state.noteInputReconfigured(kind: kind, at: now) }
+        lock.withLock { state.noteInputReconfigured(kind: kind, at: now, mayBeginSilent: mayBeginSilent) }
     }
 
     func noteRestarted(kind: MicrophoneKind) {
@@ -2217,6 +2580,660 @@ private enum InputReopenReason: Sendable {
     case stallRecovery
 }
 
+private final class LiveAudioAttachment: @unchecked Sendable {
+    private let lock = NSLock()
+    private let boundAtInit: Bool
+    private var sink: (@Sendable ([Float]) -> Void)?
+
+    init(sink: (@Sendable ([Float]) -> Void)?, boundAtInit: Bool = false) {
+        self.sink = sink
+        self.boundAtInit = boundAtInit
+    }
+
+    func setSink(_ sink: (@Sendable ([Float]) -> Void)?) {
+        lock.withLock {
+            if sink != nil, boundAtInit { return }
+            self.sink = sink
+        }
+    }
+
+    func submit(_ samples: [Float]) {
+        guard !samples.isEmpty else { return }
+        let current = lock.withLock { sink }
+        current?(samples)
+    }
+}
+
+/// The three raw channels of a take, kept to be joined.
+///
+/// What is heard while the key is held is today's path to the letter: the first
+/// microphone. On real takes a live join gave no fewer wrong words than that,
+/// and the join of the finished take did. So the channels only wait here, up to
+/// `ThreeMicSettings.maxOfflineSeconds`, for a reading that begins at a pause
+/// (`earlySound`) and for the whole take at key release (`wholeTake`). Voice
+/// Lock marks the owner in the first one as the take grows, so that nobody
+/// waits for it at the end.
+private final class RecordingThreeMicState: @unchecked Sendable {
+    private let session: any ThreeMicSession
+    private let provider: any ThreeMicCaptureProvider
+    private let deviceUID: String?
+    /// Raw frames for one at 16 kHz.
+    private let step: Int
+    private let channels: Int
+    private let lock = NSLock()
+    private var raw: [[Float]]
+    /// False for good once the channels are no longer the take: a pause, another
+    /// device, a take past the limit.
+    private var isWhole = true
+    private var marks: ThreeMicMarks?
+    /// How much of the take, at 16 kHz, the marks were last asked for.
+    private var markedCount = 0
+    private var isMarking = false
+
+    init(
+        session: any ThreeMicSession, provider: any ThreeMicCaptureProvider, deviceUID: String?,
+        rawSampleRate: Int, rawChannels: Int
+    ) {
+        self.session = session
+        self.provider = provider
+        self.deviceUID = deviceUID
+        step = rawSampleRate / 16_000
+        channels = rawChannels
+        raw = Array(repeating: [], count: rawChannels)
+    }
+
+    /// From here on the take is the first microphone's, or another device's.
+    func giveUp() {
+        lock.withLock {
+            isWhole = false
+            raw = []
+            marks = nil
+        }
+    }
+
+    /// Keeps a buffer, before the first microphone's sound goes its way.
+    func keep(_ buffer: AVAudioPCMBuffer) {
+        guard buffer.frameLength > 0, lock.withLock({ isWhole }) else { return }
+        guard let planar = Self.extractPlanarFloat32(from: buffer, expectedChannels: channels) else { return giveUp() }
+        let limit = Int(ThreeMicSettings.maxOfflineSeconds) * 16_000 * step
+        let isKept = lock.withLock {
+            guard isWhole, raw[0].count + planar[0].count <= limit else { return false }
+            for channel in 0..<channels { raw[channel].append(contentsOf: planar[channel]) }
+            return true
+        }
+        guard isKept else { return giveUp() }
+        markOwner()
+    }
+
+    /// Asks for new marks when the take has grown by an eighth, so that a long
+    /// take costs no more per second than a short one.
+    private func markOwner() {
+        let first: [Float]? = lock.withLock {
+            let count = isWhole ? raw[0].count / step : 0
+            guard !isMarking, count - markedCount >= max(7_680, count / 8) else { return nil }
+            isMarking = true
+            markedCount = count
+            return raw[0]
+        }
+        guard let first else { return }
+        Task.detached(priority: .utility) { [weak self, provider, deviceUID, step] in
+            let found = await provider.voiceLockMarks(
+                samples16k: Self.at16kHz(first, step: step), deviceUID: deviceUID
+            )
+            guard let self else { return }
+            lock.withLock {
+                isMarking = false
+                if isWhole { marks = found }
+            }
+        }
+    }
+
+    /// The joined sound of the first `count` samples, for a reading that begins
+    /// at a pause. The take may end with that reading.
+    func earlySound(_ count: Int) -> [Float]? {
+        let (kept, marks) = lock.withLock { (isWhole ? raw : [], self.marks) }
+        guard let frames = kept.first?.count, count > 0, count * step <= frames else { return nil }
+        return join(kept.map { Array($0[..<(count * step)]) }, marks: marks)
+    }
+
+    /// The joined sound of the whole take (and optional quiet-direction enroller),
+    /// `nil` where it has none.
+    ///
+    /// The marks may end a little before the take: on real takes the join lost
+    /// nothing with the last two seconds unmarked. Only a take too short for
+    /// any is marked now.
+    func wholeTake() async -> (joined: [Float], quietEnroller: ThreeMicQuietDirectionEnroller?)? {
+        let (kept, ready, wasAsked) = lock.withLock { (isWhole ? raw : [], self.marks, markedCount > 0) }
+        giveUp()
+        guard let first = kept.first, first.count >= step else { return nil }
+        var marks = ready
+        if !wasAsked {
+            marks = await provider.voiceLockMarks(
+                samples16k: Self.at16kHz(first, step: step), deviceUID: deviceUID
+            )
+        }
+        guard let joined = join(kept, marks: marks) else { return nil }
+        var quietEnroller: ThreeMicQuietDirectionEnroller?
+        if marks?.isWhispered != true, first.count >= 24_000 * step {
+            var room = ThreeMicRoom()
+            room.hear(Self.at16kHz(first, step: step).map(ThreeMicSettings.raised))
+            room.settle()
+            if !room.isLoud {
+                let session = self.session
+                quietEnroller = ThreeMicQuietDirectionEnroller(generationChecked: { generation in
+                    session.enrollQuietOwnerDirection(planar: kept, expectedGeneration: generation)
+                })
+            }
+        }
+        return (joined, quietEnroller)
+    }
+
+    /// Not for a whispered take: that one is read from one microphone.
+    private func join(_ planar: [[Float]], marks: ThreeMicMarks?) -> [Float]? {
+        guard marks?.isWhispered != true,
+              let joined = session.joinOffline(planar: planar, fddt: marks?.rows), !joined.isEmpty,
+              joined.allSatisfy(\.isFinite) else { return nil }
+        return joined.map(ThreeMicSettings.raised)
+    }
+
+    /// As loud as macOS makes its one channel. The join gets the raw ones: it
+    /// leaves out a channel that is clipped.
+    static func raise(_ buffer: AVAudioPCMBuffer) {
+        guard buffer.format.commonFormat == .pcmFormatFloat32 else { return }
+        for part in UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList) {
+            guard let samples = part.mData?.assumingMemoryBound(to: Float.self) else { continue }
+            for index in 0..<Int(part.mDataByteSize) / MemoryLayout<Float>.size {
+                samples[index] = ThreeMicSettings.raised(samples[index])
+            }
+        }
+    }
+
+    /// The first microphone as Voice Lock hears it.
+    private static func at16kHz(_ samples: [Float], step: Int) -> [Float] {
+        guard step > 1, samples.count >= taps.count else { return step > 1 ? [] : samples }
+        return vDSP.downsample(samples, decimationFactor: step, filter: taps)
+    }
+
+    /// A low pass at 7.2 kHz for 48 kHz: a sinc under a Hann window.
+    private static let taps: [Float] = {
+        let count = 63
+        let raw = (0..<count).map { index -> Double in
+            let at = Double(index - count / 2)
+            let sinc = at == 0 ? 0.3 : sin(.pi * 0.3 * at) / (.pi * at)
+            return sinc * (0.5 - 0.5 * cos(2 * .pi * Double(index + 1) / Double(count + 1)))
+        }
+        let sum = raw.reduce(0, +)
+        return raw.map { Float($0 / sum) }
+    }()
+
+    /// Extracts planar `[channel][frame]` Float32 arrays from either interleaved
+    /// or non-interleaved Float32 `AVAudioPCMBuffer`.
+    static func extractPlanarFloat32(
+        from buffer: AVAudioPCMBuffer,
+        expectedChannels: Int
+    ) -> [[Float]]? {
+        let frames = Int(buffer.frameLength)
+        guard frames > 0,
+              buffer.format.commonFormat == .pcmFormatFloat32,
+              Int(buffer.format.channelCount) == expectedChannels else {
+            return nil
+        }
+        if !buffer.format.isInterleaved {
+            guard let ptrs = buffer.floatChannelData else { return nil }
+            var out: [[Float]] = []
+            out.reserveCapacity(expectedChannels)
+            for c in 0..<expectedChannels {
+                out.append(Array(UnsafeBufferPointer(start: ptrs[c], count: frames)))
+            }
+            return out
+        }
+        // Interleaved Float32 (how Core Audio HAL delivers raw 3-ch built-in mic audio).
+        let abl = UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList)
+        guard let first = abl.first, let rawData = first.mData else { return nil }
+        let totalFloats = Int(first.mDataByteSize) / MemoryLayout<Float>.size
+        guard totalFloats >= frames * expectedChannels else { return nil }
+        let src = rawData.assumingMemoryBound(to: Float.self)
+        var out = Array(repeating: [Float](repeating: 0, count: frames), count: expectedChannels)
+        for c in 0..<expectedChannels {
+            out[c].withUnsafeMutableBufferPointer { dst in
+                for i in 0..<frames {
+                    dst[i] = src[i * expectedChannels + c]
+                }
+            }
+        }
+        return out
+    }
+}
+
+/// Lock-protected wrapper around pure `ThreeMicLiveStream.FallbackSeam`, shared
+/// between the live three-mic flush and the replacement one-microphone handler.
+private final class RecordingFallbackSeam: @unchecked Sendable {
+    private let lock = NSLock()
+    private var seam = ThreeMicLiveStream.FallbackSeam()
+
+    func arm(lastSample: Float?) {
+        lock.withLock { seam.arm(lastSample: lastSample) }
+    }
+
+    func smooth(_ samples: inout [Float]) {
+        guard lock.withLock({ seam.isArmed }) else { return }
+        lock.withLock { seam.smooth(&samples) }
+    }
+}
+
+/// Lock-protected wrapper around pure `ThreeMicSeamClock`, shared between the
+/// pre-seam and post-seam handlers and the reopen lane so every mid-take device
+/// change keeps one monotonic clock (gap in time -> silence of same length;
+/// never an overlap).
+private final class RecordingSeamClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var clock = ThreeMicSeamClock()
+
+    func recordDelivered(startHostSeconds: Double?, durationSeconds: Double) {
+        lock.withLock {
+            clock.recordDelivered(startHostSeconds: startHostSeconds, durationSeconds: durationSeconds)
+        }
+    }
+
+    func markSeamOpened() {
+        lock.withLock { clock.markSeamOpened() }
+    }
+
+    func alignPostSeamBuffer(
+        startHostSeconds: Double?,
+        sampleCount16k: Int
+    ) -> ThreeMicSeamClock.Alignment {
+        lock.withLock {
+            clock.alignPostSeamBuffer(startHostSeconds: startHostSeconds, sampleCount16k: sampleCount16k)
+        }
+    }
+}
+
+/// Cancellable token for one in-flight mid-take reopen attempt, letting
+/// release, Escape, sleep, or deadline timeout abort retry sleeps immediately
+/// and reject any late open result without leaking a started microphone.
+private final class RecordingReopenAttempt: @unchecked Sendable {
+    private enum State {
+        case active
+        case cancelled
+        case completed
+    }
+
+    let id = UUID()
+    private let lock = NSLock()
+    private var state: State = .active
+    private let wake = DispatchSemaphore(value: 0)
+
+    var isCancelled: Bool { lock.withLock { state == .cancelled } }
+
+    /// Transitions `.active -> .cancelled`. Returns `false` if already
+    /// completed or cancelled, preventing a racing timeout after install.
+    @discardableResult
+    func cancel() -> Bool {
+        let transitioned: Bool = lock.withLock {
+            guard state == .active else { return false }
+            state = .cancelled
+            return true
+        }
+        if transitioned { wake.signal() }
+        return transitioned
+    }
+
+    /// Atomically claims completion before installing the replacement input
+    /// so a racing deadline timer cannot fire a spurious disconnect.
+    func tryComplete() -> Bool {
+        lock.withLock {
+            guard state == .active else { return false }
+            state = .completed
+            return true
+        }
+    }
+
+    /// Waits up to `delay`, returning `false` immediately if cancelled.
+    func wait(_ delay: Duration) -> Bool {
+        guard !isCancelled else { return false }
+        let seconds = Double(delay.components.seconds) + Double(delay.components.attoseconds) / 1e18
+        let nanos = max(1, Int(seconds * 1_000_000_000))
+        _ = wake.wait(timeout: .now() + .nanoseconds(nanos))
+        return !isCancelled
+    }
+}
+
+/// Lazy converter cache used only when a raw multi-channel stream unexpectedly
+/// delivers a mismatched sample rate or channel count before Core Audio's
+/// format-change listener reopens the input.
+private final class RecordingFallbackConverterCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var key: (sampleRate: Double, channels: UInt32, interleaved: Bool)?
+    private var converter: AVAudioConverter?
+
+    func converter(
+        for format: AVAudioFormat,
+        target: AVAudioFormat,
+        factory: MicrophoneCapture.ConverterFactory
+    ) throws -> AVAudioConverter? {
+        let nextKey = (format.sampleRate, format.channelCount, format.isInterleaved)
+        if let cached: (found: Bool, converter: AVAudioConverter?) = lock.withLock({
+            guard let key, key == nextKey else { return nil }
+            return (true, converter)
+        }), cached.found {
+            return cached.converter
+        }
+        let created = try MicrophoneCapture.converter(from: format, to: target, factory: factory)
+        lock.withLock {
+            key = nextKey
+            converter = created
+        }
+        return created
+    }
+}
+
+/// Thread-safe live three-microphone coordinator for one active take.
+///
+/// Wraps pure `ThreeMicLiveStream` (`ore_mics_live`) under a short lock:
+/// streams raw 3-channel buffers straight into raised 16 kHz mono joined audio,
+/// forwards Voice Lock marks already computed elsewhere (e.g. VoiceCleaner) or
+/// falls back to bounded periodic `voiceLockMarks`, and flushes only the
+/// final <= 96 ms overlap-add tail at key release or mid-take device fallback.
+private final class RecordingLiveThreeMicState: @unchecked Sendable {
+    let takeID: DictationSessionID
+    private let provider: any ThreeMicCaptureProvider
+    private let deviceUID: String?
+    private let preRoll: ThreeMicColdStartPreRoll?
+    private let lock = NSLock()
+    private var stream: ThreeMicLiveStream
+    private var markTask: Task<Void, Never>?
+    private var firstRawAt: ContinuousClock.Instant?
+    private var firstRawHostSeconds: Double?
+    private var didReportFirstFrame = false
+    private var didConsumePreRoll = false
+    /// Of the take, at 16 kHz: what came before the joiner's first sample.
+    private var before = 0
+
+    init(
+        session: any ThreeMicLiveSession,
+        takeID: DictationSessionID,
+        provider: any ThreeMicCaptureProvider,
+        deviceUID: String?,
+        preRoll: ThreeMicColdStartPreRoll? = nil
+    ) {
+        self.takeID = takeID
+        self.provider = provider
+        self.deviceUID = deviceUID
+        self.preRoll = preRoll
+        self.stream = ThreeMicLiveStream(session: session, takeID: takeID)
+    }
+
+    /// Consumes cold-start activation-tap pre-roll at most once, trimmed strictly
+    /// before `beforeHostSeconds` (or all buffered pre-roll when `nil`).
+    func takePreRollOnce(beforeHostSeconds: Double?) -> ThreeMicColdStartPreRoll.Snapshot {
+        let shouldConsume: Bool = lock.withLock {
+            guard !didConsumePreRoll else { return false }
+            didConsumePreRoll = true
+            return true
+        }
+        guard shouldConsume, let preRoll else {
+            return ThreeMicColdStartPreRoll.Snapshot(samples16k: [], firstHostSeconds: nil)
+        }
+        return preRoll.takeNonOverlappingPrefix(beforeHostSeconds: beforeHostSeconds)
+    }
+
+    func noteBefore(_ samples: Int) {
+        lock.withLock { before += samples }
+    }
+
+    /// The start of the take up to a pause, joined with what is known by now.
+    func earlySound(_ heard: [Float]) -> [Float]? {
+        // The person may already speak on: the join is done beside the running one.
+        let (stream, before) = lock.withLock {
+            self.stream.settleRoom()
+            return (self.stream, self.before)
+        }
+        return stream.lookBack(of: heard.count - before).flatMap {
+            ThreeMicLookBack.joined(heard, again: $0, from: before)
+        }
+    }
+
+    /// The take heard again at its end, once `flushForTakeEnd` let the last samples out.
+    var lookedBackAtEnd: RecordingContext.LookedBack? {
+        lock.withLock {
+            stream.lookedBackAtEnd.map {
+                .init(again: $0, before: before, count: before + stream.inputSamples16k, isJoined: stream.joinsAgain)
+            }
+        }
+    }
+
+    var quietDirectionEnroller: ThreeMicQuietDirectionEnroller? {
+        lock.withLock { stream.quietDirectionEnroller }
+    }
+
+    var isSoundJoined: Bool {
+        lock.withLock { stream.isSoundJoined }
+    }
+
+    var lastRawReference16k: [Float] {
+        lock.withLock { stream.lastRawReference16k }
+    }
+
+    func registerExternalMarkConsumer() {
+        let takeID = takeID
+        provider.registerLiveMarkConsumer(for: takeID) { [weak self] firstStep, fddt in
+            self?.acceptExternalFDDT(for: takeID, firstStep: firstStep, fddt: fddt)
+        }
+    }
+
+    func acceptExternalFDDT(for takeID: DictationSessionID, firstStep: Int, fddt: [Float]) {
+        guard takeID == self.takeID else { return }
+        lock.withLock {
+            // The cleaner starts at the first committed sample. The array starts
+            // after the mono prefix, often between 80 ms rows. Let the array
+            // request its own rows and whisper decision on its own sound.
+            guard before == 0 else { return }
+            _ = stream.pushExternalFDDT(for: takeID, firstStep: firstStep, fddt: fddt)
+        }
+    }
+
+    func noteRawArrival(
+        at instant: ContinuousClock.Instant,
+        hostSeconds: Double?
+    ) -> (isFirst: Bool, at: ContinuousClock.Instant, hostSeconds: Double?) {
+        lock.withLock {
+            if firstRawAt == nil {
+                firstRawAt = instant
+                firstRawHostSeconds = hostSeconds
+            }
+            if !didReportFirstFrame {
+                didReportFirstFrame = true
+                return (true, firstRawAt ?? instant, firstRawHostSeconds)
+            }
+            return (false, firstRawAt ?? instant, firstRawHostSeconds)
+        }
+    }
+
+    var initialFrameStamp: (at: ContinuousClock.Instant?, hostSeconds: Double?) {
+        lock.withLock { (firstRawAt, firstRawHostSeconds) }
+    }
+
+    var lastEmittedSample: Float? {
+        lock.withLock { stream.lastEmittedSample }
+    }
+
+    var isUsingJoiner: Bool {
+        lock.withLock { stream.isUsingJoiner }
+    }
+
+    /// At 16 kHz, joined and still in the joiner.
+    var heardSamples: Int {
+        lock.withLock { stream.inputSamples16k }
+    }
+
+    /// Digital silence in the format of `buffer`, `samples` long at 16 kHz.
+    static func silence(like buffer: AVAudioPCMBuffer, samples: Int) -> AVAudioPCMBuffer? {
+        let frames = AVAudioFrameCount((Double(samples) * buffer.format.sampleRate / 16_000).rounded())
+        guard frames > 0, let silence = AVAudioPCMBuffer(pcmFormat: buffer.format, frameCapacity: frames) else {
+            return nil
+        }
+        silence.frameLength = frames
+        for channel in UnsafeMutableAudioBufferListPointer(silence.mutableAudioBufferList) {
+            if let bytes = channel.mData { memset(bytes, 0, Int(channel.mDataByteSize)) }
+        }
+        return silence
+    }
+
+    /// Copies frames in `range` from a Float32 buffer (interleaved or planar)
+    /// when a buffer crosses a host-clock pause or resume boundary.
+    static func slice(_ buffer: AVAudioPCMBuffer, range: Range<Int>) -> AVAudioPCMBuffer? {
+        let total = Int(buffer.frameLength)
+        let lo = max(0, min(total, range.lowerBound))
+        let hi = max(lo, min(total, range.upperBound))
+        let count = hi - lo
+        guard count > 0, buffer.format.commonFormat == .pcmFormatFloat32 else { return nil }
+        if lo == 0, hi == total { return buffer }
+        guard let copy = AVAudioPCMBuffer(
+            pcmFormat: buffer.format,
+            frameCapacity: AVAudioFrameCount(count)
+        ) else { return nil }
+        copy.frameLength = AVAudioFrameCount(count)
+        let bytesPerFrame = Int(buffer.format.streamDescription.pointee.mBytesPerFrame)
+        guard bytesPerFrame > 0 else { return nil }
+        let srcList = UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList)
+        let dstList = UnsafeMutableAudioBufferListPointer(copy.mutableAudioBufferList)
+        guard srcList.count == dstList.count else { return nil }
+        let byteOffset = lo * bytesPerFrame
+        let byteCount = count * bytesPerFrame
+        for idx in 0..<srcList.count {
+            guard let srcData = srcList[idx].mData,
+                  let dstData = dstList[idx].mData,
+                  byteOffset + byteCount <= Int(srcList[idx].mDataByteSize),
+                  byteCount <= Int(dstList[idx].mDataByteSize) else {
+                return nil
+            }
+            memcpy(dstData, srcData.advanced(by: byteOffset), byteCount)
+        }
+        return copy
+    }
+
+    func process(_ buffer: AVAudioPCMBuffer, isPause: Bool) -> ThreeMicLiveStream.ProcessResult {
+        let frames = Int(buffer.frameLength)
+        guard frames > 0 else { return .samples([]) }
+        guard buffer.format.commonFormat == .pcmFormatFloat32 else {
+            return lock.withLock {
+                let wasJoining = stream.isUsingJoiner
+                let bridge = stream.flushForDeviceFallback()
+                return .formatMismatchFallback(
+                    bridge: bridge,
+                    seamAnchor: wasJoining ? (bridge.last ?? stream.lastEmittedSample) : nil
+                )
+            }
+        }
+        let rate = Int(buffer.format.sampleRate.rounded())
+        let channels = Int(buffer.format.channelCount)
+
+        let result: ThreeMicLiveStream.ProcessResult
+        if buffer.format.isInterleaved {
+            let abl = UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList)
+            if let first = abl.first, let rawData = first.mData {
+                let totalFloats = Int(first.mDataByteSize) / MemoryLayout<Float>.size
+                let ptr = rawData.assumingMemoryBound(to: Float.self)
+                let buf = UnsafeBufferPointer(start: ptr, count: totalFloats)
+                result = lock.withLock {
+                    stream.processInterleaved(buf, frames: frames, sampleRate: rate, channels: channels, isPause: isPause)
+                }
+            } else {
+                result = lock.withLock {
+                    let wasJoining = stream.isUsingJoiner
+                    let bridge = stream.flushForDeviceFallback()
+                    return .formatMismatchFallback(
+                        bridge: bridge,
+                        seamAnchor: wasJoining ? (bridge.last ?? stream.lastEmittedSample) : nil
+                    )
+                }
+            }
+        } else if let ptrs = buffer.floatChannelData {
+            var planar: [[Float]] = []
+            planar.reserveCapacity(channels)
+            for c in 0..<channels {
+                planar.append(Array(UnsafeBufferPointer(start: ptrs[c], count: frames)))
+            }
+            result = lock.withLock {
+                stream.processPlanar(planar, sampleRate: rate, isPause: isPause)
+            }
+        } else {
+            result = lock.withLock {
+                let wasJoining = stream.isUsingJoiner
+                let bridge = stream.flushForDeviceFallback()
+                return .formatMismatchFallback(
+                    bridge: bridge,
+                    seamAnchor: wasJoining ? (bridge.last ?? stream.lastEmittedSample) : nil
+                )
+            }
+        }
+
+        if !isUsingJoiner {
+            provider.unregisterLiveMarkConsumer(for: takeID)
+        } else if case let .samples(emitted) = result, !emitted.isEmpty {
+            scheduleMarksIfNeeded()
+        }
+        return result
+    }
+
+    func flushForTakeEnd() -> [Float] {
+        provider.unregisterLiveMarkConsumer(for: takeID)
+        let (flushed, task): ([Float], Task<Void, Never>?) = lock.withLock {
+            let t = markTask
+            markTask = nil
+            return (stream.flushForTakeEnd(), t)
+        }
+        task?.cancel()
+        return flushed
+    }
+
+    func flushForDeviceFallback() -> [Float] {
+        provider.unregisterLiveMarkConsumer(for: takeID)
+        let (flushed, task): ([Float], Task<Void, Never>?) = lock.withLock {
+            let t = markTask
+            markTask = nil
+            return (stream.flushForDeviceFallback(), t)
+        }
+        task?.cancel()
+        return flushed
+    }
+
+    func close() {
+        provider.unregisterLiveMarkConsumer(for: takeID)
+        preRoll?.discard()
+        let task: Task<Void, Never>? = lock.withLock {
+            didConsumePreRoll = true
+            stream.close()
+            let t = markTask
+            markTask = nil
+            return t
+        }
+        task?.cancel()
+    }
+
+    private func scheduleMarksIfNeeded() {
+        let request: (baseStep: Int, samples: [Float])? = lock.withLock {
+            stream.nextMarkRequest()
+        }
+        guard let request else { return }
+        let takeID = takeID
+        let task = Task.detached(priority: .utility) { [weak self, provider, deviceUID, takeID] in
+            let marks = await provider.voiceLockMarks(
+                samples16k: request.samples,
+                deviceUID: deviceUID
+            )
+            guard !Task.isCancelled, let self, self.takeID == takeID else { return }
+            self.lock.withLock {
+                _ = self.stream.completeMarkRequest(for: takeID, baseStep: request.baseStep, marks: marks)
+            }
+        }
+        lock.withLock {
+            markTask = task
+        }
+    }
+}
+
 private final class RecordingContext: @unchecked Sendable {
     let id: UUID
     let session: DictationSessionID
@@ -2229,18 +3246,268 @@ private final class RecordingContext: @unchecked Sendable {
     let diskAttachment: RecordingDiskAttachment
     /// Ships finished pieces to the engine while the take is still running.
     let segmentAttachment: RecordingSegmentAttachment
+    /// Ships ordered committed 16 kHz PCM frames for incremental mel extraction.
+    let liveAudioAttachment: LiveAudioAttachment
     let shutdownLease: RecordingEngineShutdownLease
     let freezeRecoveryLease: RecordingFreezeRecoveryLease
     let startedAt: ContinuousClock.Instant
     let continuity: DeviceContinuity
     let streamHealth: RecordingStreamHealthMonitor
-    let makeHandler: @Sendable (AVAudioConverter?) -> CaptureHandler
+    let fallbackSeam: RecordingFallbackSeam
+    let seamClock: RecordingSeamClock
+    let pauseGate: CapturePauseGate
+    let isThreeMicFeatureEnabled: Bool
+    let threeMicSeal = ThreeMicTakeSeal()
+    let makeHandler: @Sendable (AVAudioConverter?, Bool) -> StampedCaptureHandler
     let onLost: @Sendable () -> Void
+    private let threeMicLock = NSLock()
+    private var _ringOverflowed = false
+    private var _threeMicState: RecordingThreeMicState?
+    var threeMicState: RecordingThreeMicState? {
+        get { threeMicLock.withLock { _threeMicState } }
+        set { threeMicLock.withLock { _threeMicState = newValue } }
+    }
+    private var _liveThreeMicState: RecordingLiveThreeMicState?
+    var liveThreeMicState: RecordingLiveThreeMicState? {
+        get { threeMicLock.withLock { _liveThreeMicState } }
+        set { threeMicLock.withLock { _liveThreeMicState = newValue } }
+    }
+
+    func recordRingOverflow() {
+        threeMicLock.withLock { _ringOverflowed = true }
+    }
+
+    var didRingOverflow: Bool {
+        threeMicLock.withLock { _ringOverflowed }
+    }
+
+    /// What the joiner heard again at the key, and the take it belongs to.
+    struct LookedBack {
+        let again: [Float], before: Int, count: Int
+        /// `false`: it is one microphone's.
+        let isJoined: Bool
+    }
+    private var _wasJoinedLive = false
+    /// Whether a joiner made some of this take's running sound.
+    var wasJoinedLive: Bool { threeMicLock.withLock { _wasJoinedLive } }
+    private var _lookedBack: LookedBack?
+    var lookedBack: LookedBack? {
+        get { threeMicLock.withLock { _lookedBack } }
+        set { threeMicLock.withLock { _lookedBack = newValue } }
+    }
+    private var _quietDirectionEnroller: ThreeMicQuietDirectionEnroller?
+    func setQuietDirectionEnroller(_ enroller: ThreeMicQuietDirectionEnroller?) {
+        let old: ThreeMicQuietDirectionEnroller? = threeMicLock.withLock {
+            defer { _quietDirectionEnroller = enroller }
+            return _quietDirectionEnroller
+        }
+        old?.discard()
+    }
+    func takeQuietDirectionEnroller() -> ThreeMicQuietDirectionEnroller? {
+        threeMicLock.withLock {
+            defer { _quietDirectionEnroller = nil }
+            return _quietDirectionEnroller
+        }
+    }
+
+    func takeLiveThreeMicState() -> RecordingLiveThreeMicState? {
+        threeMicLock.withLock {
+            defer { _liveThreeMicState = nil }
+            return _liveThreeMicState
+        }
+    }
+
+    /// Executes the single live-joiner flush + append step while the caller
+    /// holds `.execute` on `threeMicSeal`. Caller MUST invoke
+    /// `threeMicSeal.finishFlush()` immediately after this returns.
+    /// Returns `true` if the memory-only hard limit was reached.
+    func flushLiveThreeMicLocked(
+        forDeviceFallback: Bool,
+        sampleObserver: CoalescingSampleObserver,
+        onMemoryLimitReached: @Sendable () -> Void
+    ) -> Bool {
+        guard let live = takeLiveThreeMicState() else { return false }
+        if live.isSoundJoined { threeMicLock.withLock { _wasJoinedLive = true } }
+        let preRollSnap = live.takePreRollOnce(beforeHostSeconds: nil)
+        let pendingPreRoll: [Float]
+        if !preRollSnap.samples16k.isEmpty {
+            seamClock.recordDelivered(
+                startHostSeconds: preRollSnap.firstHostSeconds,
+                durationSeconds: Double(preRollSnap.samples16k.count) / 16_000.0
+            )
+            pendingPreRoll = pauseGate.admit(
+                preRollSnap.samples16k,
+                sampleRate: 16_000,
+                bufferStartHostSeconds: preRollSnap.firstHostSeconds
+            )
+        } else {
+            pendingPreRoll = []
+        }
+        guard live.isUsingJoiner || !pendingPreRoll.isEmpty else {
+            if forDeviceFallback {
+                fallbackSeam.arm(lastSample: live.lastEmittedSample)
+            }
+            live.close()
+            return false
+        }
+        let flushInput = pcm.installInput()
+        guard let frame = pcm.beginFrame(sampleTime: nil, input: flushInput) else {
+            // Admission closed (e.g. concurrent technical containment): keep the
+            // tail in recovery unless Escape requested deletion.
+            if disposition.state != .deleteRequested {
+                var tail = pendingPreRoll
+                if live.isUsingJoiner {
+                    tail.append(contentsOf: live.flushForTakeEnd())
+                } else {
+                    live.close()
+                }
+                if !tail.isEmpty {
+                    let append = diskAttachment.appendRecoveredTail(
+                        tail,
+                        at: live.initialFrameStamp.at ?? .now,
+                        to: pcm
+                    )
+                    if append.didReachHardLimit {
+                        onMemoryLimitReached()
+                        return true
+                    }
+                }
+            } else {
+                live.close()
+            }
+            return false
+        }
+        defer { pcm.endFrame() }
+        var didRunFlush = false
+        let outcome: (committed: [Float], hitLimit: Bool) = (try? conversionSequencer.perform(frame: frame) {
+            didRunFlush = true
+            var tail = pendingPreRoll
+            if live.isUsingJoiner {
+                tail.append(contentsOf: forDeviceFallback ? live.flushForDeviceFallback() : live.flushForTakeEnd())
+            } else {
+                live.close()
+            }
+            if forDeviceFallback {
+                fallbackSeam.arm(lastSample: tail.last ?? live.lastEmittedSample)
+            }
+            if tail.isEmpty {
+                if !forDeviceFallback { setQuietDirectionEnroller(live.quietDirectionEnroller) }
+                return ([], false)
+            }
+            let now = ContinuousClock.now
+            let stamp = live.initialFrameStamp
+            let append = diskAttachment.append(
+                tail,
+                frame: frame,
+                at: stamp.at ?? now,
+                to: pcm
+            )
+            guard !append.wasRejected else { return ([], false) }
+            if pendingPreRoll.isEmpty { lookedBack = live.lookedBackAtEnd }
+            if !forDeviceFallback { setQuietDirectionEnroller(live.quietDirectionEnroller) }
+            let committed = append.committedSamples ?? []
+            if !committed.isEmpty {
+                segmentAttachment.submit(committed)
+                liveAudioAttachment.submit(committed)
+            }
+            if append.didReachHardLimit {
+                conversionSequencer.cancelPending()
+                diskAttachment.closeForMemoryLimit()
+                onMemoryLimitReached()
+                return (committed, true)
+            }
+            return (committed, false)
+        }) ?? ([], false)
+        if !didRunFlush {
+            // Sequencer was cancelled by concurrent containment/abort while waiting
+            // for an earlier turn; keep the tail for recovery unless Escape won.
+            if disposition.state != .deleteRequested {
+                var tail = pendingPreRoll
+                if live.isUsingJoiner {
+                    tail.append(contentsOf: live.flushForTakeEnd())
+                } else {
+                    live.close()
+                }
+                if !tail.isEmpty {
+                    let append = diskAttachment.appendRecoveredTail(
+                        tail,
+                        at: live.initialFrameStamp.at ?? .now,
+                        to: pcm
+                    )
+                    if append.didReachHardLimit {
+                        onMemoryLimitReached()
+                        return true
+                    }
+                }
+            } else {
+                live.close()
+            }
+            return false
+        }
+        if !outcome.committed.isEmpty {
+            sampleObserver.submit(outcome.committed)
+        }
+        return outcome.hitLimit
+    }
+
+    /// Transfers the live joiner into technical recovery: waits for any
+    /// in-flight replacement flush or flushes the joiner once into both PCM and
+    /// disk before recovery snapshots PCM or closes the disk pipeline.
+    func flushLiveThreeMicForRecovery() async {
+        let claim = await threeMicSeal.claimOrWaitForFlush(reason: .technicalRecovery)
+        guard claim == .execute else { return }
+        defer { threeMicSeal.finishFlush() }
+        guard let live = takeLiveThreeMicState() else { return }
+        guard disposition.state != .deleteRequested else {
+            live.close()
+            return
+        }
+        let preRollSnap = live.takePreRollOnce(beforeHostSeconds: nil)
+        var tail: [Float]
+        if !preRollSnap.samples16k.isEmpty {
+            tail = pauseGate.admit(
+                preRollSnap.samples16k,
+                sampleRate: 16_000,
+                bufferStartHostSeconds: preRollSnap.firstHostSeconds
+            )
+        } else {
+            tail = []
+        }
+        if live.isUsingJoiner {
+            tail.append(contentsOf: live.flushForTakeEnd())
+        } else {
+            live.close()
+        }
+        guard !tail.isEmpty, disposition.state != .deleteRequested else { return }
+        _ = diskAttachment.appendRecoveredTail(
+            tail,
+            at: live.initialFrameStamp.at ?? .now,
+            to: pcm
+        )
+    }
+
+    /// Destructive abort (Escape / cancel): seals immediately without waiting
+    /// and closes the live joiner if no flush currently owns it.
+    func abortLiveThreeMic() {
+        if threeMicSeal.abort() {
+            takeLiveThreeMicState()?.close()
+        }
+    }
+
     // Actor-isolated state for in-take reconfiguration and liveness checks.
     var isReopeningInput = false
     var pendingFormatChange = false
     var formatReconfigurationCount = 0
     var watchdogTask: Task<Void, Never>?
+    var reopenTimeoutTask: Task<Void, Never>?
+    var activeReopenAttempt: RecordingReopenAttempt?
+
+    func cancelReopenTimers() {
+        reopenTimeoutTask?.cancel()
+        reopenTimeoutTask = nil
+        activeReopenAttempt?.cancel()
+        activeReopenAttempt = nil
+    }
 
     init(
         id: UUID,
@@ -2253,16 +3520,25 @@ private final class RecordingContext: @unchecked Sendable {
         captureFailure: RecordingCaptureFailureLedger,
         diskAttachment: RecordingDiskAttachment,
         segmentAttachment: RecordingSegmentAttachment,
+        liveAudioAttachment: LiveAudioAttachment,
         shutdownLease: RecordingEngineShutdownLease,
         freezeRecoveryLease: RecordingFreezeRecoveryLease,
         startedAt: ContinuousClock.Instant,
         continuity: DeviceContinuity,
         streamHealth: RecordingStreamHealthMonitor,
-        makeHandler: @escaping @Sendable (AVAudioConverter?) -> CaptureHandler,
+        fallbackSeam: RecordingFallbackSeam,
+        seamClock: RecordingSeamClock,
+        pauseGate: CapturePauseGate,
+        isThreeMicFeatureEnabled: Bool,
+        makeHandler: @escaping @Sendable (AVAudioConverter?, Bool) -> StampedCaptureHandler,
         onLost: @escaping @Sendable () -> Void
     ) {
         self.continuity = continuity
         self.streamHealth = streamHealth
+        self.fallbackSeam = fallbackSeam
+        self.seamClock = seamClock
+        self.pauseGate = pauseGate
+        self.isThreeMicFeatureEnabled = isThreeMicFeatureEnabled
         self.makeHandler = makeHandler
         self.onLost = onLost
         self.id = id
@@ -2275,6 +3551,7 @@ private final class RecordingContext: @unchecked Sendable {
         self.captureFailure = captureFailure
         self.diskAttachment = diskAttachment
         self.segmentAttachment = segmentAttachment
+        self.liveAudioAttachment = liveAudioAttachment
         self.shutdownLease = shutdownLease
         self.freezeRecoveryLease = freezeRecoveryLease
         self.startedAt = startedAt
@@ -2713,11 +3990,10 @@ func scheduleTechnicalRecordingPreservation(
     storageDeadline: Duration = .milliseconds(500)
 ) {
     containment.submit({
-        // A timeout frees the capture slot. Quit still follows the actual write.
-        let writers = lease.containment.writers
-        writers.enter()
+        // The deadline frees capacity. Quit still follows the actual writer.
+        lease.pending.enter()
         let writer = Task {
-            defer { writers.leave() }
+            defer { lease.pending.leave() }
             await preserveTechnicalRecording(recording)
         }
         do {
@@ -2734,18 +4010,46 @@ func scheduleTechnicalRecordingPreservation(
     })
 }
 
+private func drainRingWithGrace(
+    _ drain: AsyncStream<Void>?,
+    grace: Duration = .milliseconds(50)
+) async {
+    guard let drain else { return }
+    let drainTask = Task {
+        for await _ in drain {}
+    }
+    let timer = Task {
+        try? await Task.sleep(for: grace)
+        drainTask.cancel()
+    }
+    await drainTask.value
+    timer.cancel()
+}
+
 private func scheduleCancelledFreezePreservation(
     context: RecordingContext,
-    pipeline: RecordingDiskPipeline?,
+    drain: AsyncStream<Void>? = nil,
     prefrozen: FrozenPCM,
     sampleRate: Double
 ) {
     Task.detached(priority: .utility) {
+        if let drain, context.disposition.state != .deleteRequested {
+            await drainRingWithGrace(drain)
+        }
+        context.pcm.closeAdmission()
+        await context.pcm.waitForCallbacksOrGrace()
+        if context.disposition.state != .deleteRequested {
+            await context.flushLiveThreeMicForRecovery()
+        } else {
+            context.abortLiveThreeMic()
+        }
         let frozen = await context.pcm.recoverAfterCancelledFreeze(
-            prefrozen: prefrozen
+            prefrozen: prefrozen,
+            callbackGrace: .zero
         ) {
             context.disposition.state != .deleteRequested
         }
+        let pipeline = context.diskAttachment.takePipeline()
         guard context.disposition.state != .deleteRequested else {
             if let pipeline {
                 pipeline.sink.cancel()
@@ -2781,16 +4085,16 @@ private func scheduleCancelledFreezePreservation(
 /// The built-in microphone then spends ~180 ms more on near silence before the room is
 /// audible, whatever opened it; that part only a microphone left open could hide.
 public actor MicrophoneCapture: AudioCapturing {
-    public static var hasUnfinishedCaptures: Bool {
-        RecordingFreezeRecoveryContainment.shared.hasUnfinishedCaptures
-    }
-
     public typealias ConverterFactory = @Sendable (AVAudioFormat, AVAudioFormat) -> AVAudioConverter?
     private let logger = Logger(subsystem: "is.waiwai.dictation", category: "capture")
 
     /// Where to put the records.
     private let directory: URL
     private let sampleRate: Double = 16_000
+    private nonisolated let pendingPreservation = DispatchGroup()
+    public nonisolated var hasPendingPreservation: Bool {
+        pendingPreservation.wait(timeout: .now()) == .timedOut
+    }
 
     private var microphone: (any CaptureInput)?
     private var activeContext: RecordingContext?
@@ -2809,6 +4113,7 @@ public actor MicrophoneCapture: AudioCapturing {
     /// opportunistic disk writer. The snapshot is copied into the recording.
     private var timingSessionID: UUID?
     private var firstBufferAt: ContinuousClock.Instant?
+    private var firstBufferHostSeconds: Double?
     private var startedAt: ContinuousClock.Instant?
 
     /// Waiting for the first frame - `waitForFirstFrame()` answers them.
@@ -2817,6 +4122,12 @@ public actor MicrophoneCapture: AudioCapturing {
     /// records. There is no second source of awakening on purpose - forgotten here
     /// the continuation would freeze the start of the dictation.
     private var firstFrameWaiters: [CheckedContinuation<Bool, Never>] = []
+    /// Per-session first-frame timestamps and waiters so camera clock anchoring
+    /// for take B can never read take A's stale timestamp or miss before start.
+    private var latestAdmittedSession: DictationSessionID?
+    private var firstFrameBySession: [(session: DictationSessionID, hostSeconds: Double)] = []
+    private var endedWithoutFirstFrame: [DictationSessionID] = []
+    private var sessionFirstFrameWaiters: [DictationSessionID: [CheckedContinuation<FirstFrameArrival, Never>]] = [:]
 
     /// The microphone of the current take hears the room (`MicrophoneWake`).
     private var isAwake = false
@@ -2850,7 +4161,10 @@ public actor MicrophoneCapture: AudioCapturing {
     /// A capture that is never given a sink does not even compute a peak.
     private var segmentSink: (@Sendable ([Float]) -> Void)?
     private var liveSegmentSink: (@Sendable (LiveSegmentEvent) -> Void)?
+    private var liveAudioSink: (@Sendable ([Float]) -> Void)?
     private var liveLooks: LiveLooks.Parameters?
+    private var endsUnbrokenSpeech = false
+    private var streamsUnbrokenSpeech = false
     private let converterFactory: ConverterFactory
 
     /// Which microphone to record through, or `nil` for whatever the system
@@ -2864,13 +4178,29 @@ public actor MicrophoneCapture: AudioCapturing {
     /// Reused on normal starts so dictation never contends with a background
     /// recording on Bluetooth/Core Audio, and bypassed on stall recovery.
     private let sharedMicrophoneFeed: SharedMicrophoneFeed?
+    /// Optional hidden three-microphone spatial beamformer provider. When `nil`
+    /// or `isEnabled() == false`, capture runs its unmodified single-channel
+    /// path without any extra device or engine calls.
+    private let threeMicProvider: (any ThreeMicCaptureProvider)?
+    /// Internal opener seam for testing raw three-channel capture without
+    /// touching real microphone hardware.
+    private let openThreeMicInput: (@Sendable (AudioDeviceID?, Bool, Bool) -> (any CaptureInput)?)?
     private let streamHealthThresholds: CaptureStreamHealth.Thresholds
     private let streamHealthPollInterval: Duration
+    private let reopenSchedule: CaptureReopenSchedule
     private static let reopenQueue = DispatchQueue(
         label: "is.waiwai.dictation.audio-reopen",
         qos: .userInitiated
     )
     private static let maxFormatReconfigurationsPerTake = 4
+    /// With the three microphones a change of device may come while the last one
+    /// is still being answered.
+    private static let threeMicReopenQueue = DispatchQueue(
+        label: "is.waiwai.dictation.audio-reopen.three",
+        qos: .userInitiated,
+        attributes: .concurrent
+    )
+    private static let maxThreeMicReconfigurationsPerTake = 6
 
     public init(
         directory: URL,
@@ -2879,7 +4209,8 @@ public actor MicrophoneCapture: AudioCapturing {
         onMemoryLimitReached: @escaping @Sendable (DictationSessionID) -> Void = { _ in },
         converterFactory: @escaping ConverterFactory = { AVAudioConverter(from: $0, to: $1) },
         preferredInputDevice: @escaping @Sendable () -> AudioDeviceID? = { nil },
-        sharedMicrophoneFeed: SharedMicrophoneFeed? = nil
+        sharedMicrophoneFeed: SharedMicrophoneFeed? = nil,
+        threeMicProvider: (any ThreeMicCaptureProvider)? = nil
     ) {
         self.init(
             directory: directory,
@@ -2889,7 +4220,8 @@ public actor MicrophoneCapture: AudioCapturing {
             converterFactory: converterFactory,
             preferredInputDevice: preferredInputDevice,
             openInput: CaptureInputs.open,
-            sharedMicrophoneFeed: sharedMicrophoneFeed
+            sharedMicrophoneFeed: sharedMicrophoneFeed,
+            threeMicProvider: threeMicProvider
         )
     }
 
@@ -2902,11 +4234,16 @@ public actor MicrophoneCapture: AudioCapturing {
         preferredInputDevice: @escaping @Sendable () -> AudioDeviceID? = { nil },
         openInput: @escaping CaptureInputOpener,
         sharedMicrophoneFeed: SharedMicrophoneFeed? = nil,
+        threeMicProvider: (any ThreeMicCaptureProvider)? = nil,
+        openThreeMicInput: (@Sendable (AudioDeviceID?, Bool, Bool) -> (any CaptureInput)?)? = nil,
         streamHealthThresholds: CaptureStreamHealth.Thresholds = .standard,
-        streamHealthPollInterval: Duration = .milliseconds(500)
+        streamHealthPollInterval: Duration = .milliseconds(500),
+        reopenSchedule: CaptureReopenSchedule = .standard
     ) {
         self.openInput = openInput
         self.sharedMicrophoneFeed = sharedMicrophoneFeed
+        self.threeMicProvider = threeMicProvider
+        self.openThreeMicInput = openThreeMicInput
         self.preferredInputDevice = preferredInputDevice
         self.directory = directory
         failureObserver = CoalescingCaptureFailureObserver(consume: onFailure)
@@ -2915,6 +4252,7 @@ public actor MicrophoneCapture: AudioCapturing {
         self.converterFactory = converterFactory
         self.streamHealthThresholds = streamHealthThresholds
         self.streamHealthPollInterval = streamHealthPollInterval
+        self.reopenSchedule = reopenSchedule
     }
 
     /// How long from actor acceptance of `startRecording` to the first
@@ -2937,6 +4275,52 @@ public actor MicrophoneCapture: AudioCapturing {
         return await withCheckedContinuation { continuation in
             firstFrameWaiters.append(continuation)
         }
+    }
+
+    public func firstFrameHostTimeSeconds() async -> Double? {
+        if let firstBufferHostSeconds { return firstBufferHostSeconds }
+        if let firstBufferAt { return LipMonotonicClock.seconds(for: firstBufferAt) }
+        return nil
+    }
+
+    public func firstFrame(for session: DictationSessionID) async -> FirstFrameArrival {
+        if let recorded = firstFrameBySession.first(where: { $0.session == session }) {
+            return .arrived(hostTimeSeconds: recorded.hostSeconds)
+        }
+        if endedWithoutFirstFrame.contains(session)
+            || sessionTombstones.contains(session)
+            || latestAdmittedSession.map({ session < $0 }) == true {
+            return .ended
+        }
+        return await withCheckedContinuation { continuation in
+            sessionFirstFrameWaiters[session, default: []].append(continuation)
+        }
+    }
+
+    private func recordSessionFirstFrame(_ session: DictationSessionID, hostSeconds: Double) {
+        if !firstFrameBySession.contains(where: { $0.session == session }) {
+            firstFrameBySession.append((session: session, hostSeconds: hostSeconds))
+            if firstFrameBySession.count > 8 { firstFrameBySession.removeFirst() }
+        }
+        if let waiters = sessionFirstFrameWaiters.removeValue(forKey: session) {
+            for waiter in waiters { waiter.resume(returning: .arrived(hostTimeSeconds: hostSeconds)) }
+        }
+    }
+
+    private func endSessionFirstFrameWaiters(for session: DictationSessionID) {
+        if !firstFrameBySession.contains(where: { $0.session == session }),
+           !endedWithoutFirstFrame.contains(session) {
+            endedWithoutFirstFrame.append(session)
+            if endedWithoutFirstFrame.count > 16 { endedWithoutFirstFrame.removeFirst() }
+        }
+        if let waiters = sessionFirstFrameWaiters.removeValue(forKey: session) {
+            for waiter in waiters { waiter.resume(returning: .ended) }
+        }
+    }
+
+    private func endSessionFirstFrameWaiters(olderThan session: DictationSessionID) {
+        let older = sessionFirstFrameWaiters.keys.filter { $0 < session }
+        for stale in older { endSessionFirstFrameWaiters(for: stale) }
     }
 
     public func waitUntilAwake() async -> Bool {
@@ -2967,6 +4351,14 @@ public actor MicrophoneCapture: AudioCapturing {
         return true
     }
 
+    public nonisolated var recordedSampleCount: Int {
+        pauseGate.committedSampleCount
+    }
+
+    public nonisolated var pauseSeamSamples: Int {
+        pauseGate.seamSamples
+    }
+
     /// Ask for finished segments as the recording runs.
     ///
     /// Set before `startRecording` to cover the whole take; setting it during
@@ -2982,9 +4374,18 @@ public actor MicrophoneCapture: AudioCapturing {
         activeContext?.segmentAttachment.setLiveSink(sink)
     }
 
+    public func setLiveAudioSink(_ sink: (@Sendable ([Float]) -> Void)?) {
+        liveAudioSink = sink
+        activeContext?.liveAudioAttachment.setSink(sink)
+    }
+
     public func setLiveLooks(_ looks: LiveLooks.Parameters?) {
         liveLooks = looks
     }
+
+    public func setEndsUnbrokenSpeech(_ ends: Bool) { endsUnbrokenSpeech = ends }
+
+    public func setStreamsUnbrokenSpeech(_ enabled: Bool) { streamsUnbrokenSpeech = enabled }
 
     public func startRecording() async throws -> URL {
         try await startActiveRecording(
@@ -3007,25 +4408,34 @@ public actor MicrophoneCapture: AudioCapturing {
         session: DictationSessionID,
         disposition: RecordingDisposition
     ) async throws -> URL {
-        try await startActiveRecording(session: session, disposition: disposition)
+        try await startActiveRecording(
+            session: session,
+            disposition: disposition,
+            callbacks: nil
+        )
     }
 
     public func startRecording(
         session: DictationSessionID,
         disposition: RecordingDisposition,
-        liveSink: (@Sendable (LiveSegmentEvent) -> Void)?,
-        looks: LiveLooks.Parameters?
+        callbacks: CaptureCallbacks
     ) async throws -> URL {
-        // Never rebind an old attachment while its abort is in flight.
-        liveSegmentSink = liveSink
-        liveLooks = looks
-        return try await startActiveRecording(session: session, disposition: disposition)
+        try await startActiveRecording(
+            session: session,
+            disposition: disposition,
+            callbacks: callbacks
+        )
     }
 
     private func startActiveRecording(
         session: DictationSessionID,
-        disposition: RecordingDisposition
+        disposition: RecordingDisposition,
+        callbacks: CaptureCallbacks? = nil
     ) async throws -> URL {
+        var didAdmitStart = false
+        defer {
+            if !didAdmitStart { endSessionFirstFrameWaiters(for: session) }
+        }
         guard !sessionTombstones.contains(session),
               disposition.state == .active else {
             throw CancellationError()
@@ -3053,10 +4463,15 @@ public actor MicrophoneCapture: AudioCapturing {
         // Those waiting for the last entry (if there are any left) will no longer wait for it
         // frame: their recording has ended.
         wakeFirstFrameWaiters(arrived: false)
+        if latestAdmittedSession.map({ session > $0 }) ?? true {
+            latestAdmittedSession = session
+        }
+        endSessionFirstFrameWaiters(olderThan: session)
         timingSessionID = nil
         let acceptedAt = ContinuousClock.now
         startedAt = acceptedAt
         firstBufferAt = nil
+        firstBufferHostSeconds = nil
         isAwake = false
         legacyBufferedSamples = nil
 
@@ -3088,7 +4503,7 @@ public actor MicrophoneCapture: AudioCapturing {
             )
         }
         let freezeRecoveryLease = RecordingFreezeRecoveryLease(
-            reservation: freezeRecoveryReservation
+            reservation: freezeRecoveryReservation, pending: pendingPreservation
         )
         let shutdownLease = RecordingEngineShutdownLease(reservation: shutdownReservation)
 
@@ -3101,22 +4516,144 @@ public actor MicrophoneCapture: AudioCapturing {
         }
         // One per take: a new recording starts from silence, having heard
         // nobody, so it must not inherit the previous take's pending audio.
-        let segmentAttachment = RecordingSegmentAttachment(looks: liveLooks)
-        segmentAttachment.setSink(segmentSink)
-        segmentAttachment.setLiveSink(liveSegmentSink)
+        // When callbacks are supplied at admission, bind them immutably to
+        // this session so a later take can never rebind this attachment.
+        let segmentAttachment: RecordingSegmentAttachment
+        let liveAudioAttachment: LiveAudioAttachment
+        if let callbacks {
+            let boundSegmentSink = callbacks.liveSegmentSink.map { sink in
+                { @Sendable (event: LiveSegmentEvent) in sink(session, event) }
+            }
+            let boundAudioSink = callbacks.liveAudioSink.map { sink in
+                { @Sendable (samples: [Float]) in sink(session, samples) }
+            }
+            segmentAttachment = RecordingSegmentAttachment(
+                looks: callbacks.liveLooks,
+                endsUnbrokenSpeech: callbacks.endsUnbrokenSpeech,
+                streamsUnbrokenSpeech: callbacks.streamsUnbrokenSpeech,
+                streamsFrom: callbacks.streamsFrom,
+                session: session,
+                liveSink: boundSegmentSink,
+                boundAtInit: true
+            )
+            liveAudioAttachment = LiveAudioAttachment(sink: boundAudioSink, boundAtInit: true)
+        } else {
+            segmentAttachment = RecordingSegmentAttachment(
+                looks: liveLooks,
+                endsUnbrokenSpeech: endsUnbrokenSpeech,
+                streamsUnbrokenSpeech: streamsUnbrokenSpeech
+            )
+            segmentAttachment.setSink(segmentSink)
+            segmentAttachment.setLiveSink(liveSegmentSink)
+            liveAudioAttachment = LiveAudioAttachment(sink: liveAudioSink)
+        }
         let continuity = DeviceContinuity()
         let streamHealth = RecordingStreamHealthMonitor(thresholds: streamHealthThresholds)
+        let fallbackSeam = RecordingFallbackSeam()
+        let seamClock = RecordingSeamClock()
+        let activeThreeMicProvider: (any ThreeMicCaptureProvider)? =
+            (threeMicProvider?.isEnabled() == true) ? threeMicProvider : nil
+        let isThreeMicEnabled = activeThreeMicProvider != nil
         let sampleObserver = sampleObserver
         sampleObserver.reset()
         let pauseGate = pauseGate
-        pauseGate.setPaused(false)
+        pauseGate.reset()
+        let commitConverted: @Sendable (
+            _ heard: [Float],
+            _ frame: RecordingPCMFrame,
+            _ observedAt: ContinuousClock.Instant,
+            _ firstFrameAt: ContinuousClock.Instant,
+            _ hostSeconds: Double?,
+            _ rawHostSeconds: Double?,
+            _ applyPauseGate: Bool,
+            _ pauseStamp: CapturePauseStamp?,
+            _ applyFallbackSeam: Bool,
+            _ wake: InputWake?,
+            _ observeHealth: Bool
+        ) -> [Float] = { [weak self] heard, frame, observedAt, firstFrameAt, hostSeconds, rawHostSeconds, applyPauseGate, pauseStamp, applyFallbackSeam, wake, observeHealth in
+            guard !heard.isEmpty else { return heard }
+            if observeHealth {
+                streamHealth.observe(samples: heard, at: observedAt)
+            }
+            if let wake, wake.hear(heard) {
+                Task { [weak self] in await self?.markAwake(sessionID: sessionID) }
+            }
+            var samples = applyPauseGate
+                ? pauseGate.admit(heard, sampleRate: 16_000, bufferStartHostSeconds: rawHostSeconds, at: pauseStamp)
+                : heard
+            guard !samples.isEmpty else { return samples }
+            if applyFallbackSeam {
+                fallbackSeam.smooth(&samples)
+            }
+            let append = diskAttachment.append(
+                samples,
+                frame: frame,
+                at: firstFrameAt,
+                to: pcm
+            )
+            guard !append.wasRejected else {
+                // Cancelled-freeze recovery already sealed this old
+                // generation. The late converter result must not reach
+                // its WAV, metering, or first-frame observer.
+                return []
+            }
+            if append.isFirstFrame {
+                Task { [weak self] in
+                    await self?.markFirstFrame(
+                        sessionID: sessionID,
+                        at: firstFrameAt,
+                        hostSeconds: hostSeconds
+                    )
+                }
+            }
+            let committed = append.committedSamples ?? []
+            if !committed.isEmpty {
+                // The same committed frames, to the thing that decides where
+                // this take can be cut. Inside the sequenced turn because
+                // order is the whole contract: a segmenter fed out of order
+                // would place seams in the wrong places.
+                segmentAttachment.submit(committed)
+                liveAudioAttachment.submit(committed)
+            }
+            if append.didReachHardLimit {
+                // Preserve the complete bounded prefix and prevent
+                // already-overlapped callbacks from committing behind
+                // it. This is a graceful controller stop, never a fatal
+                // ledger entry that would discard recognizer-ready PCM.
+                conversionSequencer.cancelPending()
+                diskAttachment.closeForMemoryLimit()
+                Task { [weak self] in
+                    await self?.reportMemoryLimitReached(
+                        sessionID: sessionID,
+                        url: url
+                    )
+                }
+                return committed
+            }
+            // The turn covers the full lossless commit, not just the
+            // stateful converter. Otherwise overlapped callbacks could
+            // reorder the WAV after the five-minute PCM fallback.
+            return committed
+        }
         // The handler for whatever format the microphone turns out to have,
         // which only opening it can tell, and that happens on the start lane.
-        let makeHandler: @Sendable (AVAudioConverter?) -> CaptureHandler = { [weak self] converter in
+        let makeHandler: @Sendable (AVAudioConverter?, Bool) -> StampedCaptureHandler = { [weak self] converter, raiseRawBuiltIn in
             let input = pcm.installInput()
             let wake = InputWake()
-            return { [weak self] buffer, when in
+            return { [weak self] buffer, when, pauseStamp in
                 let sampleTime = when.isSampleTimeValid ? when.sampleTime : nil
+                #if canImport(Darwin)
+                let hasValidHost = when.isHostTimeValid && when.hostTime > 0
+                let bufferHostSeconds: Double? = hasValidHost
+                    ? LipMonotonicClock.seconds(forHostTime: when.hostTime)
+                    : nil
+                let bufferRawHostSeconds: Double? = hasValidHost
+                    ? LipMonotonicClock.hostTimeSeconds(for: when.hostTime)
+                    : nil
+                #else
+                let bufferHostSeconds: Double? = nil
+                let bufferRawHostSeconds: Double? = nil
+                #endif
                 guard let frame = pcm.beginFrame(sampleTime: sampleTime, input: input) else { return }
                 defer { pcm.endFrame() }
                 continuity.observe(sampleTime: sampleTime, frames: buffer.frameLength,
@@ -3124,64 +4661,290 @@ public actor MicrophoneCapture: AudioCapturing {
 
                 do {
                     let samples = try conversionSequencer.perform(frame: frame) {
-                        let heard = try Self.extractSamples(
+                        var heard = try Self.extractSamples(
                             from: buffer,
                             using: converter,
                             target: targetFormat
                         )
-                        guard !heard.isEmpty else { return heard }
+                        if raiseRawBuiltIn {
+                            for i in heard.indices { heard[i] = ThreeMicSettings.raised(heard[i]) }
+                        }
                         let at = ContinuousClock.now
+                        guard isThreeMicEnabled else {
+                            return commitConverted(
+                                heard, frame, at, at, bufferHostSeconds, bufferRawHostSeconds, true, pauseStamp, true, wake, true
+                            )
+                        }
+                        guard !heard.isEmpty else { return [] }
+                        // Observe real device audio on stream health & wake before seam alignment
+                        // so synthetic silence across a switch gap never triggers false stall recovery.
                         streamHealth.observe(samples: heard, at: at)
                         if wake.hear(heard) {
                             Task { [weak self] in await self?.markAwake(sessionID: sessionID) }
                         }
-                        let samples = pauseGate.admit(heard)
-                        guard !samples.isEmpty else { return samples }
-                        let append = diskAttachment.append(
-                            samples,
-                            frame: frame,
-                            at: at,
-                            to: pcm
+                        let alignment = seamClock.alignPostSeamBuffer(
+                            startHostSeconds: bufferRawHostSeconds,
+                            sampleCount16k: heard.count
                         )
-                        guard !append.wasRejected else {
-                            // Cancelled-freeze recovery already sealed this old
-                            // generation. The late converter result must not reach
-                            // its WAV, metering, or first-frame observer.
-                            return []
-                        }
-                        if append.isFirstFrame {
-                            Task { [weak self] in
-                                await self?.markFirstFrame(sessionID: sessionID, at: at)
+                        if alignment.leadingSilenceSamples > 0 {
+                            continuity.recordGap(.seconds(Double(alignment.leadingSilenceSamples) / 16_000.0))
+                            let rawGap = [Float](repeating: 0, count: alignment.leadingSilenceSamples)
+                            let admittedGap = pauseGate.admit(
+                                rawGap,
+                                sampleRate: 16_000,
+                                bufferStartHostSeconds: alignment.silenceStartHostSeconds,
+                                at: pauseStamp
+                            )
+                            var admittedSpeech = pauseGate.admit(
+                                heard,
+                                sampleRate: 16_000,
+                                bufferStartHostSeconds: bufferRawHostSeconds,
+                                at: pauseStamp
+                            )
+                            if !admittedGap.isEmpty {
+                                fallbackSeam.arm(lastSample: 0)
                             }
+                            fallbackSeam.smooth(&admittedSpeech)
+                            let combined = admittedGap + admittedSpeech
+                            guard !combined.isEmpty else { return [] }
+                            return commitConverted(
+                                combined, frame, at, at, bufferHostSeconds, nil, false, nil, false, nil, false
+                            )
                         }
-                        if append.didReachHardLimit {
-                            // Preserve the complete bounded prefix and prevent
-                            // already-overlapped callbacks from committing behind
-                            // it. This is a graceful controller stop, never a fatal
-                            // ledger entry that would discard recognizer-ready PCM.
-                            conversionSequencer.cancelPending()
-                            diskAttachment.closeForMemoryLimit()
-                            Task { [weak self] in
-                                await self?.reportMemoryLimitReached(
-                                    sessionID: sessionID,
-                                    url: url
-                                )
+                        if alignment.trimLeadingSamples > 0 {
+                            guard alignment.trimLeadingSamples < heard.count else { return [] }
+                            let trimmed = Array(heard.dropFirst(alignment.trimLeadingSamples))
+                            let trimmedHost = bufferRawHostSeconds.map {
+                                $0 + Double(alignment.trimLeadingSamples) / 16_000.0
                             }
-                            return []
+                            return commitConverted(
+                                trimmed, frame, at, at, bufferHostSeconds, trimmedHost, true, pauseStamp, true, nil, false
+                            )
                         }
-                        // The same committed frames, to the thing that decides where
-                        // this take can be cut. Inside the sequenced turn because
-                        // order is the whole contract: a segmenter fed out of order
-                        // would place seams in the wrong places.
-                        segmentAttachment.submit(samples)
-                        // The turn covers the full lossless commit, not just the
-                        // stateful converter. Otherwise overlapped callbacks could
-                        // reorder the WAV after the five-minute PCM fallback.
-                        return samples
+                        return commitConverted(
+                            heard, frame, at, at, bufferHostSeconds, bufferRawHostSeconds, true, pauseStamp, true, nil, false
+                        )
                     }
                     guard !samples.isEmpty else { return }
                     // Metering is deliberately outside the ordered/lossless turn:
                     // it coalesces frames and cannot affect captured content.
+                    sampleObserver.submit(samples)
+                } catch is CancellationError {
+                    // Normal for callbacks waiting behind a session that was
+                    // cancelled. The old session owns no live failure UI anymore.
+                } catch {
+                    let failure = AudioCaptureError.unsupportedAudioFormat(
+                        "audio conversion failed: \(error.localizedDescription)"
+                    )
+                    conversionSequencer.cancelPending()
+                    if captureFailure.record(failure) {
+                        Task { [weak self] in
+                            await self?.reportLiveFailure(
+                                failure,
+                                sessionID: sessionID,
+                                url: url
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        let converterFactory = converterFactory
+        let makeLiveThreeMicHandler: @Sendable (RecordingLiveThreeMicState) -> StampedCaptureHandler = {
+            [weak self] liveThreeMic in
+            let input = pcm.installInput()
+            let wake = InputWake()
+            let mismatchConverters = RecordingFallbackConverterCache()
+            return { [weak self] buffer, when, pauseStamp in
+                let sampleTime = when.isSampleTimeValid ? when.sampleTime : nil
+                #if canImport(Darwin)
+                let hasValidHost = when.isHostTimeValid && when.hostTime > 0
+                let bufferHostSeconds: Double? = hasValidHost
+                    ? LipMonotonicClock.seconds(forHostTime: when.hostTime)
+                    : nil
+                let bufferRawHostSeconds: Double? = hasValidHost
+                    ? LipMonotonicClock.hostTimeSeconds(for: when.hostTime)
+                    : nil
+                #else
+                let bufferHostSeconds: Double? = nil
+                let bufferRawHostSeconds: Double? = nil
+                #endif
+                guard let frame = pcm.beginFrame(sampleTime: sampleTime, input: input) else { return }
+                defer { pcm.endFrame() }
+                continuity.observe(sampleTime: sampleTime, frames: buffer.frameLength,
+                                   sampleRate: buffer.format.sampleRate)
+
+                do {
+                    let samples = try conversionSequencer.perform(frame: frame) { () throws -> [Float] in
+                        let now = ContinuousClock.now
+                        // Keep cold-start activation-tap pre-roll from key-down before
+                        // the first HAL 3-ch cycle so the first word is never clipped.
+                        let preRoll = liveThreeMic.takePreRollOnce(beforeHostSeconds: bufferRawHostSeconds)
+                        var outputToCommit: [Float] = []
+                        var preRollHostMono: Double?
+                        if !preRoll.samples16k.isEmpty {
+                            seamClock.recordDelivered(
+                                startHostSeconds: preRoll.firstHostSeconds,
+                                durationSeconds: Double(preRoll.samples16k.count) / 16_000.0
+                            )
+                            let admittedPreRoll = pauseGate.admit(
+                                preRoll.samples16k,
+                                sampleRate: 16_000,
+                                bufferStartHostSeconds: preRoll.firstHostSeconds,
+                                at: pauseStamp
+                            )
+                            if !admittedPreRoll.isEmpty {
+                                streamHealth.observe(samples: admittedPreRoll, at: now)
+                                if wake.hear(admittedPreRoll) {
+                                    Task { [weak self] in await self?.markAwake(sessionID: sessionID) }
+                                }
+                                outputToCommit.append(contentsOf: admittedPreRoll)
+                                liveThreeMic.noteBefore(admittedPreRoll.count)
+                                fallbackSeam.arm(lastSample: admittedPreRoll.last)
+                                #if canImport(Darwin)
+                                if let preHost = preRoll.firstHostSeconds, preHost.isFinite {
+                                    preRollHostMono = LipMonotonicClock.seconds(forHostClockSeconds: preHost)
+                                } else if let bufferHostSeconds {
+                                    // The camera indexes committed audio, including the mono
+                                    // prefix. The first array frame follows that prefix.
+                                    preRollHostMono = bufferHostSeconds - Double(admittedPreRoll.count) / 16_000.0
+                                }
+                                #endif
+                            }
+                        }
+
+                        let arrival = liveThreeMic.noteRawArrival(
+                            at: now,
+                            hostSeconds: preRollHostMono ?? bufferHostSeconds
+                        )
+                        if arrival.isFirst {
+                            Task { [weak self] in
+                                await self?.markFirstFrame(
+                                    sessionID: sessionID,
+                                    at: arrival.at,
+                                    hostSeconds: arrival.hostSeconds
+                                )
+                            }
+                        }
+
+                        seamClock.recordDelivered(
+                            startHostSeconds: bufferRawHostSeconds,
+                            durationSeconds: Double(buffer.frameLength) / max(1, buffer.format.sampleRate)
+                        )
+                        let slices = pauseGate.planSlices(
+                            frameCount: Int(buffer.frameLength),
+                            sampleRate: max(1, buffer.format.sampleRate),
+                            bufferStartHostSeconds: bufferRawHostSeconds,
+                            at: pauseStamp
+                        )
+                        if slices.isEmpty {
+                            let probe = Self.extractHealthProbe(from: buffer)
+                            if !probe.isEmpty { streamHealth.observe(samples: probe, at: now) }
+                            guard !outputToCommit.isEmpty else { return [] }
+                            let stamp = liveThreeMic.initialFrameStamp
+                            return commitConverted(
+                                outputToCommit, frame, now, stamp.at ?? now,
+                                stamp.hostSeconds ?? bufferHostSeconds, nil, false, nil, false, nil, true
+                            )
+                        }
+
+                        var joinedOrFallback: [Float] = []
+                        for slice in slices {
+                            let piece: AVAudioPCMBuffer?
+                            let isSilentSlice: Bool
+                            switch slice {
+                            case let .speech(range):
+                                piece = RecordingLiveThreeMicState.slice(buffer, range: range)
+                                isSilentSlice = false
+                            case let .silence(samples16k):
+                                let probe = Self.extractHealthProbe(from: buffer)
+                                if !probe.isEmpty { streamHealth.observe(samples: probe, at: now) }
+                                piece = RecordingLiveThreeMicState.silence(like: buffer, samples: samples16k)
+                                isSilentSlice = true
+                            }
+                            guard let piece else { continue }
+                            let heardBefore = liveThreeMic.heardSamples
+                            let result = liveThreeMic.process(piece, isPause: isSilentSlice)
+                            pauseGate.commit(liveThreeMic.heardSamples - heardBefore)
+
+                            // Wake the listening bar on the raw reference sound (80 ms)
+                            // instead of waiting for joined STFT latency (~192 ms).
+                            if !isSilentSlice {
+                                let rawRef = liveThreeMic.lastRawReference16k
+                                if !rawRef.isEmpty {
+                                    streamHealth.observe(samples: rawRef, at: now)
+                                    if wake.hear(rawRef) {
+                                        Task { [weak self] in await self?.markAwake(sessionID: sessionID) }
+                                    }
+                                }
+                            }
+
+                            switch result {
+                            case let .samples(joined):
+                                if !joined.isEmpty {
+                                    var smoothed = joined
+                                    fallbackSeam.smooth(&smoothed)
+                                    joinedOrFallback.append(contentsOf: smoothed)
+                                } else {
+                                    let probe = Self.extractHealthProbe(from: piece)
+                                    if !probe.isEmpty { streamHealth.observe(samples: probe, at: now) }
+                                }
+                            case let .formatMismatchFallback(bridge, seamAnchor):
+                                if !bridge.isEmpty {
+                                    var smoothedBridge = bridge
+                                    fallbackSeam.smooth(&smoothedBridge)
+                                    joinedOrFallback.append(contentsOf: smoothedBridge)
+                                }
+                                if let seamAnchor {
+                                    fallbackSeam.arm(lastSample: seamAnchor)
+                                }
+                                if ThreeMicSettings.shouldRaiseRawBuiltInFallback(
+                                    isFeatureEnabled: true,
+                                    microphoneKind: .builtIn,
+                                    channelCount: Int(piece.format.channelCount),
+                                    sampleRate: piece.format.sampleRate
+                                ) {
+                                    RecordingThreeMicState.raise(piece)
+                                }
+                                let fallbackConverter = try mismatchConverters.converter(
+                                    for: piece.format,
+                                    target: targetFormat,
+                                    factory: converterFactory
+                                )
+                                var converted = try Self.extractSamples(
+                                    from: piece,
+                                    using: fallbackConverter,
+                                    target: targetFormat
+                                )
+                                if !converted.isEmpty {
+                                    pauseGate.commit(converted.count)
+                                    if !isSilentSlice, wake.hear(converted) {
+                                        Task { [weak self] in await self?.markAwake(sessionID: sessionID) }
+                                    }
+                                    fallbackSeam.smooth(&converted)
+                                    joinedOrFallback.append(contentsOf: converted)
+                                }
+                            }
+                        }
+
+                        outputToCommit.append(contentsOf: joinedOrFallback)
+                        guard !outputToCommit.isEmpty else { return [] }
+                        let stamp = liveThreeMic.initialFrameStamp
+                        return commitConverted(
+                            outputToCommit,
+                            frame,
+                            now,
+                            stamp.at ?? now,
+                            stamp.hostSeconds ?? bufferHostSeconds,
+                            nil,
+                            false,
+                            nil,
+                            false,
+                            nil,
+                            true
+                        )
+                    }
+                    guard !samples.isEmpty else { return }
                     sampleObserver.submit(samples)
                 } catch is CancellationError {
                     // Normal for callbacks waiting behind a session that was
@@ -3209,7 +4972,7 @@ public actor MicrophoneCapture: AudioCapturing {
         let onLost: @Sendable () -> Void = { [weak self] in
             guard deviceLost.claim() else { return }
             Task { [weak self] in
-                await self?.reportLiveFailure(.deviceDisconnected, sessionID: sessionID, url: url)
+                await self?.reportMicrophoneLost(sessionID: sessionID, url: url)
             }
         }
         let initialFormatChanged = OnceFlag()
@@ -3230,11 +4993,16 @@ public actor MicrophoneCapture: AudioCapturing {
             captureFailure: captureFailure,
             diskAttachment: diskAttachment,
             segmentAttachment: segmentAttachment,
+            liveAudioAttachment: liveAudioAttachment,
             shutdownLease: shutdownLease,
             freezeRecoveryLease: freezeRecoveryLease,
             startedAt: acceptedAt,
             continuity: continuity,
             streamHealth: streamHealth,
+            fallbackSeam: fallbackSeam,
+            seamClock: seamClock,
+            pauseGate: pauseGate,
+            isThreeMicFeatureEnabled: activeThreeMicProvider != nil,
             makeHandler: makeHandler,
             onLost: onLost
         )
@@ -3242,6 +5010,7 @@ public actor MicrophoneCapture: AudioCapturing {
             reservation: startReservation,
             context: context
         )
+        didAdmitStart = true
         timingSessionID = context.id
 
         let reportDiskFailure: @Sendable (AudioCaptureError) -> Void = { [weak self] error in
@@ -3289,34 +5058,127 @@ public actor MicrophoneCapture: AudioCapturing {
             diskAttachment.openFailed()
         }
 
-        let converterFactory = converterFactory
         let sharedFeed = sharedMicrophoneFeed
         let directOpen = openInput
+        let threeMicOpener = openThreeMicInput
+        let resolvePreferred = preferredInputDevice
         let openWithShared: CaptureInputOpener = { device in
             if let shared = sharedFeed?.openSharedInput(for: device) {
                 return shared
             }
+            // When the hidden three-mic switch is OFF (`activeThreeMicProvider == nil`),
+            // not one call differs from today's single-channel path.
+            if activeThreeMicProvider != nil {
+                let opener = threeMicOpener ?? { preferred, enabled, hasShared in
+                    ThreeMicCaptureInput.openIfEligible(
+                        preferredDevice: preferred,
+                        isFeatureEnabled: enabled,
+                        hasSharedFeed: hasShared,
+                        resolvePreferredDevice: resolvePreferred
+                    )
+                }
+                if let threeMicInput = opener(device, true, false) {
+                    return threeMicInput
+                }
+            }
             return try directOpen(device)
         }
+
         let startJob = RecordingEngineStartJob(
             reservation: startReservation,
             device: preferredInputDevice,
             open: openWithShared,
             lease: shutdownLease,
+            attachPauseStamp: { microphone in
+                microphone.attachPauseStampTarget { pauseGate.attachStampSink($0) }
+            },
             prepare: { microphone in
                 let inputFormat = microphone.format
                 guard inputFormat.sampleRate > 0 else {
                     throw AudioCaptureError.engineUnavailable("microphone unavailable")
                 }
-                // Resampling is almost always needed: the built-in microphone
-                // outputs 44.1 or 48 kHz, and recognition waits for 16 kHz.
-                let converter = try Self.converter(
-                    from: inputFormat,
-                    to: targetFormat,
-                    factory: converterFactory
-                )
-                microphone.install(
-                    makeHandler(converter),
+                let handler: StampedCaptureHandler
+                if let provider = activeThreeMicProvider,
+                   let tagged = microphone as? any ThreeMicTaggedCaptureInput,
+                   inputFormat.channelCount >= 2 {
+                    let rate = Int(inputFormat.sampleRate.rounded())
+                    let channels = Int(inputFormat.channelCount)
+                    switch provider.joinMode() {
+                    case .live:
+                        if let liveSession = provider.openLiveSession(sampleRate: rate, channels: channels) {
+                            let liveThreeMic = RecordingLiveThreeMicState(
+                                session: liveSession,
+                                takeID: session,
+                                provider: provider,
+                                deviceUID: tagged.threeMicDeviceUID,
+                                preRoll: tagged.coldStartPreRoll
+                            )
+                            liveThreeMic.registerExternalMarkConsumer()
+                            context.liveThreeMicState = liveThreeMic
+                            segmentAttachment.setEarlySound { [weak liveThreeMic] in liveThreeMic?.earlySound($0) }
+                            handler = makeLiveThreeMicHandler(liveThreeMic)
+                        } else {
+                            // If the live joiner cannot open, continue smoothly on raised 1-mic.
+                            let converter = try Self.converter(
+                                from: inputFormat,
+                                to: targetFormat,
+                                factory: converterFactory
+                            )
+                            handler = makeHandler(converter, true)
+                        }
+                    case .offline:
+                        // Comparison switch: buffer raw channels and join offline at key release.
+                        let converter = try Self.converter(
+                            from: inputFormat,
+                            to: targetFormat,
+                            factory: converterFactory
+                        )
+                        let hearsFirst = makeHandler(converter, false)
+                        if let session = provider.openSession(sampleRate: rate, channels: channels) {
+                            let threeMic = RecordingThreeMicState(
+                                session: session, provider: provider, deviceUID: tagged.threeMicDeviceUID,
+                                rawSampleRate: rate, rawChannels: channels
+                            )
+                            context.threeMicState = threeMic
+                            segmentAttachment.setEarlySound { threeMic.earlySound($0.count) }
+                            handler = { buffer, when, stamp in
+                                // What is said while the take is paused is not in it.
+                                if (stamp ?? pauseGate.currentStamp).isPaused { threeMic.giveUp() }
+                                threeMic.keep(buffer)
+                                RecordingThreeMicState.raise(buffer)
+                                hearsFirst(buffer, when, stamp)
+                            }
+                        } else {
+                            handler = { buffer, when, stamp in
+                                RecordingThreeMicState.raise(buffer)
+                                hearsFirst(buffer, when, stamp)
+                            }
+                        }
+                    }
+                } else {
+                    // Resampling is almost always needed: the built-in microphone
+                    // outputs 44.1 or 48 kHz, and recognition waits for 16 kHz.
+                    let converter = try Self.converter(
+                        from: inputFormat,
+                        to: targetFormat,
+                        factory: converterFactory
+                    )
+                    // If an enabled three-mic take falls back to the ordinary HAL
+                    // opener while a call or recent teardown still holds 3 raw
+                    // built-in channels, apply the built-in reference gain once.
+                    let raiseRawBuiltIn = ThreeMicSettings.shouldRaiseRawBuiltInFallback(
+                        isFeatureEnabled: activeThreeMicProvider != nil,
+                        microphoneKind: microphone.kind,
+                        channelCount: Int(inputFormat.channelCount),
+                        sampleRate: inputFormat.sampleRate
+                    )
+                    if activeThreeMicProvider != nil {
+                        microphone.enableRouteChangeWatching(resolvePreferredDevice: resolvePreferred)
+                    }
+                    handler = makeHandler(converter, raiseRawBuiltIn)
+                }
+                microphone.installStamped(
+                    handler,
                     onLost: onLost,
                     onFormatChanged: onInitialFormatChanged
                 )
@@ -3382,8 +5244,10 @@ public actor MicrophoneCapture: AudioCapturing {
         case .cancelled:
             // Normal contain/abort already detached this context. Direct task
             // cancellation has no separate owner, so perform the same bounded
-            // logical teardown here. Native shutdown stays with
-            // `onAbandon` and cannot race the executing start call.
+            // logical teardown here. Native shutdown stays with `onAbandon` and
+            // cannot race the executing start call. A take that is to be kept is
+            // told so before its task is cancelled, and `containRecording` may
+            // come after it: the sound that has arrived stays.
             endUnansweredStart(context, cancelNativeStart: true)
             throw CancellationError()
         }
@@ -3422,7 +5286,11 @@ public actor MicrophoneCapture: AudioCapturing {
         )
 
         let context = pendingStart.context
+        context.threeMicState?.giveUp()
+        context.segmentAttachment.close()
+        context.liveAudioAttachment.setSink(nil)
         wakeFirstFrameWaiters(arrived: false)
+        endSessionFirstFrameWaiters(for: context.session)
         context.pcm.closeAdmission()
         context.conversionSequencer.cancelPending()
         self.pendingStart = nil
@@ -3432,10 +5300,11 @@ public actor MicrophoneCapture: AudioCapturing {
                 reservation: pendingStart.reservation
             )
         }
-        let pipeline = context.diskAttachment.takePipeline()
 
         switch decision {
         case .supersedeDestructively:
+            context.abortLiveThreeMic()
+            let pipeline = context.diskAttachment.takePipeline()
             context.pcm.discard()
             context.freezeRecoveryLease.release()
             if let pipeline {
@@ -3447,9 +5316,10 @@ public actor MicrophoneCapture: AudioCapturing {
                 )
             }
         case .supersedeTechnically:
+            context.threeMicSeal.markTakeClosing()
+            context.diskAttachment.cancelOpeningIfNeeded()
             scheduleCancelledFreezePreservation(
                 context: context,
-                pipeline: pipeline,
                 prefrozen: FrozenPCM(
                     samples: nil,
                     totalSamples: 0,
@@ -3495,20 +5365,26 @@ public actor MicrophoneCapture: AudioCapturing {
             return false
         }
 
+        context.threeMicState?.giveUp()
+        context.segmentAttachment.close()
+        context.liveAudioAttachment.setSink(nil)
         wakeFirstFrameWaiters(arrived: false)
+        endSessionFirstFrameWaiters(for: context.session)
         context.watchdogTask?.cancel()
         context.watchdogTask = nil
+        context.cancelReopenTimers()
         context.pcm.closeAdmission()
         context.conversionSequencer.cancelPending()
         microphone = nil
         activeContext = nil
         legacyBufferedSamples = nil
-        let pipeline = context.diskAttachment.takePipeline()
         _ = oldMicrophone // Context's lease retains the exact adopted generation.
-        context.shutdownLease.schedule()
 
         switch decision {
         case .supersedeDestructively:
+            context.abortLiveThreeMic()
+            let pipeline = context.diskAttachment.takePipeline()
+            context.shutdownLease.schedule()
             context.pcm.discard()
             context.freezeRecoveryLease.release()
             if let pipeline {
@@ -3520,9 +5396,13 @@ public actor MicrophoneCapture: AudioCapturing {
                 )
             }
         case .supersedeTechnically:
+            context.threeMicSeal.markTakeClosing()
+            let drain = context.shutdownLease.sealActiveOrDetachingInput()?.drain
+            context.diskAttachment.cancelOpeningIfNeeded()
+            context.shutdownLease.schedule()
             scheduleCancelledFreezePreservation(
                 context: context,
-                pipeline: pipeline,
+                drain: drain,
                 prefrozen: FrozenPCM(
                     samples: nil,
                     totalSamples: 0,
@@ -3554,6 +5434,17 @@ public actor MicrophoneCapture: AudioCapturing {
         return nil
     }
 
+    /// The input stopped the take: the microphone went away, or its ring was full.
+    private func reportMicrophoneLost(sessionID: UUID, url: URL) {
+        guard let context = currentContext(sessionID: sessionID, url: url) else { return }
+        if let active = context.shutdownLease.adopted, Self.lostSound(active) { context.recordRingOverflow() }
+        reportLiveFailure(context.didRingOverflow ? .soundLost : .deviceDisconnected, sessionID: sessionID, url: url)
+    }
+
+    private static func lostSound(_ input: any CaptureInput) -> Bool {
+        (input as? HALCaptureInput)?.hasOverflowed ?? (input as? any ThreeMicTaggedCaptureInput)?.hasRingOverflowed ?? false
+    }
+
     private func reportLiveFailure(
         _ error: AudioCaptureError,
         sessionID: UUID,
@@ -3562,6 +5453,10 @@ public actor MicrophoneCapture: AudioCapturing {
         guard let context = currentContext(sessionID: sessionID, url: url) else { return }
         context.watchdogTask?.cancel()
         context.watchdogTask = nil
+        if context.isThreeMicFeatureEnabled {
+            context.cancelReopenTimers()
+            context.isReopeningInput = false
+        }
         logger.error("Recording interrupted: \(String(describing: error), privacy: .public)")
         failureObserver.submit(session: context.session, error: error)
     }
@@ -3569,6 +5464,13 @@ public actor MicrophoneCapture: AudioCapturing {
     private func handleFormatChanged(sessionID: UUID, url: URL) {
         if pendingStart?.context.id == sessionID, pendingStart?.context.url == url {
             pendingStart?.context.pendingFormatChange = true
+            return
+        }
+        if let context = activeContext,
+           context.id == sessionID,
+           context.url == url,
+           context.isThreeMicFeatureEnabled, context.isReopeningInput {
+            context.pendingFormatChange = true
             return
         }
         reopenActiveInput(sessionID: sessionID, url: url, reason: .formatChange)
@@ -3612,14 +5514,47 @@ public actor MicrophoneCapture: AudioCapturing {
               context.id == sessionID,
               context.url == url else { return }
         guard !context.isReopeningInput else { return }
+        // Latch any ring overflow BEFORE detaching the input so a real audio
+        // hole can never be masked by reopening a fresh input.
+        if let active = context.shutdownLease.adopted {
+            if Self.lostSound(active) {
+                context.recordRingOverflow()
+                reportLiveFailure(.soundLost, sessionID: sessionID, url: url)
+                return
+            }
+        }
         if reason == .formatChange {
-            guard context.formatReconfigurationCount < Self.maxFormatReconfigurationsPerTake else {
+            let limit = context.isThreeMicFeatureEnabled
+                ? Self.maxThreeMicReconfigurationsPerTake : Self.maxFormatReconfigurationsPerTake
+            guard context.formatReconfigurationCount < limit else {
                 reportLiveFailure(.deviceDisconnected, sessionID: sessionID, url: url)
                 return
             }
             context.formatReconfigurationCount += 1
         }
         context.isReopeningInput = true
+        guard context.isThreeMicFeatureEnabled else {
+            return reopenOneMicrophone(context, sessionID: sessionID, url: url, reason: reason)
+        }
+        // Another device goes on with the take: its three channels are over.
+        context.threeMicState?.giveUp()
+        let attempt = RecordingReopenAttempt()
+        context.cancelReopenTimers()
+        context.activeReopenAttempt = attempt
+        let schedule = reopenSchedule
+        if schedule.deadline > .zero {
+            let attemptID = attempt.id
+            context.reopenTimeoutTask = Task { [weak self] in
+                try? await Task.sleep(for: schedule.deadline)
+                guard !Task.isCancelled else { return }
+                await self?.handleReopenTimedOut(
+                    sessionID: sessionID,
+                    url: url,
+                    attemptID: attemptID,
+                    reason: reason
+                )
+            }
+        }
         let lease = context.shutdownLease
         let previousInput = context.shutdownLease.detachForReplacement()
         let openInput = openInput
@@ -3628,6 +5563,232 @@ public actor MicrophoneCapture: AudioCapturing {
         let targetFormat = context.targetFormat
         let makeHandler = context.makeHandler
         let onLost = context.onLost
+        let sampleObserver = sampleObserver
+        let pauseGate = pauseGate
+
+        let formatChangedOnce = OnceFlag()
+        let onNextFormatChanged: @Sendable () -> Void = { [weak self] in
+            guard formatChangedOnce.claim() else { return }
+            Task { [weak self] in
+                await self?.handleFormatChanged(sessionID: sessionID, url: url)
+            }
+        }
+
+        Self.threeMicReopenQueue.async { [weak self] in
+            if let previousInput {
+                let overflowedBeforeStop = Self.lostSound(previousInput)
+                previousInput.stop()
+                let overflowedAfterStop = Self.lostSound(previousInput)
+                lease.finishDetachingReplacement(previousInput)
+                if overflowedBeforeStop || overflowedAfterStop {
+                    context.recordRingOverflow()
+                    Task { [weak self] in
+                        await self?.reportLiveFailure(.soundLost, sessionID: sessionID, url: url)
+                    }
+                    return
+                }
+            }
+            // Share one seal with release/recovery: flush + append the live
+            // joiner's <= 96 ms tail strictly before opening the replacement
+            // one-microphone device, and never touch the joiner if release or
+            // containment already claimed take-end.
+            switch context.threeMicSeal.claimForDeviceFallback() {
+            case .takeClosed:
+                return
+            case .execute:
+                let hitLimit = context.flushLiveThreeMicLocked(
+                    forDeviceFallback: true,
+                    sampleObserver: sampleObserver,
+                    onMemoryLimitReached: { [weak self] in
+                        Task { [weak self] in
+                            await self?.reportMemoryLimitReached(sessionID: sessionID, url: url)
+                        }
+                    }
+                )
+                context.threeMicSeal.finishFlush()
+                if hitLimit { return }
+            case .alreadyDone:
+                break
+            }
+            context.seamClock.markSeamOpened()
+            guard !attempt.isCancelled, !context.threeMicSeal.isTakeClosed, lease.canReopen else {
+                return
+            }
+            let reopenStarted = ContinuousClock.now
+            var retryIndex = 0
+            var outcome: Result<any CaptureInput, AudioCaptureError> = .failure(
+                .engineUnavailable("microphone unavailable")
+            )
+            while true {
+                guard !attempt.isCancelled, !context.threeMicSeal.isTakeClosed, lease.canReopen else {
+                    return
+                }
+                do {
+                    let nextInput = try openInput(preferredInputDevice())
+                    let inputFormat = nextInput.format
+                    guard inputFormat.sampleRate > 0 else {
+                        nextInput.stop()
+                        throw AudioCaptureError.engineUnavailable("microphone unavailable")
+                    }
+                    let converter: AVAudioConverter?
+                    do {
+                        converter = try Self.converter(
+                            from: inputFormat,
+                            to: targetFormat,
+                            factory: converterFactory
+                        )
+                    } catch {
+                        nextInput.stop()
+                        throw error
+                    }
+                    nextInput.attachPauseStampTarget { pauseGate.attachStampSink($0) }
+                    nextInput.enableRouteChangeWatching(resolvePreferredDevice: preferredInputDevice)
+                    let raiseRawBuiltIn = ThreeMicSettings.shouldRaiseRawBuiltInFallback(
+                        isFeatureEnabled: context.isThreeMicFeatureEnabled,
+                        microphoneKind: nextInput.kind,
+                        channelCount: Int(inputFormat.channelCount),
+                        sampleRate: inputFormat.sampleRate
+                    )
+                    if !nextInput.handlerMayFollowStart {
+                        nextInput.installStamped(
+                            makeHandler(converter, raiseRawBuiltIn),
+                            onLost: onLost,
+                            onFormatChanged: onNextFormatChanged
+                        )
+                    }
+                    // The old stop, open and converter setup can all outlive this take.
+                    guard !attempt.isCancelled, !context.threeMicSeal.isTakeClosed, lease.canReopen else {
+                        nextInput.stop()
+                        return
+                    }
+                    // Reset continuity anchor and stream health BEFORE start() so the
+                    // replacement input's very first audio callback sees the new device
+                    // kind (e.g. Bluetooth initial silence grace) and fresh sample clock.
+                    context.continuity.resetAnchor()
+                    switch reason {
+                    case .formatChange:
+                        context.streamHealth.noteReconfigured(kind: nextInput.kind, mayBeginSilent: true)
+                    case .stallRecovery:
+                        context.streamHealth.noteRestarted(kind: nextInput.kind)
+                    }
+                    do {
+                        try nextInput.start()
+                    } catch {
+                        nextInput.stop()
+                        throw error
+                    }
+                    if nextInput.handlerMayFollowStart {
+                        nextInput.installStamped(
+                            makeHandler(converter, raiseRawBuiltIn),
+                            onLost: onLost,
+                            onFormatChanged: onNextFormatChanged
+                        )
+                    }
+                    // Atomically claim completion and hand stop/seal ownership to the lease
+                    // right after start succeeds so neither a racing timeout nor concurrent
+                    // release/Escape/sleep can leak or spuriously fail this input.
+                    guard !context.threeMicSeal.isTakeClosed,
+                          attempt.tryComplete(),
+                          lease.installReplacement(nextInput) else {
+                        nextInput.stop()
+                        return
+                    }
+                    outcome = .success(nextInput)
+                    break
+                } catch let error as AudioCaptureError {
+                    outcome = .failure(error)
+                } catch {
+                    outcome = .failure(.engineUnavailable(error.localizedDescription))
+                }
+                guard let delay = schedule.nextRetryDelay(
+                          retryIndex: retryIndex,
+                          elapsed: reopenStarted.duration(to: .now)
+                      ) else {
+                    break
+                }
+                retryIndex += 1
+                guard attempt.wait(delay) else { return }
+            }
+
+            let attemptID = attempt.id
+            Task { [weak self] in
+                await self?.finishReopenActiveInput(
+                    sessionID: sessionID,
+                    url: url,
+                    attemptID: attemptID,
+                    reason: reason,
+                    outcome: outcome
+                )
+            }
+        }
+    }
+
+    private func handleReopenTimedOut(
+        sessionID: UUID,
+        url: URL,
+        attemptID: UUID,
+        reason: InputReopenReason
+    ) {
+        guard let context = activeContext,
+              context.id == sessionID,
+              context.url == url,
+              context.activeReopenAttempt?.id == attemptID,
+              context.activeReopenAttempt?.cancel() == true else {
+            return
+        }
+        context.cancelReopenTimers()
+        context.isReopeningInput = false
+        context.pendingFormatChange = false
+        let failure: AudioCaptureError = reason == .formatChange ? .deviceDisconnected : .noAudioArriving
+        reportLiveFailure(failure, sessionID: sessionID, url: url)
+    }
+
+    private func finishReopenActiveInput(
+        sessionID: UUID,
+        url: URL,
+        attemptID: UUID,
+        reason: InputReopenReason,
+        outcome: Result<any CaptureInput, AudioCaptureError>
+    ) {
+        guard let context = activeContext,
+              context.id == sessionID,
+              context.url == url,
+              context.activeReopenAttempt?.id == attemptID else {
+            // If `outcome` succeeded, `lease.installReplacement` already transferred
+            // stop ownership to `shutdownLease` (or stopped it synchronously).
+            return
+        }
+        context.reopenTimeoutTask?.cancel()
+        context.reopenTimeoutTask = nil
+        context.activeReopenAttempt = nil
+        context.isReopeningInput = false
+
+        switch outcome {
+        case let .success(nextInput):
+            self.microphone = nextInput
+            if context.pendingFormatChange {
+                context.pendingFormatChange = false
+                reopenActiveInput(sessionID: sessionID, url: url, reason: .formatChange)
+            }
+        case .failure:
+            let failure: AudioCaptureError = reason == .formatChange ? .deviceDisconnected : .noAudioArriving
+            reportLiveFailure(failure, sessionID: sessionID, url: url)
+        }
+    }
+
+    /// The same for a take with one microphone: the three microphones are off.
+    private func reopenOneMicrophone(
+        _ context: RecordingContext, sessionID: UUID, url: URL, reason: InputReopenReason
+    ) {
+        let lease = context.shutdownLease
+        let previousInput = context.shutdownLease.detachForReplacement()
+        let openInput = openInput
+        let preferredInputDevice = preferredInputDevice
+        let converterFactory = converterFactory
+        let targetFormat = context.targetFormat
+        let makeHandler = context.makeHandler
+        let onLost = context.onLost
+        let pauseGate = pauseGate
 
         let formatChangedOnce = OnceFlag()
         let onNextFormatChanged: @Sendable () -> Void = { [weak self] in
@@ -3638,8 +5799,23 @@ public actor MicrophoneCapture: AudioCapturing {
         }
 
         Self.reopenQueue.async { [weak self] in
-            previousInput?.stop()
-            guard lease.canReopen else { return }
+            let teardownStarted = ContinuousClock.now
+            if let previousInput {
+                let overflowedBeforeStop = Self.lostSound(previousInput)
+                previousInput.stop()
+                let overflowedAfterStop = Self.lostSound(previousInput)
+                lease.finishDetachingReplacement(previousInput)
+                if overflowedBeforeStop || overflowedAfterStop {
+                    context.recordRingOverflow()
+                    Task { [weak self] in
+                        await self?.reportLiveFailure(.soundLost, sessionID: sessionID, url: url)
+                    }
+                    return
+                }
+            }
+            guard !context.threeMicSeal.isTakeClosed, lease.canReopen else {
+                return
+            }
             let outcome: Result<any CaptureInput, AudioCaptureError>
             do {
                 let nextInput = try openInput(preferredInputDevice())
@@ -3648,20 +5824,21 @@ public actor MicrophoneCapture: AudioCapturing {
                     nextInput.stop()
                     throw AudioCaptureError.engineUnavailable("microphone unavailable")
                 }
+                nextInput.attachPauseStampTarget { pauseGate.attachStampSink($0) }
                 let converter = try Self.converter(
                     from: inputFormat,
                     to: targetFormat,
                     factory: converterFactory
                 )
                 if !nextInput.handlerMayFollowStart {
-                    nextInput.install(
-                        makeHandler(converter),
+                    nextInput.installStamped(
+                        makeHandler(converter, false),
                         onLost: onLost,
                         onFormatChanged: onNextFormatChanged
                     )
                 }
                 // The old stop, open and converter setup can all outlive this take.
-                guard lease.canReopen else {
+                guard !context.threeMicSeal.isTakeClosed, lease.canReopen else {
                     nextInput.stop()
                     return
                 }
@@ -3672,12 +5849,13 @@ public actor MicrophoneCapture: AudioCapturing {
                     throw error
                 }
                 if nextInput.handlerMayFollowStart {
-                    nextInput.install(
-                        makeHandler(converter),
+                    nextInput.installStamped(
+                        makeHandler(converter, false),
                         onLost: onLost,
                         onFormatChanged: onNextFormatChanged
                     )
                 }
+                context.continuity.recordGap(teardownStarted.duration(to: .now))
                 outcome = .success(nextInput)
             } catch let error as AudioCaptureError {
                 outcome = .failure(error)
@@ -3686,7 +5864,7 @@ public actor MicrophoneCapture: AudioCapturing {
             }
 
             Task { [weak self] in
-                await self?.finishReopenActiveInput(
+                await self?.finishReopeningOneMicrophone(
                     sessionID: sessionID,
                     url: url,
                     reason: reason,
@@ -3696,7 +5874,7 @@ public actor MicrophoneCapture: AudioCapturing {
         }
     }
 
-    private func finishReopenActiveInput(
+    private func finishReopeningOneMicrophone(
         sessionID: UUID,
         url: URL,
         reason: InputReopenReason,
@@ -3737,16 +5915,24 @@ public actor MicrophoneCapture: AudioCapturing {
         memoryLimitObserver.submit(session: context.session)
     }
 
-    private func markFirstFrame(sessionID: UUID, at instant: ContinuousClock.Instant) {
-        guard activeContext?.id == sessionID || pendingStart?.context.id == sessionID else {
-            return
-        }
+    private func markFirstFrame(
+        sessionID: UUID,
+        at instant: ContinuousClock.Instant,
+        hostSeconds: Double? = nil
+    ) {
+        let context: RecordingContext? =
+            activeContext?.id == sessionID ? activeContext :
+            pendingStart?.context.id == sessionID ? pendingStart?.context : nil
+        guard let context else { return }
         if firstBufferAt == nil {
+            let resolvedHost = hostSeconds ?? LipMonotonicClock.seconds(for: instant)
             firstBufferAt = instant
+            firstBufferHostSeconds = resolvedHost
             // Only now the microphone actually hears: before this line the sound
             // confirmation would fool the person by a tenth of a second, and
             // the first word would disappear into silence.
             wakeFirstFrameWaiters(arrived: true)
+            recordSessionFirstFrame(context.session, hostSeconds: resolvedHost)
         }
     }
 
@@ -3811,57 +5997,147 @@ public actor MicrophoneCapture: AudioCapturing {
         // hanging on a silent device, would never let go.
         wakeFirstFrameWaiters(arrived: false)
 
-        // Stop new input at its first queue. On HAL, already reserved cycles
-        // still need to reach beginFrame. Other inputs enter there directly.
+        // One seal shared with in-take replacement: prevent any replacement
+        // from starting a new flush or opening a new mic, seal the active or
+        // currently detaching input ring, then drain -> flush -> append -> close
+        // in strict order before freezing PCM.
+        context.threeMicSeal.markTakeClosing()
+        context.cancelReopenTimers()
         context.watchdogTask?.cancel()
         context.watchdogTask = nil
-        let seal = (context.shutdownLease.adopted as? HALCaptureInput)?.sealForFreeze()
+        let seal = context.shutdownLease.sealActiveOrDetachingInput()
+        if seal?.overflowed == true {
+            context.recordRingOverflow()
+        }
         let drain = seal?.drain
         // The worker can report a dropped cycle after the session detaches.
         // An interrupted take already being saved for Retry still needs its PCM.
-        let overflowFailure: AudioCaptureError? = seal?.overflowed == true && context.disposition.state == .active
-            ? .deviceDisconnected : nil
-        if drain == nil { context.pcm.closeAdmission() }
+        let overflowFailure: AudioCaptureError? = context.didRingOverflow && context.disposition.state == .active
+            ? .soundLost : nil
+        // With one microphone nothing is joined: what the ring holds is the end.
+        let joins = context.isThreeMicFeatureEnabled
+        if drain == nil, !joins { context.pcm.closeAdmission() }
         self.microphone = nil
         activeContext = nil
         context.shutdownLease.schedule()
 
-        // Wait for this take's worker only. Cancellation ends the stream wait.
-        // Device teardown and disk work stay off the freeze path.
+        // 1. Wait for the active or detaching input's worker to drain every
+        //    accepted cycle. Cancellation ends the wait and transfers the
+        //    joiner into background recovery instead of discarding it.
         if let drain {
             for await _ in drain {}
-            context.pcm.closeAdmission()
         }
-        let frozen = await context.pcm.freeze()
+        // 2. Flush + append the live joiner once (or wait for replacement's
+        //    already-claimed flush + append to finish) before closing PCM.
+        if joins, !Task.isCancelled {
+            let claim = await context.threeMicSeal.claimOrWaitForFlush(reason: .takeEnd)
+            if claim == .execute {
+                let contextID = context.id
+                let contextURL = context.url
+                _ = context.flushLiveThreeMicLocked(
+                    forDeviceFallback: false,
+                    sampleObserver: sampleObserver,
+                    onMemoryLimitReached: { [weak self] in
+                        Task { [weak self] in
+                            await self?.reportMemoryLimitReached(sessionID: contextID, url: contextURL)
+                        }
+                    }
+                )
+                context.threeMicSeal.finishFlush()
+            }
+        }
+        if joins, Task.isCancelled {
+            context.conversionSequencer.cancelPending()
+            _ = context.disposition.keepInBackground()
+            context.diskAttachment.cancelOpeningIfNeeded()
+            endSessionFirstFrameWaiters(for: context.session)
+            scheduleCancelledFreezePreservation(
+                context: context,
+                drain: drain,
+                prefrozen: FrozenPCM(
+                    samples: nil,
+                    totalSamples: 0,
+                    firstFrameAt: nil,
+                    recoverySnapshotPending: true
+                ),
+                sampleRate: sampleRate
+            )
+            throw CancellationError()
+        }
+        // 3. Close hardware admission strictly after drain -> flush -> append.
+        context.pcm.closeAdmission()
+        var frozen = await context.pcm.freeze()
         if timingSessionID == context.id, firstBufferAt == nil {
             firstBufferAt = frozen.firstFrameAt
+            if let firstAt = frozen.firstFrameAt {
+                let resolved = LipMonotonicClock.seconds(for: firstAt)
+                firstBufferHostSeconds = resolved
+                recordSessionFirstFrame(context.session, hostSeconds: resolved)
+            }
         }
-        let pipeline = context.diskAttachment.takePipeline()
+        endSessionFirstFrameWaiters(for: context.session)
 
         if Task.isCancelled {
             context.conversionSequencer.cancelPending()
             // A deadline/cancel can fire while a converter callback is stuck.
-            // The foreground waiter returns promptly, but its bounded recovery
-            // lease keeps all committed chunks and the in-flight last callback
-            // discoverable outside this actor.
+            // The foreground waiter returns promptly, while recovery keeps the
+            // joiner and attached disk pipeline so the tail is flushed once
+            // before snapshotting and closing.
             _ = context.disposition.keepInBackground()
+            context.diskAttachment.cancelOpeningIfNeeded()
             scheduleCancelledFreezePreservation(
                 context: context,
-                pipeline: pipeline,
                 prefrozen: frozen,
                 sampleRate: sampleRate
             )
             throw CancellationError()
         }
+        let pipeline = context.diskAttachment.takePipeline()
 
-        let recording = finalizeRecordingContext(
+        // A take of the three microphones is read, checked and cleaned as their
+        // joined sound. One already read in pieces stays the first one's.
+        var isJoined = false, isOneMicrophone = !context.wasJoinedLive
+        var quietEnroller = context.takeQuietDirectionEnroller()
+        if let threeMic = context.threeMicState, context.captureFailure.recordedFailure == nil,
+           overflowFailure == nil, frozen.samples != nil,
+           context.segmentAttachment.drainConsumedSampleCount() == 0,
+           let result = await threeMic.wholeTake() {
+            frozen = FrozenPCM(samples: result.joined, totalSamples: result.joined.count, firstFrameAt: frozen.firstFrameAt)
+            (isJoined, isOneMicrophone) = (true, false)
+            quietEnroller?.discard()
+            quietEnroller = result.quietEnroller
+        }
+        // Joined while the person spoke: the start joined exactly, or in a quiet room one
+        // microphone's. Only where the take is the joiner's to the last sample.
+        if let back = context.lookedBack, context.captureFailure.recordedFailure == nil,
+           overflowFailure == nil, let heard = frozen.samples, heard.count == back.count,
+           context.segmentAttachment.drainConsumedSampleCount() == 0,
+           let joined = ThreeMicLookBack.joined(heard, again: back.again, from: back.before) {
+            frozen = FrozenPCM(samples: joined, totalSamples: joined.count, firstFrameAt: frozen.firstFrameAt)
+            (isJoined, isOneMicrophone) = (true, !back.isJoined && back.again.count == heard.count - back.before)
+        }
+
+        var recording = finalizeRecordingContext(
             context,
             pipeline: pipeline,
             frozen: frozen,
             sampleRate: sampleRate
         )
+        recording.isJoinedAtRelease = isJoined
+        recording.holdsSeveralMicrophones = !isOneMicrophone
+        if context.captureFailure.recordedFailure == nil,
+           overflowFailure == nil,
+           !context.didRingOverflow,
+           context.segmentAttachment.drainConsumedSampleCount() == 0,
+           recording.microphone?.kind == .builtIn {
+            recording.quietThreeMicDirection = quietEnroller
+        } else {
+            quietEnroller?.discard()
+        }
         if let fatalCaptureFailure = context.captureFailure.recordedFailure ?? overflowFailure {
             // Give a converter failure priority. Keep damaged takes for recovery.
+            recording.quietThreeMicDirection?.discard()
+            recording.quietThreeMicDirection = nil
             _ = context.disposition.keepInBackground()
             scheduleTechnicalRecordingPreservation(
                 recording,
@@ -3890,6 +6166,7 @@ public actor MicrophoneCapture: AudioCapturing {
         expectedURL: URL?
     ) async {
         sessionTombstones.recordCancellation(session)
+        endSessionFirstFrameWaiters(for: session)
         RecordingWriterOpenCoordinator.shared.cancel(session: session)
 
         if let pendingStart,
@@ -3919,22 +6196,36 @@ public actor MicrophoneCapture: AudioCapturing {
         }
 
         // Technical recovery owns every late path unless Escape already won.
+        // Keep the live three-mic joiner and any attached disk pipeline alive
+        // so queued ring cycles and the joiner's <= 128 ms tail are flushed
+        // once into both PCM and disk before snapshotting or closing.
         _ = context.disposition.keepInBackground()
+        context.threeMicSeal.markTakeClosing()
+        let drain = context.shutdownLease.sealActiveOrDetachingInput()?.drain
+        context.threeMicState?.giveUp()
+        context.segmentAttachment.close()
+        context.liveAudioAttachment.setSink(nil)
         wakeFirstFrameWaiters(arrived: false)
+        endSessionFirstFrameWaiters(for: context.session)
         context.watchdogTask?.cancel()
         context.watchdogTask = nil
-        context.pcm.closeAdmission()
-        context.conversionSequencer.cancelPending()
+        context.cancelReopenTimers()
+        context.diskAttachment.cancelOpeningIfNeeded()
         self.microphone = nil
         activeContext = nil
         legacyBufferedSamples = nil
         context.shutdownLease.schedule()
 
-        // A healthy admitted callback gets a very short grace period. A
-        // permanent converter wedge is then fenced and the already committed
-        // prefix is snapshotted, so technical containment itself has a hard
-        // callback bound and cannot exhaust every recovery lease.
-        let frozen = await context.pcm.recoverAfterCancelledFreeze()
+        // Allow a healthy sealed ring worker a short bounded grace to land its
+        // final cycles before closing hardware admission and flushing the joiner.
+        await drainRingWithGrace(drain)
+        context.pcm.closeAdmission()
+        context.conversionSequencer.cancelPending()
+        await context.pcm.waitForCallbacksOrGrace()
+        await context.flushLiveThreeMicForRecovery()
+        let frozen = await context.pcm.recoverAfterCancelledFreeze(callbackGrace: .zero) {
+            context.disposition.state != .deleteRequested
+        }
         let pipeline = context.diskAttachment.takePipeline()
         let recording = finalizeRecordingContext(
             context,
@@ -3973,6 +6264,7 @@ public actor MicrophoneCapture: AudioCapturing {
             // This also covers abort-before-start: actor mailbox order may let
             // cancel arrive first, and the later start must not resurrect it.
             sessionTombstones.recordCancellation(expectedSession)
+            endSessionFirstFrameWaiters(for: expectedSession)
             RecordingWriterOpenCoordinator.shared.cancel(session: expectedSession)
         }
         if let pendingStart {
@@ -4017,8 +6309,14 @@ public actor MicrophoneCapture: AudioCapturing {
 
         wakeFirstFrameWaiters(arrived: false)
         let context = activeContext
+        if let context { endSessionFirstFrameWaiters(for: context.session) }
+        context?.abortLiveThreeMic()
+        context?.threeMicState?.giveUp()
+        context?.segmentAttachment.close()
+        context?.liveAudioAttachment.setSink(nil)
         context?.watchdogTask?.cancel()
         context?.watchdogTask = nil
+        context?.cancelReopenTimers()
         context?.pcm.closeAdmission()
         context?.conversionSequencer.cancelPending()
         activeContext = nil
@@ -4036,6 +6334,28 @@ public actor MicrophoneCapture: AudioCapturing {
             )
         }
         context?.shutdownLease.schedule()
+    }
+
+    /// Lightweight non-zero probe for stream-health liveness while the live
+    /// three-mic joiner is paused or filling its initial 96 ms pre-roll.
+    nonisolated static func extractHealthProbe(from buffer: AVAudioPCMBuffer) -> [Float] {
+        guard buffer.frameLength > 0, buffer.format.commonFormat == .pcmFormatFloat32 else { return [] }
+        var peak: Float = 0
+        for part in UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList) {
+            guard let ptr = part.mData?.assumingMemoryBound(to: Float.self) else { continue }
+            let count = Int(part.mDataByteSize) / MemoryLayout<Float>.size
+            let step = max(1, count / 64)
+            var i = 0
+            while i < count {
+                let v = ptr[i]
+                if v.isFinite {
+                    let av = abs(v)
+                    if av > peak { peak = av }
+                }
+                i += step
+            }
+        }
+        return [peak]
     }
 
     /// Convert the incoming frame to 16 kHz mono.

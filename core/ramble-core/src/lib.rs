@@ -9,7 +9,17 @@
 //! of its own. Time arrives as a parameter and effects leave as values, which is
 //! what makes the whole thing testable without a machine attached.
 
+pub mod chain;
+pub mod draft_hold;
+pub mod empty_take;
+pub mod half_cleaned;
+pub mod hebrew;
 pub mod hotkey;
+pub mod others_only;
+pub mod quieter;
 pub mod segmenter;
 pub mod session;
+pub mod slow_machine;
+pub mod voice_cleaning;
 pub mod voice_lock;
+pub mod whisper_mode;

@@ -25,10 +25,27 @@ A row works in the language of its lessons. Without a gate the English row took 
 1,000. So it crosses out only where the text reads as English, told by the most common small words. That leaves 1.3 of 100 words of the
 English meetings unheard, mostly very short answers.
 
-A Russian row was tried and stays out: 17,668 words of 129 people from captioned videos (YODAS2, CC BY), 625 of them crossed out by the same
-editor. On 38 other people it took 31 words out, 29 rightly, but found only 15 of 100; the bar, written before, was 95 right and 20 found.
-Neighbouring frames, pauses and the word itself as extra lessons gave nothing. Rules on Russian words and their commas find more, so
-the text steps do that work. About twice as many people would be the next thing to try; the engine has the place for the row.
+### Russian was tried twice and stays out
+
+The bar, written before each test: 95 of 100 crossed-out words right, 20 of 100 found, at most 1 of 1,000 words out of read Russian, and fewer words left to fix on
+top of the text steps.
+
+| taught on | tested on | right | found | read Russian | words left to fix |
+|---|---|---|---|---|---|
+| 129 people, one row | 38 other people | 29 of 31 | 15 of 100 | | |
+| about 300 people, four rows and a word list | 90 others, 14,148 words | 92.9 of 100 (89 to 96) | 28.9 of 100 | 0 of 18,455 | 724 to 580, 20% fewer |
+| the same, "вот" never taken out | 98 others, 14,848 words | 88.5 of 100 (81 to 94) | 22.0 of 100 | 0 of 18,453 | 690 to 546, 21% fewer |
+
+- Lessons and tests are free talk from captioned videos (YODAS2, CC BY) and read speech (Russian LibriSpeech). No voice stands on both sides, told by voice prints:
+  different shards share a third to a half of their voices.
+- A word's own frames say too little in Russian. This ear also hears the moment after the word and the words on both sides, and it only asks about the 60 words that
+  editors cross out most. `teach_russian.py` makes it, `russian-ear.patch` holds the engine's part with its tests.
+- One editor overlooks fillers, so the truth of both tests is two editors and a third for the words where they differ (`editor-ru.txt`, `second-look-ru.txt`). In the first
+  test all were Claude Opus 5.6, in the second Gemini, which agreed with the settled marks of the first in 86 of 100 words and found 82 to 83.
+- 14 of the 20 wrong words of the first test were "вот". Without it the second test came out no better, so the word was not the whole reason.
+
+More people alone won't help. The next thing to try is another ruler: a blind choice between the two whole texts instead of marks on single words. Until then the text
+steps do this work in Russian, by commas.
 
 ## The same ear for everybody
 

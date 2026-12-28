@@ -8,13 +8,26 @@ import UniformTypeIdentifiers
 
 // MARK: - How long dictations stay
 
+/// Both deleting the list and turning history off clear waiting dictation audio.
+private var deletionNotice: String {
+    L10n.mac("This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings.")
+}
+
 struct KeepRow: View {
     var state: AppState
     /// A choice that would delete something waits for an answer.
     @State private var asked: HistoryRetention?
 
+    /// If the list is empty there is no deletion dialog. Keep the
+    /// distinction between history and recovery visible on the row.
+    private var recoveryHint: String {
+        L10n.mac(
+            "Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder."
+        )
+    }
+
     var body: some View {
-        SettingRow(title: Setting.keep.title) {
+        SettingRow(title: Setting.keep.title, hint: state.historyRetention == .never ? recoveryHint : nil) {
             ChangeWord(
                 value: KeepRule.value(state.historyRetention, limit: state.historyLimit),
                 name: Setting.keep.title
@@ -46,7 +59,7 @@ struct KeepRow: View {
 
     private func warning(_ choice: HistoryRetention) -> String {
         choice == .never
-            ? L10n.mac("All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept.")
+            ? deletionNotice + " " + recoveryHint
             : L10n.mac("Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay.", choice.title)
     }
 
@@ -73,37 +86,61 @@ struct KeepRow: View {
 
 // MARK: - Everything I have said
 
+/// Items in the "Everything I have said" menu, shared with Settings search.
+enum EverythingChoice: CaseIterable, Sendable {
+    case onThisMac
+    case showInFinder
+    case export
+    case deleteAll
+
+    func title(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .onThisMac: L10n.mac("On this Mac", language: language)
+        case .showInFinder: L10n.tr("Show in Finder", language: language)
+        case .export: L10n.tr("Export…", language: language)
+        case .deleteAll: L10n.tr("Delete all…", language: language)
+        }
+    }
+}
+
 struct EverythingRow: View {
     var state: AppState
     @State private var asksToDelete = false
     @State private var problem: String?
 
     var body: some View {
-        SettingRow(title: Setting.everything.title, hint: problem) {
-            if state.canClearHistory {
-                ChangeWord(value: L10n.mac("On this Mac"), name: Setting.everything.title) {
-                    Button(L10n.tr("Show in Finder")) { state.revealHistoryAudio() }
+        let errorHint = state.problem(of: .deleteAllHistory)
+            ?? (state.historyClearFailed ? L10n.tr("Couldn’t delete the history.") : problem)
+        let hint = errorHint ?? (state.lessons != nil || state.personalModel.directory != nil
+            ? L10n.mac("Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay.")
+            : L10n.mac("Your voice profile, separate recordings, imported files, statistics and dictionary stay."))
+        SettingRow(title: Setting.everything.title, hint: hint) {
+            if state.isClearingHistory {
+                WritingSign().accessibilityLabel(L10n.tr("Working"))
+            } else if state.canClearHistory {
+                ChangeWord(value: EverythingChoice.onThisMac.title(), name: Setting.everything.title) {
+                    Button(EverythingChoice.showInFinder.title()) { state.revealHistoryAudio() }
                         .disabled(state.history.isEmpty)
-                    Button(L10n.tr("Export…"), action: export)
+                    Button(EverythingChoice.export.title(), action: export)
                         .disabled(!state.history.contains { !$0.text.isEmpty })
                     Divider()
-                    Button(L10n.tr("Delete all…"), role: .destructive) { asksToDelete = true }
+                    Button(EverythingChoice.deleteAll.title(), role: .destructive) { asksToDelete = true }
                 }
             } else {
                 RowFact(L10n.mac("Nothing yet"))
             }
         }
-        .saysAloud(problem)
+        .saysAloud(errorHint)
         .confirmationDialog(
             L10n.tr("Delete all dictation history?"), isPresented: $asksToDelete, titleVisibility: .visible
         ) {
             Button(L10n.tr("Delete all"), role: .destructive) {
                 state.clearHistory()
-                problem = state.canClearHistory ? L10n.tr("Couldn’t delete the history.") : nil
+                problem = nil
             }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.tr("The dictations and their audio are removed from this Mac."))
+            Text(deletionNotice)
         }
     }
 
@@ -257,6 +294,21 @@ private struct PermissionLine: View {
 
 // MARK: - My devices
 
+/// Items in the "My devices" row and menu, shared with Settings search.
+enum DevicesChoice: CaseIterable, Sendable {
+    case add
+    case addNearby
+    case show
+
+    func title(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .add: L10n.tr("Add a device", language: language)
+        case .addNearby: L10n.mac("Add a device nearby…", language: language)
+        case .show: L10n.mac("Show my devices…", language: language)
+        }
+    }
+}
+
 struct DevicesRow: View {
     var state: AppState
     @State private var isOpen = false
@@ -273,11 +325,11 @@ struct DevicesRow: View {
         let known = devices.view.devices
         return SettingRow(title: Setting.devices.title, hint: hint(devices)) {
             if known.isEmpty {
-                Button(L10n.tr("Add a device")) { add(devices) }.buttonStyle(.pill)
+                Button(DevicesChoice.add.title()) { add(devices) }.buttonStyle(.pill)
             } else {
                 ChangeWord(value: VoiceNames.value(known.map(\.name)), name: Setting.devices.title) {
-                    Button(L10n.mac("Add a device nearby…")) { add(devices) }
-                    Button(L10n.mac("Show my devices…")) { isOpen = true }
+                    Button(DevicesChoice.addNearby.title()) { add(devices) }
+                    Button(DevicesChoice.show.title()) { isOpen = true }
                     Divider()
                     ForEach(known) { device in
                         Button(L10n.mac("Remove %@", device.name)) { devices.tell(.forget(id: device.id)) }

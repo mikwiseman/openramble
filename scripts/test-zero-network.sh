@@ -6,6 +6,10 @@
 # Here the recognition is run in a sandbox with a completely denied network:
 # if something tries to come out, it will fall.
 #
+# The helper that learns a voice (ramble-lessons) is not run here. It shuts the
+# network for itself, which macOS does not allow inside another sandbox, so it
+# would stop at once. scripts/smoke-installed-artifact.sh has it try to connect.
+#
 # Run:
 # ./scripts/test-zero-network.sh [.wav file]
 

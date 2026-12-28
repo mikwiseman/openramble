@@ -64,25 +64,29 @@ struct MenuContent: View {
         case let .take(index):
             let takes = state.menuTakes
             if takes.indices.contains(index) {
-                // One row with no quoted words: click pastes the last dictation,
-                // Option-click copies it.
-                Button(L10n.tr("Paste last dictation")) {
+                let waiting = index == 0 ? state.heldMenuTake : nil
+                // One row with no quoted words: click pastes the dictation that waits,
+                // Option-click copies it. It isn't always the last one.
+                let paste = index == 0 ? L10n.tr("Paste last dictation") : L10n.tr("Paste")
+                Button(paste) {
                     if NSEvent.modifierFlags.contains(.option) {
                         state.copyTake(at: index)
+                    } else if let waiting {
+                        state.pasteHeldMenuTake(waiting)
                     } else {
                         state.pasteTake(at: index)
                     }
                 }
-                .shortcutColumn(index == 0 ? state.lastTakeShortcut : nil)
+                .shortcutColumn(index == 0 && waiting == nil ? state.lastTakeShortcut : nil)
                 .optionAlternate {
-                    Button(L10n.tr("Copy last dictation")) { state.copyTake(at: index) }
+                    Button(index == 0 ? L10n.tr("Copy last dictation") : L10n.tr("Copy")) { state.copyTake(at: index) }
                 }
                 .disabled(state.dictationState != .idle)
-                .accessibilityLabel(L10n.tr("Paste last dictation"))
+                .accessibilityLabel(paste)
                 .accessibilityHint(
-                    state.dictationState == .idle
-                        ? L10n.tr("Pastes the last dictation into the app in front. Hold Option to copy it instead.")
-                        : L10n.tr("Finish or cancel the current dictation first")
+                    state.dictationState != .idle ? L10n.tr("Finish or cancel the current dictation first")
+                        : index == 0 ? L10n.tr("Pastes the last dictation into the app in front. Hold Option to copy it instead.")
+                        : ""
                 )
             }
 
@@ -321,6 +325,7 @@ extension MenuSections {
             recoveryStorageFaulted: state.recordingRecoveryStorageFaulted,
             recoveredRecordings: state.recoveredRecordingCount,
             takes: state.menuTakes.count,
+            take: state.menuTake,
             recordingState: state.meetingState,
             hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil,
             canTellVoicesApart: state.isDiarizationModelAvailable,

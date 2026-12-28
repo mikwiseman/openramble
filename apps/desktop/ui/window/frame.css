@@ -129,6 +129,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-ro
    recording runs. The clock beside it says that it does. */
 
 .record-notes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.record-told { display: contents; }
 .record-note { width: 264px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 8px; min-height: 44px; padding: 4px 4px 4px 16px; border-radius: 16px; background: var(--raised); color: var(--ink); font: var(--w-small); box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(25, 26, 30, .12); animation: come var(--quick) var(--out); }
 [dir="rtl"] .record-note { padding: 4px 16px 4px 4px; }
 /* Where not even its longest word fits beside the button, as in large text, the button goes under the words. */

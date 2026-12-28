@@ -406,6 +406,7 @@ mod tests {
             license: "CC-BY-4.0".into(),
             files,
             mirror: None,
+            is_placeholder: false,
         }
     }
 

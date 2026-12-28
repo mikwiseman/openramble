@@ -118,6 +118,25 @@ grep -Fq '"Intel Mac"' scripts/release.sh \
 grep -Fq 'name: Intel Mac' .github/workflows/ci.yml \
   || fail_test "CI no longer runs the Intel half on an Intel Mac"
 
+# The lesson helper is the one program without an Intel half, and the one built
+# on a library with sockets. The exception names its path and nothing wider, the
+# finished program has to try the network, and a release says whether it is in.
+for lesson_gate in \
+  'check_lesson_helper "$LESSONS" "$APP/$LESSON_KERNELS" "$EXPECTED_MIN_OS"' \
+  '[[ "$binary" != "$LESSONS" ]] || continue' \
+  '"$LESSONS" --check-network' \
+  'The lesson helper must have no entitlements'
+do
+  grep -Fq -- "$lesson_gate" "$SMOKE_SCRIPT" \
+    || fail_test "the artifact check of the lesson helper lost: $lesson_gate"
+done
+grep -Fq 'sign --identifier "$LESSONS_IDENTIFIER" "$LESSONS"' "$BUILD_SCRIPT" \
+  || fail_test "build-dmg.sh does not sign the lesson helper with its own identifier"
+grep -Fq 'REQUIRE_LESSON_HELPER="$LESSON_HELPER"' "$RELEASE_SCRIPT" \
+  || fail_test "release.sh no longer asks whether the lesson helper is in the image"
+grep -Fq '"Lesson helper"' "$RELEASE_SCRIPT" \
+  || fail_test "a release no longer requires the tests of the lesson helper"
+
 grep -Fq 'Checking the recognition engine...' "$NETWORK_SCRIPT" \
   || fail_test "recognition engine network audit disappeared"
 grep -Fq 'except PermissionError as error:' "$SMOKE_SCRIPT" \
@@ -160,5 +179,12 @@ grep -Fq 'CODESIGN_ARGS+=("${CODESIGN_KEYCHAIN_ARGS[@]}")' "$BUILD_SCRIPT" \
 if grep -Fq 'codesign --force "${CODESIGN_KEYCHAIN_ARGS[@]}"' "$BUILD_SCRIPT"; then
   fail_test "legacy Developer ID codesign still expands an empty keychain array under nounset"
 fi
+
+# The second recognizer for English may be in a build for one Mac, never in a
+# public one, and nobody has to remember that: both scripts look for it.
+grep -Fq '[[ ! -e Packages/CohereEar/CohereEar.xcframework && "${WITH_ENGLISH_HELPER:-0}" != "1" ]]' "$RELEASE_SCRIPT" \
+  || fail_test "release.sh would publish the second recognizer for English"
+grep -Fq 'elif [[ -e Packages/CohereEar/CohereEar.xcframework ]]; then' "$BUILD_SCRIPT" \
+  || fail_test "build-dmg.sh takes the second recognizer for English without being asked"
 
 printf 'PASS: autonomous release keeps machine-verifiable artifact gates\n'

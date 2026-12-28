@@ -1,42 +1,49 @@
 import Foundation
 
-/// Capitalization for app names in prose. Keep ordinary words and the user's spelling.
+/// Gives a capital to the names of everyday apps that the recognizer left
+/// small: "save it in telegram", "my mac", "using their google account".
+///
+/// Only the case changes, and only where the ordinary word can't be meant: "a
+/// telegram from Paris", "an ancient codex", "just google it" and "mac and
+/// cheese" stay. In doubt the word stays small; `ContextTermResolver` still
+/// gives a capital to names that technical words around them prove.
+///
 /// Mirrors `core/ramble-text/src/everyday_names.rs`.
 enum EverydayNames {
     /// Nothing else has these names.
-    private static let always: [String: String] = [
+    static let always: [String: String] = [
         "whatsapp": "WhatsApp", "instagram": "Instagram", "youtube": "YouTube", "linkedin": "LinkedIn",
         "github": "GitHub", "reddit": "Reddit", "tiktok": "TikTok", "facebook": "Facebook",
     ]
 
     /// Also ordinary words, so the word before has to show the name.
-    private static let guarded: [String: String] = [
-        "mac": "Mac", "telegram": "Telegram", "codex": "Codex", "android": "Android", "twitter": "Twitter", "google": "Google",
+    static let guarded: [String: String] = [
+        "telegram": "Telegram", "codex": "Codex", "android": "Android", "twitter": "Twitter", "google": "Google",
     ]
 
     /// A name follows these without an article: "from codex", "open telegram".
-    private static let leads: Set<String> = [
+    static let leads: Set<String> = [
         "in", "on", "from", "to", "with", "via", "into", "through", "for", "about", "and", "or", "use", "using",
         "open", "check", "ask", "like", "than", "remove",
     ]
 
     /// Whose account it is: "my google account".
-    private static let owners: Set<String> = ["my", "your", "our", "their", "his", "her"]
+    static let owners: Set<String> = ["my", "your", "our", "their", "his", "her"]
 
     /// What only an app or a phone has: "android app".
-    private static let things: Set<String> = [
+    static let things: Set<String> = [
         "account", "accounts", "app", "apps", "phone", "phones", "version", "versions", "user", "users", "device",
         "devices", "build", "builds",
     ]
 
     /// After "google" these make it a verb: "to google it".
-    private static let objects: Set<String> = [
+    static let objects: Set<String> = [
         "it", "this", "that", "them", "him", "her", "me", "us", "you", "for", "how", "what", "whether", "why", "where",
         "who", "when", "which", "a", "an", "the", "some", "something", "my", "your", "their", "our", "his",
     ]
 
     /// After these "mac" is the number of a network card.
-    private static let networkWords: Set<String> = ["address", "addresses", "layer", "filter", "filtering"]
+    static let networkWords: Set<String> = ["address", "addresses", "layer", "filter", "filtering"]
 
     /// `taught` is what the person's own dictionary writes: a word that is
     /// small in it stays small.
@@ -68,11 +75,11 @@ enum EverydayNames {
                       String(chars[after.range]) == "hunt"
                 else { continue }
                 (written, end) = ("Product Hunt", after.range.upperBound)
-            } else if let name = guarded[word.text] {
+            } else {
                 let isFood = words[index...].prefix(3).contains { $0.text == "cheese" }
                 guard readsAsEnglish, !isFood, isMeant(word.text, before: before, after: after) else { continue }
-                written = name
-            } else { continue }
+                written = guarded[word.text] ?? "Mac"
+            }
             result += String(chars[cursor..<word.range.lowerBound]) + written
             cursor = end
         }
@@ -80,13 +87,14 @@ enum EverydayNames {
     }
 
     private static func isAName(_ word: String) -> Bool {
-        always[word] != nil || guarded[word] != nil || word == "product"
+        always[word] != nil || guarded[word] != nil || word == "mac" || word == "product"
     }
 
     private static func isMeant(_ name: String, before: Word?, after: Word?) -> Bool {
         let next = after?.text ?? ""
         switch name {
         case "mac":
+            // "a big mac", "the mac address".
             return !networkWords.contains(next) && before?.text != "big"
         case "google":
             if things.contains(next) { return true }

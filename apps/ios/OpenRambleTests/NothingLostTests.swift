@@ -1,6 +1,7 @@
 import AVFoundation
 import DictationCore
 import LocalASR
+import OpenRambleKit
 import os
 import XCTest
 @testable import OpenRamble
@@ -329,6 +330,649 @@ final class NothingLostTests: XCTestCase {
         }
     }
 
+    /// Delete all while words are being written still delivers them once
+    /// without keeping a row, audio, memory copy, "last take" or recovery data.
+    func testDeleteAllWhileWritingStillCopiesAndKeepsNothing() async throws {
+        var copied: [String] = []
+        let rig = await Rig(autoCopy: { copied.append($0) })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        await rig.engine.say("earlier secret")
+        await app.start()
+        await app.finish()
+        copied.removeAll()
+
+        let ghosts = {
+            try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)
+                .filter { $0.hasPrefix("ghost-") }
+        }
+        let ghostsBefore = try ghosts()
+
+        await rig.engine.say("words still being written")
+        await rig.engine.hold()
+        await app.start()
+        let finishing = Task { await app.finish() }
+        for _ in 0 ..< 400 where !(await rig.engine.isHeld) { try await Task.sleep(for: .milliseconds(5)) }
+        let held = await rig.engine.isHeld
+        XCTAssertTrue(held, "the engine must be held before Delete all")
+        app.deleteAllTakes()
+        await rig.engine.letGo()
+        await finishing.value
+
+        let expected = TextPipeline(mode: .prose).run("words still being written").output.text
+        XCTAssertEqual(copied, [expected])
+        XCTAssertEqual(app.notice, .copied)
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.timesFolder.path), [])
+        XCTAssertTrue(try Set(ghosts()).isSubset(of: ghostsBefore))
+        XCTAssertNil(app.stageResult)
+        XCTAssertNil(app.lastWritten)
+        XCTAssertNil(app.lastDictationSummary)
+        XCTAssertTrue(app.drafts.isEmpty)
+        XCTAssertTrue(app.progress.isEmpty)
+        XCTAssertTrue(app.crashRecoveryStore.loadAll().isEmpty)
+        XCTAssertTrue(TakeStore(root: rig.root).takes.isEmpty)
+        XCTAssertFalse(app.hasSomethingToDelete)
+    }
+
+    func testDeleteAllWhileWritingForKeyboardStillDeliversToKeyboardAndKeepsNothing() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        app.copiesEachTake = false
+        let field = UUID()
+        await rig.engine.say("words for the field")
+        await rig.engine.hold()
+        await app.startForKeyboard(field: field)
+        let finishing = Task { await app.finish() }
+        for _ in 0 ..< 400 where !(await rig.engine.isHeld) { try await Task.sleep(for: .milliseconds(5)) }
+        let held = await rig.engine.isHeld
+        XCTAssertTrue(held, "the engine must be held before Delete all")
+        app.deleteAllTakes()
+        await rig.engine.letGo()
+        await finishing.value
+
+        let expected = TextPipeline(mode: .prose).run("words for the field").output.text
+        // Check the shared container before claiming anything: a deleted take
+        // must never leave a recoverable handoff file on disk.
+        XCTAssertFalse(KeyboardBridge.hasPendingInsertion(container: rig.group))
+        XCTAssertNil(KeyboardBridge.claimPendingInsertion(container: rig.group))
+        // With copying off and no persisted handoff file, words wait in memory only.
+        let waiting = try XCTUnwrap(app.stageResult)
+        XCTAssertEqual(waiting.text, expected)
+        XCTAssertNil(waiting.audioFileName)
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertNil(app.lastWritten)
+        XCTAssertNil(app.lastDictationSummary)
+        XCTAssertTrue(TakeStore(root: rig.root).takes.isEmpty)
+
+        app.copy(waiting)
+        XCTAssertNil(app.stageResult, "taken once, nothing stays in memory")
+        XCTAssertFalse(app.hasSomethingToDelete)
+    }
+
+    /// Delete all during an actual file-recognition job (and its fallback retry
+    /// from temporary audio) still delivers once and leaves nothing on disk.
+    func testDeleteAllDuringFileRecognitionAndFallbackStillCopiesAndKeepsNothing() async throws {
+        for forcesFallback in [false, true] {
+            var copied: [String] = []
+            let rig = await Rig(autoCopy: { copied.append($0) })
+            defer { rig.clean() }
+            let app = rig.dictation
+            app.watchesQuietWhileRecording = false
+            rig.recorder.heard = []
+
+            let ghosts = {
+                try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)
+                    .filter { $0.hasPrefix("ghost-") }
+            }
+            let ghostsBefore = try ghosts()
+
+            await rig.engine.say("written from file")
+            await rig.engine.hold()
+            await app.start()
+            let id = try XCTUnwrap(app.recordingID)
+            let finishing = Task { await app.finish() }
+            for _ in 0 ..< 400 {
+                if await rig.engine.isHeld, app.writing.contains(id) { break }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            let held = await rig.engine.isHeld
+            XCTAssertTrue(held, "file recognition must hold the engine before Delete all")
+            XCTAssertTrue(app.writing.contains(id), "file job must be active before Delete all")
+            app.deleteAllTakes()
+            XCTAssertTrue(rig.store.takes.isEmpty)
+            XCTAssertTrue(TakeStore(root: rig.root).takes.isEmpty)
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+
+            if forcesFallback {
+                await rig.engine.failOnce(.unsupportedAudioFormat("moved"))
+            }
+            await rig.engine.letGo()
+            await finishing.value
+
+            let expected = TextPipeline(mode: .prose).run("written from file").output.text
+            XCTAssertEqual(copied, [expected], "fallback: \(forcesFallback)")
+            let runs = await rig.engine.runs
+            XCTAssertEqual(runs, forcesFallback ? 2 : 1)
+            XCTAssertEqual(app.notice, .copied)
+            XCTAssertTrue(rig.store.takes.isEmpty)
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.timesFolder.path), [])
+            XCTAssertTrue(try Set(ghosts()).isSubset(of: ghostsBefore))
+            XCTAssertNil(app.stageResult)
+            XCTAssertNil(app.lastWritten)
+            XCTAssertNil(app.lastDictationSummary)
+            XCTAssertFalse(app.hasSomethingToDelete)
+        }
+    }
+
+    /// Returning to the foreground while live recognition is still finishing
+    /// must not start a duplicate file write or lose words on Delete all.
+    func testDeleteAllWhileLiveFinishOverlapsForegroundReturnStillCopiesOnce() async throws {
+        var copied: [String] = []
+        let rig = await Rig(autoCopy: { copied.append($0) })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        app.hasReader = false
+
+        await rig.engine.say("live finish overlaps foreground")
+        await rig.engine.hold()
+        await app.start()
+        let id = try XCTUnwrap(app.recordingID)
+        let finishing = Task { await app.finish() }
+        for _ in 0 ..< 400 where !(await rig.engine.isHeld) { try await Task.sleep(for: .milliseconds(5)) }
+        let held = await rig.engine.isHeld
+        XCTAssertTrue(held)
+        XCTAssertFalse(app.writing.contains(id), "still finishing live recognition")
+
+        app.hasReader = true
+        await app.writeUnfinished()
+        XCTAssertFalse(app.writing.contains(id), "no duplicate file write while live finish owns the take")
+
+        app.deleteAllTakes()
+        await rig.engine.letGo()
+        await finishing.value
+
+        let expected = TextPipeline(mode: .prose).run("live finish overlaps foreground").output.text
+        XCTAssertEqual(copied, [expected])
+        let runs = await rig.engine.runs
+        XCTAssertEqual(runs, 1)
+        XCTAssertEqual(app.notice, .copied)
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertNil(app.stageResult)
+        XCTAssertTrue(app.drafts.isEmpty)
+        XCTAssertFalse(app.hasSomethingToDelete)
+    }
+
+    /// Delete all during a continuation's audio merge delivers only the new
+    /// addition once (whether the merge fails or succeeds); single delete stops it.
+    func testDeleteAllDuringContinuationMergeDeliversOnlyAdditionAndSingleDeleteStopsIt() async throws {
+        let addition = TextPipeline(mode: .prose).run("only the new words").output.text
+        for mode in ["mergeFails", "mergeSucceeds", "copyOff", "singleDelete"] {
+            var copied: [String] = []
+            let rig = await Rig(autoCopy: { copied.append($0) })
+            defer { rig.clean() }
+            let app = rig.dictation
+            app.watchesQuietWhileRecording = false
+
+            await rig.engine.say("original secret")
+            await app.start()
+            await app.finish()
+            let base = try XCTUnwrap(rig.store.takes.last)
+            copied.removeAll()
+            if mode == "copyOff" { app.copiesEachTake = false }
+
+            let gate = MergeGate()
+            app.mergeContinuationAudio = { baseURL, segmentURL, destinationURL in
+                if mode == "mergeSucceeds" || mode == "singleDelete" {
+                    let merged = try WaveFileMerger.append(baseURL: baseURL, segmentURL: segmentURL, to: destinationURL)
+                    await gate.pause()
+                    return merged
+                }
+                await gate.pause()
+                return try WaveFileMerger.append(baseURL: baseURL, segmentURL: segmentURL, to: destinationURL)
+            }
+
+            await rig.engine.say("only the new words")
+            await app.continueRecording(base.id)
+            let finishing = Task { await app.finish() }
+            for _ in 0 ..< 400 where !(await gate.isWaiting) { try await Task.sleep(for: .milliseconds(5)) }
+            let waiting = await gate.isWaiting
+            XCTAssertTrue(waiting, "merge gate must be reached for \(mode)")
+
+            if mode == "singleDelete" {
+                app.delete(base.id)
+            } else {
+                app.deleteAllTakes()
+            }
+            await gate.resume()
+            await finishing.value
+
+            XCTAssertTrue(rig.store.takes.isEmpty, mode)
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [], mode)
+            XCTAssertNil(app.lastWritten, mode)
+            XCTAssertNil(app.lastDictationSummary, mode)
+            switch mode {
+            case "mergeFails", "mergeSucceeds":
+                XCTAssertEqual(copied, [addition], mode)
+                XCTAssertNil(app.stageResult, mode)
+                XCTAssertFalse(app.hasSomethingToDelete, mode)
+            case "copyOff":
+                XCTAssertEqual(copied, [], mode)
+                XCTAssertEqual(app.stageResult?.text, addition, mode)
+                XCTAssertNil(app.stageResult?.audioFileName, mode)
+            default:
+                XCTAssertEqual(copied, [], mode)
+                XCTAssertNil(app.stageResult, mode)
+                XCTAssertFalse(app.hasSomethingToDelete, mode)
+            }
+        }
+    }
+
+    /// Confirming Keep dictations -> Never in Settings runs the same deletion as
+    /// Delete all, removing writing rows from disk while still delivering once.
+    func testChoosingNeverDeletesWritingTakeFromDiskWhileDeliveringItsWords() async throws {
+        var copied: [String] = []
+        let rig = await Rig(autoCopy: { copied.append($0) })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+
+        await rig.engine.say("earlier secret")
+        await app.start()
+        await app.finish()
+        copied.removeAll()
+
+        rig.recorder.heard = []
+        await rig.engine.say("words still writing under never")
+        await rig.engine.hold()
+        await app.start()
+        let writingID = try XCTUnwrap(app.recordingID)
+        let finishing = Task { await app.finish() }
+        for _ in 0 ..< 400 {
+            if await rig.engine.isHeld, app.writing.contains(writingID) { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let held = await rig.engine.isHeld
+        XCTAssertTrue(held)
+        XCTAssertTrue(app.writing.contains(writingID))
+        XCTAssertTrue(app.deletesDictations(keeping: .never))
+
+        app.chooseKeepDictations(.never)
+        XCTAssertEqual(app.keepDictations, .never)
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertTrue(TakeStore(root: rig.root).takes.isEmpty, "a crash before completion brings nothing back")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertTrue(app.crashRecoveryStore.loadAll().isEmpty)
+        XCTAssertNil(app.stageResult)
+
+        await rig.engine.letGo()
+        await finishing.value
+
+        let expected = TextPipeline(mode: .prose).run("words still writing under never").output.text
+        XCTAssertEqual(copied, [expected])
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertNil(app.lastWritten)
+        XCTAssertNil(app.lastDictationSummary)
+        XCTAssertFalse(app.hasSomethingToDelete)
+
+        // Switching back and having only a writing row still asks before Never.
+        app.chooseKeepDictations(.forever)
+        rig.store.insert(Take(duration: 2, state: .writing))
+        XCTAssertTrue(app.deletesDictations(keeping: .never))
+    }
+
+    /// With automatic copying off, Delete all during Writing clears any partial
+    /// draft immediately and holds the final words in memory only until taken once.
+    func testDeleteAllWhileWritingWithCopyingOffShowsWaitingWordsOnceAndClearsDrafts() async throws {
+        var copied: [String] = []
+        let rig = await Rig(autoCopy: { copied.append($0) })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        app.copiesEachTake = false
+        app.hasReader = true
+
+        rig.recorder.heard = [speech(seconds: 3), quiet(seconds: 0.5), speech(seconds: 1)]
+        await rig.engine.say("partial draft words")
+        await app.start()
+        let id = try XCTUnwrap(app.recordingID)
+        for _ in 0 ..< 200 where app.live?.text.isEmpty != false {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        await app.live?.idle()
+        XCTAssertEqual(app.live?.text, "Partial draft words")
+
+        await rig.engine.say("final words without autocopy")
+        await rig.engine.hold()
+        let finishing = Task { await app.finish() }
+        for _ in 0 ..< 400 where !(await rig.engine.isHeld) { try await Task.sleep(for: .milliseconds(5)) }
+        let held = await rig.engine.isHeld
+        XCTAssertTrue(held)
+        XCTAssertEqual(app.drafts[id], "Partial draft words")
+
+        app.deleteAllTakes()
+        XCTAssertTrue(app.drafts.isEmpty, "partial transcript must clear immediately on Delete all")
+
+        await rig.engine.letGo()
+        await finishing.value
+
+        let expected = TextPipeline(mode: .prose).run("final words without autocopy").output.text
+        XCTAssertEqual(copied, [])
+        let waiting = try XCTUnwrap(app.stageResult)
+        XCTAssertEqual(waiting.text, expected)
+        XCTAssertNil(waiting.audioFileName)
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertTrue(app.drafts.isEmpty)
+        XCTAssertTrue(app.progress.isEmpty)
+        XCTAssertNil(app.lastWritten)
+        XCTAssertNil(app.lastDictationSummary)
+        XCTAssertTrue(TakeStore(root: rig.root).takes.isEmpty)
+
+        app.copy(waiting)
+        XCTAssertNil(app.stageResult)
+        XCTAssertFalse(app.hasSomethingToDelete)
+    }
+
+    /// An unclaimed legacy keyboard handoff moves to memory-only waiting words on
+    /// Delete all, an older run's handoff is discarded, and single delete drops it.
+    func testDeleteAllAfterUnclaimedKeyboardHandoffPreservesWordsInMemoryOnly() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        app.copiesEachTake = false
+        let field = UUID()
+
+        await rig.engine.say("waiting for keyboard field")
+        await app.startForKeyboard(field: field)
+        await app.finish()
+        XCTAssertTrue(KeyboardBridge.hasPendingInsertion(container: rig.group))
+
+        app.deleteAllTakes()
+        XCTAssertFalse(KeyboardBridge.hasPendingInsertion(container: rig.group))
+        XCTAssertNil(KeyboardBridge.claimPendingInsertion(container: rig.group))
+        let expected = TextPipeline(mode: .prose).run("waiting for keyboard field").output.text
+        let waiting = try XCTUnwrap(app.stageResult)
+        XCTAssertEqual(waiting.text, expected)
+        XCTAssertNil(waiting.audioFileName)
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertTrue(TakeStore(root: rig.root).takes.isEmpty)
+        XCTAssertNil(app.lastWritten)
+        XCTAssertNil(app.lastDictationSummary)
+
+        app.copy(waiting)
+        XCTAssertNil(app.stageResult)
+        XCTAssertFalse(app.hasSomethingToDelete)
+
+        // A handoff file left by an earlier run is removed without staging.
+        KeyboardBridge.writePendingInsertion("from earlier run", container: rig.group)
+        XCTAssertTrue(app.hasSomethingToDelete)
+        app.deleteAllTakes()
+        XCTAssertFalse(KeyboardBridge.hasPendingInsertion(container: rig.group))
+        XCTAssertNil(app.stageResult)
+        XCTAssertFalse(app.hasSomethingToDelete)
+
+        // Deleting a single waiting keyboard take removes its pending handoff too.
+        await app.startForKeyboard(field: field)
+        let singleID = try XCTUnwrap(app.recordingID)
+        await app.finish()
+        XCTAssertTrue(KeyboardBridge.hasPendingInsertion(container: rig.group))
+        app.delete(singleID)
+        XCTAssertFalse(KeyboardBridge.hasPendingInsertion(container: rig.group))
+        XCTAssertNil(app.stageResult)
+    }
+
+    /// On a full iPhone where copying audio fails, Delete all moves a queued
+    /// take's recording into temp so file recognition still delivers once.
+    func testDeleteAllOnAFullDiskMovesQueuedAudioAndStillDelivers() async throws {
+        var copied: [String] = []
+        let rig = await Rig(autoCopy: { copied.append($0) })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+
+        let blockerFile = rig.root.appending(path: "blocker.wav")
+        try writeTone(to: blockerFile, seconds: 1)
+        await rig.engine.hold()
+        let blocker = Task { await app.open(file: blockerFile) }
+        for _ in 0 ..< 400 where !(await rig.engine.isHeld) { try await Task.sleep(for: .milliseconds(5)) }
+        let blockerHeld = await rig.engine.isHeld
+        XCTAssertTrue(blockerHeld)
+
+        rig.recorder.heard = []
+        await rig.engine.say("queued words on full disk")
+        await app.start()
+        let queuedID = try XCTUnwrap(app.recordingID)
+        let finishing = Task { await app.finish() }
+        for _ in 0 ..< 200 where app.phase != .idle || app.live != nil {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        try await Task.sleep(for: .milliseconds(20))
+        XCTAssertEqual(app.phase, .idle)
+        XCTAssertFalse(app.writing.contains(queuedID), "queued behind the active file import")
+
+        let ghosts = {
+            try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)
+                .filter { $0.hasPrefix("ghost-") }
+        }
+        let ghostsBefore = try ghosts()
+
+        // Cap new writes to 4 KB: enough for empty takes.json, too small to copy a 64 KB WAV.
+        signal(SIGXFSZ, SIG_IGN)
+        var before = rlimit()
+        XCTAssertEqual(getrlimit(RLIMIT_FSIZE, &before), 0)
+        do {
+            var small = before
+            small.rlim_cur = 4_096
+            XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &small), 0)
+            defer { setrlimit(RLIMIT_FSIZE, &before) }
+            app.deleteAllTakes()
+        }
+        XCTAssertNil(rig.store.saveFailure)
+
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+
+        await rig.engine.letGo()
+        _ = await blocker.value
+        await finishing.value
+
+        let expected = TextPipeline(mode: .prose).run("queued words on full disk").output.text
+        XCTAssertEqual(copied, [expected])
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertTrue(try Set(ghosts()).isSubset(of: ghostsBefore))
+        XCTAssertFalse(app.hasSomethingToDelete)
+    }
+
+    /// When neither moving nor copying to temp succeeds, Delete all keeps the
+    /// queued recording readable until delivery ends, then deletes it.
+    func testDeleteAllKeepsUsableAudioWhenTemporaryFolderIsUnwritable() async throws {
+        let lockedTemp = URL.temporaryDirectory.appending(path: "locked-temp-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: lockedTemp, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: lockedTemp.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: lockedTemp.path)
+            try? FileManager.default.removeItem(at: lockedTemp)
+        }
+
+        var copied: [String] = []
+        let rig = await Rig(workingTempDirectory: lockedTemp, autoCopy: { copied.append($0) })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+
+        let blockerFile = rig.root.appending(path: "blocker.wav")
+        try writeTone(to: blockerFile, seconds: 1)
+        await rig.engine.hold()
+        let blocker = Task { await app.open(file: blockerFile) }
+        for _ in 0 ..< 400 where !(await rig.engine.isHeld) { try await Task.sleep(for: .milliseconds(5)) }
+        let blockerHeld = await rig.engine.isHeld
+        XCTAssertTrue(blockerHeld)
+
+        rig.recorder.heard = []
+        await rig.engine.say("queued words without temp")
+        await app.start()
+        let finishing = Task { await app.finish() }
+        for _ in 0 ..< 200 where app.phase != .idle || app.live != nil {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        try await Task.sleep(for: .milliseconds(20))
+
+        app.deleteAllTakes()
+        await rig.engine.letGo()
+        _ = await blocker.value
+        await finishing.value
+
+        let expected = TextPipeline(mode: .prose).run("queued words without temp").output.text
+        XCTAssertEqual(copied, [expected])
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertTrue(TakeStore(root: rig.root).takes.isEmpty)
+        XCTAssertFalse(app.hasSomethingToDelete)
+    }
+
+    /// Delete all removes cancelled share files and staged Markdown exports
+    /// inside Ramble while leaving external user-saved files untouched.
+    func testDeleteAllRemovesStagedSharesAndMarkdownExportsAndLeavesExternalFilesAlone() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+
+        await rig.engine.say("secret share words")
+        await app.start()
+        await app.finish()
+        let take = try XCTUnwrap(rig.store.takes.last)
+        let audio = try XCTUnwrap(rig.store.audioURL(for: take))
+
+        let staged = try TakeShare.stageTextAndAudioFiles(
+            text: take.text, audioURL: audio, recordedAt: take.recordedAt, in: rig.shareExports
+        )
+        let markdown = try XCTUnwrap(app.dictationsAsMarkdown())
+        let external = rig.root.appending(path: "UserSaved.txt")
+        try Data("user copy".utf8).write(to: external)
+
+        app.delete(take.id)
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertTrue(app.hasSomethingToDelete, "staged exports still exist")
+
+        app.deleteAllTakes()
+        for url in staged {
+            XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        }
+        XCTAssertFalse(TakeShare.hasExports(in: rig.shareExports))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: markdown.path))
+        XCTAssertFalse(MarkdownShareFile.hasExports(in: rig.markdownExports))
+        XCTAssertFalse(app.hasSomethingToDelete)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: external.path), "external exports stay")
+    }
+
+    /// Delete all reports a failure when a folder it must sweep cannot be read.
+    func testDeleteAllReportsFailureWhenStagedFolderCannotBeRead() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        _ = try TakeShare.stageTextFile(text: "staged secret", recordedAt: .now, in: rig.shareExports)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: rig.shareExports.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: rig.shareExports.path)
+        }
+
+        XCTAssertTrue(app.hasSomethingToDelete)
+        app.deleteAllTakes()
+        XCTAssertEqual(app.notice, .message(L10n.tr("Couldn’t delete the history.")))
+        XCTAssertTrue(app.hasSomethingToDelete)
+    }
+
+    /// Deleting one dictation that is still being written stops its delivery too.
+    func testDeletingOneWritingTakeStopsItsDelivery() async throws {
+        var copied: [String] = []
+        let rig = await Rig(autoCopy: { copied.append($0) })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        rig.recorder.heard = []
+
+        await rig.engine.say("deleted alone while writing")
+        await rig.engine.hold()
+        await app.start()
+        let id = try XCTUnwrap(app.recordingID)
+        let finishing = Task { await app.finish() }
+        for _ in 0 ..< 400 {
+            if await rig.engine.isHeld, app.writing.contains(id) { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let held = await rig.engine.isHeld
+        XCTAssertTrue(held)
+        XCTAssertTrue(app.writing.contains(id))
+
+        app.delete(id)
+        await rig.engine.letGo()
+        await finishing.value
+
+        XCTAssertEqual(copied, [])
+        XCTAssertNil(app.stageResult)
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+    }
+
+    /// An open microphone recording survives Delete all, and crash-recovery
+    /// drafts are removed before the empty index is written so a crash between
+    /// them cannot bring deleted words back.
+    func testDeleteAllKeepsOpenRecordingAndRemovesCrashDraftsBeforeIndex() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        await rig.engine.say("old words")
+        await app.start()
+        await app.finish()
+
+        try app.crashRecoveryStore.saveCheckpoint(CrashRecoveryDraft(
+            startedAt: .now, lastCheckpointAt: .now, activeSpeechDuration: 2, partialTranscript: "old draft"
+        ))
+        var draftsRemainingWhenIndexCleared = -1
+        let previousOnChange = rig.store.onChange
+        rig.store.onChange = {
+            draftsRemainingWhenIndexCleared = app.crashRecoveryStore.loadAll().count
+            previousOnChange?()
+        }
+
+        await app.start()
+        let openID = try XCTUnwrap(app.recordingID)
+        draftsRemainingWhenIndexCleared = -1
+        app.deleteAllTakes()
+        XCTAssertEqual(draftsRemainingWhenIndexCleared, 1, "only the open recording's draft stays")
+        XCTAssertEqual(app.crashRecoveryStore.loadAll().map(\.id), [openID])
+        XCTAssertEqual(rig.store.takes.map(\.id), [openID])
+
+        await rig.engine.say("spoken after deletion")
+        await app.finish()
+        XCTAssertEqual(rig.store.takes.map(\.id), [openID])
+        XCTAssertEqual(rig.store.take(openID)?.state, .written)
+        XCTAssertEqual(TakeStore(root: rig.root).takes.map(\.id), [openID])
+
+        // With no open recording, crash drafts are already empty when takes.json empties.
+        try app.crashRecoveryStore.saveCheckpoint(CrashRecoveryDraft(
+            startedAt: .now, lastCheckpointAt: .now, activeSpeechDuration: 2, partialTranscript: "secret draft"
+        ))
+        draftsRemainingWhenIndexCleared = -1
+        app.deleteAllTakes()
+        XCTAssertEqual(draftsRemainingWhenIndexCleared, 0)
+        XCTAssertTrue(TakeStore(root: rig.root).takes.isEmpty)
+    }
+
     // MARK: - Spotlight
 
     func testSpotlightShowsWhatHistoryHasAndNothingElse() async throws {
@@ -627,6 +1271,24 @@ final class NothingLostTests: XCTestCase {
         await app.finish()
         XCTAssertEqual(app.statsSnapshot.totalWords, 6, "only the words that were added")
         XCTAssertEqual(app.statsSnapshot.totalAudioSeconds, 4, accuracy: 0.2)
+    }
+}
+
+/// Suspends a continuation audio merge at a test-controlled gate.
+private actor MergeGate {
+    private var entered = false
+    private var continuation: CheckedContinuation<Void, Never>?
+
+    var isWaiting: Bool { entered && continuation != nil }
+
+    func pause() async {
+        entered = true
+        await withCheckedContinuation { continuation = $0 }
+    }
+
+    func resume() {
+        continuation?.resume()
+        continuation = nil
     }
 }
 

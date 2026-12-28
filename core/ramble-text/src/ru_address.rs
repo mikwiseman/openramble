@@ -87,7 +87,7 @@ const NOT_NAMES: &[&str] = &[
     "здесь", "мой", "моя", "моё", "мое", "мои", "наш", "наша", "ваш", "ваша", "его", "её", "ее", "их", "мне",
     "меня", "нам", "вам", "ему", "ей", "сайт", "сайте", "сайта", "адрес", "адресу", "почта", "почту",
     "почте", "ссылка", "ссылку", "домен", "ник", "логин", "страница", "страницу", "собака", "точка",
-    "слэш", "слеш", "двоеточие", "подчёркивание", "подчеркивание", "дефис",
+    "слэш", "слеш", "slash", "двоеточие", "подчёркивание", "подчеркивание", "дефис",
 ];
 
 /// Words that make "собака" and a name a handle.
@@ -99,7 +99,7 @@ const HANDLE_WORDS: &[&str] = &[
     "инсте", "канал", "канала", "аккаунт", "аккаунта", "аккаунте", "гитхаб", "гитхабе",
 ];
 
-const SLASHES: &[&str] = &["слэш", "слеш"];
+const SLASHES: &[&str] = &["слэш", "слеш", "slash"];
 const LOCALHOST: &[&str] = &["localhost", "локалхост", "локахост"];
 const SENTENCE_ENDING: &[char] = &['.', '!', '?', '…'];
 
@@ -420,6 +420,13 @@ impl Reader<'_> {
         if LOCALHOST.contains(&said.as_str()) {
             host = "localhost".to_string();
             spoken = said != "localhost";
+        } else if said == "local"
+            && self.bare(index)
+            && self.free(index + 1)
+            && self.word(index + 1).as_deref() == Some("host")
+        {
+            // "локалхост" as the recognizer spells it in English.
+            (host_end, host, spoken) = (index + 1, "localhost".to_string(), true);
         } else if is_address(self.core(index)) {
             host = self.core(index).to_string();
             spoken = false;

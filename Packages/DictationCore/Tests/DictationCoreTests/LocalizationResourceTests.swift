@@ -74,6 +74,38 @@ final class LocalizationResourceTests: XCTestCase {
         XCTAssertEqual(words["two"] as? String, "%lld מילים")
     }
 
+    /// The privacy lead names every network use (updates, models, extra models,
+    /// lesson files, and local-network device sync) and is translated in all 26 languages.
+    func testPrivacyLeadNamesAllNetworkUsesInEveryLanguage() throws {
+        let current = "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only."
+        let outdated = "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates."
+        let english = try catalog(.english)
+        XCTAssertEqual(english[current], current)
+        XCTAssertNil(english[outdated])
+        // Where nobody can have the extra models yet, the lead leaves them out.
+        let withoutExtras = "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only."
+        XCTAssertEqual(english[withoutExtras], withoutExtras)
+        for language in AppLanguage.allCases where language != .english {
+            for lead in [current, withoutExtras] {
+                let translated = try XCTUnwrap(try catalog(language)[lead], "\(language): missing privacy lead")
+                XCTAssertFalse(translated.isEmpty, "\(language)")
+                XCTAssertNotEqual(translated, lead, "\(language): privacy lead still English")
+            }
+            XCTAssertNotEqual(try catalog(language)[current], try catalog(language)[withoutExtras], "\(language)")
+        }
+    }
+
+    func testUnlockedHistoryRetryLabelIsTranslatedInEveryLanguage() throws {
+        let key = "Read again without the Lock"
+        let english = try catalog(.english)
+        XCTAssertEqual(english[key], key)
+        for language in AppLanguage.allCases where language != .english {
+            let translated = try XCTUnwrap(try catalog(language)[key], "\(language): missing unlocked retry label")
+            XCTAssertFalse(translated.isEmpty, "\(language)")
+            XCTAssertNotEqual(translated, key, "\(language): unlocked retry label still English")
+        }
+    }
+
     private func catalog(_ language: AppLanguage) throws -> [String: String] {
         let path = try XCTUnwrap(
             Bundle.module.path(forResource: language.rawValue, ofType: "lproj"), "\(language) has no catalog"

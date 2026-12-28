@@ -31,7 +31,7 @@ export function livePage(frame) {
 
   const over = part(make("div", { className: "live-over" }));
   const warnings = part(make("div", { className: "live-warnings", role: "status" }));
-  const marks = part(make("ul", { className: "live-marks", "aria-label": say.say("window.flag") }));
+  const marks = part(make("ul", { className: "live-marks", role: "list", "aria-label": say.say("window.flag") }));
   const head = make("div", { className: "live-head" }, over.host, warnings.host, marks.host);
   const words = part(make("div", { className: "live-column" }));
   const scroller = make("div", { className: "page live-words", tabIndex: -1 }, make("div", { className: "column" }, words.host));
@@ -60,7 +60,7 @@ export function livePage(frame) {
   function drawHead() {
     const line = soundLine();
     const canGo = recorder.kind === "voice" && recorder.phase === "paused";
-    over.draw([line, canGo, say], () => [make("span", {}, line), canGo && throwAway()]);
+    over.draw([line, canGo, say], () => [make("h1", {}, line), canGo && throwAway()]);
 
     clearTimeout(warns);
     const left = ["live", "paused"].includes(recorder.phase) ? warnsIn(recorder, recorder.seconds(), LONGEST) : null;
@@ -93,7 +93,12 @@ export function livePage(frame) {
   said.append(old, fresh);
 
   function drawWords() {
-    if (recorder.left && !recorder.isRunning) return words.draw([recorder.left, isShown, isCovered(), say], () => leftBehind(recorder.left));
+    const hadWords = words.host.contains(document.activeElement);
+    if (recorder.left && !recorder.isRunning) {
+      words.draw([recorder.left, isShown, isCovered(), say], () => leftBehind(recorder.left));
+      if (hadWords && !words.host.contains(document.activeElement)) (words.host.querySelector(".live-left-acts .pill, .pill") ?? scroller).focus({ preventScroll: true });
+      return;
+    }
     const has = Boolean(app.liveWords.trim());
     const isHidden = has && isCovered();
     const comes = showsWords(recorder, { isCovered: isCovered(), isOnlyMe: whoIsHeard() === "only" });
@@ -102,6 +107,7 @@ export function livePage(frame) {
       if (isHidden) return pill({ label: say.label("history.showText"), does: "show-text", act: () => setPreference("set_cover_history", { enabled: false }) });
       return has ? said : make("p", { className: "live-said is-help" }, say.say(comes ? "live.help" : "live.later"));
     });
+    if (hadWords && !words.host.contains(document.activeElement)) scroller.focus({ preventScroll: true });
     if (!has || isHidden) return;
     const now = newest(app.liveWords);
     write(old, now.quiet);
@@ -134,7 +140,7 @@ export function livePage(frame) {
   function leftBehind({ words: text, note: why }) {
     const isHidden = Boolean(text) && isCovered() && !isShown;
     return make("div", { className: "live-left" },
-      why && make("p", { className: text ? "" : "live-said" }, say.say(why)),
+      why ? make("h1", { className: text ? "" : "live-said" }, say.say(why)) : make("h1", { className: "is-only-heard" }, say.label("window.lastRecording")),
       text && !why && note(say.say("live.unkept"), { icon: null }),
       isHidden && pill({ label: say.label("history.showText"), does: "show-text", act: () => ((isShown = true), drawWords()) }),
       text && !isHidden && own(text, "p", `live-said${isLarge(text) ? "" : " is-long"}`),
@@ -161,6 +167,7 @@ export function livePage(frame) {
   let isThere = false;
   function drawField() {
     const { phase, isRunning } = recorder;
+    if ((!isRunning || phase !== "live") && document.activeElement === sun) scroller.focus({ preventScroll: true });
     show(field, isRunning);
     show(sun, phase === "live");
     const next = isThere && reedsFor(phase);
@@ -179,7 +186,10 @@ export function livePage(frame) {
     if (!isRunning && !recorder.left) return queueMicrotask(() => !isClosed && !recorder.isRunning && !recorder.left && frame.go({ name: "home" }));
     show(head, isRunning);
     if (isRunning) drawHead();
-    else latest.hidden = true;
+    else {
+      if (document.activeElement === latest) scroller.focus({ preventScroll: true });
+      latest.hidden = true;
+    }
     node.classList.toggle("is-over", !isRunning);
     drawField();
     drawWords();

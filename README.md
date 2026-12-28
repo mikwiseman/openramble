@@ -19,7 +19,7 @@ The first start downloads the speech model once: 894 MB on a computer, 489 MB on
 
 ## Noisy rooms
 
-Turn on **Voice Lock** and Ramble learns your voice, once. On the Mac it takes the dictations that are already there. Where there are fewer than ten in one voice, and on every other device, you read a few lines aloud for about 15 seconds. The voice profile is 1 KB and stays on your device. The speech model listens with that profile, so it can write you down and leave out the person at the next table.
+**Voice Lock** helps keep nearby conversations out of your text. On a Mac, choose **Only me** in Settings and press **Start** to read a few lines aloud. Ramble builds a small voice profile on your device. Opening **My voice** does not enroll you from saved dictations. The first completed spoken lesson turns on **Only me**. Choose **Everyone here** when you want to include other people. You can add a whispered sample later. [The guide](docs/guide.md#voice-lock) covers the lesson.
 
 We mixed a second person into 500 English and 500 Russian recordings, as loud as the speaker or louder. This is how many words came out wrong (word error rate, lower is better):
 
@@ -37,7 +37,7 @@ The other models are Whisper large-v3-turbo in English and Parakeet TDT 0.6B v3 
 
 > **You say** Um, let's meet Thursday. Scratch that. Let's meet Friday at noon.<br>**Ramble types** Let's meet Friday at noon.
 
-- **Writes in 25 European languages** and hears by itself which one you speak. Hebrew is an extra download on the Mac.
+- **Writes in 25 European languages** and hears by itself which one you speak. Hebrew is an extra download on the Mac, and can be added by hand on Windows and Linux.
 - **Cleans up, never rewords.** Fillers, repeats and "scratch that" go: "I I think" becomes "I think". This works in English and Russian.
 - **Spells your names.** Add names and terms to the dictionary.
 - **Keeps a history** with the sound, so you can search it and play a word again. It keeps every one until you delete it, unless you set a shorter time. New in 0.67: every dictation has a small drawing of your voice, and your year becomes a picture.
@@ -50,13 +50,53 @@ The [guide](docs/guide.md) has the voice commands, shortcuts and limits.
 
 ## Privacy
 
-Your voice and your words stay on your device. Ramble has no account, no analytics and no cloud, and it never logs what you say. It uses a network for these things only:
+Your voice and your words stay on your device. Ramble has no account, no analytics and no cloud, and it never logs what you say.
 
-1. **The speech model,** and a small second one that tells voices apart, when you press Download. They come from Hugging Face or GitHub.
-2. **Updates on the Mac.** Once a day it asks GitHub for the newest version number. You can turn this off. Nothing is downloaded or installed until you click.
-3. **Your own devices,** if you add one. From version 0.66 they share your dictionary and your word counts over your local network, encrypted, never over the internet.
+### Network
 
-Dictations and recordings are kept on your device until you delete them, or for as long as you set. An [automatic check](scripts/check-network-surface.sh) fails the build if any other code reaches for the network. [Everything Ramble stores and sends](docs/privacy.md)
+The Mac app reaches the internet from two places, and your local network from one:
+
+1. **Models** (`ModelDownloading.swift`), only when you press Download. Every file is requested from one pinned revision and checked against its SHA-256 checksum before it is used.
+2. **Updates on the Mac** (`SparkleUpdater.swift`). Once a day it asks GitHub Pages for the newest version number. You can turn this off. Nothing is downloaded or installed until you click.
+3. **Your own devices** (`Nearby.swift`), if you add one. From version 0.66 they share your dictionary and your word counts over your local network, encrypted, never over the internet.
+
+An [automatic check](scripts/check-network-surface.sh) fails the build if any other code reaches for the network (besides two local-file-only audio wrappers). [Everything Ramble stores and sends](docs/privacy.md)
+
+### Models downloaded by the app
+
+| Model | Size | Licence | Where it comes from |
+|---|---:|---|---|
+| OpenRamble Voice 5.1 `Q8_0` (Mac, Windows, Linux) | 894 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
+| OpenRamble Voice 5.1 `Q4_plus_heads` (iPhone, Android, browser) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
+| Speaker model (Mac, iPhone) | 14 MB | MIT / CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
+| Speaker model (Windows, Linux, Android) | 7 MB | CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
+| Optional Hebrew model (Mac) | 741 MB | CC BY 4.0 | Hugging Face (`vladkens/parakeet-tdt-0.6b-v3-he-gguf`) |
+
+### Not in this version
+
+The source code includes optional helper models (sound cleaner, English and Russian helpers), lip reading, and "Learn my voice", which are not published in 0.71. The app hides and does not offer them, and uses the camera only for screen recordings with a camera bubble.
+
+### Camera and microphone
+
+**Microphone.** Ramble listens only while you hold the dictation key (or use hands-free mode), record a meeting or screen, teach Voice Lock or your whisper, or play "Reed aloud". Optional built-in three-microphone joining on supported Macs is off by default; its three channels are combined in memory during dictation and discarded at the end, and quiet solo built-in dictations can update a numeric microphone-direction profile (`three-mic-direction.orr1`, about 51 KB, zero audio or voiceprint) to guide the array from the first frame.
+
+**Camera (Mac).** Off by default. Ramble uses the camera only for screen recordings when you turn on the camera bubble, and saves the recording in Recordings.
+
+### What stays on your Mac
+
+**Dictations and recordings.** **Keep my dictations** controls your history, including sound, word times and flagged moments. Saved sound can include voices that Voice Lock left out of the text. With **Never**, audio without text can stay until you quit. Interrupted dictations and failed voice checks can leave audio in **Recovered Recordings** after a restart. A hidden setting (`otherVoiceWaits`, off by default) can hold uncertain Voice Lock dictations in `history.json` instead of pasting them; deleting that entry or choosing **Delete all** removes them. [What stays and how to delete it](docs/privacy.md#on-the-mac). Separate recordings stay until you delete them.
+
+**Voice Lock.** Teaching Voice Lock saves numeric voice measurements, lesson loudness, and your microphone identifier in `voice-lock-profile.json` (a few kilobytes, mode `0600`, left out of backups). Adding a whispered sample (or keeping an earlier second-language sample) stores another voice vector in that same file. **Remove whisper** or **Remove other language** removes an extra sample; **Forget my voice** removes everything learned from your voice (spoken and whispered): `voice-lock-profile.json`, `usual-voices.json`, `voice-offer-state.json`, and `three-mic-direction.orr1`. Voices you named in recordings stay until you forget them by name.
+
+**Built-in three-microphone direction (`three-mic-direction.orr1`).** When optional three-microphone joining is switched on for an eligible Apple silicon MacBook with Voice Lock active, verified quiet solo built-in dictations update a 1,025-bin relative transfer function vector in `three-mic-direction.orr1` (about 51 KB, mode `0600`, left out of backups). It holds only relative phase/gain transfer ratios and inter-take variance across the three built-in capsules — never audio, words, or a voiceprint — and is removed by both **Forget my voice** and **Delete all** (and cleared when you teach a replacement voice).
+
+**Usual voice likenesses (`usual-voices.json`).** While Voice Lock is on, Ramble keeps up to nineteen numbers per microphone in `usual-voices.json` (mode `0600`, left out of backups, migrated once from earlier app settings): how much your voice resembled your sample in your last nine dictations, how loud you spoke in the last nine that were surely yours, and how far that microphone was turned up. Joined audio from several microphones cannot teach loudness. No sound, words or voice print are in them, and **Forget my voice** deletes them.
+
+**Voice and whisper offers (`voice-offer-state.json`).** Ramble can check for another speaker on this Mac and offer a voice lesson while **Everyone here** is selected. The check does not enroll a voice. To avoid repeated prompts, Ramble keeps offer counts and last-shown dates in `voice-offer-state.json` (mode `0600`, left out of backups, migrated once from earlier app settings; capped at once a day, three times per offer, and stopped after "Not now" twice). No sound, words or voice print are kept, and both **Forget my voice** and **Delete all** remove it.
+
+**Support journal, volume recovery, deletion retry and game position.** A local technical journal (`SupportLogs/events-YYYY-MM-DD.jsonl`, up to 7 days and 5 MB, readable only by you and left out of backups) records timings and numeric error codes — never words or audio — and clears when you turn off **Keep a problem log on this Mac**. While **Turn sound down while I talk** lowers speakers, `volume.json` (`0600`, left out of backups) holds the prior volume until sound returns (or next launch after a crash). If a file cannot be deleted, Ramble tells you, notes that exact file (its place, number, dates and size, nothing of what is in it) in `pending-deletions.json` (`0600`, left out of backups) and tries again at the next launch. If the file has changed by then, Ramble deletes nothing and asks you to delete it again. Playing "Reed aloud" saves only the next story number in settings (`voiceGameNextStory`, cleared by **Delete all**), with no audio or words kept.
+
+**Windows, Linux and iPhone.** On Windows and Linux, `volume.json` holds the output device and previous channel volumes while **Turn sound down while I talk** lowers speakers, and is deleted when sound returns or at the next launch. Playing "Reed aloud" on Windows and Linux saves only the next story number (`nextGameStory`) in `preferences.json`; **Delete all** resets it. If you place the sound cleaner file by hand and turn it on on Windows or Linux, `machine-speed.json` stores processor details and speed numbers with no in-app delete button. On iPhone and iPad, the shared keyboard folder also stores your enabled keyboard language names in `languages.txt` (never what you type) and your keyboard style choice.
 
 ## The engine
 
@@ -84,8 +124,8 @@ The [guide](docs/guide.md#build-from-source) says what each one needs and where 
 
 - **Tried dictation?** [Tell us what worked or got in the way](https://github.com/mikwiseman/openramble/issues/new?template=dictation.yml). A short public report is enough. Please leave out recordings and private text.
 - **Something is wrong?** [Open an issue](https://github.com/mikwiseman/openramble/issues/new/choose). Say what you did, what you expected and what happened. Please never attach recordings or dictated text, and look through screenshots before you send them. [What helps us most](CONTRIBUTING.md#report-a-bug)
-- **Planning a change?** Check [what we tried, what worked and what still needs testing](research/README.md).
 - **Want to help?** Translations, testing on your computer and small fixes are welcome. [How to start](CONTRIBUTING.md)
+- **Planning a change?** Check [what we tried, what worked and what still needs testing](research/README.md).
 - **Found a security problem?** Please write to us [in private](SECURITY.md).
 
 [MIT code](LICENSE) · [CC BY-SA 4.0 weights and credits](THIRD_PARTY_LICENSES.md) · [Engine credits](engine/NOTICE.md) · [Trademarks](NOTICE)

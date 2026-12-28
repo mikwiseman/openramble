@@ -10,7 +10,13 @@ import SwiftUI
 final class WindowModel {
     private(set) var place = WindowPlace() {
         didSet {
-            if place.page != oldValue.page { recordingTab = .said }
+            if place.page != oldValue.page {
+                recordingTab = .said
+                if oldValue.page == .welcome {
+                    welcomeStage = .setup
+                    welcomeTrialText = ""
+                }
+            }
             if place.page != .recordScreen { visit = nil }
         }
     }
@@ -18,6 +24,10 @@ final class WindowModel {
     private(set) var visit: WindowVisit?
     /// How the open recording is read. Every page of one opens with its words.
     var recordingTab = RecordingTab.said
+    /// Which beat of Welcome is active (setup essentials or live Try-It).
+    var welcomeStage = WelcomeStage.setup
+    /// Text accumulated inside the Welcome live Try-It scratchpad.
+    var welcomeTrialText = ""
     /// The setting to show when Settings opens, and the one it reads now.
     var settingsGroup = SettingsGroup.dictation
     /// A setting that a search or another page points at: it is scrolled to and
@@ -28,21 +38,43 @@ final class WindowModel {
     var scope = LibraryScope.all
     /// While the person is still typing there is nothing to look for yet.
     let search = RecallSearch(pause: .milliseconds(120))
-    /// The caret is in the search field.
-    var isTypingSearch = false
-    /// Counts the times the search field was asked for: a new number puts the
-    /// caret into it.
+    /// The caret is in the sidebar search field or the Settings search field.
+    var isTypingSidebarSearch = false
+    var isTypingSettingsSearch = false
+    /// The caret is in either search field.
+    var isTypingSearch: Bool {
+        get { isTypingSidebarSearch || isTypingSettingsSearch }
+        set {
+            isTypingSidebarSearch = newValue
+            if !newValue { isTypingSettingsSearch = false }
+        }
+    }
+    /// Counts the times the sidebar search field was asked for: a new number
+    /// puts the caret into it.
     private(set) var searchCalls = 0
-    /// How many of them the search field has answered. It outlives the list,
-    /// which a narrow window builds anew each time.
+    /// How many of them the sidebar search field has answered. It outlives the
+    /// list, which a narrow window builds anew each time.
     @ObservationIgnored var answeredSearchCalls = 0
+    /// Counts the times the Settings search field was asked for.
+    private(set) var settingsSearchCalls = 0
+    @ObservationIgnored var answeredSettingsSearchCalls = 0
     /// What the person chose with the button at the top; the width decides
     /// until then.
     var isListHidden: Bool?
     var isChoosingFiles = false
+    var isVoiceControlPresented = false
+    var isWhatsNewPresented = false
+    /// Follow-up route executed cleanly once `WhatsNewSheet` finishes dismissing.
+    var pendingAfterWhatsNew: WindowRequest?
     /// What stands in the form of the dictionary. It waits here while another
     /// page is open.
     var dictionaryDraft = DictionaryDraft()
+
+    func finishWhatsNewDismissal() {
+        guard let next = pendingAfterWhatsNew else { return }
+        pendingAfterWhatsNew = nil
+        carryOut(next)
+    }
 
     var page: WindowPage { place.page }
 
@@ -75,6 +107,11 @@ final class WindowModel {
     func forget(_ gone: Set<UUID>, next: UUID? = nil) { place.forget(gone, next: next) }
 
     func openSearch() {
+        if page == .settings {
+            putListAway()
+            settingsSearchCalls += 1
+            return
+        }
         // The field is in the list, which a narrow window hides.
         isListHidden = false
         if page.isAlone { leave() }

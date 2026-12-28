@@ -202,3 +202,65 @@ enum MicrophoneHealth: Equatable {
         }
     }
 }
+
+extension CaptureHealth {
+    /// The recorder also uses these English diagnostics to choose a fallback.
+    /// Translate only at presentation, off the audio thread. Pass system errors through.
+    static func localizedDetail(_ reason: String, language: AppLanguage = L10n.shared.language) -> String {
+        guard language != .english else { return reason }
+
+        // The printed AudioCaptureError escapes apostrophes inside its quoted reason.
+        let detail = reason.wholeMatch(of: #/unsupportedAudioFormat\("([^"]+)"\)/#)
+            .map { String($0.1).replacingOccurrences(of: "\\'", with: "'") } ?? reason
+        switch detail {
+        case "already running": return L10n.tr("already running", language: language)
+        case "microphone unavailable": return L10n.tr("microphone unavailable", language: language)
+        case "another app has exclusive access to the microphone":
+            return L10n.tr("another app has exclusive access to the microphone", language: language)
+        case "couldn't create the recording format":
+            return L10n.tr("couldn't create the recording format", language: language)
+        case "no input unit to choose a microphone on":
+            return L10n.tr("no input unit to choose a microphone on", language: language)
+        case "couldn't describe the tap's audio format":
+            return L10n.tr("couldn't describe the tap's audio format", language: language)
+        case "another audio disk write is still in progress":
+            return L10n.tr("another audio disk write is still in progress", language: language)
+        case "the audio disk queue couldn't keep up":
+            return L10n.tr("the audio disk queue couldn't keep up", language: language)
+        case "the microphone didn't provide Float32 PCM":
+            return L10n.tr("the microphone didn't provide Float32 PCM", language: language)
+        case "couldn't create a 16 kHz mono buffer":
+            return L10n.tr("couldn't create a 16 kHz mono buffer", language: language)
+        case "the converter rejected an audio frame":
+            return L10n.tr("the converter rejected an audio frame", language: language)
+        case "the converter didn't return Float32 PCM":
+            return L10n.tr("the converter didn't return Float32 PCM", language: language)
+        default: break
+        }
+
+        if let failure = detail.wholeMatch(of: #/audio conversion failed: (.+)/#) {
+            return L10n.tr("audio conversion failed: %@", String(failure.1), language: language)
+        }
+        if let format = detail.wholeMatch(of: #/couldn't convert (\d+) Hz / (\d+) ch to 16 kHz mono/#) {
+            return L10n.tr(
+                "couldn't convert %@ Hz / %@ ch to 16 kHz mono",
+                String(format.1), String(format.2), language: language
+            )
+        }
+        guard let status = detail.wholeMatch(of: #/([^()]+) \((-?\d+)\)/#) else { return reason }
+        let code = String(status.2)
+        switch status.1 {
+        case "the chosen microphone didn't accept the recording":
+            return L10n.tr("the chosen microphone didn't accept the recording (%@)", code, language: language)
+        case "the audio tap could not be created":
+            return L10n.tr("the audio tap could not be created (%@)", code, language: language)
+        case "the audio tap device could not be created":
+            return L10n.tr("the audio tap device could not be created (%@)", code, language: language)
+        case "the audio tap could not be read":
+            return L10n.tr("the audio tap could not be read (%@)", code, language: language)
+        case "the audio tap could not be started":
+            return L10n.tr("the audio tap could not be started (%@)", code, language: language)
+        default: return reason
+        }
+    }
+}

@@ -66,4 +66,12 @@ final class LocalFileTests: XCTestCase {
 
         XCTAssertEqual(try LocalFile.read(url), Data())
     }
+
+    func testHardeningAbsentPathsIsSafeNoOp() throws {
+        let missingFile = directory.appending(path: "absent.jsonl", directoryHint: .notDirectory)
+        let missingDir = directory.appending(path: "absent-dir", directoryHint: .isDirectory)
+        XCTAssertTrue(LocalFile.hardenPrivateFile(at: missingFile))
+        XCTAssertTrue(try LocalFile.ensurePrivateDirectory(at: missingDir, createIfMissing: false))
+        XCTAssertTrue(LocalFile.hardenPrivateDirectoryContents(at: missingDir))
+    }
 }

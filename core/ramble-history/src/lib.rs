@@ -336,6 +336,29 @@ impl HistoryStore {
         Ok(entries)
     }
 
+    /// Put new text on an unsuppressed entry only when its current text still
+    /// matches `original`, under one mutation lock. Returns `Some` when the
+    /// entry was updated, `None` when it is absent, suppressed, or was edited.
+    pub fn replace_text_if_matches(
+        &self,
+        id: &str,
+        original: &str,
+        text: &str,
+    ) -> std::io::Result<Option<Vec<HistoryEntry>>> {
+        let _changing = self.changing();
+        let mut entries = self.stored()?;
+        let Some(entry) = entries.iter_mut().find(|entry| {
+            entry.id == id
+                && !entry.voice_lock_suppressed
+                && (entry.text == original || entry.text.trim() == original.trim())
+        }) else {
+            return Ok(None);
+        };
+        entry.text = text.trim().to_string();
+        self.write(&entries)?;
+        Ok(Some(entries))
+    }
+
     /// Drop entries older than `max_age_secs` relative to `now`, deleting their
     /// audio files, and with them sounds that no entry names and lists that were
     /// set aside. A row whose audio cannot be deleted stays for the next time.
@@ -1073,5 +1096,91 @@ mod tests {
             }
         });
         assert_eq!(store.load().len(), 40);
+    }
+
+    /// Conditional replacement checks and writes under one lock, preserving
+    /// edits and distinguishing a write failure from a miss.
+    #[test]
+    fn conditional_replacement_preserves_edits_and_reports_write_failures() {
+        let (directory, store) = store();
+        store
+            .record("שלום", None, KEEP_ALL, at(1.0), "a".into())
+            .unwrap();
+        store
+            .record_marked("שלום", None, KEEP_ALL, at(2.0), "suppressed".into(), true)
+            .unwrap();
+
+        assert_eq!(
+            store
+                .replace_text_if_matches("missing", "שלום", "One.")
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            store
+                .replace_text_if_matches("suppressed", "שלום", "One.")
+                .unwrap(),
+            None
+        );
+
+        // A folder in the way of the temp file makes the write fail with Err.
+        let blocker = directory.path().join("history.json.tmp.new");
+        std::fs::create_dir(&blocker).unwrap();
+        assert!(store.replace_text_if_matches("a", "שלום", "One.").is_err());
+        assert_eq!(
+            store.load().iter().find(|r| r.id == "a").unwrap().text,
+            "שלום"
+        );
+        std::fs::remove_dir(&blocker).unwrap();
+
+        let updated = store
+            .replace_text_if_matches("a", "שלום", " One. ")
+            .unwrap()
+            .expect("matching row updated");
+        assert_eq!(updated.iter().find(|r| r.id == "a").unwrap().text, "One.");
+        // Once the text changed, an earlier original no longer overwrites it.
+        assert_eq!(
+            store
+                .replace_text_if_matches("a", "שלום", "Other.")
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            store.load().iter().find(|r| r.id == "a").unwrap().text,
+            "One."
+        );
+    }
+
+    /// A manual edit racing with conditional replacement under the same lock
+    /// is never overwritten by the older original text.
+    #[test]
+    fn concurrent_conditional_replacement_does_not_overwrite_a_manual_edit() {
+        let (_directory, store) = store();
+        for round in 0..20 {
+            let id = format!("row-{round}");
+            store
+                .record("שלום", None, KEEP_ALL, at(round as f64), id.clone())
+                .unwrap();
+            std::thread::scope(|scope| {
+                let store = &store;
+                let edit_id = id.clone();
+                let replace_id = id.clone();
+                scope.spawn(move || {
+                    store.replace_text(&edit_id, "Edited.", false).unwrap();
+                });
+                scope.spawn(move || {
+                    store
+                        .replace_text_if_matches(&replace_id, "שלום", "One.")
+                        .unwrap();
+                });
+            });
+            let text = store
+                .load()
+                .into_iter()
+                .find(|row| row.id == id)
+                .unwrap()
+                .text;
+            assert_eq!(text, "Edited.");
+        }
     }
 }

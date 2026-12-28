@@ -5,6 +5,17 @@ import LocalASR
 
 extension AppState {
 
+    /// The microphone is open, so the Mac's own sound is in its way. A recording
+    /// of that sound would get quieter with it, so then it is left alone.
+    func turnSoundDown() {
+        guard microphoneHears, quieterSound, !isRecordingInProgress else { return }
+        // A paused take can still be transcribing when the next microphone wakes.
+        if dictationState == .listening && isRamblePaused { return }
+        quieterSoundController.dictationStarted(
+            isMusicPaused: mediaPlaybackController.didPauseMediaForCurrentSession
+        )
+    }
+
     // MARK: - #2 Infinite Unkillable Ramble (Pause + Crash Recovery)
 
     /// Intercepts Spacebar during hands-free dictation to pause/resume cleanly without
@@ -21,13 +32,15 @@ extension AppState {
             guard controller?.setPaused(true) == true else { return false }
             _ = ramblePauseState.pause(at: now)
             isRamblePaused = true
+            quieterSoundController.dictationEnded(isPause: true)
             (overlay as? any OverlayModePresenting)?.setRamblePaused(true)
             persistActiveRecoveryCheckpoint(at: now)
             return true
         case .resumeRecording:
-            _ = controller?.setPaused(false)
+            guard controller?.setPaused(false) == true else { return false }
             _ = ramblePauseState.resume(at: now)
             isRamblePaused = false
+            turnSoundDown()
             (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
             persistActiveRecoveryCheckpoint(at: now)
             return true
@@ -52,9 +65,13 @@ extension AppState {
     }
 
     func finishRambleSessionTracking(sessionID: UUID? = nil, at now: Date = Date()) {
-        if let sessionID, !ramblePauseState.isActive || sessionID != ramblePauseState.sessionID {
-            try? crashRecoveryDraftStore?.markCleanFinish(id: sessionID)
-            reloadPendingRecoveryDrafts()
+        if let sessionID, !ramblePauseState.isActive || ramblePauseState.sessionID != sessionID {
+            // Another take owns the foreground pause/draft state now; only
+            // close the completed session's own draft on disk.
+            if let store = crashRecoveryDraftStore {
+                try? store.markCleanFinish(id: sessionID)
+                reloadPendingRecoveryDrafts()
+            }
             return
         }
         stopRecoveryCheckpointTimer()
@@ -83,7 +100,7 @@ extension AppState {
         isRamblePaused = false
         (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
 
-        guard mayWriteHistory, let store = crashRecoveryDraftStore else { return }
+        guard mayWriteHistory, !isRunningTakeDeleted, let store = crashRecoveryDraftStore else { return }
         // Nothing was heard yet: there would be nothing to give back.
         if let snapshot, hasLiveWords {
             let draft = CrashRecoveryDraft(
@@ -117,6 +134,7 @@ extension AppState {
 
     func persistActiveRecoveryCheckpoint(at now: Date = Date()) {
         guard mayWriteHistory,
+              !isRunningTakeDeleted,
               hasLiveWords,
               ramblePauseState.isActive,
               let startedAt = ramblePauseState.startedAt,
@@ -144,7 +162,7 @@ extension AppState {
         }
         // A draft lives no longer than the take it would have become.
         if historyRetention == .never {
-            try? store.removeAll()
+            removeRecoveryDrafts()
         } else if let maxAge = historyRetention.maxAgeSeconds {
             try? store.prune(olderThan: Date().addingTimeInterval(-maxAge))
         }
@@ -311,11 +329,17 @@ extension AppState {
         // the next ordinary one.
         guard dictationState == .idle, isDictationReady else { return }
         continuingHistoryEntryID = target.id
+        continuingSessionID = nil
         controller?.begin(
             handsFree: true,
             isEnabled: isDictationReady,
             isModelReady: modelState.isReady
         )
+        if let session = controller?.currentSessionID {
+            continuingSessionID = session
+        } else {
+            continuingHistoryEntryID = nil
+        }
     }
 
     @discardableResult
@@ -358,6 +382,7 @@ extension AppState {
         // Made from the shorter text, so it no longer speaks for this take.
         forgetWhatWasMade(of: entry.id)
         continuingHistoryEntryID = nil
+        continuingSessionID = nil
         return true
     }
 
@@ -677,6 +702,8 @@ extension SendItTargetPolicy {
 }
 
 enum RoadmapKeys {
+    static let quieterSound = "quieterSound"
+    static let checksWordsTwice = "checksWordsTwice"
     static let autoPauseMedia = "autoPauseMedia"
     static let targetAppLockEnabled = "targetAppLockEnabled"
     static let translateTargetLanguage = "translateTargetLanguage"

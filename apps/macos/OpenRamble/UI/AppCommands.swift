@@ -35,7 +35,13 @@ struct AppCommands: Commands {
             CoverCommand(state: state)
         }
         CommandGroup(replacing: .help) {
-            ExampleCommand(state: state, show: show)
+            Button(L10n.mac("What’s New in Ramble")) {
+                show(.whatsNew)
+            }
+            if let label = VoiceControlSheet.menuTitle(for: L10n.shared.language) {
+                Button(label) { show(.voiceControl) }
+                    .keyboardShortcut("k", modifiers: [.command, .shift])
+            }
             Button(L10n.tr("How Ramble works")) { NSWorkspace.shared.open(RambleLinks.guide) }
             Button(L10n.mac("Give feedback on GitHub…")) { NSWorkspace.shared.open(RambleLinks.feedback) }
         }
@@ -45,19 +51,6 @@ struct AppCommands: Commands {
     private func ask(_ request: HistoryRequest) {
         state.historyRequest = request
         show(.asItIs)
-    }
-}
-
-/// The state changes while the menu is closed, even when the window is gone.
-private struct ExampleCommand: View {
-    var state: AppState
-    let show: @MainActor (WindowRequest) -> Void
-
-    var body: some View {
-        Button(L10n.mac("Try an example")) {
-            if state.revisitHomeExample() { show(.page(.home)) }
-        }
-        .disabled(!state.canShowExample)
     }
 }
 

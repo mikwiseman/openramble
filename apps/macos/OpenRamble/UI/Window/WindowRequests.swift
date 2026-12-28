@@ -6,6 +6,10 @@ import Foundation
 enum WindowRequest: Equatable {
     /// The window comes forward with the page it has. Closed, it opens on Home.
     case asItIs
+    /// Open the command sheet with its microphone off.
+    case voiceControl
+    /// Open the versioned What's New sheet with live local demos.
+    case whatsNew
     case page(WindowPage)
     case settings(SettingsGroup)
     case setting(Setting)
@@ -22,21 +26,27 @@ extension WindowRequest {
 }
 
 extension WindowModel {
+    func gameVoiceLockChanged(_ enabled: Bool) {
+        if !enabled { leave() }
+    }
+
     /// `visit` says how things stood when it was asked for out of another app,
     /// or with the window closed.
     func carryOut(_ request: WindowRequest, from visit: WindowVisit? = nil) {
         switch request {
-        case .asItIs, .recordButton: break
+        case .asItIs, .recordButton, .voiceControl, .whatsNew: break
         case .page, .settings, .setting: putListAway()
         }
         switch request {
         case .asItIs: break
+        case .voiceControl: isVoiceControlPresented = true
+        case .whatsNew: isWhatsNewPresented = true
         case .page(.recordScreen): askForTheScreen(from: visit)
         case let .page(page): go(to: page)
         case let .settings(group): openSettings(group)
         case let .setting(setting): openSettings(setting.group, at: setting)
-        // A page without the button would leave the question unseen.
-        case .recordButton: if !page.hasRecordButton { leave() }
+        // A page without the button or its own sheet would leave the question unseen.
+        case .recordButton: if !page.showsRecordQuestion { leave() }
         }
     }
 }

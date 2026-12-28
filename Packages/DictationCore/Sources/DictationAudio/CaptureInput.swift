@@ -38,6 +38,23 @@ protocol CaptureInput: AnyObject, Sendable {
         onLost: @escaping @Sendable () -> Void,
         onFormatChanged: @escaping @Sendable () -> Void
     )
+    /// Connects a monotonic capture-time pause stamp sink to the input's ring
+    /// (if any) so pause boundaries are stamped on the audio thread when each
+    /// cycle is caught, not when a worker thread dequeues it.
+    func attachPauseStampTarget(_ register: (@escaping @Sendable (UInt64) -> Void) -> UInt64)
+    /// Enables mid-take default-input route watching on inputs that support it
+    /// (used for three-microphone takes and their one-microphone continuations
+    /// so putting on/taking off AirPods or plugging/unplugging a headset
+    /// continues the same take instead of stopping). Never called when the
+    /// three-microphone switch is off.
+    func enableRouteChangeWatching(resolvePreferredDevice: @escaping @Sendable () -> AudioDeviceID?)
+    /// Variant delivering each buffer alongside its capture-time pause stamp
+    /// (`nil` for inputs without a ring, falling back to live gate state).
+    func installStamped(
+        _ handler: @escaping StampedCaptureHandler,
+        onLost: @escaping @Sendable () -> Void,
+        onFormatChanged: @escaping @Sendable () -> Void
+    )
     /// Whether the device may start before `install` and hold what it hears
     /// until a handler arrives, so a take's microphone starts before the
     /// converter it needs has been built.
@@ -52,6 +69,10 @@ protocol CaptureInput: AnyObject, Sendable {
 extension CaptureInput {
     var handlerMayFollowStart: Bool { false }
 
+    func attachPauseStampTarget(_ register: (@escaping @Sendable (UInt64) -> Void) -> UInt64) {}
+
+    func enableRouteChangeWatching(resolvePreferredDevice: @escaping @Sendable () -> AudioDeviceID?) {}
+
     func install(
         _ handler: @escaping CaptureHandler,
         onLost: @escaping @Sendable () -> Void,
@@ -59,11 +80,23 @@ extension CaptureInput {
     ) {
         install(handler, onLost: onLost)
     }
+
+    func installStamped(
+        _ handler: @escaping StampedCaptureHandler,
+        onLost: @escaping @Sendable () -> Void,
+        onFormatChanged: @escaping @Sendable () -> Void
+    ) {
+        install({ buffer, time in handler(buffer, time, nil) }, onLost: onLost, onFormatChanged: onFormatChanged)
+    }
 }
 
 /// Receives each buffer in the device's format. On an I/O proc the buffer is
 /// the device's own memory, valid only until the handler returns.
 typealias CaptureHandler = @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void
+
+/// Same as `CaptureHandler`, carrying the monotonic pause stamp captured on
+/// the real-time audio thread when the cycle entered the ring.
+typealias StampedCaptureHandler = @Sendable (AVAudioPCMBuffer, AVAudioTime, CapturePauseStamp?) -> Void
 
 /// The smallest piece of a take that the meter and the segmenter look at.
 ///
@@ -339,19 +372,22 @@ final class CaptureRing: @unchecked Sendable {
     private let bytesPerFrame: Int
     private let frames: UnsafeMutablePointer<AVAudioFrameCount>
     private let times: UnsafeMutablePointer<AudioTimeStamp>
-    /// Guards the indices only, never a copy or a handler call: the
-    /// real-time thread holds it for a few instructions.
+    private let pauseStamps: UnsafeMutablePointer<UInt64>
+    /// Guards the indices and current pause stamp only, never a copy or a
+    /// handler call: the real-time thread holds it for a few instructions.
     private let lock: UnsafeMutablePointer<os_unfair_lock>
     private var head = 0
     private var tail = 0
     private var count = 0
+    private var currentPauseStamp: UInt64 = 0
     private var overflowed = false
     private var stopping = false
     private var finishing = false
     // One producer owns the current slot between reservation and publication.
     private var writing = false
     private var sealed = false
-    private let drained = AsyncStream<Void>.makeStream()
+    private var didDrain = false
+    private var drainWaiters: [AsyncStream<Void>.Continuation] = []
     private let ready = DispatchSemaphore(value: 0)
     private let finished = DispatchSemaphore(value: 0)
 
@@ -390,16 +426,30 @@ final class CaptureRing: @unchecked Sendable {
         }
         frames = .allocate(capacity: slotCount)
         times = .allocate(capacity: slotCount)
+        pauseStamps = .allocate(capacity: slotCount)
+        pauseStamps.initialize(repeating: 0, count: slotCount)
         lock = .allocate(capacity: 1)
         lock.initialize(to: os_unfair_lock())
     }
 
     deinit {
+        for waiter in drainWaiters { waiter.finish() }
         destinations.deallocate()
         capacities.deallocate()
         frames.deallocate()
         times.deallocate()
+        pauseStamps.deallocate()
         lock.deallocate()
+    }
+
+    /// Updates the pause boundary stamped onto every subsequent captured cycle.
+    /// Monotonic guard prevents out-of-order writers from regressing state.
+    func setPauseStamp(_ stamp: UInt64) {
+        os_unfair_lock_lock(lock)
+        if stamp > currentPauseStamp {
+            currentPauseStamp = stamp
+        }
+        os_unfair_lock_unlock(lock)
     }
 
     /// The I/O proc's whole job. Real-time thread: no allocation, no waiting.
@@ -412,12 +462,13 @@ final class CaptureRing: @unchecked Sendable {
         let full = count == slotCount
         if full { overflowed = true } else { writing = true }
         let slot = head
+        let pauseStamp = currentPauseStamp
         os_unfair_lock_unlock(lock)
         guard !full else {
             ready.signal()
             return
         }
-        copy(input, at: time, into: slot)
+        copy(input, at: time, into: slot, pauseStamp: pauseStamp)
         os_unfair_lock_lock(lock)
         head = (head + 1) % slotCount
         count += 1
@@ -426,7 +477,13 @@ final class CaptureRing: @unchecked Sendable {
         ready.signal()
     }
 
-    private func copy(_ input: UnsafePointer<AudioBufferList>, at time: UnsafePointer<AudioTimeStamp>, into slot: Int) {
+    private func copy(
+        _ input: UnsafePointer<AudioBufferList>,
+        at time: UnsafePointer<AudioTimeStamp>,
+        into slot: Int,
+        pauseStamp: UInt64
+    ) {
+        pauseStamps[slot] = pauseStamp
         let source = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
         // Core Audio can emit a transient buffer mid-transition (e.g. Bluetooth
         // HFP switch or 1ch<->3ch Voice Processing) before the property listener
@@ -445,8 +502,20 @@ final class CaptureRing: @unchecked Sendable {
                 return
             }
             let bytes = min(Int(source[index].mDataByteSize), capacities[slot * bufferCount + index])
-            if let data = source[index].mData, let destination = destinations[slot * bufferCount + index] {
-                memcpy(destination, data, bytes)
+            if index > 0, bytes != length {
+                frames[slot] = 0
+                times[slot] = time.pointee
+                return
+            }
+            if let destination = destinations[slot * bufferCount + index] {
+                if let data = source[index].mData {
+                    memcpy(destination, data, bytes)
+                } else if bytes > 0 {
+                    // AudioHardware.h: a disabled input stream delivers mData == nil
+                    // with nonzero byte length. Zero the slot so previous ring
+                    // audio from an earlier turn can never replay.
+                    memset(destination, 0, bytes)
+                }
             }
             length = bytes
         }
@@ -462,6 +531,13 @@ final class CaptureRing: @unchecked Sendable {
     /// take that finishes with no handler at all failed to start, and what it
     /// held is let go.
     func run(_ handler: () -> CaptureHandler?, onOverflow: () -> Void) {
+        runStamped({ () -> StampedCaptureHandler? in
+            guard let deliver = handler() else { return nil }
+            return { buffer, time, _ in deliver(buffer, time) }
+        }, onOverflow: onOverflow)
+    }
+
+    func runStamped(_ handler: () -> StampedCaptureHandler?, onOverflow: () -> Void) {
         var reported = false
         while true {
             ready.wait()
@@ -470,7 +546,12 @@ final class CaptureRing: @unchecked Sendable {
                 let buffer = buffers[slot]
                 buffer.frameLength = frames[slot]
                 if buffer.frameLength > 0 {
-                    deliver(buffer, AVAudioTime(audioTimeStamp: times.advanced(by: slot), sampleRate: format.sampleRate))
+                    let stamp = CapturePauseStamp(rawValue: pauseStamps[slot])
+                    deliver(
+                        buffer,
+                        AVAudioTime(audioTimeStamp: times.advanced(by: slot), sampleRate: format.sampleRate),
+                        stamp
+                    )
                 }
                 os_unfair_lock_lock(lock)
                 tail = (tail + 1) % slotCount
@@ -487,20 +568,40 @@ final class CaptureRing: @unchecked Sendable {
             }
             if done { break }
         }
-        drained.continuation.finish()
+        os_unfair_lock_lock(lock)
+        didDrain = true
+        let waiters = drainWaiters
+        drainWaiters.removeAll(keepingCapacity: false)
+        os_unfair_lock_unlock(lock)
+        for waiter in waiters { waiter.finish() }
         finished.signal()
     }
 
     /// Only for a running take with its handler installed. Close the producer
     /// before scheduling device teardown. The worker can drain independently.
     func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool) {
+        let pair = AsyncStream<Void>.makeStream()
         os_unfair_lock_lock(lock)
         sealed = true
-        let pending = writing || count > 0
+        let pending = !didDrain && (writing || count > 0)
         let lost = overflowed
+        if pending {
+            drainWaiters.append(pair.continuation)
+        }
         os_unfair_lock_unlock(lock)
         ready.signal()
-        return (pending ? drained.stream : nil, lost)
+        if !pending {
+            pair.continuation.finish()
+            return (nil, lost)
+        }
+        return (pair.stream, lost)
+    }
+
+    /// Whether a cycle found no place. Until the take ends it stays true.
+    var hasOverflowed: Bool {
+        os_unfair_lock_lock(lock)
+        defer { os_unfair_lock_unlock(lock) }
+        return overflowed
     }
 
     /// Wakes the worker after a handler arrives, so startup cycles already
@@ -551,6 +652,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     private let lock = NSLock()
     private var procID: AudioDeviceIOProcID
     private var take: Take?
+    private var drainingTake: Take?
     /// A start has succeeded: the I/O proc works, and may be kept.
     private var proven = false
     /// Its device disappeared or changed format: it is never kept again.
@@ -558,10 +660,12 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     private var destroyed = false
     private let listenerQueue = DispatchQueue(label: "is.waiwai.dictation.capture-device")
     private var listener: AudioObjectPropertyListenerBlock?
+    private var routeResolver: (@Sendable () -> AudioDeviceID?)?
+    private var defaultInputListener: AudioObjectPropertyListenerBlock?
 
     final class HandlerSlot: @unchecked Sendable {
         private let lock = NSLock()
-        private var handler: CaptureHandler?
+        private var handler: StampedCaptureHandler?
         private var onLost: (@Sendable () -> Void)?
         private var onFormatChanged: (@Sendable () -> Void)?
         private var pendingLoss: CaptureInputLossReason?
@@ -571,6 +675,14 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         /// device starts first, and may change in between.
         func set(
             _ handler: @escaping CaptureHandler,
+            onLost: @escaping @Sendable () -> Void,
+            onFormatChanged: (@Sendable () -> Void)? = nil
+        ) {
+            setStamped({ buffer, time, _ in handler(buffer, time) }, onLost: onLost, onFormatChanged: onFormatChanged)
+        }
+
+        func setStamped(
+            _ handler: @escaping StampedCaptureHandler,
             onLost: @escaping @Sendable () -> Void,
             onFormatChanged: (@Sendable () -> Void)? = nil
         ) {
@@ -588,7 +700,16 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
             }
         }
 
+        var hasHandler: Bool {
+            lock.withLock { handler != nil }
+        }
+
         func get() -> CaptureHandler? {
+            guard let deliver = getStamped() else { return nil }
+            return { buffer, time in deliver(buffer, time, nil) }
+        }
+
+        func getStamped() -> StampedCaptureHandler? {
             lock.withLock { handler }
         }
 
@@ -699,6 +820,37 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         return status == noErr ? made : nil
     }
 
+    func attachPauseStampTarget(_ register: (@escaping @Sendable (UInt64) -> Void) -> UInt64) {
+        guard let ring = lock.withLock({ take?.ring }) else { return }
+        let initial = register { [weak ring] raw in ring?.setPauseStamp(raw) }
+        ring.setPauseStamp(initial)
+    }
+
+    func enableRouteChangeWatching(resolvePreferredDevice: @escaping @Sendable () -> AudioDeviceID?) {
+        let blockToInstall: AudioObjectPropertyListenerBlock? = lock.withLock {
+            guard !destroyed, !invalid else { return nil }
+            routeResolver = resolvePreferredDevice
+            guard defaultInputListener == nil else { return nil }
+            let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+                self?.handleRouteOrDeviceChange()
+            }
+            defaultInputListener = block
+            return block
+        }
+        guard let blockToInstall else { return }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        AudioObjectAddPropertyListenerBlock(
+            AudioObjectID(kAudioObjectSystemObject),
+            &address,
+            listenerQueue,
+            blockToInstall
+        )
+    }
+
     func install(_ handler: @escaping CaptureHandler, onLost: @escaping @Sendable () -> Void) {
         install(handler, onLost: onLost, onFormatChanged: onLost)
     }
@@ -713,12 +865,31 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         take?.ring.wake()
     }
 
+    func installStamped(
+        _ handler: @escaping StampedCaptureHandler,
+        onLost: @escaping @Sendable () -> Void,
+        onFormatChanged: @escaping @Sendable () -> Void
+    ) {
+        let take = lock.withLock { self.take }
+        take?.slot.setStamped(handler, onLost: onLost, onFormatChanged: onFormatChanged)
+        take?.ring.wake()
+    }
+
     /// The ring holds every cycle until the handler is installed.
     var handlerMayFollowStart: Bool { true }
 
+    var hasOverflowed: Bool {
+        let active: Take? = lock.withLock { take ?? drainingTake }
+        return active?.ring.hasOverflowed ?? false
+    }
+
     func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool)? {
-        let running = lock.withLock { take?.worker == nil ? nil : take }
-        guard let running, running.slot.get() != nil else { return nil }
+        let running: Take? = lock.withLock {
+            if let take, take.worker != nil { return take }
+            if let drainingTake, drainingTake.worker != nil { return drainingTake }
+            return nil
+        }
+        guard let running, running.slot.hasHandler else { return nil }
         return running.ring.sealForFreeze()
     }
 
@@ -744,7 +915,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         // handler returns, exactly like the device's own was.
         let ring = take.ring, slot = take.slot
         let worker = Thread {
-            ring.run({ slot.get() }, onOverflow: { slot.reportLost() })
+            ring.runStamped({ slot.getStamped() }, onOverflow: { slot.reportLost() })
         }
         worker.name = "is.waiwai.dictation.capture-io"
         worker.qualityOfService = .userInteractive
@@ -765,16 +936,22 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     }
 
     func stop() {
+        stopDefaultInputListening()
         AudioDeviceStop(device, lock.withLock { procID })
         let (take, keep): (Take?, Bool) = lock.withLock {
-            defer { self.take = nil }
+            let current = self.take
+            self.take = nil
+            self.drainingTake = current
             return (
-                self.take,
+                current,
                 proven && !invalid && !destroyed && CaptureInputs.shouldKeepAfterStop(kind: kind)
             )
         }
         // The device has stopped writing; hand over what it already wrote.
         if let take, lock.withLock({ take.worker }) != nil { take.ring.finish() }
+        lock.withLock {
+            if self.drainingTake === take { self.drainingTake = nil }
+        }
         writer.use(nil)
         if keep, CaptureInputs.kept.keep(self) { return }
         destroy()
@@ -792,18 +969,49 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
 
     /// For the I/O proc's whole life, kept or running: a device that
     /// disappears or changes format ends the take on it, and is never used
-    /// again.
+    /// again. When `enableRouteChangeWatching` is active for a three-mic take,
+    /// device/default changes evaluate `ThreeMicRouteChangePolicy` so taking
+    /// AirPods off or unplugging a headset switches cleanly back to built-in.
     private func startListening() {
         let device = device
         let expected = format
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            guard let self else { return }
+            if self.lock.withLock({ self.routeResolver != nil }) {
+                self.handleRouteOrDeviceChange()
+                return
+            }
             if let reason = CaptureInputs.lossReason(expected: expected, device: device) {
-                self?.lost(reason)
+                self.lost(reason)
             }
         }
         lock.withLock { listener = block }
         for var address in CaptureInputs.watched {
             AudioObjectAddPropertyListenerBlock(device, &address, listenerQueue, block)
+        }
+    }
+
+    private func handleRouteOrDeviceChange() {
+        let resolver: (@Sendable () -> AudioDeviceID?)? = lock.withLock {
+            guard !destroyed, !invalid else { return nil }
+            return routeResolver
+        }
+        guard let resolver else { return }
+        let resolved = resolver() ?? MicrophoneAudioSource.defaultInputDevice()
+        let usable = CaptureInputs.lossReason(expected: format, device: device) == nil
+        let targetUsable = resolved.map { $0 != 0 && CaptureInputs.isAlive($0) } ?? false
+        switch ThreeMicRouteChangePolicy.evaluate(
+            currentDevice: device,
+            resolvedDevice: resolved,
+            isCurrentInputUsable: usable,
+            isResolvedDeviceUsable: targetUsable
+        ) {
+        case .keepCurrentInput:
+            return
+        case .reopenSameDevice, .switchToOneMic:
+            lost(.formatChanged)
+        case .preserveAsInterrupted:
+            lost(.deviceRemoved)
         }
     }
 
@@ -815,7 +1023,28 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         slot?.reportLost(reason)
     }
 
+    private func stopDefaultInputListening() {
+        let block: AudioObjectPropertyListenerBlock? = lock.withLock {
+            routeResolver = nil
+            defer { defaultInputListener = nil }
+            return defaultInputListener
+        }
+        guard let block else { return }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        AudioObjectRemovePropertyListenerBlock(
+            AudioObjectID(kAudioObjectSystemObject),
+            &address,
+            listenerQueue,
+            block
+        )
+    }
+
     private func stopListening() {
+        stopDefaultInputListening()
         let block: AudioObjectPropertyListenerBlock? = lock.withLock {
             defer { listener = nil }
             return listener
@@ -872,10 +1101,17 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
 
     private let engine = AVAudioEngine()
     private let input: AVAudioInputNode
+    private let deviceID: AudioDeviceID?
     private let lock = NSLock()
     private var onLost: (@Sendable () -> Void)?
+    private var onFormatChanged: (@Sendable () -> Void)?
+    private var routeResolver: (@Sendable () -> AudioDeviceID?)?
+    private var defaultInputListener: AudioObjectPropertyListenerBlock?
+    private let listenerQueue = DispatchQueue(label: "is.waiwai.dictation.engine-capture-route")
+    private let reported = OnceFlag()
     private var observer: NSObjectProtocol?
     private var tapped = false
+    private var stopped = false
 
     init(device: AudioDeviceID?) throws {
         input = engine.inputNode
@@ -887,13 +1123,49 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
         // Asked of the device, not of the engine's unit: for the default
         // input that names a private aggregate, which has no transport. Two
         // property reads, about 40 µs on an M4 Pro.
-        kind = (device ?? MicrophoneAudioSource.defaultInputDevice())
+        let resolvedDevice = device ?? MicrophoneAudioSource.defaultInputDevice()
+        deviceID = resolvedDevice
+        kind = resolvedDevice
             .map { MicrophoneKind(transport: CaptureInputs.transportType(of: $0)) } ?? .other
     }
 
+    func enableRouteChangeWatching(resolvePreferredDevice: @escaping @Sendable () -> AudioDeviceID?) {
+        let blockToInstall: AudioObjectPropertyListenerBlock? = lock.withLock {
+            guard !stopped else { return nil }
+            routeResolver = resolvePreferredDevice
+            guard defaultInputListener == nil else { return nil }
+            let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+                self?.evaluateRouteChange(fromConfigChange: false)
+            }
+            defaultInputListener = block
+            return block
+        }
+        guard let blockToInstall else { return }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        AudioObjectAddPropertyListenerBlock(
+            AudioObjectID(kAudioObjectSystemObject),
+            &address,
+            listenerQueue,
+            blockToInstall
+        )
+    }
+
     func install(_ handler: @escaping CaptureHandler, onLost: @escaping @Sendable () -> Void) {
+        install(handler, onLost: onLost, onFormatChanged: onLost)
+    }
+
+    func install(
+        _ handler: @escaping CaptureHandler,
+        onLost: @escaping @Sendable () -> Void,
+        onFormatChanged: @escaping @Sendable () -> Void
+    ) {
         lock.withLock {
             self.onLost = onLost
+            self.onFormatChanged = onFormatChanged
             tapped = true
         }
         input.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, when in
@@ -905,14 +1177,12 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
         // This engine's own configuration change, and nobody else's: another
         // engine in the process (playback, the recorder) changing its route
         // says nothing about this take's microphone.
-        let lost = OnceFlag()
-        let onLost = lock.withLock { self.onLost }
         let token = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange,
             object: engine,
             queue: nil
-        ) { _ in
-            if lost.claim() { onLost?() }
+        ) { [weak self] _ in
+            self?.evaluateRouteChange(fromConfigChange: true)
         }
         lock.withLock { observer = token }
         engine.prepare()
@@ -923,15 +1193,77 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
         }
     }
 
+    private func evaluateRouteChange(fromConfigChange: Bool) {
+        let snapshot: (
+            resolver: (@Sendable () -> AudioDeviceID?)?,
+            onLost: (@Sendable () -> Void)?,
+            onFormatChanged: (@Sendable () -> Void)?,
+            stopped: Bool
+        ) = lock.withLock {
+            (routeResolver, onLost, onFormatChanged, stopped)
+        }
+        guard !snapshot.stopped else { return }
+        guard let resolver = snapshot.resolver else {
+            if fromConfigChange, reported.claim() {
+                snapshot.onLost?()
+            }
+            return
+        }
+        let current = deviceID ?? 0
+        let resolved = resolver() ?? MicrophoneAudioSource.defaultInputDevice()
+        let usable = !fromConfigChange
+            && current != 0
+            && CaptureInputs.isAlive(current)
+            && engine.isRunning
+        let targetUsable = resolved.map { $0 != 0 && CaptureInputs.isAlive($0) } ?? false
+        switch ThreeMicRouteChangePolicy.evaluate(
+            currentDevice: current,
+            resolvedDevice: resolved,
+            isCurrentInputUsable: usable,
+            isResolvedDeviceUsable: targetUsable
+        ) {
+        case .keepCurrentInput:
+            return
+        case .reopenSameDevice, .switchToOneMic:
+            if reported.claim() { snapshot.onFormatChanged?() }
+        case .preserveAsInterrupted:
+            if reported.claim() { snapshot.onLost?() }
+        }
+    }
+
+    deinit {
+        if routeResolver != nil { stop() }
+    }
+
     func stop() {
-        if let token = lock.withLock({ () -> NSObjectProtocol? in
-            defer { observer = nil }
-            return observer
-        }) {
+        let (token, defBlock, hadTap): (NSObjectProtocol?, AudioObjectPropertyListenerBlock?, Bool) = lock.withLock {
+            stopped = true
+            routeResolver = nil
+            defer {
+                observer = nil
+                defaultInputListener = nil
+                tapped = false
+            }
+            return (observer, defaultInputListener, tapped)
+        }
+        if let token {
             NotificationCenter.default.removeObserver(token)
         }
+        if let defBlock {
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioHardwarePropertyDefaultInputDevice,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            AudioObjectRemovePropertyListenerBlock(
+                AudioObjectID(kAudioObjectSystemObject),
+                &address,
+                listenerQueue,
+                defBlock
+            )
+        }
         engine.stop()
-        if lock.withLock({ tapped }) { input.removeTap(onBus: 0) }
+        if hadTap { input.removeTap(onBus: 0) }
     }
 
     /// Refuses loudly rather than recording from the wrong microphone. Someone

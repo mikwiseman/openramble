@@ -59,6 +59,23 @@ final class InsertionTests: XCTestCase {
     }
 }
 
+/// The keyboard was stopped by a field without a name: the system has none
+/// while the keyboard loads or a field goes away.
+final class TypingFieldTests: XCTestCase {
+    private final class Proxy: NSObject {
+        @objc var documentIdentifier: NSUUID?
+    }
+
+    func testAFieldWithoutANameDoesNotStopTheKeyboard() {
+        let proxy = Proxy()
+        XCTAssertNil(TypingField.name(of: proxy))
+        let name = UUID()
+        proxy.documentIdentifier = name as NSUUID
+        XCTAssertEqual(TypingField.name(of: proxy), name)
+        XCTAssertNil(TypingField.name(of: NSObject()))
+    }
+}
+
 /// The words of a take stand in the field as they are heard, with the space
 /// a person would have typed before them.
 final class SpacingTests: XCTestCase {
@@ -440,6 +457,81 @@ final class KeyboardTakesTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [], "no words are left lying")
         XCTAssertEqual(rig.store.takes.count, 1)
         XCTAssertEqual(rig.store.take(id)?.text, TextPipeline(mode: .prose).run("um so this is uh the first take").output.text)
+    }
+
+    /// Delete all clears the keyboard inbox, drops stopped recordings even across
+    /// delayed scans or a restart, and keeps a recording that kept growing after deletion.
+    func testDeleteAllDropsStoppedKeyboardRecordingsAcrossDelayedScansAndRestartAndKeepsOpenOnes() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+
+        // 1. A completed keyboard take in the inbox is offered and deleted immediately.
+        let completedID = UUID()
+        try writeTone(to: KeyboardTakes.audioURL(for: completedID, in: folder), seconds: 1)
+        try KeyboardTakes.save(note(completedID, text: "Already done."), in: folder)
+        XCTAssertTrue(app.hasSomethingToDelete)
+        app.deleteAllTakes()
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+        XCTAssertFalse(app.hasSomethingToDelete)
+
+        // 2. An unsettled stopped WAV without a note is dropped when the delayed scan runs.
+        await app.start()
+        await app.finish()
+        let stoppedID = UUID()
+        let stoppedAudio = KeyboardTakes.audioURL(for: stoppedID, in: folder)
+        try writeTone(to: stoppedAudio, seconds: 1)
+        await app.importKeyboardTakes()
+        app.deleteAllTakes()
+        try age(stoppedAudio, by: 60)
+        for _ in 0 ..< 40 where FileManager.default.fileExists(atPath: stoppedAudio.path) {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stoppedAudio.path), "delayed scan removes old stopped WAV")
+        XCTAssertTrue(rig.store.takes.isEmpty)
+
+        // 3. A recording that stopped before Delete all stays deleted even if its note arrives later.
+        let lateNoteID = UUID()
+        let lateNoteAudio = KeyboardTakes.audioURL(for: lateNoteID, in: folder)
+        try writeTone(to: lateNoteAudio, seconds: 1)
+        app.deleteAllTakes()
+        try KeyboardTakes.save(note(lateNoteID, text: "Finished note after deletion."), in: folder)
+        await app.importKeyboardTakes()
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+
+        // 4. The deletion boundary survives a restart before the file settles.
+        let restartID = UUID()
+        let restartAudio = KeyboardTakes.audioURL(for: restartID, in: folder)
+        try writeTone(to: restartAudio, seconds: 1)
+        app.deleteAllTakes()
+        try age(restartAudio, by: 60)
+        let relaunched = Dictation(
+            store: TakeStore(root: rig.root),
+            writer: Writer(transcriber: LocalTranscriber(engine: rig.engine)),
+            recorder: FakeRecorder(),
+            liveActivity: nil,
+            defaults: rig.defaults,
+            keyboardContainer: rig.group,
+            shareExports: rig.shareExports,
+            markdownExports: rig.markdownExports,
+            autoCopy: { _ in }
+        )
+        await relaunched.importKeyboardTakes()
+        XCTAssertTrue(relaunched.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+
+        // 5. A genuinely open keyboard recording whose WAV keeps growing after Delete all is kept.
+        let openID = UUID()
+        let openAudio = KeyboardTakes.audioURL(for: openID, in: folder)
+        try writeTone(to: openAudio, seconds: 1)
+        app.deleteAllTakes()
+        try writeTone(to: openAudio, seconds: 2)
+        try KeyboardTakes.save(note(openID, text: "Still speaking."), in: folder)
+        await app.importKeyboardTakes()
+        XCTAssertEqual(rig.store.take(openID)?.text, "Still speaking.")
     }
 
     func testTheWordsThatGoBackToTheKeyboardAreTheOnesSpokenForIt() async throws {

@@ -14,6 +14,8 @@ enum DiagnosticEvent: String, Codable, Sendable {
     case recordingIdle, recordingStarting, recordingActive, recordingPaused, recordingStopping, recordingFailed
     case cameraChanging, cameraChanged, cameraFailed, cameraEnabled, cameraDisabled
     case screenSetupOpened, screenSetupClosed, systemSleeping, systemWoke
+    case lessonStarted, lessonVoices, lessonTeacher, lessonLearned, lessonTested, lessonPaused, lessonResumed
+    case lessonBetter, lessonNotBetter, lessonTooLittle, lessonFailed, lessonStopped
 }
 
 /// Local support history: at most seven UTC dates and 5 MB in total.
@@ -105,19 +107,31 @@ final class DictationLogFile: @unchecked Sendable {
     private let version: String
     private let build: String
     private let queue = DispatchQueue(label: "is.waiwai.dictation.support-log", qos: .utility)
+    private let hardenFile: @Sendable (URL) -> Bool
+    private let ensureDirectory: @Sendable (URL) throws -> Bool
+    private let hardenContents: @Sendable (URL) -> Bool
     private var enabled: Bool
     private var writeFailed = false
+    private var backupExclusionFailed = false
 
     init(directory: URL, enabled: Bool, maxBytes: Int = 5_000_000,
          version: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown",
-         build: String = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown") {
+         build: String = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown",
+         hardenFile: @escaping @Sendable (URL) -> Bool = { LocalFile.hardenPrivateFile(at: $0) },
+         ensureDirectory: @escaping @Sendable (URL) throws -> Bool = { try LocalFile.ensurePrivateDirectory(at: $0) },
+         hardenContents: @escaping @Sendable (URL) -> Bool = { LocalFile.hardenPrivateDirectoryContents(at: $0) }) {
         self.directory = directory
         self.enabled = enabled
         self.maxBytes = maxBytes
         self.version = Self.safeVersion(version)
         self.build = Self.safeVersion(build)
+        self.hardenFile = hardenFile
+        self.ensureDirectory = ensureDirectory
+        self.hardenContents = hardenContents
         queue.async { self.maintain(at: Date()) }
     }
+
+    var needsBackupExclusionRetry: Bool { queue.sync { backupExclusionFailed } }
 
     func flush() { queue.sync {} }
 
@@ -140,8 +154,10 @@ final class DictationLogFile: @unchecked Sendable {
             guard self.enabled else { return }
             do {
                 let manager = FileManager.default
-                try manager.createDirectory(at: self.directory, withIntermediateDirectories: true,
-                                            attributes: [.posixPermissions: 0o700])
+                if !(try self.ensureDirectory(self.directory)) {
+                    self.backupExclusionFailed = true
+                    self.writeFailed = true
+                }
                 let entry = Entry(time: time, event: event, version: self.version, build: self.build,
                                   milliseconds: milliseconds, errorCode: errorCode, recognition: recognition,
                                   stage: stage, timedOut: timedOut, fallbackReason: fallbackReason,
@@ -151,7 +167,10 @@ final class DictationLogFile: @unchecked Sendable {
                 let url = self.directory.appending(path: "events-\(Self.day(time)).jsonl")
                 if !manager.fileExists(atPath: url.path) {
                     try data.write(to: url, options: .withoutOverwriting)
-                    try manager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+                    if !self.hardenFile(url) {
+                        self.backupExclusionFailed = true
+                        self.writeFailed = true
+                    }
                 } else {
                     let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
                     guard values.isRegularFile == true, values.isSymbolicLink != true else {
@@ -222,6 +241,12 @@ final class DictationLogFile: @unchecked Sendable {
 
     private func maintain(at now: Date) {
         guard enabled else { clear(); return }
+        if !hardenContents(directory) {
+            backupExclusionFailed = true
+            writeFailed = true
+        } else if backupExclusionFailed {
+            backupExclusionFailed = false
+        }
         let oldest = "events-\(Self.day(now.addingTimeInterval(-6 * 86400))).jsonl"
         do {
             for file in files() where file.lastPathComponent < oldest {
@@ -239,7 +264,10 @@ final class DictationLogFile: @unchecked Sendable {
                 let tail = try handle.readToEnd() ?? Data()
                 let kept = tail.firstIndex(of: 10).map { Data(tail.suffix(from: $0 + 1)) } ?? Data()
                 try kept.write(to: file, options: .atomic)
-                try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+                if !hardenFile(file) {
+                    backupExclusionFailed = true
+                    writeFailed = true
+                }
                 remaining = 0
             }
         } catch { writeFailed = true }

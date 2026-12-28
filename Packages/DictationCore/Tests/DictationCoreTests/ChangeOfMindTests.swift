@@ -211,6 +211,50 @@ final class ChangeOfMindTests: XCTestCase {
         ])
     }
 
+    func testASumAndWhatItComesToBothStay() {
+        check([
+            ("0,08 умножу на 20. Нет, 1,6.", "0,08 умножу на 20. Нет, 1,6."),
+            ("48 плюс 12, нет, 60.", "48 плюс 12, нет, 60."),
+            ("6 на 8, ой, 48.", "6 на 8, ой, 48."),
+            ("It is 5 times 3, sorry, 15.", "It is 5 times 3, sorry, 15."),
+            ("100 divided by 4, sorry, 25.", "100 divided by 4, sorry, 25."),
+            ("Перенеси звонок с 3 на 5, нет, 6.", "Перенеси звонок с 3 на 6."),
+            ("Перенеси дела на 5, нет, 6.", "Перенеси дела на 6."),
+            ("Умножь на 6, нет, на 7.", "Умножь на 7."),
+            ("Скидка минус 5, ой, 10 процентов.", "Скидка минус 10 процентов."),
+        ])
+    }
+
+    func testMathInAnEarlierSentenceCannotBlockACorrection() {
+        let pipeline = TextPipeline()
+        XCTAssertEqual(pipeline.process("Divide evenly. Arrive by 5, no, 6.").text, "Divide evenly. Arrive by 6.")
+        XCTAssertEqual(pipeline.process("Раздели поровну. Встреча на 5, нет, 6.").text, "Раздели поровну. Встреча на 6.")
+    }
+
+    func testChangingANumberKeepsOnlyTheCorrection() {
+        let pipeline = TextPipeline()
+        for change in [
+            "Поменяй", "Исправь", "Замените", "Заменить", "Поменяй цену", "Перенесите пункт",
+            "Переставьте задачу", "Изменить значение",
+        ] {
+            XCTAssertEqual(pipeline.process("\(change) 12 на 15, нет, 16.").text, "\(change) 12 на 16.")
+        }
+        XCTAssertEqual(pipeline.process("Divide the bill by 3, no, 4.").text, "Divide the bill by 4.")
+        for sum in ["Умножьте 12 на 15, нет, 180.", "Сколько будет 6 на 8, ой, 48.", "Раздели 12 на 3, нет, 4."] {
+            XCTAssertEqual(pipeline.process(sum).text, sum)
+        }
+    }
+
+    func testMovingAnAppointmentIsNotMultiplication() {
+        check([
+            ("Перенеси встречу в 12 на 5, нет, 6.", "Перенеси встречу в 12 на 6."),
+            ("Переставь задачу 12 на 5, нет, 6.", "Переставь задачу 12 на 6."),
+            ("Замени 12 на 5, нет, 6.", "Замени 12 на 6."),
+            ("Переставь 12 на 5, нет, 6.", "Переставь 12 на 6."),
+            ("Подели счёт на 3, нет, 4.", "Подели счёт на 4."),
+        ])
+    }
+
     func testLayoutAndQuotesSurvive() {
         check([
             ("Plan:\nTuesday, no, Wednesday.\nDone.", "Plan:\nWednesday.\nDone."),

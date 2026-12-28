@@ -8,7 +8,7 @@
 /// The processor kernels the engine chose, and how many threads it runs on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BackendReport {
-    /// The engine's own name for its kernel set: "avx2", "avx512",
+    /// The engine's own name for its kernel set: "avx2", "avxvnni", "avx512",
     /// "avx512+avx2" or "neon" for the fast ones, "sse" or "generic" for a
     /// processor that has none of them.
     pub kernels: String,
@@ -63,7 +63,7 @@ mod tests {
     #[test]
     fn the_expected_case_says_nothing() {
         // A notice shown when nothing is wrong is a notice nobody reads.
-        for kernels in ["avx2", "avx512", "avx512+avx2", "neon"] {
+        for kernels in ["avx2", "avxvnni", "avx512", "avx512+avx2", "neon"] {
             assert!(report(kernels).notice().is_none(), "{kernels}");
         }
     }

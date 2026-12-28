@@ -1,6 +1,95 @@
 import DictationCore
 import Foundation
 
+/// Which mark `VoicePage` is teaching right now: the main spoken anchor or one
+/// of the optional marks (whispered or second language).
+enum VoiceTeachingStep: Equatable {
+    case spoken
+    case extra(VoiceLockExtraMark)
+
+    var requiredSeconds: Int {
+        switch self {
+        case .spoken, .extra(.whispered): 12
+        case .extra(.otherLanguage): 10
+        }
+    }
+
+    var voiceThreshold: Float {
+        switch self {
+        case .extra(.whispered): ReadingPace.whisper
+        case .spoken, .extra(.otherLanguage): ReadingPace.voice
+        }
+    }
+
+    /// Enrollment credits whole accepted samples. A retry doesn't move the
+    /// percentage, and an almost complete whisper mustn't round up to 100%.
+    func progress(for seconds: Double) -> String {
+        if self == .extra(.whispered) {
+            let fraction = min(1, max(0, seconds / Double(requiredSeconds)))
+            let share = (fraction * 100).rounded(.down) / 100
+            return share.formatted(.percent.precision(.fractionLength(0)).locale(L10n.shared.language.locale))
+        }
+        let clamped = String(min(requiredSeconds, Int(seconds)))
+        return requiredSeconds == 12 ? L10n.tr("%@ of 12 s", clamped) : L10n.mac("%@ of 10 s", clamped)
+    }
+
+    var readyLead: String {
+        switch self {
+        case .spoken:
+            L10n.mac("Read this aloud, the way you usually talk. It takes about 15 seconds, once.")
+        case .extra(.whispered):
+            // The shared keys retain their wording. Every Mac Glossary,
+            // including English, gives the whisper lesson its own copy.
+            L10n.mac("Now whisper it, closer and in a quiet place. It takes about 12 seconds.")
+        case .extra(.otherLanguage):
+            L10n.mac("Read in your other language, the way you usually talk. It takes about 10 seconds.")
+        }
+    }
+
+    var taughtLead: String {
+        switch self {
+        case .spoken:
+            L10n.mac("Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers.")
+        case .extra(.whispered):
+            L10n.mac("Ramble knows your whisper too.")
+        case .extra(.otherLanguage):
+            L10n.mac("Ramble knows your other language too.")
+        }
+    }
+
+    /// A whisper is judged against the person's own speech. A voice learned
+    /// before that was measured can be read once more, when a whisper is about
+    /// to be taught and at no other time. Reading it again starts the voice
+    /// anew, so it isn't offered where another mark would be lost with it, nor to
+    /// whoever has read aloud a moment ago.
+    func offersVoiceFirst(for profile: VoiceLockProfile?, isContinuation: Bool = false) -> Bool {
+        guard self == .extra(.whispered), !isContinuation, let profile else { return false }
+        return profile.spokenVoicingRatio == nil && !profile.hasWhisperedMark && !profile.hasOtherLanguageMark
+    }
+
+    func line(at index: Int) -> String {
+        switch self {
+        case .spoken:
+            let lines = ReadLine.readAloudLines
+            let named = lines[index % lines.count]
+            return L10n.tr(named)
+        case .extra(.whispered):
+            switch index % 4 {
+            case 0: return L10n.mac("This is my quiet voice, late at night or close to the screen.")
+            case 1: return L10n.mac("When I whisper to myself, keep my words and leave the room out.")
+            case 2: return L10n.mac("Soft and steady, just a few more words until it knows me.")
+            default: return L10n.mac("Close to the microphone in a quiet room, one last line.")
+            }
+        case .extra(.otherLanguage):
+            switch index % 3 {
+            case 0: return L10n.mac("Speak in your other language — read anything nearby, or say what you did today.")
+            case 1: return L10n.mac("Keep talking in that language at your normal pace.")
+            default: return L10n.mac("A few more seconds in your other language.")
+            }
+        }
+    }
+}
+
 /// How far the teaching of a voice is. Only what the page shows: how loud it is
 /// comes many times a second and goes to the field alone.
 enum VoiceStage: Equatable {
@@ -14,7 +103,7 @@ enum VoiceStage: Equatable {
 
     /// What the person can do so that it goes on.
     enum Advice: Equatable {
-        case tooQuiet, tooNoisy, anotherVoice, silence
+        case tooQuiet, tooNoisy, anotherVoice, notAWhisper, whisperTooFar, silence
         case noMicrophone, notSaved, denied
 
         var text: String {
@@ -22,6 +111,8 @@ enum VoiceStage: Equatable {
             case .tooQuiet: L10n.tr("A little louder, or closer to the microphone.")
             case .tooNoisy: L10n.tr("Read in your normal voice. If it’s noisy, try a quieter spot.")
             case .anotherVoice: L10n.tr("Ramble heard someone else too. Read the line on your own.")
+            case .notAWhisper: L10n.mac("Ramble still heard your voice. Whisper with breath only.")
+            case .whisperTooFar: L10n.mac("Whisper a little closer to the microphone.")
             case .silence: L10n.tr("Ramble cannot hear you. Check the microphone.")
             case .noMicrophone: L10n.tr("Ramble cannot find a microphone.")
             case .notSaved: L10n.tr("Your voice couldn't be saved on this Mac.")
@@ -30,7 +121,10 @@ enum VoiceStage: Equatable {
         }
 
         /// The line was heard and did not count: it is read once more.
-        var asksAgain: Bool { self == .tooQuiet || self == .tooNoisy || self == .anotherVoice }
+        var asksAgain: Bool {
+            self == .tooQuiet || self == .tooNoisy || self == .anotherVoice
+                || self == .notAWhisper || self == .whisperTooFar
+        }
     }
 
     /// `isKnown`: the voice was taught before, and only the model was missing.
@@ -48,6 +142,8 @@ enum VoiceStage: Equatable {
             case .tooQuiet: self = .listening(enrolled: enrolled, line: line, advice: .tooQuiet)
             case .tooNoisy: self = .listening(enrolled: enrolled, line: line, advice: .tooNoisy)
             case .anotherVoice: self = .listening(enrolled: enrolled, line: line, advice: .anotherVoice)
+            case .notAWhisper: self = .listening(enrolled: enrolled, line: line, advice: .notAWhisper)
+            case .whisperTooFar: self = .listening(enrolled: enrolled, line: line, advice: .whisperTooFar)
             case .silence: self = .listening(enrolled: enrolled, line: line, advice: .silence)
             case nil: self = .listening(enrolled: enrolled, line: line, advice: nil)
             }
@@ -71,18 +167,41 @@ enum VoiceStage: Equatable {
 
     /// The line over the sentence: what to do, what went wrong, or that it is
     /// done.
-    var lead: String {
-        if let advice { return advice.text }
-        return self == .taught
-            ? L10n.mac("Ramble knows your voice.")
-            : L10n.mac("Read this aloud, the way you usually talk. It takes about 15 seconds, once.")
+    var lead: String { lead(for: .spoken) }
+
+    func lead(for step: VoiceTeachingStep, isContinuation: Bool = false) -> String {
+        if let advice {
+            if advice == .anotherVoice, step == .extra(.whispered) {
+                return L10n.mac("Whisper once more, closer to the microphone and in a quiet place.")
+            }
+            return advice.text
+        }
+        if self == .taught {
+            return step.taughtLead
+        }
+        if isContinuation, step == .extra(.whispered) {
+            return Self.whisperContinuationLead
+        }
+        return step.readyLead
+    }
+
+    private static var whisperContinuationLead: String {
+        L10n.mac("Now the same, whispered. It takes about 12 seconds.")
+    }
+
+    /// Spoken once by VoiceOver (with the microphone closed) when the voice
+    /// lesson goes on by itself to the whisper step.
+    static var whisperContinuationAnnouncement: String {
+        "\(L10n.tr("Your voice is saved. You can add your whisper later in Settings.")) \(whisperContinuationLead)"
     }
 
     /// Said by VoiceOver, and only with the microphone closed: anything that is
     /// spoken while it listens would be learned as the voice.
-    var announcement: String? {
+    var announcement: String? { announcement(for: .spoken) }
+
+    func announcement(for step: VoiceTeachingStep) -> String? {
         switch self {
-        case .taught, .stopped: lead
+        case .taught, .stopped: lead(for: step)
         case .needsModel, .ready, .listening: nil
         }
     }
@@ -128,11 +247,19 @@ struct ReadingPace: Equatable {
     static let secondsForLine = 3.5
     /// Under this it is the room and not a voice.
     static let voice: Float = 0.08
+    /// Quieter threshold for whispered speech (~-54 dBFS) so whispering counts
+    /// as live voice activity rather than silence.
+    static let whisper: Float = 0.01
 
+    let voiceThreshold: Float
     private var line = 0
     private var spoken: TimeInterval = 0
     private var last: TimeInterval?
     private var advice: VoiceStage.Advice?
+
+    init(voiceThreshold: Float = Self.voice) {
+        self.voiceThreshold = voiceThreshold
+    }
 
     mutating func hear(level: Float, line: Int, advice: VoiceStage.Advice?, at time: TimeInterval) {
         let isNew = advice != self.advice && advice?.asksAgain == true
@@ -141,7 +268,7 @@ struct ReadingPace: Equatable {
         if line != self.line || isNew || isAgain { spoken = 0 }
         self.line = line
         self.advice = advice
-        if level > Self.voice, let last { spoken += min(0.2, max(0, time - last)) }
+        if level > voiceThreshold, let last { spoken += min(0.2, max(0, time - last)) }
         last = time
     }
 

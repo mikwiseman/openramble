@@ -70,12 +70,14 @@ test("words that are marked are copied by the app too", { skip }, async () => {
   await page.keyboard.press("Control+c");
   assert.match(await copied(page), /^Let’s meet.*contract\.$/);
   // A press that ends a selection opens no word.
+  await page.evaluate(() => getSelection().removeAllRanges());
   const { x, y } = await wordPlace(page, "Wednesday");
   await page.mouse.move(x - 20, y);
   await page.mouse.down();
   await page.mouse.move(x + 200, y);
   await page.mouse.up();
-  assert.equal(await page.$(".fix"), null);
+  assert.notEqual(await page.evaluate(() => String(getSelection())), "");
+  assert.equal(await page.locator(".fix").count(), 0);
 });
 
 test("a copy that fails is said", { skip }, async () => {
@@ -152,9 +154,9 @@ test("a word can be put right with the keyboard alone, and a refusal is said", {
   assert.equal(await heard(), "greet");
   await page.keyboard.press("Escape");
   assert.ok(await hasKeyboard(page, ".said"));
-  // The arrows go on from the word that was open, and say where they are.
+  // The arrows go on from the word that was open, and say where they are: the place, and never the word.
   await page.keyboard.press("ArrowRight");
-  await shows(page, "#spoken", "on");
+  await shows(page, "#spoken", "3 of 11");
   await page.keyboard.press("Enter");
   assert.equal(await heard(), "on");
 });

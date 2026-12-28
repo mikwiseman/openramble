@@ -112,6 +112,10 @@ public struct FileTranscriber: Sendable {
         var dispatchSeconds = 0.0
         var allConditioned = true
         var decodedChunks = 0
+        // File transcription never receives Eyes encoder hints (`en75/FOR-APP.md`).
+        // A >30 s live dictation (`isDictation == true`) running the Eyes second
+        // reading may still carry take-scoped hints sliced per chunk.
+        let takeHints = isDictation ? RecognitionHints.current : nil
         onUpdate?(FileTranscriptionProgress(fraction: 0, audioDuration: chunks.duration, text: "", words: []))
         var next = try await chunks.next()
         while let chunk = next {
@@ -120,9 +124,22 @@ public struct FileTranscriber: Sendable {
             async let following = chunks.next()
             let chunkCond = speakerConditioning?.sliced(startSample: chunk.startFrame, endSample: chunk.endFrame)
             let samples = quiet?.raised(chunk.samples) ?? chunk.samples
-            let result = try await decode(
-                samples, generation: generation, isDictation: isDictation, speakerConditioning: chunkCond
+            let chunkHints = isDictation
+                ? EyesCoverageRule.filter(
+                    takeHints?.sliced(startSample: chunk.startFrame, endSample: chunk.endFrame),
+                    samples: samples
+                )
+                : nil
+            let cut = RecognitionCut.piece(
+                before: chunk.startFrame > 0, after: Double(chunk.endFrame) < chunks.duration * 16_000 - 0.5
             )
+            let result = try await RecognitionCut.$current.withValue(cut) {
+                try await RecognitionHints.$current.withValue(chunkHints) {
+                    try await decode(
+                        samples, generation: generation, isDictation: isDictation, speakerConditioning: chunkCond
+                    )
+                }
+            }
             decodedChunks += 1
             allConditioned = allConditioned && result.usedSpeakerConditioning
             let beforeCount = joiner.words.count

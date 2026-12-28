@@ -33,6 +33,8 @@ int ore_metal_available(void);
 // weight buffer, compiled pipeline states, and cached position projections).
 ore_metal_model * ore_metal_model_get(const struct ore_model * m);
 void              ore_metal_model_destroy(ore_metal_model * mm);
+// Releases any cached GPU hint weight buffer when model hints are replaced.
+void              ore_metal_model_reset_hints(ore_metal_model * mm);
 
 ore_metal_session * ore_metal_session_create(const struct ore_model * m, ore_metal_model * mm);
 void                ore_metal_session_destroy(ore_metal_session * ms);
@@ -50,13 +52,17 @@ void ore_metal_session_wake(ore_metal_session * ms);
 // key-up so the GPU lifts to peak P-state before ore_metal_encode().
 void ore_metal_session_prewarm(ore_metal_session * ms);
 
-// Runs subsampling + all 24 Conformer blocks on Metal.
+// Runs subsampling + all Conformer blocks on Metal.
+// When `reuse_pre_x != 0`, skips mel upload and subsampling by blitting the
+// session's cached pre-encode `x_buf` (`save_pre_x != 0` populates that cache).
 // On success *enc_out points to [*T_out][d_model] floats owned by the session.
 // Returns 1 on success, 0 on abort or out-of-memory, or -1 when GPU work is
 // disallowed or failed (for example, iOS backgrounding) so the caller can
 // transparently complete the clip on CPU.
 int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n_samples,
                      const float ** enc_out, int * T_out);
+int ore_metal_encode_ex(struct ore_session * s, const float * mel, int T_mel, int n_samples,
+                        int reuse_pre_x, int save_pre_x, const float ** enc_out, int * T_out);
 
 #endif  // ORE_HAS_METAL
 

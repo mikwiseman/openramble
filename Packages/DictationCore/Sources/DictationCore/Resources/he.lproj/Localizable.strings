@@ -469,7 +469,7 @@
 "Retry %@ update" = "ניסיון חוזר: עדכון ל-%@";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "מוריד כ-%@ מ״ב ברקע. בינתיים ההכתבה ממשיכה לעבוד.";
 "Dictation keeps using the current model until verification finishes." = "ההכתבה ממשיכה להשתמש במודל הנוכחי עד לסיום הבדיקה.";
-"Dictation keeps working without it." = "ההכתבה ממשיכה לעבוד גם בלעדיו.";
+"Dictation keeps working without it." = "אפשר להמשיך להכתיב.";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "זיהוי הדוברים משתמש ב-pyannote segmentation (MIT) וב-WeSpeaker ResNet34 (CC BY 4.0), המרה ל-CoreML: FluidInference.";
 "Share…" = "שיתוף…";
 
@@ -595,7 +595,8 @@
 "Separates your voice from others on this Mac." = "מפריד את הקול שלך מאחרים ב-Mac הזה.";
 "Show Ramble in" = "הצגת Ramble";
 "Show support folder" = "הצגת תיקיית התמיכה";
-"Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "הדיבור מזוהה ב-Mac זה. Ramble מתחבר לאינטרנט רק כדי להוריד את מודל הדיבור ולבדוק עדכונים.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "הדיבור מזוהה ב-Mac זה. Ramble מתחבר לאינטרנט רק עבור עדכונים ולהורדת מודלי דיבור, מודלים נוספים או קובצי שיעורים שתבקש. אם תוסיף מכשיר נוסף, הוא מסתנכרן ברשת המקומית שלך בלבד.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "הדיבור מזוהה ב-Mac זה. Ramble מתחבר לאינטרנט רק עבור עדכונים ולהורדת מודלי דיבור שתבקש. אם תוסיף מכשיר נוסף, הוא מסתנכרן ברשת המקומית שלך בלבד.";
 "Speech model installation failed" = "התקנת מודל הדיבור נכשלה";
 "Speech model installation failed. %@" = "התקנת מודל הדיבור נכשלה. %@";
 "Speech model needs repair" = "מודל הדיבור דורש תיקון";
@@ -608,7 +609,7 @@
 "Stop and insert" = "עצירה והדבקה";
 "Stop and quit" = "עצירה ויציאה";
 "Stopped when Ramble quit." = "נעצרה ביציאה מ-Ramble.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "ההכתבה נכשלה. השמע שלך נשמר. בפתיחה הבאה של Ramble הוא יופיע בתפריט, תחת ״הקלטות ששוחזרו״.";
+"If Ramble recovers this recording, you find it in the menu under Recovered Recordings." = "אם Ramble ישחזר את ההקלטה הזו, היא תופיע בתפריט, תחת ״הקלטות ששוחזרו״.";
 "The dictations and their audio are removed from this Mac." = "ההכתבות והשמע שלהן יוסרו מ-Mac זה.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "בהקלטה האחרונה לא נשמע דבר ממה שמתנגן ב-Mac. יש לאשר את Ramble תחת ״הקלטת המסך ושמע המערכת״ ולהפעיל מחדש את היישום.";
 "The speech model is being deleted." = "מודל הדיבור נמחק כעת.";
@@ -743,4 +744,121 @@
 "General" = "כללי";
 " Its sound is in your list, where you can transcribe it again." = " השמע שלה נמצא ברשימה, ומשם אפשר לתמלל אותו שוב.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " השמע שלך נשמר. בפתיחה הבאה של Ramble הוא יופיע ברשימה.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "ההכתבה נכשלה. השמע שלך נשמר. בפתיחה הבאה של Ramble הוא יופיע ברשימה.";
+"If Ramble recovers this recording, you find it in your list." = "אם Ramble ישחזר את ההקלטה הזו, היא תופיע ברשימה.";
+"%@ of 10 s" = "%@ מתוך 10 שנ׳";
+"A few more seconds in your other language." = "עוד כמה שניות בשפה האחרת שלך.";
+"Close to the microphone in a quiet room, one last line." = "קרוב למיקרופון בחדר שקט, שורה אחרונה.";
+"Keep talking in that language at your normal pace." = "ממשיכים לדבר בשפה הזו בקצב הרגיל שלך.";
+"Now whisper it" = "עכשיו בלחישה";
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "עכשיו לוחשים, קרוב יותר למיקרופון ובמקום שקט. זה לוקח בערך 12 שניות.";
+"Now whisper it…" = "עכשיו בלחישה…";
+"Ramble knows your other language too." = "Ramble מכיר גם את השפה האחרת שלך.";
+"Ramble knows your whisper too." = "Ramble מכיר גם את הלחישה שלך.";
+"Ramble still heard your voice. Whisper with breath only." = "Ramble עדיין שמע את הקול שלך. יש ללחוש בלי קול, רק עם אוויר.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble מבחין בלחישה טוב יותר אם קוראים קודם בקול רם פעם נוספת. זה לוקח בערך 15 שניות.";
+"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Ramble כותב לחישות הכי טוב עם מודל דיבור נוסף. הוא לא נמצא ב-Mac הזה.";
+"Read aloud first" = "קריאה בקול רם קודם";
+"Read in your other language, the way you usually talk. It takes about 10 seconds." = "קוראים בשפה האחרת שלך, כמו שבדרך כלל מדברים. זה לוקח בערך 10 שניות.";
+"Read it in your other language" = "קריאה בשפה האחרת שלך";
+"Read your other language again" = "קריאה מחדש בשפה האחרת";
+"Remove other language" = "הסרת השפה האחרת";
+"Remove whisper" = "הסרת הלחישה";
+"Skip" = "דילוג";
+"Soft and steady, just a few more words until it knows me." = "בשקט וברוגע, רק עוד כמה מילים עד שהוא יכיר אותי.";
+"Speak in your other language — read anything nearby, or say what you did today." = "מדברים בשפה האחרת שלך: אפשר לקרוא משהו שנמצא לידך, או לספר איך עבר היום.";
+"This is my quiet voice, late at night or close to the screen." = "זה הקול השקט שלי, מאוחר בלילה או קרוב למסך.";
+"To take other voices out, Ramble needs to hear you once more. 15 seconds." = "כדי להשאיר קולות אחרים בחוץ, Ramble צריך לשמוע אותך שוב. 15 שניות.";
+"Voice and other language. Kept only on this Mac." = "קול ושפה אחרת. נשמרים רק ב-Mac הזה.";
+"Voice and whisper. Kept only on this Mac." = "קול ולחישה. נשמרים רק ב-Mac הזה.";
+"Voice, whisper and other language. Kept only on this Mac." = "קול, לחישה ושפה אחרת. נשמרים רק ב-Mac הזה.";
+"When I whisper to myself, keep my words and leave the room out." = "בלחישה שקטה לעצמי, שמור את המילים שלי והשאר את הרעש בחדר בחוץ.";
+"Whisper a little closer to the microphone." = "יש ללחוש קצת קרוב יותר למיקרופון.";
+"Whisper again" = "לחישה מחדש";
+"Whisper again…" = "לחישה מחדש…";
+"Whisper once more, closer to the microphone and in a quiet place." = "יש ללחוש שוב, קרוב יותר למיקרופון ובמקום שקט.";
+"Also read my lips" = "גם קריאת שפתיים";
+"Camera pictures stay in memory on this Mac and are never saved." = "תמונות מהמצלמה נשארות בזיכרון של ה-Mac הזה ולא נשמרות לעולם.";
+"Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble מסתכל על הפה שמול ה-Mac, של מי שזה לא יהיה.";
+"Extra models" = "מודלים נוספים";
+"Missing: %@" = "מודלים חסרים: %@";
+"sound cleaner" = "ניקוי שמע";
+"English" = "אנגלית";
+"Russian" = "רוסית";
+"lip reading" = "קריאת שפתיים";
+"Downloading extra models" = "מוריד מודלים נוספים";
+"Removing extra models" = "מסיר מודלים נוספים";
+"Remove extra models?" = "להסיר את המודלים הנוספים?";
+"Learn my lips" = "למידת תנועת השפתיים שלי";
+"Keeps numbers about how your lips move on this Mac." = "נתוני מדידה של תנועת השפתיים שלך נשמרים ב-Mac הזה.";
+
+/* Download and repair details */
+"unapproved address: %@" = "הכתובת לא אושרה: %@";
+"%@ bytes instead of %@" = "גודל בבתים: %@ במקום %@";
+"unknown address" = "כתובת לא ידועה";
+"invalid Content-Range header" = "טווח נתונים לא תקין";
+"server resumed at byte %@ instead of %@" = "השרת חידש את ההורדה בבית מספר %@ במקום %@";
+"couldn't create temporary download file" = "לא ניתן ליצור קובץ זמני להורדה";
+"temporary download file was not open" = "קובץ ההורדה הזמני לא היה פתוח";
+"couldn't recover an interrupted model update" = "לא ניתן לחדש את עדכון המודל שנקטע";
+"the model's ready marker is missing" = "חסר האישור שהמודל מוכן";
+"the model marker is incompatible with this app version" = "פרטי הזיהוי של המודל אינם תואמים לגרסה זו של היישום";
+"the model marker is damaged" = "פרטי הזיהוי של המודל פגומים";
+"%@ is a symbolic link" = "הקובץ %@ הוא קישור סמלי";
+"the model folder is missing" = "תיקיית המודל חסרה";
+"couldn't read the model files" = "לא ניתן לקרוא את קובצי המודל";
+"a model file escaped the install directory" = "קובץ של המודל נמצא מחוץ לתיקיית ההתקנה";
+"unexpected file %@" = "קובץ לא צפוי: %@";
+"wrong size for %@" = "גודל שגוי לקובץ %@";
+"%@ is damaged" = "הקובץ %@ פגום";
+"missing files: %@" = "קבצים חסרים: %@";
+"download cancelled, but the partial files weren't deleted: %@" = "ההורדה בוטלה, אבל הקבצים החלקיים לא נמחקו: %@";
+"%@; staging wasn't deleted: %@" = "%@. התיקייה הזמנית לא נמחקה: %@";
+"no public address is published yet for %@" = "טרם פורסמה כתובת עבור %@";
+"couldn't build a URL for %@" = "לא ניתן ליצור כתובת עבור %@";
+"couldn't store %@: %@" = "לא ניתן לשמור את %@: %@";
+"couldn't delete the model: %@" = "לא ניתן למחוק את המודל: %@";
+"no public download address is published yet" = "טרם פורסמה כתובת להורדה";
+
+/* Recording errors */
+"already running" = "ההקלטה כבר מתבצעת";
+"microphone unavailable" = "המיקרופון לא זמין";
+"another app has exclusive access to the microphone" = "יישום אחר משתמש במיקרופון באופן בלעדי";
+"couldn't create the recording format" = "לא ניתן ליצור את תבנית ההקלטה";
+"no input unit to choose a microphone on" = "אין כניסה לבחירת מיקרופון";
+"the chosen microphone didn't accept the recording (%@)" = "המיקרופון שנבחר דחה את ההקלטה (%@)";
+"the audio tap could not be created (%@)" = "לא ניתן להגדיר הקלטה של שמע המערכת (%@)";
+"the audio tap device could not be created (%@)" = "לא ניתן ליצור התקן להקלטת שמע המערכת (%@)";
+"couldn't describe the tap's audio format" = "לא ניתן לזהות את תבנית שמע המערכת";
+"the audio tap could not be read (%@)" = "לא ניתן לקרוא את שמע המערכת (%@)";
+"the audio tap could not be started (%@)" = "לא ניתן להתחיל בהקלטת שמע המערכת (%@)";
+"couldn't convert %@ Hz / %@ ch to 16 kHz mono" = "נכשלה ההמרה מ־%@ הרץ / %@ ער׳ למונו ב־16 קה״ץ";
+"another audio disk write is still in progress" = "כתיבת שמע אחר לכונן עדיין נמשכת";
+"the audio disk queue couldn't keep up" = "השמע לא נכתב לכונן בזמן";
+"audio conversion failed: %@" = "המרת השמע נכשלה: %@";
+"the microphone didn't provide Float32 PCM" = "המיקרופון לא סיפק שמע בתבנית Float32 PCM";
+"couldn't create a 16 kHz mono buffer" = "לא ניתן ליצור מאגר מונו ב־16 קה״ץ";
+"the converter rejected an audio frame" = "הממיר דחה מקטע שמע";
+"the converter didn't return Float32 PCM" = "הממיר לא החזיר שמע בתבנית Float32 PCM";
+
+/* otherVoiceWaits */
+"Your voice wasn't heard. Not pasted." = "הקול שלך לא נשמע. לא הודבק טקסט.";
+
+/* LoudEmptyTake */
+"Too loud to be sure. Your recording is in History." = "רועש מדי מכדי להיות בטוחים. ההקלטה שלך בהיסטוריה.";
+"Read it again" = "לזהות שוב";
+"Read again without the Lock" = "לזהות שוב בלי Voice Lock";
+
+/* WhisperLessonFlow & UntaughtWhisperTake */
+"Later" = "אחר כך";
+"Now the same, whispered. It takes about 12 seconds." = "עכשיו אותו הדבר, בלחישה. זה לוקח בערך 12 שניות.";
+"Your voice is saved. You can add your whisper later in Settings." = "הקול שלך נשמר. אפשר להוסיף את הלחישה שלך אחר כך בהגדרות.";
+"Your whisper isn’t taught yet." = "הלחישה שלך עדיין לא נלמדה.";
+"Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble עדיין לא מכיר את הלחישה שלך. ההקלטה שלך בהיסטוריה.";
+
+/* DraftHoldRule */
+"Held for review" = "מוחזק לבדיקה";
+"Your voice wasn't clear enough. Held for review." = "הקול שלך לא היה ברור מספיק. מוחזק לבדיקה.";
+"Short take wasn't confirmed as your voice. Held for review." = "ההקלטה הקצרה לא אומתה כקול שלך. מוחזק לבדיקה.";
+"Whispered take wasn't confirmed as your voice. Held for review." = "הלחישה לא אומתה כקול שלך. מוחזק לבדיקה.";
+"Microphone changed and voice wasn't confirmed. Held for review." = "המיקרופון הוחלף והקול לא אומת. מוחזק לבדיקה.";
+"Quiet take wasn't confirmed as your voice. Held for review." = "ההקלטה השקטה לא אומתה כקול שלך. מוחזק לבדיקה.";

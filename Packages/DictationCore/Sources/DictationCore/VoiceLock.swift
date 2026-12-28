@@ -1,6 +1,14 @@
 import Foundation
 
-/// Acoustic regime slot inside a `K=4` multi-prototype Voice Lock profile.
+/// How a stored Voice Lock mark was spoken.
+public enum VoiceLockPrototypeKind: String, Codable, Sendable, Equatable {
+    /// Normal voiced speech (no similarity handicap).
+    case spoken
+    /// Whispered speech (`VoiceLockGate.defaultWhisperedHandicap` subtracted from similarity).
+    case whispered
+}
+
+/// Acoustic regime slot inside a multi-prototype Voice Lock profile.
 public enum VoiceLockPrototypeSlot: String, Codable, Sendable, Equatable {
     /// Slot 0: immutable clean anchor learned during onboarding.
     case anchorClean
@@ -8,36 +16,110 @@ public enum VoiceLockPrototypeSlot: String, Codable, Sendable, Equatable {
     case quietClose
     /// Slot 2: noisy / café room speech (`snrDB < 12.0`).
     case noisyRoom
-    /// Slot 3: normal-level alternate speaking style or cadence.
+    /// Slot 3: normal-level alternate speaking style or second language.
     case altStyle
+    /// Whispered voice mark with a `0.15` similarity handicap.
+    case whispered
+
+    /// Default speaking kind for this slot when omitted by an older profile file.
+    public var defaultKind: VoiceLockPrototypeKind {
+        self == .whispered ? .whispered : .spoken
+    }
+
+    /// Default likeness handicap subtracted from short and long similarities.
+    public var defaultHandicap: Float {
+        self == .whispered ? VoiceLockGate.defaultWhisperedHandicap : 0.0
+    }
+
+    /// Whether pre-whisper Voice Lock readers recognize this slot name in `prototypes`.
+    public var isLegacySlot: Bool {
+        self != .whispered
+    }
 }
 
 /// One L2-normalized 256-dim prototype inside a `version: 2` Voice Lock profile.
 public struct VoiceLockPrototype: Codable, Sendable, Equatable {
     public var slot: VoiceLockPrototypeSlot
+    public var kind: VoiceLockPrototypeKind
+    public var handicap: Float
     public var embedding: [Float]
     public var voicedSeconds: Double
     public var rmsDBFS: Double
+    /// How far the microphone's input was turned up when this was said, in dB.
+    /// `nil` where the device doesn't tell, or for a voice taught before this was kept.
+    public var inputDecibels: Double?
     public var snrDB: Double?
     public var immutable: Bool
     public var updatedAt: Date
+
+    private enum CodingKeys: String, CodingKey {
+        case slot
+        case kind
+        case handicap
+        case embedding
+        case voicedSeconds
+        case rmsDBFS
+        case inputDecibels
+        case snrDB
+        case immutable
+        case updatedAt
+    }
 
     public init(
         slot: VoiceLockPrototypeSlot,
         embedding: [Float],
         voicedSeconds: Double,
         rmsDBFS: Double,
+        inputDecibels: Double? = nil,
         snrDB: Double? = nil,
         immutable: Bool,
-        updatedAt: Date = Date()
+        updatedAt: Date = Date(),
+        kind: VoiceLockPrototypeKind? = nil,
+        handicap: Float? = nil
     ) {
         self.slot = slot
+        self.kind = kind ?? slot.defaultKind
+        self.handicap = handicap ?? slot.defaultHandicap
         self.embedding = embedding
         self.voicedSeconds = voicedSeconds
         self.rmsDBFS = rmsDBFS
+        self.inputDecibels = inputDecibels
         self.snrDB = snrDB
         self.immutable = immutable
         self.updatedAt = updatedAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let decodedSlot = try container.decode(VoiceLockPrototypeSlot.self, forKey: .slot)
+        slot = decodedSlot
+        kind = try container.decodeIfPresent(VoiceLockPrototypeKind.self, forKey: .kind) ?? decodedSlot.defaultKind
+        handicap = try container.decodeIfPresent(Float.self, forKey: .handicap) ?? decodedSlot.defaultHandicap
+        embedding = try container.decode([Float].self, forKey: .embedding)
+        voicedSeconds = try container.decode(Double.self, forKey: .voicedSeconds)
+        rmsDBFS = try container.decode(Double.self, forKey: .rmsDBFS)
+        inputDecibels = try container.decodeIfPresent(Double.self, forKey: .inputDecibels)
+        snrDB = try container.decodeIfPresent(Double.self, forKey: .snrDB)
+        immutable = try container.decode(Bool.self, forKey: .immutable)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(slot, forKey: .slot)
+        if !slot.isLegacySlot || kind != slot.defaultKind {
+            try container.encode(kind, forKey: .kind)
+        }
+        if !slot.isLegacySlot || handicap != slot.defaultHandicap {
+            try container.encode(handicap, forKey: .handicap)
+        }
+        try container.encode(embedding, forKey: .embedding)
+        try container.encode(voicedSeconds, forKey: .voicedSeconds)
+        try container.encode(rmsDBFS, forKey: .rmsDBFS)
+        try container.encodeIfPresent(inputDecibels, forKey: .inputDecibels)
+        try container.encodeIfPresent(snrDB, forKey: .snrDB)
+        try container.encode(immutable, forKey: .immutable)
+        try container.encode(updatedAt, forKey: .updatedAt)
     }
 
     public var isValid: Bool {
@@ -45,16 +127,23 @@ public struct VoiceLockPrototype: Codable, Sendable, Equatable {
             && embedding.allSatisfy(\.isFinite)
             && voicedSeconds.isFinite
             && rmsDBFS.isFinite
+            && handicap.isFinite
+            && handicap >= 0
     }
 }
 
 /// Locally learned on-device voiceprint for Voice Lock (`version: 2` schema,
-/// backward compatible with `version: 1` JSON lacking `prototypes`).
+/// backward compatible with `version: 1` JSON lacking `prototypes` and
+/// forward compatible with older `version: 2` readers that only recognize
+/// legacy slot names inside `prototypes`).
 ///
-/// `embedding` holds the 256-float L2-normalized centroid (~1 KB, used for
-/// global FiLM and `v1` fallback). `prototypes` holds up to `K = 4` regime
-/// prototypes with an immutable Slot 0 (`anchorClean`). Stored only on this
-/// device, excluded from backups, and removable in one click.
+/// `embedding` holds the 256-float L2-normalized spoken anchor/centroid (~1 KB,
+/// used for `v1` fallback). `prototypes` holds up to `K = 4` regime marks with
+/// an immutable Slot 0 (`anchorClean`). Non-legacy slots (such as `.whispered`)
+/// serialize under `extraPrototypes` so older readers ignore them instead of
+/// failing to decode the profile or applying a whispered mark without its
+/// handicap. Stored only on this device, excluded from backups, and removable
+/// in one click.
 public struct VoiceLockProfile: Codable, Sendable, Equatable {
     public var embedding: [Float]
     public var enrolledSeconds: Double
@@ -62,6 +151,15 @@ public struct VoiceLockProfile: Codable, Sendable, Equatable {
     public var enrolledDeviceUID: String?
     public var updatedAt: Date
     public var prototypes: [VoiceLockPrototype]
+    /// Optional median self-likeness recorded on the owner's solo Voice Lock
+    /// enrollment sample. Present when the owner recorded a sample (enables
+    /// `SeeingLockRule` mark-anchored filtering with or without a camera);
+    /// `nil` otherwise (keeps today's words letter-for-letter untouched).
+    public var enrollmentSelfLikeness: Double?
+    /// The person's own ordinary speech: energy of 80 to 450 Hz against 1.5 to
+    /// 6 kHz, the geometric middle of the lesson. A whisper is judged against
+    /// it. `nil` for a voice taught before this was kept.
+    public var spokenVoicingRatio: Double?
 
     private enum CodingKeys: String, CodingKey {
         case embedding
@@ -70,6 +168,9 @@ public struct VoiceLockProfile: Codable, Sendable, Equatable {
         case enrolledDeviceUID
         case updatedAt
         case prototypes
+        case enrollmentSelfLikeness
+        case spokenVoicingRatio
+        case extraPrototypes
     }
 
     public init(
@@ -78,7 +179,9 @@ public struct VoiceLockProfile: Codable, Sendable, Equatable {
         sampleCount: Int,
         enrolledDeviceUID: String?,
         updatedAt: Date = Date(),
-        prototypes: [VoiceLockPrototype] = []
+        prototypes: [VoiceLockPrototype] = [],
+        enrollmentSelfLikeness: Double? = nil,
+        spokenVoicingRatio: Double? = nil
     ) {
         self.embedding = embedding
         self.enrolledSeconds = enrolledSeconds
@@ -86,6 +189,16 @@ public struct VoiceLockProfile: Codable, Sendable, Equatable {
         self.enrolledDeviceUID = enrolledDeviceUID
         self.updatedAt = updatedAt
         self.prototypes = prototypes
+        if let selfLike = enrollmentSelfLikeness, selfLike.isFinite {
+            self.enrollmentSelfLikeness = selfLike
+        } else {
+            self.enrollmentSelfLikeness = nil
+        }
+        self.spokenVoicingRatio = spokenVoicingRatio.flatMap(Self.usableRatio)
+    }
+
+    private static func usableRatio(_ ratio: Double) -> Double? {
+        ratio.isFinite && ratio > 0 ? ratio : nil
     }
 
     public init(from decoder: Decoder) throws {
@@ -95,7 +208,13 @@ public struct VoiceLockProfile: Codable, Sendable, Equatable {
         sampleCount = try container.decode(Int.self, forKey: .sampleCount)
         enrolledDeviceUID = try container.decodeIfPresent(String.self, forKey: .enrolledDeviceUID)
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)
-        prototypes = try container.decodeIfPresent([VoiceLockPrototype].self, forKey: .prototypes) ?? []
+        let legacy = try container.decodeIfPresent([VoiceLockPrototype].self, forKey: .prototypes) ?? []
+        let extra = try container.decodeIfPresent([VoiceLockPrototype].self, forKey: .extraPrototypes) ?? []
+        prototypes = Self.mergePrototypes(legacy, extra)
+        let decodedSelfLike = try container.decodeIfPresent(Double.self, forKey: .enrollmentSelfLikeness)
+        enrollmentSelfLikeness = decodedSelfLike.flatMap { $0.isFinite ? $0 : nil }
+        spokenVoicingRatio = try container.decodeIfPresent(Double.self, forKey: .spokenVoicingRatio)
+            .flatMap(Self.usableRatio)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -105,9 +224,37 @@ public struct VoiceLockProfile: Codable, Sendable, Equatable {
         try container.encode(sampleCount, forKey: .sampleCount)
         try container.encodeIfPresent(enrolledDeviceUID, forKey: .enrolledDeviceUID)
         try container.encode(updatedAt, forKey: .updatedAt)
-        if !prototypes.isEmpty {
-            try container.encode(prototypes, forKey: .prototypes)
+        let legacy = prototypes.filter(\.slot.isLegacySlot)
+        let extra = prototypes.filter { !$0.slot.isLegacySlot }
+        if !legacy.isEmpty {
+            try container.encode(legacy, forKey: .prototypes)
         }
+        if let selfLike = enrollmentSelfLikeness, selfLike.isFinite {
+            try container.encode(selfLike, forKey: .enrollmentSelfLikeness)
+        }
+        try container.encodeIfPresent(spokenVoicingRatio, forKey: .spokenVoicingRatio)
+        if !extra.isEmpty {
+            try container.encode(extra, forKey: .extraPrototypes)
+        }
+    }
+
+    private static func mergePrototypes(
+        _ legacy: [VoiceLockPrototype],
+        _ extra: [VoiceLockPrototype]
+    ) -> [VoiceLockPrototype] {
+        guard !extra.isEmpty else { return legacy }
+        var merged: [VoiceLockPrototype] = []
+        merged.reserveCapacity(legacy.count + extra.count)
+        for proto in legacy + extra {
+            if let idx = merged.firstIndex(where: { $0.slot == proto.slot }) {
+                if !merged[idx].immutable {
+                    merged[idx] = proto
+                }
+            } else {
+                merged.append(proto)
+            }
+        }
+        return merged
     }
 
     public var isReady: Bool {
@@ -149,6 +296,140 @@ public struct VoiceLockProfile: Codable, Sendable, Equatable {
     /// All active 256-dim prototype embeddings for multi-prototype FDDT/scan.
     public var prototypeEmbeddings: [[Float]] {
         effectivePrototypes.map(\.embedding)
+    }
+
+    /// Per-mark likeness handicaps aligned with `prototypeEmbeddings`.
+    public var prototypeHandicaps: [Float] {
+        effectivePrototypes.map(\.handicap)
+    }
+
+    /// How far the input may be turned up or down since the lesson, in dB, for what
+    /// it hears now to be as loud as it was then.
+    static let sameInput: Double = 3
+
+    /// How loud the person was in their lesson, in dBFS, for a take on `microphone`
+    /// whose input is turned up to `level` now. `nil` where that can't be compared: on
+    /// another microphone, with its input turned up or down, or when one of it isn't
+    /// known. An ordinary voice would seem as soft as a whisper there.
+    /// - Parameter microphone: its name in `VoiceLockProfileStore.deviceKey`.
+    public func lessonLoudness(on microphone: String?, level: Double?) -> Double? {
+        guard let microphone, let level, let taughtOn = enrolledDeviceUID, taughtOn == microphone,
+              let lesson = prototypes.first(where: { $0.slot == .anchorClean }), lesson.rmsDBFS.isFinite,
+              let then = lesson.inputDecibels, abs(level - then) <= Self.sameInput else { return nil }
+        return lesson.rmsDBFS
+    }
+
+    /// Keeps how far the input was turned up in the lesson that just ended.
+    public mutating func keepInputLevel(_ level: Double?) {
+        guard let lesson = prototypes.firstIndex(where: { $0.slot == .anchorClean }) else { return }
+        prototypes[lesson].inputDecibels = level.flatMap { $0.isFinite ? $0 : nil }
+    }
+
+    /// True when the profile holds a whispered voice mark.
+    public var hasWhisperedMark: Bool {
+        effectivePrototypes.contains { $0.slot == .whispered || $0.kind == .whispered }
+    }
+
+    /// True when the profile holds a second-language / alternate spoken mark.
+    public var hasOtherLanguageMark: Bool {
+        effectivePrototypes.contains { $0.slot == .altStyle }
+    }
+
+    /// Returns the active mark in `slot`, if present.
+    public func mark(in slot: VoiceLockPrototypeSlot) -> VoiceLockPrototype? {
+        effectivePrototypes.first { $0.slot == slot }
+    }
+
+    /// Returns a copy with `mark` installed or updated in its slot while
+    /// keeping Slot 0 (`anchorClean`) strictly immutable and legacy slots
+    /// ordered before non-legacy slots for exact JSON round-trips.
+    public func withMark(_ mark: VoiceLockPrototype, now: Date = Date()) -> VoiceLockProfile {
+        guard mark.slot != .anchorClean, mark.isValid,
+              let anchorRaw = anchorEmbedding,
+              let normAnchor = SpeakerClustering.l2Normalize(anchorRaw) else {
+            return self
+        }
+        var list = effectivePrototypes
+        if let pos = list.firstIndex(where: { $0.slot == .anchorClean }) {
+            if pos != 0 {
+                let anchor = list.remove(at: pos)
+                list.insert(anchor, at: 0)
+            }
+            list[0].immutable = true
+            list[0].embedding = normAnchor
+        } else {
+            list.insert(
+                VoiceLockPrototype(
+                    slot: .anchorClean,
+                    embedding: normAnchor,
+                    voicedSeconds: enrolledSeconds,
+                    rmsDBFS: -24.0,
+                    snrDB: nil,
+                    immutable: true,
+                    updatedAt: updatedAt
+                ),
+                at: 0
+            )
+        }
+
+        if let existingIdx = list.firstIndex(where: { $0.slot == mark.slot && !$0.immutable }) {
+            list[existingIdx] = mark
+        } else {
+            while list.count >= VoiceLockGate.maxPrototypes {
+                if let evictIdx = list.lastIndex(where: { !$0.immutable && ($0.slot == .noisyRoom || $0.slot == .quietClose) })
+                    ?? list.lastIndex(where: { !$0.immutable }) {
+                    list.remove(at: evictIdx)
+                } else {
+                    break
+                }
+            }
+            list.append(mark)
+        }
+
+        // Keep legacy slots before non-legacy slots so encode -> decode preserves order.
+        let ordered = list.filter(\.slot.isLegacySlot) + list.filter { !$0.slot.isLegacySlot }
+        return VoiceLockProfile(
+            embedding: normAnchor,
+            enrolledSeconds: enrolledSeconds,
+            sampleCount: sampleCount,
+            enrolledDeviceUID: enrolledDeviceUID,
+            updatedAt: now,
+            prototypes: ordered,
+            enrollmentSelfLikeness: enrollmentSelfLikeness,
+            spokenVoicingRatio: spokenVoicingRatio
+        )
+    }
+
+    /// Returns a copy with any non-immutable mark in `slot` removed.
+    /// The immutable `anchorClean` mark cannot be removed here; delete the
+    /// whole profile to forget the voice.
+    public func removingMark(in slot: VoiceLockPrototypeSlot, now: Date = Date()) -> VoiceLockProfile {
+        guard slot != .anchorClean else { return self }
+        let current = effectivePrototypes
+        let remaining = current.filter { $0.immutable || $0.slot != slot }
+        guard remaining.count != current.count else { return self }
+        let anchor = remaining.first(where: { $0.slot == .anchorClean })?.embedding ?? embedding
+        let updatedEmbedding: [Float]
+        if remaining.count == 1 {
+            updatedEmbedding = anchor
+        } else {
+            let spoken = remaining.filter { $0.kind == .spoken && $0.handicap == 0 }
+            if spoken.count == 1 {
+                updatedEmbedding = spoken[0].embedding
+            } else {
+                updatedEmbedding = anchor
+            }
+        }
+        return VoiceLockProfile(
+            embedding: updatedEmbedding,
+            enrolledSeconds: enrolledSeconds,
+            sampleCount: sampleCount,
+            enrolledDeviceUID: enrolledDeviceUID,
+            updatedAt: now,
+            prototypes: remaining,
+            enrollmentSelfLikeness: enrollmentSelfLikeness,
+            spokenVoicingRatio: spokenVoicingRatio
+        )
     }
 
     /// Immutable Slot 0 (`anchorClean`) embedding, falling back to `embedding`
@@ -275,6 +556,35 @@ public struct VoiceLockAudioStats: Sendable, Equatable {
             rmsDBFS: rmsDBFS, voicingRatio: voicingRatio, spectralFlatness: spectralFlatness,
             voicedSeconds: max(voicedSeconds, min(seconds, 2 * voicedSeconds))
         )
+    }
+}
+
+/// What tells a whisper from a voice in one piece of a lesson.
+///
+/// A whisper has no vocal folds in it, so the band where they are (80 to
+/// 450 Hz) falls far below the person's own speech, and what is left is breath
+/// (1.5 to 6 kHz). A MacBook hums in the first band, louder than a whisper is
+/// there. So a band counts only in the steps where it rises over its own
+/// quietest tenth.
+public struct VoiceLockWhisperSigns: Sendable, Equatable {
+    /// Loudness of 80 to 450 Hz over the active steps, with the room in it.
+    public let voiceBandDBFS: Double
+    /// Energy of 80 to 450 Hz against 1.5 to 6 kHz, each without the room.
+    public let voicingRatio: Double
+    /// How far 1.5 to 6 kHz rises over its quietest tenth. In a silent room
+    /// with nobody whispering it stays at about 3 dB.
+    public let breathRiseDB: Double
+
+    public init(voiceBandDBFS: Double, voicingRatio: Double, breathRiseDB: Double) {
+        self.voiceBandDBFS = voiceBandDBFS
+        self.voicingRatio = voicingRatio
+        self.breathRiseDB = breathRiseDB
+    }
+
+    /// Where only the plain statistics are known: all the sound could be voice,
+    /// and the breath is taken for granted.
+    public init(_ stats: VoiceLockAudioStats) {
+        self.init(voiceBandDBFS: stats.rmsDBFS, voicingRatio: stats.voicingRatio, breathRiseDB: .infinity)
     }
 }
 
@@ -424,11 +734,86 @@ public enum VoiceLockWordFilterResult: Sendable, Equatable {
 }
 
 /// Why an active teaching sample was not added to a Voice Lock profile.
-public enum VoiceLockEnrollmentRejection: String, Error, Sendable, Equatable {
+public enum VoiceLockEnrollmentRejection: String, Error, Codable, Sendable, Equatable {
     case tooShort
     case tooQuiet
     case tooNoisy
     case anotherVoice
+    case notAWhisper
+}
+
+/// Optional extra speaking mode taught on top of the primary spoken anchor.
+public enum VoiceLockExtraMark: String, Codable, Sendable, Equatable {
+    /// Whispered speech (`slot: .whispered`, `kind: .whispered`, handicap `0.15`).
+    case whispered
+    /// A second spoken language (`slot: .altStyle`, `kind: .spoken`, handicap `0.0`).
+    case otherLanguage
+
+    public var slot: VoiceLockPrototypeSlot {
+        switch self {
+        case .whispered: .whispered
+        case .otherLanguage: .altStyle
+        }
+    }
+
+    public var kind: VoiceLockPrototypeKind {
+        switch self {
+        case .whispered: .whispered
+        case .otherLanguage: .spoken
+        }
+    }
+
+    public var handicap: Float {
+        switch self {
+        case .whispered: VoiceLockGate.defaultWhisperedHandicap
+        case .otherLanguage: 0.0
+        }
+    }
+
+    /// Required seconds for active setup of this additional mark.
+    /// Measured for whispered setup: 12 s gives full gain (5 s yields only half as much).
+    public var requiredSeconds: Double {
+        switch self {
+        case .whispered: VoiceLockGate.defaultRequiredWhisperedMarkSeconds
+        case .otherLanguage: VoiceLockGate.defaultRequiredAdditionalMarkSeconds
+        }
+    }
+}
+
+/// In-progress accumulation of an optional extra mark (whispered or second
+/// language) before it reaches `requiredSeconds` and is committed onto a
+/// ready `VoiceLockProfile`.
+public struct VoiceLockPendingMark: Sendable, Equatable {
+    public let mode: VoiceLockExtraMark
+    public var embedding: [Float]
+    public var enrolledSeconds: Double
+    public var weightedRMSDBFS: Double
+    public var sampleCount: Int
+
+    public init(
+        mode: VoiceLockExtraMark,
+        embedding: [Float],
+        enrolledSeconds: Double,
+        weightedRMSDBFS: Double,
+        sampleCount: Int
+    ) {
+        self.mode = mode
+        self.embedding = embedding
+        self.enrolledSeconds = enrolledSeconds
+        self.weightedRMSDBFS = weightedRMSDBFS
+        self.sampleCount = sampleCount
+    }
+
+    public var averageRMSDBFS: Double {
+        enrolledSeconds > 0 ? weightedRMSDBFS / enrolledSeconds : -36.0
+    }
+
+    public func isReady(requiredSeconds: Double = VoiceLockGate.defaultRequiredAdditionalMarkSeconds) -> Bool {
+        enrolledSeconds.isFinite
+            && enrolledSeconds >= requiredSeconds
+            && embedding.count == VoiceLockGate.embeddingDimension
+            && embedding.allSatisfy(\.isFinite)
+    }
 }
 
 /// How much sound of a lesson is judged at once. A piece with too little voice
@@ -470,6 +855,36 @@ public struct VoiceLockLessonPiece: Sendable, Equatable {
 public struct VoiceLockGate: Sendable, Equatable {
     public static let embeddingDimension = 256
     public static let maxPrototypes = 4
+    /// Likeness subtracted from both short and long similarity of a whispered
+    /// mark so whispering strangers stay rejected while owner whispers pass.
+    public static let defaultWhisperedHandicap: Float = 0.15
+    /// Target duration (~10 s) for teaching an optional second-language mark.
+    public static let defaultRequiredAdditionalMarkSeconds: Double = 10.0
+    /// Measured required duration for teaching a whispered mark at setup (12 s;
+    /// at 5 s the Lock gains only half as much).
+    public static let defaultRequiredWhisperedMarkSeconds: Double = 12.0
+    /// Minimum active RMS (dBFS) accepted during whisper teaching (14 dB below
+    /// spoken enrollment, still 16 dB above the -78 dBFS digital floor).
+    public static let defaultMinWhisperEnrollmentRMSDBFS: Double = -62.0
+    /// Measured same-person floor comparing a whispered chunk against the spoken
+    /// anchor (`Slot 0`). This is a check against a mix-up, not a lock on the
+    /// door: in a quiet room it refuses 1.9% of owners and lets in 4.2% of
+    /// others of the same sex; in a noisy room it refuses 17%, so setup asks
+    /// the person to whisper closer and in a quiet place.
+    public static let defaultMinWhisperAnchorConsistency: Float = 0.30
+    /// How far under the loudness of the spoken mark the voice band of a whisper
+    /// lies at least. Real whispers of 20 people lie 24 to 42 dB under it (5 to
+    /// 95 of 100 pieces), those at a MacBook 29 to 31, their speech -3 to 9.
+    public static let defaultWhisperUnderSpokenDB = 15.0
+    /// The most voice a whisper may have, against the person's own speech.
+    public static let defaultWhisperShareOfSpokenVoicing = 0.3
+    /// And for everybody. Whispers in the hum of a MacBook reach 45.
+    public static let defaultWhisperVoicingWall = 60.0
+    /// With less than this nothing is whispered, or too far from the microphone.
+    public static let defaultMinWhisperBreathRiseDB = 4.0
+    /// Same-person floor comparing a second-language spoken chunk against the
+    /// primary spoken anchor (matches explicit user-confirmed voiced floor).
+    public static let defaultMinOtherLanguageAnchorConsistency: Float = defaultMinAnchorManualConsistency
     public static let defaultTheta: Float = 0.20
     public static let defaultRequiredEnrolledSeconds: Double = 12.0
     public static let defaultMinVoicedSeconds: Double = 0.45
@@ -527,6 +942,234 @@ public struct VoiceLockGate: Sendable, Equatable {
         self.minEnrollmentConsistency = minEnrollmentConsistency
     }
 
+    /// True when active-frame audio statistics match whispered speech
+    /// (low periodic voicing and elevated mid/high spectral flatness).
+    public func isWhisperAudio(stats: VoiceLockAudioStats) -> Bool {
+        stats.voicingRatio.isFinite
+            && stats.spectralFlatness.isFinite
+            && stats.voicingRatio < whisperVoicingCeiling
+            && stats.spectralFlatness > whisperFlatnessFloor
+    }
+
+    /// Subtracts `handicap` from a raw cosine similarity and clamps to `[-1, 1]`.
+    /// A zero handicap returns `rawSimilarity` bit-identically.
+    public static func handicappedSimilarity(_ rawSimilarity: Float, handicap: Float) -> Float {
+        if handicap == 0 { return rawSimilarity }
+        return min(1.0, max(-1.0, rawSimilarity - handicap))
+    }
+
+    /// Best handicapped similarity and winning mark index across `prototypes`.
+    /// Lower index breaks ties so Slot 0 (`anchorClean`) wins on equality.
+    public static func bestSimilarity(
+        embedding: [Float],
+        against prototypes: [VoiceLockPrototype]
+    ) -> (similarity: Float, bestIndex: Int)? {
+        guard embedding.count == embeddingDimension,
+              let normEmb = SpeakerClustering.l2Normalize(embedding),
+              !prototypes.isEmpty else {
+            return nil
+        }
+        var bestSim: Float = -.infinity
+        var bestIdx: Int?
+        for (idx, proto) in prototypes.enumerated() where proto.isValid {
+            guard let normProto = SpeakerClustering.l2Normalize(proto.embedding) else { continue }
+            let raw = SpeakerClustering.cosineSimilarity(normEmb, normProto)
+            let score = handicappedSimilarity(raw, handicap: proto.handicap)
+            if bestIdx == nil || score > bestSim {
+                bestSim = score
+                bestIdx = idx
+            }
+        }
+        guard let bestIdx, bestSim.isFinite else { return nil }
+        return (similarity: bestSim, bestIndex: bestIdx)
+    }
+
+    /// Per 80 ms step, picks the mark whose sum `simShort + simLong` (after
+    /// subtracting its handicap from both) is largest, and returns BOTH numbers
+    /// from that winning mark. Mirrors `ore_speaker_build_fddt_marks` bit-for-bit.
+    public static func selectStepMarks(
+        shortSimilarities: [Float],
+        longSimilarities: [Float],
+        handicaps: [Float]
+    ) -> (simShort: Float, simLong: Float, bestIndex: Int)? {
+        let count = shortSimilarities.count
+        guard count > 0, longSimilarities.count == count, handicaps.count == count else {
+            return nil
+        }
+        var bestShort: Float = 0
+        var bestLong: Float = 0
+        var bestSum: Float = -.infinity
+        var bestIdx = 0
+        for k in 0..<count {
+            let h = handicaps[k]
+            guard shortSimilarities[k].isFinite, longSimilarities[k].isFinite, h.isFinite, h >= 0 else {
+                return nil
+            }
+            let s = handicappedSimilarity(shortSimilarities[k], handicap: h)
+            let l = handicappedSimilarity(longSimilarities[k], handicap: h)
+            let sum = s + l
+            if k == 0 || sum > bestSum {
+                bestSum = sum
+                bestShort = s
+                bestLong = l
+                bestIdx = k
+            }
+        }
+        return (simShort: bestShort, simLong: bestLong, bestIndex: bestIdx)
+    }
+
+    /// Selects the mark nearest (after handicap) to the loud-half embedding
+    /// for the whole-take voice print.
+    public static func selectWholeTakeMark(
+        loudHalfEmbedding: [Float],
+        against prototypes: [VoiceLockPrototype]
+    ) -> Int? {
+        bestSimilarity(embedding: loudHalfEmbedding, against: prototypes)?.bestIndex
+    }
+
+    /// Whether a piece of a lesson is whispered, judged against the same
+    /// person's ordinary speech at the same microphone.
+    ///
+    /// Counted on pieces of 3.5 s: 176 of 180 real whispers of 20 people pass
+    /// and all 7 at a MacBook; of their ordinary speech 0 of 148, made 12 dB
+    /// softer 2 of 95, silent lips 0 of 5.
+    public func isWhispered(_ signs: VoiceLockWhisperSigns, besides spoken: VoiceLockProfile) -> Bool {
+        guard signs.voiceBandDBFS.isFinite, signs.voicingRatio.isFinite,
+              let anchor = spoken.mark(in: .anchorClean) ?? spoken.effectivePrototypes.first,
+              anchor.rmsDBFS - signs.voiceBandDBFS >= Self.defaultWhisperUnderSpokenDB else {
+            return false
+        }
+        let own = spoken.spokenVoicingRatio.map { $0 * Self.defaultWhisperShareOfSpokenVoicing }
+        return signs.voicingRatio < min(Self.defaultWhisperVoicingWall, own ?? .infinity)
+    }
+
+    /// Diagnoses why a sample cannot be added to an optional extra mark
+    /// (`.whispered` or `.otherLanguage`), or returns `nil` when acceptable.
+    /// `signs` are needed for a whisper only: without them nothing is one.
+    public func diagnoseExtraMarkCandidate(
+        mode: VoiceLockExtraMark,
+        stats: VoiceLockAudioStats,
+        signs: VoiceLockWhisperSigns?,
+        anchorProfile: VoiceLockProfile
+    ) -> VoiceLockEnrollmentRejection? {
+        switch mode {
+        case .otherLanguage:
+            return diagnoseEnrollmentCandidate(stats: stats)
+        case .whispered:
+            guard stats.voicedSeconds.isFinite, stats.voicedSeconds >= minEnrollmentVoicedSeconds else {
+                return .tooShort
+            }
+            guard stats.rmsDBFS.isFinite, stats.rmsDBFS >= Self.defaultMinWhisperEnrollmentRMSDBFS else {
+                return .tooQuiet
+            }
+            guard let signs else { return .notAWhisper }
+            guard signs.breathRiseDB >= Self.defaultMinWhisperBreathRiseDB else {
+                return .tooQuiet
+            }
+            return isWhispered(signs, besides: anchorProfile) ? nil : .notAWhisper
+        }
+    }
+
+    /// Accumulates one chunk toward an optional extra mark (`.whispered` or
+    /// `.otherLanguage`) on top of an already-ready spoken `anchorProfile`.
+    /// Once `requiredSeconds` (12 s for `.whispered`, 10 s for `.otherLanguage`)
+    /// is reached, returns the updated profile with the new mark installed;
+    /// otherwise `completedProfile` is `nil` and `anchorProfile` remains untouched.
+    public func enrollExtraMarkChecked(
+        mode: VoiceLockExtraMark,
+        anchorProfile: VoiceLockProfile,
+        pending: VoiceLockPendingMark?,
+        embedding: [Float],
+        stats: VoiceLockAudioStats,
+        signs: VoiceLockWhisperSigns?,
+        requiredSeconds: Double? = nil,
+        now: Date = Date()
+    ) -> Result<(pending: VoiceLockPendingMark, completedProfile: VoiceLockProfile?), VoiceLockEnrollmentRejection> {
+        let targetSeconds = requiredSeconds ?? mode.requiredSeconds
+        guard anchorProfile.isReady(requiredSeconds: requiredEnrolledSeconds),
+              let anchorRaw = anchorProfile.anchorEmbedding,
+              let normAnchor = SpeakerClustering.l2Normalize(anchorRaw) else {
+            return .failure(.tooShort)
+        }
+        if let reason = diagnoseExtraMarkCandidate(
+            mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile
+        ) {
+            return .failure(reason)
+        }
+        guard embedding.count == Self.embeddingDimension else {
+            return .failure(.tooShort)
+        }
+        guard let normalized = SpeakerClustering.l2Normalize(embedding) else {
+            return .failure(.tooQuiet)
+        }
+
+        let anchorFloor: Float = mode == .whispered
+            ? Self.defaultMinWhisperAnchorConsistency
+            : Self.defaultMinOtherLanguageAnchorConsistency
+        let anchorSim = SpeakerClustering.cosineSimilarity(normAnchor, normalized)
+        guard anchorSim.isFinite, anchorSim >= anchorFloor else {
+            return .failure(.anotherVoice)
+        }
+
+        let updatedPending: VoiceLockPendingMark
+        if let existing = pending,
+           existing.mode == mode,
+           existing.embedding.count == Self.embeddingDimension,
+           existing.embedding.allSatisfy(\.isFinite) {
+            let selfSim = SpeakerClustering.cosineSimilarity(existing.embedding, normalized)
+            guard selfSim.isFinite, selfSim >= minEnrollmentConsistency else {
+                return .failure(.anotherVoice)
+            }
+            let prevWeight = Float(max(0.1, existing.enrolledSeconds))
+            let newWeight = Float(max(0.1, stats.voicedSeconds))
+            let totalWeight = prevWeight + newWeight
+            var blended = [Float](repeating: 0, count: Self.embeddingDimension)
+            for i in 0..<Self.embeddingDimension {
+                blended[i] = (existing.embedding[i] * prevWeight + normalized[i] * newWeight) / totalWeight
+            }
+            guard let updatedEmbedding = SpeakerClustering.l2Normalize(blended) else {
+                return .failure(.tooQuiet)
+            }
+            let blendedAnchorSim = SpeakerClustering.cosineSimilarity(normAnchor, updatedEmbedding)
+            guard blendedAnchorSim.isFinite, blendedAnchorSim >= anchorFloor else {
+                return .failure(.anotherVoice)
+            }
+            updatedPending = VoiceLockPendingMark(
+                mode: mode,
+                embedding: updatedEmbedding,
+                enrolledSeconds: existing.enrolledSeconds + stats.voicedSeconds,
+                weightedRMSDBFS: existing.weightedRMSDBFS + stats.rmsDBFS * stats.voicedSeconds,
+                sampleCount: existing.sampleCount + 1
+            )
+        } else {
+            updatedPending = VoiceLockPendingMark(
+                mode: mode,
+                embedding: normalized,
+                enrolledSeconds: stats.voicedSeconds,
+                weightedRMSDBFS: stats.rmsDBFS * stats.voicedSeconds,
+                sampleCount: 1
+            )
+        }
+
+        guard updatedPending.isReady(requiredSeconds: targetSeconds) else {
+            return .success((pending: updatedPending, completedProfile: nil))
+        }
+
+        let mark = VoiceLockPrototype(
+            slot: mode.slot,
+            embedding: updatedPending.embedding,
+            voicedSeconds: updatedPending.enrolledSeconds,
+            rmsDBFS: updatedPending.averageRMSDBFS,
+            snrDB: nil,
+            immutable: false,
+            updatedAt: now,
+            kind: mode.kind,
+            handicap: mode.handicap
+        )
+        let updatedProfile = anchorProfile.withMark(mark, now: now)
+        return .success((pending: updatedPending, completedProfile: updatedProfile))
+    }
+
     /// Diagnoses why a sample cannot be added to a Voice Lock profile during
     /// active teaching, or returns `nil` when clean enough to embed.
     public func diagnoseEnrollmentCandidate(stats: VoiceLockAudioStats) -> VoiceLockEnrollmentRejection? {
@@ -536,13 +1179,9 @@ public struct VoiceLockGate: Sendable, Equatable {
         guard stats.rmsDBFS.isFinite, stats.rmsDBFS >= minEnrollmentRMSDBFS else {
             return .tooQuiet
         }
-        let isWhisper = stats.voicingRatio.isFinite
-            && stats.spectralFlatness.isFinite
-            && stats.voicingRatio < whisperVoicingCeiling
-            && stats.spectralFlatness > whisperFlatnessFloor
         guard stats.spectralFlatness.isFinite,
               stats.spectralFlatness <= maxEnrollmentSpectralFlatness,
-              !isWhisper else {
+              !isWhisperAudio(stats: stats) else {
             return .tooNoisy
         }
         return nil
@@ -613,7 +1252,11 @@ public struct VoiceLockGate: Sendable, Equatable {
                 sampleCount: existing.sampleCount + 1,
                 enrolledDeviceUID: activeDeviceUID,
                 updatedAt: now,
-                prototypes: prototypes
+                prototypes: prototypes,
+                enrollmentSelfLikeness: existing.enrollmentSelfLikeness,
+                spokenVoicingRatio: Self.blendedRatio(
+                    existing.spokenVoicingRatio, weight: existing.enrolledSeconds, with: stats
+                )
             ))
         }
 
@@ -636,8 +1279,20 @@ public struct VoiceLockGate: Sendable, Equatable {
             sampleCount: 1,
             enrolledDeviceUID: activeDeviceUID,
             updatedAt: now,
-            prototypes: prototypes
+            prototypes: prototypes,
+            spokenVoicingRatio: stats.voicingRatio
         ))
+    }
+
+    /// The geometric middle of the lesson so far and one more piece. A lesson
+    /// that began before the ratio was kept stays without one.
+    private static func blendedRatio(
+        _ known: Double?, weight: Double, with stats: VoiceLockAudioStats
+    ) -> Double? {
+        guard let known, stats.voicingRatio.isFinite, stats.voicingRatio > 0 else { return known }
+        let before = max(0.1, weight)
+        let new = max(0.1, stats.voicedSeconds)
+        return exp((log(known) * before + log(stats.voicingRatio) * new) / (before + new))
     }
 
     /// Linearly interpolated percentile `q` in `[0, 1]` over finite `Float` values.
@@ -806,7 +1461,9 @@ public struct VoiceLockGate: Sendable, Equatable {
             sampleCount: profile.sampleCount + 1,
             enrolledDeviceUID: profile.enrolledDeviceUID,
             updatedAt: now,
-            prototypes: protos
+            prototypes: protos,
+            enrollmentSelfLikeness: profile.enrollmentSelfLikeness,
+            spokenVoicingRatio: profile.spokenVoicingRatio
         )
 
         return .success(VoiceLockAdaptationOutcome(
@@ -861,10 +1518,7 @@ public struct VoiceLockGate: Sendable, Equatable {
         guard stats.rmsDBFS.isFinite, stats.rmsDBFS >= quietFloorDBFS else {
             return .tooQuiet
         }
-        if stats.voicingRatio.isFinite,
-           stats.spectralFlatness.isFinite,
-           stats.voicingRatio < whisperVoicingCeiling,
-           stats.spectralFlatness > whisperFlatnessFloor {
+        if !profile.hasWhisperedMark, isWhisperAudio(stats: stats) {
             return .whisperProfile
         }
         return nil
@@ -1202,10 +1856,78 @@ public struct VoiceLockGate: Sendable, Equatable {
         )
     }
 
-    private static func percentile95(_ values: [Double]) -> Double {
+    /// The signs of a whisper in one piece of a lesson, of at most 8 s: a longer
+    /// one is looked at in 800 steps spread over it. The steps are those of
+    /// `analyzeAudio`: 25 ms, one every 10 ms.
+    /// Mirrors `ramble_core::voice_lock::VoiceLockGate::whisper_signs`.
+    public static func whisperSigns(samples: [Float], sampleRate: Int = 16_000) -> VoiceLockWhisperSigns {
+        let none = VoiceLockWhisperSigns(voiceBandDBFS: -90, voicingRatio: 0, breathRiseDB: 0)
+        let frameLength = Int(0.025 * Double(max(0, sampleRate)))
+        let hopLength = max(1, Int(0.010 * Double(max(0, sampleRate))))
+        guard frameLength > 1, samples.count >= frameLength else { return none }
+        let frameCount = 1 + (samples.count - frameLength) / hopLength
+
+        var loudness = [Double](repeating: 0, count: frameCount)
+        for f in 0..<frameCount {
+            var sum = 0.0
+            for i in f * hopLength..<f * hopLength + frameLength { sum += Double(samples[i]) * Double(samples[i]) }
+            loudness[f] = sqrt(sum / Double(frameLength) + 1e-12)
+        }
+        let activeThreshold = max(percentile95(loudness) * 0.20, 1e-4)
+
+        let most = 800
+        let steps = frameCount <= most ? Array(0..<frameCount) : (0..<most).map {
+            Int((Double($0) * Double(frameCount - 1) / Double(most - 1)).rounded())
+        }
+
+        var fftSize = 512
+        while fftSize < frameLength { fftSize <<= 1 }
+        let window = (0..<frameLength).map {
+            0.5 - 0.5 * cos(2.0 * Double.pi * Double($0) / Double(frameLength - 1))
+        }
+        let binHz = Double(sampleRate) / Double(fftSize)
+        let voiceBins = (0...fftSize / 2).filter { (80.0...450.0).contains(Double($0) * binHz) }
+        let breathBins = (0...fftSize / 2).filter { (1_500.0...6_000.0).contains(Double($0) * binHz) }
+        guard !voiceBins.isEmpty, !breathBins.isEmpty else { return none }
+
+        let plan = Radix2FFT(size: fftSize)
+        var re = [Double](repeating: 0, count: fftSize)
+        var im = [Double](repeating: 0, count: fftSize)
+        var voice: [Double] = [], breath: [Double] = []
+        for step in steps {
+            for n in 0..<fftSize {
+                re[n] = n < frameLength ? Double(samples[step * hopLength + n]) * window[n] : 0
+                im[n] = 0
+            }
+            plan.forward(re: &re, im: &im)
+            voice.append(voiceBins.reduce(0.0) { $0 + re[$1] * re[$1] + im[$1] * im[$1] + 1e-12 } / Double(voiceBins.count))
+            breath.append(breathBins.reduce(0.0) { $0 + re[$1] * re[$1] + im[$1] * im[$1] + 1e-12 } / Double(breathBins.count))
+        }
+
+        let quietVoice = percentile(voice, at: 0.10), quietBreath = percentile(breath, at: 0.10)
+        var active = steps.indices.filter { loudness[steps[$0]] >= activeThreshold }
+        if active.count < 3 { active = Array(steps.indices) }
+        let count = Double(active.count)
+        let voiceMean = active.reduce(0.0) { $0 + voice[$1] } / count
+        // The hum of a room changes by 3 dB from step to step, so a voice has to
+        // stand 6 dB over it; breath is steadier in its wider band.
+        let voiceAbove = active.reduce(0.0) { $0 + (voice[$1] > 4 * quietVoice ? voice[$1] : 0) } / count
+        let breathAbove = active.reduce(0.0) { $0 + (breath[$1] > 2 * quietBreath ? breath[$1] : 0) } / count
+        // Both halves of the spectrum, over the energy of the window.
+        let scale = 2.0 / (Double(fftSize) * window.reduce(0.0) { $0 + $1 * $1 })
+        return VoiceLockWhisperSigns(
+            voiceBandDBFS: 10.0 * log10(voiceMean * Double(voiceBins.count) * scale + 1e-12),
+            voicingRatio: voiceAbove / max(breathAbove, 1e-12),
+            breathRiseDB: 10.0 * log10(percentile(breath, at: 0.90) / quietBreath)
+        )
+    }
+
+    private static func percentile95(_ values: [Double]) -> Double { percentile(values, at: 0.95) }
+
+    private static func percentile(_ values: [Double], at share: Double) -> Double {
         guard !values.isEmpty else { return 0 }
         let sorted = values.sorted()
-        let position = 0.95 * Double(sorted.count - 1)
+        let position = share * Double(sorted.count - 1)
         let lower = Int(floor(position))
         let upper = min(sorted.count - 1, lower + 1)
         let fraction = position - Double(lower)
@@ -1319,6 +2041,8 @@ public struct VoiceLockProfileStore: Sendable {
     }
 
     public func loadAll() -> [String: VoiceLockProfile] {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return [:] }
+        LocalFile.hardenPrivateFile(at: fileURL)
         guard let data = FileManager.default.contents(atPath: fileURL.path) else { return [:] }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -1336,6 +2060,8 @@ public struct VoiceLockProfileStore: Sendable {
     }
 
     public func load() -> VoiceLockProfile? {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
+        LocalFile.hardenPrivateFile(at: fileURL)
         guard let data = FileManager.default.contents(atPath: fileURL.path) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -1390,7 +2116,6 @@ public struct VoiceLockProfileStore: Sendable {
     }
 
     public func clear() throws {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        try FileManager.default.removeItem(at: fileURL)
+        try LocalFile.removeWithLeftovers(at: fileURL)
     }
 }

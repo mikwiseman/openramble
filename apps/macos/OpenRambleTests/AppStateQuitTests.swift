@@ -105,6 +105,27 @@ final class AppStateQuitTests: XCTestCase {
         try await until { state.dictationState == .idle }
     }
 
+    func testNextTakeGetsItsOwnFirstQuit() async throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        for _ in 0..<2 {
+            await harness.inserter.holdInsertions()
+            harness.monitor.onPress?()
+            try await until { state.dictationState == .listening }
+            var answer: Bool?
+            XCTAssertEqual(state.prepareForTermination(timeout: .milliseconds(30), confirmStop: { true }) {
+                answer = $0
+            }, .terminateLater)
+            try await until { answer != nil }
+            XCTAssertEqual(answer, false)
+            await harness.inserter.releaseInsertions()
+            try await until { state.dictationState == .idle }
+        }
+    }
+
     /// A file that never ends must not keep Ramble open for good.
     func testWhoeverAsksASecondTimeMayGo() async throws {
         let harness = try AppHarness()
@@ -125,27 +146,5 @@ final class AppStateQuitTests: XCTestCase {
         XCTAssertEqual(replies, [false, true])
         await harness.inserter.releaseInsertions()
         try await until { state.dictationState == .idle }
-    }
-
-    /// What was said since the first Quit has not been waited for yet.
-    func testNextTakeGetsItsOwnFirstQuit() async throws {
-        let harness = try AppHarness()
-        defer { harness.tearDown() }
-        try harness.installModelMarker()
-        let state = harness.makeState()
-        await state.refreshModelState()
-        for _ in 0..<2 {
-            await harness.inserter.holdInsertions()
-            harness.monitor.onPress?()
-            try await until { state.dictationState == .listening }
-            var answer: Bool?
-            XCTAssertEqual(state.prepareForTermination(timeout: .milliseconds(30), confirmStop: { true }) {
-                answer = $0
-            }, .terminateLater)
-            try await until { answer != nil }
-            XCTAssertEqual(answer, false)
-            await harness.inserter.releaseInsertions()
-            try await until { state.dictationState == .idle }
-        }
     }
 }

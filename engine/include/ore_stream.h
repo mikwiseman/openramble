@@ -61,6 +61,11 @@ ore_status ore_stream_set_fast_session(ore_stream * stream, ore_session * fast_s
 // Appends mono 16 kHz PCM samples in [-1, 1] to the streaming buffer.
 ore_status ore_stream_feed(ore_stream * stream, const float * samples, int n_samples);
 
+// Appends `n_steps` rows of `dim` floats (80 ms frame-aligned encoder hints)
+// to the streaming take, aligned with the rolling audio window even across
+// trims. Cleared automatically by `ore_stream_reset`.
+ore_status ore_stream_feed_hints(ore_stream * stream, const float * hints, int n_steps, int dim);
+
 // Updates decoding when enough new audio has arrived and returns the latest
 // zero-flicker committed prefix + tentative tail. Returned strings stay valid
 // until the next `ore_stream_peek`, `ore_stream_flush`, `ore_stream_reset`, or

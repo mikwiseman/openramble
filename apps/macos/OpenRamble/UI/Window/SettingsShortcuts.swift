@@ -112,6 +112,23 @@ struct KeysRow: View {
     }
 }
 
+/// Choices in the "Mouse and clicker" menu, shared with Settings search.
+enum ClickerChoice: CaseIterable, Sendable {
+    case mouseSideButtons
+    case bluetoothClicker
+    case both
+    case off
+
+    func title(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .mouseSideButtons: L10n.tr("Mouse side buttons", language: language)
+        case .bluetoothClicker: L10n.tr("Bluetooth clicker", language: language)
+        case .both: L10n.mac("Both", language: language)
+        case .off: L10n.tr("Off", language: language)
+        }
+    }
+}
+
 /// Buttons in the hand instead of a key.
 struct ClickerRow: View {
     @ObservedObject var triggers: HardwareTriggerController
@@ -119,11 +136,11 @@ struct ClickerRow: View {
     var body: some View {
         SettingRow(title: Setting.clicker.title, hint: hint) {
             ChangeWord(value: value, name: Setting.clicker.title) {
-                Toggle(L10n.tr("Mouse side buttons"), isOn: Binding(
+                Toggle(ClickerChoice.mouseSideButtons.title(), isOn: Binding(
                     get: { triggers.isMouseSideButtonsEnabled },
                     set: { triggers.setMouseSideButtonsEnabled($0) }
                 ))
-                Toggle(L10n.tr("Bluetooth clicker"), isOn: Binding(
+                Toggle(ClickerChoice.bluetoothClicker.title(), isOn: Binding(
                     get: { triggers.isBluetoothClickerEnabled },
                     set: { triggers.setBluetoothClickerEnabled($0) }
                 ))
@@ -133,10 +150,10 @@ struct ClickerRow: View {
 
     private var value: String {
         switch (triggers.isMouseSideButtonsEnabled, triggers.isBluetoothClickerEnabled) {
-        case (false, false): L10n.tr("Off")
-        case (true, false): L10n.tr("Mouse side buttons")
-        case (false, true): L10n.tr("Bluetooth clicker")
-        case (true, true): L10n.mac("Both")
+        case (false, false): ClickerChoice.off.title()
+        case (true, false): ClickerChoice.mouseSideButtons.title()
+        case (false, true): ClickerChoice.bluetoothClicker.title()
+        case (true, true): ClickerChoice.both.title()
         }
     }
 

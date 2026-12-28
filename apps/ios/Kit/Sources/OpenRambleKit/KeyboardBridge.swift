@@ -14,6 +14,7 @@ public enum KeyboardBridge {
     private static let pendingFileName = "pending.json"
     private static let wordsFileName = "words.json"
     private static let toneProfileFileName = "tone-profile.txt"
+    private static let languagesFileName = "languages.txt"
     private static let arrivedFileName = "keyboard-arrived"
 
     public struct RecentTake: Codable, Sendable, Equatable, Identifiable {
@@ -79,6 +80,14 @@ public enum KeyboardBridge {
             self.field = field
             self.take = take
         }
+    }
+
+    private static func existingBridgeDirectory(container: URL? = nil) -> URL? {
+        guard let root = container ?? FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: SharedImports.appGroupIdentifier
+        ) else { return nil }
+        let folder = root.appending(path: folderName, directoryHint: .isDirectory)
+        return FileManager.default.fileExists(atPath: folder.path) ? folder : nil
     }
 
     public static func bridgeDirectory(container: URL? = nil) -> URL? {
@@ -151,6 +160,24 @@ public enum KeyboardBridge {
         return raw
     }
 
+    /// Hands the keyboard the languages the person writes in, as codes such
+    /// as "en" and "ru".
+    public static func saveLanguages(_ codes: [String], container: URL? = nil) {
+        guard let folder = bridgeDirectory(container: container) else { return }
+        try? Data(codes.joined(separator: " ").utf8).write(
+            to: folder.appending(path: languagesFileName),
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
+    }
+
+    /// Empty when the app never said.
+    public static func loadLanguages(container: URL? = nil) -> [String] {
+        guard let folder = bridgeDirectory(container: container),
+              let data = FileManager.default.contents(atPath: folder.appending(path: languagesFileName).path)
+        else { return [] }
+        return String(decoding: data, as: UTF8.self).split(separator: " ").map(String.init)
+    }
+
     // Carry only a random one-use request ID through the URL. The document
     // identifier stays in the private shared folder, even across a restart.
     private struct Request: Codable {
@@ -183,15 +210,34 @@ public enum KeyboardBridge {
     }
 
     public static func writePendingInsertion(
-        _ text: String, now: Date = Date(), container: URL? = nil, field: UUID? = nil
+        _ text: String, now: Date = Date(), container: URL? = nil, field: UUID? = nil, take: UUID? = nil
     ) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let folder = bridgeDirectory(container: container) else { return }
         let url = folder.appending(path: pendingFileName)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(PendingInsertion(text: text, createdAt: now, field: field)) else { return }
+        guard let data = try? encoder.encode(PendingInsertion(text: text, createdAt: now, field: field, take: take)) else { return }
         try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// True when an unclaimed handoff file sits in the shared container,
+    /// without consuming it or creating any directory.
+    public static func hasPendingInsertion(container: URL? = nil) -> Bool {
+        guard let folder = existingBridgeDirectory(container: container) else { return false }
+        return FileManager.default.fileExists(atPath: folder.appending(path: pendingFileName).path)
+    }
+
+    /// Removes an unclaimed handoff file only when it belongs to `take`.
+    public static func discardPendingInsertion(for take: UUID, container: URL? = nil) {
+        guard let folder = existingBridgeDirectory(container: container) else { return }
+        let url = folder.appending(path: pendingFileName)
+        guard let data = FileManager.default.contents(atPath: url.path) else { return }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let pending = try? decoder.decode(PendingInsertion.self, from: data),
+              pending.take == take else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     /// Reads and clears any pending dictated text awaiting insertion into the

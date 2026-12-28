@@ -129,7 +129,8 @@ enum SpelledLetters {
         guard !run.isEmpty else { return nil }
         var start = 0
         var end = run.count
-        // The recognizer sometimes supplies only the last stop in "a i.".
+        // "based on a i. and": the first full stop is often missing, and no
+        // word "i." can follow an article.
         let isAI = run.count == 2 && isBare(run[0]) && run[0].text == "a" && run[1].text == "i" && run[1].stops == 1
         if !isAI, !known.contains(spelled(run[...]).uppercased()) {
             if isBare(run[0]) { start = 1 }

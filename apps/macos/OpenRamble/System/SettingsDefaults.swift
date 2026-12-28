@@ -29,6 +29,11 @@ public enum SettingsDefaults {
     public static let spotlightIndexingEnabled = false
     public static let voiceLockEnabled = false
     public static let usesPersonalModel = false
+    public static let quieterSound = true
+    public static let checksWordsTwice = true
+    public static let cleansOtherVoices = true
+    public static let otherVoiceWaits = false
+    public static let findsLostWords = true
     public static let autoPauseMedia = false
     public static let targetAppLockEnabled = false
     public static let translateTargetLanguage = "en"
@@ -51,11 +56,13 @@ public enum AppPresence: String, CaseIterable, Identifiable, Sendable {
 
     public var id: Self { self }
 
-    public var title: String {
+    public var title: String { title(language: nil) }
+
+    func title(language: AppLanguage?) -> String {
         switch self {
-        case .menuBar: return L10n.tr("Menu bar")
-        case .dock: return L10n.tr("Dock")
-        case .both: return L10n.tr("Menu bar and Dock")
+        case .menuBar: return L10n.tr("Menu bar", language: language)
+        case .dock: return L10n.tr("Dock", language: language)
+        case .both: return L10n.tr("Menu bar and Dock", language: language)
         }
     }
 
@@ -73,13 +80,15 @@ public enum HistoryRetention: String, CaseIterable, Identifiable, Sendable {
 
     public var id: Self { self }
 
-    public var title: String {
+    public var title: String { title(language: nil) }
+
+    func title(language: AppLanguage?) -> String {
         switch self {
-        case .forever: return L10n.tr("Forever")
-        case .thirtyDays: return L10n.tr("30 days")
-        case .sevenDays: return L10n.tr("7 days")
-        case .twentyFourHours: return L10n.tr("24 hours")
-        case .never: return L10n.tr("Never")
+        case .forever: return L10n.tr("Forever", language: language)
+        case .thirtyDays: return L10n.tr("30 days", language: language)
+        case .sevenDays: return L10n.tr("7 days", language: language)
+        case .twentyFourHours: return L10n.tr("24 hours", language: language)
+        case .never: return L10n.tr("Never", language: language)
         }
     }
 

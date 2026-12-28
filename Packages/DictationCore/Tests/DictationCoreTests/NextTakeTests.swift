@@ -17,12 +17,24 @@ private actor QueueCapture: AudioCapturing {
     private var cut = 0
     private var refusedStart = 0
     private var startGate: Gate?
+    private var wakeGate: Gate?
+    private(set) var waitingForWake = false
     private var slowFreeze = Duration.zero
     /// Seconds in the take with this number, the first one being 1.
     private var lengths: [Int: TimeInterval] = [:]
 
     func refuseStart(_ number: Int) { refusedStart = number }
     func holdNextStart(until gate: Gate) { startGate = gate }
+    func holdNextWake(until gate: Gate) { wakeGate = gate }
+    func waitUntilAwake() async -> Bool {
+        if let gate = wakeGate {
+            wakeGate = nil
+            waitingForWake = true
+            await gate.pass()
+            waitingForWake = false
+        }
+        return true
+    }
     func freezeSlowly(_ time: Duration) { slowFreeze = time }
     func setLength(_ seconds: TimeInterval, ofTake number: Int) { lengths[number] = seconds }
     func hear(_ event: LiveSegmentEvent) {
@@ -422,9 +434,11 @@ final class NextTakeTests: XCTestCase {
             inserter.setHeld(false)
             XCTAssertFalse(controller.isTakeWaiting)
             XCTAssertEqual(controller.state, .transcribing, "the first one goes on")
-            try await until("the second to be thrown away") { await capture.aborted.count == 1 }
+            // Once or twice: a microphone that answers after the Escape is
+            // closed again, in case the first closing came too early for it.
+            try await until("the second to be thrown away") { await !capture.aborted.isEmpty }
             let (opened, aborted, owner) = await (capture.opened, capture.aborted, capture.owner)
-            XCTAssertEqual(aborted, [opened[1]])
+            XCTAssertEqual(Set(aborted), [opened[1]])
             XCTAssertNil(owner, "the microphone is off")
 
             await recognizer.letWrite(1)
@@ -434,6 +448,31 @@ final class NextTakeTests: XCTestCase {
             let asked = await recognizer.asked
             XCTAssertEqual(asked, [1])
         }
+    }
+
+    /// The microphone opens slowly, and Escape comes first. Its late answer
+    /// closes it once more, so that it can't stay on with nobody to stop it.
+    func testAMicrophoneThatAnswersAfterTheEscapeIsClosedAgain() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        let gate = Gate()
+        await capture.holdNextStart(until: gate)
+        press(controller)
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        controller.cancel()
+        inserter.setHeld(false)
+        try await until("the second to be thrown away") { await capture.aborted.count == 1 }
+
+        await gate.open()
+        try await until("the late microphone to close") { await capture.aborted.count == 2 }
+        let (opened, aborted, owner) = await (capture.opened, capture.aborted, capture.owner)
+        XCTAssertEqual(aborted, [opened[1], opened[1]])
+        XCTAssertNil(owner, "the microphone is off")
+
+        await recognizer.letWrite(1)
+        try await until("the first words") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["First. > Letter"])
+        XCTAssertEqual(notices, [])
     }
 
     /// A second Escape is about the one before.
@@ -570,6 +609,73 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(inserter.pasted, ["First. > Letter", "Third. > Notes"])
     }
 
+    func testQueuedWakeSurvivesHandsFreeHandoverAndEndsOnce() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        var hearing: [Bool] = []
+        controller.onMicrophoneAwake = { hearing.append(true) }
+        controller.onMicrophoneStopped = { hearing.append(false) }
+        press(controller)
+        try await until("the queued microphone to hear") { hearing == [true] }
+        inserter.setHeld(false)
+        controller.promoteToHandsFree()
+        await recognizer.letWrite(1)
+        try await until("handover") { controller.state == .listening }
+        XCTAssertEqual(hearing, [true])
+        controller.stopHandsFree()
+        XCTAssertEqual(hearing, [true, false])
+        await recognizer.letWrite(2)
+        try await until("both takes") { controller.state == .idle }
+        XCTAssertEqual(hearing, [true, false])
+    }
+
+    func testCancelClearsAnAwakeMicrophoneBeforeCleanup() async throws {
+        for queued in [false, true] {
+            let controller = makeController()
+            if queued { try await sayTheFirst(controller) }
+            var hearing: [Bool] = []
+            controller.onMicrophoneAwake = { hearing.append(true) }
+            controller.onMicrophoneStopped = { hearing.append(false) }
+            press(controller)
+            try await until("the microphone to hear") { hearing == [true] }
+            controller.cancel()
+            XCTAssertEqual(hearing, [true, false])
+            inserter.setHeld(false)
+            await recognizer.letWrite(1)
+            try await until("cleanup") { controller.state == .idle }
+            XCTAssertEqual(hearing, [true, false])
+        }
+    }
+
+    func testALateWakeAndLossCannotChangeWhoIsListening() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        var hearing: [Bool] = []
+        controller.onMicrophoneAwake = { hearing.append(true) }
+        controller.onMicrophoneStopped = { hearing.append(false) }
+        let gate = Gate()
+        await capture.holdNextWake(until: gate)
+        press(controller)
+        try await until("the second microphone to wait") { await capture.waitingForWake }
+        controller.cancel()
+        XCTAssertTrue(hearing.isEmpty)
+        try await until("the second microphone to close") { await capture.aborted.count == 1 }
+
+        press(controller)
+        try await until("the third microphone to hear") { hearing == [true] }
+        let opened = await capture.opened
+        await gate.open()
+        try await until("the late wake") { !(await capture.waitingForWake) }
+        controller.interrupt(session: opened[1], reason: "Earlier failure")
+        XCTAssertEqual(hearing, [true])
+        controller.preserveActiveRecording(session: opened[2], reason: "Disconnected")
+        XCTAssertEqual(hearing, [true, false])
+        inserter.setHeld(false)
+        await recognizer.letWrite(1)
+        try await until("the end") { controller.state == .idle }
+        XCTAssertEqual(hearing, [true, false])
+    }
+
     // MARK: - Hands-free
 
     func testADoubleTapWhileTheLastTakeIsWrittenListensHandsFree() async throws {
@@ -667,6 +773,28 @@ final class NextTakeTests: XCTestCase {
         try await until("the first words") { controller.state == .idle }
         XCTAssertEqual(inserter.pasted, ["First. > Letter"])
         XCTAssertEqual(notices.count, 1)
+    }
+
+    func testTheQueuedClockFreezesWhenTheMicrophoneDisappears() async throws {
+        let clock = SteppedDate()
+        let controller = makeController(now: { clock.now })
+        try await sayTheFirst(controller)
+        try await until("the first stop") { await overlay.presentedStates.last == .transcribing }
+        press(controller)
+        try await until("the listening panel") { await overlay.presentedStates.last == .listening }
+        clock.advance(14)
+        inserter.setHeld(false)
+        let second = await capture.opened[1]
+        controller.preserveActiveRecording(session: second, reason: "Disconnected")
+        clock.advance(2)
+        try await until("the stopped panel") { await overlay.presentedStates.last == .transcribing }
+        let frozen = await overlay.lastElapsed
+        XCTAssertEqual(frozen, 14)
+
+        await recognizer.letWrite(1)
+        try await until("the interruption") { controller.state == .idle && !notices.isEmpty }
+        XCTAssertEqual(notices.map(\.reason), [.recordingInterrupted])
+        XCTAssertEqual(inserter.pasted, ["First. > Letter"])
     }
 
     /// The microphone goes away during the second take: what it heard until
@@ -853,7 +981,7 @@ private struct StormGenerator {
     }
 }
 
-final class SteppedDate: @unchecked Sendable {
+private final class SteppedDate: @unchecked Sendable {
     private let lock = NSLock()
     private var date = Date(timeIntervalSince1970: 1_000_000)
     private var tick = ContinuousClock.now
@@ -868,10 +996,41 @@ final class SteppedDate: @unchecked Sendable {
 }
 
 extension NextTakeTests {
+    func testTheNextTakesHelperWaitsForTheFinalReadingToo() async throws {
+        let controller = makeController()
+        let asked = MeasurementBox<Bool>()
+        controller.secondEar = {
+            var source = SecondEarSource(taught: [], readers: [.russian: { _, _ in nil }])
+            source.leading = LeadingEarSource(voice: { _ in .init(mark: [], lock: [1, 1, 1, 1]) }) { _, _, _ in
+                asked.set(true)
+                return nil
+            }
+            return source
+        }
+        try await sayTheFirst(controller)
+        press(controller)
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        await capture.hear(.unbroken(samples: Array(repeating: 2, count: 320_000), baseOffset: 0))
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(asked.get(), "the previous take is still using the recognizer")
+        await recognizer.letWrite(1)
+        try await until("the second helper's turn") { asked.get() == true }
+        await recognizer.letWrite(2)
+        release(controller)
+        try await until("both takes") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted.count, 2)
+    }
+}
+
+extension NextTakeTests {
+    /// The words still go where they were said. Nothing of them stays.
     func testDeleteAllForgetsStoppedTakesButKeepsTheOpenMicrophone() async throws {
         let controller = makeController()
         var archived: [String] = []
-        controller.onTakeFinished = { text, _, _, _, _ in archived.append(text); return true }
+        controller.onTakeFinished = { [weak controller] text, _, _, _, _ in
+            if controller?.isRunningTakeDeleted != true { archived.append(text) }
+            return true
+        }
         try await sayTheFirst(controller)
         press(controller, in: "Chat")
         try await until("second") { await capture.opened.count == 2 }
@@ -880,12 +1039,12 @@ extension NextTakeTests {
         press(controller, in: "Notes")
         try await until("third") { await capture.opened.count == 3 }
         XCTAssertTrue(controller.hasStoppedTakes)
-        controller.deleteStoppedTakes()
+        controller.deleteTakesLeftForRecovery()
         release(controller)
         for index in 1...3 { await recognizer.letWrite(index) }
         try await until("third finished") { controller.state == .idle && !controller.isTakeWaiting }
         XCTAssertEqual(archived, ["Third."])
-        XCTAssertEqual(inserter.pasted, ["Third. > Notes"])
+        XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Chat", "Third. > Notes"])
         XCTAssertNil(controller.pendingRecovery)
     }
 }

@@ -1,0 +1,141 @@
+// ore_lips.h - FLARE visual lip reader on OpenRamble's engine kernels.
+//
+// Two ConvNeXt visual front ends look at 96 x 96 grey pictures of the face and
+// the lips (center-cropped to 88 x 88, 25 pictures a second). A bidirectional
+// Conformer encoder reads the full sequence, and an autoregressive Transformer
+// decoder scores every next word piece.
+//
+// Compiled for every platform; called only by the Mac app when a developer
+// supplies a local GGUF file of architecture "flare-lips". No weights are
+// bundled, offered, or downloaded.
+//
+// Running in pieces:
+// - The visual front end has a 5-frame temporal stem ([t-2..t+2]) and is
+//   otherwise frame-independent. Calling ore_lips_begin / ore_lips_feed /
+//   ore_lips_finish runs the ConvNeXt front ends incrementally as frames
+//   arrive and produces bit-identical output to ore_lips_encode at once.
+// - The Conformer encoder uses global bidirectional self-attention across
+//   [0, T) and centered 15-tap temporal convolutions, so splitting the
+//   Conformer across independent calls does not match running at once.
+//
+// A model is immutable and may be shared across threads. A session is used by
+// one thread at a time.
+#ifndef ORE_LIPS_H
+#define ORE_LIPS_H
+
+#ifndef ORE_H
+#include "ore.h"
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct ore_lips_model ore_lips_model;
+typedef struct ore_lips       ore_lips;
+
+enum {
+    ORE_LIPS_FRAME_SIZE = 96,   // input grey picture width and height in pixels
+    ORE_LIPS_CROP_SIZE  = 88,   // inner crop read by the network ([4..92))
+    ORE_LIPS_MAX_FRAMES = 1500, // 60 s at 25 fps
+};
+
+// Maps a local GGUF file of architecture "flare-lips" and validates every
+// tensor's name, type, shape, and alignment. Returns NULL on failure; `error`
+// (may be NULL) receives a short static description.
+ore_lips_model * ore_lips_model_open(const char * path, const char ** error);
+// Same for a GGUF image already in memory (caller retains ownership until close).
+ore_lips_model * ore_lips_model_open_memory(const void * bytes, size_t size, const char ** error);
+void             ore_lips_model_close(ore_lips_model * model);
+
+// Faults every mapped weight page into memory before a take ends.
+void ore_lips_model_read_ahead(const ore_lips_model * model);
+
+int ore_lips_model_vocab(const ore_lips_model * model);
+int ore_lips_model_dim(const ore_lips_model * model);
+
+// Optional decoder dictionary and SentencePiece metadata embedded in the same
+// GGUF file (packed from dict.wrd.txt and spm.model by pack.py).
+// Returns 1 if decoder dictionary pieces are present in `model`, else 0.
+int ore_lips_model_has_dict(const ore_lips_model * model);
+
+// Copies decoder symbol `id` (0 <= id < vocab) as NUL-terminated UTF-8 into
+// `out` when `out != NULL && out_cap > 0`. Returns the full byte length
+// (excluding NUL), or -1 if absent or out of range.
+int ore_lips_model_dict_piece(const ore_lips_model * model, int id, char * out, size_t out_cap);
+
+typedef struct {
+    int32_t count;                      // number of SentencePiece entries (0 when absent)
+    int32_t model_type;                 // 1 = unigram, 2 = bpe
+    int32_t unk_id;                     // unknown piece index in spm.model
+    int32_t byte_fallback;              // 0 or 1
+    int32_t add_dummy_prefix;           // 0 or 1
+    int32_t remove_extra_whitespaces;   // 0 or 1
+    int32_t escape_whitespaces;         // 0 or 1
+    int32_t treat_whitespace_as_suffix; // 0 or 1
+    char    normalizer_name[64];        // NUL-terminated normalizer name (e.g. "nmt_nfkc")
+} ore_lips_spm_info;
+
+// Fills `out` with embedded SentencePiece settings (`count == 0` when absent).
+ore_status ore_lips_model_spm_info(const ore_lips_model * model, ore_lips_spm_info * out);
+
+// Copies SentencePiece piece `index` (0 <= index < count) as NUL-terminated
+// UTF-8 into `out` when `out != NULL && out_cap > 0`, and optionally stores its
+// score and piece type (1=NORMAL, 2=UNKNOWN, 3=CONTROL, 4=USER_DEFINED,
+// 5=UNUSED, 6=BYTE). Returns the full byte length (excluding NUL), or -1.
+int ore_lips_model_spm_piece(
+    const ore_lips_model * model,
+    int                    index,
+    char *                 out,
+    size_t                 out_cap,
+    float *                out_score,
+    uint32_t *             out_type);
+
+// Opens one session. `threads` counts the caller; 0 picks a default. On Apple
+// silicon Macs the visual front end runs on Metal with automatic CPU fallback.
+// Returns NULL when out of memory or `model` is NULL.
+ore_lips * ore_lips_open(const ore_lips_model * model, int threads);
+void       ore_lips_close(ore_lips * lips);
+
+// Releases temporary buffers and decoder nodes; the mapped model stays open.
+void ore_lips_trim(ore_lips * lips);
+
+// Asked between stages; nonzero stops encoding and returns ORE_ERR_ABORTED.
+void ore_lips_set_abort(ore_lips * lips, int (*callback)(void * user), void * user);
+void ore_lips_set_gpu_enabled(ore_lips * lips, int enabled);
+int  ore_lips_uses_gpu(const ore_lips * lips);
+
+// Encodes `n_frames` aligned 96 x 96 grey frames of `lip` and `face` at once
+// and precomputes the decoder's cross-attention keys and values. `out_enc`
+// (may be NULL) receives [n_frames][dim] encoder floats.
+ore_status ore_lips_encode(ore_lips * lips, const uint8_t * lip, const uint8_t * face, int n_frames, float * out_enc);
+
+// Incremental front-end feeding: begin -> one or more feed calls -> finish.
+// Produces bit-identical encoder output to ore_lips_encode at once while
+// running the ConvNeXt front ends as pictures arrive during recording.
+ore_status ore_lips_begin(ore_lips * lips);
+ore_status ore_lips_feed(ore_lips * lips, const uint8_t * lip, const uint8_t * face, int n_frames);
+ore_status ore_lips_finish(ore_lips * lips, float * out_enc);
+
+// Encoded frame count and pointer to [frames][dim] encoder output (valid until
+// the next encode/begin/trim/close).
+int           ore_lips_frames(const ore_lips * lips);
+const float * ore_lips_enc(const ore_lips * lips);
+
+// Advances the decoder tree by one token after `parent` (-1 for the root step,
+// typically token 2). Writes `vocab` log-probabilities to `logp` and stores the
+// new node id in `*out_node` (when non-NULL).
+ore_status ore_lips_next(ore_lips * lips, int parent, int token, float * logp, int * out_node);
+
+typedef struct {
+    double frontend_ms;  // ConvNeXt visual front ends (face + lip) and join
+    double encoder_ms;   // Conformer encoder and cross-attention K/V
+    double decoder_ms;   // cumulative time spent in ore_lips_next
+} ore_lips_timings;
+
+void ore_lips_last_timings(const ore_lips * lips, ore_lips_timings * out);
+
+#ifdef __cplusplus
+}
+#endif
+#endif  // ORE_LIPS_H

@@ -181,7 +181,7 @@ function troubles() {
 
 // The block beside the text while a dictation runs, in all it can say. The app gives it the room it asks for.
 const BLOCKS = ["handsFree", "handsFree&size=small", "sample", "copied", "kept", "voiceLocked", "voiceLockedHeld", "failed", "failedHeld", "nothingToInsert", "nothingRecognized", "nothingRecognizedHeld",
-  "onlySilence", "truncated", "noMicrophone", "microphonePermission", "waiting", "waitingLong", "waitingCopied", "waitingUnkept"].map((block) => ({ name: `block: ${block}`, query: `block=${block}`, isBlock: true }));
+  "onlySilence", "truncated", "noMicrophone", "microphonePermission", "waiting", "waitingLong", "waitingCopied", "waitingUnkept", "hebrew", "hebrewRetry", "waitingHebrew"].map((block) => ({ name: `block: ${block}`, query: `block=${block}`, isBlock: true }));
 
 async function look({ name, query, go, again, isPage, isBlock }) {
   const wrong = [];

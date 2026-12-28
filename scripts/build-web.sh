@@ -31,7 +31,7 @@ engine() {
   shift
   rm -rf "$objects"
   mkdir -p "$objects"
-  local flags=(-O3 -msimd128 -pthread -std=c11 -ffp-contract=off -DORE_NO_METAL -D_DEFAULT_SOURCE
+  local flags=(-O3 -msimd128 -pthread -std=c11 -ffp-contract=off -DORE_NO_METAL -D_DEFAULT_SOURCE -Wno-c23-extensions
     -I"$ROOT/engine/include" -I"$ROOT/engine/src" "$@")
   for source in "$ROOT"/engine/src/*.c "$ROOT/web/ramble/engine.c"; do
     object="$objects/$(basename "$source" .c).o"

@@ -1,11 +1,15 @@
 // ore_model.c - open a model file and check that it is one this engine
 // computes: a Parakeet TDT FastConformer with full attention. Anything else
 // is refused by name rather than run wrong.
+#include "ore_hints.h"
 #include "ore_internal.h"
 #include "ore_asks_v51.h"
 #include "ore_not_meant_v51.h"
 
 #include <stdio.h>
+#if !defined(_WIN32)
+#include <pthread.h>
+#endif
 
 static int key_is(const ore_gguf * g, const char * key, const char * want) {
     const char * s;
@@ -244,6 +248,8 @@ void ore_model_close_internal(struct ore_model * m) {
 #if ORE_HAS_METAL
     ore_metal_model_destroy(m->metal);
 #endif
+    ore_addon_close(m->addon);
+    ore_hints_close(m->hints);
     if (m->blocks) {
         for (int i = 0; i < m->n_layers; ++i) {
             ore_block * b = &m->blocks[i];
@@ -316,6 +322,90 @@ static int load_dec_mat(const ore_tensor * t, int cols, ore_dec_mat * out) {
     }
     out->f32 = to_f32(t);
     return out->f32 != NULL;
+}
+
+static int voice_addon_shape(const void * model, int section, int layer, int slot,
+                             uint32_t * out_in, uint32_t * out_out) {
+    const struct ore_model * m = (const struct ore_model *) model;
+    if (!m || section != ORE_ADDON_SEC_ENC || layer < 0 || layer >= m->n_layers) return 0;
+    const ore_block *  b = &m->blocks[layer];
+    const ore_tensor * w = NULL;
+    switch (slot) {
+        case ORE_ADDON_ENC_FF1_UP:   w = &b->ff1_l1; break;
+        case ORE_ADDON_ENC_FF1_DOWN: w = &b->ff1_l2; break;
+        case ORE_ADDON_ENC_ATT_Q:    w = &b->att_q; break;
+        case ORE_ADDON_ENC_ATT_K:    w = &b->att_k; break;
+        case ORE_ADDON_ENC_ATT_V:    w = &b->att_v; break;
+        case ORE_ADDON_ENC_ATT_OUT:  w = &b->att_out; break;
+        case ORE_ADDON_ENC_FF2_UP:   w = &b->ff2_l1; break;
+        case ORE_ADDON_ENC_FF2_DOWN: w = &b->ff2_l2; break;
+        case ORE_ADDON_ENC_CONV_IN:  w = &b->pw1; break;
+        case ORE_ADDON_ENC_CONV_OUT: w = &b->pw2; break;
+        default: return 0;
+    }
+    *out_in  = (uint32_t) (w->n_dims == 3 ? w->dims[1] : w->dims[0]);
+    *out_out = (uint32_t) (w->n_dims == 3 ? w->dims[2] : w->dims[1]);
+    return 1;
+}
+
+static void voice_fill_addon_spec(const struct ore_model * m, ore_addon_model_spec * spec) {
+    spec->g        = m->g;
+    spec->arch     = ORE_ADDON_ARCH_VOICE;
+    spec->model    = m;
+    spec->shape_fn = voice_addon_shape;
+}
+
+int ore_model_base_hash(const ore_model * m, uint8_t out32[32]) {
+    if (!m || !out32) return 0;
+    return ore_addon_gguf_hash(m->g, out32);
+}
+
+int ore_model_has_addon(const ore_model * m) { return (m && m->addon != NULL) ? 1 : 0; }
+
+ore_status ore_model_load_addon(ore_model * m, const char * path, const char ** error) {
+    if (!m) {
+        if (error) *error = "invalid model";
+        return ORE_ERR_INVALID;
+    }
+    if (!path) {
+        ore_addon_close(m->addon);
+        m->addon = NULL;
+        ++m->addon_gen;
+        if (error) *error = NULL;
+        return ORE_OK;
+    }
+    ore_addon_model_spec spec;
+    voice_fill_addon_spec(m, &spec);
+    ore_addon * a = ore_addon_open_file(path, &spec, error);
+    if (!a) return ORE_ERR_INVALID;
+    ore_addon_close(m->addon);
+    m->addon = a;
+    ++m->addon_gen;
+    if (error) *error = NULL;
+    return ORE_OK;
+}
+
+ore_status ore_model_load_addon_memory(ore_model * m, const void * bytes, size_t size, const char ** error) {
+    if (!m) {
+        if (error) *error = "invalid model";
+        return ORE_ERR_INVALID;
+    }
+    if (!bytes && size == 0u) {
+        ore_addon_close(m->addon);
+        m->addon = NULL;
+        ++m->addon_gen;
+        if (error) *error = NULL;
+        return ORE_OK;
+    }
+    ore_addon_model_spec spec;
+    voice_fill_addon_spec(m, &spec);
+    ore_addon * a = ore_addon_open_memory(bytes, size, &spec, error);
+    if (!a) return ORE_ERR_INVALID;
+    ore_addon_close(m->addon);
+    m->addon = a;
+    ++m->addon_gen;
+    if (error) *error = NULL;
+    return ORE_OK;
 }
 
 struct ore_model * ore_model_open_internal(const char * path, const void * bytes, size_t size, const char ** err) {
@@ -591,7 +681,6 @@ struct ore_model * ore_model_open_internal(const char * path, const void * bytes
         }
         const uint64_t jh = (uint64_t) m->joint_hidden;
         bind(g, "joint.enc.weight", &m->enc_w_tensor, ud, jh, 0, &bad);
-        if (!bad) m->enc_w = to_f32(&m->enc_w_tensor);
         bind_f32(g, "joint.enc.bias", &m->enc_b_tensor, jh, 0, 0, &bad);
         if (!bad) m->enc_b = to_f32(&m->enc_b_tensor);
         bind(g, "joint.pred.weight", &t, (uint64_t) H, jh, 0, &bad);
@@ -605,7 +694,7 @@ struct ore_model * ore_model_open_internal(const char * path, const void * bytes
         bind_f32(g, "joint.out.bias", &tb, (uint64_t) m->joint_n, 0, 0, &bad);
         if (!bad) m->out_b = to_f32(&tb);
         if (bad) goto fail;
-        if (!m->enc_w || !m->enc_b || !m->pred_b || !m->out_b) {
+        if (!m->enc_b || !m->pred_b || !m->out_b) {
             e = "out of memory";
             goto fail;
         }
@@ -693,6 +782,17 @@ struct ore_model * ore_model_open_internal(const char * path, const void * bytes
     }
     e = "the tokenizer is missing or damaged";
     if (!load_vocab(m) || m->vocab.n_tokens < pred_vocab - 1) goto fail;
+    if (path) {
+        const char * herr = NULL;
+        if (!ore_hints_probe_beside(path, m, &m->hints, &herr)) {
+            e = herr ? herr : "damaged orhint file";
+            goto fail;
+        }
+        ore_addon_model_spec aspec;
+        voice_fill_addon_spec(m, &aspec);
+        ore_addon_probe_beside(path, &aspec, &m->addon);
+        if (m->addon) m->addon_gen = 1u;
+    }
     return m;
 
 fail:
@@ -707,4 +807,29 @@ int ore_model_has_speaker_cond(const struct ore_model * m) {
 
 int ore_speaker_use_post_filter(const struct ore_model * m, int voice_lock_enabled) {
     return (voice_lock_enabled && m && !ore_model_has_speaker_cond(m)) ? 1 : 0;
+}
+
+#if !defined(_WIN32)
+static pthread_mutex_t k_enc_w_mu = PTHREAD_MUTEX_INITIALIZER;
+#endif
+
+const float * ore_model_enc_w(const struct ore_model * m) {
+    if (!m) return NULL;
+    if (m->enc_w_tensor.type == ORE_T_F32) return (const float *) m->enc_w_tensor.data;
+    struct ore_model * mut = (struct ore_model *) m;
+#if !defined(_WIN32)
+    float * cur = __atomic_load_n(&mut->enc_w, __ATOMIC_ACQUIRE);
+    if (cur) return cur;
+    pthread_mutex_lock(&k_enc_w_mu);
+    cur = mut->enc_w;
+    if (!cur) {
+        cur = to_f32(&m->enc_w_tensor);
+        __atomic_store_n(&mut->enc_w, cur, __ATOMIC_RELEASE);
+    }
+    pthread_mutex_unlock(&k_enc_w_mu);
+    return cur;
+#else
+    if (!mut->enc_w) mut->enc_w = to_f32(&m->enc_w_tensor);
+    return mut->enc_w;
+#endif
 }

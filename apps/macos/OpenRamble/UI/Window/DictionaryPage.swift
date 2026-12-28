@@ -243,7 +243,10 @@ private struct DictionaryForm: View {
         case .listens: L10n.mac("Ramble will listen for this word and spell it this way.")
         case .isThere: L10n.mac("This is already in the dictionary.")
         case let .changes(from): L10n.mac("Ramble writes “%@” for it now. Add changes that.", DictionaryDraft.glimpse(from))
-        case .ready: nil
+        case .ready:
+            LittleWords.isLittle(draft.cleanSaid)
+                ? L10n.mac("Ramble uses this word only where it fits.")
+                : nil
         }
     }
 

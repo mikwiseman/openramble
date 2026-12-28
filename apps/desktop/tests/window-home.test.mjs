@@ -305,6 +305,29 @@ test("words that did not land wait here until they are copied or put away", { sk
   assert.equal(await unkept.$(does("not-now")), null, "nothing else has them, so they cannot be put away");
 });
 
+test("copying waiting words from Home uses the waiting-word command and keeps them pending on failure", { skip }, async () => {
+  const page = await open("model=ready&block=waitingUnkept");
+  await emit(page, "take-phase", "waiting");
+  await says(page, ".home-need", "Let’s meet on Wednesday at ten");
+  await page.click(does("need"));
+  await says(page, ".home-need", "Copied");
+  assert.equal(await asked(page, "take_block_copy"), 1);
+  assert.equal(await asked(page, "copy_history_text"), 0);
+  assert.deepEqual(await page.evaluate(() => window.__preview.with.take_block_copy), {
+    words: "Let’s meet on Wednesday at ten, and bring the printed contract.",
+  });
+  await emit(page, "take-phase", "idle");
+  await page.waitForSelector(".home-need", { state: "detached" });
+
+  const broken = await open("model=ready&block=waitingUnkept&broken=1");
+  await emit(broken, "take-phase", "waiting");
+  await broken.click(does("need"));
+  assert.equal(await asked(broken, "take_block_copy"), 1);
+  await broken.waitForSelector(".record-note.is-problem");
+  assert.equal(await broken.textContent(does("need")), "Copy");
+  assert.ok(await broken.isVisible(".home-need"));
+});
+
 test("somebody who is not heard alone any more learns why", { skip }, async () => {
   const page = await open("model=ready&voicelock=gone");
   await says(page, ".sentence", "hears everyone.");

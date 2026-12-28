@@ -60,6 +60,30 @@ final class TrailingCommandEdgeCaseTests: XCTestCase {
 
     // MARK: - Unicode
 
+    @MainActor
+    func testOnlyAcceptedPrimaryCanGrantReturnToAnotherReading() async {
+        let enabled = TextPipeline(allowPressReturnCommand: true)
+        for (body, tail) in [("Draft ready.", "Send it"), ("План готов.", "Отправь")] {
+            let alternative = "\(body) \(tail)."
+            for first in ["", "...", body, "\(body) \(tail)?", "We should send it."] {
+                let grants = await DictationController.primaryConfirmsReturn(
+                    first, words: [], matching: alternative, by: enabled
+                )
+                XCTAssertFalse(grants, first)
+            }
+            for first in [alternative, "\(body) \(tail)!"] {
+                let grants = await DictationController.primaryConfirmsReturn(
+                    first, words: [], matching: alternative, by: enabled
+                )
+                XCTAssertTrue(grants, first)
+            }
+            let disabled = await DictationController.primaryConfirmsReturn(
+                alternative, words: [], matching: nil, by: TextPipeline()
+            )
+            XCTAssertFalse(disabled)
+        }
+    }
+
     func testTextWithUnusualLettersIsCutCorrectly() {
         // "İ" becomes two characters when converted to lowercase, and
         // the length of the string changes. If you cut the text according to the positions found in
@@ -134,7 +158,7 @@ final class TrailingCommandEdgeCaseTests: XCTestCase {
     }
 
     func testQuestionBelongsToTheLastPhraseOnly() {
-        for tail in ["Send it", "Press enter", "Отправь", "Отправить", "Энтер"] {
+        for tail in ["Send it", "Press enter", "Отправь", "Отправить", "Энтер", "Enter"] {
             for ending in ["?", "?!", "!?", " ? !."] {
                 let text = "План готов. \(tail)\(ending)"
                 let parsed = TrailingCommandParser.parse(text)
@@ -145,7 +169,7 @@ final class TrailingCommandEdgeCaseTests: XCTestCase {
             XCTAssertEqual(command.command, .pressReturn, tail)
             XCTAssertEqual(command.text, "План готов?")
         }
-        // Only “Press enter” is a command in English.
+        // Bare "Enter" submits only after Russian words; in English it needs "Press enter".
         XCTAssertNil(TrailingCommandParser.parse("Draft. Enter.").command)
         XCTAssertNil(TrailingCommandParser.parse("Draft. Enter?").command)
         XCTAssertEqual(TrailingCommandParser.parse("Draft. New line?").command, .newLine)

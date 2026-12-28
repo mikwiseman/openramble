@@ -50,8 +50,8 @@ def table(path):
     return {k: (sizes, kind, start + at) for k, (sizes, kind, at) in out.items()}, settings
 
 
-def numbers(paths, count, strength):
-    """The average of the trainings times the strength."""
+def numbers(paths, count, strength, d):
+    """The average of the trainings times the strength: d scales, d shifts, and so on."""
     each = []
     for p in paths:
         with open(p, "rb") as f:
@@ -60,7 +60,7 @@ def numbers(paths, count, strength):
             raise SystemExit(f"{count} numbers are needed, a file has {len(data) // 2}")
         each.append(struct.unpack(f"<{count}e", data))
     out = [strength * sum(v) / len(v) for v in zip(*each)]
-    if not all(math.isfinite(x) and abs(x) < 1 for x in out):       # the largest of the first trainings was 0.11
+    if not all(math.isfinite(x) and abs(x) < (100 if i // d % 2 else 1) for i, x in enumerate(out)):      # the values a shift moves can be in the hundreds
         raise SystemExit("these numbers are too large to be right")
     return out
 
@@ -74,7 +74,7 @@ def fold(model, to, strength, paths):
     blocks = sum(k.startswith("enc.blocks.") and k.endswith(".norm_out.weight") for k in t)
     places = ["enc.pre_encode.out", *(f"enc.blocks.{i}.norm_out" for i in range(blocks - 1))]
     d = t["enc.pre_encode.out.bias"][0][0]
-    n = numbers(paths, 2 * blocks * d, strength)
+    n = numbers(paths, 2 * blocks * d, strength, d)
     os.umask(0o077)         # one person's model is for their eyes only
     subprocess.run(["/bin/cp", *(["-c"] if sys.platform == "darwin" else []), model, to], check=True)
     if strength == 0:

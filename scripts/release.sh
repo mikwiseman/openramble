@@ -105,7 +105,7 @@ ci_is_green() {
   # it is the only place the Intel half of this artifact's code is run.
   local required=(
     "Package tests" "Mac app and release" "Network surface"
-    "Mac core and bridge" "Intel Mac"
+    "Mac core and bridge" "Intel Mac" "Lesson helper"
   )
   local run_id jobs job outcome
   run_id=$(gh_retry run list --branch main --limit 10 \
@@ -225,6 +225,19 @@ echo "→ Notarization: $NOTARY_AUTH_SOURCE"
 
 # --- Checks before assembly --------------------------------------------------
 
+# "Learn my voice" needs a helper that only a new Xcode can build. After an
+# update without it nobody who switched it on gets another lesson, so leaving it
+# out is never a side effect of an old Xcode but decided by hand (LESSON_HELPER=0),
+# or by the missing clips without which the app offers no lessons.
+# shellcheck source=lib/lesson-helper.sh
+source scripts/lib/lesson-helper.sh
+LESSON_HELPER=$(lesson_helper_wanted)
+if [[ "$LESSON_HELPER" == "1" ]]; then
+  ./scripts/build-lesson-helper.sh --check || fail "This Mac cannot build the lesson helper."
+else
+  echo "→ WITHOUT the lesson helper: this version does not offer to learn a voice"
+fi
+
 # We take the version from project.yml before building. Then we’ll check it against the collected
 # Info.plist, but a description of the changes must be requested earlier: assembly with
 # notarization takes minutes, and runs into a missing text file after
@@ -286,6 +299,11 @@ Then run the script again. The release stops before the expensive build
 and notarization steps."
 fi
 
+# The second recognizer for English has not been counted on a Mac yet; see
+# scripts/build-dmg.sh. Before the tests, because they take minutes.
+[[ ! -e Packages/CohereEar/CohereEar.xcframework && "${WITH_ENGLISH_HELPER:-0}" != "1" ]] \
+  || fail "The second recognizer for English is not for the public yet: release from a folder without Packages/CohereEar/CohereEar.xcframework."
+
 # The application links the shared core, and that binary is generated rather
 # than committed — so a fresh checkout, which is exactly what a release worktree
 # is, does not have it. Built before anything that compiles Swift.
@@ -317,6 +335,7 @@ run_quietly() {
 
 run_quietly "DictationCore tests" swift test --package-path Packages/DictationCore
 run_quietly "LocalASR tests" swift test --package-path Packages/LocalASR
+run_quietly "VoiceLessons tests" swift test --package-path Packages/VoiceLessons
 XCODEGEN=$(./scripts/pinned-xcodegen.sh)
 (cd apps/macos && "$XCODEGEN" generate >/dev/null)
 run_quietly "application tests" xcodebuild -project apps/macos/OpenRamble.xcodeproj \
@@ -342,6 +361,7 @@ RELEASE_KEYCHAIN_PATH="$RELEASE_KEYCHAIN_PATH" \
 RELEASE_KEYCHAIN_PASSWORD_PATH="$RELEASE_KEYCHAIN_PASSWORD_PATH" \
 REQUIRE_NOTARIZATION=1 \
 REQUIRE_OFFLINE_RECOGNITION=1 \
+LESSON_HELPER="$LESSON_HELPER" \
 ./scripts/build-dmg.sh
 
 VERSION="$MARKETING_VERSION"
@@ -365,6 +385,7 @@ EXPECTED_FEED_URL="$FEED_URL" \
 EXPECTED_PUBLIC_KEY="$PUBLIC_KEY" \
 REQUIRE_DEVELOPER_ID=1 \
 REQUIRE_OFFLINE_RECOGNITION=1 \
+REQUIRE_LESSON_HELPER="$LESSON_HELPER" \
 ./scripts/smoke-installed-artifact.sh "$DMG_PATH"
 assert_release_source_unchanged "after building and verifying the exact DMG"
 

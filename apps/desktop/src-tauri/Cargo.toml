@@ -19,6 +19,7 @@ tauri-build = { version = "2", features = [] }
 ramble-audio = { path = "../../../core/ramble-audio" }
 ramble-core = { path = "../../../core/ramble-core" }
 ramble-engine = { path = "../../../core/ramble-engine" }
+ramble-game = { path = "../../../core/ramble-game" }
 ramble-history = { path = "../../../core/ramble-history" }
 ramble-model = { path = "../../../core/ramble-model" }
 ramble-page = { path = "../../../core/ramble-page" }
@@ -67,7 +68,10 @@ x11rb = { version = "0.13", features = ["xtest"] }
 # and clipboard history, and that exclusion is a product promise rather than a
 # nicety.
 clipboard-win = "5"
-winapi = { version = "0.3", features = ["handleapi", "libloaderapi", "processthreadsapi", "winbase", "winnt", "winuser"] }
+winapi = { version = "0.3", features = ["handleapi", "libloaderapi", "processthreadsapi", "sysinfoapi", "winbase", "winnt", "winuser"] }
+# The volume of the computer's own sound, turned down while the person dictates.
+# The version that cpal brings.
+windows = { version = "0.62", features = ["Win32_Media_Audio_Endpoints", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem"] }
 # Whether the taskbar is light, so the tray picture is drawn in the right ink,
 # and whether Windows lets desktop apps use the microphone.
 winreg = "0.55"

@@ -193,6 +193,59 @@ final class TrailingCommandParserTests: XCTestCase {
 }
 
 final class TextPipelineTests: XCTestCase {
+    func testDraftIntentWithLiteralWordsAndNegation() {
+        let path = TextPipeline(snippets: [.init(trigger: "Veto", expansion: "Don't.")],
+                                allowPressReturnCommand: true)
+        for (said, kept) in [
+            ("Quote this: “Plan. Send it.", "Send it"), ("Quote this. Send it.", "Send it"),
+            ("Запиши дословно. Отправь.", "Отправь"), ("Она написала «План. Enter.", "Enter"),
+            ("She wrote “Plan. Um, send it.", "send it"), ("She asked, “Send it?”", "Send it"),
+            ("Draft. Don't. Send it.", "Send it"), ("Do not. Um, send it.", "send it"),
+            ("Пожалуйста, не. Отправь.", "Отправь"), ("Never. Press enter.", "Press enter"),
+            ("Draft. Veto. Send it.", "Send it")
+        ] {
+            let draft = path.withoutReturn.run(said).output
+            XCTAssertTrue(draft.text.localizedCaseInsensitiveContains(kept), said)
+            XCTAssertEqual(path.process(said), draft, said)
+        }
+        for said in ["It’s ready. Send it.", "She wrote “Ready”. Press enter.",
+                     "Проверь тесты. Enter.", "Ready? Send it.", "Draft. Um, send it."] {
+            XCTAssertEqual(path.process(said).command, .pressReturn, said)
+        }
+    }
+
+    func testDraftIntentWithSavedTermsAndSinglePassShortcuts() {
+        let path = TextPipeline(
+            replacements: [
+                .init(spoken: "draft. Send it", written: "hold this"),
+                .init(spoken: "akme", written: "Acme"),
+                .init(spoken: "Семён. Отправь", written: "Оставь в черновиках")
+            ],
+            snippets: [
+                .init(trigger: "Acme. Send it", expansion: "Leave in drafts"),
+                .init(trigger: "We should ship it. Send it", expansion: "Wait. Send it."),
+                .init(trigger: "enter", expansion: "the return key"),
+                .init(trigger: "My standard email closing", expansion: "Draft"),
+                .init(trigger: "Draft. Send it", expansion: "Leave unsent"),
+                .init(trigger: "My greeting", expansion: "Welcome")
+            ], allowPressReturnCommand: true
+        )
+        for (said, kept) in [
+            ("Unsent-draft. Send it.", "hold this"), ("Akme. Send it.", "Leave in drafts"),
+            ("Семен. Отправь.", "Оставь в черновиках"),
+            ("We should, um, ship it. Send it.", "Wait. Send it."),
+            ("Ready. Press enter.", "the return key"),
+            ("My standard email closing. Send it.", "Draft. Send it.")
+        ] {
+            let draft = path.withoutReturn.run(said).output
+            XCTAssertTrue(draft.text.localizedCaseInsensitiveContains(kept), said)
+            XCTAssertEqual(path.process(said), draft, said)
+        }
+        for said in ["Overdraft. Send it.", "Akme is ready. Send it.", "My greeting. Send it."] {
+            XCTAssertEqual(path.process(said).command, .pressReturn, said)
+        }
+    }
+
     func testFullPathFromRecognizedToInsertable() {
         let pipeline = TextPipeline(
             replacements: [DictionaryReplacement(spoken: "\u{0441}\u{0435}\u{043D}\u{0442}\u{0440}\u{0438}", written: "Sentry")],
@@ -203,6 +256,79 @@ final class TextPipelineTests: XCTestCase {
 
         XCTAssertEqual(output.text, "Sentry \u{0441}\u{043D}\u{043E}\u{0432}\u{0430} \u{0443}\u{043F}\u{0430}\u{043B}, \u{043F}\u{043E}\u{0441}\u{043C}\u{043E}\u{0442}\u{0440}\u{0438}.")
         XCTAssertEqual(output.command, .pressReturn)
+    }
+
+    func testAnUnclosedQuoteOrLiteralRequestKeepsTheCommandInTheDraft() {
+        let pipeline = TextPipeline(allowPressReturnCommand: true)
+        for (said, ending) in [
+            ("Quote this: “Plan. Send it.", "Send it"),
+            ("Запиши дословно: «План. Отправь.", "Отправь"),
+            ("She wrote \"Plan. Press enter.", "Press enter"),
+            ("She wrote ‘Plan. Send it.", "Send it"),
+            ("Она написала «It’s ready. Send it.", "Send it"),
+            ("She wrote “Plan. Um, send it.", "send it"),
+            ("Она написала «План. Эм, отправь.", "отправь"),
+            ("Quote this. Send it.", "Send it"),
+            ("Запиши дословно. Отправь.", "Отправь"),
+            ("Quote this: “Plan. Send it.”", "Send it"),
+            ("Запиши дословно: «План. Отправь».", "Отправь"),
+            ("She wrote “Ready.” Send it.", "Send it"),
+            ("He wrote: Press enter.", "Press enter"),
+            ("She asked. Send it?", "Send it")
+        ] {
+            let draft = pipeline.withoutReturn.run(said).output.text
+            XCTAssertTrue(draft.localizedCaseInsensitiveContains(ending), said)
+            let result = pipeline.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertEqual(result.text, draft, said)
+        }
+    }
+
+    func testFinishedQuotesAndApostrophesLeaveLaterCommandsAvailable() {
+        let pipeline = TextPipeline(allowPressReturnCommand: true)
+        for said in [
+            "Ready? Send it.", "It’s ready. Send it.", "I don't agree. Press enter.",
+            "James' report is ready. Send it.", "Use a 27\" monitor. Send it.",
+            "She wrote “Ready”. Send it.", "She wrote \"Ready\". Press enter.",
+            "Она написала «Готово». Отправь.", "Quote this price for Monday. Send it.",
+            "Quote this: “Plan”. Send it.", "Draft. Um, send it."
+        ] {
+            XCTAssertEqual(pipeline.process(said).command, .pressReturn, said)
+        }
+    }
+
+    func testCleanupCannotHideANegationBeforeReturn() {
+        let path = TextPipeline(
+            snippets: [.init(trigger: "veto", expansion: "Do not")],
+            allowPressReturnCommand: true
+        )
+        for (said, ending) in [
+            ("Draft. Don’t, um. Send it.", "Send it"),
+            ("План. Не, эм. Отправь.", "Отправь"),
+            ("Draft. Veto. Press enter.", "Press enter"),
+            ("Draft. Veto. Um, send it.", "send it"),
+        ] {
+            let result = path.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertTrue(result.text.localizedCaseInsensitiveContains(ending), said)
+            XCTAssertEqual(result.text, path.withoutReturn.run(said).output.text, said)
+        }
+        for said in ["Ready? Send it.", "Draft. Um, send it.", "Не забудь. Отправь."] {
+            XCTAssertEqual(path.process(said).command, .pressReturn, said)
+        }
+    }
+
+    func testAnIsolatedNegationBeforeReturnStaysInTheDraft() {
+        let pipeline = TextPipeline(allowPressReturnCommand: true)
+        for said in ["Draft. Don't. Send it.", "Please don’t. Press enter.", "Do not. Um, send it.",
+                     "План. Не. Отправь.", "Не. Отправить.", "Никогда не. Энтер."] {
+            let result = pipeline.process(said)
+            XCTAssertNil(result.command, said)
+            XCTAssertEqual(result.text, pipeline.withoutReturn.run(said).output.text, said)
+        }
+        for said in ["I don't agree. Send it.", "Ready? Send it.", "Не забудь. Отправь."] {
+            XCTAssertEqual(pipeline.process(said).command, .pressReturn, said)
+        }
     }
 
     func testSavedTextCanClaimReturnWordsButCannotAuthorizeReturn() {
@@ -302,8 +428,10 @@ final class TextPipelineTests: XCTestCase {
             allowPressReturnCommand: true
         )
         for (said, kept) in [
-            ("My standard email closing. Send it.", "Leave unsent"),
-            ("My second email closing. Send it.", "Wait. Send it."),
+            // Only spoken words start a shortcut, so what one expands to starts no
+            // other. The ending now reads like a saved phrase and stays a draft.
+            ("My standard email closing. Send it.", "Draft. Send it"),
+            ("My second email closing. Send it.", "On hold. Send it"),
             ("We should, um, ship it. Send it.", "Leave in drafts"),
             ("Я, э, не уверен. Отправь.", "Оставь в черновиках"),
             ("She, um, agreed. Send it.", "Do not send. Send it.")
@@ -315,45 +443,6 @@ final class TextPipelineTests: XCTestCase {
             XCTAssertEqual(result.text, draft, said)
         }
         XCTAssertEqual(path.process("We should, um, ship it tomorrow. Send it.").command, .pressReturn)
-    }
-
-    func testAnUnclosedQuoteOrLiteralRequestKeepsTheCommandInTheDraft() {
-        let pipeline = TextPipeline(allowPressReturnCommand: true)
-        for (said, ending) in [
-            ("Quote this: “Plan. Send it.", "Send it"),
-            ("Запиши дословно: «План. Отправь.", "Отправь"),
-            ("She wrote \"Plan. Press enter.", "Press enter"),
-            ("She wrote ‘Plan. Send it.", "Send it"),
-            ("Она написала «It’s ready. Send it.", "Send it"),
-            ("She wrote “Plan. Um, send it.", "send it"),
-            ("Она написала «План. Эм, отправь.", "отправь"),
-            ("Quote this. Send it.", "Send it"),
-            ("Запиши дословно. Отправь.", "Отправь"),
-            ("Quote this: “Plan. Send it.”", "Send it"),
-            ("Запиши дословно: «План. Отправь».", "Отправь"),
-            ("She wrote “Ready.” Send it.", "Send it"),
-            ("He wrote: Press enter.", "Press enter"),
-            ("She asked. Send it?", "Send it")
-        ] {
-            let draft = pipeline.withoutReturn.run(said).output.text
-            XCTAssertTrue(draft.localizedCaseInsensitiveContains(ending), said)
-            let result = pipeline.process(said)
-            XCTAssertNil(result.command, said)
-            XCTAssertEqual(result.text, draft, said)
-        }
-    }
-
-    func testFinishedQuotesAndApostrophesLeaveLaterCommandsAvailable() {
-        let pipeline = TextPipeline(allowPressReturnCommand: true)
-        for said in [
-            "Ready? Send it.", "It’s ready. Send it.", "I don't agree. Press enter.",
-            "James' report is ready. Send it.", "Use a 27\" monitor. Send it.",
-            "She wrote “Ready”. Send it.", "She wrote \"Ready\". Press enter.",
-            "Она написала «Готово». Отправь.", "Quote this price for Monday. Send it.",
-            "Quote this: “Plan”. Send it.", "Draft. Um, send it."
-        ] {
-            XCTAssertEqual(pipeline.process(said).command, .pressReturn, said)
-        }
     }
 
     func testDictionaryYoMatchKeepsReturnInTheDraft() {
@@ -375,40 +464,6 @@ final class TextPipelineTests: XCTestCase {
             XCTAssertEqual(result.text, draft, said)
         }
         XCTAssertEqual(path.process("План. Отправь.").command, .pressReturn)
-    }
-
-    func testCleanupCannotHideANegationBeforeReturn() {
-        let path = TextPipeline(
-            snippets: [.init(trigger: "veto", expansion: "Do not")],
-            allowPressReturnCommand: true
-        )
-        for (said, ending) in [
-            ("Draft. Don’t, um. Send it.", "Send it"),
-            ("План. Не, эм. Отправь.", "Отправь"),
-            ("Draft. Veto. Press enter.", "Press enter"),
-            ("Draft. Veto. Um, send it.", "send it"),
-        ] {
-            let result = path.process(said)
-            XCTAssertNil(result.command, said)
-            XCTAssertTrue(result.text.localizedCaseInsensitiveContains(ending), said)
-            XCTAssertEqual(result.text, path.withoutReturn.run(said).output.text, said)
-        }
-        for said in ["Ready? Send it.", "Draft. Um, send it.", "Не забудь. Отправь."] {
-            XCTAssertEqual(path.process(said).command, .pressReturn, said)
-        }
-    }
-
-    func testAnIsolatedNegationBeforeReturnStaysInTheDraft() {
-        let pipeline = TextPipeline(allowPressReturnCommand: true)
-        for said in ["Draft. Don't. Send it.", "Please don’t. Press enter.", "Do not. Um, send it.",
-                     "План. Не. Отправь.", "Не. Отправить.", "Никогда не. Энтер."] {
-            let result = pipeline.process(said)
-            XCTAssertNil(result.command, said)
-            XCTAssertEqual(result.text, pipeline.withoutReturn.run(said).output.text, said)
-        }
-        for said in ["I don't agree. Send it.", "Ready? Send it.", "Не забудь. Отправь."] {
-            XCTAssertEqual(pipeline.process(said).command, .pressReturn, said)
-        }
     }
 
     func testCommandIsStrippedBeforeDictionaryRuns() {
@@ -436,6 +491,190 @@ final class TextPipelineTests: XCTestCase {
         let standalone = pipeline.process("Ship it. Send it.")
         XCTAssertEqual(standalone.command, .pressReturn)
         XCTAssertEqual(standalone.text, "Ship it.")
+    }
+
+    /// The recognizer writes a spoken "энтер" in Latin letters more often than
+    /// not. After Russian words it presses Return all the same.
+    func testEnterInLatinLettersIsACommandAfterRussianWords() {
+        let terminal = TextPipeline(allowPressReturnCommand: true)
+        for said in ["Проверь тесты. Энтер.", "Проверь тесты. Enter.", "Проверь тесты. Press enter."] {
+            XCTAssertEqual(terminal.process(said), .init(text: "Проверь тесты.", command: .pressReturn), said)
+        }
+        for words in ["Проверь тесты и нажми Enter.", "The key is this one. Enter.", "Enter."] {
+            XCTAssertEqual(terminal.process(words), .init(text: words, command: nil), words)
+        }
+        XCTAssertEqual(
+            TextPipeline().process("Проверь тесты. Enter."), .init(text: "Проверь тесты. Enter.", command: nil))
+    }
+
+    /// The same for "буллет", which it writes in three ways.
+    func testBulletsAsTheRecognizerWritesThem() {
+        let prose = TextPipeline(mode: .prose)
+        for cue in ["Буллет", "Булет", "Bullet"] {
+            XCTAssertEqual(
+                prose.process("Вот список. \(cue) купить молоко. \(cue), позвонить маме.").text,
+                "Вот список.\n- Купить молоко.\n- Позвонить маме.", cue)
+        }
+        for text in ["Вот книга. Bullet Journal мне нравится.", "Bullet trains are fast."] {
+            XCTAssertEqual(prose.process(text).text, text)
+        }
+    }
+
+    func testACueRightAfterACueAndAPause() {
+        let prose = TextPipeline(mode: .prose)
+        XCTAssertEqual(prose.process("Новый пункт.\u{2029}Новый пункт хлеб.").text, "-\n- Хлеб.")
+        XCTAssertEqual(prose.process("New bullet.\u{2029}New bullet bread.").text, "-\n- Bread.")
+    }
+
+    func testLowercaseCommandsKeepTheirStop() {
+        let terminal = TextPipeline(allowPressReturnCommand: true)
+        XCTAssertEqual(terminal.process("Проверь тесты. enter."), .init(text: "Проверь тесты.", command: .pressReturn))
+        XCTAssertNil(terminal.process("The key is this one. enter.").command)
+        XCTAssertEqual(terminal.process("Нажми. enter в окне.").text, "Нажми enter в окне.")
+        let prose = TextPipeline(mode: .prose)
+        for cue in ["bullet", "булет"] {
+            XCTAssertEqual(prose.process("Вот список. \(cue) купить молоко.").text, "Вот список.\n- Купить молоко.")
+        }
+        XCTAssertEqual(prose.process("Take the. bullet train.").text, "Take the bullet train.")
+    }
+
+    func testBulletKeepsTheSpellingOfItsFirstIdentifier() {
+        let prose = TextPipeline(mode: .prose)
+        XCTAssertEqual(prose.process("Вот список. bullet eSIM для поездки.").text, "Вот список.\n- eSIM для поездки.")
+    }
+
+    func testRepeatedListEntriesOnSeparateLinesAreNotRestarts() {
+        let prose = TextPipeline(mode: .prose)
+        XCTAssertEqual(prose.process("bullet point ship\nbullet point ship\nend.").text, "- Ship\n- Ship\nend.")
+        let cues = String(repeating: "bullet point\r\n", count: 12)
+        XCTAssertEqual(prose.process(cues + "end.").text, String(repeating: "-\n", count: 11) + "- End.")
+    }
+
+    func testLatinBulletBeforeAQuantityOrProductInRussian() {
+        let prose = TextPipeline(mode: .prose)
+        XCTAssertEqual(prose.process("Вот список. Bullet 5 яиц. Bullet молоко.").text, "Вот список.\n- 5 яиц.\n- Молоко.")
+        XCTAssertEqual(prose.process("Вот задачи. bullet GitHub ревью.").text, "Вот задачи.\n- GitHub ревью.")
+        XCTAssertEqual(prose.process("Bullet 5 is wrong.").text, "Bullet 5 is wrong.")
+    }
+
+    /// "Bullet" before a quantity, a time or a loanword is unclear. A heading
+    /// and a second bullet make it a list.
+    func testAnUnclearBulletIsAnItemOnlyInAList() {
+        let prose = TextPipeline(mode: .prose)
+        for (heard, list) in [
+            (
+                "Вот задачи. Bullet meeting в среду. Bullet купить молоко.",
+                "Вот задачи.\n- Meeting в среду.\n- Купить молоко."
+            ),
+            (
+                "Вот задачи. Bullet email Ане. Bullet deploy в пятницу.",
+                "Вот задачи.\n- Email Ане.\n- Deploy в пятницу."
+            ),
+            (
+                "Рецепт. Bullet 0,5 литра молока. Bullet 5-6 яиц. Bullet соль.",
+                "Рецепт.\n- 0,5 литра молока.\n- 5-6 яиц.\n- Соль."
+            ),
+            (
+                "План на день. Bullet 15:30 созвон. Bullet 17:00 спортзал.",
+                "План на день.\n- 15:30 созвон.\n- 17:00 спортзал."
+            ),
+            (
+                "Вот задачи. bullet meeting в среду. bullet купить молоко.",
+                "Вот задачи.\n- Meeting в среду.\n- Купить молоко."
+            ),
+        ] {
+            XCTAssertEqual(prose.process(heard).text, list)
+        }
+        for text in [
+            // One bullet is a name, with a heading or without one.
+            "Bullet meeting у нас каждый понедельник.",
+            "Вот план. Bullet 5-6 мм нужен для охоты.",
+            // Two are too, when no heading comes before them.
+            "Bullet email не доходит. Bullet deploy упал.",
+            "Наш план сорвался. Bullet email не доходит. Bullet deploy упал.",
+            // A version and a chess clock are no quantity and no time.
+            "Вот план. Bullet 2.0 выходит в среду. Bullet 2.1 выходит в мае.",
+            "Вот план. Bullet 1:0 играем в среду. Bullet 2:1 играем в мае.",
+            "Вот список. Bullet Journal для планов. Bullet Train для поездки.",
+        ] {
+            XCTAssertEqual(prose.process(text).text, text)
+        }
+        XCTAssertEqual(
+            prose.process("Вот план. bullet meeting в среду.").text, "Вот план bullet meeting в среду.")
+    }
+
+    func testAListBeginsAtItsOwnHeadingAndEndsWithItsItems() {
+        let prose = TextPipeline(mode: .prose)
+        for text in [
+            // No hour has 65 minutes, no day 24 hours: these are scores.
+            "Вот список. Bullet 78:65 обыграл Химки. Bullet 24:10 обыграл ЦСКА.",
+            // It says where the paper is, not what the list is for.
+            "Рецепт на столе. Bullet 0,5 мг мне не помог. Bullet 1,5 мг тоже не помог.",
+        ] {
+            XCTAssertEqual(prose.process(text).text, text)
+        }
+        for (heard, written) in [
+            // The list is over, and then "Bullet" is a name again.
+            (
+                "Вот задачи. Bullet купить чай. Bullet 5-6 яиц. Теперь о приложении. Bullet 1,5 года стоит на месте.",
+                "Вот задачи.\n- Купить чай.\n- 5-6 яиц. Теперь о приложении. Bullet 1,5 года стоит на месте."
+            ),
+            (
+                "Буллет взять ключи. Вот задачи. Bullet meeting в среду. Bullet email Ане.",
+                "- Взять ключи. Вот задачи.\n- Meeting в среду.\n- Email Ане."
+            ),
+            (
+                "Заметки\r\nВот план. Bullet meeting в среду. Bullet email Ане.",
+                "Заметки\r\nВот план.\n- Meeting в среду.\n- Email Ане."
+            ),
+            // Code is no second item, so the pause goes as before.
+            (
+                "Вот план. bullet meeting в среду `а. Bullet хлеб.`",
+                "Вот план bullet meeting в среду `а. Bullet хлеб.`"
+            ),
+        ] {
+            XCTAssertEqual(prose.process(heard).text, written)
+        }
+        XCTAssertEqual(
+            TextPipeline().process("Вот план. bullet meeting в среду. bullet email в пятницу.").text,
+            "Вот план bullet meeting в среду bullet email в пятницу.")
+    }
+
+    func testAnErrandMakesAListWithoutAHeading() {
+        let prose = TextPipeline(mode: .prose)
+        for (heard, list) in [
+            (
+                "Bullet meeting в среду, bullet call Anna.",
+                "- Meeting в среду\n- Call Anna."
+            ),
+            (
+                "Bullet meeting в среду, bullet email Kate, bullet call Anna",
+                "- Meeting в среду\n- Email Kate\n- Call Anna"
+            ),
+            (
+                "Пункт первый купить хлеб, пункт второй позвонить Ане.",
+                "- Купить хлеб\n- Позвонить Ане."
+            ),
+            (
+                "Пункт первый. Купить хлеб. Пункт второй. Буллет или маркер.",
+                "- Купить хлеб.\n- Буллет или маркер."
+            ),
+        ] {
+            XCTAssertEqual(prose.process(heard).text, list)
+        }
+        for text in [
+            "Bullet meeting у нас по средам, bullet review по пятницам.",
+            "Bullet review мне понравился, bullet call Zoom отменил.",
+            "Bullet call Anna.",
+            // Clauses of a contract, and the lawyer's words for changing them.
+            "Пункт первый исключить, пункт второй изложить в новой редакции.",
+            "Пункт первый разрешает звонить, пункт второй встретиться с адвокатом.",
+            "Вот план. Пункт первый мы обсудили. Пункт второй отложили.",
+            "Пункт первый купить хлеб.",
+            "Пункт второй купить хлеб, пункт первый позвонить Ане.",
+        ] {
+            XCTAssertEqual(prose.process(text).text, text)
+        }
     }
 
     func testEmptyRecognitionProducesEmptyOutput() {
@@ -469,13 +708,5 @@ final class TextPipelineTests: XCTestCase {
 
         XCTAssertEqual(output.text, "\u{041D}\u{043E}\u{0432}\u{0430}\u{044F} \u{0441}\u{0442}\u{0440}\u{043E}\u{043A}\u{0430}")
         XCTAssertNil(output.command)
-    }
-}
-
-extension TextPipelineTests {
-    func testACueRightAfterACueAndAPause() {
-        let prose = TextPipeline(mode: .prose)
-        XCTAssertEqual(prose.process("Новый пункт.\u{2029}Новый пункт хлеб.").text, "-\n- Хлеб.")
-        XCTAssertEqual(prose.process("New bullet.\u{2029}New bullet bread.").text, "-\n- Bread.")
     }
 }

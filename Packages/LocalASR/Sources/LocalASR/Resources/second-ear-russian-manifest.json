@@ -1,0 +1,16 @@
+{
+  "modelID": "second-ear-russian-gigaam-q8",
+  "repository": "PLACEHOLDER/openramble-second-ear-russian",
+  "revision": "0000000000000000000000000000000000000000",
+  "runtimeVersion": "ore 1.0",
+  "quantization": "Q8_0",
+  "license": "MIT",
+  "isPlaceholder": true,
+  "files": [
+    {
+      "path": "second-ear-Q8_0.gguf",
+      "byteCount": 854955648,
+      "sha256": "50c27e144f7e4b5e8911da9f1a6f7c281ffab7be9f8a5969d5cef380a0853092"
+    }
+  ]
+}

@@ -157,6 +157,7 @@ test("what is wrong is said over the line and moves nothing", { skip }, async ()
   const page = await inLesson("voicelock=off", { width: 700, height: 600 });
   await page.click(does("start"));
   await stage(page, "listening");
+  await page.evaluate(() => Promise.all(document.querySelector(".lesson .column").getAnimations().map((move) => move.finished)));
   const tops = () => page.$$eval(".lesson-line, .lesson-buttons", (all) => all.map((one) => one.getBoundingClientRect().top));
   const before = await tops();
   for (const [rejection, words] of [["tooQuiet", "closer"], ["tooNoisy", "loud"], ["anotherVoice", "someone else"], ["silence", ""]]) {

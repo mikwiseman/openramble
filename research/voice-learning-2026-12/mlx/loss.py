@@ -19,22 +19,22 @@ NEVER = -1e30
 SKIPPED = -50.      # the log chance in a cell that was not computed
 
 
-def chances(model, heard, past, ids, t, u):
+def chances(model, heard, past, ids, t, u, off=SIGMA):
     """Log chances in the cells (t[i], u[i]): blank, next piece (nothing is next after the last), the durations."""
     piece, far = model.joint(heard[t], past[u])
-    piece = piece - mx.logsumexp(piece, axis=-1, keepdims=True) - SIGMA
+    piece = piece - mx.logsumexp(piece, axis=-1, keepdims=True) - off
     after = mx.array([*ids, 0])[u]
     return piece[:, model.blank], mx.take_along_axis(piece, after[:, None], axis=1)[:, 0], far - mx.logsumexp(far, axis=-1, keepdims=True)
 
 
-def tables(model, heard, past, ids, near=None):
+def tables(model, heard, past, ids, near=None, off=SIGMA):
     """[frames, pieces + 1] for blank and the next piece, [frames, pieces + 1, durations]. near: the cells to compute, all if there is none."""
     shape = (len(heard), len(past))
     ts, us = np.nonzero(np.ones(shape, bool) if near is None else near)
     out = np.full(shape, SKIPPED), np.full(shape, SKIPPED), np.zeros((*shape, len(model.durations)))
     for i in range(0, len(ts), FEW):
         t, u = ts[i:i + FEW], us[i:i + FEW]
-        for whole, part in zip(out, chances(model, heard, past, ids, mx.array(t), mx.array(u))):
+        for whole, part in zip(out, chances(model, heard, past, ids, mx.array(t), mx.array(u), off)):
             whole[t, u] = np.array(part)
     out[1][:, -1] = NEVER
     return out
@@ -65,6 +65,11 @@ def walk(blank, piece, far):
     use_b = np.exp(at[:frames, None] + b + then - total)
     use_p = np.pad(np.exp(at[:frames, None, :-1] + p + then[:, :, 1:] - total), ((0, 0), (0, 0), (0, 1)))
     return total, use_b.sum(1), use_p.sum(1), (use_b + use_p).swapaxes(1, 2)
+
+
+def chance(model, enc, past, ids):
+    """The log chance of exactly these words, without what the loss takes off."""
+    return walk(*tables(model, model.heard(enc), past, ids, off=0))[0]
 
 
 def tdt(model, enc, past, ids, near=None):

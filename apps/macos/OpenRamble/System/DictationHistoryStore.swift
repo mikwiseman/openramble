@@ -33,7 +33,8 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// Spoken audio duration in seconds, when known. Decoded optionally so
     /// histories written by earlier builds still load cleanly.
     public let durationSeconds: Double?
-    /// Active keyboard / dictation language code (e.g. "en", "ru", "he"), when known.
+    /// The language of the words (e.g. "en", "ru", "he"), when known. Older
+    /// entries have the language of the keyboard that was on.
     public let language: String?
     /// Display name of the frontmost app receiving the take (e.g. "Cursor"), when known.
     public let appName: String?
@@ -51,6 +52,21 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// the middle of it, or could not finish it. Its sound is all there is.
     public let isUnfinished: Bool?
 
+    /// Set when `otherVoiceWaits` / `DraftHoldRule` held this take behind a click
+    /// instead of pasting it. Stays in History for explicit retrieval, never
+    /// published to live `listen`.
+    public let isOtherVoice: Bool?
+
+    /// Specific reason why `DraftHoldRule` held this draft for 1-click review,
+    /// when known. Decoded optionally so older histories load untouched.
+    public let holdReason: DraftHoldReason?
+
+    /// True when this dictation was held as a reviewable local draft instead of
+    /// being auto-pasted.
+    public var isHeldForReview: Bool {
+        isOtherVoice == true || holdReason != nil
+    }
+
     public init(
         id: UUID = UUID(),
         date: Date,
@@ -63,7 +79,9 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         appName: String? = nil,
         voiceLockDeviceKey: String? = nil,
         words: [WordTimestamp]? = nil,
-        isUnfinished: Bool? = nil
+        isUnfinished: Bool? = nil,
+        isOtherVoice: Bool? = nil,
+        holdReason: DraftHoldReason? = nil
     ) {
         self.id = id
         self.date = date
@@ -77,6 +95,8 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         self.voiceLockDeviceKey = voiceLockDeviceKey
         self.words = words
         self.isUnfinished = isUnfinished
+        self.isOtherVoice = (isOtherVoice == true || holdReason != nil) ? true : nil
+        self.holdReason = holdReason
     }
 
     public init(from decoder: any Decoder) throws {
@@ -94,6 +114,8 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         voiceLockDeviceKey = try container.decodeIfPresent(String.self, forKey: .voiceLockDeviceKey)
         words = try container.decodeIfPresent([WordTimestamp].self, forKey: .words)
         isUnfinished = try container.decodeIfPresent(Bool.self, forKey: .isUnfinished)
+        isOtherVoice = try container.decodeIfPresent(Bool.self, forKey: .isOtherVoice)
+        holdReason = (try? container.decodeIfPresent(DraftHoldReason.self, forKey: .holdReason)) ?? nil
     }
 }
 
@@ -318,7 +340,10 @@ public struct DictationHistoryStore: Sendable {
         language: String? = nil,
         appName: String? = nil,
         voiceLockDeviceKey: String? = nil,
-        words: [WordTimestamp]? = nil
+        words: [WordTimestamp]? = nil,
+        isOtherVoice: Bool = false,
+        holdReason: DraftHoldReason? = nil,
+        onAudioFailure: (() -> Void)? = nil
     ) throws -> [HistoryEntry] {
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedText.isEmpty || audio != nil else { return load() }
@@ -355,7 +380,9 @@ public struct DictationHistoryStore: Sendable {
                 language: language,
                 appName: appName,
                 voiceLockDeviceKey: voiceLockDeviceKey,
-                words: store(words, besideAudio: storedName)
+                words: store(words, besideAudio: storedName),
+                isOtherVoice: (isOtherVoice || holdReason != nil) ? true : nil,
+                holdReason: holdReason
             ),
             at: 0
         )
@@ -367,6 +394,7 @@ public struct DictationHistoryStore: Sendable {
             throw error
         }
         removeAudio(of: entries, except: kept)
+        if audio != nil, storedName == nil { onAudioFailure?() }
         return kept
     }
 
@@ -541,12 +569,30 @@ public struct DictationHistoryStore: Sendable {
     /// Put new text on an entry, leaving its audio, star and app kind alone.
     ///
     /// Trimmed exactly as `record` trims, so recognizing a take again stores
-    /// what the take itself would have stored.
+    /// what the take itself would have stored. Pass `language` to update (or
+    /// clear) the entry's language label from the new words, and pass
+    /// `clearVoiceLock: true` when the person explicitly wrote a locked wordless
+    /// take down without the Lock. A word correction is tied to the exact
+    /// text the person clicked. Refuse it if that text changed or disappeared.
     @discardableResult
-    public func replaceText(_ text: String, for entry: HistoryEntry) throws -> [HistoryEntry] {
+    public func replaceText(
+        _ text: String,
+        for entry: HistoryEntry,
+        language: String?? = nil,
+        clearVoiceLock: Bool = false,
+        requiringUnchangedText: Bool = false
+    ) throws -> [HistoryEntry] {
         var entries = try loadToChange()
-        guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return entries }
+        guard let index = entries.firstIndex(where: { $0.id == entry.id }) else {
+            if requiringUnchangedText { throw CocoaError(.fileNoSuchFile) }
+            return entries
+        }
         let existing = entries[index]
+        if requiringUnchangedText && existing.text != entry.text { throw CocoaError(.fileWriteUnknown) }
+        let resolvedLanguage: String? = switch language {
+        case let .some(updated): updated
+        case .none: existing.language
+        }
         entries[index] = HistoryEntry(
             id: existing.id,
             date: existing.date,
@@ -555,10 +601,12 @@ public struct DictationHistoryStore: Sendable {
             isKept: existing.isKept,
             appCategory: existing.appCategory,
             durationSeconds: existing.durationSeconds,
-            language: existing.language,
+            language: resolvedLanguage,
             appName: existing.appName,
-            voiceLockDeviceKey: existing.voiceLockDeviceKey,
-            words: existing.words
+            voiceLockDeviceKey: clearVoiceLock ? nil : existing.voiceLockDeviceKey,
+            words: existing.words,
+            isOtherVoice: existing.isOtherVoice,
+            holdReason: existing.holdReason
         )
         entries[index].continuedAt = existing.continuedAt
         try write(entries)
@@ -612,7 +660,9 @@ public struct DictationHistoryStore: Sendable {
                     known + words.map {
                         WordTimestamp(text: $0.text, start: $0.start + base, end: $0.end + base)
                     }
-                }, besideAudio: name)
+                }, besideAudio: name),
+                isOtherVoice: existing.isOtherVoice,
+                holdReason: existing.holdReason
             )
             entries[index].continuedAt = now
             try write(entries)
@@ -634,6 +684,18 @@ public struct DictationHistoryStore: Sendable {
         return entries
     }
 
+    /// A file kept outside `directory` (such as a recovery WAV) that was moved
+    /// into `Deleted` during Undo and returns to `original` on `putBack`.
+    public struct LaidAsideFile: Equatable, Sendable {
+        public let original: URL
+        public let staged: URL
+
+        public init(original: URL, staged: URL) {
+            self.original = original
+            self.staged = staged
+        }
+    }
+
     @discardableResult
     public func delete(_ entry: HistoryEntry) throws -> [HistoryEntry] {
         try delete([entry])
@@ -646,10 +708,27 @@ public struct DictationHistoryStore: Sendable {
     /// the app meanwhile, deleted they stay.
     @discardableResult
     public func delete(_ gone: [HistoryEntry], canComeBack: Bool = false) throws -> [HistoryEntry] {
+        try delete(gone, canComeBack: canComeBack, extraFiles: { [] }).entries
+    }
+
+    /// Deletes several at once, staging any external files owned by `gone` into
+    /// `Deleted` alongside the shortened list so a crash during Undo leaves
+    /// nothing recoverable behind.
+    public func delete(
+        _ gone: [HistoryEntry],
+        canComeBack: Bool,
+        extraFiles: () throws -> [URL]
+    ) throws -> (entries: [HistoryEntry], laidAside: [LaidAsideFile]) {
         let ids = Set(gone.map(\.id))
         let remaining = try loadToChange().filter { !ids.contains($0.id) }
+        let staged = canComeBack ? try layAsideExtra(from: extraFiles) : []
         // The list first: a take that could not be deleted keeps its sound.
-        try write(remaining)
+        do {
+            try write(remaining)
+        } catch {
+            restoreExtra(staged)
+            throw error
+        }
         // A damaged list set aside is rare, and the look for one reads the
         // whole folder, so it is not repeated for every take.
         let hasOneAside = ((try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? [])
@@ -660,7 +739,7 @@ public struct DictationHistoryStore: Sendable {
             guard hasOneAside else { continue }
             ListSetAside.forget(id: entry.id, audio: entry.audioFileName, in: directory, prefix: Self.asidePrefix)
         }
-        return remaining
+        return (remaining, staged)
     }
 
     /// The sound of what was deleted a moment ago. A folder of its own: nothing
@@ -681,9 +760,68 @@ public struct DictationHistoryStore: Sendable {
         }
     }
 
+    private func layAsideExtra(from lookup: () throws -> [URL]) throws -> [LaidAsideFile] {
+        var staged: [LaidAsideFile] = []
+        var seen: Set<String> = []
+        for attempt in 0..<2 {
+            let candidates: [URL]
+            do {
+                candidates = try lookup().filter { seen.insert($0.standardizedFileURL.path).inserted }
+            } catch {
+                restoreExtra(staged)
+                throw error
+            }
+            if candidates.isEmpty { break }
+            do {
+                try fileManager.createDirectory(at: deletedURL, withIntermediateDirectories: true)
+            } catch {
+                restoreExtra(staged)
+                throw error
+            }
+            var vanished = false
+            for original in candidates {
+                guard fileManager.fileExists(atPath: original.path) else {
+                    vanished = true
+                    continue
+                }
+                let destination = deletedURL.appending(
+                    path: "recovery-\(UUID().uuidString)-\(original.lastPathComponent)",
+                    directoryHint: .notDirectory
+                )
+                do {
+                    try fileManager.moveItem(at: original, to: destination)
+                    staged.append(LaidAsideFile(original: original, staged: destination))
+                } catch {
+                    if !fileManager.fileExists(atPath: original.path) {
+                        // Recovery maintenance may have moved the file mid-delete; rescan once.
+                        vanished = true
+                        continue
+                    }
+                    restoreExtra(staged)
+                    throw error
+                }
+            }
+            if !vanished || attempt == 1 { break }
+        }
+        return staged
+    }
+
+    private func restoreExtra(_ files: [LaidAsideFile]) {
+        for file in files where fileManager.fileExists(atPath: file.staged.path) {
+            try? fileManager.createDirectory(
+                at: file.original.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try? fileManager.moveItem(at: file.staged, to: file.original)
+        }
+        if (try? fileManager.contentsOfDirectory(atPath: deletedURL.path).isEmpty) == true {
+            try? fileManager.removeItem(at: deletedURL)
+        }
+    }
+
     /// Takes deleted with `canComeBack` stand in the list again, each at its
     /// place by date.
-    public func putBack(_ gone: [HistoryEntry]) throws -> [HistoryEntry] {
+    public func putBack(_ gone: [HistoryEntry], extraFiles: [LaidAsideFile] = []) throws -> [HistoryEntry] {
         var entries = try loadToChange()
         let known = Set(entries.map(\.id))
         let back = gone.filter { !known.contains($0.id) }
@@ -695,10 +833,24 @@ public struct DictationHistoryStore: Sendable {
         for name in back.flatMap(files) {
             try? fileManager.moveItem(at: deletedURL.appending(path: name), to: directory.appending(path: name))
         }
+        var restored: [LaidAsideFile] = []
+        for file in extraFiles where fileManager.fileExists(atPath: file.staged.path) {
+            try? fileManager.createDirectory(
+                at: file.original.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if (try? fileManager.moveItem(at: file.staged, to: file.original)) != nil {
+                restored.append(file)
+            }
+        }
         do {
             try write(entries)
         } catch {
             back.forEach(layAside)
+            for file in restored where fileManager.fileExists(atPath: file.original.path) {
+                try? fileManager.createDirectory(at: deletedURL, withIntermediateDirectories: true)
+                try? fileManager.moveItem(at: file.original, to: file.staged)
+            }
             throw error
         }
         return entries
@@ -748,6 +900,17 @@ public struct DictationHistoryStore: Sendable {
             try? fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
         }
         if holdsMoreThanItsList { throw CocoaError(.fileWriteUnknown) }
+    }
+
+    /// The files "Delete all" means at this moment, the list first.
+    func everyFile() -> [URL] {
+        let names = ((try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []).filter {
+            $0.hasPrefix(Self.asidePrefix) || $0.hasSuffix(Self.wordsSuffix)
+                || Self.isSound($0) || $0.hasSuffix(SoundPacking.draftSuffix)
+        }
+        let laidAside = (try? fileManager.contentsOfDirectory(atPath: deletedURL.path)) ?? []
+        return [indexURL] + names.map { directory.appending(path: $0, directoryHint: .notDirectory) }
+            + laidAside.map { deletedURL.appending(path: $0, directoryHint: .notDirectory) }
     }
 
     /// Only once the list is written without them: until then the list still

@@ -45,13 +45,19 @@ public struct VoiceprintStore: Sendable {
     }
 
     public func load() -> [Voiceprint] {
-        guard let data = FileManager.default.contents(atPath: fileURL.path) else { return [] }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
+        LocalFile.hardenPrivateFile(at: fileURL)
+        guard let data = try? LocalFile.read(fileURL) else { return [] }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return (try? decoder.decode([Voiceprint].self, from: data)) ?? []
     }
 
     public func save(_ voiceprints: [Voiceprint]) throws {
+        if voiceprints.isEmpty {
+            try clear()
+            return
+        }
         let folder = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
@@ -59,6 +65,10 @@ public struct VoiceprintStore: Sendable {
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try LocalFile.writeOutOfBackup(encoder.encode(voiceprints), to: fileURL)
+    }
+
+    public func clear() throws {
+        try LocalFile.removeWithLeftovers(at: fileURL)
     }
 
     /// Saves a new named Voiceprint or updates an existing one with the same
@@ -89,9 +99,10 @@ public struct VoiceprintStore: Sendable {
 
     @discardableResult
     public func delete(id: UUID) throws -> [Voiceprint] {
-        var existing = load()
-        existing.removeAll { $0.id == id }
-        try save(existing)
-        return existing
+        let known = load()
+        let others = known.filter { $0.id != id }
+        // A file that can't be read holds other people's voices all the same.
+        if others.count != known.count { try save(others) }
+        return others
     }
 }

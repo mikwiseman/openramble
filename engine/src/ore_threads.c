@@ -124,12 +124,13 @@ struct ore_pool {
     cond_t     cv_done;  // the caller waits here for the workers to finish
     // The current job. `generation` changes once per job.
     atomic_i32   generation;
-    atomic_i32   next;   // next unclaimed index
-    atomic_i32   state;  // workers inside the job, and JOB_CLOSED
+    atomic_i32   next;      // next unclaimed index
+    atomic_i32   state;     // workers inside the job, and JOB_CLOSED
+    atomic_i32   sleepers;  // workers blocked in cond_wait
     int          n, grain;
     ore_range_fn fn;
     void *       ctx;
-    int          stop;
+    atomic_i32   stop;
 };
 
 int ore_cpu_count(void) {
@@ -181,10 +182,12 @@ static void * worker_main(void * arg) {
         }
         if (gen == seen || is_idle(w)) {
             mutex_lock(&p->mu);
-            while (((gen = a_load(&p->generation)) == seen || is_idle(w)) && !p->stop) cond_wait(&p->cv_work, &p->mu);
+            a_fetch_add(&p->sleepers, 1);
+            while (((gen = a_load(&p->generation)) == seen || is_idle(w)) && !a_load(&p->stop)) cond_wait(&p->cv_work, &p->mu);
+            a_fetch_add(&p->sleepers, -1);
             mutex_unlock(&p->mu);
         }
-        if (p->stop) break;
+        if (a_load(&p->stop)) break;
         seen = gen;
         int joined = 0;
         for (;;) {
@@ -252,7 +255,7 @@ ore_pool * ore_pool_new(int n_threads) {
 void ore_pool_free(ore_pool * p) {
     if (!p) return;
     mutex_lock(&p->mu);
-    p->stop = 1;
+    a_store(&p->stop, 1);
     a_fetch_add(&p->generation, 1);
     cond_broadcast(&p->cv_work);
     mutex_unlock(&p->mu);
@@ -299,10 +302,12 @@ void ore_parallel_for(ore_pool * p, int n, int grain, ore_range_fn fn, void * ct
     p->ctx   = ctx;
     a_store(&p->next, 0);
     a_store(&p->state, 0);
-    mutex_lock(&p->mu);
     a_fetch_add(&p->generation, 1);
-    cond_broadcast(&p->cv_work);
-    mutex_unlock(&p->mu);
+    if (a_load(&p->sleepers) > 0) {
+        mutex_lock(&p->mu);
+        cond_broadcast(&p->cv_work);
+        mutex_unlock(&p->mu);
+    }
 
     run_chunks(p, 0);
 

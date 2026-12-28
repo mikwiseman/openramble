@@ -1,0 +1,31 @@
+{
+  "modelID": "lips-eyes-v1",
+  "repository": "PLACEHOLDER/openramble-lips",
+  "revision": "0000000000000000000000000000000000000000",
+  "runtimeVersion": "ore 1.0",
+  "quantization": "INT8",
+  "license": "CC-BY-SA-4.0",
+  "isPlaceholder": true,
+  "files": [
+    {
+      "path": "mouth.eyes",
+      "byteCount": 8000000,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "path": "mouth-i8.orhint",
+      "byteCount": 2500000,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "path": "mouth.ormine",
+      "byteCount": 1000000,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "path": "ore_sync.bin",
+      "byteCount": 500000,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

@@ -18,7 +18,72 @@ final class WindowSettingsTests: XCTestCase {
     }
 
     func testEverySettingIsOnThePageOnceAndInOrder() {
-        XCTAssertEqual(SettingsGroup.allCases.flatMap(SettingsPlan.rows), Setting.allCases)
+        let groups = SettingsGroup.allCases
+        let all = groups.flatMap { SettingsPlan.rows(of: $0, hasAudioProcesses: true) }
+        let earlier = groups.flatMap { SettingsPlan.rows(of: $0, hasAudioProcesses: false) }
+        XCTAssertEqual(all, Setting.allCases)
+        XCTAssertEqual(earlier, Setting.allCases.filter { $0 != .quieterSound })
+        let here = groups.flatMap { SettingsPlan.rows(of: $0) }
+        if #available(macOS 14.2, *) {
+            XCTAssertEqual(here, all)
+        } else {
+            XCTAssertEqual(here, earlier)
+        }
+    }
+
+    @MainActor
+    func testScatteredSwitchesAreGoneAndCameraRowIsSearchable() async throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        let window = WindowModel(), list = ListModel()
+
+        XCTAssertNil(Setting(rawValue: "checksWordsTwice"))
+        XCTAssertNil(Setting(rawValue: "learnsYourLips"))
+        XCTAssertNil(Setting(rawValue: "secondEarAsksTheVoice"))
+        XCTAssertNil(Setting(rawValue: "secondEarHearsLongTakes"))
+        XCTAssertNil(Setting(rawValue: "threeMicrophonesEnabled"))
+
+        let rowsOff = SettingsPlan.rows(of: .dictation, showsReadsMyLips: true, showsLearnMyLips: false, hasAudioProcesses: true)
+        let voiceIdx = try XCTUnwrap(rowsOff.firstIndex(of: .voice))
+        let lipsIdx = try XCTUnwrap(rowsOff.firstIndex(of: .readsMyLips))
+        XCTAssertEqual(lipsIdx, voiceIdx + 1)
+        XCTAssertFalse(rowsOff.contains(.learnMyLips))
+
+        let rowsOn = SettingsPlan.rows(of: .dictation, showsReadsMyLips: true, showsLearnMyLips: true, hasAudioProcesses: true)
+        let learnIdx = try XCTUnwrap(rowsOn.firstIndex(of: .learnMyLips))
+        XCTAssertEqual(learnIdx, lipsIdx + 1)
+
+        // Nobody can download its file yet, and there is none here.
+        window.search.query = "lips"
+        XCTAssertFalse(state.showsReadsMyLipsSetting)
+        list.lookBesideTheList(state, window)
+        XCTAssertFalse(list.finds.contains(.setting(.readsMyLips)))
+
+        let eyes = harness.root.appending(path: "mouth.eyes", directoryHint: .notDirectory)
+        harness.defaults.set(eyes.path, forKey: AppState.eyesModelPathKey)
+        list.lookBesideTheList(state, window)
+        XCTAssertEqual(list.finds, [.setting(.readsMyLips)])
+
+        // A switch that is on stays in sight, with or without its file.
+        harness.defaults.removeObject(forKey: AppState.eyesModelPathKey)
+        state.readsMyLips = true
+        list.lookBesideTheList(state, window)
+        XCTAssertEqual(list.finds, [.setting(.readsMyLips)], "nothing here to learn lips with")
+
+        let form = harness.root.appending(path: "mouth.ormine", directoryHint: .notDirectory)
+        try Data("ORMINE01".utf8).write(to: form)
+        harness.defaults.set(form.path, forKey: AppState.lipLearningFormPathKey)
+        list.lookBesideTheList(state, window)
+        XCTAssertEqual(list.finds, [.setting(.readsMyLips), .setting(.learnMyLips)])
+
+        window.search.query = "camera"
+        list.lookBesideTheList(state, window)
+        XCTAssertEqual(list.finds, [.setting(.readsMyLips)])
+
+        window.search.query = "Extra models"
+        list.lookBesideTheList(state, window)
+        XCTAssertEqual(list.finds, [.setting(.speechModel)])
     }
 
     func testTheGroupBeingReadIsTheLastThatHasBegun() {
@@ -168,6 +233,24 @@ final class WindowSettingsTests: XCTestCase {
 
     func testALicenceIsReadInParts() {
         XCTAssertEqual(LicenceText.parts("One\nline\r\n\r\n\n\nTwo\n"), ["One\nline", "Two"])
+    }
+
+    /// Every text of `licenses/` is in the app and on the page.
+    func testTheAppCarriesAndShowsEveryLicence() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { root.deleteLastPathComponent() }
+        let project = String(decoding: try LocalFile.read(root.appending(path: "apps/macos/project.yml")), as: UTF8.self)
+        let shown = Set(LicenceText.bundledFiles.map { $0.extension.isEmpty ? $0.name : "\($0.name).\($0.extension)" })
+        let texts = try FileManager.default.contentsOfDirectory(atPath: root.appending(path: "licenses").path)
+            .filter { $0.hasSuffix(".txt") && $0 != "CC-BY-4.0.txt" }
+        XCTAssertGreaterThan(texts.count, 5)
+        for text in texts {
+            XCTAssertTrue(shown.contains(text), text)
+            XCTAssertTrue(project.contains("licenses/\(text)"), text)
+        }
+        for made in ["ore-NOTICE.txt", "Sparkle-LICENSE.txt", "Parakeet-CC-BY-4.0.txt", "lessons-LICENSES.txt"] {
+            XCTAssertTrue(shown.contains(made), made)
+        }
     }
 
     // MARK: Shortcuts

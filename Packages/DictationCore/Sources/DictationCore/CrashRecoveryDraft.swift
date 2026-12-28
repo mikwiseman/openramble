@@ -78,6 +78,10 @@ public struct CrashRecoveryDraft: Codable, Sendable, Equatable, Identifiable {
 public struct CrashRecoveryDraftStore: Sendable {
     public let indexURL: URL
 
+    // A second store can open the same index. Serialize the full read/change/
+    // replace with cleanup so an earlier read cannot write erased words back.
+    private static let writes = NSLock()
+
     public init(indexURL: URL) {
         self.indexURL = indexURL
     }
@@ -93,6 +97,8 @@ public struct CrashRecoveryDraftStore: Sendable {
     }
 
     public func saveCheckpoint(_ draft: CrashRecoveryDraft) throws {
+        Self.writes.lock()
+        defer { Self.writes.unlock() }
         var drafts = loadAll()
         if let index = drafts.firstIndex(where: { $0.id == draft.id }) {
             drafts[index] = draft
@@ -104,14 +110,12 @@ public struct CrashRecoveryDraftStore: Sendable {
     }
 
     public func markCleanFinish(id: UUID) throws {
-        var drafts = loadAll()
-        let before = drafts.count
-        drafts.removeAll { $0.id == id }
-        guard drafts.count != before else { return }
-        try persist(drafts)
+        try remove(id: id)
     }
 
     public func markCanceledRecoverable(id: UUID, at now: Date) throws {
+        Self.writes.lock()
+        defer { Self.writes.unlock() }
         var drafts = loadAll()
         guard let index = drafts.firstIndex(where: { $0.id == id }) else { return }
         drafts[index].status = .canceledRecoverable
@@ -140,6 +144,8 @@ public struct CrashRecoveryDraftStore: Sendable {
     }
 
     public func remove(id: UUID) throws {
+        Self.writes.lock()
+        defer { Self.writes.unlock() }
         var drafts = loadAll()
         let before = drafts.count
         drafts.removeAll { $0.id == id }
@@ -147,14 +153,33 @@ public struct CrashRecoveryDraftStore: Sendable {
         try persist(drafts)
     }
 
-    /// Every saved draft, with the words in it.
-    public func removeAll() throws {
-        guard FileManager.default.fileExists(atPath: indexURL.path) else { return }
-        try FileManager.default.removeItem(at: indexURL)
+    /// At launch keep the last committed checkpoint available for recovery.
+    public func removeAbandonedWrites() throws {
+        try Self.writes.withLock { try LocalFile.removeAbandonedWrites(to: indexURL) }
+    }
+
+    /// Attempt both removals even if one fails. Either failure must reach Settings.
+    /// - Parameter open: the take that is still being said keeps its draft: a crash
+    ///   before the next checkpoint must not cost its words.
+    public func removeAll(except open: UUID? = nil) throws {
+        guard indexURL.isFileURL else { throw LocalFile.Failure.notAFileURL(indexURL.scheme ?? "no scheme") }
+        try Self.writes.withLock {
+            var failure: Error?
+            if FileManager.default.fileExists(atPath: indexURL.path) {
+                do {
+                    let kept = open == nil ? [] : loadAll().filter { $0.id == open }
+                    if kept.isEmpty { try FileManager.default.removeItem(at: indexURL) } else { try persist(kept) }
+                } catch { failure = error }
+            }
+            try LocalFile.removeAbandonedWrites(to: indexURL)
+            if let failure { throw failure }
+        }
     }
 
     /// Drafts with nothing in them, left by takes that ended without words.
     public func removeEmpty() throws {
+        Self.writes.lock()
+        defer { Self.writes.unlock() }
         let drafts = loadAll()
         let kept = drafts.filter { !$0.isEmpty }
         guard kept.count != drafts.count else { return }
@@ -162,6 +187,8 @@ public struct CrashRecoveryDraftStore: Sendable {
     }
 
     public func prune(olderThan cutoff: Date) throws {
+        Self.writes.lock()
+        defer { Self.writes.unlock() }
         var drafts = loadAll()
         let before = drafts.count
         drafts.removeAll { $0.lastCheckpointAt < cutoff }

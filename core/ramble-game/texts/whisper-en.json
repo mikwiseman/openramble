@@ -1,0 +1,64 @@
+[
+  {
+    "id": "library",
+    "title": "The sleeping library",
+    "language": "en",
+    "pages": [
+      {
+        "id": "whisper-en-01",
+        "text": "Walk past the sleeping badger, step over the squeaky floorboard, and fetch the yellow cushion."
+      },
+      {
+        "id": "whisper-en-02",
+        "text": "Judge Finch is dozing behind twelve thick encyclopedias, clutching a warm peach biscuit."
+      },
+      {
+        "id": "whisper-en-03",
+        "text": "Please zip your velvet jacket gently, because that rusty zipper sounds like a startled duck."
+      },
+      {
+        "id": "whisper-en-04",
+        "text": "Three quiet owls are perched above the brass clock, watching every shuffle and cough."
+      },
+      {
+        "id": "whisper-en-05",
+        "text": "Do not drop the brass spoons or the porcelain jug, or the librarian will glare through his glasses."
+      },
+      {
+        "id": "whisper-en-06",
+        "text": "If the old grey tabby yawns twice, freeze by the bookshelf and pretend you are a potted fern."
+      }
+    ]
+  },
+  {
+    "id": "kitchen",
+    "title": "Midnight in the kitchen",
+    "language": "en",
+    "pages": [
+      {
+        "id": "whisper-en-07",
+        "text": "Open the fridge with zero rattle, grab the cherry jam, and leave the crunchy celery alone."
+      },
+      {
+        "id": "whisper-en-08",
+        "text": "The kettle is humming a very smug lullaby, waiting for somebody to bump the wooden chair."
+      },
+      {
+        "id": "whisper-en-09",
+        "text": "Mix five spoons of thick yoghurt with bruised plums, without waking the watchdog under the bench."
+      },
+      {
+        "id": "whisper-en-10",
+        "text": "Check the shadowy pantry box for six ginger biscuits and a jar of pickled figs."
+      },
+      {
+        "id": "whisper-en-11",
+        "text": "A plump moth just bumped the lampshade, and now everybody is blaming the squeaking floorboards."
+      },
+      {
+        "id": "whisper-en-12",
+        "text": "Carry both mugs back up the narrow stairs, breathe softly, and nobody will ever suspect a snack."
+      }
+    ]
+  }
+]

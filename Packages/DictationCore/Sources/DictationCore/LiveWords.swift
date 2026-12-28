@@ -42,7 +42,10 @@ public final class LiveWords: @unchecked Sendable {
     private var words = CalmWords()
     private var stopped = false
 
-    public init(source: Source, show: @escaping @MainActor @Sendable (String) -> Void) {
+    public init(
+        source: Source,
+        show: @escaping @MainActor @Sendable (String) -> Void
+    ) {
         self.source = source
         self.show = show
     }
@@ -52,10 +55,10 @@ public final class LiveWords: @unchecked Sendable {
         switch event {
         case let .look(samples, baseOffset):
             startLook(samples, baseOffset: baseOffset)
-        case .commit, .startSpeculative:
+        case .commit, .commitOverlapped, .startSpeculative:
             // The engine is needed for the take itself.
             lock.withLock { look }?.cancel()
-        case .cancelSpeculative:
+        case .cancelSpeculative, .unbroken:
             break
         }
     }
@@ -91,7 +94,9 @@ public final class LiveWords: @unchecked Sendable {
             let previous = tail
             let task = Task { [weak self, source] in
                 await previous?.value
-                if !Task.isCancelled, let result = try? await source.look(samples), !Task.isCancelled {
+                if !Task.isCancelled,
+                   let result = try? await source.look(samples),
+                   !Task.isCancelled {
                     await self?.putDown(result.words, in: samples, baseOffset: baseOffset, cut: true)
                 }
                 self?.endLook()

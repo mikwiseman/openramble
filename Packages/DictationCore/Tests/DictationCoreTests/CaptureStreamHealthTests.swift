@@ -93,4 +93,22 @@ final class CaptureStreamHealthTests: XCTestCase {
         XCTAssertEqual(mid.evaluate(at: 2.6), .healthy)
         XCTAssertEqual(mid.evaluate(at: 2.7), .recover(.noAudioArriving))
     }
+
+    func testSwitchingFromBuiltInToBluetoothGrantsBluetoothInitialBringupGrace() {
+        var health = CaptureStreamHealth(kind: .builtIn, startedAt: 0)
+        health.observe(samples: [Float](repeating: 0.2, count: 160), at: 1.0)
+        XCTAssertEqual(health.evaluate(at: 1.0), .healthy)
+
+        // Mid-take switch to Bluetooth AirPods: HFP bring-up may deliver exact zeros
+        // for up to bluetoothInitialDigitalSilence (4.5 s), longer than midTakeDigitalSilence (3.0 s).
+        health.noteInputReconfigured(kind: .bluetooth, at: 1.5, mayBeginSilent: true)
+        let zeros = [Float](repeating: 0, count: 160)
+        for ms in stride(from: 1_700, through: 5_500, by: 200) {
+            let t = Double(ms) / 1000
+            health.observe(samples: zeros, at: t)
+            XCTAssertEqual(health.evaluate(at: t), .healthy, "Bluetooth bring-up at t=\(t)")
+        }
+        health.observe(samples: zeros, at: 6.2)
+        XCTAssertEqual(health.evaluate(at: 6.2), .recover(.silentDigitalStream))
+    }
 }

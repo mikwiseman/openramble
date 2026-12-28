@@ -136,7 +136,7 @@
 "Not available on this macOS" = "Не е достъпно в тази версия на macOS";
 "Not checked yet" = "Още не е проверено";
 "Not dictating" = "Няма диктовка";
-"Not enough disk space: %@ MB needed, %@ MB free." = "Няма достатъчно място на диска: нужни са %@ МБ, свободни са %@ МБ.";
+"Not enough disk space: %@ MB needed, %@ MB free." = "Мястото не стига. Нужни са %@ МБ, свободни са %@ МБ.";
 "Not enough free space to record. Free up at least 500 MB and try again." = "Няма достатъчно място за запис. Освободете поне 500 МБ и опитайте отново.";
 "Not transcribed" = "Не е транскрибирано";
 "Nothing dictated yet." = "Още няма диктовки.";
@@ -394,9 +394,9 @@
 "To stop this, turn off Secure Keyboard Entry in %@'s menu." = "За да не се случва това, изключете „Secure Keyboard Entry“ в менюто на %@.";
 "Shortcuts" = "Клавишни комбинации";
 "History" = "История";
-"Downloads about %@ MB. This is the only download the app needs." = "Изтегля около %@ МБ. Това е единственото изтегляне, което е нужно на приложението.";
+"Downloads about %@ MB. This is the only download the app needs." = "Изтегля около %@ МБ. Това е единственото нужно изтегляне за приложението.";
 "Downloading Hebrew" = "Изтегляне на иврит";
-"Dictation keeps working while it downloads." = "Диктовката работи, докато се изтегля.";
+"Dictation keeps working while it downloads." = "Можете да диктувате и по време на изтеглянето.";
 "Checking Hebrew" = "Проверка на иврит";
 "Hebrew is ready" = "Ивритът е готов";
 "Hebrew didn't download" = "Ивритът не се изтегли";
@@ -469,7 +469,7 @@
 "Retry %@ update" = "Актуализирай пак до %@";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Изтегля около %@ МБ на заден план. Междувременно диктовката продължава да работи.";
 "Dictation keeps using the current model until verification finishes." = "Диктовката използва сегашния модел, докато проверката не приключи.";
-"Dictation keeps working without it." = "Диктовката продължава да работи и без него.";
+"Dictation keeps working without it." = "Можете да диктувате и без това.";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Разпознаването на говорещите използва pyannote segmentation (MIT) и WeSpeaker ResNet34 (CC BY 4.0), преобразувани в CoreML от FluidInference.";
 "Share…" = "Сподели…";
 
@@ -526,7 +526,7 @@
 "Cancel dictation" = "Отмени диктовката";
 "Cancel download" = "Отмени изтеглянето";
 "Check now" = "Провери сега";
-"Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Проверява веднъж дневно. Проверката изпраща версията на приложението и вашия IP адрес, нищо друго. Ако я изключите, приложението вече няма да се свързва с мрежата по график.";
+"Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Проверява веднъж дневно и изпраща само версията на приложението и вашия IP адрес. Изключете проверката, за да спрете всички връзки с мрежата по график.";
 "Connect" = "Свържи";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Копирано. %@ блокира поставянето. Натиснете ⌘V.";
 "Copy for AI agent" = "Копирай за ИИ агент";
@@ -595,7 +595,8 @@
 "Separates your voice from others on this Mac." = "Отделя гласа ви от другите на този Mac.";
 "Show Ramble in" = "Показвай Ramble";
 "Show support folder" = "Покажи папката за поддръжка";
-"Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Речта се разпознава на този Mac. Ramble излиза в интернет само за да изтегли модела за реч и да провери за актуализации.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Речта се разпознава на този Mac. Ramble излиза в интернет само за актуализации и за да изтегли речеви модели, допълнителни модели или файлове за уроци, които поискате. Ако добавите друго устройство, то се синхронизира само в локалната ви мрежа.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Речта се разпознава на този Mac. Ramble излиза в интернет само за актуализации и за да изтегли речеви модели, които поискате. Ако добавите друго устройство, то се синхронизира само в локалната ви мрежа.";
 "Speech model installation failed" = "Инсталирането на модела не успя";
 "Speech model installation failed. %@" = "Инсталирането на модела не успя. %@";
 "Speech model needs repair" = "Моделът трябва да се поправи";
@@ -608,7 +609,7 @@
 "Stop and insert" = "Спри и постави";
 "Stop and quit" = "Спри и излез";
 "Stopped when Ramble quit." = "Записът спря при затварянето на Ramble.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Диктовката бе неуспешна. Аудиото е запазено. При следващото отваряне на Ramble ще го намерите в менюто, в „Възстановени записи“.";
+"If Ramble recovers this recording, you find it in the menu under Recovered Recordings." = "Ако Ramble възстанови този запис, ще го намерите в менюто, в „Възстановени записи“.";
 "The dictations and their audio are removed from this Mac." = "Диктовките и звукът им се премахват от този Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Последният запис не улови нищо от звука на този Mac. Разрешете Ramble в „Screen & System Audio Recording“ и рестартирайте приложението.";
 "The speech model is being deleted." = "Моделът за реч се изтрива.";
@@ -702,7 +703,7 @@
 "Forget" = "Забрави";
 "Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "На другото устройство отворете Ramble и също изберете „%@“ в настройките. Двете трябва да са в една и съща мрежа.";
 "The connection was lost. Try again." = "Връзката прекъсна. Опитайте отново.";
-"Update Ramble on both devices, then try again." = "Актуализирайте Ramble и на двете устройства, после опитайте отново.";
+"Update Ramble on both devices, then try again." = "Обновете Ramble на двете устройства и опитайте отново.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble не вижда мрежата ви. Свържете двете устройства към една и съща Wi-Fi мрежа и опитайте отново.";
 "The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Речникът и статистиката ви са еднакви на всички тях, през собствената ви мрежа и без интернет.";
 "Yes, the same" = "Да, същото е";
@@ -743,4 +744,121 @@
 "General" = "Общи";
 " Its sound is in your list, where you can transcribe it again." = " Звукът е в списъка и оттам можете да го разпознаете отново.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Аудиото е запазено. При следващото отваряне на Ramble ще го намерите в списъка.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Диктовката бе неуспешна. Аудиото е запазено. При следващото отваряне на Ramble ще го намерите в списъка.";
+"If Ramble recovers this recording, you find it in your list." = "Ако Ramble възстанови този запис, ще го намерите в списъка.";
+"%@ of 10 s" = "%@ от 10 сек";
+"A few more seconds in your other language." = "Още няколко секунди на другия ви език.";
+"Close to the microphone in a quiet room, one last line." = "Близо до микрофона в тиха стая, един последен ред.";
+"Keep talking in that language at your normal pace." = "Продължете да говорите на този език с обичайното си темпо.";
+"Now whisper it" = "Сега шепнешком";
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Сега шепнете, по-близо и на тихо място. Отнема около 12 секунди.";
+"Now whisper it…" = "Сега шепнешком…";
+"Ramble knows your other language too." = "Ramble познава и другия ви език.";
+"Ramble knows your whisper too." = "Ramble познава и шепота ви.";
+"Ramble still heard your voice. Whisper with breath only." = "Ramble все още чуваше гласа ви. Шепнете без глас, само с дъх.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble различава шепота по-добре, ако първо прочетете на глас още веднъж. Отнема около 15 секунди.";
+"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Ramble изписва шепот най-добре с втори модел за реч. Няма го на този Mac.";
+"Read aloud first" = "Първо прочети на глас";
+"Read in your other language, the way you usually talk. It takes about 10 seconds." = "Прочетете на другия си език, както говорите обикновено. Отнема около 10 секунди.";
+"Read it in your other language" = "Прочети на другия си език";
+"Read your other language again" = "Прочети на другия си език отново";
+"Remove other language" = "Премахни другия език";
+"Remove whisper" = "Премахни шепота";
+"Skip" = "Пропусни";
+"Soft and steady, just a few more words until it knows me." = "Тихо и спокойно, още няколко думи, докато ме познае.";
+"Speak in your other language — read anything nearby, or say what you did today." = "Говорете на другия си език: прочетете нещо наоколо или разкажете какво правихте днес.";
+"This is my quiet voice, late at night or close to the screen." = "Това е тихият ми глас, късно през нощта или близо до екрана.";
+"To take other voices out, Ramble needs to hear you once more. 15 seconds." = "За да отсява чуждите гласове, Ramble трябва да ви чуе още веднъж. 15 секунди.";
+"Voice and other language. Kept only on this Mac." = "Глас и друг език. Пазят се само на този Mac.";
+"Voice and whisper. Kept only on this Mac." = "Глас и шепот. Пазят се само на този Mac.";
+"Voice, whisper and other language. Kept only on this Mac." = "Глас, шепот и друг език. Пазят се само на този Mac.";
+"When I whisper to myself, keep my words and leave the room out." = "Когато си шепна, запази думите ми и остави шума в стаята навън.";
+"Whisper a little closer to the microphone." = "Шепнете малко по-близо до микрофона.";
+"Whisper again" = "Прошепни отново";
+"Whisper again…" = "Прошепни отново…";
+"Whisper once more, closer to the microphone and in a quiet place." = "Шепнете още веднъж, по-близо до микрофона и на тихо място.";
+"Also read my lips" = "Чети и по устните ми";
+"Camera pictures stay in memory on this Mac and are never saved." = "Изображенията от камерата остават в паметта на този Mac и никога не се запазват.";
+"Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble гледа устата пред Mac, чиято и да е.";
+"Extra models" = "Допълнителни модели";
+"Missing: %@" = "Липсващи модели: %@";
+"sound cleaner" = "почистване на звука";
+"English" = "английски";
+"Russian" = "руски";
+"lip reading" = "четене по устни";
+"Downloading extra models" = "Изтегляне на допълнителните модели";
+"Removing extra models" = "Премахване на допълнителните модели";
+"Remove extra models?" = "Да се премахнат ли допълнителните модели?";
+"Learn my lips" = "Учи движенията на устните ми";
+"Keeps numbers about how your lips move on this Mac." = "Пази на този Mac измервания на движенията на устните ви.";
+
+/* Download and repair details */
+"unapproved address: %@" = "неразрешен адрес: %@";
+"%@ bytes instead of %@" = "размер в байтове: %@ вместо %@";
+"unknown address" = "неизвестен адрес";
+"invalid Content-Range header" = "невалиден диапазон на данните";
+"server resumed at byte %@ instead of %@" = "сървърът продължи от байт %@ вместо от %@";
+"couldn't create temporary download file" = "не можа да се създаде временен файл за изтеглянето";
+"temporary download file was not open" = "временният файл за изтеглянето не беше отворен";
+"couldn't recover an interrupted model update" = "прекъснатото обновяване на модела не можа да се възобнови";
+"the model's ready marker is missing" = "липсва знак, че моделът е готов";
+"the model marker is incompatible with this app version" = "данните за модела са несъвместими с тази версия на приложението";
+"the model marker is damaged" = "данните за модела са повредени";
+"%@ is a symbolic link" = "%@ е символна връзка";
+"the model folder is missing" = "папката на модела липсва";
+"couldn't read the model files" = "файловете на модела не се четат";
+"a model file escaped the install directory" = "файл на модела е извън папката за инсталиране";
+"unexpected file %@" = "неочакван файл %@";
+"wrong size for %@" = "неправилен размер на %@";
+"%@ is damaged" = "повреден файл: %@";
+"missing files: %@" = "липсващи файлове: %@";
+"download cancelled, but the partial files weren't deleted: %@" = "изтеглянето е отменено, но недовършените файлове не са изтрити: %@";
+"%@; staging wasn't deleted: %@" = "%@. Временната папка не е изтрита: %@";
+"no public address is published yet for %@" = "все още няма публичен адрес за %@";
+"couldn't build a URL for %@" = "не може да се създаде адрес за %@";
+"couldn't store %@: %@" = "не може да се запази %@: %@";
+"couldn't delete the model: %@" = "моделът не може да се изтрие: %@";
+"no public download address is published yet" = "все още няма публичен адрес за изтегляне";
+
+/* Recording errors */
+"already running" = "записът вече тече";
+"microphone unavailable" = "микрофонът не е достъпен";
+"another app has exclusive access to the microphone" = "друго приложение е заело микрофона";
+"couldn't create the recording format" = "форматът за запис не можа да се създаде";
+"no input unit to choose a microphone on" = "няма вход за избор на микрофон";
+"the chosen microphone didn't accept the recording (%@)" = "избраният микрофон не прие записа (%@)";
+"the audio tap could not be created (%@)" = "записът на системен звук не можа да се настрои (%@)";
+"the audio tap device could not be created (%@)" = "не се създаде устройство за системен звук (%@)";
+"couldn't describe the tap's audio format" = "форматът на системния звук не бе разпознат";
+"the audio tap could not be read (%@)" = "системният звук не се чете (%@)";
+"the audio tap could not be started (%@)" = "записът на системен звук не започна (%@)";
+"couldn't convert %@ Hz / %@ ch to 16 kHz mono" = "не може да се преобразува от %@ Hz / %@ кан. в моно 16 kHz";
+"another audio disk write is still in progress" = "още се записва звук на диска";
+"the audio disk queue couldn't keep up" = "дискът не успя да запише звука навреме";
+"audio conversion failed: %@" = "звукът не можа да се преобразува: %@";
+"the microphone didn't provide Float32 PCM" = "микрофонът не подаде звук във формат Float32 PCM";
+"couldn't create a 16 kHz mono buffer" = "не можа да се създаде моно буфер за 16 kHz";
+"the converter rejected an audio frame" = "преобразувателят отхвърли част от звука";
+"the converter didn't return Float32 PCM" = "преобразувателят не върна звук във формат Float32 PCM";
+
+/* otherVoiceWaits */
+"Your voice wasn't heard. Not pasted." = "Гласът ви не беше чут. Не е поставен текст.";
+
+/* LoudEmptyTake */
+"Too loud to be sure. Your recording is in History." = "Твърде шумно е за сигурност. Записът ви е в История.";
+"Read it again" = "Разпознай отново";
+"Read again without the Lock" = "Разпознай отново без Voice Lock";
+
+/* WhisperLessonFlow & UntaughtWhisperTake */
+"Later" = "По-късно";
+"Now the same, whispered. It takes about 12 seconds." = "Сега същото, но шепнешком. Отнема около 12 секунди.";
+"Your voice is saved. You can add your whisper later in Settings." = "Гласът ви е запазен. Можете да добавите шепота си по-късно в Настройки.";
+"Your whisper isn’t taught yet." = "Шепотът ви още не е обучен.";
+"Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble още не познава шепота ви. Записът ви е в История.";
+
+/* DraftHoldRule */
+"Held for review" = "Задържано за преглед";
+"Your voice wasn't clear enough. Held for review." = "Гласът ви не беше достатъчно ясен. Задържано за преглед.";
+"Short take wasn't confirmed as your voice. Held for review." = "Краткият запис не беше потвърден като вашия глас. Задържано за преглед.";
+"Whispered take wasn't confirmed as your voice. Held for review." = "Шепотът не беше потвърден като вашия глас. Задържано за преглед.";
+"Microphone changed and voice wasn't confirmed. Held for review." = "Микрофонът беше сменен и гласът не беше потвърден. Задържано за преглед.";
+"Quiet take wasn't confirmed as your voice. Held for review." = "Тихият запис не беше потвърден като вашия глас. Задържано за преглед.";

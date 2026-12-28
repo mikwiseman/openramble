@@ -5,6 +5,7 @@
 // quantized weights meet activations quantized the way ggml quantizes them,
 // everything else is single precision. What differs is how the work is laid
 // out: no graph, no per-run allocation, every product over all frames at once.
+#include "ore_hints.h"
 #include "ore_internal.h"
 
 #include <stdio.h>
@@ -50,54 +51,113 @@ static void lin_in_set(ore_lin_in * in, const float * x, size_t stride, int rows
 }
 
 typedef struct {
-    struct ore_session * s;
-    const ore_tensor *   w;
-    ore_lin_in *         in;
-    float *              y;
-    size_t               ystride;
-    int                  n_in;
+    struct ore_session *    s;
+    const ore_tensor *      w;
+    ore_lin_in *            in;
+    float *                 y;
+    size_t                  ystride;
+    int                     n_in;
+    const ore_addon_entry * addon;
+    float *                 addon_z;
+    int                     n_down;
+    const ore_addon_entry * down_entries[3];
+    float *                 down_z[3];
 } lin_ctx;
+
+static void lin_ctx_lora_down_blocks(const lin_ctx * c, int b, int e) {
+    const int t0 = b * ORE_FB;
+    const int t1 = ORE_MIN(c->in->rows, e * ORE_FB);
+    if (t0 >= t1) return;
+    for (int i = 0; i < c->n_down; ++i) {
+        const ore_addon_entry * a = c->down_entries[i];
+        c->s->k->lora_down(a->a, a->rank, c->n_in, a->scale, c->in->x, c->in->stride, t0, t1, c->down_z[i]);
+    }
+}
+
+static void job_lora_down(void * v, int b, int e, int thread) {
+    const lin_ctx * c = (const lin_ctx *) v;
+    (void) thread;
+    lin_ctx_lora_down_blocks(c, b, e);
+}
 
 static void job_quant_q8k(void * v, int b, int e, int thread) {
     lin_ctx * c = (lin_ctx *) v;
     (void) thread;
     c->s->k->quantize_q8k(c->in->x, c->in->stride, b, e, &c->in->q8k);
+    if (c->n_down > 0) lin_ctx_lora_down_blocks(c, b, e);
 }
 static void job_quant_q80(void * v, int b, int e, int thread) {
     lin_ctx * c = (lin_ctx *) v;
     (void) thread;
     c->s->k->quantize_q80(c->in->x, c->in->stride, b, e, &c->in->q80);
+    if (c->n_down > 0) lin_ctx_lora_down_blocks(c, b, e);
 }
 static void job_pack(void * v, int b, int e, int thread) {
     lin_ctx * c = (lin_ctx *) v;
     (void) thread;
-    ore_pack16(c->in->x, c->in->stride, c->in->rows, c->in->n, b, e, c->in->xp.p);
+    c->s->k->pack16(c->in->x, c->in->stride, c->in->rows, c->in->n, b, e, c->in->xp.p);
+    if (c->n_down > 0) lin_ctx_lora_down_blocks(c, b, e);
 }
 static void job_gemm_q4k(void * v, int b, int e, int thread) {
     lin_ctx * c = (lin_ctx *) v;
     (void) thread;
     c->s->k->gemm_q4k(c->w->data, c->n_in, b, e, &c->in->q8k, c->y, c->ystride);
+    if (c->addon) {
+        c->s->k->lora_up_add(c->addon->b, b, e, c->addon->rank, c->addon_z, c->in->rows, c->y, c->ystride);
+    }
 }
 static void job_gemm_q80(void * v, int b, int e, int thread) {
     lin_ctx * c = (lin_ctx *) v;
     (void) thread;
     c->s->k->gemm_q80(c->w->data, c->n_in, b, e, &c->in->q80, c->y, c->ystride);
+    if (c->addon) {
+        c->s->k->lora_up_add(c->addon->b, b, e, c->addon->rank, c->addon_z, c->in->rows, c->y, c->ystride);
+    }
 }
 static void job_gemm_f32(void * v, int b, int e, int thread) {
     lin_ctx * c = (lin_ctx *) v;
     c->s->k->gemm_f32(c->w->data, c->w->type == ORE_T_F16, (size_t) c->n_in, c->n_in, b, e, c->in->xp.p, c->in->rows,
                       c->y, c->ystride, c->s->ts[thread].f.p);
+    if (c->addon) {
+        c->s->k->lora_up_add(c->addon->b, b, e, c->addon->rank, c->addon_z, c->in->rows, c->y, c->ystride);
+    }
 }
 
-// y[t][r] = sum_k W[r][k] * in[t][k] for every frame, whatever the weight's
-// storage type. Linear weights are [n_in, n_out]; 1x1 convolutions are
-// [1, n_in, n_out].
-static void linear(struct ore_session * s, const ore_tensor * w, ore_lin_in * in, float * y, size_t ystride) {
+// y[t][r] = sum_k W[r][k] * in[t][k] (+ optional LoRA delta) for every frame.
+static void linear_ex(struct ore_session * s, const ore_tensor * w, ore_lin_in * in, float * y, size_t ystride,
+                      const ore_addon_entry * addon, float * pre_z, int n_down,
+                      const ore_addon_entry * const * down_entries, float * const * down_z) {
     const int n_in  = (int) (w->n_dims == 3 ? w->dims[1] : w->dims[0]);
     const int n_out = (int) (w->n_dims == 3 ? w->dims[2] : w->dims[1]);
     const int ntb   = ore_frame_blocks(in->rows);
-    lin_ctx   c     = { s, w, in, y, ystride, n_in };
+    lin_ctx   c;
+    memset(&c, 0, sizeof(c));
+    c.s       = s;
+    c.w       = w;
+    c.in      = in;
+    c.y       = y;
+    c.ystride = ystride;
+    c.n_in    = n_in;
+    c.addon   = addon;
+    c.addon_z = pre_z;
     if (s->oom || in->rows <= 0) return;
+
+    if (n_down > 0) {
+        c.n_down = n_down;
+        for (int i = 0; i < n_down; ++i) {
+            c.down_entries[i] = down_entries[i];
+            c.down_z[i]       = down_z[i];
+        }
+    } else if (addon && !pre_z) {
+        float * zb = need(s, &s->addon_z, (size_t) in->rows * (size_t) addon->rank);
+        if (!zb) return;
+        c.addon_z         = zb;
+        c.n_down          = 1;
+        c.down_entries[0] = addon;
+        c.down_z[0]       = zb;
+    }
+
+    int did_down = (c.n_down == 0);
     if (w->type == ORE_T_Q4_K) {
         if (!in->have_q8k) {
             if (!ore_qact_reserve(&in->q8k, in->rows, in->n, ORE_Q4K_BLOCK)) {
@@ -106,7 +166,9 @@ static void linear(struct ore_session * s, const ore_tensor * w, ore_lin_in * in
             }
             ore_parallel_for(s->pool, ntb, 1, job_quant_q8k, &c);
             in->have_q8k = 1;
+            did_down     = 1;
         }
+        if (!did_down) ore_parallel_for(s->pool, ntb, 1, job_lora_down, &c);
         ore_parallel_for(s->pool, n_out, 48, job_gemm_q4k, &c);
     } else if (w->type == ORE_T_Q8_0) {
         if (!in->have_q80) {
@@ -116,16 +178,29 @@ static void linear(struct ore_session * s, const ore_tensor * w, ore_lin_in * in
             }
             ore_parallel_for(s->pool, ntb, 1, job_quant_q80, &c);
             in->have_q80 = 1;
+            did_down     = 1;
         }
+        if (!did_down) ore_parallel_for(s->pool, ntb, 1, job_lora_down, &c);
         ore_parallel_for(s->pool, n_out, 48, job_gemm_q80, &c);
     } else {
         if (!in->have_xp) {
             if (!need(s, &in->xp, (size_t) ntb * in->n * ORE_FB)) return;
             ore_parallel_for(s->pool, ntb, 1, job_pack, &c);
             in->have_xp = 1;
+            did_down    = 1;
         }
+        if (!did_down) ore_parallel_for(s->pool, ntb, 1, job_lora_down, &c);
         ore_parallel_for(s->pool, n_out, 48, job_gemm_f32, &c);
     }
+}
+
+static void linear(struct ore_session * s, const ore_tensor * w, ore_lin_in * in, float * y, size_t ystride) {
+    linear_ex(s, w, in, y, ystride, NULL, NULL, 0, NULL, NULL);
+}
+
+static void linear_addon(struct ore_session * s, const ore_tensor * w, ore_lin_in * in, float * y, size_t ystride,
+                         const ore_addon_entry * addon) {
+    linear_ex(s, w, in, y, ystride, addon, NULL, 0, NULL, NULL);
 }
 
 // ---- per-frame steps --------------------------------------------------------
@@ -149,6 +224,12 @@ static void job_frames(void * v, int b, int e, int thread) {
     frame_ctx *         c = (frame_ctx *) v;
     const ore_kernels * k = c->s->k;
     (void) thread;
+    if (c->op == OP_DWCONV) {
+        const int kk = c->blk ? c->s->m->conv_kernel : 0;
+        k->dwconv_bn_silu_rows(c->a, c->astride, c->blk->dw_t, c->blk->bn_scale, c->blk->bn_bias, c->T, b, e, kk,
+                               c->n, c->out, c->ostride);
+        return;
+    }
     for (int t = b; t < e; ++t) {
         const float * a = c->a + (size_t) t * c->astride;
         float *       o = c->out + (size_t) t * c->ostride;
@@ -227,12 +308,24 @@ typedef struct {
     float *                  x;
     const float *            gamma_g;
     const float *            beta_g;
-    const float *            fddt;
-    int                      fddt_T;
-    int                      fddt_offset;
+    const struct ore_session * s;
     int                      has_film;
     int                      has_fddt;
 } spk_cond_ctx;
+
+// The row of step t as the weights take it, on the processor and on the graphics
+// chip. Whose part a step lies in is not for them: they know voiced as 0 and 1.
+void ore_owner_row(const struct ore_session * s, int t, float * row) {
+    int idx = s->fddt_frame_offset + t;
+    if (idx < 0) idx = 0;
+    if (idx >= s->owner_fddt_T) idx = s->owner_fddt_T - 1;
+    memcpy(row, s->owner_fddt + (size_t) idx * 4u, 4u * sizeof(float));
+    if (row[3] > 1.0f) row[3] = 1.0f;
+    if (row[3] >= 0.5f && s->owner_floor > 0.0f) {
+        row[0] = ORE_MAX(row[0], s->owner_floor);
+        row[1] = ORE_MAX(row[1], s->owner_floor);
+    }
+}
 
 static void job_spk_cond(void * v, int t0, int t1, int thread) {
     const spk_cond_ctx * c = (const spk_cond_ctx *) v;
@@ -241,10 +334,8 @@ static void job_spk_cond(void * v, int t0, int t1, int thread) {
     for (int t = t0; t < t1; ++t) {
         float * xt = c->x + (size_t) t * (size_t) d;
         if (c->has_fddt) {
-            int idx = c->fddt_offset + t;
-            if (idx < 0) idx = 0;
-            if (idx >= c->fddt_T) idx = c->fddt_T - 1;
-            const float * f  = c->fddt + (size_t) idx * 4u;
+            float f[4];
+            ore_owner_row(c->s, t, f);
             const float   f0 = f[0], f1 = f[1], f2 = f[2], f3 = f[3];
             const float * fw = c->b->spk_fddt_w;
             const float * fb = c->b->spk_fddt_b;
@@ -297,9 +388,276 @@ static void apply_speaker_cond(struct ore_session * s, const ore_block * b, floa
         }
     }
 
-    spk_cond_ctx ctx = { m, b, x, gamma_g, beta_g, s->owner_fddt, s->owner_fddt_T, s->fddt_frame_offset, use_film,
-                         use_fddt };
+    spk_cond_ctx ctx = { m, b, x, gamma_g, beta_g, s, use_film, use_fddt };
     ore_parallel_for(s->pool, T, 4, job_spk_cond, &ctx);
+}
+
+// ---- encoder hints (CPU) ----------------------------------------------------
+
+#if ORE_ARM64
+void ore_hint_i8_q8_add_neon(const int8_t * w, const float * row_scales, float layer_scale, int dim, int r0, int r1,
+                             const int8_t * eq, const float * es, int rows, float * x, size_t xstride);
+void ore_hint_i8_q80_add_neon(const int8_t * w, const float * row_scales, float layer_scale, int dim, int r0, int r1,
+                              const ore_qact * xq, float * x, size_t xstride);
+#endif
+
+ORE_INLINE int hint_nearest_even(float v) {
+    float   s = v + 12582912.f;
+    int32_t i;
+    memcpy(&i, &s, 4);
+    return (i & 0x007fffff) - 0x00400000;
+}
+
+typedef struct {
+    struct ore_session *     s;
+    const struct ore_hints * hints;
+    const ore_hint_layer *   hl;
+    float *                  x_dst;  // x + hint_t0 * d_model
+    float *                  y_tmp;  // [M][d_model]
+    int                      M;      // active frames (hint_t1 - hint_t0)
+    int                      d;      // d_model
+    int                      use_q8_dot;
+} hint_cpu_ctx;
+
+typedef struct {
+    const float * e;
+    int           rows, dim;
+    int8_t *      eq;  // [ntb][d4][16][4]
+    float *       es;  // [ntb][16]
+} hint_q8_prep_ctx;
+
+static void job_hint_quant_frame_i8(void * v, int tb0, int tb1, int thread) {
+    const hint_q8_prep_ctx * c  = (const hint_q8_prep_ctx *) v;
+    const int                d4 = (c->dim + 3) / 4;
+    (void) thread;
+    for (int tb = tb0; tb < tb1; ++tb) {
+        int8_t * qblk = c->eq + (size_t) tb * (size_t) d4 * 64u;
+        float *  eblk = c->es + (size_t) tb * ORE_FB;
+        memset(qblk, 0, (size_t) d4 * 64u);
+        for (int f = 0; f < ORE_FB; ++f) {
+            const int t = tb * ORE_FB + f;
+            if (t >= c->rows) {
+                eblk[f] = 0.0f;
+                continue;
+            }
+            const float * row  = c->e + (size_t) t * (size_t) c->dim;
+            float         amax = 0.0f;
+            for (int k = 0; k < c->dim; ++k) {
+                const float a = fabsf(row[k]);
+                if (a > amax) amax = a;
+            }
+            const float sc  = amax / 127.0f;
+            const float isc = sc != 0.0f ? (1.0f / sc) : 0.0f;
+            eblk[f]         = sc;
+            if (isc != 0.0f) {
+                for (int k = 0; k < c->dim; ++k) {
+                    int q = hint_nearest_even(row[k] * isc);
+                    if (q > 127) q = 127;
+                    if (q < -127) q = -127;
+                    qblk[((size_t) (k >> 2) * ORE_FB + (size_t) f) * 4u + (size_t) (k & 3)] = (int8_t) q;
+                }
+            }
+        }
+    }
+}
+
+static void job_hint_f16(void * v, int r0, int r1, int thread) {
+    const hint_cpu_ctx * c = (const hint_cpu_ctx *) v;
+    const int            D = c->hints->hint_dim, d = c->d, M = c->M;
+    const float          sc = c->hl->scale;
+    c->s->k->gemm_f32(c->hl->weights, 1, (size_t) D, D, r0, r1, c->s->hint_in.xp.p, M, c->y_tmp, (size_t) d,
+                      c->s->ts[thread].f.p);
+    for (int m = 0; m < M; ++m) {
+        float *       xr = c->x_dst + (size_t) m * (size_t) d;
+        const float * yr = c->y_tmp + (size_t) m * (size_t) d;
+        for (int r = r0; r < r1; ++r) xr[r] = ore_fmaf(sc, yr[r], xr[r]);
+    }
+}
+
+static void job_hint_q80(void * v, int r0, int r1, int thread) {
+    const hint_cpu_ctx * c  = (const hint_cpu_ctx *) v;
+    const int            D  = c->hints->hint_dim, d = c->d, M = c->M;
+    const float          sc = c->hl->scale;
+    (void) thread;
+    c->s->k->gemm_q80(c->hl->weights, D, r0, r1, &c->s->hint_in.q80, c->y_tmp, (size_t) d);
+    for (int m = 0; m < M; ++m) {
+        float *       xr = c->x_dst + (size_t) m * (size_t) d;
+        const float * yr = c->y_tmp + (size_t) m * (size_t) d;
+        for (int r = r0; r < r1; ++r) xr[r] = ore_fmaf(sc, yr[r], xr[r]);
+    }
+}
+
+static void job_hint_i8_f32(void * v, int r0, int r1, int thread) {
+    const hint_cpu_ctx * c    = (const hint_cpu_ctx *) v;
+    const int            D    = c->hints->hint_dim, d = c->d, M = c->M;
+    const float          sc   = c->hl->scale;
+    const int8_t *       wq   = (const int8_t *) c->hl->weights;
+    const float *        rsca = c->hl->row_scales;
+    float *              wbuf = c->s->ts[thread].f.p;
+    // Unpack 6 int8 rows at a time into thread scratch (pre-scaled by sc * row_scale)
+    // and reuse ore's full SIMD gemm_f32 kernel (NEON/AVX2/AVX-512/SSE/generic).
+    for (int r = r0; r < r1; r += 6) {
+        const int nr = ORE_MIN(6, r1 - r);
+        for (int i = 0; i < nr; ++i) {
+            const float    rs  = sc * rsca[r + i];
+            const int8_t * src = wq + (size_t) (r + i) * (size_t) D;
+            float *        dst = wbuf + (size_t) i * (size_t) D;
+            for (int k = 0; k < D; ++k) dst[k] = (float) src[k] * rs;
+        }
+        c->s->k->gemm_f32(wbuf, 0, (size_t) D, D, 0, nr, c->s->hint_in.xp.p, M, c->y_tmp + r, (size_t) d, NULL);
+        for (int m = 0; m < M; ++m) {
+            float *       xr = c->x_dst + (size_t) m * (size_t) d + r;
+            const float * yr = c->y_tmp + (size_t) m * (size_t) d + r;
+            for (int i = 0; i < nr; ++i) xr[i] += yr[i];
+        }
+    }
+}
+
+static void job_hint_i8_q8(void * v, int r0, int r1, int thread) {
+    const hint_cpu_ctx * c   = (const hint_cpu_ctx *) v;
+    const int            D   = c->hints->hint_dim, d = c->d, M = c->M;
+    const int            d4  = (D + 3) / 4;
+    const int            ntb = ore_frame_blocks(M);
+    const size_t         q_b = (size_t) ntb * (size_t) d4 * 64u;
+    const int8_t *       eq  = (const int8_t *) c->s->hint_eq.p;
+    const float *        es  = (const float *) ((const uint8_t *) c->s->hint_eq.p + ((q_b + 63u) & ~(size_t) 63u));
+    const int8_t *       wq  = (const int8_t *) c->hl->weights;
+    (void) thread;
+#if ORE_ARM64
+    if (c->s->k == &ore_kernels_neon) {
+        ore_hint_i8_q8_add_neon(wq, c->hl->row_scales, c->hl->scale, D, r0, r1, eq, es, M, c->x_dst, (size_t) d);
+        return;
+    }
+#endif
+    for (int r = r0; r < r1; ++r) {
+        const int8_t * wr = wq + (size_t) r * (size_t) D;
+        const float    rs = c->hl->scale * c->hl->row_scales[r];
+        for (int t = 0; t < M; ++t) {
+            const int      tb  = t / ORE_FB, f = t % ORE_FB;
+            const int8_t * blk = eq + (size_t) tb * (size_t) d4 * 64u;
+            int32_t        dot = 0;
+            for (int k = 0; k < D; ++k) {
+                dot += (int32_t) wr[k] * (int32_t) blk[((size_t) (k >> 2) * ORE_FB + (size_t) f) * 4u + (size_t) (k & 3)];
+            }
+            const float eff = rs * es[(size_t) tb * ORE_FB + (size_t) f];
+            c->x_dst[(size_t) t * (size_t) d + (size_t) r] += (float) dot * eff;
+        }
+    }
+}
+
+static void job_hint_i8_q80(void * v, int r0, int r1, int thread) {
+    const hint_cpu_ctx * c   = (const hint_cpu_ctx *) v;
+    const int            D   = c->hints->hint_dim, d = c->d, M = c->M;
+    const int            nb  = D / 32;
+    const int8_t *       wq  = (const int8_t *) c->hl->weights;
+    const ore_qact *     xq  = &c->s->hint_in.q80;
+    (void) thread;
+#if ORE_ARM64
+    if (c->s->k == &ore_kernels_neon) {
+        ore_hint_i8_q80_add_neon(wq, c->hl->row_scales, c->hl->scale, D, r0, r1, xq, c->x_dst, (size_t) d);
+        return;
+    }
+#endif
+    for (int r = r0; r < r1; ++r) {
+        const int8_t * wr = wq + (size_t) r * (size_t) D;
+        const float    rs = c->hl->scale * c->hl->row_scales[r];
+        for (int t = 0; t < M; ++t) {
+            const int tb  = t / ORE_FB, f = t % ORE_FB;
+            float     sum = 0.0f;
+            for (int b = 0; b < nb; ++b) {
+                const int8_t * kw  = wr + (size_t) b * 32u;
+                int32_t        dot = 0;
+                for (int cc = 0; cc < 8; ++cc) {
+                    const int8_t * a =
+                        xq->q + (((size_t) tb * (size_t) (D / 4) + (size_t) (b * 8 + cc)) * ORE_FB + (size_t) f) * 4u;
+                    dot += kw[4 * cc] * a[0] + kw[4 * cc + 1] * a[1] + kw[4 * cc + 2] * a[2] + kw[4 * cc + 3] * a[3];
+                }
+                sum = ore_fmaf((float) dot, xq->d[((size_t) tb * (size_t) nb + (size_t) b) * ORE_FB + (size_t) f], sum);
+            }
+            c->x_dst[(size_t) t * (size_t) d + (size_t) r] += sum * rs;
+        }
+    }
+}
+
+static int prepare_cpu_hints(struct ore_session * s, const struct ore_hints * hints, const float * e_ptr, int M,
+                             int cpu_i8_mode) {
+    const int D         = hints->hint_dim;
+    const int ntb       = ore_frame_blocks(M);
+    const int use_i8q80 = (hints->dtype == ORE_HINT_I8 && (cpu_i8_mode == 0 || cpu_i8_mode == 5) && (D % 32) == 0);
+    if (hints->dtype == ORE_HINT_Q8_0 || use_i8q80) {
+        lin_in_set(&s->hint_in, e_ptr, (size_t) D, M, D);
+        if (!ore_qact_reserve(&s->hint_in.q80, M, D, ORE_Q80_BLOCK)) {
+            s->oom = 1;
+            return 0;
+        }
+        lin_ctx lc = { s, NULL, &s->hint_in, NULL, 0, D, NULL, NULL, 0, { NULL }, { NULL } };
+        ore_parallel_for(s->pool, ntb, 1, job_quant_q80, &lc);
+        s->hint_in.have_q80 = 1;
+        return 1;
+    }
+    if (hints->dtype == ORE_HINT_I8 && cpu_i8_mode == 4) {
+        const int    d4    = (D + 3) / 4;
+        const size_t q_b   = ((size_t) ntb * (size_t) d4 * 64u + 63u) & ~(size_t) 63u;
+        const size_t s_b   = (size_t) ntb * ORE_FB * sizeof(float);
+        float *      store = need(s, &s->hint_eq, (q_b + s_b + sizeof(float) - 1u) / sizeof(float));
+        if (!store) return 0;
+        hint_q8_prep_ctx pc = { e_ptr, M, D, (int8_t *) store, (float *) ((uint8_t *) store + q_b) };
+        ore_parallel_for(s->pool, ntb, 1, job_hint_quant_frame_i8, &pc);
+        return 1;
+    }
+    // ORE_HINT_F16 or ORE_HINT_I8 (float activations / non-multiple-of-32 D): pack e once.
+    lin_in_set(&s->hint_in, e_ptr, (size_t) D, M, D);
+    if (!need(s, &s->hint_in.xp, (size_t) ntb * (size_t) D * ORE_FB)) return 0;
+    lin_ctx lc = { s, NULL, &s->hint_in, NULL, 0, D, NULL, NULL, 0, { NULL }, { NULL } };
+    ore_parallel_for(s->pool, ntb, 1, job_pack, &lc);
+    s->hint_in.have_xp = 1;
+    return 1;
+}
+
+static void apply_hints_cpu(struct ore_session * s, const struct ore_hints * hints, int l, float * x, float * y,
+                            int hint_t0, int M, int cpu_i8_mode) {
+    if (!hints || M <= 0 || s->oom) return;
+    const int hk = hints->layer_to_k[l];
+    if (hk < 0) return;
+    const ore_hint_layer * hl = &hints->layers[hk];
+    if (hl->scale == 0.0f) return;
+
+    const int    d   = s->m->d_model;
+    hint_cpu_ctx ctx = { s, hints, hl, x + (size_t) hint_t0 * (size_t) d, y, M, d, cpu_i8_mode };
+    if (hints->dtype == ORE_HINT_F16) {
+        ore_parallel_for(s->pool, d, 48, job_hint_f16, &ctx);
+    } else if (hints->dtype == ORE_HINT_Q8_0) {
+        ore_parallel_for(s->pool, d, 48, job_hint_q80, &ctx);
+    } else if ((cpu_i8_mode == 0 || cpu_i8_mode == 5) && (hints->hint_dim % 32) == 0) {
+        ore_parallel_for(s->pool, d, 48, job_hint_i8_q80, &ctx);
+    } else if (cpu_i8_mode == 4) {
+        ore_parallel_for(s->pool, d, 48, job_hint_i8_q8, &ctx);
+    } else {
+        ore_parallel_for(s->pool, d, 48, job_hint_i8_f32, &ctx);
+    }
+}
+
+// Isolated CPU microbenchmark helper: runs prepare + all active hinted layers
+// directly on [T][d_model] x, without unrelated Conformer block noise.
+int ore_cpu_bench_hints_only(struct ore_session * s, int T, int mode_override) {
+    const struct ore_model * m = s->m;
+    const struct ore_hints * h = m->hints;
+    if (!h || !s->hints_nonzero || !s->hints_buf || T <= 0) return 0;
+    const int d  = m->d_model;
+    const int M  = ORE_MIN(T, s->hints_n_steps);
+    const int hD = h->hint_dim;
+    s->oom       = 0;
+    float * x    = need(s, &s->x, (size_t) T * (size_t) d);
+    float * y    = need(s, &s->y, (size_t) T * (size_t) d);
+    for (int i = 0; i < s->n_threads; ++i) {
+        need(s, &s->ts[i].f, (size_t) 6 * (size_t) ORE_MAX(d, hD));
+    }
+    if (s->oom || !x || !y) return 0;
+    if (!prepare_cpu_hints(s, h, s->hints_buf, M, mode_override)) return 0;
+    for (int k = 0; k < h->n_layers; ++k) {
+        apply_hints_cpu(s, h, h->layers[k].layer_idx, x, y, 0, M, mode_override);
+    }
+    return !s->oom;
 }
 
 static void add_into(struct ore_session * s, float * x, const float * y, int T, int n, int half) {
@@ -337,10 +695,10 @@ static void job_heads(void * v, int h0, int h1, int thread) {
     float *              bd = ts->bd.p;
     for (int h = h0; h < h1; ++h) {
         // content scores: ac[tq][tk] = q_u[tq] . k[tk]
-        ore_pack16(s->qu.p + h * hd, (size_t) d, T, hd, 0, ntb, ts->pk.p);
+        k->pack16(s->qu.p + h * hd, (size_t) d, T, hd, 0, ntb, ts->pk.p);
         k->gemm_f32(s->kk.p + h * hd, 0, (size_t) d, hd, 0, T, ts->pk.p, T, ac, (size_t) T, ts->f.p);
         // position scores: bd[tq][j] = q_v[tq] . p[j], j = tk - tq + T - 1
-        ore_pack16(s->qv.p + h * hd, (size_t) d, T, hd, 0, ntb, ts->pk.p);
+        k->pack16(s->qv.p + h * hd, (size_t) d, T, hd, 0, ntb, ts->pk.p);
         const void * pw = c->p_is_f16 ? (const void *) ((const uint16_t *) c->p_data + (size_t) h * hd)
                                       : (const void *) ((const float *) c->p_data + (size_t) h * hd);
         k->gemm_f32(pw, c->p_is_f16, (size_t) d, hd, 0, P, ts->pk.p, T, bd, (size_t) P, ts->f.p);
@@ -357,7 +715,7 @@ static void job_heads(void * v, int h0, int h1, int thread) {
             k->softmax(row, T);
         }
         // out[tq][h][dd] = sum_tk attn[tq][tk] * v[tk][h][dd]
-        ore_pack16(ac, (size_t) T, T, T, 0, ntb, ts->pk2.p);
+        k->pack16(ac, (size_t) T, T, T, 0, ntb, ts->pk2.p);
         k->gemm_f32(s->vt.p + (size_t) h * hd * T, 0, (size_t) T, T, 0, hd, ts->pk2.p, T, s->o.p + h * hd, (size_t) d,
                     ts->f.p);
     }
@@ -442,6 +800,21 @@ static int ensure_cpu_pos_cache(struct ore_session * s, int T) {
     free(s->pos_proj);
     s->pos_proj     = cache;
     s->pos_proj_cap = cap;
+    // Release the temporary F32 position table, GEMM output, and quantized input
+    // (~7-9 MB) now that all layers are cached compactly in FP16 s->pos_proj.
+    ore_free(s->pos.p);
+    s->pos.p   = NULL;
+    s->pos.cap = 0;
+    s->pos_T   = 0;
+    ore_free(s->p.p);
+    s->p.p   = NULL;
+    s->p.cap = 0;
+    ore_qact_free(&s->in_pos.q8k);
+    ore_qact_free(&s->in_pos.q80);
+    ore_free(s->in_pos.xp.p);
+    s->in_pos.xp.p   = NULL;
+    s->in_pos.xp.cap = 0;
+    s->in_pos.have_q8k = s->in_pos.have_q80 = s->in_pos.have_xp = 0;
     return 1;
 }
 
@@ -574,22 +947,67 @@ static void job_pre(void * v, int e0, int e1, int thread) {
 
 static int aborted(struct ore_session * s) { return s->abort_fn && s->abort_fn(s->abort_user); }
 
+static uint64_t hash_pcm_f32(const float * pcm, int n_samples) {
+    uint64_t h = 0xcbf29ce484222325ULL ^ (uint64_t) (uint32_t) n_samples;
+    const uint8_t * p = (const uint8_t *) pcm;
+    const size_t nbytes = (size_t) n_samples * sizeof(float);
+    size_t i = 0;
+    for (; i + 8 <= nbytes; i += 8) {
+        uint64_t w;
+        memcpy(&w, p + i, 8);
+        h = (h ^ w) * 0x100000001b3ULL;
+    }
+    if (i < nbytes) {
+        uint64_t w = 0;
+        memcpy(&w, p + i, nbytes - i);
+        h = (h ^ w) * 0x100000001b3ULL;
+    }
+    return h ^ (h >> 33);
+}
+
 // Mel features, the three subsampling stages and the projection to d_model:
 // s->x holds [*T_out][d_model]. With `all_frames` the frames past the valid
 // length are computed too, as the model computes them (the speech-detection
 // head looks at them); otherwise they are left out, because attention never
 // looks at them and the decoder never reads them. *valid_out is the number of
 // valid frames. Returns 0 on failure.
-static int pre_encode(struct ore_session * s, const float * pcm, int n_samples, int all_frames, int * T_out,
-                      int * valid_out) {
+static int pre_encode(struct ore_session * s, const float * pcm, int n_samples, int all_frames, int reuse_mel,
+                      uint64_t pcm_hash, int * T_out, int * valid_out) {
     const struct ore_model * m = s->m;
     const int                d = m->d_model, dff = m->d_ff;
 
     double    t0    = ore_now_ms();
     const int T_mel = ore_mel_frames(&m->mel, n_samples);
     if (T_mel < 3) return 0;
-    float * mel = need(s, &s->mel, (size_t) m->n_mels * T_mel);
-    if (!mel || !ore_mel_compute_pool(s->other_mel ? s->other_mel : &m->mel, pcm, n_samples, mel, s->pool)) return 0;
+    float * mel    = NULL;
+    int     mel_ok = 0;
+    if (reuse_mel && s->mel.p && s->last_mel_frames == T_mel && s->last_mel_samples == n_samples &&
+        pcm_hash != 0 && s->last_mel_hash == pcm_hash) {
+        mel    = s->mel.p;
+        mel_ok = 1;
+    } else {
+        mel = need(s, &s->mel, (size_t) m->n_mels * T_mel);
+        if (mel) {
+            if (!all_frames && s->mel_stream_active) {
+                mel_ok = ore_mel_stream_finish(&s->mel_stream, pcm, n_samples, mel, s->pool);
+                ore_mel_stream_reset(&s->mel_stream);
+                s->mel_stream_active = 0;
+            } else {
+                mel_ok = ore_mel_compute_pool(&m->mel, pcm, n_samples, mel, s->pool);
+            }
+        }
+    }
+    if (!mel_ok) return 0;
+    if (!all_frames || reuse_mel) {
+        s->last_mel_frames  = T_mel;
+        s->last_mel_samples = n_samples;
+        s->last_mel_hash    = pcm_hash;
+    } else {
+        // Unrelated slice (e.g. longform VAD block) overwrote s->mel.p.
+        s->last_mel_frames  = 0;
+        s->last_mel_samples = 0;
+        s->last_mel_hash    = 0;
+    }
     if (!all_frames) dump(s, "enc.mel.in", mel, m->n_mels, T_mel);
     s->t_mel += ore_now_ms() - t0;
 
@@ -687,7 +1105,18 @@ int ore_speech_probs(struct ore_session * s, const float * pcm, int n_samples, c
     int                      T = 0, valid = 0;
     s->oom = 0;
     if (aborted(s)) return 0;
-    if (!m->has_vad || !pre_encode(s, pcm, n_samples, 1, &T, &valid)) return 0;
+    if (!m->has_vad) return 0;
+    const uint64_t pcm_hash = (n_samples > 0 && pcm) ? hash_pcm_f32(pcm, n_samples) : 0;
+    const float *  x_src    = NULL;
+    if (s->pre_x.p && !s->pre_x_on_metal && s->pre_x_H3 > 0 && s->pre_x_samples == n_samples &&
+        pcm_hash != 0 && s->pre_x_hash == pcm_hash) {
+        T     = s->pre_x_H3;
+        valid = s->pre_x_T;
+        x_src = s->pre_x.p;
+    } else {
+        if (!pre_encode(s, pcm, n_samples, 1, 1, pcm_hash, &T, &valid)) return 0;
+        x_src = s->x.p;
+    }
     if (aborted(s)) return 0;
     const int ntb = ore_frame_blocks(T);
     float *   h   = need(s, &s->h, (size_t) T * ORE_MAX(H, 1) * 2);
@@ -699,7 +1128,7 @@ int ore_speech_probs(struct ore_session * s, const float * pcm, int n_samples, c
     if (s->oom) return 0;
 
     // proj (1x1 convolution), bias, SiLU.
-    ore_pack16(s->x.p, (size_t) d, T, d, 0, ntb, xp);
+    ore_pack16(x_src, (size_t) d, T, d, 0, ntb, xp);
     plain_ctx pc = { s, m->vad_proj_w, d, T, xp, h, (size_t) H };
     ore_parallel_for(s->pool, H, 48, job_plain_f32, &pc);
     for (int t = 0; t < T; ++t) {
@@ -734,6 +1163,9 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
     const int                d = m->d_model, dff = m->d_ff;
     s->oom                     = 0;
     s->dec.ext_enc_proj        = NULL;
+    const int      want_metal_pre = (m->hints != NULL && !s->dump && n_samples > 0);
+    const int      want_cpu_pre   = ((m->hints != NULL || m->has_vad) && !s->dump && n_samples > 0);
+    const uint64_t pcm_hash       = (want_metal_pre || want_cpu_pre) ? hash_pcm_f32(pcm, n_samples) : 0;
 #if ORE_HAS_METAL
     if (ore_session_gpu_allowed(s)) {
         if (!s->metal && !m->metal_failed) {
@@ -741,17 +1173,50 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
             if (mm) s->metal = ore_metal_session_create(m, mm);
         }
         if (s->metal) {
-            const double t_m0  = ore_now_ms();
-            const int    T_mel = ore_mel_frames(&m->mel, n_samples);
+            const int    T_mel     = ore_mel_frames(&m->mel, n_samples);
             if (T_mel < 3) return 0;
-            float * mel = need(s, &s->mel, (size_t) m->n_mels * (size_t) T_mel);
-            if (!mel || !ore_mel_compute_pool(s->other_mel ? s->other_mel : &m->mel, pcm, n_samples, mel, s->pool)) return 0;
-            dump(s, "enc.mel.in", mel, m->n_mels, T_mel);
-            s->t_mel += ore_now_ms() - t_m0;
+            const int    metal_hit = want_metal_pre && s->pre_x_on_metal && s->pre_x_T > 0 &&
+                                     s->pre_x_samples == n_samples && s->pre_x_T_mel == T_mel &&
+                                     s->pre_x_hash == pcm_hash;
+            float *      mel       = NULL;
+            if (metal_hit) {
+                if (s->mel_stream_active) {
+                    ore_mel_stream_reset(&s->mel_stream);
+                    s->mel_stream_active = 0;
+                }
+            } else {
+                const double t_m0 = ore_now_ms();
+                mel = need(s, &s->mel, (size_t) m->n_mels * (size_t) T_mel);
+                int mel_ok = 0;
+                if (mel) {
+                    if (s->mel_stream_active) {
+                        mel_ok = ore_mel_stream_finish(&s->mel_stream, pcm, n_samples, mel, s->pool);
+                        ore_mel_stream_reset(&s->mel_stream);
+                        s->mel_stream_active = 0;
+                    } else {
+                        mel_ok = ore_mel_compute_pool(&m->mel, pcm, n_samples, mel, s->pool);
+                    }
+                }
+                if (!mel_ok) return 0;
+                s->last_mel_frames  = T_mel;
+                s->last_mel_samples = n_samples;
+                s->last_mel_hash    = pcm_hash;
+                dump(s, "enc.mel.in", mel, m->n_mels, T_mel);
+                s->t_mel += ore_now_ms() - t_m0;
+            }
             const double t_e0 = ore_now_ms();
-            const int    mr   = ore_metal_encode(s, mel, T_mel, n_samples, enc, T_out);
+            const int    mr   = ore_metal_encode_ex(s, mel, T_mel, n_samples, metal_hit,
+                                                    want_metal_pre && !metal_hit, enc, T_out);
             if (mr > 0) {
                 s->t_encode += ore_now_ms() - t_e0;
+                if (want_metal_pre && !metal_hit) {
+                    s->pre_x_T        = *T_out;
+                    s->pre_x_H3       = 0;
+                    s->pre_x_T_mel    = T_mel;
+                    s->pre_x_samples  = n_samples;
+                    s->pre_x_hash     = pcm_hash;
+                    s->pre_x_on_metal = 1;
+                }
                 dump(s, "enc.final", *enc, *T_out, d);
                 return 1;
             }
@@ -765,7 +1230,58 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
     int T = 0, valid = 0;
     const double mel_before = s->t_mel;
     double       t0         = ore_now_ms();
-    if (!pre_encode(s, pcm, n_samples, 0, &T, &valid)) return 0;
+    const int    cpu_hit    = want_cpu_pre && !s->pre_x_on_metal && s->pre_x.p != NULL &&
+                              s->pre_x_T > 0 && s->pre_x_samples == n_samples && s->pre_x_hash == pcm_hash;
+    if (cpu_hit) {
+        if (s->mel_stream_active) {
+            ore_mel_stream_reset(&s->mel_stream);
+            s->mel_stream_active = 0;
+        }
+        T     = s->pre_x_T;
+        valid = T;
+        float * x_dst = need(s, &s->x, (size_t) T * (size_t) d);
+        if (!x_dst || s->oom) return 0;
+        memcpy(x_dst, s->pre_x.p, (size_t) T * (size_t) d * sizeof(float));
+        for (int i = 0; i < s->n_threads; ++i) {
+            const int n_flat = m->sub_ch * (m->n_mels / 8);
+            size_t    fs     = (size_t) 6 * ORE_MAX(ORE_MAX(dff, d), ORE_MAX(n_flat, T));
+            need(s, &s->ts[i].f, fs);
+        }
+        if (s->oom) return 0;
+    } else {
+        const int compute_all = (m->has_vad && want_cpu_pre) ? 1 : 0;
+        int       H3          = 0;
+        if (compute_all) {
+            // Preserve mel_stream read-ahead on the main encode pass while computing H3 rows for VAD reuse.
+            const int T_mel = ore_mel_frames(&m->mel, n_samples);
+            if (T_mel >= 3 && s->mel_stream_active) {
+                const double tm0 = ore_now_ms();
+                float *      mel = need(s, &s->mel, (size_t) m->n_mels * (size_t) T_mel);
+                if (!mel || !ore_mel_stream_finish(&s->mel_stream, pcm, n_samples, mel, s->pool)) return 0;
+                ore_mel_stream_reset(&s->mel_stream);
+                s->mel_stream_active = 0;
+                s->last_mel_frames   = T_mel;
+                s->last_mel_samples  = n_samples;
+                s->last_mel_hash     = pcm_hash;
+                s->t_mel += ore_now_ms() - tm0;
+            }
+        }
+        if (!pre_encode(s, pcm, n_samples, compute_all, compute_all ? 1 : 0, pcm_hash, &H3, &valid)) return 0;
+        T = valid;
+        if (want_cpu_pre) {
+            const int save_rows = compute_all ? H3 : T;
+            float *   saved     = ore_buf_need(&s->pre_x, (size_t) save_rows * (size_t) d);
+            if (saved) {
+                memcpy(saved, s->x.p, (size_t) save_rows * (size_t) d * sizeof(float));
+                s->pre_x_T        = valid;
+                s->pre_x_H3       = compute_all ? H3 : 0;
+                s->pre_x_T_mel    = s->last_mel_frames;
+                s->pre_x_samples  = n_samples;
+                s->pre_x_hash     = pcm_hash;
+                s->pre_x_on_metal = 0;
+            }
+        }
+    }
     t0 += s->t_mel - mel_before;  // the mel's share is reported on its own
 
     float * x  = s->x.p;
@@ -776,7 +1292,6 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
     float * kk = need(s, &s->kk, (size_t) T * d);
     float * vv = need(s, &s->v, (size_t) T * d);
     float * vt = need(s, &s->vt, (size_t) T * d);
-    float * p  = need(s, &s->p, (size_t) (2 * T - 1) * d);
     float * qu = need(s, &s->qu, (size_t) T * d);
     float * qv = need(s, &s->qv, (size_t) T * d);
     float * o  = need(s, &s->o, (size_t) T * d);
@@ -793,9 +1308,53 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
     const int use_pos_cache = ensure_cpu_pos_cache(s, T);
     if (aborted(s)) return 0;
     if (!use_pos_cache && !build_positions(s, T)) return 0;
+    float * p = need(s, &s->p, (size_t) (2 * T - 1) * d);
+    if (s->oom) return 0;
     const size_t pos_layer_elem = use_pos_cache ? (size_t) (2 * s->pos_proj_cap - 1) * (size_t) d : 0;
     const size_t pos_slice_elem = use_pos_cache ? (size_t) (s->pos_proj_cap - T) * (size_t) d : 0;
+    const struct ore_hints * active_hints = NULL;
+    int                      hint_t0 = 0, hint_M = 0, hint_i8_mode = s->hint_mode_override;
+    if (m->hints && s->hints_nonzero && s->hints_buf && s->hints_n_steps > 0) {
+        const int off = s->hints_base_offset + s->hints_seg_offset;
+        int       t0h = (off < 0) ? -off : 0;
+        int       t1h = s->hints_n_steps - off;
+        if (t1h > T) t1h = T;
+        if (t0h < t1h) {
+            int any_scale = 0;
+            for (int hk = 0; hk < m->hints->n_layers; ++hk) {
+                if (m->hints->layers[hk].scale != 0.0f) {
+                    any_scale = 1;
+                    break;
+                }
+            }
+            if (any_scale) {
+                active_hints = m->hints;
+                hint_t0      = t0h;
+                hint_M       = t1h - t0h;
+                const int hD = active_hints->hint_dim;
+                for (int i = 0; i < s->n_threads; ++i) {
+                    if ((size_t) 6 * (size_t) hD > s->ts[i].f.cap) need(s, &s->ts[i].f, (size_t) 6 * (size_t) hD);
+                }
+                if (!s->oom) {
+                    const float * e_ptr = s->hints_buf + (size_t) (off + t0h) * (size_t) hD;
+                    if (!prepare_cpu_hints(s, active_hints, e_ptr, hint_M, hint_i8_mode)) return 0;
+                }
+            }
+        }
+    }
+    if (s->oom) return 0;
     dump(s, "enc.pre_encode.out", x, T, d);
+
+    int tap_targets[ORE_ENC_TAP_MAX];
+    const int n_taps = (s->n_enc_taps > 0 && s->n_enc_taps <= ORE_ENC_TAP_MAX) ? s->n_enc_taps : 0;
+    for (int ti = 0; ti < n_taps; ++ti) {
+        const int tl    = s->enc_tap_layers[ti];
+        tap_targets[ti] = (tl == ORE_ENC_TAP_FINAL)
+                              ? (m->n_layers - 1)
+                              : ((tl >= 0 && tl < m->n_layers) ? tl : -1);
+    }
+
+    const ore_addon * active_addon = (s->addon_enabled && m->addon) ? m->addon : NULL;
 
     for (int l = 0; l < m->n_layers && !s->oom; ++l) {
         const ore_block * b = &m->blocks[l];
@@ -804,12 +1363,14 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
 
         // Target-Speaker FiLM + 80 ms FDDT conditioning before ff1 (no-op when has_owner == 0).
         apply_speaker_cond(s, b, x, T);
+        // Optional 80 ms encoder hints before ff1 (no-op when absent or all zeros).
+        if (active_hints) apply_hints_cpu(s, active_hints, l, x, y, hint_t0, hint_M, hint_i8_mode);
         if (s->oom) return 0;
 
         // Feed-forward 1, half-weighted.
         layer_norm(s, x, xn, T, d, &b->norm_ff1_w, &b->norm_ff1_b);
         lin_in_set(&s->in_a, xn, (size_t) d, T, d);
-        linear(s, &b->ff1_l1, &s->in_a, h, (size_t) dff);
+        linear_addon(s, &b->ff1_l1, &s->in_a, h, (size_t) dff, ore_addon_enc(active_addon, l, ORE_ADDON_ENC_FF1_UP));
         add_bias(s, h, T, dff, b->ff1_l1_b);
         {
             frame_ctx c = { 0 };
@@ -823,20 +1384,49 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
             frames(s, &c);
         }
         lin_in_set(&s->in_a, h, (size_t) dff, T, dff);
-        linear(s, &b->ff1_l2, &s->in_a, y, (size_t) d);
+        linear_addon(s, &b->ff1_l2, &s->in_a, y, (size_t) d, ore_addon_enc(active_addon, l, ORE_ADDON_ENC_FF1_DOWN));
         add_bias(s, y, T, d, b->ff1_l2_b);
         add_into(s, x, y, T, d, 1);
         if (l == 0) dump(s, "enc.block.0.ff1", x, T, d);
+        if (aborted(s)) return 0;
 
         // Self-attention with relative positions.
         layer_norm(s, x, xn, T, d, &b->norm_attn_w, &b->norm_attn_b);
         lin_in_set(&s->in_a, xn, (size_t) d, T, d);
-        linear(s, &b->att_q, &s->in_a, q, (size_t) d);
-        add_bias(s, q, T, d, b->att_q_b);
-        linear(s, &b->att_k, &s->in_a, kk, (size_t) d);
-        add_bias(s, kk, T, d, b->att_k_b);
-        linear(s, &b->att_v, &s->in_a, vv, (size_t) d);
-        add_bias(s, vv, T, d, b->att_v_b);
+        {
+            const ore_addon_entry * aq = ore_addon_enc(active_addon, l, ORE_ADDON_ENC_ATT_Q);
+            const ore_addon_entry * ak = ore_addon_enc(active_addon, l, ORE_ADDON_ENC_ATT_K);
+            const ore_addon_entry * av = ore_addon_enc(active_addon, l, ORE_ADDON_ENC_ATT_V);
+            if (aq || ak || av) {
+                const ore_addon_entry * de[3];
+                float *                 dz[3];
+                float *                 zq = NULL, * zk = NULL, * zv = NULL;
+                int                     nd = 0;
+                const size_t tot = (size_t) T * ((aq ? (size_t) aq->rank : 0u) +
+                                                 (ak ? (size_t) ak->rank : 0u) +
+                                                 (av ? (size_t) av->rank : 0u));
+                float * zb = need(s, &s->addon_z, tot);
+                if (zb) {
+                    size_t off = 0;
+                    if (aq) { zq = zb + off; off += (size_t) T * (size_t) aq->rank; de[nd] = aq; dz[nd++] = zq; }
+                    if (ak) { zk = zb + off; off += (size_t) T * (size_t) ak->rank; de[nd] = ak; dz[nd++] = zk; }
+                    if (av) { zv = zb + off;                                        de[nd] = av; dz[nd++] = zv; }
+                }
+                linear_ex(s, &b->att_q, &s->in_a, q, (size_t) d, aq, zq, nd, de, dz);
+                add_bias(s, q, T, d, b->att_q_b);
+                linear_ex(s, &b->att_k, &s->in_a, kk, (size_t) d, ak, zk, 0, NULL, NULL);
+                add_bias(s, kk, T, d, b->att_k_b);
+                linear_ex(s, &b->att_v, &s->in_a, vv, (size_t) d, av, zv, 0, NULL, NULL);
+                add_bias(s, vv, T, d, b->att_v_b);
+            } else {
+                linear(s, &b->att_q, &s->in_a, q, (size_t) d);
+                add_bias(s, q, T, d, b->att_q_b);
+                linear(s, &b->att_k, &s->in_a, kk, (size_t) d);
+                add_bias(s, kk, T, d, b->att_k_b);
+                linear(s, &b->att_v, &s->in_a, vv, (size_t) d);
+                add_bias(s, vv, T, d, b->att_v_b);
+            }
+        }
         const void * p_data = p;
         if (use_pos_cache) {
             p_data = s->pos_proj + (size_t) l * pos_layer_elem + pos_slice_elem;
@@ -863,15 +1453,16 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
             ore_parallel_for(s->pool, m->n_heads, 1, job_heads, &ac);
         }
         lin_in_set(&s->in_a, o, (size_t) d, T, d);
-        linear(s, &b->att_out, &s->in_a, y, (size_t) d);
+        linear_addon(s, &b->att_out, &s->in_a, y, (size_t) d, ore_addon_enc(active_addon, l, ORE_ADDON_ENC_ATT_OUT));
         add_bias(s, y, T, d, b->att_out_b);
         add_into(s, x, y, T, d, 0);
         if (l == 0) dump(s, "enc.block.0.attn", x, T, d);
+        if (aborted(s)) return 0;
 
         // Convolution module.
         layer_norm(s, x, xn, T, d, &b->norm_conv_w, &b->norm_conv_b);
         lin_in_set(&s->in_a, xn, (size_t) d, T, d);
-        linear(s, &b->pw1, &s->in_a, h, (size_t) (2 * d));
+        linear_addon(s, &b->pw1, &s->in_a, h, (size_t) (2 * d), ore_addon_enc(active_addon, l, ORE_ADDON_ENC_CONV_IN));
         add_bias(s, h, T, 2 * d, b->pw1_b);
         {
             frame_ctx c = { 0 };
@@ -891,15 +1482,16 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
             frames(s, &c);
         }
         lin_in_set(&s->in_a, cv, (size_t) d, T, d);
-        linear(s, &b->pw2, &s->in_a, y, (size_t) d);
+        linear_addon(s, &b->pw2, &s->in_a, y, (size_t) d, ore_addon_enc(active_addon, l, ORE_ADDON_ENC_CONV_OUT));
         add_bias(s, y, T, d, b->pw2_b);
         add_into(s, x, y, T, d, 0);
         if (l == 0) dump(s, "enc.block.0.conv", x, T, d);
+        if (aborted(s)) return 0;
 
         // Feed-forward 2, half-weighted.
         layer_norm(s, x, xn, T, d, &b->norm_ff2_w, &b->norm_ff2_b);
         lin_in_set(&s->in_a, xn, (size_t) d, T, d);
-        linear(s, &b->ff2_l1, &s->in_a, h, (size_t) dff);
+        linear_addon(s, &b->ff2_l1, &s->in_a, h, (size_t) dff, ore_addon_enc(active_addon, l, ORE_ADDON_ENC_FF2_UP));
         add_bias(s, h, T, dff, b->ff2_l1_b);
         {
             frame_ctx c = { 0 };
@@ -913,12 +1505,24 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
             frames(s, &c);
         }
         lin_in_set(&s->in_a, h, (size_t) dff, T, dff);
-        linear(s, &b->ff2_l2, &s->in_a, y, (size_t) d);
+        linear_addon(s, &b->ff2_l2, &s->in_a, y, (size_t) d, ore_addon_enc(active_addon, l, ORE_ADDON_ENC_FF2_DOWN));
         add_bias(s, y, T, d, b->ff2_l2_b);
         add_into(s, x, y, T, d, 1);
         if (l == 0) dump(s, "enc.block.0.ff2", x, T, d);
 
         layer_norm(s, x, x, T, d, &b->norm_out_w, &b->norm_out_b);
+        if (n_taps > 0) {
+            for (int ti = 0; ti < n_taps; ++ti) {
+                if (l == tap_targets[ti]) {
+                    float * td = need(s, &s->enc_tap_bufs[ti], (size_t) T * (size_t) d);
+                    if (td) {
+                        memcpy(td, x, (size_t) T * (size_t) d * sizeof(float));
+                        s->enc_tap_T[ti]   = T;
+                        s->enc_tap_dim[ti] = d;
+                    }
+                }
+            }
+        }
         if (s->dump) {
             snprintf(name, sizeof name, "enc.block.%d.out", l);
             dump(s, name, x, T, d);

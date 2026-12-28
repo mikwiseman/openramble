@@ -132,7 +132,7 @@ textarea.well { height: auto; min-height: 44px; padding-block: 11px; resize: non
 .menu-words small { display: block; margin-top: 1px; font: var(--w-tiny); color: var(--secondary); }
 .menu kbd, .search kbd, .record kbd { font: var(--w-tiny); color: var(--caption); white-space: nowrap; }
 .asks { width: 340px; padding: 18px 18px 14px; font: var(--w-row); }
-.asks strong { display: block; font: var(--w-text); font-weight: 500; margin-bottom: 6px; }
+.asks h2 { display: block; margin: 0 0 6px; font: var(--w-text); font-weight: 500; }
 .asks p { margin: 0 0 8px; color: var(--secondary); text-wrap: pretty; }
 .asks-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 12px; }
 

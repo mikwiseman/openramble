@@ -168,7 +168,7 @@ public struct LocalRambleRecallIndex: Sendable {
     }
 
     public func find(_ query: String, relatedLimit: Int = 6) -> RecallResults {
-        let terms = Self.terms(query)
+        let (terms, adjacent) = Self.searchTerms(query)
         guard !terms.isEmpty, !entries.isEmpty else { return .none }
         let folded = terms.map(Self.fold)
 
@@ -177,17 +177,26 @@ public struct LocalRambleRecallIndex: Sendable {
             .sorted { Self.isNewer($0.document, $1.document) }
         let exactIDs = Set(exact.map(\.document.id))
         return RecallResults(
-            exact: exact.map { Self.match($0.document, Self.exactPassage(of: $0.document, terms: terms)) },
+            exact: exact.map {
+                Self.match($0.document, Self.exactPassage(of: $0.document, terms: terms, adjacent: adjacent))
+            },
             related: related(to: folded.map(Self.word), except: exactIDs, limit: relatedLimit)
         )
     }
 
     /// The words of a query that are looked for.
     public static func terms(_ query: String) -> [String] {
+        searchTerms(query).terms
+    }
+
+    // Dropping "with" from "call with Anna" must not create the phrase "call Anna".
+    private static func searchTerms(_ query: String) -> (terms: [String], adjacent: Bool) {
         let typed = query.split(whereSeparator: \.isWhitespace).map(bare)
         let ignored = RecallStopWords.ignored(in: typed.map(word))
         let left = typed.filter { !ignored.contains(word($0)) && !word($0).isEmpty }
-        return left.isEmpty ? typed : left
+        let terms = left.isEmpty ? typed : left
+        let adjacent = terms.count == 2 && zip(typed, typed.dropFirst()).contains { $0 == terms[0] && $1 == terms[1] }
+        return (terms, adjacent)
     }
 
     /// The place in one text that a search leads to, for opening it there.
@@ -385,13 +394,16 @@ public struct LocalRambleRecallIndex: Sendable {
 
     private static let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
 
-    private static func exactPassage(of document: RecallDocument, terms: [String]) -> RecallPassage {
+    private static func exactPassage(of document: RecallDocument, terms: [String], adjacent: Bool) -> RecallPassage {
         let text = document.text
         var first: (range: Range<String.Index>, term: String)?
         for term in terms {
             guard let range = text.range(of: term, options: options) else { continue }
             if let known = first, known.range.lowerBound <= range.lowerBound { continue }
             first = (range, term)
+        }
+        if adjacent, let pair = uniquePair(in: document, terms: terms) {
+            first = (pair, terms[0])
         }
         // Found by its title: the words themselves start at the beginning.
         guard let first else { return RecallPassage(text: opening(of: text), matches: [], wordsBefore: nil, startSeconds: nil) }
@@ -402,6 +414,51 @@ public struct LocalRambleRecallIndex: Sendable {
             wordsBefore: wordsBefore(first.range.lowerBound, in: text),
             startSeconds: startSeconds(of: first.term, at: first.range.lowerBound, in: document)
         )
+    }
+
+    /// Prefer the first word of the only intact phrase in a timed transcript.
+    /// A space or tab can join its words, but never a line break.
+    private static func uniquePair(in document: RecallDocument, terms: [String]) -> Range<String.Index>? {
+        guard !document.spans.isEmpty, terms.count == 2 else { return nil }
+        let one = fold(terms[0]), two = fold(terms[1])
+        guard one != two, terms.allSatisfy({ $0.allSatisfy { $0.isLetter || $0.isNumber } }) else { return nil }
+        let text = document.text
+        // A soft hyphen or an invisible joiner can sit inside a word.
+        func inWord(_ c: Character) -> Bool {
+            switch c {
+            case "_", "\u{AD}", "\u{200B}", "\u{200C}", "\u{200D}", "\u{2060}", "\u{FEFF}": true
+            default: c.isLetter || c.isNumber
+            }
+        }
+        var found: Range<String.Index>?
+        for first in ranges(of: terms[0], in: text) {
+            if first.lowerBound > text.startIndex, inWord(text[text.index(before: first.lowerBound)]) { continue }
+            let next = text[first.upperBound...].prefix { $0 == " " || $0 == "\t" }.endIndex
+            guard next > first.upperBound,
+                  let second = text.range(of: terms[1], options: options.union(.anchored), range: next..<text.endIndex),
+                  second.upperBound == text.endIndex || !inWord(text[second.upperBound]) else { continue }
+            guard found == nil else { return nil }
+            found = first
+        }
+        guard let found else { return nil }
+        // A variant can keep the earlier start, never supply a new one.
+        let earlier = fold(String(text[..<found.lowerBound]))
+        for line in earlier.split(whereSeparator: { $0.isNewline || ".!?…".contains($0) }) {
+            let words = line.split { !$0.isLetter && !$0.isNumber && $0 != "'" && $0 != "’" }
+            for (a, b) in zip(words, words.dropFirst()) where variant(a, of: one) && variant(b, of: two) {
+                return nil
+            }
+        }
+        let spoken = document.spans.lazy.map(\.text.utf8).joined(separator: "\n".utf8)
+        return text.utf8.elementsEqual(spoken) ? found : nil
+    }
+
+    /// Allow attached Hebrew prefixes and changes to a Russian ending (й folds to и).
+    private static func variant(_ word: Substring, of term: String) -> Bool {
+        if word.hasPrefix(term) { return true }
+        if word.hasSuffix(term) { return word.dropLast(term.count).allSatisfy { "משהוכלב".contains($0) } }
+        let same = zip(word, term).prefix { $0 == $1 }.count
+        return same >= 3 && term.count <= same + 2 && term.dropFirst(same).allSatisfy { "аеиоуыэюяь".contains($0) }
     }
 
     /// The sentence that says the most of what was asked.

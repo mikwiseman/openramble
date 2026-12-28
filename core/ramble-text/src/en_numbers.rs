@@ -263,6 +263,15 @@ fn tokens(items: &[Piece]) -> Vec<Token> {
     result
 }
 
+/// Whether a lowercased plain word is an English number word.
+pub(crate) fn is_number_word(word: &str) -> bool {
+    small(word).is_some()
+        || ordinal(word).is_some()
+        || decade(word).is_some()
+        || scale(word).is_some()
+        || matches!(word, "hundred" | "zero" | "oh")
+}
+
 /// One to nineteen and the tens. "Zero" and "oh" are only digits.
 pub(crate) fn small(word: &str) -> Option<u64> {
     Some(match word {

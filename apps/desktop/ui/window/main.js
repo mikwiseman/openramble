@@ -8,6 +8,7 @@ import { chosenPage } from "./chosen.js";
 import { coveredPage, unlessCovered } from "./covered.js";
 import { dictationPage } from "./dictation.js";
 import { dictionaryPage } from "./dictionary.js";
+import { gamePage } from "./game.js";
 import { guidePage } from "./guide.js";
 import { homePage } from "./home.js";
 import { livePage } from "./live.js";
@@ -41,6 +42,7 @@ const { frame, focus } = theWindow({
   covered: coveredPage,
   live: livePage,
   voice: voicePage,
+  game: gamePage,
   year: yearPage,
   guide: guidePage,
   welcome: welcomePage,

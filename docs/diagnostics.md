@@ -5,7 +5,9 @@ It creates a ZIP locally and reveals it in Finder. The user shares it manually.
 There is no reporting service, custom crash handler, upload or post-crash prompt.
 
 `SupportLogs/events-YYYY-MM-DD.jsonl` is an allowlisted event journal, enabled by
-default, bounded to seven UTC dates and 5 MB total. Turning the existing switch
+default, bounded to seven UTC dates and 5 MB total. On the Mac the folder is mode
+`0700`, each file is mode `0600`, and both are excluded from backups (with retry
+tracking if setting the exclusion fails). Turning the existing switch
 off clears it. Writes run on a utility queue and close after each event. A process
 crash preserves completed appends; power loss or an immediate crash before a
 queued append reaches disk may lose the latest event. Export skips partial lines.
@@ -65,6 +67,17 @@ conversion to 16 kHz. A Bluetooth headset records in its call profile, at
 start was a headset changing profile. The device's name is never written,
 because it is often a person's name. `research/bluetooth-2026-11/microphones.py`
 prints the start time and the lost audio for each kind.
+
+In 0.70.0, completed dictations also include the engine-internal breakdown of
+the tail recognition call: `melMilliseconds`, `encodeMilliseconds`, and
+`decodeMilliseconds`. Allowlisted event cases also cover empty recognitions
+(`dictationUnrecognized`), camera and screen-setup lifecycle (`cameraChanging`,
+`cameraChanged`, `cameraFailed`, `cameraEnabled`, `cameraDisabled`,
+`screenSetupOpened`, `screenSetupClosed`), and voice-lesson steps and counts
+(`lessonStarted`, `lessonVoices`, `lessonTeacher`, `lessonLearned`,
+`lessonTested`, `lessonPaused`, `lessonResumed`, `lessonBetter`,
+`lessonNotBetter`, `lessonTooLittle`, `lessonFailed`, `lessonStopped`). As
+before, no words, audio, frames, or device names can enter the journal.
 
 The ZIP contains `system.json`, `events.jsonl`, `README.txt`, and at most five
 redacted Apple `.ips` crash reports (each source limited to 5 MB, last seven days).

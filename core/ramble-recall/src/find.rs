@@ -27,7 +27,8 @@ const COMMON: f64 = 0.01;
 
 /// Searches `documents` for `query`.
 pub fn find(documents: &[Document], query: &str) -> Found {
-    let terms: Vec<String> = terms(query).into_iter().map(fold).collect();
+    let (terms, adjacent) = search_terms(query);
+    let terms: Vec<String> = terms.into_iter().map(fold).collect();
     if terms.is_empty() || documents.is_empty() {
         return Found::default();
     }
@@ -70,7 +71,7 @@ pub fn find(documents: &[Document], query: &str) -> Found {
     Found {
         exact: exact
             .into_iter()
-            .map(|at| passage::exact(&documents[at], &terms))
+            .map(|at| passage::exact(&documents[at], &terms, adjacent))
             .collect(),
         related: related
             .into_iter()
@@ -79,8 +80,8 @@ pub fn find(documents: &[Document], query: &str) -> Found {
     }
 }
 
-/// The words of a query that are looked for.
-fn terms(query: &str) -> Vec<&str> {
+/// Dropping "with" from "call with Anna" must not create the phrase "call Anna".
+fn search_terms(query: &str) -> (Vec<&str>, bool) {
     let typed: Vec<&str> = query.split_whitespace().map(bare).collect();
     let words: Vec<String> = typed.iter().map(|term| word(&fold(term))).collect();
     let ignored = stop_words::ignored(words.iter().map(String::as_str));
@@ -90,10 +91,12 @@ fn terms(query: &str) -> Vec<&str> {
         .filter(|(_, word)| !word.is_empty() && !ignored.contains(word.as_str()))
         .map(|(term, _)| *term)
         .collect();
-    match left.is_empty() {
-        true => typed,
-        false => left,
+    if left.is_empty() {
+        let adjacent = typed.len() == 2;
+        return (typed, adjacent);
     }
+    let adjacent = typed.windows(2).any(|pair| pair == left);
+    (left, adjacent)
 }
 
 /// A typed word without the marks a sentence puts around it: "lease?" is a
@@ -601,6 +604,10 @@ mod tests {
     }
 
     // Words that say nothing.
+
+    fn terms(query: &str) -> Vec<&str> {
+        search_terms(query).0
+    }
 
     #[test]
     fn the_words_of_a_question_are_ignored() {

@@ -14,6 +14,9 @@ final class Microphones {
     private(set) var name: String?
     /// The chosen one is not here, and what happens instead.
     private(set) var missing: String?
+    #if arch(arm64) && RAMBLE_THREE_MIC_TRIAL
+    private(set) var isBuiltIn = false
+    #endif
 
     @ObservationIgnored private var state: AppState?
     @ObservationIgnored private var listener: AudioObjectPropertyListenerBlock?
@@ -60,6 +63,10 @@ final class Microphones {
         let all = state.availableInputDevices
         let name = state.activeMicrophoneDisplayName
         let missing = state.inputDeviceNotice
+        #if arch(arm64) && RAMBLE_THREE_MIC_TRIAL
+        let builtIn = missing == nil && AudioInputDevices.recordingIsBuiltIn(state.preferredInputDeviceID)
+        if builtIn != isBuiltIn { isBuiltIn = builtIn }
+        #endif
         // Core Audio tells the same thing several times over.
         if all != self.all { self.all = all }
         if name != self.name { self.name = name }

@@ -83,8 +83,8 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertEqual(state.activeText(for: fixed), fixed.text)
     }
 
-    /// Whoever takes the dots off ё, or writes "Вы" large, in Ramble's own
-    /// window gets the next dictation written so.
+    /// "Always" allows future spelling lessons. Remove the literal dictionary
+    /// pairs before checking the habit, so a replacement can't stand in for it.
     func testWordsPutRightByHandShowHowThePersonWrites() throws {
         let state = try state(with: ["Он ещё идёт к вам, а ваш отчёт готов."])
         func written(inAMeeting: Bool = false) -> String {
@@ -95,13 +95,115 @@ final class HistoryActionsTests: XCTestCase {
         for (index, spoken, written) in [(1, "ещё", "еще"), (2, "идёт", "идет"), (4, "вам", "Вам"), (6, "ваш", "Ваш")] {
             state.fixWordInHistory(
                 entry: try XCTUnwrap(state.history.first),
+                WordCorrection(wordIndex: index, spoken: spoken, written: written, replaceAll: false, always: true)
+            )
+        }
+        XCTAssertEqual(state.history.first?.text, "Он еще идет к Вам, а Ваш отчёт готов.")
+        state.removeReplacements(ids: Set(state.replacements.map(\.id)))
+        XCTAssertTrue(state.replacements.isEmpty)
+        XCTAssertEqual(written(), "Он еще идет к Вам")
+        // Other people talk to each other in a meeting.
+        XCTAssertEqual(written(inAMeeting: true), "Он еще идет к вам")
+    }
+
+    func testOneTimeSpellingChangesTeachNothingEvenWithFieldLearning() throws {
+        let state = try state(with: ["Он ещё идёт к вам, а ваш отчёт готов."])
+        for (index, spoken, written) in [(1, "ещё", "еще"), (2, "идёт", "идет"), (4, "вам", "Вам"), (6, "ваш", "Ваш")] {
+            state.learnFromEdits = index == 2 || index == 6
+            state.fixWordInHistory(
+                entry: try XCTUnwrap(state.history.first),
                 WordCorrection(wordIndex: index, spoken: spoken, written: written, replaceAll: false, always: false)
             )
         }
         XCTAssertEqual(state.history.first?.text, "Он еще идет к Вам, а Ваш отчёт готов.")
-        XCTAssertEqual(written(), "Он еще идет к Вам")
-        // Other people talk to each other in a meeting.
-        XCTAssertEqual(written(inAMeeting: true), "Он еще идет к вам")
+        XCTAssertTrue(state.replacements.isEmpty)
+        XCTAssertEqual(state.writingHabits, WritingHabits())
+        XCTAssertNil(harness.defaults.data(forKey: AppState.writingHabitsKey))
+        XCTAssertEqual(state.makePipeline(for: nil, spokenCorrections: true).run("он еще идет к вам")
+            .output.text.trimmingCharacters(in: .whitespaces), "Он ещё идёт к вам")
+    }
+
+    private let fix = WordCorrection(wordIndex: 1, spoken: "ещё", written: "еще", replaceAll: true, always: true)
+
+    func testStaleHistoryWordCannotRewriteOrTeachEvenWithReplaceAll() throws {
+        let state = try state(with: ["Он ещё идёт ещё."])
+        let entry = try XCTUnwrap(state.history.first)
+        let store = DictationHistoryStore(directory: directory)
+        var misplaced = fix
+        misplaced.wordIndex = 0
+        state.fixWordInHistory(entry: entry, misplaced)
+        XCTAssertEqual(store.load().first?.text, entry.text)
+        try store.replaceText("Он уже идёт ещё.", for: entry)
+        state.fixWordInHistory(entry: entry, fix)
+        XCTAssertEqual(store.load().first?.text, "Он уже идёт ещё.")
+        XCTAssertTrue(state.replacements.isEmpty)
+        XCTAssertEqual(state.writingHabits, WritingHabits())
+    }
+
+    func testRefusedHistoryWriteCannotTeach() throws {
+        let state = try state(with: ["Он ещё идёт."])
+        let entry = try XCTUnwrap(state.history.first)
+        try refuseWriting()
+        state.fixWordInHistory(entry: entry, fix)
+        XCTAssertEqual(state.history.first, entry)
+        XCTAssertTrue(state.replacements.isEmpty)
+        XCTAssertEqual(state.writingHabits, WritingHabits())
+    }
+
+    func testUnavailableDictionaryDoesNotLeaveAnUnseenHabit() throws {
+        harness.defaults.set(Data("{".utf8), forKey: "replacements")
+        let state = try state(with: ["Он ещё идёт."])
+        XCTAssertFalse(state.isDictionaryEditable)
+        state.fixWordInHistory(entry: try XCTUnwrap(state.history.first), fix)
+        XCTAssertEqual(state.history.first?.text, "Он еще идёт.")
+        XCTAssertEqual(state.writingHabits, WritingHabits())
+    }
+
+    func testRecordingFixUsesLatestWordsAndKeepsOtherSpeakersAndResumePosition() throws {
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let id = try recording(in: store)
+        var line = MeetingUtterance(channel: .microphone, start: 0, end: 2, text: "Он ещё идёт.")
+        try store.write(MeetingTranscript(utterances: [line]), for: id)
+        let state = harness.makeState()
+        state.loadTranscript(id)
+        let other = MeetingUtterance(channel: .system, start: 2, end: 4, text: "Она ещё здесь.")
+        line.text = "Он уже идёт."
+        let latest = MeetingTranscript(utterances: [line, other], decodedFrames: [.microphone: 32_000])
+        try store.write(latest, for: id)
+        state.fixWordInRecording(recordingID: id, utteranceID: line.id, fix)
+        XCTAssertEqual(store.transcript(for: id), latest)
+        XCTAssertTrue(state.replacements.isEmpty)
+        XCTAssertEqual(state.writingHabits, WritingHabits())
+
+        var once = fix
+        once.always = false
+        state.fixWordInRecording(recordingID: id, utteranceID: other.id, once)
+        let edited = try XCTUnwrap(store.transcript(for: id))
+        XCTAssertEqual(edited.utterances.map(\.text), ["Он уже идёт.", "Она еще здесь."])
+        XCTAssertEqual(edited.decodedFrames, latest.decodedFrames)
+        XCTAssertTrue(state.replacements.isEmpty)
+        XCTAssertEqual(state.writingHabits, WritingHabits())
+    }
+
+    func testRecordingLearnsOnlyAfterSuccessfulWrite() throws {
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let id = try recording(in: store)
+        let line = MeetingUtterance(channel: .microphone, start: 0, end: 2, text: "Он ещё идёт.")
+        try store.write(MeetingTranscript(utterances: [line]), for: id)
+        let state = harness.makeState()
+        state.loadTranscript(id)
+        let path = store.directory(for: id).path
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: path) }
+        state.fixWordInRecording(recordingID: id, utteranceID: line.id, fix)
+        XCTAssertTrue(state.replacements.isEmpty)
+        XCTAssertEqual(state.writingHabits, WritingHabits())
+        XCTAssertEqual(store.transcript(for: id)?.utterances.first?.text, line.text)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: path)
+        state.fixWordInRecording(recordingID: id, utteranceID: line.id, fix)
+        XCTAssertEqual(state.writingHabits.withoutYo, 5)
+        XCTAssertEqual(state.replacements.first?.written, "еще")
+        XCTAssertEqual(store.transcript(for: id)?.utterances.first?.text, "Он еще идёт.")
     }
 
     /// The card names the language the words are in, whatever was chosen next.

@@ -96,6 +96,10 @@ struct OverlayContent: Equatable {
     /// Nobody speaks: the window shows itself, because its size or its place
     /// was just changed.
     var isSample = false
+    /// Button title on an actionable notice card (e.g. "Read it again"), or `nil`.
+    var noticeActionTitle: String? = nil
+    /// Quiet post-dictation offer to teach the person's voice or whisper, or `nil`.
+    var voiceOffer: VoiceOffer? = nil
 
     /// Takes shorter than or equal to this show the sign and state alone;
     /// takes longer than this show the running `MM:SS` timer.
@@ -146,7 +150,9 @@ struct OverlayContent: Equatable {
     /// words need room to be read in full.
     var panelWidth: Double? {
         if let waiting { return waiting.isCopied ? 356 : 384 }
+        if voiceOffer != nil { return 356 }
         if let livePreview, !livePreview.isEmpty { return 360 }
+        if noticeActionTitle != nil { return 320 }
         if title != nil, !titleIsLabel { return 320 }
         return nil
     }
@@ -207,7 +213,8 @@ struct OverlayContent: Equatable {
         livePreview: String? = nil,
         key: DictationHotkey = SettingsDefaults.hotkey,
         isPaused: Bool = false,
-        size: DictationOverlaySize = .normal
+        size: DictationOverlaySize = .normal,
+        voiceOffer: VoiceOffer? = nil
     ) -> OverlayContent {
         // How the waiting ended is the last word on it.
         if let outcome {
@@ -228,7 +235,8 @@ struct OverlayContent: Equatable {
                 // The message comes exactly when something goes wrong.
                 // Waiting for the end of someone else's phrase means saying too much
                 //too late for this to be useful.
-                voice: .speech(notice.message, urgent: notice.kind != .info)
+                voice: .speech(notice.message, urgent: notice.kind != .info),
+                noticeActionTitle: notice.readAgainSession == nil ? nil : L10n.tr("Read it again")
             )
         }
 
@@ -236,12 +244,24 @@ struct OverlayContent: Equatable {
         // them in History before its microphone opens.
         if let waiting, state == .idle || state == .inserting {
             let label = waiting.accessibilityLabel(keyName: key.title, key: key.shortTitle)
+            let attachedOffer = (waiting.isCopied && !waiting.isLesson && waiting.note == nil) ? voiceOffer : nil
             return OverlayContent(
                 accessibilityLabel: label,
                 // Copied words are already safe on the clipboard, so speak
                 // calmly; uncopied words need immediate attention.
                 voice: .speech(label, urgent: !waiting.isCopied),
-                waiting: waiting
+                waiting: waiting,
+                voiceOffer: attachedOffer
+            )
+        }
+
+        // Quiet post-dictation offer when the small window is otherwise at rest.
+        if let voiceOffer, state == .idle || state == .inserting {
+            return OverlayContent(
+                title: voiceOffer.message,
+                accessibilityLabel: voiceOffer.message,
+                voice: .speech(voiceOffer.accessibilityAnnouncement, urgent: false),
+                voiceOffer: voiceOffer
             )
         }
 

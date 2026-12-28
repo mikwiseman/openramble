@@ -112,6 +112,33 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
+    /// Turning off History can erase recovered audio. With History off,
+    /// unfinished dictations can still reappear in that same folder.
+    @MainActor
+    func testNeverAndDeleteAllNameRecoveredRecordingsInEveryLanguage() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { root.deleteLastPathComponent() }
+        let page = root.appending(path: "apps/macos/OpenRamble/UI/Window/SettingsPrivacy.swift")
+        let source = try String(contentsOf: page, encoding: .utf8)
+        let keys = try Self.requestedStrings(in: source).compactMap { $0.key }
+        XCTAssertFalse(keys.contains { $0.contains("New ones are not kept") })
+        let notices = keys.filter { $0.contains("Recovered Recordings") }
+        let hint = try XCTUnwrap(notices.first { $0.contains("until you quit") })
+        let warning = try XCTUnwrap(notices.first { $0.contains("pinned") })
+        // Ignore punctuation and the direction marks around Hebrew text.
+        for language in AppLanguage.allCases {
+            let folder = L10n.tr("Recovered Recordings (%@)…", "1", language: language)
+                .prefix { $0 != "(" }.filter(\.isLetter)
+            XCTAssertFalse(folder.isEmpty)
+            for key in [hint, warning] {
+                let words = L10n.mac(key, language: language)
+                if language != .english { XCTAssertNotEqual(words, key, "\(language)") }
+                XCTAssertTrue(String(words.filter(\.isLetter)).contains(String(folder)), "\(language): \(words)")
+                if key == hint { XCTAssertTrue(words.contains("7"), "\(language): \(words)") }
+            }
+        }
+    }
+
     func testMacCopyHasNoMissingArgumentsOrEnglishFallbacks() throws {
         for language in AppLanguage.allCases where language != .english {
             for (key, translation) in try strings("Glossary", in: language) {

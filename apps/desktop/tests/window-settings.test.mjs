@@ -37,10 +37,10 @@ async function choose(page, name, words) {
 
 test("a computer shows the settings it has, in the order of the list", { skip }, async () => {
   const linux = await settings("model=ready");
-  assert.deepEqual(await here(linux), ["key", "microphone", "whoIsHeard", "voice", "style", "windowSize", "pauseMusic", "folder", "keep", "cover", "everything", "devices", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]);
+  assert.deepEqual(await here(linux), ["key", "microphone", "whoIsHeard", "voice", "style", "windowSize", "quieterSound", "pauseMusic", "folder", "keep", "cover", "everything", "devices", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]);
   const windows = await settings("model=ready&platform=win11");
   assert.ok((await here(windows)).includes("solid"));
-  assert.ok(!(await here(windows)).includes("pauseMusic"));
+  assert.ok((await here(windows)).includes("quieterSound") && !(await here(windows)).includes("pauseMusic"));
   await windows.click(does("solid"));
   await windows.waitForFunction(() => document.documentElement.classList.contains("solid"));
   const bare = await settings("model=ready&notray=1&noplayerctl=1&notices=notice.slowProcessor,notice.clipboardOnly");
@@ -50,6 +50,46 @@ test("a computer shows the settings it has, in the order of the list", { skip },
   assert.equal(await bare.$(`${row("login")} small`), null, "nothing waits in a tray that is not there");
   await bare.click(does("quit"));
   assert.equal(await bare.evaluate(() => window.__preview.quit), true);
+});
+
+test("a local second model has a switch and no download", { skip }, async () => {
+  const page = await settings("model=ready&second=ru");
+  await says(page, row("secondEarRu"), "More accurate Russian");
+  assert.equal(await page.$(does("secondEarRu")), null);
+  assert.equal(await page.$(row("secondEarEn")), null);
+  assert.equal(await page.isChecked(does("checksWordsTwice")), true);
+  await page.click(does("checksWordsTwice"));
+  await page.waitForSelector(`${does("checksWordsTwice")}:not(:checked)`);
+  assert.equal(await asked(page, "set_checks_words_twice"), 1);
+  assert.equal(await asked(page, "install_second_model"), 0);
+});
+
+test("a local voice cleaner has one switch that starts off", { skip }, async () => {
+  const page = await settings("model=ready&cleaner=1");
+  await says(page, row("cleansOtherVoices"), "Clean other voices");
+  assert.equal(await page.isChecked(does("cleansOtherVoices")), false);
+  await page.click(does("cleansOtherVoices"));
+  await page.waitForSelector(`${does("cleansOtherVoices")}:checked`);
+  assert.equal(await asked(page, "set_cleans_other_voices"), 1);
+});
+
+test("a published second model waits for a click and can be put away or cancelled", { skip }, async () => {
+  const page = await open("model=ready&second=en&stall=1");
+  await says(page, ".home-need", "More accurate English");
+  await page.click(does("not-now"));
+  await page.reload();
+  await page.waitForSelector(".window");
+  assert.equal(await page.$(".home-need"), null);
+  await page.click(does("place-settings"));
+  await isOn(page, "settings");
+  assert.equal(await asked(page, "install_second_model"), 0);
+  await page.click(does("secondEarEn"));
+  await says(page, row("secondEarEn"), "Cancel");
+  await page.click(does("secondEarEn"));
+  await says(page, row("secondEarEn"), "Download");
+  assert.equal(await asked(page, "install_second_model"), 1);
+  assert.equal(await asked(page, "cancel_install"), 1);
+  assert.equal(await asked(page, "install_model"), 0);
 });
 
 test("the tabs lead to a group and follow what is read", { skip }, async () => {
@@ -199,6 +239,10 @@ test("switches and choices are kept, and go back where the computer refuses", { 
     await page.waitForSelector(`${does(name)}:checked`);
   }
   assert.equal(await asked(page, "set_media_auto_pause"), 1);
+  assert.equal(await page.isChecked(does("quieterSound")), true, "on from the start");
+  await page.click(does("quieterSound"));
+  await page.waitForSelector(`${does("quieterSound")}:not(:checked)`);
+  assert.equal(await asked(page, "set_quieter_sound"), 1);
   await page.click(does("login"));
   await says(page, row("login"), "Access is denied");
   assert.equal(await page.isChecked(does("login")), false);
@@ -222,6 +266,25 @@ test("a shorter time for dictations asks before it deletes something", { skip },
   await says(page, ".asks", "New ones are not kept");
   await page.click(does("yes"));
   await says(page, does("keep"), "Never");
+});
+
+test("confirming Never clears the list, stops playing dictations, and drops waiting words", { skip }, async () => {
+  const page = await open("model=ready&block=waitingUnkept");
+  await emit(page, "take-phase", "waiting");
+  await says(page, ".home-need", "Let’s meet on Wednesday at ten");
+  await page.click(does("place-settings"));
+  await isOn(page, "settings");
+  await says(page, row("everything"), "3 dictations");
+  await choose(page, "keep", "Never");
+  await says(page, ".asks", "New ones are not kept");
+  await page.click(does("yes"));
+  await says(page, does("keep"), "Never");
+  await says(page, row("everything"), "Nothing yet");
+  assert.equal(await page.$(does("everything")), null);
+  assert.equal(await page.$('.row[data-id="take-3"]'), null);
+  await page.click(does("place-home"));
+  await isOn(page, "home");
+  assert.equal(await page.$(".home-need"), null);
 });
 
 test("all dictations are deleted after a question, and only where there are any", { skip }, async () => {
@@ -285,10 +348,11 @@ test("light, dark and the language change at once", { skip }, async () => {
   await choose(page, "appearance", "System");
   await page.waitForFunction(() => document.documentElement.classList.contains("light"));
 
-  const stood = await page.$eval(".settings", (node) => (node.scrollTop = 480));
+  await page.$eval(does("language"), (node) => node.scrollIntoView({ block: "center" }));
+  const stood = await page.$eval(".settings", (node) => node.scrollTop);
   await choose(page, "language", "עברית");
   await page.waitForFunction(() => document.documentElement.dir === "rtl");
-  await says(page, row("language"), "Windows");
+  await says(page, row("language"), "בתיקיית המודלים");
   assert.equal(await focused(page), "language");
   assert.ok(Math.abs((await page.$eval(".settings", (node) => node.scrollTop)) - stood) < 60);
 });
@@ -422,7 +486,7 @@ test("whatever Tab reaches has a name, shows that it is reached, and is in sight
     assert.ok(now.ring, `${now.does} shows no ring`);
     assert.ok(now.isInSight, `${now.does} is not in sight`);
   }
-  for (const name of ["group-general", "key", "microphone", "whoIsHeard", "voice", "style", "windowSize", "pauseMusic", "folder", "keep", "cover", "everything", "add-device", "forget-mac", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]) {
+  for (const name of ["group-general", "key", "microphone", "whoIsHeard", "voice", "style", "windowSize", "quieterSound", "pauseMusic", "folder", "keep", "cover", "everything", "add-device", "forget-mac", "appearance", "language", "login", "speechModel", "howItWorks", "firstSteps", "version"]) {
     assert.ok(seen.includes(name), `Tab reaches ${name}`);
   }
 });

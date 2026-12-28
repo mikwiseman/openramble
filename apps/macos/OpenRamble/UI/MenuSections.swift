@@ -60,8 +60,6 @@ enum MenuRow: Hashable {
 /// - While a recording runs, the rows are what can be done to it: pause, mark
 ///   the moment, stop.
 enum MenuSections {
-    /// One visible row: "Paste last dictation" with no quoted text.
-    static let takeLimit = 1
     /// Number of recent takes kept in memory for paste/copy actions and history sync.
     static let retainedTakeLimit = 3
 
@@ -72,6 +70,7 @@ enum MenuSections {
         recoveryStorageFaulted: Bool,
         recoveredRecordings: Int = 0,
         takes: Int,
+        take: Int? = nil,
         recordingState: AppState.MeetingState = .idle,
         hasVoiceUpgrade: Bool = false,
         canTellVoicesApart: Bool = false,
@@ -114,8 +113,8 @@ enum MenuSections {
                 sections.append([.setupHints, .finishSetup, .settings])
             }
             // Words that landed are in the window. Only words that did not are here.
-            if wordsAreWaiting, takes > 0 {
-                sections.append((0..<min(takes, takeLimit)).map(MenuRow.take))
+            if let take = take ?? (wordsAreWaiting && takes > 0 ? 0 : nil) {
+                sections.append([.take(take)])
             }
             if recoveryStorageFaulted || recoveredRecordings > 0 {
                 sections.append([.revealRecoveredRecordings])

@@ -117,6 +117,29 @@ public actor CoreMLSpeakerDiarizer {
         return computeWholeEmbedding(samples: samples, model: model)
     }
 
+    /// The cleaner compares whole-take embeddings with the owner's voice
+    /// samples. The dense Voice Lock scan weights frames by energy, which
+    /// changes this comparison when the talkers have different levels.
+    public func cleanerLikeness(
+        samples: [Float],
+        againstPrototypes prototypes: [[Float]],
+        modelDirectory: URL
+    ) async -> Float? {
+        guard let voice = await oreSpeaker.voiceEmbedding(samples: samples, modelDirectory: modelDirectory) else {
+            return nil
+        }
+        return OreSpeakerEngine.likeness(of: voice, to: prototypes)
+    }
+
+    /// Counts voiced, single-speaker, and mixed-speaker 80 ms steps in
+    /// `samples` without any enrolled voiceprint (`ore_speaker_count_voices`).
+    public func countVoices(
+        samples: [Float],
+        modelDirectory: URL
+    ) async -> SpeakerVoiceCounts? {
+        await oreSpeaker.countVoices(samples: samples, modelDirectory: modelDirectory)
+    }
+
     /// Runs ONE variable-length `ore_speaker.c` pass with 2.0 s sliding-window
     /// CMVN and returns whole-clip similarity plus the dense 80 ms sliding-window
     /// owner similarity curve for per-word Viterbi filtering.
@@ -128,6 +151,20 @@ public actor CoreMLSpeakerDiarizer {
         await oreSpeaker.voiceScan(
             samples: samples,
             against: voiceprint,
+            modelDirectory: modelDirectory
+        )
+    }
+
+    /// Runs ONE variable-length `ore_speaker.c` pass across all active marks
+    /// (and handicaps) of `profile`.
+    public func voiceScan(
+        samples: [Float],
+        profile: VoiceLockProfile,
+        modelDirectory: URL
+    ) async -> VoiceLockSpeakerScan? {
+        await oreSpeaker.voiceScan(
+            samples: samples,
+            profile: profile,
             modelDirectory: modelDirectory
         )
     }
@@ -146,6 +183,26 @@ public actor CoreMLSpeakerDiarizer {
         )
     }
 
+    /// Multi-prototype 80 ms FDDT features (`[T * 4]`) across `1...maxPrototypes`.
+    public func voiceFDDT(
+        samples: [Float],
+        againstPrototypes prototypes: [[Float]],
+        modelDirectory: URL
+    ) async -> [Float]? {
+        await oreSpeaker.buildFDDT(
+            samples: samples,
+            againstPrototypes: prototypes,
+            modelDirectory: modelDirectory
+        )
+    }
+
+    /// See `OreSpeakerEngine.unseen`.
+    public func unseen(
+        _ profile: VoiceLockProfile, mark: [Float], modelDirectory: URL
+    ) async -> SpeakerConditioning? {
+        await oreSpeaker.unseen(profile, mark: mark, modelDirectory: modelDirectory)
+    }
+
     /// Builds `SpeakerConditioning` from a `VoiceLockProfile`: L2-normalized
     /// centroid for global FiLM + all `K` active prototypes for 80 ms FDDT.
     public func speakerConditioning(
@@ -158,6 +215,30 @@ public actor CoreMLSpeakerDiarizer {
             profile: profile,
             modelDirectory: modelDirectory
         )
+    }
+
+    /// Builds ordinary spoken-only `SpeakerConditioning` (excluding `.whispered`).
+    public func spokenSpeakerConditioning(
+        samples: [Float],
+        profile: VoiceLockProfile,
+        modelDirectory: URL
+    ) async -> SpeakerConditioning? {
+        await oreSpeaker.buildSpokenConditioning(
+            samples: samples,
+            profile: profile,
+            modelDirectory: modelDirectory
+        )
+    }
+
+    /// Looks at a sound that is still growing (`OreSpeakerEngine.workAhead`).
+    public func workAhead(
+        samples: [Float], modelDirectory: URL, while goesOn: @escaping @Sendable () -> Bool
+    ) async {
+        await oreSpeaker.workAhead(samples: samples, modelDirectory: modelDirectory, while: goesOn)
+    }
+
+    public func forgetSoundAhead() async {
+        await oreSpeaker.forgetSoundAhead()
     }
 
     /// Computes whole-clip and max sub-window cosine similarity against an
@@ -238,6 +319,83 @@ public actor CoreMLSpeakerDiarizer {
             }
         }
         return (whole: wholeSim, maxSubWindow: maxSub)
+    }
+
+    /// Computes whole-clip and max sub-window handicapped similarity across all
+    /// active marks of `profile`. A single zero-handicap mark delegates
+    /// bit-identically to `voiceSimilarity(samples:against:modelDirectory:)`.
+    public func voiceSimilarity(
+        samples: [Float],
+        profile: VoiceLockProfile,
+        modelDirectory: URL
+    ) async -> (whole: Float, maxSubWindow: Float)? {
+        let protos = profile.effectivePrototypes
+        guard !protos.isEmpty else { return nil }
+        if protos.count == 1, protos[0].handicap == 0 {
+            return await voiceSimilarity(samples: samples, against: protos[0].embedding, modelDirectory: modelDirectory)
+        }
+        guard samples.count >= Self.minimumVoiceEmbeddingSamples else { return nil }
+        if let scanned = await oreSpeaker.voiceScan(
+            samples: samples,
+            profile: profile,
+            modelDirectory: modelDirectory
+        ) {
+            let maxSub = scanned.stepSimilarities.reduce(scanned.wholeSimilarity) { acc, v in
+                v.isFinite ? max(acc, v) : acc
+            }
+            return (whole: scanned.wholeSimilarity, maxSubWindow: maxSub)
+        }
+        guard let model = loadEmbeddingModelIfInstalled(modelDirectory: modelDirectory) else {
+            return nil
+        }
+
+        let subWindowSamples = 2 * Self.sampleRate
+        let shortClipThreshold = Int(2.6 * Double(Self.sampleRate))
+
+        if samples.count <= Self.windowSamples {
+            let activeSubRanges = activeSubWindowRanges(
+                in: samples,
+                windowSamples: subWindowSamples,
+                shortClipThreshold: shortClipThreshold
+            )
+            var ranges = [0..<samples.count]
+            ranges.append(contentsOf: activeSubRanges)
+            let embeddings = embedMaskedRanges(inTiledClip: samples[...], ranges: ranges, model: model)
+            guard let wholeEmb = embeddings.first.flatMap({ $0 }),
+                  let wholeBest = VoiceLockGate.bestSimilarity(embedding: wholeEmb, against: protos) else {
+                return nil
+            }
+            var maxSub = wholeBest.similarity
+            for emb in embeddings.dropFirst() {
+                if let emb, let best = VoiceLockGate.bestSimilarity(embedding: emb, against: protos) {
+                    maxSub = max(maxSub, best.similarity)
+                }
+            }
+            return (whole: wholeBest.similarity, maxSubWindow: maxSub)
+        }
+
+        guard let wholeEmb = computeWholeEmbedding(samples: samples, model: model),
+              let wholeBest = VoiceLockGate.bestSimilarity(embedding: wholeEmb, against: protos) else {
+            return nil
+        }
+        let activeSubRanges = activeSubWindowRanges(
+            in: samples,
+            windowSamples: subWindowSamples,
+            shortClipThreshold: shortClipThreshold
+        )
+        var maxSub = wholeBest.similarity
+        for range in activeSubRanges {
+            let subSlice = samples[range]
+            if let subEmb = embedMaskedRanges(
+                inTiledClip: subSlice,
+                ranges: [0..<subSlice.count],
+                model: model
+            ).first.flatMap({ $0 }),
+               let best = VoiceLockGate.bestSimilarity(embedding: subEmb, against: protos) {
+                maxSub = max(maxSub, best.similarity)
+            }
+        }
+        return (whole: wholeBest.similarity, maxSubWindow: maxSub)
     }
 
     private func loadEmbeddingModelIfInstalled(modelDirectory: URL) -> MLModel? {

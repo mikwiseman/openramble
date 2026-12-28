@@ -149,6 +149,15 @@ public enum AudioInputDevices {
     /// than a walk of every device: on a Mac with six devices the walk took
     /// 0.5 ms and up to 3 ms, this takes 0.02 ms.
     public static func deviceID(forUID uid: String) -> AudioDeviceID? {
+        connectedID(forUID: uid).flatMap { hasInput($0) ? $0 : nil }
+    }
+
+    /// The same for something that plays.
+    static func outputID(forUID uid: String) -> AudioDeviceID? {
+        connectedID(forUID: uid).flatMap { hasOutput($0) ? $0 : nil }
+    }
+
+    private static func connectedID(forUID uid: String) -> AudioDeviceID? {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
             mScope: kAudioObjectPropertyScopeGlobal,
@@ -163,7 +172,7 @@ public enum AudioInputDevices {
                 UInt32(MemoryLayout<CFString>.size), pointer, &size, &id
             )
         }
-        guard status == noErr, id != kAudioObjectUnknown, hasInput(id) else { return nil }
+        guard status == noErr, id != kAudioObjectUnknown else { return nil }
         return id
     }
 
@@ -189,6 +198,31 @@ public enum AudioInputDevices {
     public static func recordingUID(of id: AudioDeviceID?) -> String? {
         guard let device = id ?? defaultInputID() else { return nil }
         return uid(of: device)
+    }
+
+    #if arch(arm64) && RAMBLE_THREE_MIC_TRIAL
+    static func recordingIsBuiltIn(_ id: AudioDeviceID?) -> Bool {
+        guard let device = id ?? defaultInputID() else { return false }
+        return transportType(of: device, isInput: true) == .builtIn
+    }
+    #endif
+
+    /// How far the input of the microphone a capture built with `id` records from is
+    /// turned up, in dB; `nil` for one that doesn't tell.
+    static func recordingLevel(of id: AudioDeviceID?) -> Double? {
+        guard let device = id ?? defaultInputID() else { return nil }
+        // Some devices have one level for all channels, others one for each.
+        for channel in [kAudioObjectPropertyElementMain, 1] {
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyVolumeDecibels, mScope: kAudioDevicePropertyScopeInput, mElement: channel
+            )
+            var decibels = Float32(0), size = UInt32(MemoryLayout<Float32>.size)
+            guard AudioObjectHasProperty(device, &address) else { continue }
+            guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &decibels) == noErr,
+                  decibels.isFinite else { return nil }
+            return Double(decibels)
+        }
+        return nil
     }
 
     /// Resolves the input device ID under `AudioRoutingPolicy`, preferring built-in
@@ -269,8 +303,12 @@ public enum AudioInputDevices {
 
     /// Output route category used by `MediaAutoPausePolicy`.
     public static func defaultOutputMediaRoute() -> MediaOutputRoute {
-        guard let output = defaultOutputDescriptor() else { return .other }
-        switch output.transport {
+        guard let id = defaultOutputID(), uid(of: id) != nil else { return .other }
+        return outputMediaRoute(of: id)
+    }
+
+    static func outputMediaRoute(of id: AudioDeviceID) -> MediaOutputRoute {
+        switch transportType(of: id, isInput: false) {
         case .builtIn: return .speakers
         case .bluetoothA2DP, .bluetoothHFP: return .bluetooth
         case .wiredJack: return .wired

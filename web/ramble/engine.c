@@ -12,6 +12,11 @@ static ore_session * session;
 static const char *  problem = "";
 static float *       samples;
 
+// How often people type a spelling, for English words in a Russian text.
+static const unsigned char spelling[] = {
+#embed "../../Packages/LocalASR/Sources/LocalASR/Resources/spelling.bin"
+};
+
 EMSCRIPTEN_KEEPALIVE void * ramble_room(size_t bytes) { return malloc(bytes); }
 
 // Returns 1 when the engine is ready to hear.
@@ -20,6 +25,7 @@ EMSCRIPTEN_KEEPALIVE int ramble_open(const void * bytes, size_t size, int thread
     if (!model) return 0;
     session = ore_session_open(model, threads);
     if (!session) problem = "out of memory";
+    ore_session_set_spelling(session, spelling, sizeof spelling);
     ore_session_set_crossing_out(session, 1);
     return session != NULL;
 }

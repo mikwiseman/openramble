@@ -351,7 +351,6 @@ enum HomeNeed: Equatable {
     }
 
     static func first(_ facts: Facts) -> HomeNeed? {
-        // Nothing can be said without these four.
         if !facts.hearsMicrophone { return .microphone(isRefused: facts.isMicrophoneRefused) }
         if !facts.mayType { return .typing }
         if !facts.hasSpeechModel { return .speechModel }

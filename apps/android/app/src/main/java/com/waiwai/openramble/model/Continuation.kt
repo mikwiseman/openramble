@@ -27,8 +27,10 @@ object Continuation {
         segmentDurationSec: Double,
         segmentFlags: List<MomentFlag> = emptyList(),
         segmentAudio: File? = null,
+        segmentTakeId: String? = null,
     ): Take? {
         val existing = store.take(takeId) ?: return null
+        if (segmentTakeId != null && store.take(segmentTakeId) == null) return null
         val cleanSegment = segmentText.trim()
         if (cleanSegment.isEmpty()) return existing
 
@@ -38,7 +40,8 @@ object Continuation {
             existing.durationSec.coerceAtLeast(0.0)
         } else {
             if (before == null) return null
-            val file = store.newAudioFile("$takeId-${UUID.randomUUID()}")
+            // Join under a temporary name so a crash or deletion mid-join leaves no recoverable file.
+            val file = store.newTemporaryAudioFile("$takeId-${UUID.randomUUID()}")
             joined = file
             runCatching { WavFile.join(before, segmentAudio, file) }.getOrElse {
                 file.delete()
@@ -53,18 +56,13 @@ object Continuation {
             f.copy(offsetMs = baseMs + f.offsetMs.coerceAtLeast(0L))
         }
 
-        if (store.take(takeId) == null) {
-            // Deleted while the sound was joined.
-            joined?.delete()
-            return null
-        }
-        store.update(takeId) { current ->
+        val updated = store.merge(takeId, consumeId = segmentTakeId, joinedAudio = joined) { current, audioName ->
             val baseText = current.cleanVerbatimText().trim()
             val mergedText = if (baseText.isEmpty()) cleanSegment else "$baseText\n\n$cleanSegment"
             current.copy(
                 rambleGroupId = current.rambleGroupId ?: current.id,
                 segmentCount = current.segmentCount + 1,
-                audioFileName = joined?.name ?: current.audioFileName,
+                audioFileName = audioName ?: current.audioFileName,
                 durationSec = baseSec + segmentDurationSec.coerceAtLeast(0.0),
                 text = mergedText,
                 rawVerbatimText = mergedText,
@@ -74,7 +72,10 @@ object Continuation {
                 failure = null,
             )
         }
-        if (joined != null) before?.let(store::deleteLater)
-        return store.take(takeId)
+        if (updated == null) {
+            // Deleted while the sound was joined.
+            joined?.delete()
+        }
+        return updated
     }
 }

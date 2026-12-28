@@ -7,7 +7,7 @@ final class ShortSpeechTests: XCTestCase {
     private var notices: [DictationNotice] = []
     private var locked = false
 
-    private nonisolated static func sound(_ milliseconds: Int, peak: Float) -> [Float] {
+    private nonisolated static func sound(_ milliseconds: Int, peak: Float = 0.015) -> [Float] {
         (0..<(milliseconds * 16)).map { peak * sin(Float($0) * 0.27) }
     }
 
@@ -24,14 +24,14 @@ final class ShortSpeechTests: XCTestCase {
 
     private func take(
         _ samples: [Float]?, milliseconds: Int, conditioned: Bool = false,
-        file: [Float]? = nil, held: TimeInterval = 0, keyDown: Duration = .zero, interrupt: Bool = false
+        file: [Float]? = nil, interrupt: Bool = false, held: Duration? = nil,
+        keyDown: Duration = .zero
     ) async throws {
         archived = 0
         notices = []
         locked = false
         let ready = Gate()
         await ready.open()
-        let clock = SteppedDate()
         let capture = MilestoneCapture(
             samples: samples, duration: Double(milliseconds) / 1000, readable: ready, durable: ready
         )
@@ -41,8 +41,7 @@ final class ShortSpeechTests: XCTestCase {
             transcribeSamples: { _ in
                 XCTAssertGreaterThanOrEqual(milliseconds, 350)
                 return ASRResult(text: "", audioDuration: 1, processingDuration: 0.1, usedSpeakerConditioning: conditioned)
-            }, readSamples: { _ in file ?? [] }, inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
-            now: { clock.now }
+            }, readSamples: { _ in file ?? [] }, inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds()
         )
         controller.historyEndsWithApp = { false }
         controller.onNotice = { self.notices.append($0) }
@@ -55,10 +54,12 @@ final class ShortSpeechTests: XCTestCase {
         }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         try await until { controller.state == .listening }
-        clock.advance(held)
         if keyDown > .zero { try await Task.sleep(for: keyDown) }
         if interrupt { controller.preserveActiveRecording(reason: "Device removed") }
-        else { controller.stop() }
+        else if let held {
+            let up = ContinuousClock.now
+            controller.stop(releasedAt: up, pressedAt: up - held)
+        } else { controller.stop() }
         try await until { controller.state == .idle }
         let inserted = await inserter.insertedTexts
         XCTAssertTrue(inserted.isEmpty)
@@ -68,63 +69,84 @@ final class ShortSpeechTests: XCTestCase {
     /// History and no message, however loud the room was.
     func testATouchedKeyLeavesNothingEvenWithSound() async throws {
         for length in [120, 249, 250, 320] {
-            for peak: Float in [0.002, 0.3] {
-                try await take(Self.sound(length, peak: peak), milliseconds: length, held: 0.4)
-                XCTAssertEqual(archived, 0)
-                XCTAssertTrue(notices.isEmpty)
+            for peak: Float in [0.0008, 0.015, 0.3] {
+                for held: Duration? in [nil, .milliseconds(400), .milliseconds(1_400)] {
+                    try await take(Self.sound(length, peak: peak), milliseconds: length, held: held)
+                    XCTAssertEqual(archived, 0, "\(length) \(peak)")
+                    XCTAssertTrue(notices.isEmpty, "\(length) \(peak)")
+                }
             }
         }
     }
 
+    /// The microphone opened late: the hold counts from the key.
     func testAShortPieceOfALongHoldGoesToHistory() async throws {
         for length in [120, 249, 250, 320] {
-            try await take(Self.sound(length, peak: 0.05), milliseconds: length, held: 2)
+            try await take(Self.sound(length), milliseconds: length, held: .milliseconds(1_500))
             XCTAssertEqual(archived, 1)
             XCTAssertEqual(notices.first?.wordsDidNotLand, true)
         }
-        try await take(nil, milliseconds: 210, file: Self.sound(210, peak: 0.05), held: 2)
+    }
+
+    func testWhispersAreKeptAfterARealHoldAndWhereTheLockLeftThemOut() async throws {
+        for peak: Float in [0.015, 0.005, 0.0008] {
+            for conditioned in [true, false] {
+                try await take(Self.sound(1600, peak: peak), milliseconds: 1600, conditioned: conditioned)
+                XCTAssertEqual(archived, 1)
+                XCTAssertEqual(locked, conditioned)
+            }
+            try await take(Self.sound(1000, peak: peak), milliseconds: 1000, conditioned: true)
+            XCTAssertEqual(archived, 1)
+        }
+    }
+
+    func testAQuietRoomAfterAShortHoldIsSilence() async throws {
+        for peak: Float in [0.015, 0.005, 0.0008] {
+            try await take(Self.sound(1000, peak: peak), milliseconds: 1000)
+            XCTAssertEqual(archived, 0)
+            XCTAssertEqual(notices.map(\.kind), [.warning])
+        }
+        try await take(Self.sound(1000, peak: 0.05), milliseconds: 1000)
         XCTAssertEqual(archived, 1)
     }
 
-    /// The recording is short because the microphone opened late, so the hold
-    /// counts from the key.
+    /// The recording is short because the microphone opened late. Without a time
+    /// from the keyboard the hold counts from the start of the take.
     func testTheHoldCountsFromTheKeyWhenTheMicrophoneOpensLate() async throws {
         try await take(Self.sound(210, peak: 0.05), milliseconds: 210, keyDown: .milliseconds(1_600))
         XCTAssertEqual(archived, 1)
     }
 
-    func testAQuietRoomAfterALongHoldIsAnInputThatGaveNothing() async throws {
-        try await take(Self.sound(210, peak: 0.002), milliseconds: 210, held: 2)
-        XCTAssertEqual(archived, 0)
-        XCTAssertEqual(notices.map(\.reason), [.silentInput])
-    }
-
-    /// The model writes speech down at far lower peaks. A take that gave it no
-    /// word and never got louder than this heard the room.
-    func testAQuietRoomIsNotKept() async throws {
-        for peak: Float in [0.0008, 0.005, 0.015] {
-            try await take(Self.sound(1000, peak: peak), milliseconds: 1000, held: 1)
-            XCTAssertEqual(archived, 0)
-            XCTAssertEqual(notices.map(\.kind), [.warning])
-        }
-    }
-
     func testSoundWithoutWordsIsKeptWithAndWithoutConditioning() async throws {
         for conditioned in [true, false] {
-            try await take(Self.sound(1000, peak: 0.05), milliseconds: 1000, conditioned: conditioned, held: 1)
+            try await take(Self.sound(1000, peak: 0.05), milliseconds: 1000, conditioned: conditioned, held: .seconds(1))
             XCTAssertEqual(archived, 1)
             XCTAssertEqual(locked, conditioned)
         }
     }
 
-    func testAnInterruptedPieceIsKept() async throws {
-        try await take(Self.sound(320, peak: 0.05), milliseconds: 320, interrupt: true)
+    func testFileOnlyFragmentAndInterruptedSpeechAreKept() async throws {
+        try await take(nil, milliseconds: 210, file: Self.sound(210), held: .seconds(2))
+        XCTAssertEqual(archived, 1)
+        try await take(Self.sound(320), milliseconds: 320, interrupt: true)
         XCTAssertEqual(archived, 1)
     }
 
-    func testAnEmptyTapStillVanishes() async throws {
-        try await take(Array(repeating: 0, count: 120 * 16), milliseconds: 120)
-        XCTAssertEqual(archived, 0)
+    func testThePhysicalHoldDecidesDespiteTheDoubleTapTimerAndALateStart() async throws {
+        let blank = [Float](repeating: 0, count: 5120)
+        try await take(blank, milliseconds: 320, held: .milliseconds(249))
         XCTAssertTrue(notices.isEmpty)
+        try await take([], milliseconds: 0, held: .milliseconds(250))
+        XCTAssertEqual(notices.first?.reason, .silentInput)
+        try await take(Self.sound(320), milliseconds: 320, held: .milliseconds(1_700))
+        XCTAssertEqual(archived, 1)
+    }
+
+    func testOnlyAnEmptyTapVanishes() async throws {
+        for length in [120, 249, 250, 320] {
+            try await take(Array(repeating: 0, count: length * 16), milliseconds: length)
+            XCTAssertEqual(archived, 0)
+            XCTAssertEqual(notices.isEmpty, length < 250)
+        }
     }
 }

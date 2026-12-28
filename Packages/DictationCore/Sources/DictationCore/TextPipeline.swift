@@ -8,11 +8,15 @@ public enum TrailingCommand: String, Sendable, Equatable, CaseIterable {
     case pressReturn
     case newLine
 
+    /// The Russian "энтер" as the recognizer often writes it. Alone it is a command
+    /// only after Russian words. It stands behind "press enter", which ends in it.
+    static let latinEnter = "enter"
+
     /// Pronunciation options in Russian and English.
     var phrases: [String] {
         switch self {
         case .pressReturn:
-            return ["\u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{044C}", "\u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{0438}\u{0442}\u{044C}", "\u{044D}\u{043D}\u{0442}\u{0435}\u{0440}", "send it", "press enter"]
+            return ["\u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{044C}", "\u{043E}\u{0442}\u{043F}\u{0440}\u{0430}\u{0432}\u{0438}\u{0442}\u{044C}", "\u{044D}\u{043D}\u{0442}\u{0435}\u{0440}", "send it", "press enter", TrailingCommand.latinEnter]
         case .newLine:
             return ["\u{043D}\u{043E}\u{0432}\u{0430}\u{044F} \u{0441}\u{0442}\u{0440}\u{043E}\u{043A}\u{0430}", "\u{0441} \u{043D}\u{043E}\u{0432}\u{043E}\u{0439} \u{0441}\u{0442}\u{0440}\u{043E}\u{043A}\u{0438}", "new line"]
         }
@@ -57,6 +61,8 @@ public enum TrailingCommandParser {
 
                 let withoutCommand = stripSuffix(phrase, from: trimmed)
                     .trimmingCharacters(in: CharacterSet(charactersIn: " ,;:"))
+                if phrase == TrailingCommand.latinEnter,
+                   !withoutCommand.unicodeScalars.contains(where: CyrillicLanguage.isRussianLetter) { continue }
 
                 // A command spoken alone is just a word.
                 //
@@ -96,18 +102,23 @@ public enum TrailingCommandParser {
 /// the thing they are meant to check. The two implementations have to stay
 /// genuinely independent for the comparison to mean anything.
 public protocol TextProcessing: Sendable {
-    /// Keep command words in the draft when the speaker filter removed words.
-    var withoutReturn: any TextProcessing { get }
     func run(_ recognized: String) -> TextPipeline.Run
+    /// With timings but no scorer, a pause displaced the sound. Keep the
+    /// original spelling wherever a name would need acoustic verification.
     func run(
         _ recognized: String,
         timedWords: [TimedWordSpan],
         scoreSpan: AcousticSpanScorer?
     ) -> TextPipeline.Run
+    /// Whether the person wants every word as it was said, "um" too.
+    var isWordForWord: Bool { get }
+    /// Keep every ordinary text stage, including “new line”, but never press Return.
+    var withoutReturn: any TextProcessing { get }
 }
 
 extension TextProcessing {
-    // An unknown processor may strip a command. Preserve the accepted words.
+    public var isWordForWord: Bool { false }
+    // An unfamiliar processor cannot safely be asked to remove a command.
     public var withoutReturn: any TextProcessing { TextPipeline(toneProfile: .literal) }
 
     public func run(
@@ -126,7 +137,7 @@ extension TextProcessing {
 ///
 /// | # | Stage | What does |
 /// |---|---|---|
-/// | 0 | pauses | a full stop written for a pause inside a sentence goes; letters said one by one become an abbreviation; a paragraph mark becomes a blank line in prose, a space elsewhere |
+/// | 0 | pauses | a full stop written for a pause inside a sentence goes; letters said one by one become an abbreviation; split "to day" / "to night" / "to morrow" join in English; a paragraph mark becomes a blank line in prose, a space elsewhere |
 /// | 1 | command parser | separates the final command - before all replacements, otherwise the dictionary will touch it |
 /// | 2 | dictionary: exact pass | literal dictionary entries, with cases |
 /// | 3 | span detection | first calculation of protected pieces |
@@ -138,7 +149,7 @@ extension TextProcessing {
 /// | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; a Russian number in digits: "сорок пять" → "45"; spans untouched |
 /// | 7 | typography-fold | 12 characters, no spans |
 /// | 8 | polisher | spaces, punctuation, first letter - outside of spans |
-/// | 8.1 | names | capitalize app names in prose with the built-in pack |
+/// | 8.1 | names | everyday apps: "in telegram" → "in Telegram" where the ordinary word can't be meant |
 /// | 8.2 | ё | "еще" → "ещё" where a Russian word is never written with е; taught words and spans untouched |
 /// | 9 | materialize `.newLine` | strictly last: polisher trims `\n` |
 ///
@@ -235,17 +246,26 @@ public struct TextPipeline: Sendable, TextProcessing {
         }
     }
 
+    /// The words of a phrase without marks and capitals.
+    static func bareWords(_ phrase: String) -> [String] {
+        let edges = CharacterSet(charactersIn: ".,!?;:…")
+        // Match the dictionary's е/ё rule only when checking ownership.
+        return YoRestoration.fold(phrase).lowercased().split(whereSeparator: \.isWhitespace)
+            .map { $0.trimmingCharacters(in: edges) }.filter { !$0.isEmpty }
+    }
+
+    /// The saved phrases with a "to night" of their own, in bare words.
+    private var savedSplitDays: [[String]] {
+        (snippets.filter { !$0.expansion.isEmpty }.map(\.trigger) + replacements.map(\.spoken))
+            .map(Self.bareWords).filter(SplitTimeWords.areSplit)
+    }
+
     /// A shortcut can own just part of “press enter”, or even expand to
     /// another command. Check its spoken position, never the expanded result.
     /// Ordinary case preferences leave the spoken command intact.
     private func savedEnding(_ text: String, before: String, beforeSnippets: () -> String) -> Bool {
         guard !snippets.isEmpty || !replacements.isEmpty else { return false }
-        let edges = CharacterSet(charactersIn: ".,!?;:…")
-        func words(_ phrase: String) -> [String] {
-            // Match the dictionary's е/ё rule only when checking ownership.
-            YoRestoration.fold(phrase).lowercased().split(whereSeparator: \.isWhitespace)
-                .map { $0.trimmingCharacters(in: edges) }.filter { !$0.isEmpty }
-        }
+        let words = Self.bareWords
         let spoken = words(text)
         let command = Array(spoken.dropFirst(words(before).count))
         // Only a trigger ending in a command word can cross this boundary.
@@ -295,15 +315,12 @@ public struct TextPipeline: Sendable, TextProcessing {
         let prepared = beforeSnippets()
         if claimsCommand(prepared) { return true }
 
-        // One expansion may complete another trigger. Check each step, even
-        // when the final expansion puts the same command words back.
-        var consumed = false
-        _ = VoiceSnippets.applyAfterSpelling(
+        // Snippets expand once. A shortcut may leave what looks like
+        // another trigger at the end. Keep the draft without expanding it again.
+        let expanded = VoiceSnippets.applyAfterSpelling(
             snippets, source: text, to: prepared, replacements: replacements
-        ) { stage in
-            consumed = consumed || claimsCommand(stage)
-        }
-        return consumed
+        )
+        return expanded != prepared && claimsCommand(expanded)
     }
 
     private func transform(
@@ -411,7 +428,9 @@ public struct TextPipeline: Sendable, TextProcessing {
         // Stage 8: polisher (recalculates spans itself). The English "I" gets
         // its capital here, with the first letter of the take.
         let spelled = TranscriptPolisher.polish(EnglishPronoun.capitalize(folded))
-        // Stage 8.1. Commands and literal dictation keep their spelling.
+        // Stage 8.1: names of everyday apps the recognizer left small. A
+        // terminal takes commands, where "codex" is small, and whoever wants
+        // the words as they were said gets them.
         let polished = context.useBuiltInPack && context.appCategory != .terminal && toneProfile != .literal
             ? EverydayNames.capitalize(spelled, taught: replacements.map(\.written))
             : spelled
@@ -437,6 +456,8 @@ public struct TextPipeline: Sendable, TextProcessing {
         }
         return (afterDictionary, toned)
     }
+
+    public var isWordForWord: Bool { toneProfile == .literal }
 
     public var withoutReturn: any TextProcessing {
         var copy = self
@@ -490,8 +511,10 @@ public struct TextPipeline: Sendable, TextProcessing {
         // can then read. A paragraph mark (`ParagraphBreaks`) is a blank line
         // where prose is going and a plain space everywhere else.
         let literal = toneProfile == .literal || Self.requestsLiteralDraft(recognized)
-        let joined = literal ? recognized : SpelledLetters.join(FalseStops.join(recognized))
-        let recognized = joined.replacingOccurrences(
+        let joined = literal ? recognized : SpelledLetters.join(FalseStops.join(recognized, mode: mode))
+        // A paragraph still separates "to" and "day" here, even in verbatim mode.
+        let words = literal ? joined : SplitTimeWords.join(joined, except: savedSplitDays)
+        let recognized = words.replacingOccurrences(
             of: String(ParagraphBreaks.marker),
             with: (!literal && mode == .prose) ? "\n\n" : " "
         )
@@ -558,8 +581,8 @@ public struct TextPipeline: Sendable, TextProcessing {
         // but hesitation is nothing too: "Um. Send it." never sends "Um.".
         // Cleanup or a saved phrase can also expose a final “don't” or “не”.
         if let command = parsed.command,
-           stages.polished.isEmpty || (command == .pressReturn &&
-               (Self.endsInNegation(stages.polished) || CleanVerbatim.isOnlyHesitation(stages.polished))) {
+           stages.polished.isEmpty || CleanVerbatim.isOnlyHesitation(stages.polished)
+               || (command == .pressReturn && Self.endsInNegation(stages.polished)) {
             parsed = TrailingCommandParser.Result(text: recognized, command: nil)
             stages = transform(
                 recognized,

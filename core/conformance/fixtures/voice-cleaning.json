@@ -1,0 +1,3559 @@
+[
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "empty_marks",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "malformed_len_1",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "malformed_len_2",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612,
+      0.10000000149011612
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "malformed_len_3",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "malformed_len_5",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "malformed_len_6",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "malformed_len_7",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "malformed_len_13",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "malformed_len_47",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        10,
+        0,
+        0,
+        -2,
+        0
+      ]
+    ],
+    "name" : "voiced_0_other_0_unvoiced_10",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        1,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_1_other_1_unvoiced_0",
+    "otherVoiceShare" : 1,
+    "otherVoiceSteps" : 1,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 1
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_5_other_5_unvoiced_0",
+    "otherVoiceShare" : 1,
+    "otherVoiceSteps" : 5,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 5
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_11_other_0_unvoiced_0",
+    "otherVoiceShare" : 0,
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 11
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        6,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_11_other_5_unvoiced_0",
+    "otherVoiceShare" : 0.45454545454545453,
+    "otherVoiceSteps" : 5,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 11
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        11,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        5,
+        0,
+        0,
+        -2,
+        0
+      ]
+    ],
+    "name" : "voiced_11_other_11_unvoiced_5",
+    "otherVoiceShare" : 1,
+    "otherVoiceSteps" : 11,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 11
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        12,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_12_other_0_unvoiced_0",
+    "otherVoiceShare" : 0,
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 12
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        2,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_12_other_2_unvoiced_0",
+    "otherVoiceShare" : 0.16666666666666666,
+    "otherVoiceSteps" : 2,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 12
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        3,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        9,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_12_other_3_unvoiced_0",
+    "otherVoiceShare" : 0.25,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 12
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        12,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        8,
+        0,
+        0,
+        -2,
+        0
+      ]
+    ],
+    "name" : "voiced_12_other_12_unvoiced_8",
+    "otherVoiceShare" : 1,
+    "otherVoiceSteps" : 12,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 12
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        2,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        12,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_14_other_2_unvoiced_0",
+    "otherVoiceShare" : 0.14285714285714285,
+    "otherVoiceSteps" : 2,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 14
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        3,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_14_other_3_unvoiced_0",
+    "otherVoiceShare" : 0.21428571428571427,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 14
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        2,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        13,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_15_other_2_unvoiced_0",
+    "otherVoiceShare" : 0.13333333333333333,
+    "otherVoiceSteps" : 2,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        3,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        12,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_15_other_3_unvoiced_0",
+    "otherVoiceShare" : 0.2,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        3,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        12,
+        0.75,
+        0.75,
+        0,
+        1
+      ],
+      [
+        25,
+        0,
+        0,
+        -2,
+        0
+      ]
+    ],
+    "name" : "voiced_15_other_3_unvoiced_25",
+    "otherVoiceShare" : 0.2,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        3,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        13,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_16_other_3_unvoiced_0",
+    "otherVoiceShare" : 0.1875,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 16
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        12,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_16_other_4_unvoiced_0",
+    "otherVoiceShare" : 0.25,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 16
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        3,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        17,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_20_other_3_unvoiced_0",
+    "otherVoiceShare" : 0.15,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 20
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        16,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_20_other_4_unvoiced_0",
+    "otherVoiceShare" : 0.2,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 20
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        21,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_25_other_4_unvoiced_0",
+    "otherVoiceShare" : 0.16,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 25
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        20,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_25_other_5_unvoiced_0",
+    "otherVoiceShare" : 0.2,
+    "otherVoiceSteps" : 5,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 25
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        9,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        41,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_50_other_9_unvoiced_0",
+    "otherVoiceShare" : 0.18,
+    "otherVoiceSteps" : 9,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 50
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        10,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        40,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "voiced_50_other_10_unvoiced_0",
+    "otherVoiceShare" : 0.2,
+    "otherVoiceSteps" : 10,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 50
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        19,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        81,
+        0.75,
+        0.75,
+        0,
+        1
+      ],
+      [
+        10,
+        0,
+        0,
+        -2,
+        0
+      ]
+    ],
+    "name" : "voiced_100_other_19_unvoiced_10",
+    "otherVoiceShare" : 0.19,
+    "otherVoiceSteps" : 19,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 100
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        20,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        80,
+        0.75,
+        0.75,
+        0,
+        1
+      ],
+      [
+        10,
+        0,
+        0,
+        -2,
+        0
+      ]
+    ],
+    "name" : "voiced_100_other_20_unvoiced_10",
+    "otherVoiceShare" : 0.2,
+    "otherVoiceSteps" : 20,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 100
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        39,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        161,
+        0.75,
+        0.75,
+        0,
+        1
+      ],
+      [
+        50,
+        0,
+        0,
+        -2,
+        0
+      ]
+    ],
+    "name" : "voiced_200_other_39_unvoiced_50",
+    "otherVoiceShare" : 0.195,
+    "otherVoiceSteps" : 39,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 200
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        40,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        160,
+        0.75,
+        0.75,
+        0,
+        1
+      ],
+      [
+        50,
+        0,
+        0,
+        -2,
+        0
+      ]
+    ],
+    "name" : "voiced_200_other_40_unvoiced_50",
+    "otherVoiceShare" : 0.2,
+    "otherVoiceSteps" : 40,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 200
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        0
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        0
+      ]
+    ],
+    "name" : "voiced_0.0",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        0.49900001287460327
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        0.49900001287460327
+      ]
+    ],
+    "name" : "voiced_0.499",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        0.5
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        0.5
+      ]
+    ],
+    "name" : "voiced_exact_0.5",
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 0
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        0.5001000165939331
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        0.5001000165939331
+      ]
+    ],
+    "name" : "voiced_0.5001",
+    "otherVoiceShare" : 0.3333333333333333,
+    "otherVoiceSteps" : 5,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        2
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        2
+      ]
+    ],
+    "name" : "voiced_owner_part_2.0",
+    "otherVoiceShare" : 0.3333333333333333,
+    "otherVoiceSteps" : 5,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        -1,
+        -1,
+        0,
+        1
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "sim_neg_1.0",
+    "otherVoiceShare" : 0.3333333333333333,
+    "otherVoiceSteps" : 5,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "sim_0.0",
+    "otherVoiceShare" : 0.3333333333333333,
+    "otherVoiceSteps" : 5,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.2498999983072281,
+        0.2498999983072281,
+        0,
+        1
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "sim_0.2499",
+    "otherVoiceShare" : 0.3333333333333333,
+    "otherVoiceSteps" : 5,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.25,
+        0.25,
+        0,
+        1
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "sim_exact_0.25",
+    "otherVoiceShare" : 0,
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.2500999867916107,
+        0.2500999867916107,
+        0,
+        1
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "sim_0.2501",
+    "otherVoiceShare" : 0,
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        1,
+        1,
+        0,
+        1
+      ],
+      [
+        10,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "sim_1.0",
+    "otherVoiceShare" : 0,
+    "otherVoiceSteps" : 0,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "nan_in_sim_short_drops_step",
+    "otherVoiceShare" : 0.2727272727272727,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      "NaN",
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 11
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "inf_in_sim_short_drops_step",
+    "otherVoiceShare" : 0.25,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      "Inf",
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1
+    ],
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 12
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "neg_inf_in_sim_short_drops_step",
+    "otherVoiceShare" : 0.16666666666666666,
+    "otherVoiceSteps" : 2,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      "-Inf",
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 12
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "nan_in_voiced_drops_step",
+    "otherVoiceShare" : 0.2727272727272727,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      "NaN",
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1
+    ],
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 11
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "inf_in_voiced_drops_step",
+    "otherVoiceShare" : 0.25,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      "Inf",
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1,
+      0.800000011920929,
+      0.800000011920929,
+      0,
+      1
+    ],
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 12
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "name" : "nan_in_unused_slots_keeps_step",
+    "otherVoiceShare" : 0.25,
+    "otherVoiceSteps" : 3,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "we should ship this today",
+    "rawMarks" : [
+      0.10000000149011612,
+      "NaN",
+      "Inf",
+      1,
+      0.10000000149011612,
+      "NaN",
+      "Inf",
+      1,
+      0.10000000149011612,
+      "NaN",
+      "Inf",
+      1,
+      0.800000011920929,
+      "-Inf",
+      "NaN",
+      1,
+      0.800000011920929,
+      "-Inf",
+      "NaN",
+      1,
+      0.800000011920929,
+      "-Inf",
+      "NaN",
+      1,
+      0.800000011920929,
+      "-Inf",
+      "NaN",
+      1,
+      0.800000011920929,
+      "-Inf",
+      "NaN",
+      1,
+      0.800000011920929,
+      "-Inf",
+      "NaN",
+      1,
+      0.800000011920929,
+      "-Inf",
+      "NaN",
+      1,
+      0.800000011920929,
+      "-Inf",
+      "NaN",
+      1,
+      0.800000011920929,
+      "-Inf",
+      "NaN",
+      1
+    ],
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 12
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "hello world",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "empty_plain",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "hello world",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "spaces_plain",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "   \t\n ",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "empty_cleaned",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "hello world",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "  \r\n ",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "spaces_cleaned",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "hello world",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "both_empty",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "...",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "punct_only_plain_and_cleaned",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "...",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "... ---",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "punct_only_cleaned_vs_words_plain",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "one two",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "one",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "punct_only_plain_vs_words_cleaned",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "...",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.5,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_plain_nil",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_cleaned_nil",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.5,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_both_nil",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.5,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_plain_nan",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : "NaN",
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : "NaN",
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_cleaned_nan",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.5,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.5,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_plain_inf",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : "Inf",
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : "Inf",
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_cleaned_inf",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.5,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : "-Inf",
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_cleaned_neginf",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.5,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_equal_zero",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.44999998807907104,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_equal_pos",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.44999998807907104,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : -0.30000001192092896,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_equal_neg",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : -0.30000001192092896,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.49900001287460327,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_slightly_lower",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.5,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.5009999871253967,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_slightly_higher",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.5,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : -0.3100000023841858,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_neg_lower",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : -0.30000001192092896,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : -0.28999999165534973,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_neg_higher",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : -0.30000001192092896,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.20000000298023224,
+    "cleanedText" : "we should ship this today",
+    "hasLostWordRun" : false,
+    "isNearer" : false,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "likeness_much_lower",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.800000011920929,
+    "plainText" : "we should ship this today",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "hello",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_1_of_1",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "hello",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "hello",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 1,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_1_of_2_exact",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "hello world",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "one",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_1_of_3_refused",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "one two three",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "one three",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 1,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_2_of_3_ok",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "one two three",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "one",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 3,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_1_of_4_refused",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "one two three four",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "one four",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_2_of_4_exact",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "one two three four",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "one five",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 3,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_2_of_5_refused",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "one two three four five",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "one three five",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 1,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_3_of_5_ok",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "one two three four five",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "a f",
+    "hasLostWordRun" : true,
+    "isNearer" : true,
+    "longestLostWordRun" : 4,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_2_of_6_refused",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "a b c d e f",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "a c f",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_3_of_6_exact",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "a b c d e f",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "a d g",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_3_of_7_refused",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "a b c d e f g",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "a b f g",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 3,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_4_of_7_ok",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "a b c d e f g",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "w1 w2 w9 w10",
+    "hasLostWordRun" : true,
+    "isNearer" : true,
+    "longestLostWordRun" : 6,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_4_of_10_refused",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "w1 w2 w3 w4 w5 w6 w7 w8 w9 w10",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "w1 w2 w3 w9 w10",
+    "hasLostWordRun" : true,
+    "isNearer" : true,
+    "longestLostWordRun" : 5,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_5_of_10_exact",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "w1 w2 w3 w4 w5 w6 w7 w8 w9 w10",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "42 now",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 1,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_digits_count_as_words",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "order 42 items now",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "hello !",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_punct_tokens_ignored",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "hello — world ... today !",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "мы елку купили",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 3,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_cyrillic_and_yo",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "мы ёлку купили вчера вечером дома",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "hello brave new world",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_cleaned_longer_than_plain",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "hello world",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "a e",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 3,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_lost_run_3_not_4",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "a b c d e",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "a f g h",
+    "hasLostWordRun" : true,
+    "isNearer" : true,
+    "longestLostWordRun" : 4,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_lost_run_4_flagged",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "a b c d e f g h",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "a d e h",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_lost_run_2_plus_2",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "a b c d e f g h",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "start end more words here",
+    "hasLostWordRun" : true,
+    "isNearer" : true,
+    "longestLostWordRun" : 5,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_lost_run_5_middle",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "start w1 w2 w3 w4 w5 end more words here",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "four five six one two three",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 3,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_reordered_words",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "one two three four five six",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "café Αθήνα",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_unicode_greek_accents",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "café naïve résumé Αθήνα",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "one\nfour",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 2,
+    "marksRuns" : [
+      [
+        4,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        11,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_tabs_and_newlines",
+    "otherVoiceShare" : 0.26666666666666666,
+    "otherVoiceSteps" : 4,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "one\ttwo\nthree\r\nfour",
+    "shouldClean" : true,
+    "shouldStart" : true,
+    "shouldUseCleaned" : true,
+    "voicedSteps" : 15
+  },
+  {
+    "auditMinRun" : 4,
+    "cleanedLikeness" : 0.550000011920929,
+    "cleanedText" : "one two three four",
+    "hasLostWordRun" : false,
+    "isNearer" : true,
+    "longestLostWordRun" : 0,
+    "marksRuns" : [
+      [
+        5,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        1
+      ],
+      [
+        25,
+        0.75,
+        0.75,
+        0,
+        1
+      ]
+    ],
+    "name" : "share_diluted_summary_refuses_good_text",
+    "otherVoiceShare" : 0.16666666666666666,
+    "otherVoiceSteps" : 5,
+    "plainLikeness" : 0.4000000059604645,
+    "plainText" : "one two three four",
+    "shouldClean" : false,
+    "shouldStart" : false,
+    "shouldUseCleaned" : false,
+    "voicedSteps" : 30
+  }
+]

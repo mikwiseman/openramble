@@ -9,6 +9,8 @@ import com.waiwai.openramble.model.KeepDictations
 import com.waiwai.openramble.model.KeyboardField
 import com.waiwai.openramble.model.MicrophoneBreak
 import com.waiwai.openramble.model.Notice
+import com.waiwai.openramble.model.Take
+import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TakeStore
 import com.waiwai.openramble.model.VoiceLockTeachingPhase
 import com.waiwai.openramble.model.WordBook
@@ -33,6 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -128,6 +131,7 @@ class SlowMicrophoneTest {
             fddt: FloatArray?,
             owner: Any?,
             marks: Boolean,
+            fromMicrophone: Boolean,
         ): RecognizeResult {
             val words = says
             waitsFor?.await()
@@ -165,9 +169,13 @@ class SlowMicrophoneTest {
         assertNull(microphone.wrong)
     }
 
-    private fun app(keep: KeepDictations = KeepDictations.FOREVER) = onMain {
+    private fun app(
+        keep: KeepDictations = KeepDictations.FOREVER,
+        copies: Boolean = false,
+        onCopy: (String) -> Unit = {},
+    ) = onMain {
         AppSettings(context).setKeepDictations(keep)
-        AppSettings(context).setAutoCopy(false)
+        AppSettings(context).setAutoCopy(copies)
         DictationController(
             context = context,
             scope = scope,
@@ -178,6 +186,7 @@ class SlowMicrophoneTest {
             recorder = microphone,
             microphoneThread = microphoneThread,
             text = { "sentence $it" },
+            copyToClipboard = onCopy,
         ).also { it.isOnScreen = true }
     }
 
@@ -525,6 +534,73 @@ class SlowMicrophoneTest {
         microphone.opening.open()
         until("discarded") { app.ui.value.notice == Notice.DiscardUndo }
         assertEquals("Said.", app.ui.value.stageResult?.text)
+    }
+
+    @Test
+    fun clearAllWhileMicrophoneClosesStillDeliversWithoutKeeping() {
+        for (copies in listOf(true, false)) {
+            val copied = mutableListOf<String>()
+            val app = app(KeepDictations.FOREVER, copies = copies, onCopy = { copied += it })
+            onMain { app.startRecording() }
+            until("open") { microphone.isRecording }
+            microphone.closing.shut()
+            onMain { app.stopAndTranscribe(); app.clearAllTakes() }
+            microphone.closing.open()
+            until("done") { app.isDone() }
+            settle()
+
+            if (copies) {
+                assertEquals(listOf("Said."), copied)
+                assertNull(app.ui.value.stageResult)
+            } else {
+                assertEquals(emptyList<String>(), copied)
+                val waiting = app.ui.value.stageResult
+                assertEquals("Said.", waiting?.text)
+                assertNull(waiting?.audioFileName)
+                onMain { app.copyTake(waiting!!) }
+                assertEquals(listOf("Said."), copied)
+                assertNull(app.ui.value.stageResult)
+                assertNull(app.ui.value.lastCopiedTakeId)
+            }
+            assertTrue(app.store.takes.value.isEmpty())
+            assertTrue(sounds().isEmpty())
+            assertTrue(TakeStore(dir).takes.value.isEmpty())
+        }
+    }
+
+    @Test
+    fun clearAllWhileDiscardedMicrophoneClosesPreventsUndoAndCrashRecovery() {
+        val app = app(KeepDictations.FOREVER)
+        val olderId = UUID.randomUUID().toString()
+        val olderWav = File(dir.apply { mkdirs() }, "$olderId.wav")
+        WavFile.writePcm16(olderWav, ShortArray(2 * WavFile.SAMPLE_RATE) { 1_000 })
+        onMain {
+            app.store.add(Take(id = olderId, audioFileName = olderWav.name, durationSec = 2.0, text = "Older.", state = TakeState.WRITTEN))
+            app.startRecording()
+        }
+        until("open") { microphone.isRecording }
+        microphone.closing.shut()
+        onMain {
+            app.discardRecording()
+            app.clearAllTakes()
+        }
+
+        // Crash while the discarded microphone is still closing must not recover its recording.
+        val crashCopy = File(tmp.root, "discard-crash").also { dir.copyRecursively(it) }
+        val recovered = TakeStore(crashCopy)
+        recovered.recoverUnlisted()
+        assertTrue("discarded audio must be marked for crash cleanup", recovered.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), crashCopy.list()!!.toList())
+
+        microphone.closing.open()
+        settle()
+        until("done") { app.isDone() }
+        assertNull("late close after Delete all must not offer Undo", app.ui.value.notice)
+        onMain { app.undoDiscard() }
+        settle()
+        assertTrue(app.store.takes.value.isEmpty())
+        assertTrue(sounds().isEmpty())
+        assertTrue(TakeStore(dir).takes.value.isEmpty())
     }
 
     // ---- The voice that is taught ---------------------------------------------------

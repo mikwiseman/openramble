@@ -32,16 +32,8 @@ void ore_mel_free(ore_mel * m) {
     memset(m, 0, sizeof(*m));
 }
 
-// Up to 85% of the band a frequency is multiplied; above, the rest of the band
-// is stretched so that its end stays where it is.
-static double warped(double hz, double f_max, double warp) {
-    const double bend = 0.85 * f_max;
-    if (hz * warp <= bend) return hz * warp;
-    return bend + (f_max - bend) * (hz - bend / warp) / (f_max - bend / warp);
-}
-
-static int mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int hop_length, int n_mels, float f_min,
-                    float f_max, float pre_emphasis, double warp) {
+int ore_mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int hop_length, int n_mels, float f_min,
+                 float f_max, float pre_emphasis) {
     memset(m, 0, sizeof(*m));
     if (n_fft < 2 || (n_fft & (n_fft - 1)) != 0 || win_length < 2 || win_length > n_fft || hop_length < 1 ||
         n_mels < 1 || sample_rate < 1) {
@@ -75,7 +67,6 @@ static int mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int
     // Slaney filterbank with area normalization.
     const double mel_min = hz_to_mel(f_min), mel_max = hz_to_mel(f_max);
     for (int i = 0; i < n_mels + 2; ++i) hz[i] = mel_to_hz(mel_min + (mel_max - mel_min) * i / (double) (n_mels + 1));
-    for (int i = 0; warp != 1.0 && i < n_mels + 2; ++i) hz[i] = warped(hz[i], f_max, warp);
     for (int i = 0; i < n_mels; ++i) {
         const double enorm = 2.0 / (hz[i + 2] - hz[i]);
         int          lo = nf, hi = 0;
@@ -99,16 +90,6 @@ static int mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int
     }
     free(hz);
     return 1;
-}
-
-int ore_mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int hop_length, int n_mels, float f_min,
-                 float f_max, float pre_emphasis) {
-    return mel_init(m, sample_rate, n_fft, win_length, hop_length, n_mels, f_min, f_max, pre_emphasis, 1.0);
-}
-
-int ore_mel_init_warped(ore_mel * m, const ore_mel * like, double warp) {
-    return mel_init(m, like->sample_rate, like->n_fft, like->win_length, like->hop_length, like->n_mels, like->f_min,
-                    like->f_max, like->pre_emphasis, warp);
 }
 
 int ore_mel_frames(const ore_mel * m, int n_samples) { return n_samples / m->hop_length + 1; }
@@ -261,4 +242,253 @@ int ore_mel_compute_pool(const ore_mel * m, const float * pcm, int n_samples, fl
 
 int ore_mel_compute(const ore_mel * m, const float * pcm, int n_samples, float * out) {
     return ore_mel_compute_pool(m, pcm, n_samples, out, NULL);
+}
+
+// ---- Incremental streaming log-mel (bit-identical to ore_mel_compute_pool) ----
+
+static const uint64_t k_mel_hash_init = 0xcbf29ce484222325ULL;
+
+static uint64_t mel_hash_update(uint64_t h, const float * src, int n) {
+    for (int i = 0; i < n; ++i) {
+        uint32_t bits = 0;
+        memcpy(&bits, src + i, sizeof(bits));
+        h ^= (uint64_t) bits;
+        h *= 0x100000001b3ULL;
+    }
+    return h;
+}
+
+void ore_mel_stream_init(ore_mel_stream * st, const ore_mel * m) {
+    memset(st, 0, sizeof(*st));
+    st->m       = m;
+    st->fp_hash = k_mel_hash_init;
+}
+
+void ore_mel_stream_reset(ore_mel_stream * st) {
+    if (!st) return;
+    st->done_frames = 0;
+    st->ring_len    = 0;
+    st->ring_base   = 0;
+    st->fed_samples = 0;
+    st->fp_hash     = k_mel_hash_init;
+}
+
+void ore_mel_stream_free(ore_mel_stream * st) {
+    if (!st) return;
+    free(st->log_mel);
+    free(st->ring);
+    memset(st, 0, sizeof(*st));
+    st->fp_hash = k_mel_hash_init;
+}
+
+typedef struct {
+    const ore_mel * m;
+    const float *   pcm;
+    int             pcm_base;
+    int             n_samples;
+    int             t_base;
+    float *         log_mel;  // [frame][n_mels]
+    int             oom;
+} mel_stream_ctx;
+
+static void job_mel_stream_frames(void * v, int b0, int b1, int thread) {
+    mel_stream_ctx * c      = (mel_stream_ctx *) v;
+    const ore_mel *  m      = c->m;
+    const int        n_fft  = m->n_fft, pad = n_fft / 2, hop = m->hop_length;
+    const int        n_mels = m->n_mels, nf = m->n_freq, n_samp = c->n_samples, base = c->pcm_base;
+    const double     alpha  = (double) m->pre_emphasis;
+    const int        has_pe = m->pre_emphasis != 0.0f;
+    (void) thread;
+    double   stack_frame[1024];
+    float    stack_power[513];
+    double * frame = n_fft <= 512 ? stack_frame : (double *) malloc(sizeof(double) * 2 * (size_t) n_fft);
+    float *  power = nf <= 513 ? stack_power : (float *) malloc(sizeof(float) * (size_t) nf);
+    if (!frame || !power) {
+        if (frame != stack_frame) free(frame);
+        if (power != stack_power) free(power);
+        c->oom = 1;
+        return;
+    }
+    for (int rel = b0; rel < b1; ++rel) {
+        const int t = c->t_base + rel;
+        for (int k = 0; k < n_fft; ++k) {
+            const int si = t * hop + k - pad;
+            double    sv = 0.0;
+            if (si >= 0 && si < n_samp) {
+                const float cur = c->pcm[si - base];
+                sv = (si > 0 && has_pe) ? (double) cur - alpha * (double) c->pcm[si - 1 - base] : (double) cur;
+            }
+            frame[2 * k]     = sv * m->window[k];
+            frame[2 * k + 1] = 0.0;
+        }
+        fft_radix2(frame, n_fft);
+        for (int k = 0; k < nf; ++k) {
+            const double re = frame[2 * k], im = frame[2 * k + 1];
+            power[k]        = (float) (re * re + im * im);
+        }
+        float * dst = c->log_mel + (size_t) t * (size_t) n_mels;
+        for (int i = 0; i < n_mels; ++i) {
+            const float * fb  = m->fb + (size_t) i * nf;
+            const int     khi = m->fb_hi[i];
+            double        sum = 0.0;
+            int           k   = m->fb_lo[i];
+            for (; k < khi && k < nf - 3; k += 4) {
+                sum += (double) fb[k] * (double) power[k] + (double) fb[k + 1] * (double) power[k + 1] +
+                       (double) fb[k + 2] * (double) power[k + 2] + (double) fb[k + 3] * (double) power[k + 3];
+            }
+            for (; k < khi; ++k) sum += (double) fb[k] * (double) power[k];
+            dst[i] = (float) log(sum + k_log_eps);
+        }
+    }
+    if (frame != stack_frame) free(frame);
+    if (power != stack_power) free(power);
+}
+
+static int mel_stream_reserve(ore_mel_stream * st, int need_frames) {
+    if (need_frames <= st->cap_frames) return 1;
+    int cap = st->cap_frames ? st->cap_frames * 2 : 512;
+    while (cap < need_frames) cap *= 2;
+    float * p = (float *) realloc(st->log_mel, (size_t) cap * (size_t) st->m->n_mels * sizeof(float));
+    if (!p) return 0;
+    st->log_mel    = p;
+    st->cap_frames = cap;
+    return 1;
+}
+
+int ore_mel_stream_feed(ore_mel_stream * st, const float * pcm, int n_avail, struct ore_pool * pool) {
+    if (!st || !st->m || !pcm || n_avail < 0) return 0;
+    if (n_avail < st->fed_samples || st->ring_len > 0) ore_mel_stream_reset(st);
+    if (n_avail > st->fed_samples) {
+        st->fp_hash     = mel_hash_update(st->fp_hash, pcm + st->fed_samples, n_avail - st->fed_samples);
+        st->fed_samples = n_avail;
+    }
+    const ore_mel * m   = st->m;
+    const int       pad = m->n_fft / 2;
+    if (n_avail < pad) return 1;
+    // Every frame t with t * hop + pad <= n_avail depends only on pcm[0..n_avail).
+    const int ready = (n_avail - pad) / m->hop_length + 1;
+    if (ready <= st->done_frames) return 1;
+    if (!mel_stream_reserve(st, ready)) return 0;
+    const int      count = ready - st->done_frames;
+    mel_stream_ctx ctx   = { m, pcm, 0, n_avail, st->done_frames, st->log_mel, 0 };
+    if (pool && count >= 64) {
+        ore_parallel_for(pool, count, 32, job_mel_stream_frames, &ctx);
+    } else {
+        job_mel_stream_frames(&ctx, 0, count, 0);
+    }
+    if (ctx.oom) return 0;
+    st->done_frames = ready;
+    return 1;
+}
+
+int ore_mel_stream_feed_chunk(ore_mel_stream * st, const float * chunk, int n_chunk, struct ore_pool * pool) {
+    if (!st || !st->m || n_chunk < 0 || (!chunk && n_chunk > 0)) return 0;
+    if (n_chunk == 0) return 1;
+    if (st->fed_samples > 0 && st->ring_base + st->ring_len != st->fed_samples) ore_mel_stream_reset(st);
+    st->fp_hash = mel_hash_update(st->fp_hash, chunk, n_chunk);
+    const int need_ring = st->ring_len + n_chunk;
+    if (need_ring > st->ring_cap) {
+        int cap = st->ring_cap ? st->ring_cap * 2 : 2048;
+        while (cap < need_ring) cap *= 2;
+        float * p = (float *) realloc(st->ring, (size_t) cap * sizeof(float));
+        if (!p) return 0;
+        st->ring     = p;
+        st->ring_cap = cap;
+    }
+    memcpy(st->ring + st->ring_len, chunk, (size_t) n_chunk * sizeof(float));
+    st->ring_len += n_chunk;
+    st->fed_samples += n_chunk;
+
+    const ore_mel * m   = st->m;
+    const int       pad = m->n_fft / 2;
+    if (st->fed_samples < pad) return 1;
+    const int ready = (st->fed_samples - pad) / m->hop_length + 1;
+    if (ready <= st->done_frames) return 1;
+    if (!mel_stream_reserve(st, ready)) return 0;
+    const int      count = ready - st->done_frames;
+    mel_stream_ctx ctx   = { m, st->ring, st->ring_base, st->fed_samples, st->done_frames, st->log_mel, 0 };
+    if (pool && count >= 64) {
+        ore_parallel_for(pool, count, 32, job_mel_stream_frames, &ctx);
+    } else {
+        job_mel_stream_frames(&ctx, 0, count, 0);
+    }
+    if (ctx.oom) return 0;
+    st->done_frames = ready;
+    const int keep_from = st->done_frames * m->hop_length - pad - 1;
+    if (keep_from > st->ring_base) {
+        int drop = keep_from - st->ring_base;
+        if (drop > st->ring_len) drop = st->ring_len;
+        if (drop > 0) {
+            if (drop < st->ring_len) {
+                memmove(st->ring, st->ring + drop, (size_t) (st->ring_len - drop) * sizeof(float));
+            }
+            st->ring_len -= drop;
+            st->ring_base += drop;
+        }
+    }
+    return 1;
+}
+
+typedef struct {
+    const float * log_mel;  // [n_frames][n_mels]
+    float *       out;      // [n_mels][n_frames]
+    int           n_mels;
+    int           n_frames;
+} mel_stream_norm_ctx;
+
+static void job_mel_stream_norm(void * v, int i0, int i1, int thread) {
+    mel_stream_norm_ctx * c        = (mel_stream_norm_ctx *) v;
+    const int             n_frames = c->n_frames, n_norm = n_frames - 1, n_mels = c->n_mels;
+    (void) thread;
+    for (int i = i0; i < i1; ++i) {
+        float * row = c->out + (size_t) i * (size_t) n_frames;
+        double  sum = 0.0;
+        for (int t = 0; t < n_norm; ++t) {
+            const float val = c->log_mel[(size_t) t * (size_t) n_mels + (size_t) i];
+            row[t]          = val;
+            sum += (double) val;
+        }
+        const double mean  = sum / (double) n_norm;
+        double       sumsq = 0.0;
+        for (int t = 0; t < n_norm; ++t) {
+            const double d = (double) row[t] - mean;
+            sumsq += d * d;
+        }
+        const double inv = 1.0 / (sqrt(sumsq / (double) (n_norm - 1)) + k_norm_eps);
+        for (int t = 0; t < n_norm; ++t) row[t] = (float) (((double) row[t] - mean) * inv);
+        row[n_norm] = 0.0f;
+    }
+}
+
+int ore_mel_stream_finish(ore_mel_stream * st, const float * pcm, int n_total, float * out, struct ore_pool * pool) {
+    if (!st || !st->m || !pcm || !out) return 0;
+    const ore_mel * m        = st->m;
+    const int       n_frames = ore_mel_frames(m, n_total);
+    if (n_frames < 3) return 0;
+    if (!mel_stream_reserve(st, n_frames)) return 0;
+    int match = (st->done_frames > 0 && st->done_frames <= n_frames &&
+                 st->fed_samples > 0 && st->fed_samples <= n_total);
+    if (match && mel_hash_update(k_mel_hash_init, pcm, st->fed_samples) != st->fp_hash) match = 0;
+    if (!match) {
+        st->done_frames = 0;
+        st->fed_samples = 0;
+        st->fp_hash     = k_mel_hash_init;
+    }
+    const int rem = n_frames - st->done_frames;
+    if (rem > 0) {
+        mel_stream_ctx ctx = { m, pcm, 0, n_total, st->done_frames, st->log_mel, 0 };
+        if (pool && rem >= 64) {
+            ore_parallel_for(pool, rem, 32, job_mel_stream_frames, &ctx);
+        } else {
+            job_mel_stream_frames(&ctx, 0, rem, 0);
+        }
+        if (ctx.oom) return 0;
+    }
+    mel_stream_norm_ctx nctx = { st->log_mel, out, m->n_mels, n_frames };
+    if (pool && n_frames >= 256) {
+        ore_parallel_for(pool, m->n_mels, 16, job_mel_stream_norm, &nctx);
+    } else {
+        job_mel_stream_norm(&nctx, 0, m->n_mels, 0);
+    }
+    return 1;
 }

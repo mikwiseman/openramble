@@ -51,7 +51,7 @@ export function keyStep({ hotkey, notices }) {
 /** `act` is "get", "again" or "cancel". `share` is how much of a download is here, 0...1, or null without one. */
 export function modelStep({ model, download, notices = [], language = "en" }) {
   const notes = [
-    // The app speaks Hebrew and does not hear it yet: known before a download of hundreds of megabytes.
+    // The optional Hebrew files are separate from this download.
     language === "he" && !model.ready && "language.hebrew",
     notices.includes("notice.slowProcessor") && "notice.slowProcessor",
   ].filter(Boolean);

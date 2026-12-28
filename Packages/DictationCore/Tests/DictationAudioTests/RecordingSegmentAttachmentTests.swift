@@ -175,15 +175,18 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
     private func trace(_ event: LiveSegmentEvent) -> String {
         switch event {
         case let .commit(samples): "piece of \(samples.count)"
+        case let .commitOverlapped(_, base, core, overlap, unbroken):
+            "overlapped \(base)+\(core) ov=\(overlap) unbroken=\(unbroken)"
         case let .startSpeculative(samples, base): "pause at \(base + samples.count)"
         case .cancelSpeculative: "speech again"
         case let .look(samples, base): "look at \(base)+\(samples.count)"
+        case let .unbroken(samples, base): "unbroken \(base)+\(samples.count)"
         }
     }
 
-    private func take(looks: LiveLooks.Parameters?) -> (events: [String], consumed: Int) {
+    private func take(looks: LiveLooks.Parameters?, ends: Bool = false) -> (events: [String], consumed: Int) {
         let events = CollectedEvents()
-        let attachment = RecordingSegmentAttachment(looks: looks)
+        let attachment = RecordingSegmentAttachment(looks: looks, endsUnbrokenSpeech: ends)
         attachment.setLiveSink { events.append($0) }
         feed(attachment, 0.5, seconds: 13)
         feed(attachment, 0, seconds: 0.5)
@@ -204,6 +207,74 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
         XCTAssertEqual(read.events.filter { !$0.hasPrefix("look") }, plain.events)
         XCTAssertEqual(read.consumed, plain.consumed)
         XCTAssertGreaterThan(plain.consumed, 0, "the take has a piece")
+    }
+
+    /// The take is cut and recognized at the same samples with a second
+    /// recognizer beside it and without: nothing the person reads today changes.
+    func testEndingUnbrokenSpeechChangesNothingAboutTheTake() {
+        let plain = take(looks: nil), followed = take(looks: nil, ends: true)
+        XCTAssertEqual(followed.events, plain.events, "with pauses there is nothing to end")
+        XCTAssertEqual(followed.consumed, plain.consumed)
+    }
+
+    /// In a noisy place no pause is found. The second recognizer gets all of the
+    /// take but its end, in stretches one behind the other, and the first one
+    /// still gets the take whole.
+    func testSpeechWithoutAPauseIsHandedOutInStretches() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(endsUnbrokenSpeech: true)
+        attachment.setLiveSink { events.append($0) }
+        // The numbers of the samples, so that a stretch shows where it is from.
+        let take = (0..<80 * 16_000).map { 0.5 + Float($0) / 4_000_000 }
+        for start in stride(from: 0, to: take.count, by: 171) {
+            attachment.submit(Array(take[start..<min(start + 171, take.count)]))
+        }
+        XCTAssertEqual(attachment.drainConsumedSampleCount(), 0)
+        var end = 0
+        for event in events.events {
+            guard case let .unbroken(samples, base) = event else { return XCTFail(trace(event)) }
+            XCTAssertEqual(base, end)
+            XCTAssertEqual(samples, Array(take[base..<base + samples.count]))
+            XCTAssertLessThanOrEqual(samples.count, QuietestPlace.longest)
+            end = base + samples.count
+        }
+        XCTAssertGreaterThanOrEqual(events.events.count, 3)
+        XCTAssertLessThan(take.count - end, QuietestPlace.longest + 2_048)
+    }
+
+    func testOneLargeDeliveryStillGivesTheSecondReaderShortStretches() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(endsUnbrokenSpeech: true)
+        attachment.setLiveSink { events.append($0) }
+        let count = 80 * 16_000
+        attachment.submit([Float](repeating: 0.25, count: count))
+        XCTAssertEqual(attachment.drainConsumedSampleCount(), 0)
+        var end = 0
+        for event in events.events {
+            guard case let .unbroken(samples, base) = event else { return XCTFail(trace(event)) }
+            XCTAssertEqual(base, end)
+            XCTAssertLessThanOrEqual(samples.count, QuietestPlace.longest)
+            end += samples.count
+        }
+        XCTAssertGreaterThanOrEqual(events.events.count, 3)
+        XCTAssertLessThan(count - end, QuietestPlace.longest)
+    }
+
+    /// Somebody turns the noise off: the pause cuts the take as ever, and the
+    /// next stretch begins there.
+    func testAPauseBeginsTheNextStretch() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(endsUnbrokenSpeech: true)
+        attachment.setLiveSink { events.append($0) }
+        feed(attachment, 0.5, seconds: 40)
+        feed(attachment, 0, seconds: 1.5)
+        feed(attachment, 0.5, seconds: 27)
+        let consumed = attachment.drainConsumedSampleCount()
+        let bases = events.events.compactMap { event -> Int? in
+            if case let .unbroken(_, base) = event { base } else { nil }
+        }
+        XCTAssertGreaterThan(consumed, 40 * 16_000)
+        XCTAssertEqual(bases, [0, consumed])
     }
 
     func testALookHearsTheLastSecondsOnTheClockOfTheTake() {
@@ -262,6 +333,150 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
             return XCTFail("unshown trailing speech burst must cancel active speculative decode on drain")
         }
     }
+
+    func testNothingIsCutBeforeTheTakeIsAsLongAsItsLanguageAsks() {
+        for (seconds, isCut) in [(44, false), (46, true)] {
+            let events = CollectedEvents()
+            let attachment = RecordingSegmentAttachment(
+                streamsUnbrokenSpeech: true, streamsFrom: OverlappedStreamPolicy.beginsInEnglish
+            )
+            attachment.setLiveSink { events.append($0) }
+            for block in 0..<seconds * 10 { attachment.submit([Float](repeating: 0.35 + Float(block) / 10_000, count: 1_600)) }
+            XCTAssertEqual(attachment.drainConsumedSampleCount() > 0, isCut, "\(seconds) s")
+        }
+    }
+
+    func testStreamingUnbrokenSpeechCutsNoisyAudioWithOverlapAndAdvancesConsumed() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(
+            endsUnbrokenSpeech: true,
+            streamsUnbrokenSpeech: true
+        )
+        attachment.setLiveSink { events.append($0) }
+
+        let total = 45 * 16_000
+        let take = (0..<total).map { 0.35 + Float($0) / 4_000_000 }
+        for start in stride(from: 0, to: take.count, by: 1_600) {
+            attachment.submit(Array(take[start..<min(start + 1_600, take.count)]))
+        }
+        let consumed = attachment.drainConsumedSampleCount()
+
+        let committed = events.events.compactMap { event -> (samples: [Float], base: Int, core: Int, overlap: Int, unbroken: Bool)? in
+            if case let .commitOverlapped(samples, base, core, overlap, unbroken) = event {
+                return (samples, base, core, overlap, unbroken)
+            }
+            return nil
+        }
+        let unbrokenEvents = events.events.compactMap { event -> (samples: [Float], base: Int)? in
+            if case let .unbroken(samples, base) = event { return (samples, base) }
+            return nil
+        }
+
+        XCTAssertGreaterThanOrEqual(committed.count, 3, "45 s unbroken take must produce >= 3 pieces under 12 s")
+        // The second one keeps longer ones of its own, and all of their sound.
+        XCTAssertEqual(unbrokenEvents.count, 2)
+        for event in unbrokenEvents {
+            XCTAssertGreaterThan(event.samples.count, OverlappedStreamPolicy.unbrokenLongest)
+            XCTAssertEqual(event.samples, Array(take[event.base..<event.base + event.samples.count]))
+        }
+
+        var cursor = 0
+        for (idx, piece) in committed.enumerated() {
+            XCTAssertEqual(piece.base, cursor)
+            XCTAssertTrue(piece.unbroken)
+            XCTAssertLessThanOrEqual(piece.core, OverlappedStreamPolicy.unbrokenLongest)
+            let expectedOverlap = idx == 0 ? 0 : min(OverlappedStreamPolicy.overlap, cursor)
+            XCTAssertEqual(piece.overlap, expectedOverlap)
+            XCTAssertEqual(piece.samples.count, piece.overlap + piece.core)
+            XCTAssertEqual(
+                piece.samples,
+                Array(take[(cursor - piece.overlap)..<(cursor + piece.core)])
+            )
+            cursor += piece.core
+        }
+        XCTAssertEqual(consumed, cursor)
+        XCTAssertLessThan(
+            total - consumed,
+            OverlappedStreamPolicy.unbrokenLongest + 2_048,
+            "tail left for key-up stays bounded under 12 s"
+        )
+    }
+
+    func testATakeOfUpToThirtySecondsStaysWhole() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(endsUnbrokenSpeech: true, streamsUnbrokenSpeech: true)
+        attachment.setLiveSink { events.append($0) }
+        feed(attachment, 0.5, seconds: 30)
+        XCTAssertEqual(attachment.drainConsumedSampleCount(), 0)
+        XCTAssertFalse(events.events.contains { if case .commitOverlapped = $0 { true } else { false } })
+    }
+
+    func testSilenceCutAfterUnbrokenCutCarriesOverlapThenClearsIt() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(
+            segmenter: mechanism,
+            endsUnbrokenSpeech: true,
+            streamsUnbrokenSpeech: true
+        )
+        attachment.setLiveSink { events.append($0) }
+
+        // Flat speech cuts near 12 and 24 s. Pause after another 10 s, before the
+        // third forced cut, so the segment clears this fixture’s four-second floor.
+        feed(attachment, 0.5, seconds: 34)
+        feed(attachment, 0.0, seconds: 1.5)
+        // 5 s more speech + 1.5 s silence -> second silence commit should have NO overlap.
+        feed(attachment, 0.5, seconds: 5)
+        feed(attachment, 0.0, seconds: 1.5)
+
+        let consumed = attachment.drainConsumedSampleCount()
+        XCTAssertGreaterThan(consumed, 38 * 16_000)
+
+        let overlapped = events.events.compactMap { event -> (overlap: Int, unbroken: Bool)? in
+            if case let .commitOverlapped(_, _, _, overlap, unbroken) = event {
+                return (overlap, unbroken)
+            }
+            return nil
+        }
+        let plainCommits = events.events.filter {
+            if case .commit = $0 { return true }
+            return false
+        }
+        XCTAssertEqual(overlapped.first?.unbroken, true)
+        XCTAssertEqual(overlapped.first?.overlap, 0)
+        // The first silence cut after an unbroken cut carries the 2 s overlap with endedUnbroken == false.
+        XCTAssertTrue(overlapped.contains { $0.overlap == OverlappedStreamPolicy.overlap && !$0.unbroken })
+        // The next silence cut after a clean silence cut emits a regular zero-overlap `.commit`.
+        XCTAssertFalse(plainCommits.isEmpty)
+    }
+
+    func testShortTailAfterUnbrokenCutWaitsForTheNextPause() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(
+            segmenter: mechanism,
+            endsUnbrokenSpeech: true,
+            streamsUnbrokenSpeech: true
+        )
+        attachment.setLiveSink { events.append($0) }
+
+        // The third forced cut falls just before 36 s. The tail plus the
+        // first pause is too short to commit, so it must keep the overlap.
+        feed(attachment, 0.5, seconds: 31)
+        feed(attachment, 0.5, seconds: 5)
+        feed(attachment, 0.0, seconds: 1.5)
+        feed(attachment, 0.5, seconds: 5)
+        feed(attachment, 0.0, seconds: 1.5)
+
+        let consumed = attachment.drainConsumedSampleCount()
+        XCTAssertGreaterThan(consumed, 42 * 16_000)
+        let pauseOverlaps = events.events.compactMap { event -> Int? in
+            switch event {
+            case let .commitOverlapped(_, _, _, overlap, false): return overlap
+            case .commit: return 0
+            default: return nil
+            }
+        }
+        XCTAssertEqual(pauseOverlaps, [OverlappedStreamPolicy.overlap])
+    }
 }
 
 private final class CollectedEvents: @unchecked Sendable {
@@ -284,4 +499,40 @@ private final class Collected: @unchecked Sendable {
     }
 
     var segments: [[Float]] { lock.withLock { storage } }
+}
+
+extension RecordingSegmentAttachmentTests {
+    func testRollingSoundNeverMakesAnUnbrokenStretchAPrimaryCut() {
+        for ends in [false, true] {
+            let events = CollectedEvents()
+            let attachment = RecordingSegmentAttachment(looks: .betweenPauses, endsUnbrokenSpeech: ends)
+            attachment.setLiveSink { events.append($0) }
+            for second in 0..<125 {
+                attachment.submit([Float](repeating: Float(second + 1), count: 16_000))
+            }
+            XCTAssertLessThanOrEqual(attachment.retainedSampleCount, 2 * QuietestPlace.longest)
+            feed(attachment, 0, seconds: 1.5)
+            // A real pause cannot turn a suffix into the whole segment. The
+            // controller must still read from the first sample at freeze.
+            XCTAssertEqual(attachment.drainConsumedSampleCount(), 0)
+            var end = 0, lastLook = 0
+            for event in events.events {
+                switch event {
+                case let .unbroken(samples, base):
+                    XCTAssertEqual(base, end)
+                    XCTAssertEqual(samples.first, Float(base / 16_000 + 1))
+                    end += samples.count
+                case let .look(samples, base):
+                    XCTAssertEqual(samples.first, Float(base / 16_000 + 1))
+                    lastLook = base + samples.count
+                case .commit, .commitOverlapped, .startSpeculative:
+                    XCTFail("a partial primary segment would omit speech")
+                case .cancelSpeculative:
+                    break
+                }
+            }
+            if ends { XCTAssertGreaterThan(end, 90 * 16_000) }
+            XCTAssertGreaterThan(lastLook, 120 * 16_000)
+        }
+    }
 }

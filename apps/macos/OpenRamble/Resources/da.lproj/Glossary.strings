@@ -22,15 +22,6 @@
 "Download again · %@ MB" = "Hent igen · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Lærer din stemme at kende: %@ af %@ sekunder.";
 "Think out loud in a loud room." = "Tænk højt i et støjende rum.";
-"Try an example" = "Prøv et eksempel";
-"Give feedback on GitHub…" = "Giv feedback på GitHub…";
-"Let’s meet at five." = "Vi ses klokken fem.";
-"Two coffees, please." = "To kaffe, tak.";
-"Preview “%@”" = "Vis eksempel på »%@«";
-"Choose “Only me” to help keep nearby voices out of your text." = "Vælg “Kun mig” for at filtrere stemmer i nærheden fra.";
-"Click “%@” below to start a voice note." = "Klik på »%@« nederst for at starte en talenote.";
-"For a call, click the arrow and choose “%@”." = "Ved opkald skal du klikke på pilen og vælge »%@«.";
-"For a group, first choose “%@”." = "Vælg først »%@«, hvis I er flere.";
 "Only me" = "Kun mig";
 "Everyone here" = "Alle her";
 "Appearance" = "Udseende";
@@ -48,6 +39,7 @@
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Filen med dine dikteringer var beskadiget. Ramble hentede det tilbage, der kunne reddes. Dikteringer uden tekst kan genkendes igen.";
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Din stemme blev ikke hørt. Lydoptagelsen gemmes kun, indtil du slutter Ramble.";
 "This dictation couldn’t be saved." = "Denne diktering kunne ikke gemmes.";
+"Only in memory. Paste or delete these words before quitting." = "Kun i hukommelsen. Indsæt eller slet ordene, før du afslutter.";
 "Saved in Ramble." = "Gemt i Ramble.";
 "It is no longer in Ramble." = "Det er ikke længere i Ramble.";
 "Ramble needs its speech model first. It is in Settings." = "Ramble skal først bruge sin talemodel. Du finder den i Indstillinger.";
@@ -61,6 +53,7 @@
 "Record with this Mac’s sound" = "Optag med lyden fra denne Mac";
 "Search" = "Søg";
 "Home" = "Hjem";
+"Give feedback on GitHub…" = "Giv feedback på GitHub…";
 
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Beholder ordene i udklipsholderen og i Ramble";
@@ -89,7 +82,6 @@
 "Hear you" = "Høre dig";
 "Type for you" = "Skrive for dig";
 "Know the words" = "Kende ordene";
-"Know your voice" = "Kende din stemme";
 "Optional. In a loud room, Ramble helps filter out other speakers." = "Valgfrit. I et støjende rum hjælper Ramble med at filtrere andre talere fra.";
 
 /* HomePage */
@@ -101,7 +93,6 @@
 "Clear search" = "Ryd søgning";
 
 /* SettingsPage */
-"Hands-free" = "Håndfri";
 "Press twice to start hands-free. Press once more to finish." = "Tryk to gange for at starte håndfrit. Tryk én gang til for at afslutte.";
 "Only with your hands free" = "Kun når du dikterer håndfrit";
 "Sound in a browser keeps playing" = "Lyd i en browser spiller videre";
@@ -119,7 +110,8 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Vil du slette ældre dikteringer?";
-"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Alle dikteringer og deres lyd fjernes fra denne Mac, også de fastgjorte. Nye bliver ikke gemt.";
+"Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder." = "Lyd uden tekst kan blive gemt, indtil du afslutter Ramble. Uafsluttede dikteringer kan ligge i »Gendannede optagelser«. Mens Ramble er åben, fjernes filer, der er mere end 7 dage gamle, fra mappen.";
+"This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Gemte dikteringer og deres lyd slettes, også fastgjorte dikteringer og lyd i »Gendannede optagelser«.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dikteringer, der er ældre end %@, og deres lyd fjernes fra denne Mac. De fastgjorte bliver.";
 "On this Mac" = "På denne Mac";
 "Nothing yet" = "Intet endnu";
@@ -231,6 +223,8 @@
 /* Setting */
 "Key to hold" = "Tast at holde nede";
 "Ramble hears" = "Ramble hører";
+"“%@” helps keep other voices out of the text. Saved audio can still include them." = "»%@« hjælper med at holde andres ord ude af teksten. Andre stemmer kan stadig høres i den gemte lyd.";
+"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Din stemmeprofil bliver på denne Mac. Når du er færdig med at læse højt, slås »%@« til. I indstillingerne kan du vælge »%@« eller slette din profil.";
 "My voice" = "Min stemme";
 "Where the words show" = "Hvor ordene vises";
 "Size of the listening window" = "Dikteringsvinduets størrelse";
@@ -240,7 +234,10 @@
 "Like this" = "Sådan her";
 "It still grows when something needs you" = "Det vokser stadig, når noget kræver opmærksomhed";
 "Finish when I stop talking" = "Afslut, når jeg holder op med at tale";
+"Hands-free" = "Håndfri";
 "Pause music while I talk" = "Sæt musik på pause, mens jeg taler";
+"Turn sound down while I talk" = "Skru ned for lyden, mens jeg taler";
+"Only on built-in speakers, unless Ramble detects a call" = "Kun på de indbyggede højttalere, medmindre Ramble registrerer et opkald";
 "Write in the app I started in" = "Skriv i den app, jeg startede i";
 "Space after each dictation" = "Mellemrum efter hver diktering";
 "Sound when words did not land" = "Lyd, når ordene ikke nåede frem";
@@ -321,10 +318,10 @@
 "Getting what tells voices apart" = "Henter det, der adskiller stemmer";
 "Telling voices apart needs one more small download" = "Der mangler én lille overførsel for at kunne adskille stemmer";
 "The download for telling voices apart failed" = "Det, der adskiller stemmer, kunne ikke hentes";
-"They stay hidden while Ramble hears only you." = "Ordene er skjult, så længe Ramble kun hører dig.";
+"They stay hidden while Voice Lock is on." = "Ordene er skjult, så længe Voice Lock er slået til.";
 
 /* VoiceRules */
-"Ramble knows your voice." = "Ramble kender din stemme.";
+"Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble kender din stemme. I et støjende rum hjælper Ramble nu med at filtrere andre talere fra.";
 "Learned from your latest dictations on this Mac." = "Lært af dine seneste dikteringer på denne Mac.";
 "Read it aloud instead" = "Læs højt i stedet";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Læs dette højt, sådan som du plejer at tale. Det tager omkring 15 sekunder, kun denne ene gang.";
@@ -348,6 +345,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "I macOS 15 oversætter du i Rambles vindue.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Lær min stemme at kende";
+"Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac." = "Ramble kan lære af gemte diktater, mens din Mac oplader om natten. Alt bliver på denne Mac.";
+"Needs one download of %@ MB." = "Kræver én hentning på %@ MB.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble bruger standardmodellen. Det, den har lært, bliver på denne Mac, indtil du sletter det.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Der er intet at lære af, så længe »%@« står på »%@«.";
+"Downloading, %@" = "Henter, %@";
+"%@ of %@ minutes of your dictations so far." = "%@ af %@ minutter af dine dikteringer indtil nu.";
+"%@ of %@ new minutes of your dictations so far." = "%@ af %@ nye minutter af dine dikteringer indtil nu.";
+"Learns tonight, while your Mac is charging." = "Lærer i nat, mens din Mac oplader.";
+"Learn now" = "Lær nu";
+"Learning, %@" = "Lærer, %@";
+"Learning, %@. It goes on when Ramble is free." = "Lærer, %@. Det fortsætter, når Ramble er ledig.";
+"Ramble has learned from your dictations." = "Ramble har lært af dine dikteringer.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Lært af %@ minutter: %@ færre fejl i dikteringer, den aldrig havde hørt.";
+"The last lesson made nothing better, so nothing changed." = "Den seneste lektion gjorde intet bedre, så intet blev ændret.";
+"The last lesson broke off. Ramble tries again another night." = "Den seneste lektion blev afbrudt. Ramble prøver igen en anden nat.";
+"A lesson needs %@ GB of free space on this Mac." = "En lektion kræver %@ GB ledig plads på denne Mac.";
+"Ramble does not learn in Low Power Mode." = "Ramble lærer ikke i strømbesparelse.";
+"Deleting what Ramble learned" = "Sletter det, Ramble har lært";
+"Delete what it learned…" = "Slet det, den har lært…";
+"Delete what Ramble learned?" = "Vil du slette det, Ramble har lært?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble skriver igen med standardmodellen. Det, den har lært, og det, der blev hentet til det, slettes og frigør op til %@. Dine dikteringer bliver.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Den valgfrie lærer til »Lær min stemme at kende« er TheWhisper large-v3-turbo © TheStage AI, licenseret under CC BY 4.0 og lavet ud fra Whisper © OpenAI (MIT). MLX-konvertering af EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Din stemme";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Denne version af talemodellen har lært af dine egne dikteringer. Når den er slået fra, bruger Ramble standardmodellen.";
@@ -361,3 +383,98 @@
 "Not written down yet" = "Ikke skrevet ned endnu";
 "An unfinished dictation is in your list again, with its sound." = "En ufærdig diktering er tilbage på listen med sin lyd.";
 "Unfinished dictations in your list again, with their sound: %@" = "Ufærdige dikteringer tilbage på listen med lyd: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Mere præcist russisk";
+"More accurate English" = "Mere præcist engelsk";
+"More accurate Russian and English" = "Mere præcist russisk og engelsk";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "En anden talemodel tjekker de ord, Ramble er i tvivl om. Teksten kommer et øjeblik senere.";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Du kan stadig diktere. Hvis du vil have modellerne tilbage, skal du hente %@ MB igen.";
+
+/* LearnLips */
+"Learned %@ min · your version is in use" = "Oplæring: %@ min · din version er i brug";
+"Learned %@ min · not in use yet" = "Oplæring: %@ min · ikke i brug endnu";
+"Forget what Ramble learned about your lips?" = "Glem det, Ramble har lært om dine læber?";
+"The saved lip sums are removed from this Mac." = "Data om dine læbebevægelser slettes fra denne Mac.";
+
+/* LittleWords */
+"Ramble uses this word only where it fits." = "Ramble bruger kun dette ord, hvor det passer.";
+
+/* Privacy & Credits */
+"Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay." = "Din stemmeprofil, personlige model, separate optagelser, importerede filer, statistik og ordbog bevares.";
+"Your voice profile, separate recordings, imported files, statistics and dictionary stay." = "Din stemmeprofil, separate optagelser, importerede filer, statistik og ordbog bevares.";
+"Couldn’t forget your voice completely. Ramble will try again next time it starts." = "Kunne ikke glemme din stemme helt. Ramble prøver igen næste gang det starter.";
+"Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Kunne ikke glemme, hvad Ramble lærte om dine læber. Ramble prøver igen næste gang det starter.";
+"Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Kunne ikke slette alt, hvad Ramble lærte. Ramble prøver igen næste gang det starter.";
+"Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Valgfrie ekstramodeller bruger WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) og vægte til mundaflæsning (CC BY-SA 4.0).";
+"Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Indbyggede ordlister bruger FineWeb-2 (ODC-By 1.0), Habr Q&A og Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) og CMUdict (BSD-2-Clause).";
+"Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Indbyggede lydsløjfer bruger DEMAND og Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox og US Marine Band (offentligt domæne). Appen bruger også transcribe.cpp, ggml og MLX Swift (MIT), Swift Numerics (Apache 2.0) og UniFFI (MPL-2.0).";
+"Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Noget blev ændret, efter at du bad Ramble om at slette det, så intet blev slettet. Slet det igen.";
+"The voices you named in recordings stay." = "De stemmer, du har navngivet i optagelser, bliver.";
+
+/* Welcome examples */
+"In a café" = "På café";
+"Whisper one line" = "Hvisk én linje";
+"Read one line aloud, then whisper it. See what Ramble hears." = "Læs en linje højt, og hvisk den så. Se, hvad Ramble hører.";
+"Try whispering a little closer to the microphone." = "Prøv at hviske lidt tættere på mikrofonen.";
+"Aloud" = "Højt";
+"Last whisper" = "Sidste hvisken";
+"Whisper" = "Hvisken";
+"Choose “Only me” to help keep nearby voices out of your text." = "Vælg “Kun mig” for at filtrere stemmer i nærheden fra.";
+"Try three built-in microphones" = "Prøv tre indbyggede mikrofoner";
+"With “%@” until you quit Ramble" = "Med »%@« indtil du afslutter Ramble";
+
+/* Optional lessons */
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Find et stille sted. Hvisk tæt på mikrofonen, så længe Ramble lytter.";
+"Now the same, whispered. It takes about 12 seconds." = "Læs nu hviskende, så længe Ramble lytter. Du kan gentage en linje.";
+"Soft and steady, just a few more words until it knows me." = "Jeg hvisker stille og giver mig god tid til hvert ord.";
+"Close to the microphone in a quiet room, one last line." = "Der er stille i rummet, og mikrofonen er lige ved siden af mig.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Du kan først læse højt igen for at hjælpe Ramble med at genkende din hvisken.";
+"Personalize on this Mac" = "Tilpas på denne Mac";
+
+/* Voice Lock and Record examples */
+
+/* Onboarding try-it and versioned What's New */
+"Try it" = "Prøv det";
+"Back" = "Tilbage";
+"Clear" = "Ryd";
+"Speak your first sentence." = "Sig din første sætning.";
+"Hold the key, say a sentence, and let go. Your words appear below." = "Hold tasten nede, sig en sætning og slip. Dine ord vises nedenfor.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Tilgængelighed er slået fra, så prøv en hurtig test her. Du kan tillade skrivning i andre apps når som helst.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Sådan virker det. Slå Tilgængelighed til i Indstillinger for at skrive i enhver app.";
+"Try saying" = "Prøv at sige";
+"Your first sentence" = "Din første sætning";
+"“Hello Ramble, this is my first sentence.”" = "“Hej Ramble, dette er min første sætning.”";
+"Speak a test sentence" = "Sig en testsætning";
+"Allow typing" = "Tillad skrivning";
+"What’s New in Ramble" = "Nyheder i Ramble";
+"What’s new" = "Nyheder";
+"See what’s new" = "Se nyheder";
+"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Hør Voice Lock på en café, test en hvisken og prøv stemmestyring.";
+"Try what’s new in Ramble, right on this Mac." = "Prøv nyhederne i Ramble direkte på denne Mac.";
+"Every demo runs locally on this Mac." = "Hver demo kører lokalt på denne Mac.";
+"Find this anytime in the Help menu." = "Find dette når som helst i menuen Hjælp.";
+"Try it now" = "Prøv nu";
+"Hide demo" = "Skjul demo";
+"Café Voice Lock" = "Café Voice Lock";
+"Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hør hvordan Ramble beholder din stemme og filtrerer en fremmed ved siden af dig fra.";
+"Read this line aloud, then press Stop to hear the café mix." = "Læs denne linje højt, og tryk på Stop for at høre cafémixet.";
+"Mixing with the café…" = "Blander med caféen…";
+"Speak for about 4 seconds so the café mix can run." = "Tal i cirka 4 sekunder, så cafémixet kan laves.";
+"Open Voice Lock" = "Åbn Voice Lock";
+"Sleeping Goose whisper check" = "Hvisketest";
+"Read one line aloud, then whisper it, and compare what Ramble hears." = "Læs én linje højt, hvisk den derefter og sammenlign, hvad Ramble hører.";
+"Voice controls" = "Stemmestyring";
+"Open a local command sheet to jump to settings or switch who Ramble hears." = "Åbn et lokalt kommandovindue for at gå til indstillinger eller vælge, hvem Ramble lytter til.";
+"Voice note or meeting" = "Stemmenote eller møde";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Tryk på %@ for en stemmenote kun fra din mikrofon. Brug pilen ved Optag til et møde med denne Macs lyd.";
+"Meeting or call" = "Møde eller opkald";
+"Recorded" = "Optages";
+"How to start" = "Sådan starter du";
+"Your microphone only" = "Kun din mikrofon";
+"Your microphone and this Mac’s sound" = "Din mikrofon og denne Macs lyd";
+"Press %@ or click Record. Starts right away." = "Tryk på %@ eller klik på Optag. Starter med det samme.";
+"Click the arrow beside Record, then “%@”." = "Klik på pilen ved Optag og derefter “%@”.";
+"Start voice note" = "Start stemmenote";
+"Start meeting recording" = "Optag møde";
+"For a group, first choose “%@”." = "Vælg først »%@«, hvis I er flere.";

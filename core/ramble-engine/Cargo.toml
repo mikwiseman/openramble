@@ -17,6 +17,7 @@ cc = "1"
 
 [dev-dependencies]
 ramble-model = { path = "../ramble-model" }
+ramble-text = { path = "../ramble-text" }
 tempfile = "3"
 
 [lints]

@@ -35,6 +35,7 @@ actor Gate {
 /// forgotten when turned on,” and this is the main promise of the product.
 actor TrackedCapture: AudioCapturing {
     private(set) var startCount = 0
+    private(set) var stopCount = 0
     private(set) var isRecording = false
     private(set) var inFlight = 0
 
@@ -60,6 +61,7 @@ actor TrackedCapture: AudioCapturing {
         defer { inFlight -= 1 }
         guard isRecording else { throw AudioCaptureError.notRecording }
         isRecording = false
+        stopCount += 1
         return (file, 2.0)
     }
 

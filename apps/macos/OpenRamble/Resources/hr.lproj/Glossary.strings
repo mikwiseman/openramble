@@ -22,15 +22,6 @@
 "Download again · %@ MB" = "Preuzmi ponovno · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Učenje vašeg glasa: %@ od %@ sekundi.";
 "Think out loud in a loud room." = "Razmišljajte naglas u bučnoj prostoriji.";
-"Try an example" = "Isprobajte primjer";
-"Give feedback on GitHub…" = "Pošalji povratne informacije na GitHubu…";
-"Let’s meet at five." = "Nađimo se u pet.";
-"Two coffees, please." = "Dvije kave, molim.";
-"Preview “%@”" = "Pregled „%@”";
-"Choose “Only me” to help keep nearby voices out of your text." = "Odaberite „Samo ja” kako bi Ramble filtrirao glasove u blizini.";
-"Click “%@” below to start a voice note." = "Za početak glasovne bilješke kliknite „%@” pri dnu.";
-"For a call, click the arrow and choose “%@”." = "Za poziv kliknite strelicu i odaberite „%@”.";
-"For a group, first choose “%@”." = "Za grupu najprije odaberite „%@”.";
 "Only me" = "Samo ja";
 "Everyone here" = "Svi ovdje";
 "Appearance" = "Izgled";
@@ -48,6 +39,7 @@
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Datoteka s vašim diktatima bila je oštećena. Ramble je vratio što je mogao. Diktati bez teksta mogu se ponovno prepoznati.";
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Vaš se glas nije čuo. Snimka će nestati kad zatvorite Ramble.";
 "This dictation couldn’t be saved." = "Ovaj diktat nije moguće spremiti.";
+"Only in memory. Paste or delete these words before quitting." = "Samo u memoriji. Zalijepite ili izbrišite ove riječi prije izlaska.";
 "Saved in Ramble." = "Spremljeno u Ramble.";
 "It is no longer in Ramble." = "Toga više nema u Rambleu.";
 "Ramble needs its speech model first. It is in Settings." = "Rambleu prvo treba govorni model. Naći ćete ga u Postavkama.";
@@ -61,6 +53,7 @@
 "Record with this Mac’s sound" = "Snimi sa zvukom ovog Maca";
 "Search" = "Pretraži";
 "Home" = "Početna";
+"Give feedback on GitHub…" = "Pošalji povratne informacije na GitHubu…";
 
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Čuva riječi u međuspremniku i u Rambleu";
@@ -89,7 +82,6 @@
 "Hear you" = "Da vas čuje";
 "Type for you" = "Da tipka umjesto vas";
 "Know the words" = "Da zna riječi";
-"Know your voice" = "Da poznaje vaš glas";
 "Optional. In a loud room, Ramble helps filter out other speakers." = "Nije obavezno. U bučnoj prostoriji Ramble pomaže filtrirati druge govornike.";
 
 /* HomePage */
@@ -101,7 +93,6 @@
 "Clear search" = "Očisti pretragu";
 
 /* SettingsPage */
-"Hands-free" = "Bez držanja";
 "Press twice to start hands-free. Press once more to finish." = "Pritisnite dvaput za diktiranje bez držanja tipke. Za završetak pritisnite još jednom.";
 "Only with your hands free" = "Samo u načinu bez držanja";
 "Sound in a browser keeps playing" = "Zvuk u pregledniku i dalje svira";
@@ -119,7 +110,8 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Obrisati starije diktate?";
-"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Svi diktati i njihov zvuk uklanjaju se s ovog Maca, čak i zakvačeni. Novi se neće čuvati.";
+"Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder." = "Zvuk bez teksta može ostati do izlaska iz aplikacije. Nedovršeni diktati mogu ostati u mapi „Oporavljene snimke”. Dok radi, Ramble iz nje briše datoteke starije od 7 dana.";
+"This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Izbrisat će se spremljeni diktati i njihov zvuk, uključujući prikvačene diktate i zvuk u mapi „Oporavljene snimke”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktati stariji od %@ i njihov zvuk uklanjaju se s ovog Maca. Zakvačeni ostaju.";
 "On this Mac" = "Na ovom Macu";
 "Nothing yet" = "Još ništa";
@@ -231,6 +223,8 @@
 /* Setting */
 "Key to hold" = "Tipka za diktat";
 "Ramble hears" = "Ramble čuje";
+"“%@” helps keep other voices out of the text. Saved audio can still include them." = "Opcija „%@” pomaže izostaviti tuđe riječi iz teksta. Na spremljenoj snimci i dalje se mogu čuti drugi glasovi.";
+"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Glasovni profil ostaje na ovom Macu. Kad dovršite čitanje naglas, uključuje se „%@”. U postavkama možete odabrati „%@” ili izbrisati profil.";
 "My voice" = "Moj glas";
 "Where the words show" = "Gdje prikazati riječi";
 "Size of the listening window" = "Veličina prozora pri diktiranju";
@@ -240,7 +234,10 @@
 "Like this" = "Ovako";
 "It still grows when something needs you" = "Ipak se poveća kad nešto traži pažnju";
 "Finish when I stop talking" = "Završi kad prestanem govoriti";
+"Hands-free" = "Bez držanja";
 "Pause music while I talk" = "Pauziraj glazbu dok govorim";
+"Turn sound down while I talk" = "Stišaj zvuk dok govorim";
+"Only on built-in speakers, unless Ramble detects a call" = "Samo na ugrađenim zvučnicima, osim ako Ramble otkrije poziv";
 "Write in the app I started in" = "Piši u aplikaciju u kojoj počnem";
 "Space after each dictation" = "Razmak nakon svakog diktata";
 "Sound when words did not land" = "Zvuk kad riječi ne stignu na mjesto";
@@ -321,10 +318,10 @@
 "Getting what tells voices apart" = "Preuzima se model za razlikovanje glasova";
 "Telling voices apart needs one more small download" = "Za razlikovanje glasova treba još jedno malo preuzimanje";
 "The download for telling voices apart failed" = "Preuzimanje modela za razlikovanje glasova nije uspjelo";
-"They stay hidden while Ramble hears only you." = "Ostaju skrivene dok Ramble čuje samo vas.";
+"They stay hidden while Voice Lock is on." = "Ostaju skrivene dok je Voice Lock uključen.";
 
 /* VoiceRules */
-"Ramble knows your voice." = "Ramble poznaje vaš glas.";
+"Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble poznaje vaš glas. U bučnoj prostoriji Ramble sada pomaže filtrirati druge govornike.";
 "Learned from your latest dictations on this Mac." = "Naučeno iz vaših posljednjih diktata na ovom Macu.";
 "Read it aloud instead" = "Radije pročitaj naglas";
 "Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Pročitajte ovo naglas, onako kako inače govorite. Traje oko 15 sekundi, samo jednom.";
@@ -348,6 +345,31 @@
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "U macOS-u 15 prevodite u prozoru Ramblea.";
 
+/* LearnMyVoiceRow */
+"Learn my voice" = "Uči moj glas";
+"Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac." = "Ramble može učiti iz spremljenih diktata dok se vaš Mac puni noću. Sve ostaje na ovom Macu.";
+"Needs one download of %@ MB." = "Potrebno je jedno preuzimanje od %@ MB.";
+"Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble koristi standardni model. Naučeno ostaje na ovom Macu dok ga ne obrišete.";
+"There is nothing to learn from while “%@” is set to “%@”." = "Nema iz čega učiti dok je „%@” postavljeno na „%@”.";
+"Downloading, %@" = "Preuzimanje, %@";
+"%@ of %@ minutes of your dictations so far." = "Dosad %@ od %@ min vaših diktata.";
+"%@ of %@ new minutes of your dictations so far." = "Dosad %@ od %@ novih min vaših diktata.";
+"Learns tonight, while your Mac is charging." = "Učit će noćas, dok se vaš Mac puni.";
+"Learn now" = "Uči sada";
+"Learning, %@" = "Učenje, %@";
+"Learning, %@. It goes on when Ramble is free." = "Učenje, %@. Nastavlja se kad Ramble bude slobodan.";
+"Ramble has learned from your dictations." = "Ramble je učio iz vaših diktata.";
+"Learned from %@ minutes: %@ fewer mistakes in dictations it had never heard." = "Naučeno iz %@ min: %@ manje pogrešaka u diktatima koje nikad nije čuo.";
+"The last lesson made nothing better, so nothing changed." = "Posljednja lekcija ništa nije poboljšala, pa se ništa nije promijenilo.";
+"The last lesson broke off. Ramble tries again another night." = "Posljednja lekcija je prekinuta. Ramble će pokušati ponovno neke druge noći.";
+"A lesson needs %@ GB of free space on this Mac." = "Za lekciju treba %@ GB slobodnog prostora na ovom Macu.";
+"Ramble does not learn in Low Power Mode." = "Ramble ne uči u načinu niske potrošnje.";
+"Deleting what Ramble learned" = "Brisanje onoga što je Ramble naučio";
+"Delete what it learned…" = "Obriši naučeno…";
+"Delete what Ramble learned?" = "Obrisati ono što je Ramble naučio?";
+"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble će opet pisati sa standardnim modelom. Naučeno i ono što je za to preuzeto brišu se, čime se oslobađa do %@. Vaši diktati ostaju.";
+"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Neobavezni učitelj za „Uči moj glas” je TheWhisper large-v3-turbo © TheStage AI, licenca CC BY 4.0, nastao iz modela Whisper © OpenAI (MIT). Pretvorba u MLX: EnConvo.";
+
 /* PersonalModelRow */
 "Your voice" = "Vaš glas";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ova verzija govornog modela učila je iz vaših diktata. Kad je isključena, Ramble koristi standardni model.";
@@ -361,3 +383,98 @@
 "Not written down yet" = "Još nije zapisano";
 "An unfinished dictation is in your list again, with its sound." = "Nedovršeni diktat ponovno je na popisu, zajedno sa zvukom.";
 "Unfinished dictations in your list again, with their sound: %@" = "Nedovršeni diktati ponovno na popisu, zajedno sa zvukom: %@";
+
+/* SecondEarWords */
+"More accurate Russian" = "Točniji ruski";
+"More accurate English" = "Točniji engleski";
+"More accurate Russian and English" = "Točniji ruski i engleski";
+"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Drugi govorni model provjerava riječi u koje Ramble nije siguran. Tekst stiže trenutak kasnije.";
+"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "I dalje možete diktirati. Za povratak modela treba ponovno preuzeti %@ MB.";
+
+/* LearnLips */
+"Learned %@ min · your version is in use" = "Učenje: %@ min · koristi se vaša verzija";
+"Learned %@ min · not in use yet" = "Učenje: %@ min · još se ne koristi";
+"Forget what Ramble learned about your lips?" = "Zaboraviti što je Ramble naučio o vašim usnama?";
+"The saved lip sums are removed from this Mac." = "S ovog se Maca brišu podaci o pokretima usana.";
+
+/* LittleWords */
+"Ramble uses this word only where it fits." = "Ramble koristi ovu riječ samo tamo gdje odgovara.";
+
+/* Privacy & Credits */
+"Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay." = "Glasovni profil, osobni model, zasebne snimke, uvezene datoteke, statistika i rječnik ostaju.";
+"Your voice profile, separate recordings, imported files, statistics and dictionary stay." = "Glasovni profil, zasebne snimke, uvezene datoteke, statistika i rječnik ostaju.";
+"Couldn’t forget your voice completely. Ramble will try again next time it starts." = "Vaš glas nije bilo moguće potpuno zaboraviti. Ramble će pokušati ponovno pri sljedećem pokretanju.";
+"Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Nije bilo moguće zaboraviti što je Ramble naučio o vašim usnama. Ramble će pokušati ponovno pri sljedećem pokretanju.";
+"Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Nije bilo moguće obrisati sve što je Ramble naučio. Ramble će pokušati ponovno pri sljedećem pokretanju.";
+"Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Neobvezni dodatni modeli koriste WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) i težine za čitanje s usana (CC BY-SA 4.0).";
+"Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Ugrađeni popisi riječi koriste FineWeb-2 (ODC-By 1.0), Habr Q&A i Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) i CMUdict (BSD-2-Clause).";
+"Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Ugrađene zvučne petlje koriste DEMAND i Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox i US Marine Band (javno dobro). Aplikacija također koristi transcribe.cpp, ggml i MLX Swift (MIT), Swift Numerics (Apache 2.0) i UniFFI (MPL-2.0).";
+"Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Nešto se promijenilo nakon što ste od Ramblea zatražili brisanje, pa ništa nije obrisano. Obrišite ponovno.";
+"The voices you named in recordings stay." = "Glasovi koje ste imenovali u snimkama ostaju.";
+
+/* Welcome examples */
+"In a café" = "U kafiću";
+"Whisper one line" = "Šapnite jedan redak";
+"Read one line aloud, then whisper it. See what Ramble hears." = "Pročitajte jedan redak naglas, a zatim ga šapnite. Pogledajte što Ramble čuje.";
+"Try whispering a little closer to the microphone." = "Pokušajte šaptati malo bliže mikrofonu.";
+"Aloud" = "Naglas";
+"Last whisper" = "Prethodni šapat";
+"Whisper" = "Šapat";
+"Choose “Only me” to help keep nearby voices out of your text." = "Odaberite „Samo ja” kako bi Ramble filtrirao glasove u blizini.";
+"Try three built-in microphones" = "Isprobaj tri ugrađena mikrofona";
+"With “%@” until you quit Ramble" = "Uz „%@” do izlaska iz aplikacije Ramble";
+
+/* Optional lessons */
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Pronađite tiho mjesto. Šapćite blizu mikrofona dok vas Ramble sluša.";
+"Now the same, whispered. It takes about 12 seconds." = "Sada čitajte šaptom dok vas Ramble sluša. Redak možete ponoviti.";
+"Soft and steady, just a few more words until it knows me." = "Tiho šapćem i polako izgovaram svaku riječ.";
+"Close to the microphone in a quiet room, one last line." = "U sobi je tiho, a mikrofon mi je sasvim blizu.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Možete najprije ponovno pročitati tekst naglas kako bi Ramble lakše prepoznao vaš šapat.";
+"Personalize on this Mac" = "Prilagodi na ovom Macu";
+
+/* Voice Lock and Record examples */
+
+/* Onboarding try-it and versioned What's New */
+"Try it" = "Isprobaj";
+"Back" = "Natrag";
+"Clear" = "Očisti";
+"Speak your first sentence." = "Izgovorite svoju prvu rečenicu.";
+"Hold the key, say a sentence, and let go. Your words appear below." = "Držite tipku, izgovorite rečenicu i pustite. Vaše će se riječi pojaviti ispod.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Pristupačnost je isključena, pa isprobajte ovdje. Tipkanje u drugim aplikacijama možete uključiti bilo kada.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Tako to radi. Uključite Pristupačnost u postavkama da biste pisali u bilo kojoj aplikaciji.";
+"Try saying" = "Pokušajte reći";
+"Your first sentence" = "Vaša prva rečenica";
+"“Hello Ramble, this is my first sentence.”" = "„Bok Ramble, ovo je moja prva rečenica.“";
+"Speak a test sentence" = "Izgovorite probnu rečenicu";
+"Allow typing" = "Dopusti tipkanje";
+"What’s New in Ramble" = "Što je novo u Rambleu";
+"What’s new" = "Što je novo";
+"See what’s new" = "Pogledaj novosti";
+"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Čujte Voice Lock u kafiću, isprobajte šapat i testirajte glasovne naredbe.";
+"Try what’s new in Ramble, right on this Mac." = "Isprobajte novosti u Rambleu izravno na ovom Macu.";
+"Every demo runs locally on this Mac." = "Svaki primjer radi lokalno na ovom Macu.";
+"Find this anytime in the Help menu." = "Uvijek dostupno u izborniku Pomoć.";
+"Try it now" = "Isprobaj sada";
+"Hide demo" = "Sakrij primjer";
+"Café Voice Lock" = "Voice Lock u kafiću";
+"Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Čujte kako Ramble čuva vaš glas i filtrira stranca koji govori pokraj vas.";
+"Read this line aloud, then press Stop to hear the café mix." = "Pročitajte ovaj redak naglas pa pritisnite Zaustavi da čujete miks iz kafića.";
+"Mixing with the café…" = "Miješanje s kafićem…";
+"Speak for about 4 seconds so the café mix can run." = "Govorite oko 4 sekunde kako bi se mogao napraviti miks iz kafića.";
+"Open Voice Lock" = "Otvori Voice Lock";
+"Sleeping Goose whisper check" = "Provjera šapta";
+"Read one line aloud, then whisper it, and compare what Ramble hears." = "Pročitajte jedan redak naglas, zatim šapatom i usporedite što Ramble čuje.";
+"Voice controls" = "Glasovne naredbe";
+"Open a local command sheet to jump to settings or switch who Ramble hears." = "Otvorite lokalni prozor naredbi za postavke ili odabir koga Ramble sluša.";
+"Voice note or meeting" = "Glasovna bilješka ili sastanak";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Pritisnite %@ za glasovnu bilješku samo s mikrofona. Za sastanak sa zvukom ovog Maca koristite strelicu kraj Snimi.";
+"Meeting or call" = "Sastanak ili poziv";
+"Recorded" = "Snima se";
+"How to start" = "Kako započeti";
+"Your microphone only" = "Samo vaš mikrofon";
+"Your microphone and this Mac’s sound" = "Vaš mikrofon i zvuk ovog Maca";
+"Press %@ or click Record. Starts right away." = "Pritisnite %@ ili kliknite Snimi. Počinje odmah.";
+"Click the arrow beside Record, then “%@”." = "Kliknite strelicu kraj Snimi, zatim „%@“.";
+"Start voice note" = "Pokreni bilješku";
+"Start meeting recording" = "Snimi sastanak";
+"For a group, first choose “%@”." = "Za grupu najprije odaberite „%@”.";

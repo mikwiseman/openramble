@@ -1,5 +1,7 @@
 import AppKit
+import CryptoKit
 import DictationCore
+import LocalASR
 import QuartzCore
 import SwiftUI
 import XCTest
@@ -70,30 +72,6 @@ final class WindowPicturesTests: XCTestCase {
         XCTAssertEqual(numbers.daysInARow, 12)
     }
 
-    func testSendItWithAndWithoutTerminals() async throws {
-        let world = try await makeWorld(.ordinary)
-        for language in [AppLanguage.english, .russian, .german, .hebrew] {
-            L10n.shared.language = language
-            let name = "send-it-\(language.rawValue)"
-            world.state.sendItPolicy = SendItTargetPolicy()
-            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .german || language == .hebrew))
-            stage.change { $0.openSettings(.dictation, at: .sendIt) }
-            try await stage.settle(for: false)
-            // Exclude the 1.2 s location highlight from before/after comparisons.
-            try await Task.sleep(for: .milliseconds(1_250))
-            try await see("\(name)-terminals", on: stage)
-            let enabled = try stage.picture()
-            world.state.binding(\.sendItPolicy.allowAllTerminals).wrappedValue = false
-            try await see("\(name)-off", on: stage)
-            let off = try stage.picture()
-            XCTAssertFalse(off.isSame(as: enabled, in: stage.page), "\(name) still shows terminals")
-            world.state.setSendItEnabled(true, forBundleIdentifier: "com.openai.chat")
-            world.state.setSendItEnabled(true, forBundleIdentifier: "com.tinyspeck.slackmacgap")
-            try await see("\(name)-apps", on: stage)
-            XCTAssertFalse(try stage.picture().isSame(as: off, in: stage.page), "\(name) still shows Off")
-        }
-    }
-
     func testEveryPage() async throws {
         let world = try await makeWorld(.ordinary)
         for look in looks {
@@ -159,6 +137,27 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    /// No bitmap, no click, no selected row. The runner checks AppKit's diagnostic too.
+    func testSidebarSearchWithoutPicturesOrSelection() async throws {
+        let world = try await makeWorld(.ordinary)
+        let stage = try await show(world, Look(size: Look.wide, isDark: false))
+        let initial = try XCTUnwrap(stage.sidebarRows)
+        XCTAssertGreaterThan(initial, 10)
+        for (query, found) in [("window", true), ("zeppelin", false)] {
+            XCTAssertNil(stage.model.page.open)
+            stage.change { $0.search.query = query }
+            try await wait("search results") { stage.model.search.results != nil }
+            XCTAssertEqual(stage.model.search.results?.isEmpty, !found)
+            try await stage.settle(for: false)
+            XCTAssertLessThan(try XCTUnwrap(stage.sidebarRows), initial)
+            stage.change { $0.search.query = "" }
+            try await wait("search cleared") { stage.model.search.results == nil }
+            try await stage.settle(for: false)
+            XCTAssertEqual(stage.sidebarRows, initial)
+            XCTAssertNil(stage.model.page.open)
+        }
+    }
+
     func testSearch() async throws {
         let world = try await makeWorld(.ordinary)
         for look in looks {
@@ -174,6 +173,64 @@ final class WindowPicturesTests: XCTestCase {
                 try await see(name, on: stage)
                 stage.change { $0.search.query = "" }
                 try await wait("no search") { stage.model.search.results == nil }
+            }
+        }
+    }
+
+    /// The deletion menu must remain beside the disabled switch on older and broken versions.
+    func testPersonalModelWithoutTeacherPictures() async throws {
+        let world = try await makeWorld(.ordinary)
+        let state = world.state
+        XCTAssertNil(state.lessons)
+        let models = try AppPaths(root: world.harness.root).models()
+        let personal = models.appending(path: "Personal", directoryHint: .isDirectory)
+        let data = Data("voice".utf8)
+        let sum = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        let base = try XCTUnwrap(try ModelManifest.bundled().files.first).sha256
+        let version = personal.appending(path: String(sum.prefix(12)), directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: version, withIntermediateDirectories: true)
+        let weights = version.appending(path: "voice.gguf")
+        try data.write(to: weights)
+        for name in ["ready", "outdated", "damaged"] {
+            let expected = name == "outdated" ? String(repeating: "b", count: 64) : base
+            let note = Data(#"{"base":"\#(expected)","sha256":"\#(sum)","byteCount":\#(data.count)}"#.utf8)
+            try (name == "damaged" ? Data() : note).write(to: personal.appending(path: "voice.json"))
+            await state.refreshModelState()
+            switch name {
+            case "ready": XCTAssertNotNil(state.personalModel.directory)
+            case "outdated": XCTAssertEqual(state.personalModel, .outdated)
+            default: XCTAssertEqual(state.personalModel, .damaged)
+            }
+            for look in looks where (look.isNarrow == look.isDark) {
+                let stage = try await show(world, look)
+                try await see("personal-delete-\(name)", on: stage) { $0.openSettings(.ramble, at: .speechModel) }
+            }
+            XCTAssertTrue(FileManager.default.fileExists(atPath: weights.path))
+            XCTAssertFalse(state.usesPersonalModel)
+            XCTAssertFalse(world.harness.downloader.hasStarted)
+        }
+    }
+
+    /// The search on the Settings page: the empty field, a setting that is found
+    /// by its choice, and nothing at all. Emptied, the whole page is there again.
+    func testTheSearchInSettings() async throws {
+        let world = try await makeWorld(.ordinary)
+        for (language, onlyMe) in [(AppLanguage.english, "only me"), (.russian, "только я")] {
+            L10n.shared.language = language
+            let suffix = language == .english ? "" : "-\(language.rawValue)"
+            for look in looks {
+                let stage = try await show(world, look)
+                try await see("settings-search-empty\(suffix)", on: stage) { $0.openSettings(.dictation) }
+                let whole = try stage.picture()
+                stage.change { $0.openSearch() }
+                try await wait("the caret in the search of Settings") { stage.isWriting }
+                for (name, words) in [("only-me", onlyMe), ("nothing", "zeppelin")] {
+                    stage.write(words)
+                    try await see("settings-search-\(name)\(suffix)", on: stage)
+                    XCTAssertFalse(try stage.picture().isSame(as: whole, in: stage.page), "\(name): the page stayed as it was")
+                }
+                stage.write("")
+                try await see("settings-search-emptied\(suffix)", on: stage)
             }
         }
     }
@@ -199,19 +256,56 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// Nothing was read aloud: the page opens, finds one voice in the
-    /// dictations, and says where it is from.
-    func testAVoiceFromTheDictations() async throws {
+    /// On a shared Mac the most frequent speaker can be a guest. Even with
+    /// fourteen matching takes the person opening the page has not pressed Start.
+    func testOpeningTheVoicePageWaitsForStart() async throws {
         let world = try await makeWorld(.ordinary)
-        world.state.voiceOfSound = { _ in [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension) }
+        let state = world.state
+        XCTAssertTrue(state.resetVoiceLockProfile())
+        XCTAssertTrue(state.diarizationModelState.isReady)
+        XCTAssertGreaterThanOrEqual(state.soundsOfTheOwner().count, OwnerVoice.fewestAlike)
+        state.voiceOfSound = { _ in
+            XCTFail("Opening the voice page must not analyze saved dictations")
+            return [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension)
+        }
         for look in looks {
-            world.state.resetVoiceLockProfile()
             let stage = try await show(world, look)
+            try await see("voice-waits-for-start", on: stage) { $0.go(to: .teachVoice) }
+            XCTAssertNil(state.voiceLockTeachingTask)
+            XCTAssertFalse(state.isVoiceFromDictations)
+            XCTAssertFalse(state.knowsVoice)
+            XCTAssertFalse(state.voiceLockEnabled)
+            XCTAssertEqual(state.voiceLockTeachingState, .idle)
+        }
+    }
+
+    /// A download finishing is neither a request to scan History nor a change
+    /// from Everyone to Only me. Exercise both sides of the saved-profile path.
+    func testSpeakerModelBecomingReadyKeepsTheListeningChoice() async throws {
+        for known in [false, true] {
+            let world = try await makeWorld(.ordinary)
+            let state = world.state
+            if !known { XCTAssertTrue(state.resetVoiceLockProfile()) }
+            state.voiceLockEnabled = false
+            let profiles = state.voiceLockProfiles
+            state.voiceOfSound = { _ in
+                XCTFail("Finishing a download must not analyze saved dictations")
+                return nil
+            }
+            try FileManager.default.removeItem(at: world.harness.diarizationModelDirectory())
+            await state.refreshModelState()
+            XCTAssertFalse(state.diarizationModelState.isReady)
+            let stage = try await show(world, Look(size: Look.narrow, isDark: false))
             stage.change { $0.go(to: .teachVoice) }
-            // Fourteen sounds are looked through: seconds on a slow build machine.
-            try await wait("the voice of the dictations", seconds: 60) { world.state.isVoiceFromDictations }
-            try await see("voice-from-dictations", on: stage)
-            XCTAssertTrue(world.state.isVoiceLockActive)
+            try await stage.settle(for: false)
+            try world.harness.installDiarizationModelMarker()
+            await state.refreshModelState()
+            XCTAssertTrue(state.diarizationModelState.isReady)
+            try await stage.settle(for: false)
+            XCTAssertNil(state.voiceLockTeachingTask)
+            XCTAssertEqual(state.voiceLockProfiles, profiles)
+            XCTAssertEqual(state.knowsVoice, known)
+            XCTAssertFalse(state.voiceLockEnabled)
         }
     }
 
@@ -250,85 +344,6 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    func testHandsFreeInSettings() async throws {
-        for language in [AppLanguage.english, .russian, .hebrew] {
-            L10n.shared.language = language
-            let world = try await WindowWorld(.firstDay, recognizer: ReadinessControlledRecognizer())
-            worlds.append(world)
-            world.state.hotkey = .rightOption
-            let look = Look(size: Look.narrow, isDark: language == .russian)
-            let stage = try await show(world, look)
-            let name = "hands-\(language.rawValue)"
-            try await see("\(name)-key", on: stage) { $0.openSettings(.dictation) }
-            if language == .english {
-                world.state.hotkey = .fn
-                try await see("\(name)-warning", on: stage)
-                world.state.hotkey = .rightOption
-            }
-            world.state.handsFreeEnd = .thirty
-            try await see("\(name)-pause", on: stage) { $0.openSettings(.dictation, at: .handsFreeEnd) }
-        }
-    }
-
-    func testReturningHomeExamples() async throws {
-        for language in [AppLanguage.english, .russian, .hebrew] {
-            L10n.shared.language = language
-            let world = try await WindowWorld(.firstDay, recognizer: ReadinessControlledRecognizer())
-            worlds.append(world)
-            let state = world.state
-            state.isHistoryInFront = { true }
-            world.harness.permissions.accessibilityGranted = false
-            state.refreshPermissions()
-            XCTAssertTrue(state.isPastTheFirstRun())
-            let look = Look(size: Look.narrow, isDark: language == .hebrew)
-            let stage = try await show(world, look)
-            let name = "example-\(language.rawValue)"
-            try await wait("the Record example") { state.homeExample == .recording }
-            try await see("\(name)-record", on: stage)
-            XCTAssertFalse(state.accessibilityGranted)
-            XCTAssertTrue(state.revisitHomeExample(.voice))
-            try await see("\(name)-voice", on: stage)
-            world.harness.permissions.accessibilityGranted = true
-            state.refreshPermissions()
-            try await see("\(name)-ready", on: stage)
-            XCTAssertEqual(state.homeExample, .voice)
-            XCTAssertEqual(state.meetingState, .idle)
-            XCTAssertFalse(state.voiceLockEnabled)
-            state.quietHomeExample()
-            try await see("\(name)-dismissed", on: stage)
-        }
-    }
-
-    func testRecordingExampleCanReachWhoIsHeardWithoutTyping() async throws {
-        for language in [AppLanguage.english, .russian] {
-            L10n.shared.language = language
-            let world = try await makeWorld(.ordinary)
-            world.harness.permissions.accessibilityGranted = false
-            let state = world.state
-            state.refreshPermissions()
-            XCTAssertFalse(state.accessibilityGranted)
-            XCTAssertTrue(state.isVoiceLockActive)
-            let stage = try await show(world, Look(size: Look.narrow, isDark: false))
-            XCTAssertTrue(state.revisitHomeExample(.recording))
-            try await see("example-\(language.rawValue)-group", on: stage)
-            let example = try XCTUnwrap(state.homeExample)
-            XCTAssertEqual(example, .recording)
-            XCTAssertNil(example.speakerSettings(onlyMe: false))
-            let action = try XCTUnwrap(example.speakerSettings(onlyMe: state.isVoiceLockActive))
-            XCTAssertEqual(action, .setting(.whoIsHeard))
-            try await see("example-\(language.rawValue)-speakers", on: stage) { window in
-                window.carryOut(action)
-                // Settings consumes the request when it highlights the row.
-                XCTAssertEqual(window.pointedSetting, .whoIsHeard)
-            }
-            XCTAssertEqual(stage.model.page, .settings)
-            XCTAssertEqual(stage.model.settingsGroup, .dictation)
-            XCTAssertNil(stage.model.pointedSetting)
-            XCTAssertTrue(state.isVoiceLockActive)
-            XCTAssertEqual(state.meetingState, .idle)
-        }
-    }
-
     func testTheFirstDay() async throws {
         let world = try await makeWorld(.firstDay)
         for look in looks {
@@ -351,6 +366,45 @@ final class WindowPicturesTests: XCTestCase {
         try await see("welcome-again", on: stage) { $0.go(to: .welcome) }
     }
 
+    func testReturningHomeShowsCalmWhatsNewCardUntilDismissed() async throws {
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            for look in looks where look.isNarrow || language == .english {
+                let world = try await makeWorld(.firstDay)
+                let state = world.state
+                state.finishOnboarding()
+                XCTAssertTrue(state.isPastTheFirstRun())
+                XCTAssertTrue(state.showsWhatsNewCard)
+                let stage = try await show(world, look)
+                try await see("whats-new-home-\(language.rawValue)", on: stage)
+                XCTAssertNil(
+                    world.harness.defaults.string(forKey: WhatsNew.key),
+                    "Home card must never auto-dismiss on a timer"
+                )
+                state.dismissWhatsNewCard()
+                XCTAssertFalse(state.showsWhatsNewCard)
+                XCTAssertEqual(world.harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone)
+                if language == .english { try await see("whats-new-home-dismissed", on: stage) }
+            }
+        }
+    }
+
+    func testWelcomeLiveTryItStage() async throws {
+        let world = try await makeWorld(.firstDay)
+        world.harness.defaults.set(false, forKey: AppState.onboardingCompletedKey)
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .hebrew))
+            try await see("welcome-try-it-\(language.rawValue)", on: stage) {
+                $0.go(to: .welcome)
+                $0.welcomeStage = .tryIt
+                $0.welcomeTrialText = WelcomeTrialRules.samplePrompt
+            }
+            stage.model.go(to: .home)
+            XCTAssertEqual(stage.model.welcomeStage, .setup)
+        }
+    }
+
     func testARecordingThatRuns() async throws {
         let recognizer = ReadinessControlledRecognizer()
         let world = try await WindowWorld(.ordinary, recognizer: recognizer)
@@ -370,6 +424,221 @@ final class WindowPicturesTests: XCTestCase {
         try await wait("a pause") { world.state.meetingState == .paused }
         try await see("live-paused", on: show(world, looks[0]))
         try await world.endRecording()
+    }
+
+    func testSendItWithAndWithoutTerminals() async throws {
+        let world = try await makeWorld(.ordinary)
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            let name = "send-it-\(language.rawValue)"
+            world.state.sendItPolicy = SendItTargetPolicy()
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .german || language == .hebrew))
+            stage.change { $0.openSettings(.dictation, at: .sendIt) }
+            try await stage.settle(for: false)
+            // Exclude the 1.2 s location highlight from before/after comparisons.
+            try await Task.sleep(for: .milliseconds(1_250))
+            try await see("\(name)-terminals", on: stage)
+            let enabled = try stage.picture()
+            world.state.binding(\.sendItPolicy.allowAllTerminals).wrappedValue = false
+            try await see("\(name)-off", on: stage)
+            let off = try stage.picture()
+            XCTAssertFalse(off.isSame(as: enabled, in: stage.page), "\(name) still shows terminals")
+            world.state.setSendItEnabled(true, forBundleIdentifier: "com.openai.chat")
+            world.state.setSendItEnabled(true, forBundleIdentifier: "com.tinyspeck.slackmacgap")
+            try await see("\(name)-apps", on: stage)
+            XCTAssertFalse(try stage.picture().isSame(as: off, in: stage.page), "\(name) still shows Off")
+        }
+    }
+
+    func testHandsFreeInSettings() async throws {
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let world = try await WindowWorld(.firstDay, recognizer: ReadinessControlledRecognizer())
+            worlds.append(world)
+            world.state.hotkey = .rightOption
+            let look = Look(size: Look.narrow, isDark: language == .russian)
+            let stage = try await show(world, look)
+            let name = "hands-\(language.rawValue)"
+            try await see("\(name)-key", on: stage) { $0.openSettings(.dictation) }
+            if language == .english {
+                world.state.hotkey = .fn
+                try await see("\(name)-warning", on: stage)
+                world.state.hotkey = .rightOption
+            }
+            world.state.handsFreeEnd = .thirty
+            try await see("\(name)-pause", on: stage) { $0.openSettings(.dictation, at: .handsFreeEnd) }
+        }
+    }
+
+    func testReadsMyLipsInSettings() async throws {
+        let world = try await makeWorld(.ordinary)
+        // The row is there only with its file, or once the switch is on.
+        world.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
+        L10n.shared.language = .english
+        let setting = try XCTUnwrap(Setting.matching(ReadsMyLipsCopy.title, showsReadsMyLips: true).first)
+        XCTAssertEqual(setting, .readsMyLips)
+        XCTAssertEqual(setting.group, .dictation)
+        for dark in [false, true] {
+            let stage = try await show(world, Look(size: Look.wide, isDark: dark))
+            try await see("settings-lips-en", on: stage) { $0.open(.setting(setting)) }
+        }
+    }
+
+    /// Unified voice -> whisper continuation screen and Settings → "My voice"
+    /// missing-whisper line in English and Russian, light and dark, 760 and 1280 wide.
+    func testWhisperFlowAndMissingWhisperSettingsPictures() async throws {
+        let world = try await makeWorld(.ordinary)
+        XCTAssertTrue(world.state.knowsVoice)
+        XCTAssertFalse(world.state.hasWhisperedVoiceMark)
+
+        let allLooks = [Look.wide, Look.narrow].flatMap { [Look(size: $0, isDark: false), Look(size: $0, isDark: true)] }
+        for language in [AppLanguage.english, .russian] {
+            L10n.shared.language = language
+            let suffix = "-\(language.rawValue)"
+            for look in allLooks {
+                let stage = try await show(world, look)
+
+                // Settings → Dictation → "My voice" with only spoken voice taught.
+                try await see("settings-voice-missing-whisper\(suffix)", on: stage) {
+                    $0.openSettings(.dictation)
+                }
+
+                // Finishing the spoken voice read MUST stay on spoken taught first
+                // so the real CafeVisit audio proof renders (never auto-jumping to whisper).
+                stage.change { $0.go(to: .teachVoice) }
+                try await stage.settle(for: false)
+                let spokenReady = try stage.picture()
+
+                world.state.voiceLockTeachingState = .listening(
+                    enrolledSeconds: 12,
+                    requiredSeconds: 12,
+                    level: 0.25,
+                    promptIndex: 0,
+                    feedback: nil
+                )
+                try await stage.settle(for: false)
+                world.state.cafeVisit = CafeVisit(
+                    withVoice: ReadLine.readAloudLines[0],
+                    without: "There was nothing so very remarkable. \(ReadLine.readAloudLines[0])",
+                    sound: [0]
+                )
+                world.state.voiceLockTeachingState = .completed
+                try await stage.settle(for: false)
+
+                XCTAssertEqual(
+                    world.state.voiceLockTeachingState,
+                    .completed,
+                    "VoicePage must stay on spoken taught + café proof instead of auto-jumping to whisper"
+                )
+                try await see("voice-cafe-first\(suffix)", on: stage)
+                XCTAssertFalse(
+                    try stage.picture().isSame(as: spokenReady, in: stage.page),
+                    "voice-cafe-first\(suffix) (\(look.name)): page did not show taught café proof"
+                )
+                world.state.cafeVisit = nil
+                world.state.resetVoiceLockTeachingUI()
+                stage.change { $0.go(to: .home) }
+            }
+        }
+    }
+
+    /// The two offers and the other card with a button, whole in both languages.
+    func testTheCardsAfterATake() throws {
+        for language in [AppLanguage.english, .russian] {
+            L10n.shared.language = language
+            for name in ["voice", "whisper", "loud"] {
+                let model = OverlayModel(announcer: FakeAnnouncer())
+                switch name {
+                case "voice": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .voice)))
+                case "whisper": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .whisper)))
+                default: model.showNotice(DictationNotice(
+                    kind: .info, message: L10n.tr("Too loud to be sure. Your recording is in History."),
+                    wordsDidNotLand: false, readAgainSession: DictationSessionID()
+                ))
+                }
+                for isDark in [false, true] {
+                    let card = NSHostingView(rootView: OverlayView(model: model).padding(24)
+                        .background(Color(nsColor: NSColor(white: isDark ? 0.12 : 0.94, alpha: 1))))
+                    card.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
+                    card.frame.size = card.fittingSize
+                    card.layoutSubtreeIfNeeded()
+                    XCTAssertGreaterThan(card.frame.height, 48 + Bauspiel.Size.capsuleHeight, name)
+                    XCTAssertLessThan(card.frame.height, 48 + 240, name)
+                    guard let folder else { continue }
+                    let picture = try XCTUnwrap(card.bitmapImageRepForCachingDisplay(in: card.bounds))
+                    card.cacheDisplay(in: card.bounds, to: picture)
+                    try picture.representation(using: .png, properties: [:])?.write(to: folder.appending(
+                        path: "card-\(name)-\(language.rawValue)-\(isDark ? "dark" : "light").png"
+                    ))
+                }
+            }
+        }
+    }
+
+    /// With no history, a crash can still leave a draft. The row keeps that exception visible.
+    func testWhatCanBeRecoveredWithHistoryOff() async throws {
+        let world = try await makeWorld(.ordinary)
+        world.state.historyRetention = .never
+        for language in [AppLanguage.english, .russian] {
+            L10n.shared.language = language
+            for look in [Look(size: Look.wide, isDark: false), Look(size: Look.narrow, isDark: true)] {
+                let stage = try await show(world, look)
+                try await see("never-\(language.rawValue)", on: stage) { $0.openSettings(.privacy) }
+                XCTAssertEqual(world.state.historyRetention, .never)
+                XCTAssertFalse(world.state.keepsDictations)
+            }
+        }
+    }
+
+    /// What "Delete all" leaves alone, what is said when a file would not go, and the two sheets.
+    func testPrivacyAndLicences() async throws {
+        let world = try await makeWorld(.ordinary)
+        let support = try AppPaths(root: world.harness.root).support()
+        let list = support.appending(path: "History/history.json")
+        for language in [AppLanguage.english, .russian] {
+            L10n.shared.language = language
+            for look in [Look.wide, Look.narrow].flatMap({ [Look(size: $0, isDark: false), Look(size: $0, isDark: true)] }) {
+                let stage = try await show(world, look)
+                try await see("privacy-\(language.rawValue)", on: stage) { $0.openSettings(.privacy) }
+            }
+            // A standalone xctest's main bundle is the runner. Read from
+            // the same product that a person opens in this build.
+            let products = Bundle(for: Self.self).bundleURL.deletingLastPathComponent()
+            let app = try XCTUnwrap([Bundle.main, Bundle(url: products.appendingPathComponent("OpenRambleDev.app")),
+                                     Bundle(url: products.appendingPathComponent("OpenRamble.app"))]
+                .compactMap { $0 }.first { $0.url(forResource: "THIRD_PARTY_LICENSES", withExtension: "md") != nil })
+            XCTAssertGreaterThan(LicenceText.loadAll(in: app).count, 5)
+            for isDark in [false, true] {
+                try await drawSheet("credits-\(language.rawValue)", isDark) { SettingsSheet(title: Setting.credits.title) { Credits(namesExtraModels: true, namesTheTeacher: true) } }
+                try await drawSheet("licences-\(language.rawValue)", isDark) {
+                    SettingsSheet(title: L10n.tr("Licenses"), width: 640) { Licences(bundle: app) }
+                }
+            }
+        }
+        // Locked in the Finder, the list can't be deleted.
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: list.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: list.path) }
+        world.state.clearHistory()
+        XCTAssertTrue(world.state.historyClearFailed)
+        try await see("privacy-stuck-ru", on: show(world, Look(size: Look.narrow, isDark: false))) { $0.openSettings(.privacy) }
+    }
+
+    private func drawSheet(_ name: String, _ isDark: Bool, @ViewBuilder _ sheet: () -> some View) async throws {
+        let view = NSHostingView(rootView: sheet())
+        let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
+        window.contentView = view
+        window.setContentSize(view.fittingSize)
+        try await Task.sleep(for: .milliseconds(300))
+        view.layoutSubtreeIfNeeded()
+        XCTAssertGreaterThan(view.frame.height, 300, name)
+        XCTAssertLessThan(view.frame.height, 800, "\(name) does not fit on a small screen")
+        guard let folder else { return }
+        let picture = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: picture)
+        try picture.representation(using: .png, properties: [:])?
+            .write(to: folder.appending(path: "\(name)-\(isDark ? "dark" : "light").png"))
     }
 
     /// Long words, another alphabet, and the other direction.
@@ -590,6 +859,20 @@ private final class WindowStage {
         var atOnce = Transaction(animation: nil)
         atOnce.disablesAnimations = true
         withTransaction(atOnce) { act(model) }
+    }
+
+    /// A field of the page has the keyboard.
+    var isWriting: Bool { window.firstResponder is NSTextView }
+
+    /// Writes this into it, instead of what it holds.
+    func write(_ text: String) {
+        guard let field = window.firstResponder as? NSTextView else { return }
+        field.insertText(text, replacementRange: NSRange(location: 0, length: field.string.utf16.count))
+    }
+
+    var sidebarRows: Int? {
+        guard let root = window.contentView else { return nil }
+        return Self.views(in: root).compactMap { $0 as? NSTableView }.first?.numberOfRows
     }
 
     /// Until the page stands: what it reads from the disk has come, and for a

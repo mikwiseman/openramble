@@ -8,6 +8,7 @@ import XCTest
 final class RecordingWaitingOverlay: OverlayPresenting, WaitingWordsPresenting {
     var onWaitingAction: (() -> Void)?
     var onWaitingLater: (() -> Void)?
+    var onWaitingDelete: ((WaitingWords) -> Void)?
     var onWaitingHoverChange: ((Bool) -> Void)?
     private(set) var shown: [WaitingWords?] = []
     private(set) var outcomes: [TakeOutcome] = []
@@ -327,6 +328,20 @@ final class AppStateWaitingWordsTests: XCTestCase {
         await harness.inserter.setError(nil)
         state.retryRecoveredText()
         state.clearHistory()
+        await settle()
+        let sent = await harness.inserter.insertedTexts
+        XCTAssertTrue(sent.isEmpty)
+        XCTAssertNil(state.lastNotice?.recoverableText)
+        XCTAssertNil(state.lastTakeText)
+        XCTAssertTrue(block.outcomes.isEmpty)
+        XCTAssertEqual(state.dictationState, .idle)
+    }
+
+    func testDeleteAllBeforeRetryDispatchEndsThePasteAtOnce() async throws {
+        let state = try await takeThatWaitsUncopied(.targetChanged)
+        await harness.inserter.setError(nil)
+        state.retryRecoveredText()
+        state.clearHistory()
         XCTAssertFalse(state.isRecoveryOperationActive)
         XCTAssertEqual(state.dictationState, .idle)
         await settle()
@@ -393,6 +408,98 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertTrue(block.outcomes.isEmpty)
         XCTAssertNil(state.lastTakeText)
         XCTAssertEqual(state.dictationState, .idle)
+    }
+
+    func testDeleteAllPendingPasteRetryDoesNotAutoCopyAndClearsEveryReferenceOnSuccess() async throws {
+        try harness.installModelMarker()
+        harness.transcription.text = "Secret before delete"
+        let state = harness.makeState()
+        await state.refreshModelState()
+        await harness.inserter.holdInsertions()
+        defer { Task { await harness.inserter.releaseInsertions() } }
+
+        harness.monitor.onPress?()
+        await settle()
+        harness.monitor.onRelease?()
+        for _ in 0..<400 where state.dictationState != .inserting {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.dictationState, .inserting)
+
+        state.clearHistory()
+        await harness.inserter.setError(.pasteNotRead)
+        await harness.inserter.releaseInsertions()
+        for _ in 0..<400 where state.dictationState != .idle || state.waitingWords == nil {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertEqual(state.waitingWords?.words, "Secret before delete")
+        XCTAssertEqual(state.waitingWords?.isCopied, false)
+        XCTAssertTrue(harness.copied.isEmpty, "a deleted take must not auto-copy on first failure")
+
+        // A failed second attempt must not trigger automatic clipboard copying either.
+        await harness.inserter.setError(.targetChanged)
+        state.performWaitingAction()
+        for _ in 0..<400 where state.dictationState != .idle || state.waitingWords?.cause != .targetChanged {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.waitingWords?.cause, .targetChanged)
+        XCTAssertEqual(state.waitingWords?.isCopied, false)
+        XCTAssertTrue(harness.copied.isEmpty, "a failed retry of a deleted take must not auto-copy")
+
+        // Once delivery succeeds, every in-memory reference must be cleared.
+        await harness.inserter.setError(nil)
+        state.performWaitingAction()
+        for _ in 0..<400 where state.dictationState != .idle || state.waitingWords != nil {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Secret before delete"])
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.recoveredText)
+        XCTAssertNil(state.lastTakeText)
+        XCTAssertTrue(state.menuTakes.isEmpty)
+        XCTAssertNil(state.lastNotice?.recoverableText)
+        XCTAssertTrue(state.history.isEmpty)
+
+        // Paste Last must not deliver the deleted take a second time.
+        state.pasteLastTake()
+        await settle()
+        let insertedAfter = await harness.inserter.insertedTexts
+        XCTAssertEqual(insertedAfter, ["Secret before delete"])
+    }
+
+    func testDeleteAllPendingPasteCopyClearsPasteLastAndMenu() async throws {
+        try harness.installModelMarker()
+        harness.transcription.text = "Copied once"
+        let state = harness.makeState()
+        await state.refreshModelState()
+        await harness.inserter.holdInsertions()
+        defer { Task { await harness.inserter.releaseInsertions() } }
+
+        harness.monitor.onPress?()
+        await settle()
+        harness.monitor.onRelease?()
+        for _ in 0..<400 where state.dictationState != .inserting {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        state.clearHistory()
+        await harness.inserter.setError(.secureInputActive)
+        await harness.inserter.releaseInsertions()
+        for _ in 0..<400 where state.dictationState != .idle || state.waitingWords == nil {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(harness.copied.isEmpty)
+
+        state.copyWaitingWords()
+        XCTAssertEqual(harness.copied, ["Copied once"])
+        XCTAssertEqual(state.waitingWords?.isCopied, true)
+        XCTAssertNil(state.recoveredText)
+        XCTAssertNil(state.lastTakeText)
+        XCTAssertTrue(state.menuTakes.isEmpty)
     }
 
     // MARK: Uncopied fallback when clipboard write fails
@@ -724,5 +831,102 @@ final class AppStateWaitingWordsTests: XCTestCase {
         state.keepWaitingWordsForLater()
         XCTAssertEqual(block.outcomes, [.kept(inHistory: false, chord: "⌃⌘V")])
         XCTAssertEqual(state.lastTakeText, "Ping test", "one chord away, for as long as the app runs")
+    }
+
+    /// Delete all arriving after paste failed while archiveTake waits for a
+    /// slow WAV must still publish the failed take's words in the memory-only block.
+    func testDeleteAllDuringSlowArchiveWaitStillShowsWaitingBlockInMemoryOnly() async throws {
+        try harness.installModelMarker()
+        let takesDir = try AppPaths(root: harness.root).takes()
+        let slowCapture = SlowArchiveWaitingCapture(
+            directory: takesDir,
+            samples: [Float](repeating: 0.1, count: 32_000)
+        )
+        harness.makeCaptureOverride = { _, _, _, _, _ in slowCapture }
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setSamplesText("Waiting words.")
+        harness.recognizer = recognizer
+        await harness.inserter.setError(.pasteNotRead)
+
+        let state = harness.makeState()
+        await state.refreshModelState()
+        for _ in 0..<400 where !state.isEngineReady {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(state.isEngineReady)
+
+        harness.monitor.onPress?()
+        for _ in 0..<200 where state.dictationState != .listening {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.dictationState, .listening)
+
+        harness.monitor.onRelease?()
+        for _ in 0..<400 where !slowCapture.enteredArchive {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(slowCapture.enteredArchive)
+
+        state.clearHistory()
+        await slowCapture.resumeArchive()
+        for _ in 0..<400 where state.dictationState != .idle || state.isClearingHistory {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.dictationState, .idle)
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertNil(state.lastDictation)
+        XCTAssertEqual(state.waitingWords?.words, "Waiting words.")
+        XCTAssertEqual(state.waitingWords?.omittedFromHistory, true)
+        XCTAssertEqual(state.waitingWords?.isCopied, false)
+        XCTAssertTrue(harness.copied.isEmpty)
+    }
+}
+
+private actor SlowArchiveWaitingCapture: AudioCapturing {
+    private let url: URL
+    private let rebuiltURL: URL
+    private let samples: [Float]
+    private let entered = OSAllocatedUnfairLock(initialState: false)
+    private var archiveWaiter: CheckedContinuation<Void, Never>?
+    private var archiveResumed = false
+
+    nonisolated var enteredArchive: Bool { entered.withLock { $0 } }
+
+    init(directory: URL, samples: [Float]) {
+        url = directory.appending(path: "take-slow-archive-\(UUID().uuidString).wav")
+        rebuiltURL = directory.appending(path: "memory-recovery-slow-\(UUID().uuidString).wav")
+        self.samples = samples
+    }
+
+    func startRecording() async throws -> URL { url }
+    func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (url, 2) }
+    func abortRecording() async {}
+
+    func waitForArchiveResume() async {
+        entered.withLock { $0 = true }
+        guard !archiveResumed else { return }
+        await withCheckedContinuation { archiveWaiter = $0 }
+    }
+
+    func resumeArchive() {
+        archiveResumed = true
+        archiveWaiter?.resume()
+        archiveWaiter = nil
+    }
+
+    func freezeRecording() async throws -> CapturedRecording {
+        let failed = Task<URL, Error> { throw AudioCaptureError.writeFailed("slow rebuild") }
+        let rebuilt = rebuiltURL
+        return CapturedRecording(
+            url: url,
+            duration: Double(samples.count) / 16_000,
+            samples: samples,
+            readableTask: failed,
+            durableTask: failed,
+            materializeRecovery: {
+                await self.waitForArchiveResume()
+                return rebuilt
+            }
+        )
     }
 }

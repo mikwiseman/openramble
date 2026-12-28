@@ -1016,6 +1016,69 @@ final class AppStateTests: XCTestCase {
         }
     }
 
+    func testLipsInstalledDuringDictationReloadOnceAtIdle() async throws {
+        try installModelMarker()
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        let recognizer = ReadinessControlledRecognizer()
+        harness.recognizer = recognizer
+        await recognizer.setSamplesText("hello")
+        let state = makeState()
+        for _ in 0..<500 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
+        let before = await recognizer.warmUps
+        monitor.onPress?()
+        for _ in 0..<500 where state.dictationState != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(state.dictationState, .listening)
+        await state.voicePack.onFilesChanged(true)
+        let during = await recognizer.warmUps
+        XCTAssertEqual(during, before)
+        monitor.onRelease?()
+        for _ in 0..<500 {
+            if await recognizer.warmUps > before, state.isEngineReady { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let after = await recognizer.warmUps
+        XCTAssertEqual(after, before + 1)
+        XCTAssertTrue(state.isEngineReady)
+    }
+
+    /// The engine finds lip files that lie there when it loads. Only one that
+    /// comes later has it load again.
+    func testLipFilesFoundAtTheStartLoadTheEngineOnceAndLaterOnesAgain() async throws {
+        try installModelMarker()
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        let folder = try AppPaths(root: harness.root).models().appending(path: "Eyes", directoryHint: .isDirectory)
+        let lips = folder.appending(path: "mouth.eyes", directoryHint: .notDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try LipFile.write(to: lips)
+        let recognizer = ReadinessControlledRecognizer()
+        harness.recognizer = recognizer
+        let state = makeState()
+        for _ in 0..<500 where !state.isEngineReady || state.voicePack.readyFiles[.lips] == nil {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.voicePack.readyFiles[.lips]?.lastPathComponent, "mouth.eyes")
+        try await Task.sleep(for: .milliseconds(300))
+        let atStart = await recognizer.warmUps
+        XCTAssertEqual(atStart, 1)
+        XCTAssertTrue(state.isEngineReady)
+
+        try FileManager.default.removeItem(at: lips)
+        await state.voicePack.refresh()
+        for _ in 0..<500 {
+            if await recognizer.warmUps == 2, state.isEngineReady { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        try LipFile.write(to: lips, mark: 1)
+        await state.voicePack.refresh()
+        for _ in 0..<500 {
+            if await recognizer.warmUps == 3, state.isEngineReady { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let later = await recognizer.warmUps
+        XCTAssertEqual(later, 3, "gone is one change, here again another")
+        XCTAssertTrue(state.isEngineReady)
+    }
+
     /// After an hour without dictation the engine's memory goes back, and the
     /// next take brings it back under the voice.
     func testIdleUnloadFreesTheEngineAfterTheCountdown() async throws {
@@ -1416,27 +1479,10 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(after, before)
     }
 
-    /// The installed app holds the real dictation lock whenever its person
-    /// dictates. A test's dictation takes its own lock under the test root,
-    /// so it is never told that background transcription couldn't pause.
+    /// A test's dictation holds the lock under the test root, where another
+    /// program sees it as the command-line tool would. The real one belongs to
+    /// the installed app, which holds it whenever its person dictates.
     func testDictationTakesTheLockUnderItsOwnRoot() async throws {
-        let real = try FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
-        ).appending(path: "OpenRamble/dictation-priority.lock")
-        try FileManager.default.createDirectory(
-            at: real.deletingLastPathComponent(), withIntermediateDirectories: true
-        )
-        let holder = Process()
-        holder.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-        holder.arguments = ["-c", "import fcntl,os,sys; f=os.open(sys.argv[1],os.O_RDWR|os.O_CREAT,0o600); fcntl.lockf(f,fcntl.LOCK_EX); print('ready',flush=True); sys.stdin.read()", real.path]
-        let output = Pipe()
-        let input = Pipe()
-        holder.standardOutput = output
-        holder.standardInput = input
-        try holder.run()
-        defer { if holder.isRunning { holder.terminate(); holder.waitUntilExit() } }
-        XCTAssertEqual(output.fileHandleForReading.readData(ofLength: 6), Data("ready\n".utf8))
-
         try installModelMarker()
         let state = makeState()
         await state.refreshModelState()
@@ -1444,6 +1490,24 @@ final class AppStateTests: XCTestCase {
 
         XCTAssertEqual(state.dictationState, .preparing)
         XCTAssertNil(state.lastNotice)
+
+        let asker = Process()
+        asker.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        asker.arguments = ["-c", """
+        import fcntl, sys
+        with open(sys.argv[1], "r+") as lock:
+            try:
+                fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                print("free")
+            except OSError:
+                print("held")
+        """, DictationPriority.location(under: harness.root).path]
+        let output = Pipe()
+        asker.standardOutput = output
+        try asker.run()
+        let answer = output.fileHandleForReading.readDataToEndOfFile()
+        asker.waitUntilExit()
+        XCTAssertEqual(String(decoding: answer, as: UTF8.self), "held\n")
     }
 
     // MARK: - Gestures
@@ -2220,6 +2284,83 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertEqual(state.recentDictations.map(\.text), ["Ping test"])
     }
 
+    /// The label was the keyboard's: Russian words were "en" in History and for the AI apps.
+    func testHistoryNamesTheLanguageOfTheWordsAndNotOfTheKeyboard() async throws {
+        try harness.installModelMarker()
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setNextSamples([
+            ASRResult(text: "Давай завтра созвонимся и обсудим план", audioDuration: 1, processingDuration: 0),
+        ])
+        harness.recognizer = recognizer
+        harness.keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en", "ru"])
+        await harness.capture.setBufferedSamples([Float](repeating: 0.1, count: 16_000))
+        let state = harness.makeState()
+        await state.refreshModelState()
+        for _ in 0..<400 where !state.isEngineReady { await settle(1) }
+        await dictate(state)
+        XCTAssertEqual(state.history.first?.language, "ru")
+    }
+
+    func testRetranscribingWordlessTakeRecomputesLanguageFromRecoveredWords() async throws {
+        try harness.installModelMarker()
+        let audio = harness.root.appending(path: "wordless-ru.wav")
+        try Data("RIFF-test-audio".utf8).write(to: audio)
+        let history = try AppPaths(root: harness.root).support()
+            .appending(path: "History", directoryHint: .isDirectory)
+        _ = try DictationHistoryStore(directory: history).record(
+            text: "", audio: audio, limit: 5, language: "en"
+        )
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setFileResult(
+            ASRResult(text: "положи синий конверт на стол", audioDuration: 2, processingDuration: 0)
+        )
+        harness.recognizer = recognizer
+        harness.keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en"])
+        let state = harness.makeState()
+        await state.refreshModelState()
+        for _ in 0..<400 where !state.isEngineReady { await settle(1) }
+
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(entry.language, "en")
+        state.retranscribeHistoryEntry(entry)
+        for _ in 0..<400 where state.isRetranscribing || state.history.first?.text.isEmpty != false {
+            await settle(1)
+        }
+
+        let updated = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(updated.text, "Положи синий конверт на стол")
+        XCTAssertEqual(updated.language, "ru")
+    }
+
+    func testDeletingAFailedTakeAfterASuccessLeavesNoRecoveryCopies() async throws {
+        try harness.installModelMarker()
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setNextSamples([
+            ASRResult(text: "Private", words: [.init(text: "Private", start: 0, end: 0.8)],
+                      audioDuration: 1, processingDuration: 0),
+            ASRResult(text: "Public", audioDuration: 1, processingDuration: 0)
+        ])
+        harness.recognizer = recognizer
+        await harness.capture.setBufferedSamples([Float](repeating: 0.1, count: 16_000))
+        let state = harness.makeState()
+        await state.refreshModelState()
+        for _ in 0..<400 where !state.isEngineReady { await settle(1) }
+        await harness.inserter.setError(.clipboardWriteFailed)
+        await dictate(state)
+        let entry = try XCTUnwrap(state.history.first)
+        let controller = try XCTUnwrap(state.controller)
+        XCTAssertEqual(state.historyWords(for: entry)?.first?.text, "Private")
+        XCTAssertTrue(controller.lastTakeWords.isEmpty)
+        XCTAssertEqual(state.recoveredText, "Private")
+        state.keepWaitingWordsForLater()
+        await harness.inserter.setError(nil)
+        await dictate(state)
+        state.deleteHistoryEntry(entry)
+        XCTAssertNil(controller.pendingRecovery)
+        XCTAssertNil(state.lastNotice?.recoverableText)
+        XCTAssertEqual(state.lastTakeText, "Public")
+    }
+
     /// Retrying and failing again must not fill the history with copies.
     func testFailedRetryDoesNotDuplicateHistory() async throws {
         try harness.installModelMarker()
@@ -2540,6 +2681,27 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertEqual(state.recentDictations.count, 1)
     }
 
+    func testDeleteAllWaitsForARescanBeforeReportingNothingLeft() async throws {
+        let state = harness.makeState()
+        let folder = try AppPaths(root: harness.root).audioRecovery()
+        let file = folder.appending(path: "recording-held.wav")
+        try Data(repeating: 1, count: 80).write(to: file)
+        let lease = try XCTUnwrap(RecordingFileLease.claimExclusiveIfAvailable(at: file))
+        defer { lease.release() }
+        state.clearHistory()
+        XCTAssertTrue(state.isClearingHistory)
+        for _ in 0..<400 where state.isClearingHistory { await settle(1) }
+        XCTAssertTrue(state.historyClearFailed)
+        XCTAssertTrue(state.canClearHistory)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+
+        lease.release()
+        for _ in 0..<600 where state.historyClearFailed { await settle(1) }
+        XCTAssertFalse(state.historyClearFailed)
+        XCTAssertFalse(state.canClearHistory)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
     /// "Delete All" means every copy of what was said: the menu, Copy Last
     /// and the failed-insertion slot, not just the list in the window.
     func testDeleteAllForgetsEveryCopy() async throws {
@@ -2559,6 +2721,135 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertTrue(state.recentDictations.isEmpty)
         XCTAssertNil(state.lastDictation, "Copy Last must have nothing left to copy")
         XCTAssertNil(state.recoveredText, "Insert Last must have nothing left to insert")
+    }
+
+    /// A take whose paste is under way was said before "Delete All" too.
+    func testDeleteAllDuringAPasteTakesThatTakeToo() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        await harness.inserter.holdInsertions()
+        await dictate(state)
+        for _ in 0..<400 where state.dictationState != .inserting { await settle(1) }
+        XCTAssertEqual(state.dictationState, .inserting)
+
+        state.clearHistory()
+        await harness.inserter.releaseInsertions()
+        await settle()
+
+        XCTAssertEqual(state.dictationState, .idle)
+        let pasted = await harness.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["Ping test"])
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertNil(state.lastTakeText)
+
+        await dictate(state)
+        XCTAssertEqual(state.history.map(\.text), ["Ping test"], "the take after it is kept")
+    }
+
+    func testNotNowAfterDeleteAllDoesNotPromiseASavedCopy() async throws {
+        try await dismissAfterDeleteAll()
+    }
+
+    func testNotNowAfterDeleteAllWithoutAMenuOrShortcut() async throws {
+        harness.defaults.set(AppPresence.dock.rawValue, forKey: "presence")
+        harness.defaults.set("", forKey: "copyShortcut")
+        try await dismissAfterDeleteAll(dockOnly: true)
+    }
+
+    private func dismissAfterDeleteAll(dockOnly: Bool = false) async throws {
+        try harness.installModelMarker()
+        let block = RecordingWaitingOverlay()
+        harness.overlayOverride = block
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.history = try XCTUnwrap(state.historyStore).record(text: "Older", audio: nil, limit: 0)
+        await harness.inserter.holdInsertions()
+        await dictate(state)
+        for _ in 0..<400 where state.dictationState != .inserting { await settle(1) }
+        XCTAssertEqual(state.dictationState, .inserting)
+
+        state.clearHistory()
+        await harness.inserter.setError(.clipboardWriteFailed)
+        await harness.inserter.releaseInsertions()
+        for _ in 0..<400 where state.dictationState != .idle { await settle(1) }
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertNil(state.controller?.pendingRecovery)
+        XCTAssertEqual(state.waitingWords?.canKeepForLater, true)
+        state.keepWaitingWordsForLater()
+        XCTAssertEqual(state.lastTakeText, "Ping test")
+        if dockOnly {
+            XCTAssertTrue(block.outcomes.isEmpty)
+            XCTAssertEqual(state.lastNotice?.message, L10n.mac("This dictation couldn’t be saved."))
+            return
+        }
+        XCTAssertEqual(block.outcomes, [.kept(inHistory: false, chord: "⌃⌘V")])
+
+        // A cancelled take resets the deletion flag. Retrying still cannot save a copy.
+        harness.monitor.onPress?()
+        for _ in 0..<400 where state.dictationState != .listening { await settle(1) }
+        XCTAssertEqual(state.dictationState, .listening)
+        harness.monitor.onEscape?()
+        for _ in 0..<400 where state.dictationState != .idle { await settle(1) }
+        state.pasteLastTake()
+        for _ in 0..<400 where state.dictationState != .idle { await settle(1) }
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        state.keepWaitingWordsForLater()
+        XCTAssertEqual(block.outcomes.count, 2)
+        XCTAssertEqual(block.outcomes.last, .kept(inHistory: false, chord: "⌃⌘V"))
+
+        await harness.inserter.setError(nil)
+        state.pasteLastTake()
+        for _ in 0..<400 where state.dictationState != .idle { await settle(1) }
+        let pasted = await harness.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["Ping test"])
+        XCTAssertTrue(state.history.isEmpty)
+    }
+
+    /// The same for History switched off and on again meanwhile. Words that
+    /// did not land are not lost for it: the block still has them.
+    func testHistoryOffAndOnDuringAFailingPasteFilesNothing() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        await harness.inserter.holdInsertions()
+        await dictate(state)
+        for _ in 0..<400 where state.dictationState != .inserting { await settle(1) }
+        XCTAssertEqual(state.dictationState, .inserting)
+
+        state.historyRetention = .never
+        state.historyRetention = .forever
+        await harness.inserter.setError(.targetChanged)
+        await harness.inserter.releaseInsertions()
+        await settle()
+
+        XCTAssertEqual(state.dictationState, .idle)
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+    }
+
+    /// Escape gives back the words of a cancelled take. Not of one that was
+    /// deleted with everything else first.
+    func testEscapeAfterDeleteAllLeavesNoDraftOfTheTake() async throws {
+        try harness.installModelMarker()
+        harness.transcription.delay = .seconds(2)
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.history = try XCTUnwrap(state.historyStore).record(text: "Older", audio: nil, limit: 0)
+        harness.monitor.onPress?()
+        for _ in 0..<400 where state.dictationState != .listening { await settle(1) }
+        state.recordRecoveryCheckpoint(partialTranscript: "Said before")
+        harness.monitor.onRelease?()
+        for _ in 0..<400 where state.dictationState != .transcribing { await settle(1) }
+        XCTAssertEqual(state.dictationState, .transcribing)
+
+        state.clearHistory()
+        state.cancelCurrentDictation()
+        await settle()
+
+        XCTAssertEqual(state.dictationState, .idle)
+        XCTAssertTrue(state.pendingRecoveryDrafts.isEmpty)
+        XCTAssertEqual(state.crashRecoveryDraftStore?.loadAll().count, 0)
     }
 
     func testHistoryCannotReopenWithAnIndexThatOptOutFailedToDelete() async throws {
@@ -2657,6 +2948,29 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertEqual(shown, [joined], "one notice per take")
     }
 
+    func testManualPasteAfterHistoryFailedDoesNotLeaveAnUnfinishedTake() async throws {
+        try harness.installModelMarker()
+        try breakHistory()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        await harness.inserter.setError(.accessibilityPermissionDenied)
+        await dictate(state)
+        try await waitForTheTakeToEnd(state)
+        let sound = try AppPaths(root: harness.root).takes().appending(path: "test-take.wav")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sound.path))
+        XCTAssertEqual(state.recoveredText, "Ping test")
+
+        await harness.inserter.setError(nil)
+        state.pasteLastTake()
+        for _ in 0..<400 where FileManager.default.fileExists(atPath: sound.path) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let pasted = await harness.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["Ping test"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sound.path))
+        XCTAssertTrue(state.history.isEmpty)
+    }
+
     /// A take whose heard words are now kept nowhere is no longer mere info.
     func testAHistoryFailureJoinsATakenBackTakesNotice() async throws {
         try harness.installModelMarker()
@@ -2740,5 +3054,25 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertEqual(state.lastNotice?.message, joined)
         let shown = await harness.overlay.notices.map(\.message)
         XCTAssertEqual(shown, [joined], "one notice per take, and the last one on screen")
+    }
+
+    func testStreamLongTakesSwitchDefaultsOffAndPropagatesWhenEnabled() async throws {
+        try harness.installModelMarker()
+        // Only a take that is read from its samples can be read in pieces.
+        harness.recognizer = ReadinessControlledRecognizer()
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        XCTAssertFalse(harness.defaults.bool(forKey: AppState.streamLongTakesKey))
+        await dictate(state)
+        let firstHistory = await harness.capture.streamsUnbrokenSpeechHistory
+        XCTAssertEqual(firstHistory, [false], "unbroken streaming must stay off by default")
+
+        harness.defaults.set(true, forKey: AppState.streamLongTakesKey)
+        await dictate(state)
+        XCTAssertEqual(state.controller?.streamsUnbrokenTakes, true, "the switch counts from the next take on")
+        XCTAssertEqual(state.controller?.streamsUnbrokenEnglishTakes, true)
+        let updatedHistory = await harness.capture.streamsUnbrokenSpeechHistory
+        XCTAssertEqual(updatedHistory, [false, false], "no second recognizer leads here, so the take is read whole")
     }
 }

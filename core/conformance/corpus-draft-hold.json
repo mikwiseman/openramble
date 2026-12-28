@@ -1,0 +1,313 @@
+{
+  "cases": [
+    {
+      "name": "empty_text_is_silent",
+      "input": {
+        "spokenText": "",
+        "recordedLikeness": 0.9
+      }
+    },
+    {
+      "name": "punctuation_only_is_silent",
+      "input": {
+        "spokenText": "  ... — ! ? ",
+        "recordedLikeness": 0.9
+      }
+    },
+    {
+      "name": "confirmed_silence_is_silent",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "isConfirmedSilence": true,
+        "recordedLikeness": 0.9
+      }
+    },
+    {
+      "name": "voice_lock_off_always_pastes",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "isVoiceLockActive": false,
+        "isWhisperModeActive": true,
+        "recordedLikeness": 0.05,
+        "microphoneChanged": true,
+        "usualVoiceProvenOnActiveMic": false
+      }
+    },
+    {
+      "name": "accepted_camera_exempts_whisper_and_low_score",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "acceptedFromCamera": true,
+        "isWhisperModeActive": true,
+        "recordedLikeness": 0.05
+      }
+    },
+    {
+      "name": "normal_below_bystander_border_holds_bystander_suspect",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.2799,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "normal_at_bystander_border_holds_borderline",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.28,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "normal_just_below_confirm_holds_borderline",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.3799,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "normal_at_confirm_border_pastes",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.38,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "normal_russian_at_confirm_pastes",
+      "input": {
+        "spokenText": "увидимся все вместе на вокзале в пятницу",
+        "recordedLikeness": 0.38,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "normal_russian_below_confirm_holds_borderline",
+      "input": {
+        "spokenText": "увидимся все вместе на вокзале в пятницу",
+        "recordedLikeness": 0.35,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "normal_cleaned_likeness_rescues_noisy_owner",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.22,
+        "cleanedLikeness": 0.42,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "normal_missing_likeness_same_mic_pastes",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "short_one_word_just_below_short_confirm_holds",
+      "input": {
+        "spokenText": "Yes",
+        "recordedLikeness": 0.4999,
+        "voicedSeconds": 2.0
+      }
+    },
+    {
+      "name": "short_one_word_at_short_confirm_pastes",
+      "input": {
+        "spokenText": "Yes",
+        "recordedLikeness": 0.50,
+        "voicedSeconds": 2.0
+      }
+    },
+    {
+      "name": "short_russian_bystander_holds_bystander_suspect",
+      "input": {
+        "spokenText": "Да, хорошо",
+        "recordedLikeness": 0.22,
+        "voicedSeconds": 0.9
+      }
+    },
+    {
+      "name": "short_by_voiced_duration_under_1_5s_holds",
+      "input": {
+        "spokenText": "one two three four five",
+        "recordedLikeness": 0.45,
+        "voicedSeconds": 1.49
+      }
+    },
+    {
+      "name": "duration_at_1_5s_with_five_words_uses_normal_bar",
+      "input": {
+        "spokenText": "one two three four five",
+        "recordedLikeness": 0.45,
+        "voicedSeconds": 1.50
+      }
+    },
+    {
+      "name": "whisper_mode_without_spoken_score_holds_unverified_whisper",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "isWhisperModeActive": true,
+        "recordedLikeness": 0.88,
+        "voicedSeconds": 4.0
+      }
+    },
+    {
+      "name": "whisper_mode_with_weak_spoken_score_holds_unverified_whisper",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "isWhisperModeActive": true,
+        "recordedLikeness": 0.88,
+        "spokenLikeness": 0.4999,
+        "voicedSeconds": 4.0
+      }
+    },
+    {
+      "name": "whisper_mode_with_strong_spoken_anchor_on_proven_mic_pastes",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "isWhisperModeActive": true,
+        "recordedLikeness": 0.88,
+        "spokenLikeness": 0.50,
+        "voicedSeconds": 4.0
+      }
+    },
+    {
+      "name": "whisper_mode_on_unproven_changed_mic_holds_even_with_high_spoken",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "isWhisperModeActive": true,
+        "spokenLikeness": 0.65,
+        "microphoneChanged": true,
+        "usualVoiceProvenOnActiveMic": false
+      }
+    },
+    {
+      "name": "acoustic_whisper_weak_spoken_holds",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "isWhisperAudio": true,
+        "recordedLikeness": 0.44,
+        "spokenLikeness": 0.44,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "others_only_holds_bystander_never_erases",
+      "input": {
+        "spokenText": "the numbers for next week",
+        "othersOnlyDetected": true,
+        "recordedLikeness": 0.42,
+        "voicedSeconds": 6.4
+      }
+    },
+    {
+      "name": "changed_mic_unproven_missing_score_holds_never_fails_open",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "microphoneChanged": true,
+        "usualVoiceProvenOnActiveMic": false,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "changed_mic_unproven_borderline_holds",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.4999,
+        "microphoneChanged": true,
+        "usualVoiceProvenOnActiveMic": false,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "changed_mic_unproven_strong_owner_pastes",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.50,
+        "microphoneChanged": true,
+        "usualVoiceProvenOnActiveMic": false,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "changed_mic_proven_by_usual_voice_uses_normal_bar",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.42,
+        "microphoneChanged": true,
+        "usualVoiceProvenOnActiveMic": true,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "very_quiet_relative_12db_drop_missing_score_holds",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "ownLoudnessDBFS": -22.0,
+        "takeLoudnessDBFS": -34.0,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "very_quiet_relative_12db_drop_below_045_holds",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.4499,
+        "ownLoudnessDBFS": -22.0,
+        "takeLoudnessDBFS": -34.0,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "very_quiet_relative_12db_drop_at_045_pastes",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.45,
+        "ownLoudnessDBFS": -22.0,
+        "takeLoudnessDBFS": -34.0,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "very_quiet_absolute_below_minus45_holds",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.42,
+        "takeLoudnessDBFS": -45.1,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "very_quiet_short_requires_050",
+      "input": {
+        "spokenText": "Okay sure",
+        "recordedLikeness": 0.47,
+        "ownLoudnessDBFS": -22.0,
+        "takeLoudnessDBFS": -36.0,
+        "voicedSeconds": 1.0
+      }
+    },
+    {
+      "name": "not_quiet_11_9db_drop_uses_normal_bar",
+      "input": {
+        "spokenText": "see you all at the station on friday",
+        "recordedLikeness": 0.40,
+        "ownLoudnessDBFS": -22.0,
+        "takeLoudnessDBFS": -33.9,
+        "voicedSeconds": 3.0
+      }
+    },
+    {
+      "name": "a_circled_letter_counts_as_a_word",
+      "input": {
+        "spokenText": "Meet me at gate Ⓐ",
+        "recordedLikeness": 0.40,
+        "voicedSeconds": 2.0
+      }
+    }
+  ]
+}

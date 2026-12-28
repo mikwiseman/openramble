@@ -1,7 +1,7 @@
 #!/bin/bash
 # Banish everything that should be green before committing.
 #
-# ./scripts/check.sh both packages + application + network gate
+# ./scripts/check.sh the packages + application + network gate
 # ./scripts/check.sh --fast packets and gate only (seconds, no Xcode)
 # ./scripts/check.sh --app application only
 # ./scripts/check.sh --ios the iPhone app, in the iOS Simulator (CI runs it on
@@ -74,7 +74,7 @@ Check the network: curl -sSI https://github.com/sparkle-project/Sparkle/releases
 # --- Steps ------------------------------------------------------------------
 
 run_packages() {
-  for package in DictationCore LocalASR; do
+  for package in DictationCore LocalASR VoiceLessons; do
     echo "→ $package"
     local log
     log=$(mktemp)
@@ -119,7 +119,7 @@ run_shared_core() {
   # The same scope CI uses: the core crates. The desktop app is built by its
   # own job, because on Linux it needs GTK and WebKit and a missing system
   # library is not a regression in the shared logic.
-  CORE_PACKAGES=(-p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web)
+  CORE_PACKAGES=(-p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-game)
   if cargo fmt --all --check > "$log" 2>&1 \
      && cargo clippy "${CORE_PACKAGES[@]}" --all-targets --all-features -- -D warnings >> "$log" 2>&1 \
      && cargo test "${CORE_PACKAGES[@]}" --all-features >> "$log" 2>&1; then
@@ -163,6 +163,7 @@ run_shared_core() {
       || fail "The macOS pipeline or starter dictionary no longer matches what is committed."
     cargo test -p ramble-text --test conformance > /dev/null 2>&1 \
       && cargo test -p ramble-core --test voice_lock_conformance > /dev/null 2>&1 \
+      && cargo test -p ramble-core --test draft_hold_conformance > /dev/null 2>&1 \
       || fail "The Rust core no longer reproduces what macOS produced."
     green "both implementations agree"
   else
@@ -236,6 +237,8 @@ run_network_gate() {
   echo "→ Diagnostics Surface"
   ./scripts/check-diagnostics-surface.sh > /dev/null || fail "Diagnostics gate failed."
   green "diagnostics stay opt-in"
+  ./scripts/check-tests-stay-away.sh > /dev/null || fail "A test reaches for the installed Ramble."
+  green "tests leave the installed Ramble alone"
 }
 
 case "$MODE" in

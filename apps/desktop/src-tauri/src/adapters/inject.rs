@@ -13,6 +13,9 @@
 //! outright and checked by CI. The same rule has to hold here, by the means each
 //! platform offers.
 
+pub(crate) mod receipt;
+pub(crate) use receipt::Receipt;
+
 use arboard::Clipboard;
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -46,7 +49,7 @@ impl PendingPaste {
 #[derive(Clone)]
 pub struct Target {
     #[cfg(windows)]
-    window: super::windows_paste::PasteTarget,
+    pub(super) window: super::windows_paste::PasteTarget,
     #[cfg(target_os = "linux")]
     focus: u32,
     #[cfg(target_os = "linux")]
@@ -657,7 +660,7 @@ pub fn write_excluded_from_history(text: &str) -> Result<(), InjectError> {
     Ok(())
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum InjectError {
     NoTarget,
     Clipboard(String),
@@ -735,6 +738,14 @@ fn bring_forward(window: &Target) {
 /// Capture can start immediately. Only an overlapping paste waits for the
 /// previous recipient's read window, without holding the clipboard lock.
 fn paste(text: &str, target: &Target) -> Result<(), InjectError> {
+    paste_checked(text, target, || true)
+}
+
+fn paste_checked(
+    text: &str,
+    target: &Target,
+    permitted: impl Fn() -> bool,
+) -> Result<(), InjectError> {
     static LAST_PASTE: Mutex<Option<std::thread::JoinHandle<()>>> = Mutex::new(None);
     let mut previous = LAST_PASTE.lock().unwrap_or_else(|e| e.into_inner());
     // Take over the restore first. Otherwise a slow reader of the previous
@@ -799,6 +810,9 @@ fn paste(text: &str, target: &Target) -> Result<(), InjectError> {
     });
 
     let ready = || {
+        if !permitted() {
+            return Err(InjectError::NoTarget);
+        }
         with_clipboard(|state| {
             let paste = state.pending.as_ref().ok_or(InjectError::NoTarget)?;
             let current = state.clipboard.get_text().ok();

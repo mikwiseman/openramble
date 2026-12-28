@@ -35,6 +35,20 @@ func usage() -> Never {
                              experimental batching and independent models
       serve                  load once, then answer JSON requests on stdin
                              (the scorecard's warm lane)
+      join-mics <in> <out>   join a 3-channel MacBook WAV into one mono WAV
+                             (--mode offline|streaming, --rate 16000|48000,
+                              --speaker weight.bin --owner sample.wav)
+      count-cleaner          count how many recordings the voice cleaner would
+                             clean, accept, or drop 4+ words on (numbers only)
+      check-cleaner <folder> --cleaner <file>
+                             count how often the app's own way through the voice
+                             cleaner gives the right answers of a check folder
+      time-take <clip.wav>… --voice <wav> --cleaner <file> --helper <file>
+                             the wait after the key, on the app's own path
+
+      camera-check [--sync <bt_sync.bin>] <film_or_cuts> <wav> [...]
+                             inspect AV offset, fps, repeats, jitter, and mouth cut
+                             geometry (one JSON line per pair; no words)
 
     Environment:
       WAI_MODELS_ROOT        install root (Application Support by default)
@@ -173,6 +187,47 @@ let operands = Array(arguments.dropFirst())
 switch command {
 case "serve":
     try await serve(directory: resolveEngineDirectory())
+
+case "join-mics":
+    joinMics(operands)
+
+case "count-cleaner":
+    try await countCleaner(operands)
+
+case "check-cleaner":
+    await checkCleaner(operands)
+
+case "time-take":
+    await timeTake(operands)
+
+case "camera-check":
+    var syncOverride: URL?
+    var pairs: [(URL, URL)] = []
+    var idx = 0
+    while idx < operands.count {
+        if operands[idx] == "--sync", idx + 1 < operands.count {
+            syncOverride = URL(fileURLWithPath: operands[idx + 1])
+            idx += 2
+            continue
+        }
+        guard idx + 1 < operands.count else { usage() }
+        pairs.append((URL(fileURLWithPath: operands[idx]), URL(fileURLWithPath: operands[idx + 1])))
+        idx += 2
+    }
+    guard !pairs.isEmpty else { usage() }
+    for (filmURL, wavURL) in pairs {
+        do {
+            let report = try await CameraCheck.inspect(
+                filmOrCutsURL: filmURL,
+                wavURL: wavURL,
+                syncWeightsURL: syncOverride
+            )
+            print(try report.jsonLine())
+        } catch {
+            fputs("camera-check error (\(filmURL.lastPathComponent)): \(error)\n", stderr)
+            exit(70)
+        }
+    }
 
 case "batch-benchmark":
     try await benchmarkBatch(operands, directory: resolveEngineDirectory())

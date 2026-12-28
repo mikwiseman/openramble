@@ -11,6 +11,7 @@ import { blade, clamp, rgba } from "../reeds.js";
 import { app } from "./app.js";
 import { attribute, make, part, show, write } from "./dom.js";
 import { BARE, facts, isUp, lastWinds, plantField, saidOn } from "./home-rules.mjs";
+import { isPlainKey } from "./keys.mjs";
 
 /** How long the field needs to grow, and one reed that became longer. Milliseconds. */
 const GROWS = 1000;
@@ -218,6 +219,7 @@ export function numbersFoot(frame, isSeen, toYear) {
     if (id) frame.openSaid(id);
   }
   function onKey(event) {
+    if (!isPlainKey(event)) return;
     const [forward, back] = isRight ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"];
     const from = day ?? lastDay();
     const to = { [forward]: day === null ? from : from + 1, [back]: from - 1, PageUp: from + 7, PageDown: from - 7, Home: 0, End: lastDay() }[event.key];
@@ -238,7 +240,7 @@ export function numbersFoot(frame, isSeen, toYear) {
     const name = say.label("stats.picture");
     const year = make("button", { type: "button", className: "home-year", title: name, "aria-label": name, dataset: { does: "year" } }, small);
     year.addEventListener("click", () => toYear("year"));
-    const words = make("button", { type: "button", className: "home-numbers", dataset: { does: "numbers" } }, count, about);
+    const words = make("button", { type: "button", className: "home-numbers", title: name, dataset: { does: "numbers" } }, count, about);
     words.addEventListener("click", () => toYear("numbers"));
     foot = { reeds: reedsOn(canvas), field, count, about, year: yearOn(small), hasYear: year };
     return [make("div", { className: "home-over" }, words, year), make("div", { className: "home-room" }, field)];

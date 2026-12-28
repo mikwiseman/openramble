@@ -56,8 +56,8 @@ public enum CorrectionLearning {
         existing: [DictionaryReplacement] = [],
         protecting spans: [ProtectedSpan] = []
     ) -> [DictionaryReplacement] {
-        let tokens = original.split { !$0.isLetter && !$0.isNumber && $0 != "-" }
-        let originalWords = tokens.map(String.init)
+        let originalTokens = wordTokens(from: original)
+        let originalWords = originalTokens.map(\.word)
         let editedWords = words(from: edited)
         guard !originalWords.isEmpty, !editedWords.isEmpty else { return [] }
         // The ceiling is checked before the diff, and not after it: the whole
@@ -73,39 +73,17 @@ public enum CorrectionLearning {
         var proposals: [DictionaryReplacement] = []
 
         for pair in substitutions(from: originalWords, to: editedWords) {
-            var spoken = pair.original.joined(separator: " ")
-            var written = pair.edited.joined(separator: " ")
-            guard spoken.lowercased() != written.lowercased() || spoken != written else {
-                continue
-            }
-            guard looksLikeTerm(spoken: spoken, written: written) else { continue }
-            if LittleWords.isLittle(spoken) {
-                // Keep the context that justified this edit. Never turn a
-                // correction of "an I model" into a rule for every "I".
-                let index = pair.start
-                let word = tokens[index]
-                guard index > 0, LittleWords.allowsMatch(
-                    spoken: spoken, written: written, in: original, range: word.startIndex..<word.endIndex
-                ) else { continue }
-                var left = originalWords[index - 1]
-                guard !protectedWords.contains(left.lowercased()),
-                      original[tokens[index - 1].endIndex..<word.startIndex].allSatisfy(\.isWhitespace) else { continue }
-                if index == 1, LittleWords.isLittle(left), left.dropFirst().allSatisfy(\.isLowercase) {
-                    left = left.lowercased()
-                }
-                spoken = "\(left) \(spoken)"
-                written = "\(left) \(written)"
-            }
-            guard !known.contains(spoken.lowercased()) else { continue }
-            // At least one word from the protected piece - the sentence is discarded
-            // entirely: editing inside the code does not make the term.
-            guard !pair.original.contains(where: { protectedWords.contains($0.lowercased()) }) else {
-                continue
-            }
-            // The same pair can appear twice in the text (“open
-            // sentry and close sentry"). The second copy in the dictionary is nothing
-            // adds, but a person would have to delete it on a separate line.
-            guard seen.insert("\(spoken.lowercased())\u{0}\(written)").inserted else { continue }
+            let origSlice = Array(originalWords[pair.origRange])
+            let editSlice = Array(editedWords[pair.editRange])
+            guard origSlice != editSlice,
+                  !isGluedOrContained(original: origSlice, edited: editSlice),
+                  looksLikeTerm(spoken: origSlice, written: editSlice),
+                  let (spoken, written) = resolvePair(
+                      pair, original: original, tokens: originalTokens, edited: editSlice, protectedWords: protectedWords
+                  ),
+                  !known.contains(spoken.lowercased()),
+                  !words(from: spoken).contains(where: { protectedWords.contains($0.lowercased()) }),
+                  seen.insert("\(spoken.lowercased())\u{0}\(written)").inserted else { continue }
             // Terms from the edit are not written in Latin - just like in the starter
             // set: the inflected stem would invent matches.
             proposals.append(DictionaryReplacement(spoken: spoken, written: written, inflects: false))
@@ -116,10 +94,14 @@ public enum CorrectionLearning {
 
     // MARK: - Diff
 
+    private struct WordToken {
+        let word: String
+        let range: Range<String.Index>
+    }
+
     private struct Substitution {
-        let start: Int
-        let original: [String]
-        let edited: [String]
+        let origRange: Range<Int>
+        let editRange: Range<Int>
     }
 
     /// Pairs “replaced piece → what was replaced with” according to LCS alignment of words.
@@ -135,21 +117,20 @@ public enum CorrectionLearning {
         var result: [Substitution] = []
         var i = original.count
         var j = edited.count
-        var pendingOriginal: [String] = []
-        var pendingEdited: [String] = []
+        var pendingOrig: [Int] = []
+        var pendingEdit: [Int] = []
 
         func flush() {
             defer {
-                pendingOriginal = []
-                pendingEdited = []
+                pendingOrig = []
+                pendingEdit = []
             }
-            guard !pendingOriginal.isEmpty, !pendingEdited.isEmpty else { return }
-            guard pendingOriginal.count <= 3, pendingEdited.count <= 3 else { return }
+            guard !pendingOrig.isEmpty, !pendingEdit.isEmpty else { return }
+            guard pendingOrig.count <= 3, pendingEdit.count <= 3 else { return }
             result.append(
                 Substitution(
-                    start: i,
-                    original: pendingOriginal.reversed(),
-                    edited: pendingEdited.reversed()
+                    origRange: pendingOrig.last!..<(pendingOrig.first! + 1),
+                    editRange: pendingEdit.last!..<(pendingEdit.first! + 1)
                 )
             )
         }
@@ -163,15 +144,15 @@ public enum CorrectionLearning {
             } else if i > 0, j > 0,
                       original[i - 1].lowercased() == edited[j - 1].lowercased() {
                 // The word is the same, but the case is different - this is also an edit.
-                pendingOriginal.append(original[i - 1])
-                pendingEdited.append(edited[j - 1])
+                pendingOrig.append(i - 1)
+                pendingEdit.append(j - 1)
                 i -= 1
                 j -= 1
             } else if j > 0, i == 0 || table[i][j - 1] >= table[i - 1][j] {
-                pendingEdited.append(edited[j - 1])
+                pendingEdit.append(j - 1)
                 j -= 1
             } else {
-                pendingOriginal.append(original[i - 1])
+                pendingOrig.append(i - 1)
                 i -= 1
             }
         }
@@ -193,45 +174,94 @@ public enum CorrectionLearning {
 
     // MARK: - Filters
 
-    private static func words(from text: String) -> [String] {
-        text.split { !$0.isLetter && !$0.isNumber && $0 != "-" }.map(String.init)
+    private static func words(from text: String) -> [String] { wordTokens(from: text).map(\.word) }
+
+    private static func wordTokens(from text: String) -> [WordToken] {
+        var result: [WordToken] = []
+        var i = text.startIndex
+        let isChar: (Character) -> Bool = { $0.isLetter || $0.isNumber || $0 == "-" }
+        while i < text.endIndex {
+            while i < text.endIndex, !isChar(text[i]) { i = text.index(after: i) }
+            guard i < text.endIndex else { break }
+            let start = i
+            while i < text.endIndex, isChar(text[i]) { i = text.index(after: i) }
+            result.append(WordToken(word: String(text[start..<i]), range: start..<i))
+        }
+        return result
     }
 
-    /// Does the correction look like the term for which the dictionary was created?
-    ///
-    /// You cannot check only the Latin alphabet on the right: in a text that is entirely
-    /// in Latin, this sign does not mean anything, and the usual editing of speech
-    /// would pass for the term. Measurement: “please send me the file” → “…a file”
-    /// gave the replacement “the” → “a”, after which each subsequent dictation
-    /// silently turned “The report is on the desk” into “A report is on a desk.”
-    ///
-    /// Therefore, a signal is considered not to be the presence of the Latin alphabet, but its appearance where
-    /// it was not there, or a register that a regular word does not have:
-    ///
-    /// 1. **Change of writing** - there is no Latin on the left, there is on the right. Exactly that
-    /// what the term looks like when heard in Cyrillic: “post gerz” → “Postgres”.
-    /// 2. **Brand register** - capital not at the beginning of the word: “GitHub”, “macOS”,
-    /// "API". Capitalizing only the first letter is not considered a signal: it
-    /// is indistinguishable from the beginning of a sentence, and pairs like
-    /// “The” → “the” together with its opposite “the” → “The”.
-    ///
-    /// One Latin letter is not enough for the term: “world” → “a” formally replaces
-    /// writing, but as a replacement throughout the text it is too expensive.
-    ///
-    /// The brand register is not a Latin privilege. A Russian abbreviation or
-    /// brand has it too ("\u{0420}\u{0416}\u{0414}", "\u{0412}\u{041A}\u{043E}\u{043D}\u{0442}\u{0430}\u{043A}\u{0442}\u{0435}"), and counting only Latin letters
-    /// meant such a correction taught the dictionary nothing. A capital at the
-    /// start of a word is still no signal in either alphabet.
-    private static func looksLikeTerm(spoken: String, written: String) -> Bool {
-        let hasBrandRegister = words(from: written).contains { word in
-            word.dropFirst().contains { $0.isUppercase }
+    private static func isGluedOrContained(original: [String], edited: [String]) -> Bool {
+        let origLow = original.map { $0.lowercased() }, editLow = edited.map { $0.lowercased() }
+        if edited.count > original.count,
+           (0...(editLow.count - origLow.count)).contains(where: { editLow[$0..<($0 + origLow.count)].elementsEqual(origLow) }) {
+            return true
         }
-        if hasBrandRegister, written.filter({ $0.isLetter }).count >= 2 { return true }
+        guard edited.count == 1 else { return false }
+        let glued = edited[0]
+        if original.count >= 2, original.joined() == glued { return true }
+        if let head = original.first, glued.count > head.count, glued.hasPrefix(head) {
+            let tail = glued.dropFirst(head.count)
+            return tail.first?.isUppercase == true && tail.dropFirst().contains(where: \.isLowercase)
+        }
+        return false
+    }
 
-        guard written.filter({ $0.isLetter && $0.isASCII }).count >= 2 else { return false }
+    private static func resolvePair(
+        _ pair: Substitution, original: String, tokens: [WordToken], edited: [String], protectedWords: Set<String>
+    ) -> (String, String)? {
+        let origSlice = tokens[pair.origRange].map(\.word)
+        let spoken = origSlice.joined(separator: " "), written = edited.joined(separator: " ")
+        if origSlice.count > 1 { return origSlice.allSatisfy(LittleWords.isLittle) ? nil : (spoken, written) }
 
-        let spokenHasLatin = spoken.contains { $0.isLetter && $0.isASCII }
-        let writtenHasLatin = written.contains { $0.isLetter && $0.isASCII }
-        return !spokenHasLatin && writtenHasLatin
+        let word = origSlice[0], idx = pair.origRange.lowerBound
+        let sameClause: (Int, Int) -> Bool = {
+            original[tokens[$0].range.upperBound..<tokens[$1].range.lowerBound].allSatisfy(\.isWhitespace)
+        }
+        let normLeft: (Int) -> String = { leftIdx in
+            let w = tokens[leftIdx].word
+            return (leftIdx == 0 && w.first?.isUppercase == true && w.dropFirst().allSatisfy(\.isLowercase)
+                    && (LittleWords.isLittle(w) || isOrdinaryWord(w))) ? w.lowercased() : w
+        }
+        if LittleWords.isLittle(word) {
+            guard idx > 0, sameClause(idx - 1, idx),
+                  LittleWords.allowsMatch(spoken: word, written: written, in: original, range: tokens[idx].range) else { return nil }
+            let left = normLeft(idx - 1)
+            return ("\(left) \(word)", "\(left) \(written)")
+        }
+        guard isOrdinaryWord(word) else { return (spoken, written) }
+        if word.lowercased() == written.lowercased(),
+           written.contains(where: \.isLowercase), written.dropFirst().contains(where: \.isUppercase) {
+            return (spoken, written)
+        }
+        let ok: (Int) -> Bool = { !LittleWords.isLittle(tokens[$0].word) && !protectedWords.contains(tokens[$0].word.lowercased()) }
+        if idx + 1 < tokens.count, sameClause(idx, idx + 1), ok(idx + 1) {
+            return ("\(word) \(tokens[idx + 1].word)", "\(written) \(tokens[idx + 1].word)")
+        }
+        if idx > 0, sameClause(idx - 1, idx), ok(idx - 1) {
+            let left = normLeft(idx - 1)
+            return ("\(left) \(word)", "\(left) \(written)")
+        }
+        return nil
+    }
+
+    private static func isOrdinaryWord(_ word: String) -> Bool {
+        guard word.count >= 3, word.allSatisfy(\.isLetter) else { return false }
+        let low = word.lowercased()
+        if low.unicodeScalars.allSatisfy({ (0x61...0x7A).contains($0.value) }) { return EnglishWords.common.contains(low) }
+        let folded = low.replacing("ё", with: "е")
+        guard folded.unicodeScalars.allSatisfy({ (0x0430...0x044F).contains($0.value) }) else { return false }
+        let letters = Array(folded.utf16)
+        return !RussianBrands.known.contains(letters) && RussianWords.common.has(letters[...])
+    }
+
+    private static func looksLikeTerm(spoken: [String], written: [String]) -> Bool {
+        let joined = written.joined(separator: " ")
+        if written.contains(where: { $0.dropFirst().contains(where: \.isUppercase) }),
+           joined.filter(\.isLetter).count >= 2 { return true }
+        if written.count >= 2, written.allSatisfy({ $0.first?.isUppercase == true }),
+           spoken.contains(where: { $0.first?.isLowercase == true }),
+           written.contains(where: { !isOrdinaryWord($0) && !LittleWords.isLittle($0) }) { return true }
+        guard joined.filter({ $0.isLetter && $0.isASCII }).count >= 2 else { return false }
+        return !spoken.joined().contains { $0.isLetter && $0.isASCII } && joined.contains { $0.isLetter && $0.isASCII }
     }
 }

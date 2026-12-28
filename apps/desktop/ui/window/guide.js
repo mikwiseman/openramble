@@ -36,9 +36,11 @@ export function guidePage(frame) {
 
   // What was said, or what was typed for it.
   let shows = "typed";
-  const examples = part(make("div", { className: "examples" }));
-  const drawExamples = () =>
-    examples.draw([shows], () => [
+  const exampleTabs = part(make("div"));
+  const exampleList = make("dl", { "aria-live": "polite" });
+  const examples = make("div", { className: "examples" }, exampleTabs.host, exampleList);
+  const drawExamples = () => {
+    exampleTabs.draw([shows], () =>
       textTabs({
         name: say.say("guide.compare"), isSmall: true, does: "example", choice: shows,
         options: [{ id: "said", label: say.label("guide.said") }, { id: "typed", label: say.label("guide.typed") }],
@@ -46,11 +48,11 @@ export function guidePage(frame) {
           shows = next;
           drawExamples();
         },
-      }),
-      make("dl", { "aria-live": "polite" }, EXAMPLES[say.language === "ru" ? "ru" : "en"].flatMap(([name, pair]) =>
-        // English or Russian speech, whatever the window reads in.
-        [make("dt", {}, say.label(name)), own(say.say(shows === "said" ? `said.${pair}` : `typed.${pair}`), "dd")])),
-    ]);
+      }));
+    exampleList.replaceChildren(...EXAMPLES[say.language === "ru" ? "ru" : "en"].flatMap(([name, pair]) =>
+      // English or Russian speech, whatever the window reads in.
+      [make("dt", {}, say.label(name)), own(say.say(shows === "said" ? `said.${pair}` : `typed.${pair}`), "dd")]));
+  };
   drawExamples();
 
   const back = pill({ label: say.label("wizard.back"), icon: "il-back", kind: "soft", does: "back", act: () => frame.leave() });
@@ -62,13 +64,13 @@ export function guidePage(frame) {
       item([say.label("guide.hold"), " ", keyCap()], words("guide.holdText"), words("dictating.handsFree", { key: keyCap() })),
       item(say.label("welcome.waiting"), words("guide.waitingHere", { key: keyCap(), later: say.label("take.later") })),
       about("guide.clipboard", "guide.clipboardText"),
-      item(say.label("guide.signs"), make("ul", { className: "signs" },
+      item(say.label("guide.signs"), make("ul", { className: "signs", role: "list" },
         sign(face.listening, "take.listening", "sign.listeningText"),
         sign(face.writing, "take.writing", "sign.writingText"),
         sign(face.done, "sign.done", "sign.doneText"),
         sign(face.need, "sign.needsYou", "sign.needsYouText")))),
     chapter("cleanVerbatim",
-      item(say.label("guide.rules"), words("guide.rulesText"), words("guide.rulesLanguages"), examples.host),
+      item(say.label("guide.rules"), words("guide.rulesText"), words("guide.rulesLanguages"), examples),
       about("guide.scratch", "guide.scratchText", spoken("scratch")),
       about("guide.newLine", "guide.newLineText", spoken("newLine"))),
     chapter("terms.title",

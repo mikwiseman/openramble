@@ -21,6 +21,9 @@ let package = Package(
         // `engine/` folder: C11 + Apple Silicon Metal on macOS and iOS arm64,
         // pure C11 on Intel Macs, Windows, Linux and the server.
         .package(name: "ORE", path: "../../engine"),
+        // The second recognizer for English, on Apple silicon Macs. A stub
+        // until scripts/build-cohere-ear.sh has built it.
+        .package(path: "../CohereEar"),
     ],
     targets: [
         .target(
@@ -28,6 +31,7 @@ let package = Package(
             dependencies: [
                 .product(name: "DictationCore", package: "DictationCore"),
                 .product(name: "ORE", package: "ORE"),
+                .product(name: "CohereEar", package: "CohereEar", condition: .when(platforms: [.macOS])),
             ],
             resources: [.process("Resources")],
             swiftSettings: [.swiftLanguageMode(.v6)]
@@ -43,7 +47,10 @@ let package = Package(
         ),
         .testTarget(
             name: "LocalASRTests",
-            dependencies: ["LocalASR"],
+            dependencies: [
+                "LocalASR",
+                .product(name: "DictationCore", package: "DictationCore"),
+            ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // End-to-end tests: dictation controller, real model and real

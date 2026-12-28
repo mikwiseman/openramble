@@ -416,6 +416,722 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
     }
 
+    @MainActor
+    func testSuccessfulManualPasteAfterAutomaticRecoveryRetiresTheMovedSound() async throws {
+        let take = try abandonedWAV("take-waiting.wav", sampleBytes: 32_000)
+        let store = RecordingRecoveryStore(directory: recovered)
+        let inserter = FakeInserter()
+        await inserter.setError(.pasteNotRead)
+        let controller = DictationController(
+            capture: WaitingCapture(file: take),
+            transcribe: { _ in ASRResult(text: "Friday.", audioDuration: 1, processingDuration: 0) },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: store
+        )
+        controller.onTakeFinished = { _, _, _, _, _ in false }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        controller.stop()
+        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
+        let result = try await store.importAbandoned(from: takes)
+        let moved = try XCTUnwrap(result.recordings.first)
+        controller.retryLanded(waiting)
+
+        await RecordingFileDisposer.shared.waitUntilIdle()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: moved.path))
+        let afterRestart = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertEqual(afterRestart.recordings, [])
+    }
+
+    private final class DispositionWaitingCapture: AudioCapturing, @unchecked Sendable {
+        private let lock = NSLock()
+        private var files: [URL]
+        private var currentFile: URL?
+        private var disposition: RecordingDisposition?
+
+        init(files: [URL]) {
+            self.files = files
+        }
+
+        func startRecording() async throws -> URL {
+            lock.withLock {
+                let next = files.removeFirst()
+                currentFile = next
+                return next
+            }
+        }
+
+        func startRecording(
+            session: DictationSessionID,
+            disposition: RecordingDisposition
+        ) async throws -> URL {
+            let file = try await startRecording()
+            lock.withLock { self.disposition = disposition }
+            disposition.register([file])
+            return file
+        }
+
+        func stopRecording() async throws -> (url: URL, duration: TimeInterval) {
+            let file = lock.withLock { currentFile! }
+            return (file, 1)
+        }
+
+        func freezeRecording() async throws -> CapturedRecording {
+            let (file, disp) = lock.withLock {
+                defer { disposition = nil }
+                return (currentFile!, disposition)
+            }
+            return CapturedRecording(
+                url: file,
+                duration: 1,
+                disposition: disp ?? RecordingDisposition()
+            )
+        }
+
+        func abortRecording() async {}
+    }
+
+    private final class HeldIntentProbe: @unchecked Sendable {
+        private let condition = NSCondition()
+        private var entered = false
+        private var blocked = true
+
+        func persist(_ urls: [URL]) -> [URL]? {
+            condition.lock()
+            if !entered {
+                entered = true
+                condition.broadcast()
+                while blocked { condition.wait() }
+            }
+            condition.unlock()
+            var markers: [URL] = []
+            do {
+                let audioTargets = urls.filter(RecordingDeletionIntent.owns)
+                let batchMarker = try RecordingDeletionIntent.persistBatch(for: audioTargets)
+                for target in audioTargets {
+                    markers.append(try RecordingDeletionIntent.persist(for: target))
+                }
+                if let batchMarker { markers.append(batchMarker) }
+                return urls + markers
+            } catch {
+                return nil
+            }
+        }
+
+        func waitUntilEntered() {
+            condition.lock()
+            while !entered { condition.wait() }
+            condition.unlock()
+        }
+
+        func release() {
+            condition.lock()
+            blocked = false
+            condition.broadcast()
+            condition.unlock()
+        }
+    }
+
+    private actor HeldPasteNotReadInserter: TextInserting {
+        let entered = Gate()
+        let allow = Gate()
+
+        func insert(_ text: String, into target: TargetApplication?) async throws {
+            await entered.open()
+            await allow.pass()
+            throw TextInsertionError.pasteNotRead
+        }
+
+        func pressReturn() async throws {}
+        nonisolated func frontmostApplication() -> TargetApplication? { nil }
+    }
+
+    /// The Mac does not let an async function wait for a semaphore itself.
+    private nonisolated static func signal(of semaphore: DispatchSemaphore) async -> DispatchTimeoutResult {
+        await withCheckedContinuation { waiting in
+            DispatchQueue.global().async { waiting.resume(returning: semaphore.wait(timeout: .now() + 2)) }
+        }
+    }
+
+    private nonisolated static func makeFirstSyncBlockedStore(
+        directory: URL,
+        enteredRepair: DispatchSemaphore,
+        allowRepair: DispatchSemaphore
+    ) -> RecordingRecoveryStore {
+        let lock = NSLock()
+        var blockedOnce = false
+        return RecordingRecoveryStore(
+            directory: directory,
+            wavSynchronizer: { handle in
+                let shouldBlock = lock.withLock {
+                    if !blockedOnce {
+                        blockedOnce = true
+                        return true
+                    }
+                    return false
+                }
+                if shouldBlock {
+                    enteredRepair.signal()
+                    _ = allowRepair.wait(timeout: .now() + 5)
+                }
+                try handle.synchronize()
+            },
+            partialMover: { try FileManager.default.moveItem(at: $0, to: $1) }
+        )
+    }
+
+    /// Deterministic stand-in for the race where automatic recovery already
+    /// occupies the store actor while a failed paste leaves its sound for retry:
+    /// retry tracking must attach before idle without waiting on the store's I/O.
+    @MainActor
+    func testManualPasteRetiresSoundMovedWhileImportHeldRecoveryStoreActor() async throws {
+        _ = try abandonedWAV("memory-recovery-blocker.wav.partial", sampleBytes: 3_200)
+        let take = try abandonedWAV("take-waiting.wav", sampleBytes: 32_000)
+        let takesURL = try XCTUnwrap(takes)
+        let enteredRepair = DispatchSemaphore(value: 0)
+        let allowRepair = DispatchSemaphore(value: 0)
+        let store = Self.makeFirstSyncBlockedStore(
+            directory: recovered,
+            enteredRepair: enteredRepair,
+            allowRepair: allowRepair
+        )
+
+        let importing = Task.detached { try await store.importAbandoned(from: takesURL) }
+        let waited = await Self.signal(of: enteredRepair)
+        XCTAssertEqual(waited, .success)
+        defer { allowRepair.signal() }
+
+        let inserter = FakeInserter()
+        await inserter.setError(.pasteNotRead)
+        let controller = DictationController(
+            capture: WaitingCapture(file: take),
+            transcribe: { _ in ASRResult(text: "Friday.", audioDuration: 1, processingDuration: 0) },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: store
+        )
+        controller.onTakeFinished = { _, _, _, _, _ in false }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        controller.stop()
+        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
+
+        allowRepair.signal()
+        let result = try await importing.value
+        let moved = try XCTUnwrap(result.recordings.first)
+        controller.retryLanded(waiting)
+
+        await RecordingFileDisposer.shared.waitUntilIdle()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: moved.path))
+        let afterRestart = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertEqual(afterRestart.recordings, [])
+    }
+
+    /// When manual paste finishes, the host drops its last reference to the
+    /// waiting disposition right away while the disposer persists the delete
+    /// intent asynchronously. Even if automatic recovery is already mid-repair
+    /// on that exact file and moves it before the intent hits disk, the moved
+    /// copy must still be retired.
+    @MainActor
+    func testManualPasteRetiresSoundWhenImportMovesMidRepairAfterCallerDropsRef() async throws {
+        let take = try abandonedWAV("take-waiting.wav", sampleBytes: 32_000)
+        let takesURL = try XCTUnwrap(takes)
+        let enteredRepair = DispatchSemaphore(value: 0)
+        let allowRepair = DispatchSemaphore(value: 0)
+        let store = Self.makeFirstSyncBlockedStore(
+            directory: recovered,
+            enteredRepair: enteredRepair,
+            allowRepair: allowRepair
+        )
+        let intentProbe = HeldIntentProbe()
+        let disposer = RecordingFileDisposer(intentPersistence: intentProbe.persist)
+        let inserter = FakeInserter()
+        await inserter.setError(.pasteNotRead)
+        let controller = DictationController(
+            capture: DispositionWaitingCapture(files: [take]),
+            transcribe: { _ in ASRResult(text: "Friday.", audioDuration: 1, processingDuration: 0) },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+            recordingRecovery: store, disposer: disposer
+        )
+        controller.onTakeFinished = { _, _, _, _, _ in false }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        controller.stop()
+        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+
+        let importing = Task.detached { try await store.importAbandoned(from: takesURL) }
+        let waited = await Self.signal(of: enteredRepair)
+        XCTAssertEqual(waited, .success)
+        defer {
+            allowRepair.signal()
+            intentProbe.release()
+        }
+
+        // Mirror AppState: clear pendingRecoveryFile at idle, retire on paste,
+        // and drop the host's strong reference while disposer is paused.
+        do {
+            let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
+            controller.releaseDeliveredWords()
+            controller.retryLanded(waiting)
+        }
+        await Task.detached { intentProbe.waitUntilEntered() }.value
+
+        allowRepair.signal()
+        _ = try await importing.value
+        intentProbe.release()
+        await disposer.waitUntilIdle()
+
+        let afterRestart = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertEqual(afterRestart.recordings, [])
+    }
+
+    /// Background recovery leaves the take alone while insertion still waits.
+    /// Moved after that, it is retired by a later manual paste.
+    @MainActor
+    func testManualPasteRetiresSoundMovedOnceInsertionHasGivenUp() async throws {
+        let take = try abandonedWAV("take-waiting.wav", sampleBytes: 32_000)
+        let store = RecordingRecoveryStore(directory: recovered)
+        let inserter = HeldPasteNotReadInserter()
+        let controller = DictationController(
+            capture: DispositionWaitingCapture(files: [take]),
+            transcribe: { _ in ASRResult(text: "Friday.", audioDuration: 1, processingDuration: 0) },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: store
+        )
+        controller.onTakeFinished = { _, _, _, _, _ in false }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        controller.stop()
+        await inserter.entered.pass()
+
+        // Its words are still on their way, so it is no leftover yet.
+        let early = try await store.importAbandoned(from: takes)
+        XCTAssertEqual(early.recordings, [])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: take.path))
+
+        await inserter.allow.open()
+        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
+        let movedResult = try await store.importAbandoned(from: takes)
+        let moved = try XCTUnwrap(movedResult.recordings.first)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: take.path))
+        controller.retryLanded(waiting)
+
+        await RecordingFileDisposer.shared.waitUntilIdle()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: moved.path))
+        let afterRestart = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertEqual(afterRestart.recordings, [])
+    }
+
+    /// Never lose a sound that was not pasted: under the exact same move orders,
+    /// skipping manual paste keeps the recovered recording for the next launch.
+    @MainActor
+    func testUnpastedSoundMovedOnceInsertionHasGivenUpSurvivesRestart() async throws {
+        let take = try abandonedWAV("take-unpasted.wav", sampleBytes: 32_000)
+        let store = RecordingRecoveryStore(directory: recovered)
+        let inserter = HeldPasteNotReadInserter()
+        let controller = DictationController(
+            capture: DispositionWaitingCapture(files: [take]),
+            transcribe: { _ in ASRResult(text: "Friday.", audioDuration: 1, processingDuration: 0) },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: store
+        )
+        controller.onTakeFinished = { _, _, _, _, _ in false }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        controller.stop()
+        await inserter.entered.pass()
+
+        // Its words are still on their way, so it is no leftover yet.
+        let early = try await store.importAbandoned(from: takes)
+        XCTAssertEqual(early.recordings, [])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: take.path))
+
+        await inserter.allow.open()
+        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
+        let movedResult = try await store.importAbandoned(from: takes)
+        let moved = try XCTUnwrap(movedResult.recordings.first)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: take.path))
+        XCTAssertTrue(waiting.owns(moved))
+
+        await RecordingFileDisposer.shared.waitUntilIdle()
+        let afterRestart = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertEqual(afterRestart.recordings.map(\.standardizedFileURL), [moved.standardizedFileURL])
+    }
+
+    /// Two takes waiting for paste must both keep tracking their moved copies:
+    /// retiring the first must delete only the first and spare the unpasted second.
+    @MainActor
+    func testMultipleWaitingRetriesRetireIndependentlyAfterImport() async throws {
+        let firstTake = try abandonedWAV("take-first-waiting.wav", sampleBytes: 32_000)
+        let secondTake = try abandonedWAV("take-second-waiting.wav", sampleBytes: 48_000)
+        let store = RecordingRecoveryStore(directory: recovered)
+        let inserter = FakeInserter()
+        await inserter.setError(.pasteNotRead)
+        let controller = DictationController(
+            capture: DispositionWaitingCapture(files: [firstTake, secondTake]),
+            transcribe: { _ in ASRResult(text: "Friday.", audioDuration: 1, processingDuration: 0) },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: store
+        )
+        controller.onTakeFinished = { _, _, _, _, _ in false }
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        controller.stop()
+        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        let firstWaiting = try XCTUnwrap(controller.pendingRecoveryFile)
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        controller.stop()
+        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        let secondWaiting = try XCTUnwrap(controller.pendingRecoveryFile)
+
+        let movedResult = try await store.importAbandoned(from: takes)
+        XCTAssertEqual(movedResult.recordings.count, 2)
+
+        controller.retryLanded(firstWaiting)
+        await RecordingFileDisposer.shared.waitUntilIdle()
+        let afterFirstPaste = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertEqual(afterFirstPaste.recordings.count, 1)
+        XCTAssertTrue(secondWaiting.owns(try XCTUnwrap(afterFirstPaste.recordings.first)))
+
+        controller.retryLanded(secondWaiting)
+        await RecordingFileDisposer.shared.waitUntilIdle()
+        let afterSecondPaste = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertEqual(afterSecondPaste.recordings, [])
+    }
+
+    @MainActor
+    func testDeleteAllReportsPendingUntilRetryAndSparesLaterSpeech() async throws {
+        let old = try abandonedWAV("take-busy.wav", sampleBytes: 32_000)
+        let lease = try XCTUnwrap(RecordingFileLease.claimExclusiveIfAvailable(at: old))
+        defer { lease.release() }
+        let store = RecordingRecoveryStore(directory: recovered)
+        let controller = DictationController(
+            capture: FakeCapture(), transcribe: { _ in throw CancellationError() },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: store
+        )
+        var cleared: Bool?
+        controller.deleteTakesLeftForRecovery { cleared = $0 }
+        XCTAssertTrue(controller.isDeletingRecovery)
+        for _ in 0..<200 where cleared == nil { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(cleared, false)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: old.path))
+        let later = takes.appending(path: "take-later.wav")
+        try Data(repeating: 1, count: 32_000).write(to: later)
+        lease.release()
+        for _ in 0..<600 where controller.isDeletingRecovery { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(cleared, true)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: old.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: RecordingDeletionIntent.markerURL(for: old).path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: later.path))
+    }
+
+    func testDeleteAllSurvivesRestartWhileLeasesAreHeld() async throws {
+        let raw = try abandonedWAV("take-busy.wav", sampleBytes: 32_000)
+        let partial = try abandonedWAV("memory-recovery-busy.wav.partial", sampleBytes: 32_000)
+        let store = RecordingRecoveryStore(directory: recovered)
+        let moved = try await store.preserve(abandonedWAV("take-moved.wav", sampleBytes: 32_000))
+        let files = [raw, partial, try XCTUnwrap(moved)]
+        let leases = try files.map { try XCTUnwrap(RecordingFileLease.claimExclusiveIfAvailable(at: $0)) }
+        defer { leases.forEach { $0.release() } }
+
+        await store.deleteWaiting(before: Date(), excluding: [])
+        let restarted = RecordingRecoveryStore(directory: recovered)
+        let held = try await restarted.importAbandoned(from: takes)
+        XCTAssertTrue(held.recordings.isEmpty)
+        for file in files {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: RecordingDeletionIntent.markerURL(for: file).path))
+        }
+        leases.forEach { $0.release() }
+        let after = try await restarted.importAbandoned(from: takes)
+        XCTAssertTrue(after.recordings.isEmpty)
+        XCTAssertEqual(after.newlyImportedCount, 0)
+        for file in files { XCTAssertFalse(FileManager.default.fileExists(atPath: file.path)) }
+    }
+
+    /// The folder is reached through a link, as `/var` is on every Mac.
+    func testDeletingWaitingTakesSparesTheOneInUseThroughALink() async throws {
+        let link = takes.deletingLastPathComponent().appending(path: "Linked", directoryHint: .isDirectory)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: takes)
+        let inUse = try abandonedWAV("take-in-use.wav", sampleBytes: 32_000)
+        let waiting = try abandonedWAV("take-waiting.wav", sampleBytes: 32_000)
+        let store = RecordingRecoveryStore(directory: recovered)
+
+        await store.deleteWaiting(before: Date(), excluding: [link.appending(path: inUse.lastPathComponent)])
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: inUse.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: waiting.path))
+    }
+
+    private struct WaitingCapture: AudioCapturing {
+        let file: URL
+        func startRecording() async throws -> URL { file }
+        func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, 1) }
+        func abortRecording() async {}
+    }
+
+    @MainActor
+    private func until(_ what: String, _ isTrue: () -> Bool) async throws {
+        for _ in 0..<800 where !isTrue() { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(isTrue(), what)
+    }
+
+    /// A long take is older than a minute before its words are there. Until they
+    /// are, it is no leftover.
+    @MainActor
+    func testATakeThatWaitsForItsWordsIsNoLeftover() async throws {
+        let file = try abandonedWAV("take-long.wav", sampleBytes: 64_000)
+        let store = RecordingRecoveryStore(directory: recovered)
+        let words = Gate(), inserter = FakeInserter()
+        let controller = DictationController(
+            capture: WaitingCapture(file: file),
+            transcribe: { _ in
+                await words.pass()
+                return ASRResult(text: "Hello there.", audioDuration: 2, processingDuration: 0)
+            },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: store
+        )
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("listening") { controller.state == .listening }
+        var found = try await store.importAbandoned(from: takes)
+        XCTAssertTrue(found.recordings.isEmpty)
+        controller.stop()
+        try await until("writing") { controller.state == .transcribing }
+        found = try await store.importAbandoned(from: takes)
+        XCTAssertTrue(found.recordings.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+
+        // "Delete all" now: the words still come, and the mark on the disk says
+        // that the sound goes, whatever happens to the app until then.
+        controller.deleteTakesLeftForRecovery()
+        try await until("the sweep") { !controller.isDeletingRecovery }
+        found = try await store.importAbandoned(from: takes)
+        XCTAssertTrue(found.recordings.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: RecordingDeletionIntent.markerURL(for: file).path))
+        await words.open()
+        try await until("the words") { controller.state == .idle }
+        let typed = await inserter.insertedTexts
+        XCTAssertEqual(typed, ["Hello there."])
+        try await until("the sound goes") { !FileManager.default.fileExists(atPath: file.path) }
+        try await until("the mark goes") {
+            !FileManager.default.fileExists(atPath: RecordingDeletionIntent.markerURL(for: file).path)
+        }
+    }
+
+    /// Ramble was killed between "Delete all" and the words of the last take.
+    @MainActor
+    func testADeletedTakeDoesNotComeBackAfterACrash() async throws {
+        let stopped = try abandonedWAV("take-stopped.wav", sampleBytes: 64_000)
+        let words = Gate()
+        func controller(_ file: URL) -> DictationController {
+            DictationController(
+                capture: WaitingCapture(file: file),
+                transcribe: { _ in await words.pass(); throw CancellationError() },
+                inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+                recordingRecovery: RecordingRecoveryStore(directory: recovered)
+            )
+        }
+        let first = controller(stopped)
+        first.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("listening") { first.state == .listening }
+        first.stop()
+        try await until("writing") { first.state == .transcribing }
+        first.deleteTakesLeftForRecovery()
+        try await until("the sweep") { !first.isDeletingRecovery }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: stopped.path), "its words are still on their way")
+        var found = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertTrue(found.recordings.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stopped.path))
+
+        // A microphone that is still open goes on, so its take gets no mark.
+        let open = try abandonedWAV("take-open.wav", sampleBytes: 64_000)
+        let second = controller(open)
+        second.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("listening") { second.state == .listening }
+        second.deleteTakesLeftForRecovery()
+        try await until("the second sweep") { !second.isDeletingRecovery }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: RecordingDeletionIntent.markerURL(for: open).path))
+        found = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertEqual(found.recordings.count, 1)
+        await words.open()
+    }
+
+    private struct PendingRebuildCapture: AudioCapturing {
+        let url: URL
+        let partialURL: URL
+        let finalURL: URL
+        let registered = MeasurementBox<Bool>()
+        let proceed = Gate()
+        private let disposition = MeasurementBox<RecordingDisposition>()
+
+        func startRecording() async throws -> URL { url }
+        func startRecording(
+            session _: DictationSessionID,
+            disposition: RecordingDisposition
+        ) async throws -> URL {
+            self.disposition.set(disposition)
+            disposition.register([url])
+            return url
+        }
+        func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (url, 2) }
+        func abortRecording() async {}
+        func freezeRecording(
+            session _: DictationSessionID,
+            expectedURL _: URL
+        ) async throws -> CapturedRecording {
+            let disp = disposition.get() ?? RecordingDisposition()
+            let unavailable = Task<URL, Error> { throw AudioCaptureError.writeFailed("memory-only") }
+            let partial = partialURL
+            let final = finalURL
+            let registered = registered
+            let proceed = proceed
+            return CapturedRecording(
+                url: url,
+                duration: 2,
+                samples: Array(repeating: 0.1, count: 32_000),
+                disposition: disp,
+                readableTask: unavailable,
+                durableTask: unavailable,
+                materializeRecovery: {
+                    _ = disp.registerForRebuild([partial, final])
+                    registered.set(true)
+                    await proceed.pass()
+                    throw CancellationError()
+                }
+            )
+        }
+    }
+
+    /// Delete all must write durable intents for pending rebuild names that do
+    /// not exist on disk yet, so a late publish followed by a crash cannot return.
+    @MainActor
+    func testDeleteAllMarksPendingRegisteredCreationsEvenWhileAbsent() async throws {
+        let partialURL = takes.appending(path: "memory-recovery-pending.wav.partial")
+        let finalURL = takes.appending(path: "memory-recovery-pending.wav")
+        let capture = PendingRebuildCapture(
+            url: takes.appending(path: "take-pending-memory.wav"),
+            partialURL: partialURL,
+            finalURL: finalURL
+        )
+        let store = RecordingRecoveryStore(directory: recovered)
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in throw CancellationError() },
+            transcribeSamples: { _ in ASRResult(text: "Hello.", audioDuration: 2, processingDuration: 0) },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+            recordingRecovery: store,
+            recordingPreserveDeadline: .seconds(5)
+        )
+        controller.historyEndsWithApp = { false }
+        controller.onTakeFinished = { _, _, _, _, _ in true }
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("listening") { controller.state == .listening }
+        controller.stop()
+        try await until("rebuild registered pending names") { capture.registered.get() == true }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: partialURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: finalURL.path))
+
+        var cleared: Bool?
+        controller.deleteTakesLeftForRecovery { cleared = $0 }
+        try await until("sweep finished") { !controller.isDeletingRecovery }
+        XCTAssertEqual(cleared, true)
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: RecordingDeletionIntent.markerURL(for: partialURL).path),
+            "pending partial creation must receive a durable delete intent before Delete all completes"
+        )
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: RecordingDeletionIntent.markerURL(for: finalURL).path),
+            "pending final publication name must receive a durable delete intent before Delete all completes"
+        )
+
+        // Simulate the in-flight writer publishing the final WAV right before a crash.
+        let published = try abandonedWAV(finalURL.lastPathComponent, sampleBytes: 64_000)
+        let afterCrash = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertTrue(afterCrash.recordings.isEmpty)
+        XCTAssertEqual(afterCrash.newlyImportedCount, 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: published.path))
+
+        await capture.proceed.open()
+        try await until("take finished") { !controller.hasUnfinishedTakes }
+    }
+
+    @MainActor
+    func testDeleteAllAfterRestartIncludesRawPartialAndAlreadyMovedAudio() async throws {
+        let moved = try abandonedWAV("take-moved.wav", sampleBytes: 32_000)
+        let previous = RecordingRecoveryStore(directory: recovered)
+        _ = try await previous.preserve(moved)
+        let raw = try abandonedWAV("take-waiting.wav", sampleBytes: 32_000)
+        let partial = try abandonedWAV("memory-recovery-waiting.wav.partial", sampleBytes: 32_000)
+        let live = try abandonedWAV("take-live.wav", sampleBytes: 32_000)
+        let lease = try XCTUnwrap(RecordingFileLease.claimExclusiveIfAvailable(at: live))
+        defer { lease.release() }
+
+        let fresh = RecordingRecoveryStore(directory: recovered)
+        let controller = DictationController(
+            capture: FakeCapture(),
+            transcribe: { _ in throw CancellationError() },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: fresh
+        )
+        controller.deleteTakesLeftForRecovery()
+        let deadline = Date().addingTimeInterval(1)
+        while Date() < deadline, [raw, partial].contains(where: { FileManager.default.fileExists(atPath: $0.path) }) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let restarted = RecordingRecoveryStore(directory: recovered)
+        let result = try await restarted.importAbandoned(from: takes)
+        XCTAssertEqual(result.recordings, [])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: live.path))
+    }
+
+    /// The pauses between tries grow to two seconds. A take deleted during one
+    /// came back when Ramble ended before the next try.
+    func testATakeDeletedWhileAnEarlierMarkerWaitsForSpaceIsGoneAtOnce() async throws {
+        let first = try abandonedWAV("take-first.wav", sampleBytes: 32_000)
+        let second = try abandonedWAV("take-second.wav", sampleBytes: 32_000)
+        let blocked = [first, second].map(RecordingDeletionIntent.markerURL)
+        for marker in blocked {
+            try FileManager.default.createDirectory(at: marker, withIntermediateDirectories: false)
+        }
+        defer { for marker in blocked { try? FileManager.default.removeItem(at: marker) } }
+        let disposer = RecordingFileDisposer()
+        disposer.submit(first)
+        // Tries come after 100, 300 and 700 milliseconds, then not before 1500.
+        try await Task.sleep(for: .milliseconds(900))
+
+        disposer.submit(second)
+
+        let deadline = Date().addingTimeInterval(0.3)
+        while Date() < deadline, FileManager.default.fileExists(atPath: second.path) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: second.path))
+    }
+
+    func testFailedDeleteMarkerDoesNotBringBackEitherTakeAfterRestart() async throws {
+        let first = try abandonedWAV("take-first.wav", sampleBytes: 32_000)
+        let second = try abandonedWAV("take-second.wav", sampleBytes: 32_000)
+        let other = try abandonedWAV("take-unrelated.wav", sampleBytes: 48_000)
+        // The marker cannot be written, but unlinking can still free space.
+        let blocked = RecordingDeletionIntent.markerURL(for: first)
+        try FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: blocked) }
+        let disposer = RecordingFileDisposer()
+        disposer.submit(first)
+        disposer.submit(second)
+        let deadline = Date().addingTimeInterval(1)
+        while Date() < deadline, [first, second].contains(where: { FileManager.default.fileExists(atPath: $0.path) }) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        let fresh = RecordingRecoveryStore(directory: recovered)
+        let result = try await fresh.importAbandoned(from: takes)
+        XCTAssertEqual(result.recordings.map(TakeFile.seconds), [1.5])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: other.path))
+    }
+
     func testExactDeleteIntentPurgesCancelledTakeAndNeverImportsIt() async throws {
         let cancelled = try abandonedWAV("take-cancelled.wav", sampleBytes: 32_000)
         let marker = try RecordingDeletionIntent.persist(for: cancelled)
@@ -790,6 +1506,13 @@ final class RecordingRecoveryStoreTests: XCTestCase {
     }
 
     /// Exactly at the minimum — already recognizable, keep it.
+    func testRawTakeEndingInHalfASampleKeepsTheCompleteSeconds() async throws {
+        _ = try abandonedWAV("take-short-write.wav", sampleBytes: 64_001)
+        let result = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
+        XCTAssertEqual(result.recordings.map(TakeFile.seconds), [2])
+        XCTAssertEqual(result.discardedCorruptCount, 0)
+    }
+
     func testImportKeepsFragmentAtMinimumDuration() async throws {
         let minimumBytes = Int(DictationDurationPolicy.minimum * 32_000)
         _ = try abandonedWAV("edge.wav", sampleBytes: minimumBytes)
@@ -944,67 +1667,5 @@ final class RecordingRecoveryStoreTests: XCTestCase {
             FileManager.default.fileExists(atPath: saved.path),
             "retention maintenance must not require another preserve or relaunch"
         )
-    }
-}
-
-extension RecordingRecoveryStoreTests {
-    func testRawTakeEndingInHalfASampleKeepsTheCompleteSeconds() async throws {
-        _ = try abandonedWAV("take-short-write.wav", sampleBytes: 64_001)
-        let result = try await RecordingRecoveryStore(directory: recovered).importAbandoned(from: takes)
-        let recording = try XCTUnwrap(result.recordings.first)
-        XCTAssertEqual(try Data(contentsOf: recording).count, 64_044)
-        XCTAssertEqual(result.discardedCorruptCount, 0)
-    }
-}
-
-extension RecordingRecoveryStoreTests {
-    func testFailedDeleteMarkerDoesNotBringBackEitherTakeAfterRestart() async throws {
-        let first = try abandonedWAV("take-first.wav", sampleBytes: 32_000)
-        let second = try abandonedWAV("take-second.wav", sampleBytes: 32_000)
-        let other = try abandonedWAV("take-unrelated.wav", sampleBytes: 48_000)
-        // The marker cannot be written, but unlinking can still free space.
-        let blocked = RecordingDeletionIntent.markerURL(for: first)
-        try FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: false)
-        defer { try? FileManager.default.removeItem(at: blocked) }
-        let disposer = RecordingFileDisposer()
-        disposer.submit(first)
-        disposer.submit(second)
-        let deadline = Date().addingTimeInterval(1)
-        while Date() < deadline, [first, second].contains(where: { FileManager.default.fileExists(atPath: $0.path) }) {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-
-        let fresh = RecordingRecoveryStore(directory: recovered)
-        let result = try await fresh.importAbandoned(from: takes)
-        XCTAssertEqual(result.recordings.count, 1)
-        let recording = try XCTUnwrap(result.recordings.first)
-        XCTAssertEqual(try Data(contentsOf: recording).count, 48_044)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: other.path))
-    }
-}
-
-extension RecordingRecoveryStoreTests {
-    /// The pauses between tries grow to two seconds. A take deleted during one
-    /// came back when Ramble ended before the next try.
-    func testATakeDeletedWhileAnEarlierMarkerWaitsForSpaceIsGoneAtOnce() async throws {
-        let first = try abandonedWAV("take-first.wav", sampleBytes: 32_000)
-        let second = try abandonedWAV("take-second.wav", sampleBytes: 32_000)
-        let blocked = [first, second].map(RecordingDeletionIntent.markerURL)
-        for marker in blocked {
-            try FileManager.default.createDirectory(at: marker, withIntermediateDirectories: false)
-        }
-        defer { for marker in blocked { try? FileManager.default.removeItem(at: marker) } }
-        let disposer = RecordingFileDisposer()
-        disposer.submit(first)
-        // Tries come after 100, 300 and 700 milliseconds, then not before 1500.
-        try await Task.sleep(for: .milliseconds(900))
-
-        disposer.submit(second)
-
-        let deadline = Date().addingTimeInterval(0.3)
-        while Date() < deadline, FileManager.default.fileExists(atPath: second.path) {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: second.path))
     }
 }

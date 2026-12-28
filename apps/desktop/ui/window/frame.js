@@ -14,12 +14,14 @@
 // once. What must outlive that it keeps outside of the function.
 
 import { app, copy, deleteSaid, on, tell, undoDelete } from "./app.js";
-import { announce, closeMenu, isMenuOpen } from "./controls.js";
+import { announce, closeMenu } from "./controls.js";
 import { make, reduced } from "./dom.js";
-import { isRecording, isWordless } from "./list-index.mjs";
+import { ctrlLetter, isActionKey, isAltGraph, isPlainKey, isWebViewKey } from "./keys.mjs";
+import { isRecording } from "./list-index.mjs";
 import * as place from "./place.mjs";
 import { recorder } from "./recorder.js";
 import { recordPill } from "./record-pill.js";
+import { canCopy, stillChosen } from "./said-rules.mjs";
 import { shownText } from "./shapes.js";
 import { side } from "./side.js";
 import { hasSound, isCovered, sound } from "./sound.js";
@@ -30,7 +32,7 @@ const SAID_THERE = ["history.wordless", "take.voiceLocked"];
 export function theWindow(pages) {
   const sheet = make("main", { className: "sheet", id: "sheet", tabIndex: -1 });
   const veil = make("div", { className: "veil", "aria-hidden": "true" });
-  const spoken = make("div", { id: "spoken", className: "is-only-heard", "aria-live": "polite" });
+  const spoken = make("div", { id: "spoken", className: "is-only-heard", role: "status", "aria-live": "polite", "aria-atomic": "true" });
   const host = make("div", { className: "window" });
 
   // Every row by its id, made again when the library is another.
@@ -75,12 +77,12 @@ export function theWindow(pages) {
     openSearch() {
       if (place.isAlone(frame.place.page)) return;
       isListHidden = false;
-      lay();
+      lay({ keepFocus: false });
       list.focusSearch();
     },
     toggleList() {
       isListHidden = frame.shape.showsList;
-      lay();
+      lay({ keepFocus: false });
       if (frame.shape.showsList) list.focusList();
       else opener.focus();
     },
@@ -88,7 +90,7 @@ export function theWindow(pages) {
     putListAway() {
       if (!frame.shape.isNarrow || isListHidden !== false) return;
       isListHidden = null;
-      lay();
+      lay({ keepFocus: false });
       frame.land();
     },
     /** The keyboard goes to the page. */
@@ -101,13 +103,19 @@ export function theWindow(pages) {
     get order() {
       return list.order;
     },
+    /** A single page stays open through filtering. A selection acts only on the rows still shown. */
+    get chosen() {
+      const ids = place.chosen(frame.place.page);
+      return ids.length > 1 ? stillChosen(ids, frame.rowOf, frame.order) : ids;
+    },
     playSaid(id) {
       const row = frame.rowOf(id);
       if (row && !isCovered() && hasSound(row)) sound.toggle(row);
     },
     /** Copies the words of dictations as their pages show them, one under another, the oldest first. */
     async copySaid(ids) {
-      const texts = ids.map(frame.rowOf).filter((row) => row && !isRecording(row) && !isWordless(row) && !row.voiceLockSuppressed).sort((one, two) => one.at - two.at).map(shownText);
+      if (isCovered()) return false;
+      const texts = ids.map(frame.rowOf).filter((row) => row && canCopy(row)).sort((one, two) => one.at - two.at).map(shownText);
       if (!texts.length || !(await copy(texts.join("\n\n")))) return false;
       announce(app.say.label("history.copied"));
       return true;
@@ -131,7 +139,7 @@ export function theWindow(pages) {
     },
     rename: (id) => {
       isListHidden = false;
-      lay();
+      lay({ keepFocus: false });
       list.clearSearch();
       return list.rename(id);
     },
@@ -139,7 +147,7 @@ export function theWindow(pages) {
 
   const list = side(frame);
   const record = recordPill(frame);
-  const opener = make("button", { type: "button", className: "pill is-quiet is-round opener", dataset: { does: "open-list" } }, make("span", { className: "ic il-side", "aria-hidden": "true" }));
+  const opener = make("button", { type: "button", className: "pill is-quiet is-round opener", "aria-controls": "side", "aria-expanded": "false", dataset: { does: "open-list" } }, make("span", { className: "ic il-side", "aria-hidden": "true" }));
   opener.addEventListener("click", () => frame.toggleList());
   veil.addEventListener("click", () => frame.toggleList());
   // The button of the list stands before the page for the keyboard too.
@@ -173,9 +181,10 @@ export function theWindow(pages) {
     if (hadKeyboard) frame.land();
   }
 
-  function lay() {
+  function lay({ keepFocus = true } = {}) {
     const { isNarrow, showsList } = frame.shape;
     const { page } = frame.place;
+    const hadFocus = keepFocus && host.contains(document.activeElement);
     host.classList.toggle("is-narrow", isNarrow);
     host.classList.toggle("has-list", showsList);
     host.classList.toggle("is-alone", place.isAlone(page));
@@ -183,6 +192,13 @@ export function theWindow(pages) {
     opener.hidden = showsList || place.isAlone(page);
     layRecord();
     sheet.inert = isNarrow && showsList;
+    const active = document.activeElement;
+    const isLost = hadFocus && (active === document.body || !active?.isConnected || (list.node.inert && list.node.contains(active)) || (sheet.inert && sheet.contains(active)) || (record.node.hidden && record.node.contains(active)) || (opener.hidden && active === opener));
+    if (isLost) {
+      if (!sheet.inert) frame.land();
+      else if (!list.node.inert) list.focusList();
+      else if (!opener.hidden) opener.focus({ preventScroll: true });
+    }
   }
   /** A recording that runs can be stopped from everywhere. */
   function layRecord() {
@@ -254,49 +270,59 @@ export function theWindow(pages) {
   }
 
   // ---------- the keys ----------
-  /** The letter of a key, and not what it types: on a Russian keyboard Ctrl+F is Ctrl+А. */
-  const latinLetter = (event) => (/^[a-z]$/i.test(event.key) ? event.key : event.code.replace(/^Key/, "")).toLowerCase();
-  const letterOf = (event) => (event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey ? latinLetter(event) : "");
   const isWriting = (target) => target.closest?.("input:not([type=checkbox]), textarea, [contenteditable]");
   const chords = {
     n: () => (recorder.isRunning ? frame.go({ name: "live" }) : recorder.start()),
     f: () => frame.openSearch(),
     k: () => frame.openSearch(),
   };
-  // The web view has keys of its own: load again, print, find the next one,
-  // save, tools. None of them belongs to Ramble, and loading again would hide
-  // a recording that goes on.
-  const isWebViewKey = (event) =>
-    ["F3", "F5", "F7", "F12"].includes(event.key) ||
-    (event.altKey && !event.ctrlKey && ["ArrowLeft", "ArrowRight"].includes(event.key)) ||
-    (event.ctrlKey && !event.altKey && !event.metaKey && [...(event.shiftKey ? "rgij" : "rpgsuj")].includes(latinLetter(event)));
+  async function copyMarked() {
+    const marked = String(getSelection() ?? "");
+    if (!marked) return;
+    if (await copy(marked)) announce(app.say.label("history.copied"));
+  }
   document.addEventListener("contextmenu", (event) => {
     // Its menu too, except where there is something to copy or to paste.
     if (getSelection().isCollapsed && !isWriting(event.target)) event.preventDefault();
   });
   // Marked words are private as much as those of a button: the clipboard is told so.
-  document.addEventListener("copy", async (event) => {
-    const marked = String(getSelection());
-    if (!marked || isWriting(event.target)) return;
+  document.addEventListener("copy", (event) => {
+    if (!String(getSelection() ?? "") || isWriting(event.target)) return;
     event.preventDefault();
-    if (await copy(marked)) announce(app.say.label("history.copied"));
+    copyMarked();
   });
   document.addEventListener("keydown", (event) => {
-    if (isWebViewKey(event)) return event.preventDefault();
-    if (!app.say || place.isAlone(frame.place.page) || isMenuOpen()) return;
-    const letter = letterOf(event);
+    // Native button activation also applies to menus and confirmations outside the sheet.
+    // Alt alone is not AltGr: with Space it opens the menu of the window.
+    const isSystems = event.altKey && !event.ctrlKey && !isAltGraph(event);
+    if (["Enter", " "].includes(event.key) && !isSystems && event.target.closest("button") && (event.repeat || !isActionKey(event))) return event.preventDefault();
+    if (isWebViewKey(event, "window")) return event.preventDefault();
+    if (!app.say || place.isAlone(frame.place.page) || event.defaultPrevented) return;
+    const letter = ctrlLetter(event, "window");
+    // The correction dialog lives on its page. Floating menus and questions live outside it.
+    if (document.querySelector(".menu")) {
+      if (chords[letter]) event.preventDefault();
+      return;
+    }
     if (chords[letter]) {
       event.preventDefault(); // the web view would open its own search
       if (!event.repeat) chords[letter]();
-    } else if (isWriting(event.target)) return;
+    } else if (event.isComposing || isWriting(event.target)) return;
     // A field that is being written in has an Undo of its own.
     else if (letter === "z" && app.justDeleted) {
       event.preventDefault();
-      frame.undoDelete();
-    } else if (letter === "c" && getSelection().isCollapsed && !isCovered() && place.chosen(frame.place.page).length) {
-      event.preventDefault();
-      frame.copySaid(place.chosen(frame.place.page));
-    } else if (event.key === "Escape" && !event.defaultPrevented) {
+      if (!event.repeat) frame.undoDelete();
+    } else if (letter === "c") {
+      if (String(getSelection() ?? "")) {
+        event.preventDefault();
+        if (!event.repeat) copyMarked();
+      } else if (getSelection().isCollapsed && !isCovered()) {
+        const ids = frame.chosen;
+        if (!ids.length) return;
+        event.preventDefault();
+        if (!event.repeat) frame.copySaid(ids);
+      }
+    } else if (event.key === "Escape" && isPlainKey(event)) {
       if (frame.shape.showsList && frame.shape.isNarrow) frame.toggleList();
       else frame.leave();
     }

@@ -595,7 +595,8 @@
 "Separates your voice from others on this Mac." = "Eraldab teie hääle teistest selles Macis.";
 "Show Ramble in" = "Näita Ramble'it";
 "Show support folder" = "Näita tugikausta";
-"Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Kõne tuvastatakse selles Macis. Ramble läheb internetti ainult kõnemudeli allalaadimiseks ja värskenduste otsimiseks.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Kõne tuvastatakse selles Macis. Ramble läheb internetti ainult värskenduste jaoks ning teie küsitud kõnemudelite, lisamudelite või tunnifailide allalaadimiseks. Kui lisate veel ühe seadme, sünkroonib see ainult teie kohtvõrgus.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Kõne tuvastatakse selles Macis. Ramble läheb internetti ainult värskenduste jaoks ning teie küsitud kõnemudelite allalaadimiseks. Kui lisate veel ühe seadme, sünkroonib see ainult teie kohtvõrgus.";
 "Speech model installation failed" = "Kõnemudeli paigaldamine nurjus";
 "Speech model installation failed. %@" = "Kõnemudeli paigaldamine nurjus. %@";
 "Speech model needs repair" = "Kõnemudel vajab parandamist";
@@ -608,7 +609,7 @@
 "Stop and insert" = "Lõpeta ja sisesta";
 "Stop and quit" = "Lõpeta ja sulge";
 "Stopped when Ramble quit." = "Peatus, kui Ramble suleti.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "See dikteerimine ebaõnnestus. Teie heli on salvestatud. Kui Ramble järgmine kord avaneb, leiate selle menüüst „Taastatud salvestised“ alt.";
+"If Ramble recovers this recording, you find it in the menu under Recovered Recordings." = "Kui Ramble selle salvestise taastab, leiate selle menüüst „Taastatud salvestised“ alt.";
 "The dictations and their audio are removed from this Mac." = "Dikteerimised ja nende heli kustutatakse sellest Macist.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Eelmises salvestises polnud Maci heli. Lubage Ramble jaotises „Screen & System Audio Recording“ ja taaskäivitage rakendus.";
 "The speech model is being deleted." = "Kõnemudelit kustutatakse.";
@@ -743,4 +744,121 @@
 "General" = "Üldine";
 " Its sound is in your list, where you can transcribe it again." = " Selle heli on teie loendis, kus saate selle uuesti tekstistada.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Teie heli on salvestatud. Kui Ramble järgmine kord avaneb, leiate selle oma loendist.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "See dikteerimine ebaõnnestus. Teie heli on salvestatud. Kui Ramble järgmine kord avaneb, leiate selle oma loendist.";
+"If Ramble recovers this recording, you find it in your list." = "Kui Ramble selle salvestise taastab, leiate selle oma loendist.";
+"%@ of 10 s" = "%@ / 10 s";
+"A few more seconds in your other language." = "Veel paar sekundit oma teises keeles.";
+"Close to the microphone in a quiet room, one last line." = "Mikrofonile lähedal vaikses ruumis, üks viimane rida.";
+"Keep talking in that language at your normal pace." = "Jätkake selles keeles rääkimist oma tavalises tempos.";
+"Now whisper it" = "Sosista nüüd";
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Sosistage nüüd, mikrofonile lähemal ja vaikses kohas. See võtab umbes 12 sekundit.";
+"Now whisper it…" = "Sosista nüüd…";
+"Ramble knows your other language too." = "Ramble tunneb ka teie teist keelt.";
+"Ramble knows your whisper too." = "Ramble tunneb ka teie sosinat.";
+"Ramble still heard your voice. Whisper with breath only." = "Ramble kuulis endiselt teie häält. Sosistage ainult hingeõhuga.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble eristab sosinat paremini, kui loete esmalt veel korra valjusti. See võtab umbes 15 sekundit.";
+"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Ramble kirjutab sosinat kõige paremini teise kõnemudeliga. Seda pole selles Macis.";
+"Read aloud first" = "Loe esmalt valjusti";
+"Read in your other language, the way you usually talk. It takes about 10 seconds." = "Lugege oma teises keeles nii, nagu tavaliselt räägite. See võtab umbes 10 sekundit.";
+"Read it in your other language" = "Loe teises keeles";
+"Read your other language again" = "Loe teises keeles uuesti";
+"Remove other language" = "Eemalda teine keel";
+"Remove whisper" = "Eemalda sosin";
+"Skip" = "Jäta vahele";
+"Soft and steady, just a few more words until it knows me." = "Vaikselt ja rahulikult, veel mõned sõnad, kuni see mind ära tunneb.";
+"Speak in your other language — read anything nearby, or say what you did today." = "Rääkige oma teises keeles: lugege midagi käepärast või öelge, mida täna tegite.";
+"This is my quiet voice, late at night or close to the screen." = "See on minu vaikne hääl, hilja öösel või ekraanile lähedal.";
+"To take other voices out, Ramble needs to hear you once more. 15 seconds." = "Teiste häälte väljajätmiseks peab Ramble teid veel korra kuulma. 15 sekundit.";
+"Voice and other language. Kept only on this Mac." = "Hääl ja teine keel. Säilitatakse ainult selles Macis.";
+"Voice and whisper. Kept only on this Mac." = "Hääl ja sosin. Säilitatakse ainult selles Macis.";
+"Voice, whisper and other language. Kept only on this Mac." = "Hääl, sosin ja teine keel. Säilitatakse ainult selles Macis.";
+"When I whisper to myself, keep my words and leave the room out." = "Kui sosistan omaette, hoia minu sõnad alles ja jäta ruumi müra välja.";
+"Whisper a little closer to the microphone." = "Sosistage mikrofonile natuke lähemal.";
+"Whisper again" = "Sosista uuesti";
+"Whisper again…" = "Sosista uuesti…";
+"Whisper once more, closer to the microphone and in a quiet place." = "Sosistage veel korra, mikrofonile lähemal ja vaikses kohas.";
+"Also read my lips" = "Loe ka huultelt";
+"Camera pictures stay in memory on this Mac and are never saved." = "Kaamerapildid jäävad selle Maci mällu ja neid ei salvestata kunagi.";
+"Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble jälgib Maci ees olevat suud, kelle oma see ka poleks.";
+"Extra models" = "Lisamudelid";
+"Missing: %@" = "Puudu: %@";
+"sound cleaner" = "helipuhastus";
+"English" = "inglise keel";
+"Russian" = "vene keel";
+"lip reading" = "huultelt lugemine";
+"Downloading extra models" = "Lisamudelite allalaadimine";
+"Removing extra models" = "Lisamudelite eemaldamine";
+"Remove extra models?" = "Kas eemaldada lisamudelid?";
+"Learn my lips" = "Õpi mu huulte liikumist";
+"Keeps numbers about how your lips move on this Mac." = "Salvestab sellesse Maci huulte liikumise mõõteandmed.";
+
+/* Download and repair details */
+"unapproved address: %@" = "aadress pole lubatud: %@";
+"%@ bytes instead of %@" = "%@ B, oodatud %@ B";
+"unknown address" = "tundmatu aadress";
+"invalid Content-Range header" = "vigane andmevahemik";
+"server resumed at byte %@ instead of %@" = "server jätkas baidist %@, oodati baiti %@";
+"couldn't create temporary download file" = "allalaadimiseks ei saanud luua ajutist faili";
+"temporary download file was not open" = "allalaadimise ajutine fail polnud avatud";
+"couldn't recover an interrupted model update" = "mudeli katkenud värskendust ei saanud jätkata";
+"the model's ready marker is missing" = "mudeli valmisoleku märge puudub";
+"the model marker is incompatible with this app version" = "mudeli tähis ei sobi selle rakenduse versiooniga";
+"the model marker is damaged" = "mudeli tähis on kahjustatud";
+"%@ is a symbolic link" = "%@ on sümbollink";
+"the model folder is missing" = "mudeli kaust puudub";
+"couldn't read the model files" = "mudeli faile ei saanud lugeda";
+"a model file escaped the install directory" = "mudeli fail asub väljaspool paigalduskausta";
+"unexpected file %@" = "ootamatu fail: %@";
+"wrong size for %@" = "faili %@ suurus on vale";
+"%@ is damaged" = "%@ on kahjustatud";
+"missing files: %@" = "puuduvad failid: %@";
+"download cancelled, but the partial files weren't deleted: %@" = "allalaadimine tühistati, kuid poolikuid faile ei kustutatud: %@";
+"%@; staging wasn't deleted: %@" = "%@. Ajutist kausta ei kustutatud: %@";
+"no public address is published yet for %@" = "failil %@ pole veel avalikku aadressi";
+"couldn't build a URL for %@" = "failile %@ ei saanud luua aadressi";
+"couldn't store %@: %@" = "faili %@ ei saanud salvestada: %@";
+"couldn't delete the model: %@" = "mudelit ei saanud kustutada: %@";
+"no public download address is published yet" = "avalikku allalaadimisaadressi veel pole";
+
+/* Recording errors */
+"already running" = "salvestamine juba käib";
+"microphone unavailable" = "mikrofon pole saadaval";
+"another app has exclusive access to the microphone" = "teine rakendus kasutab mikrofoni ainuisikuliselt";
+"couldn't create the recording format" = "salvestusvormingut ei saanud luua";
+"no input unit to choose a microphone on" = "mikrofoni valimiseks puudub sisend";
+"the chosen microphone didn't accept the recording (%@)" = "valitud mikrofon keeldus salvestamast (%@)";
+"the audio tap could not be created (%@)" = "süsteemiheli salvestust ei saanud seadistada (%@)";
+"the audio tap device could not be created (%@)" = "süsteemiheli salvestusseadet ei saanud luua (%@)";
+"couldn't describe the tap's audio format" = "süsteemiheli vormingut ei saanud tuvastada";
+"the audio tap could not be read (%@)" = "süsteemiheli ei saanud lugeda (%@)";
+"the audio tap could not be started (%@)" = "süsteemiheli salvestust ei saanud alustada (%@)";
+"couldn't convert %@ Hz / %@ ch to 16 kHz mono" = "%@ Hz / %@ kan. teisendamine 16 kHz monoks nurjus";
+"another audio disk write is still in progress" = "teist heli kirjutatakse veel kettale";
+"the audio disk queue couldn't keep up" = "heli ei jõutud piisavalt kiiresti kettale kirjutada";
+"audio conversion failed: %@" = "heli teisendamine nurjus: %@";
+"the microphone didn't provide Float32 PCM" = "mikrofon ei edastanud heli vormingus Float32 PCM";
+"couldn't create a 16 kHz mono buffer" = "16 kHz monopuhvrit ei saanud luua";
+"the converter rejected an audio frame" = "muundur lükkas helikaadri tagasi";
+"the converter didn't return Float32 PCM" = "muundur ei tagastanud heli vormingus Float32 PCM";
+
+/* otherVoiceWaits */
+"Your voice wasn't heard. Not pasted." = "Teie häält polnud kuulda. Midagi ei kleebitud.";
+
+/* LoudEmptyTake */
+"Too loud to be sure. Your recording is in History." = "Kindluseks liiga vali. Teie salvestis on Ajaloos.";
+"Read it again" = "Tuvasta uuesti";
+"Read again without the Lock" = "Tuvasta uuesti ilma Voice Lockita";
+
+/* WhisperLessonFlow & UntaughtWhisperTake */
+"Later" = "Hiljem";
+"Now the same, whispered. It takes about 12 seconds." = "Nüüd sama asi sosinal. See võtab umbes 12 sekundit.";
+"Your voice is saved. You can add your whisper later in Settings." = "Teie hääl on salvestatud. Saate oma sosina hiljem seadetes lisada.";
+"Your whisper isn’t taught yet." = "Teie sosinat pole veel õpetatud.";
+"Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ei tunne veel teie sosinat. Teie salvestis on Ajaloos.";
+
+/* DraftHoldRule */
+"Held for review" = "Hoitud ülevaatamiseks";
+"Your voice wasn't clear enough. Held for review." = "Sinu hääl ei olnud piisavalt selge. Hoitud ülevaatamiseks.";
+"Short take wasn't confirmed as your voice. Held for review." = "Lühikest salvestist ei kinnitatud sinu häälena. Hoitud ülevaatamiseks.";
+"Whispered take wasn't confirmed as your voice. Held for review." = "Sosistatud salvestist ei kinnitatud sinu häälena. Hoitud ülevaatamiseks.";
+"Microphone changed and voice wasn't confirmed. Held for review." = "Mikrofon muutus ja häält ei kinnitatud. Hoitud ülevaatamiseks.";
+"Quiet take wasn't confirmed as your voice. Held for review." = "Vaikset salvestist ei kinnitatud sinu häälena. Hoitud ülevaatamiseks.";

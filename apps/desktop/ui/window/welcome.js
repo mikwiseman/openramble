@@ -5,11 +5,12 @@
 
 import { app, attempt, complain, downloadNews, isVoiceLockComing, line, listen, on, refresh, setHotkey, startDownload } from "./app.js";
 import { announce, changeWord, note, pill, progress } from "./controls.js";
-import { direct, make, part, show, sign, write } from "./dom.js";
+import { attribute, direct, make, part, show, sign, write } from "./dom.js";
+import { isPlainKey } from "./keys.mjs";
 import { lesson } from "./lesson.js";
 import { reedFoot } from "./reed-foot.js";
 import { canVisitCafe } from "./voice-rules.mjs";
-import { microphoneWord, pressOnce, theLesson } from "./voice.js";
+import { microphoneWord, theLesson } from "./voice.js";
 import { begins, canDictate, canTry, DONE, exit, FORMER, growth, hasLanded, isBusy, isFirstRun, keyStep, microphoneStep, modelStep, otherNotices, trial, voiceStep } from "./welcome-rules.mjs";
 
 // ---------- when it is there ----------
@@ -103,12 +104,12 @@ export function welcomePage(frame, page) {
 
   // The keys of the window are off here, so these are its own.
   function key(event) {
-    if (event.defaultPrevented || document.querySelector(".menu")) return;
+    if (event.defaultPrevented || !isPlainKey(event) || document.querySelector(".menu")) return;
     if (event.key === "Escape") {
       if (visit.isTeaching) teach(false);
       else if (isReplay) leave();
       else return;
-    } else if (event.key === "Enter" && !event.repeat && !event.target.closest("button, input, textarea, a")) {
+    } else if (event.key === "Enter" && !event.target.closest("button, input, textarea, a")) {
       const main = node.querySelector(".pill.is-ink:not(:disabled)");
       if (!main) return;
       main.click();
@@ -134,7 +135,7 @@ export function welcomePage(frame, page) {
 
 /** One thing: what it is for, where it stands, and its button or its check mark. */
 function step(name, title) {
-  const words = make("span", { className: "step-name" }, app.say.say(title));
+  const words = make("h2", { className: "step-name" }, app.say.say(title));
   const hint = make("div", { className: "step-hint" });
   const control = make("div", { className: "step-control" });
   const more = make("div", { className: "step-more" });
@@ -165,7 +166,7 @@ function steps({ isReplay, leave, teach, visitCafe }) {
   });
   const notes = part(make("div", { className: "welcome-notes" }));
   const wayOut = part(make("div", { className: "way-out" }));
-  const node = pressOnce(make("div", { className: "page welcome" },
+  const node = make("div", { className: "page welcome" },
     make("div", { className: "scroller" },
       make("div", { className: "welcome-language" }, sign("il-globe"), language),
       make("div", { className: "welcome-words" },
@@ -173,26 +174,33 @@ function steps({ isReplay, leave, teach, visitCafe }) {
         make("p", { className: "welcome-lead" }, say.say("welcome.lead")),
         make("ul", { className: "steps-list" }, [microphone, key, model, tried, voice].map((one) => one.node)),
         notes.host, wayOut.host)),
-    foot.node));
+    foot.node);
 
   /** Asked again: a press shows that it was heard, also when nothing changed. */
   async function askAgain(button) {
+    const hadKeyboard = document.activeElement === button;
     button.disabled = true;
     await Promise.all([refresh.microphone(), refresh.microphones()]);
-    if (!button.isConnected) return;
-    button.disabled = false;
-    button.focus({ preventScroll: true });
-    announce(microphone.hint.textContent);
+    if (button.isConnected) {
+      button.disabled = false;
+      announce(microphone.hint.textContent);
+    }
+    if (hadKeyboard && document.activeElement === document.body) land();
   }
 
   function paintMicrophone() {
     const { hint, isDone, act } = microphoneStep(app.microphone);
+    const hadKeyboard = microphone.node.contains(document.activeElement);
     microphone.hints.draw([hint, app.microphones], () => (hint ? say.say(hint) : microphoneWord()));
-    microphone.control.draw([act, app.platform.os], () => {
+    const drawn = microphone.control.draw([act, app.platform.os], () => {
       if (isDone) return tick();
       if (act === "settings" && app.platform.os === "windows") return press(say.label("setup.openSettings"), "open-settings", () => attempt("open_microphone_settings"));
-      return press(say.label("voice.retry"), "ask-microphone", askAgain);
+      const retry = say.label("voice.retry");
+      return press(retry, "ask-microphone", askAgain, { "aria-label": `${retry}: ${say.label("settings.microphone")}` });
     });
+    if (drawn && hadKeyboard && !microphone.node.contains(document.activeElement)) {
+      (microphone.node.querySelector("button:not(:disabled)") ?? node.querySelector(".pill.is-ink:not(:disabled), .way-out button:not(:disabled)"))?.focus({ preventScroll: true });
+    }
   }
 
   const KEYS = ["rightControl", "rightAlt", "rightShift", "leftControl"];
@@ -217,15 +225,22 @@ function steps({ isReplay, leave, teach, visitCafe }) {
     const hadKeyboard = model.node.contains(document.activeElement);
     if (share !== null) {
       bar.fill(share, app.download.isStalled);
-      bar.title = downloadNews();
+      const news = downloadNews();
+      bar.title = news;
+      attribute(bar, "aria-valuetext", news || null);
     }
     const sentence = typeof hint === "object" ? line(hint) : say.say(hint, share === null ? {} : { share: say.number(share, { style: "percent" }), progress: say.progress(app.download.received, app.download.total) });
     write(model.hint, sentence);
     const drawn = model.control.draw([act, isDone, act === "get" && app.model.downloadBytes], () => {
       if (isDone) return tick();
-      if (act === "cancel") return [bar, pill({ label: say.label("cancel"), kind: "quiet", does: "cancel-download", act: () => attempt("cancel_install") })];
+      const title = say.label("voice.title");
+      if (act === "cancel") {
+        const stopLabel = say.label("cancel");
+        return [bar, pill({ label: stopLabel, "aria-label": `${stopLabel}: ${title}`, kind: "quiet", does: "cancel-download", act: () => attempt("cancel_install") })];
+      }
       const size = say.size(app.model.downloadBytes);
-      return press(act === "again" || !size ? say.label(act === "again" ? "voice.retry" : "voice.download") : say.say("welcome.download", { size }), "download", () => startDownload());
+      const actionLabel = act === "again" || !size ? say.label(act === "again" ? "voice.retry" : "voice.download") : say.say("welcome.download", { size });
+      return press(actionLabel, "download", () => startDownload(), { "aria-label": act === "again" ? `${actionLabel}: ${title}` : undefined });
     });
     // What it says is new, and so is the button under the keyboard.
     if (drawn && hadKeyboard && !model.node.contains(document.activeElement)) (model.node.querySelector("button") ?? node.querySelector(".way-out button"))?.focus({ preventScroll: true });
@@ -239,10 +254,13 @@ function steps({ isReplay, leave, teach, visitCafe }) {
     const { sign: mark, hint } = trial({ phase: app.phase, landed: visit.landed });
     const keyName = app.hotkey ? say.say(`key.${app.hotkey.id}`) : "";
     tried.hints.draw([mark, hint, keyName], () => [mark && make("i", { className: mark === "live" ? "live-dot" : `sg ${mark}`, "aria-hidden": "true" }), make("span", {}, say.say(hint, { key: keyName }))]);
-    tried.control.draw([visit.landed, visit.text !== ""], () => [
-      visit.text !== "" && pill({ label: say.label("try.clear"), kind: "quiet", does: "clear", act: clear }),
-      visit.landed && tick(),
-    ]);
+    tried.control.draw([visit.landed, visit.text !== ""], () => {
+      const clearLabel = say.label("try.clear");
+      return [
+        visit.text !== "" && pill({ label: clearLabel, "aria-label": `${clearLabel}: ${say.label("try.field")}`, kind: "quiet", does: "clear", act: clear }),
+        visit.landed && tick(),
+      ];
+    });
     // It opened just now: the first dictation has somewhere to land.
     if (can && couldTry === false && !node.contains(document.activeElement?.closest("button, input, textarea"))) field.focus({ preventScroll: true });
     couldTry = can;
@@ -275,11 +293,19 @@ function steps({ isReplay, leave, teach, visitCafe }) {
 
   function paintVoice() {
     const { isShown, isDone, isWaiting } = voiceStep({ ...app, isComing: isVoiceLockComing() });
+    const hadKeyboard = voice.node.contains(document.activeElement);
     show(voice.node, isShown);
     write(voice.hint, say.say(isDone ? "teach.known" : isWaiting ? "teach.modelComing" : "welcome.voiceNote"));
     // Taught while the speech model was still on its way: now it can be tried.
     const canVisit = isDone && canVisitCafe({ stage: "taught", wasRead: lesson.wasRead, canWrite: canDictate(app.model), language: say.language });
-    voice.control.draw([isDone, isWaiting, canVisit], () => (isDone ? [canVisit && pill({ label: say.label("cafe.offer"), does: "visit-cafe", act: visitCafe }), tick()] : pill({ label: say.label("voiceLock.teach"), does: "teach", isDisabled: isWaiting, act: teach })));
+    const drawn = voice.control.draw([isDone, isWaiting, canVisit], () => {
+      if (isDone) return [canVisit && pill({ label: say.label("cafe.offer"), does: "visit-cafe", act: visitCafe }), tick()];
+      const teachLabel = say.label("voiceLock.teach");
+      return pill({ label: teachLabel, "aria-label": `${teachLabel}: ${say.say("welcome.voice")}`, does: "teach", isDisabled: isWaiting, act: teach });
+    });
+    if (drawn && hadKeyboard && !voice.node.contains(document.activeElement)) {
+      (voice.node.querySelector("button:not(:disabled)") ?? node.querySelector(".way-out button:not(:disabled)"))?.focus({ preventScroll: true });
+    }
   }
 
   function paintWayOut() {
@@ -291,6 +317,7 @@ function steps({ isReplay, leave, teach, visitCafe }) {
     ]);
   }
 
+  let lastProblem = null;
   function paint(changed) {
     if (changed) foot.paint(changed);
     // The person comes back from fixing it, or plugged one in.
@@ -311,20 +338,23 @@ function steps({ isReplay, leave, teach, visitCafe }) {
     paintVoice();
     paintWayOut();
     notes.draw([app.problem, otherNotices(app.notices).join()], () => [app.problem && note(line(app.problem)), otherNotices(app.notices).map((id) => note(say.say(id)))]);
+    if (app.problem && app.problem !== lastProblem) announce(line(app.problem));
+    lastProblem = app.problem ?? null;
     foot.grown(growth(app));
   }
 
+  /** The keyboard goes to what is to be done next, or to the control that `does` names. */
+  function land(does = null) {
+    const next = does ? node.querySelector(`[data-does="${does}"]`) : null;
+    (next ?? node.querySelector(".pill.is-ink:not(:disabled)") ?? node.querySelector(".way-out button:not(:disabled)"))?.focus({ preventScroll: true });
+  }
   paint();
   queueMicrotask(fit); // once it stands on the page
   shownField = foot;
   return {
     node,
     paint,
-    /** The keyboard goes to what is to be done next, or to the control that `does` names. */
-    land(does = null) {
-      const next = does ? node.querySelector(`[data-does="${does}"]`) : null;
-      (next ?? node.querySelector(".pill.is-ink:not(:disabled)") ?? node.querySelector(".way-out button:not(:disabled)"))?.focus({ preventScroll: true });
-    },
+    land,
     close() {
       shownField = null;
       foot.close();

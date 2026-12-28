@@ -16,11 +16,13 @@ public enum DictationOverlaySize: String, CaseIterable, Identifiable, Sendable {
 
     public var id: Self { self }
 
-    var title: String {
+    var title: String { title(language: nil) }
+
+    func title(language: AppLanguage?) -> String {
         switch self {
-        case .normal: L10n.mac("Normal")
-        case .small: L10n.mac("Small")
-        case .tiny: L10n.mac("Tiny")
+        case .normal: L10n.mac("Normal", language: language)
+        case .small: L10n.mac("Small", language: language)
+        case .tiny: L10n.mac("Tiny", language: language)
         }
     }
 

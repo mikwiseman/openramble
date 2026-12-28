@@ -101,9 +101,41 @@ final class CleanVerbatimTests: XCTestCase {
         XCTAssertEqual(CleanVerbatim.clean("Euh, je pense que oui."), "Je pense que oui.")
     }
 
-    func testATakeThatIsOnlyHesitationBecomesEmpty() {
-        XCTAssertEqual(CleanVerbatim.clean("Uh."), "")
-        XCTAssertEqual(CleanVerbatim.clean("Uh, uh."), "")
+    func testCleanupNeverTurnsATakeIntoAnEmptyResult() {
+        for kept in ["Uh.", "Uh, uh.", "Uh, uhm.", "Ээ.", "Хм.", "Хмм?"] {
+            XCTAssertEqual(CleanVerbatim.clean(kept), kept, kept)
+        }
+        XCTAssertEqual(CleanVerbatim.clean("Uh, um."), "Um.")
+        XCTAssertEqual(CleanVerbatim.clean("New paragraph.", mode: .prose), "New paragraph.")
+    }
+
+    func testOnlyWordsLeftAfterCorrectionsDecideWhichFillersToRemove() {
+        XCTAssertEqual(CleanVerbatim.clean("Bücher. Scratch hmm that. I um think so."), "I think so.")
+        XCTAssertEqual(CleanVerbatim.clean("The book. Scratch that. Я я думаю."), "Я думаю.")
+        XCTAssertEqual(CleanVerbatim.clean("Книга. Забудь хм это. Я я думаю."), "Я думаю.")
+    }
+
+    func testHmStaysAloneOrAtStartBeforeACommaAndGoesInsideASentence() {
+        for kept in [
+            "Hm.", "Hmm.", "Hmm?", "Hm?", "Хм.", "Хмм?", "Хм...", "Хм!",
+            "Хм. Я тоже так думаю.", "Хм! Вы правы!",
+            "Hm, interesting.", "Hmm, I think so.", "Хм, интересно.",
+            "Хм, ты действительно хочешь это знать?", "— Хм, интересно.",
+            "А ну-ка дай попробовать... Хм, действительно вода.",
+            "Done. Hmm, let me check.", "That makes sense. Hmm.", "Что думаешь, хм?",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(kept), kept, kept)
+        }
+        for (input, expected) in [
+            ("It is hmm fine.", "It is fine."),
+            ("We should, hm, wait.", "We should wait."),
+            ("Слушай, хм, я хотел спросить, что вы делаете?", "Слушай, я хотел спросить, что вы делаете?"),
+            ("Мы, хм, не уверены.", "Мы не уверены."),
+            ("Он так хм играл с ним.", "Он так играл с ним."),
+            ("Eu queria uma, hmm, uma sopa.", "Eu queria uma sopa."),
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(input), expected, input)
+        }
     }
 
     // MARK: - "um" is a real word in German and Portuguese
@@ -238,6 +270,65 @@ final class CleanVerbatimTests: XCTestCase {
 
     func testAStutterKeepsThePunctuationOfTheWordItDrops() {
         XCTAssertEqual(CleanVerbatim.clean("Ask me and I I."), "Ask me and I.")
+    }
+
+    /// The recognizer often leaves "I" small. In an English take a small one
+    /// before what a speaker does is the pronoun; elsewhere it is a word or a numeral.
+    func testCollapsesASmallPronounSaidTwice() {
+        for (said, written) in [
+            ("yeah so we need it i i think this is it", "yeah so we need it i think this is it"),
+            ("the design is great i i love them all", "the design is great i love them all"),
+            ("we could take the blue one and i i'll order it", "we could take the blue one and i'll order it"),
+            ("Now I I'm sure that this works.", "Now I'm sure that this works."),
+            ("Это был раздел, I I think that is all.", "Это был раздел, I think that is all."),
+            ("Это всё, I I'll explain the rest.", "Это всё, I'll explain the rest."),
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(said), written)
+        }
+        for text in [
+            "Chcę to zrobić i i tak zrobię.",
+            "Read part i i know about that.",
+            "Read part i i of the book when you can.",
+            "Открой раздел I I'll explain the rest.",
+            "Открой раздел I I know the rest.",
+            "Открой раздел i i know the rest.",
+            "Раздел I I think is the best.",
+            "Открой главу I I'm on the next page.",
+            "Смотри приложение I I'll send the file.",
+            "The letters a i i think are there.",
+            "A war like World War I I'm told about.",
+            "Before you run it it's slow.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text)
+        }
+    }
+
+    /// Broken-off letters elsewhere in a take say nothing about its hesitations.
+    func testADoubledHesitationGoesInATakeWithLettersToo() {
+        for (said, written) in [
+            ("double check the build and uh uh send it when you can", "double check the build and send it when you can"),
+            ("s so we need b better lights and uh uh uh a table there", "s so we need b better lights and a table there"),
+            ("Press the green key uh uh and wait for the sound.", "Press the green key and wait for the sound."),
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(said), written)
+        }
+        for text in [
+            "You make the sound uh uh uh when you think.",
+            "The word is uh uh in their language.",
+            "For her uh uh means no, you know.",
+            "Is this the right key? Uh uh.",
+            "Uh uh, that's not the word.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text)
+        }
+    }
+
+    /// "for" inside a taught name is no name of its own.
+    func testAJoiningWordInsideATaughtNameIsStillAStutter() {
+        let taught = [DictionaryReplacement(spoken: "tools for schools", written: "Tools For Schools")]
+        let process = { (text: String) in TextPipeline(replacements: taught).process(text).text }
+        XCTAssertEqual(process("Write this for uh for example the teachers."), "Write this for example the teachers.")
+        XCTAssertEqual(process("We gave it to tools for schools."), "We gave it to Tools For Schools.")
     }
 
     func testKeepsDoublesThatMeanSomething() {
@@ -640,7 +731,7 @@ final class CleanVerbatimTests: XCTestCase {
             ("Is it ready? No, scratch that, yes.", "Is it ready? Yes."),
             ("Ship it today. No, scratch that.", ""),
             ("Is it ready? Uh. No, scratch that, yes.", "Is it ready? Yes."),
-            ("Is it ready? Hmm. No, scratch that.", "Is it ready?"),
+            ("Is it ready? Hmm. No, scratch that.", "Is it ready? Hmm."),
             ("She asked, \"Is it ready?\" No, scratch that, yes.", "She asked, \"Is it ready?\" Yes."),
             ("Is it ready?! No, scratch that, yes.", "Is it ready?! Yes."),
             ("I live at 5 Main Dr. The house is blue. Scratch that.", "I live at 5 Main Dr."),
@@ -1414,6 +1505,184 @@ final class CleanVerbatimTests: XCTestCase {
         ])
         XCTAssertEqual(words, ["the"])
     }
+
+    /// Told stories with every slip written down showed these.
+    func testRemovesWhatWasSaidTwiceOrBegunAgain() {
+        let cases = [
+            ("And of these these two cars the first stopped.", "And of these two cars the first stopped."),
+            ("This accident was was not my fault.", "This accident was not my fault."),
+            ("My case number is is seventeen, you know.", "My case number is seventeen, you know."),
+            ("The car behind him didn't didn't react quickly.", "The car behind him didn't react quickly."),
+            ("They went into into the garage.", "They went into the garage."),
+            ("So there there was a family with a dog.", "So there was a family with a dog."),
+            ("He came down that road and in in the corner he stopped.", "He came down that road and in the corner he stopped."),
+            ("It will be decided by by the court.", "It will be decided by the court."),
+            ("Then the dog saw saw it and the man stopped stopped the car.", "Then the dog saw it and the man stopped the car."),
+            ("I saw the ball rolling rolling across the street.", "I saw the ball rolling across the street."),
+            ("I need need to get get the report to you.", "I need to get the report to you."),
+            ("And the dog the dog started barking at them.", "And the dog started barking at them."),
+            ("And a and a white car came with it.", "And a white car came with it."),
+            ("It is in the middle of the in the middle of the parking lot, you know.", "It is in the middle of the parking lot, you know."),
+            ("And they were going and they were going really fast.", "And they were going really fast."),
+            ("And I saw I saw one of them there.", "And I saw one of them there."),
+            ("And he misplaced the he dropped the ball there.", "And he dropped the ball there."),
+            ("I was walking towards the I was walking to the store.", "I was walking to the store."),
+            ("There was there were just two cars.", "There were just two cars."),
+            ("I want I would like to order a table with that.", "I would like to order a table with that."),
+            ("And it was just it was crazy, you know.", "And it was crazy, you know."),
+            ("It was basically it was like a family of three.", "It was like a family of three."),
+            ("Walking with a with an older woman, you know.", "Walking with an older woman, you know."),
+            ("And the ball hit the the ball hit his shoe.", "And the ball hit his shoe."),
+            ("The report report is late, you know.", "The report is late, you know."),
+            ("And basically, this, this man dropped a ball there.", "And basically, this man dropped a ball there."),
+            ("It is a minor car, ca, car crash, you know.", "It is a minor car crash, you know."),
+            ("Two cars have, just, rounded the, just rounded the corner there.", "Two cars have, just rounded the corner there."),
+            ("They drove without, without slowing down there.", "They drove without slowing down there."),
+            ("The car was, was coming from there.", "The car was coming from there."),
+            ("Move the -- move the budget section above the timeline.", "Move the budget section above the timeline."),
+            ("And I, you know, I you know I think that is it.", "And I think that is it."),
+            ("То есть я не не мог распознать.", "То есть я не мог распознать."),
+            ("Он упал об об землю.", "Он упал об землю."),
+            ("Там был был слышен удар.", "Там был слышен удар."),
+            ("А потом потом собака побежала.", "А потом собака побежала."),
+            ("Это выглядело так как как будто бы люди ушли.", "Это выглядело так как будто бы люди ушли."),
+            ("Мне сказать что что произошло?", "Мне сказать что произошло?"),
+            ("И она сразу она сразу остановилась.", "И она сразу остановилась."),
+            ("И мужчина мужчина играл в футбол.", "И мужчина играл в футбол."),
+            ("Она выгружала свои свои покупки.", "Она выгружала свои покупки."),
+            ("В этом в этом же доме есть кафе.", "В этом же доме есть кафе."),
+            ("Он набрал набрал номер.", "Он набрал номер."),
+            ("Мы встретимся с другой стороны на другой стороне улицы.", "Мы встретимся с другой стороны на другой стороне улицы."),
+            ("И, и потом мы пошли домой.", "И потом мы пошли домой."),
+        ]
+        for (input, expected) in cases {
+            XCTAssertEqual(CleanVerbatim.clean(input), expected, input)
+        }
+    }
+
+    /// Doubles that are meant, or where one clause ends and the next begins.
+    func testKeepsDoublesThatAreMeantOrGrammar() {
+        let kept = [
+            "That is very very good, you know.",
+            "Да да, я приду.",
+            "Он да да приходил.",
+            "I know that that works.",
+            "I had had enough of that.",
+            "All the faith he had had had had no effect.",
+            "What it is is a test.",
+            "The way it is is fine with me.",
+            "The man he was was gone when they came.",
+            "The best there is is yours.",
+            "How old she is is not your business.",
+            "Those who left left early.",
+            "The man I saw saw me too.",
+            "The changes the team made made things worse, you know.",
+            "The file they sent sent me into a rage.",
+            "The ones that didn't didn't matter.",
+            "If they don't, don't worry about it.",
+            "He is, is he?",
+            "I don't want to, to be honest.",
+            "What is it made of, of course I know.",
+            "The one I'm thinking of of course is yours.",
+            "When I open the app the app crashes.",
+            "When you open the app, the app crashes.",
+            "I opened the door the door squeaked, you know.",
+            "Send the client the client report, please.",
+            "Show the user the user settings there.",
+            "I gave her her purse.",
+            "I'll tell you when when I know.",
+            "Tell me me and my brother can come, you know.",
+            "Maybe maybe not, you know.",
+            "Here and there there are trees.",
+            "When we got there there was nobody.",
+            "Log in in the morning, you know.",
+            "They moved in in June, you know.",
+            "Search for for loops in that file.",
+            "She came by by car, you know.",
+            "We stand by by default, you know.",
+            "It was a long long road, you know.",
+            "The no no list is what you see.",
+            "It is a win win situation, you know.",
+            "The big big problem is that.",
+            "Go go go, you know.",
+            "Call four one two four one two seven, you know.",
+            "Call five five five, five five five, one two three, you know.",
+            "The code is one two one two three, you know.",
+            "Twenty twenty was a year they know.",
+            "C plus plus is what they use.",
+            "Type dash dash help there.",
+            "The Who who they saw was good.",
+            "I love New York New York is what they sing.",
+            "Duran Duran are what you hear there.",
+            "Tom Tom Club is what they play.",
+            "\"No, no, no,\" she said, \"you know.\"",
+            "We tried it again and again and it still crashes.",
+            "More and more people know, and less and less time is there.",
+            "He said he said it, you know.",
+            "And he said he said it, you know.",
+            "He walked and walked and walked there.",
+            "You and I and I mean you know.",
+            "On and on and on we go, you know.",
+            "What I need need not be new.",
+            "The tools I need need a home, you know.",
+            "I'll do what I can I will be there.",
+            "If you can you should come there.",
+            "Whenever I can I will help, you know.",
+            "As it was it is still there.",
+            "I love you I love her, you know.",
+            "Is it a he or a she, you know?",
+            "Hello hello, can you hear me there?",
+            "Bye bye, you know.",
+            "There, there, it will be fine.",
+            "Knock knock, who's there?",
+            "Ha ha ha, that is good.",
+            "We shall fight on the beaches, we shall fight on the landing grounds, you know.",
+            "It takes two to tango, two to fight, you know.",
+            "To be or not to be, that is the question.",
+            "Testing testing one two three, you know.",
+            "Take it from the from field, you know.",
+            "Copy the list the list is long, you know.",
+            "The cat in the hat the cat came back, you know.",
+            "They need new running running shoes, you know.",
+            "For these things I weep, my eyes, my eyes shed tears.",
+            "Очень очень хорошо.",
+            "Это очень очень важно.",
+            "Быстро быстро побежал домой.",
+            "Я ждал ждал тебя весь день.",
+            "Ну и что, что дождь?",
+            "Так что что хочу, то и делаю.",
+            "Без меня меня женили.",
+            "Позвони мне мне нужно поговорить.",
+            "Я видел его его брат приехал.",
+            "Я не не хочу, а не могу.",
+            "Надеюсь, я не не вовремя.",
+            "Не надо надо мной смеяться.",
+            "То есть есть ещё один вариант.",
+            "Вот вот начнётся.",
+            "Только только пришёл.",
+            "Так так, что тут у нас.",
+            "Не этот, этот тоже не очень.",
+            "Мне, пожалуйста, эту, эту и вон ту.",
+            "Ехали ехали и приехали.",
+            "Один два один два три.",
+            "Номер пять пять пять.",
+            "Чуть чуть подвинь.",
+            "Еле еле успел.",
+            "Вариант а а потом вариант б.",
+            "Не знаю как как раз это сделать.",
+            "Шёл шёл упал.",
+            "Мы шли по улице, улица была пустой.",
+            "Кто кто в теремочке живёт?",
+            "Он сказал он сказал правду.",
+            "Тихо тихо ползи.",
+            "Жили были дед и баба.",
+            "Синий синий иней.",
+            "Я видела это в такой-то такой-то день.",
+        ]
+        for text in kept {
+            XCTAssertEqual(CleanVerbatim.clean(text), text, text)
+        }
+    }
 }
 
 /// A take whose every word was taken back is not a recognition failure.
@@ -1450,66 +1719,5 @@ final class TakenBackDictationTests: XCTestCase {
         XCTAssertTrue(notices.contains { $0.message == "Nothing left to insert after cleanup." }, "\(notices)")
         XCTAssertFalse(notices.contains { $0.wordsDidNotLand })
         XCTAssertEqual(plays, 0, "nothing was lost, so no alarm")
-    }
-}
-
-extension CleanVerbatimTests {
-    /// The recognizer often leaves "I" small. In an English take a small one
-    /// before what a speaker does is the pronoun; elsewhere it is a word or a numeral.
-    func testCollapsesASmallPronounSaidTwice() {
-        for (said, written) in [
-            ("yeah so we need it i i think this is it", "yeah so we need it i think this is it"),
-            ("the design is great i i love them all", "the design is great i love them all"),
-            ("we could take the blue one and i i'll order it", "we could take the blue one and i'll order it"),
-            ("Now I I'm sure that this works.", "Now I'm sure that this works."),
-            ("Это был раздел, I I think that is all.", "Это был раздел, I think that is all."),
-            ("Это всё, I I'll explain the rest.", "Это всё, I'll explain the rest."),
-        ] {
-            XCTAssertEqual(CleanVerbatim.clean(said), written)
-        }
-        for text in [
-            "Chcę to zrobić i i tak zrobię.",
-            "Read part i i know about that.",
-            "Read part i i of the book when you can.",
-            "Открой раздел I I'll explain the rest.",
-            "Открой раздел I I know the rest.",
-            "Открой раздел i i know the rest.",
-            "Раздел I I think is the best.",
-            "Открой главу I I'm on the next page.",
-            "Смотри приложение I I'll send the file.",
-            "The letters a i i think are there.",
-            "A war like World War I I'm told about.",
-            "Before you run it it's slow.",
-        ] {
-            XCTAssertEqual(CleanVerbatim.clean(text), text)
-        }
-    }
-
-    /// Broken-off letters elsewhere in a take say nothing about its hesitations.
-    func testADoubledHesitationGoesInATakeWithLettersToo() {
-        for (said, written) in [
-            ("double check the build and uh uh send it when you can", "double check the build and send it when you can"),
-            ("s so we need b better lights and uh uh uh a table there", "s so we need b better lights and a table there"),
-            ("Press the green key uh uh and wait for the sound.", "Press the green key and wait for the sound."),
-        ] {
-            XCTAssertEqual(CleanVerbatim.clean(said), written)
-        }
-        for text in [
-            "You make the sound uh uh uh when you think.",
-            "The word is uh uh in their language.",
-            "For her uh uh means no, you know.",
-            "Is this the right key? Uh uh.",
-            "Uh uh, that's not the word.",
-        ] {
-            XCTAssertEqual(CleanVerbatim.clean(text), text)
-        }
-    }
-
-    /// "for" inside a taught name is no name of its own.
-    func testAJoiningWordInsideATaughtNameIsStillAStutter() {
-        let taught = [DictionaryReplacement(spoken: "tools for schools", written: "Tools For Schools")]
-        let process = { (text: String) in TextPipeline(replacements: taught).process(text).text }
-        XCTAssertEqual(process("Write this for uh for example the teachers."), "Write this for example the teachers.")
-        XCTAssertEqual(process("We gave it to tools for schools."), "We gave it to Tools For Schools.")
     }
 }

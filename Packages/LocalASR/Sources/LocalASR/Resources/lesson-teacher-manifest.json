@@ -1,0 +1,25 @@
+{
+  "modelID": "thewhisper-large-v3-turbo-8bit-mlx",
+  "repository": "enconvo/thewhisper-large-v3-turbo-8bit-mlx",
+  "revision": "7f32519e6f6ffb9314426ee3c8efc2557dad94b9",
+  "runtimeVersion": "mlx-swift 0.33.1",
+  "quantization": "8-bit",
+  "license": "CC-BY-4.0",
+  "files": [
+    {
+      "path": "config.json",
+      "byteCount": 307,
+      "sha256": "ef0619c194ed4f0a3176135654f910aed503b864ca375c0276bfcadde2f85674"
+    },
+    {
+      "path": "vocab.json",
+      "byteCount": 1038409,
+      "sha256": "3375ae51ff20fe5ab2e656b6399d13d8e86b796be8085cb2924ed1a3e8bda26a"
+    },
+    {
+      "path": "weights.safetensors",
+      "byteCount": 863658975,
+      "sha256": "b6fe560a43e88664e54cc7b7ec47e14fea1b035eabbef09875ed18f26bfd5408"
+    }
+  ]
+}

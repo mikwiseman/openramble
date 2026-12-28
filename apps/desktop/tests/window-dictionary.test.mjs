@@ -101,6 +101,23 @@ test("a removed word comes back to where it stood", { skip }, async () => {
   assert.deepEqual(await written(page), before);
 });
 
+test("Ctrl+Z follows Russian, German and French layouts without firing on Strg+Y or Ctrl+W", { skip }, async () => {
+  const page = await inDictionary("terms=12");
+  const before = await written(page);
+  const press = (init) => page.evaluate((what) => !document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ctrlKey: true, ...what })), init);
+  for (const undoKey of [{ key: "я", code: "KeyZ" }, { key: "z", code: "KeyY" }, { key: "z", code: "KeyW" }]) {
+    await page.click(does(`remove-${before[2]}`));
+    await page.waitForSelector(does("undo"));
+    for (const wrong of [{ key: "y", code: "KeyZ" }, { key: "w", code: "KeyZ" }, { key: "z", code: "KeyZ", altKey: true }]) {
+      assert.equal(await press(wrong), false, JSON.stringify(wrong));
+      assert.ok(await page.isVisible(does("undo")));
+    }
+    assert.equal(await press(undoKey), true, JSON.stringify(undoKey));
+    await page.waitForSelector(does("undo"), { state: "hidden" });
+    assert.deepEqual(await written(page), before);
+  }
+});
+
 test("of a word that is said in several ways one can go", { skip }, async () => {
   const page = await inDictionary("");
   await page.click(does("remove-Sentry"));

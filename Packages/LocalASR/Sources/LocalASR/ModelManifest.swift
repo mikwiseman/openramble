@@ -41,6 +41,13 @@ public struct ModelManifest: Codable, Sendable, Equatable {
     public let files: [File]
     /// Spare source. It may be missing - then there is only one path to the model.
     public let mirror: Mirror?
+    /// Explicit marker that this manifest still holds placeholder addresses or
+    /// checksums before public files are published.
+    public let isPlaceholder: Bool
+
+    public static let placeholderRepositoryPrefix = "PLACEHOLDER/"
+    public static let placeholderRevision = String(repeating: "0", count: 40)
+    public static let placeholderSHA256 = String(repeating: "0", count: 64)
 
     /// Second address of the same files.
     ///
@@ -87,7 +94,8 @@ public struct ModelManifest: Codable, Sendable, Equatable {
         quantization: String,
         license: String,
         files: [File],
-        mirror: Mirror? = nil
+        mirror: Mirror? = nil,
+        isPlaceholder: Bool = false
     ) {
         self.modelID = modelID
         self.repository = repository
@@ -97,6 +105,50 @@ public struct ModelManifest: Codable, Sendable, Equatable {
         self.license = license
         self.files = files
         self.mirror = mirror
+        self.isPlaceholder = isPlaceholder
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case modelID, repository, revision, runtimeVersion, quantization, license, files, mirror, isPlaceholder
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        modelID = try container.decode(String.self, forKey: .modelID)
+        repository = try container.decode(String.self, forKey: .repository)
+        revision = try container.decode(String.self, forKey: .revision)
+        runtimeVersion = try container.decode(String.self, forKey: .runtimeVersion)
+        quantization = try container.decode(String.self, forKey: .quantization)
+        license = try container.decode(String.self, forKey: .license)
+        files = try container.decode([File].self, forKey: .files)
+        mirror = try container.decodeIfPresent(Mirror.self, forKey: .mirror)
+        isPlaceholder = try container.decodeIfPresent(Bool.self, forKey: .isPlaceholder) ?? false
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(modelID, forKey: .modelID)
+        try container.encode(repository, forKey: .repository)
+        try container.encode(revision, forKey: .revision)
+        try container.encode(runtimeVersion, forKey: .runtimeVersion)
+        try container.encode(quantization, forKey: .quantization)
+        try container.encode(license, forKey: .license)
+        try container.encode(files, forKey: .files)
+        try container.encodeIfPresent(mirror, forKey: .mirror)
+        if isPlaceholder {
+            try container.encode(true, forKey: .isPlaceholder)
+        }
+    }
+
+    /// True while this manifest carries a placeholder repository, revision, or
+    /// checksum. Placeholder manifests never construct network URLs and fail
+    /// release validation.
+    public var hasPlaceholderAddress: Bool {
+        isPlaceholder
+            || repository.hasPrefix(Self.placeholderRepositoryPrefix)
+            || revision == Self.placeholderRevision
+            || files.contains { $0.sha256 == Self.placeholderSHA256 }
+            || mirror?.repository.hasPrefix(Self.placeholderRepositoryPrefix) == true
     }
 
     /// Human-readable model name shown in Settings and update prompts.
@@ -123,6 +175,7 @@ public struct ModelManifest: Codable, Sendable, Equatable {
 
     /// File address on Hugging Face. The revision is committed, so the link remains unchanged.
     public func downloadURL(for file: File) -> URL? {
+        guard !hasPlaceholderAddress else { return nil }
         var components = URLComponents()
         components.scheme = "https"
         components.host = "huggingface.co"
@@ -132,7 +185,7 @@ public struct ModelManifest: Codable, Sendable, Equatable {
 
     /// Address of the same file in the release on GitHub.
     public func mirrorURL(for file: File) -> URL? {
-        guard let mirror else { return nil }
+        guard !hasPlaceholderAddress, let mirror else { return nil }
         var components = URLComponents()
         components.scheme = "https"
         components.host = "github.com"
@@ -236,8 +289,10 @@ extension ModelManifest {
             guard !mirror.releaseTag.isEmpty else {
                 throw ModelManifestError.invalid("the mirror has an empty release tag")
             }
-            guard manifest.files.allSatisfy({ manifest.mirrorURL(for: $0) != nil }) else {
-                throw ModelManifestError.invalid("couldn't build a URL from the mirror")
+            if !manifest.hasPlaceholderAddress {
+                guard manifest.files.allSatisfy({ manifest.mirrorURL(for: $0) != nil }) else {
+                    throw ModelManifestError.invalid("couldn't build a URL from the mirror")
+                }
             }
         }
         return manifest

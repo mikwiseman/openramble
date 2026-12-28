@@ -14,10 +14,26 @@ final class FullDiskCopyTests: XCTestCase {
     private let samples = [Float](repeating: 0.1, count: 32_000)
 
     override func setUp() async throws {
-        directory = FileManager.default.temporaryDirectory
+        // Beside the test bundle: the one folder every test run can write to.
+        directory = Bundle(for: Self.self).bundleURL.deletingLastPathComponent()
             .appending(path: "full-disk-copy-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         original = directory.appending(path: "take.wav")
+        try await writersLetGo()
+    }
+
+    /// A writer that failed closes its file in the background. Until then recovery
+    /// leaves that file alone, and with two of them open no further copy is begun.
+    private func writersLetGo() async throws {
+        let writers = RecordingWriterCloseContainment.shared
+        let until = ContinuousClock.now + .seconds(5)
+        while ContinuousClock.now < until {
+            let free = [writers.reserve(), writers.reserve()].compactMap { $0 }
+            free.forEach(writers.release)
+            if free.count == 2 { return }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTFail("a writer kept its file open for five seconds")
     }
 
     override func tearDown() async throws {
@@ -51,6 +67,57 @@ final class FullDiskCopyTests: XCTestCase {
         XCTAssertEqual(try result.recordings.first.map { try Data(contentsOf: $0).count }, 64_044)
     }
 
+    func testDeletingACompleteTakeLeavesNoMarkersForCopiesNeverStarted() async throws {
+        let writer = WAVWriter(url: original)
+        try writer.open()
+        try writer.append(samples)
+        let disk = RecordingDiskState(writer: writer) { _ in }
+        let sink = FrameSink()
+        _ = sink.start { disk.append($0) }
+        let take = finalizeCapturedRecording(
+            url: original, writer: writer, disk: disk, sink: sink,
+            frozen: FrozenPCM(samples: samples, totalSamples: samples.count, firstFrameAt: .now),
+            sampleRate: 16_000
+        )
+        _ = try await take.durableURL()
+        XCTAssertTrue(take.disposition.requestDelete())
+        let deadline = Date().addingTimeInterval(2)
+        while RecordingFileDisposer.shared.retainedOperationCount > 0, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        let remaining = try await recover()
+        XCTAssertTrue(remaining.isEmpty)
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        XCTAssertEqual(names.filter { $0.hasSuffix(".intent") }, [])
+    }
+
+    func testARebuildDoesNotGiveAnOldTakeANewDate() async throws {
+        let writer = WAVWriter(url: original)
+        try writer.open()
+        try writer.append(Array(samples.prefix(16_000)))
+        writer.abandonForRecovery()
+        let spoken = Date().addingTimeInterval(-600)
+        try FileManager.default.setAttributes(
+            [.creationDate: spoken, .modificationDate: spoken], ofItemAtPath: original.path
+        )
+        let rebuilt = try await MemoryRecoveryWAV(
+            originalURL: original, samples: samples, sampleRate: 16_000
+        ).materialize()
+        let date = try XCTUnwrap(rebuilt.resourceValues(forKeys: [.creationDateKey]).creationDate)
+        XCTAssertEqual(date.timeIntervalSince1970, spoken.timeIntervalSince1970, accuracy: 1)
+    }
+
+    func testMemoryOnlyTakeUsesItsStartTimeEvenIfTheWriterNeverOpened() async throws {
+        let start = Int(Date().timeIntervalSince1970) - 600
+        let absent = directory.appending(path: "take-\(start)-DEADBEEF.wav")
+        let rebuilt = try await MemoryRecoveryWAV(
+            originalURL: absent, samples: samples, sampleRate: 16_000
+        ).materialize()
+        let date = try XCTUnwrap(rebuilt.resourceValues(forKeys: [.creationDateKey]).creationDate)
+        XCTAssertEqual(date.timeIntervalSince1970, Double(start), accuracy: 1)
+    }
+
     func testFailedHeaderDoesNotRecoverBothTheOriginalAndTheRebuild() async throws {
         try await checkOneRecovery(failSync: false)
     }
@@ -80,10 +147,12 @@ final class FullDiskCopyTests: XCTestCase {
             XCTFail("the injected write failure should be reported")
         } catch {}
         let result = try await recover()
+        XCTAssertEqual(result.map(TakeFile.seconds), [2])
         XCTAssertEqual(try result.map { try Data(contentsOf: $0).count }, [64_044])
     }
 
     private func recover() async throws -> [URL] {
+        try await writersLetGo()
         let store = RecordingRecoveryStore(directory: directory.appending(path: "Recovered"), compatibilityGrace: 0)
         return try await store.importAbandoned(from: directory).recordings
     }

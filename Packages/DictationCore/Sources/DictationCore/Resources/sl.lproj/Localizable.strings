@@ -442,7 +442,7 @@
 "Couldn't summarize this recording: %@" = "Tega posnetka ni bilo mogoče povzeti: %@";
 "Couldn't copy the summary." = "Povzetka ni bilo mogoče kopirati.";
 "Finish setup before editing selected text by voice." = "Pred urejanjem izbranega besedila z glasom dokončajte pripravo.";
-"Select text first, then press %@ and say how to edit it." = "Najprej izberite besedilo, nato pritisnite %@ in povejte, kako ga želite urediti.";
+"Select text first, then press %@ and say how to edit it." = "Izberite besedilo, pritisnite %@ in povejte, kako naj se spremeni.";
 "Editing selection on this Mac" = "Urejanje izbora v tem Macu";
 "Say how to edit the selection" = "Povejte, kako urediti izbor";
 "Summarizing" = "Povzemanje";
@@ -588,14 +588,15 @@
 "Regenerate summary" = "Znova ustvari povzetek";
 "Reinstall" = "Znova namesti";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Odstrani stari vnos aplikacije Ramble v Dostopnosti in znova zažene aplikacijo.";
-"Removing the old entry and relaunching Ramble." = "Odstranjevanje starega vnosa in ponovni zagon aplikacije Ramble.";
+"Removing the old entry and relaunching Ramble." = "Brisanje starega vnosa in ponovni zagon aplikacije Ramble.";
 "Reset Ramble’s access and relaunch" = "Ponastavi dostop in znova zaženi Ramble";
 "Saved" = "Shranjeno";
 "Saving report" = "Shranjevanje poročila";
 "Separates your voice from others on this Mac." = "Loči vaš glas od drugih v tem Macu.";
 "Show Ramble in" = "Kje prikazati Ramble";
 "Show support folder" = "Prikaži podporno mapo";
-"Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Govor se prepozna v tem Macu. Ramble se v splet poveže samo za prenos govornega modela in preverjanje posodobitev.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Govor se prepozna v tem Macu. Ramble se v splet poveže samo za posodobitve in prenos govornih modelov, dodatnih modelov ali datotek za lekcije, ki jih zahtevate. Če dodate drugo napravo, se usklajuje samo v vašem lokalnem omrežju.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Govor se prepozna v tem Macu. Ramble se v splet poveže samo za posodobitve in prenos govornih modelov, ki jih zahtevate. Če dodate drugo napravo, se usklajuje samo v vašem lokalnem omrežju.";
 "Speech model installation failed" = "Namestitev govornega modela ni uspela";
 "Speech model installation failed. %@" = "Namestitev govornega modela ni uspela. %@";
 "Speech model needs repair" = "Govorni model je treba popraviti";
@@ -608,7 +609,7 @@
 "Stop and insert" = "Ustavi in vstavi";
 "Stop and quit" = "Ustavi in končaj";
 "Stopped when Ramble quit." = "Ustavljeno ob zaprtju aplikacije Ramble.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Narek ni uspel. Vaš zvok je shranjen. Ko se Ramble naslednjič odpre, ga najdete v meniju pod »Obnovljeni posnetki«.";
+"If Ramble recovers this recording, you find it in the menu under Recovered Recordings." = "Če Ramble obnovi ta posnetek, ga najdete v meniju pod »Obnovljeni posnetki«.";
 "The dictations and their audio are removed from this Mac." = "Nareki in njihov zvok bodo odstranjeni iz tega Maca.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Zadnji posnetek ni zajel ničesar od zvoka, ki ga predvaja ta Mac. V razdelku »Snemanje zaslona in sistemskega zvoka« dovolite Ramble, nato znova zaženite aplikacijo.";
 "The speech model is being deleted." = "Govorni model se briše.";
@@ -743,4 +744,121 @@
 "General" = "Splošno";
 " Its sound is in your list, where you can transcribe it again." = " Zvok je na seznamu, kjer ga lahko znova prepišete.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Vaš zvok je shranjen. Ko se Ramble naslednjič odpre, ga najdete na seznamu.";
-"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Narek ni uspel. Vaš zvok je shranjen. Ko se Ramble naslednjič odpre, ga najdete na seznamu.";
+"If Ramble recovers this recording, you find it in your list." = "Če Ramble obnovi ta posnetek, ga najdete na seznamu.";
+"%@ of 10 s" = "%@ od 10 s";
+"A few more seconds in your other language." = "Še nekaj sekund v vašem drugem jeziku.";
+"Close to the microphone in a quiet room, one last line." = "Blizu mikrofona v tihem prostoru, še zadnja vrstica.";
+"Keep talking in that language at your normal pace." = "Govorite naprej v tem jeziku v običajnem tempu.";
+"Now whisper it" = "Zdaj šepetaje";
+"Now whisper it, closer and in a quiet place. It takes about 12 seconds." = "Zdaj šepetajte, bližje mikrofonu in na tihem mestu. Traja približno 12 sekund.";
+"Now whisper it…" = "Zdaj šepetaje …";
+"Ramble knows your other language too." = "Ramble pozna tudi vaš drugi jezik.";
+"Ramble knows your whisper too." = "Ramble pozna tudi vaš šepet.";
+"Ramble still heard your voice. Whisper with breath only." = "Ramble je še vedno slišal vaš glas. Šepetajte brez glasu, samo z dihom.";
+"Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble bolje loči šepet, če najprej še enkrat berete na glas. Traja približno 15 sekund.";
+"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Ramble šepet najbolje zapisuje z drugim govornim modelom. Tega v tem Macu ni.";
+"Read aloud first" = "Najprej beri na glas";
+"Read in your other language, the way you usually talk. It takes about 10 seconds." = "Berite v svojem drugem jeziku tako, kot običajno govorite. Traja približno 10 sekund.";
+"Read it in your other language" = "Beri v drugem jeziku";
+"Read your other language again" = "Znova beri v drugem jeziku";
+"Remove other language" = "Odstrani drugi jezik";
+"Remove whisper" = "Odstrani šepet";
+"Skip" = "Preskoči";
+"Soft and steady, just a few more words until it knows me." = "Tiho in mirno, le še nekaj besed, da me spozna.";
+"Speak in your other language — read anything nearby, or say what you did today." = "Govorite v svojem drugem jeziku: preberite kar koli v bližini ali povejte, kaj ste danes počeli.";
+"This is my quiet voice, late at night or close to the screen." = "To je moj tihi glas, pozno ponoči ali blizu zaslona.";
+"To take other voices out, Ramble needs to hear you once more. 15 seconds." = "Da izloči druge glasove, vas mora Ramble slišati še enkrat. 15 sekund.";
+"Voice and other language. Kept only on this Mac." = "Glas in drugi jezik. Shranjeno samo v tem Macu.";
+"Voice and whisper. Kept only on this Mac." = "Glas in šepet. Shranjeno samo v tem Macu.";
+"Voice, whisper and other language. Kept only on this Mac." = "Glas, šepet in drugi jezik. Shranjeno samo v tem Macu.";
+"When I whisper to myself, keep my words and leave the room out." = "Ko tiho šepetam zase, obdrži moje besede, hrup prostora pa pusti zunaj.";
+"Whisper a little closer to the microphone." = "Šepetajte malo bližje mikrofonu.";
+"Whisper again" = "Znova šepetaj";
+"Whisper again…" = "Znova šepetaj …";
+"Whisper once more, closer to the microphone and in a quiet place." = "Šepetajte še enkrat, bližje mikrofonu in na tihem mestu.";
+"Also read my lips" = "Beri tudi z ustnic";
+"Camera pictures stay in memory on this Mac and are never saved." = "Slike kamere ostajajo v pomnilniku tega Maca in se nikoli ne shranijo.";
+"Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble gleda usta pred Macom, ne glede na to, čigava so.";
+"Extra models" = "Dodatni modeli";
+"Missing: %@" = "Manjka: %@";
+"sound cleaner" = "čiščenje zvoka";
+"English" = "angleščina";
+"Russian" = "ruščina";
+"lip reading" = "branje z ustnic";
+"Downloading extra models" = "Prenašanje dodatnih modelov";
+"Removing extra models" = "Odstranjevanje dodatnih modelov";
+"Remove extra models?" = "Želite odstraniti dodatne modele?";
+"Learn my lips" = "Uči se gibanja mojih ustnic";
+"Keeps numbers about how your lips move on this Mac." = "V tem Macu hrani meritve gibanja vaših ustnic.";
+
+/* Download and repair details */
+"unapproved address: %@" = "naslov ni dovoljen: %@";
+"%@ bytes instead of %@" = "%@ B namesto %@ B";
+"unknown address" = "neznan naslov";
+"invalid Content-Range header" = "neveljaven obseg podatkov";
+"server resumed at byte %@ instead of %@" = "strežnik je nadaljeval pri bajtu %@ namesto pri %@";
+"couldn't create temporary download file" = "začasne datoteke za prenos ni bilo mogoče ustvariti";
+"temporary download file was not open" = "začasna datoteka za prenos ni bila odprta";
+"couldn't recover an interrupted model update" = "prekinjene posodobitve modela ni bilo mogoče nadaljevati";
+"the model's ready marker is missing" = "manjka oznaka, da je model pripravljen";
+"the model marker is incompatible with this app version" = "oznaka modela ni združljiva s to različico aplikacije";
+"the model marker is damaged" = "oznaka modela je poškodovana";
+"%@ is a symbolic link" = "%@ je simbolna povezava";
+"the model folder is missing" = "mapa modela manjka";
+"couldn't read the model files" = "datotek modela ni bilo mogoče prebrati";
+"a model file escaped the install directory" = "datoteka modela je zunaj namestitvene mape";
+"unexpected file %@" = "nepričakovana datoteka %@";
+"wrong size for %@" = "napačna velikost datoteke %@";
+"%@ is damaged" = "datoteka %@ je poškodovana";
+"missing files: %@" = "manjkajoče datoteke: %@";
+"download cancelled, but the partial files weren't deleted: %@" = "prenos je preklican, a delno prenesene datoteke niso bile izbrisane: %@";
+"%@; staging wasn't deleted: %@" = "%@. Začasna mapa ni bila izbrisana: %@";
+"no public address is published yet for %@" = "za %@ še ni objavljen javni naslov";
+"couldn't build a URL for %@" = "ni bilo mogoče ustvariti naslova URL za %@";
+"couldn't store %@: %@" = "datoteke %@ ni bilo mogoče shraniti: %@";
+"couldn't delete the model: %@" = "modela ni bilo mogoče izbrisati: %@";
+"no public download address is published yet" = "javni naslov za prenos še ni objavljen";
+
+/* Recording errors */
+"already running" = "snemanje že poteka";
+"microphone unavailable" = "mikrofon ni na voljo";
+"another app has exclusive access to the microphone" = "druga aplikacija ima izključni dostop do mikrofona";
+"couldn't create the recording format" = "oblike zapisa ni bilo mogoče ustvariti";
+"no input unit to choose a microphone on" = "ni vhoda za izbiro mikrofona";
+"the chosen microphone didn't accept the recording (%@)" = "izbrani mikrofon je zavrnil snemanje (%@)";
+"the audio tap could not be created (%@)" = "zajema zvoka sistema ni bilo mogoče nastaviti (%@)";
+"the audio tap device could not be created (%@)" = "naprave za zajem zvoka ni bilo mogoče ustvariti (%@)";
+"couldn't describe the tap's audio format" = "oblike zvoka sistema ni bilo mogoče določiti";
+"the audio tap could not be read (%@)" = "zvoka sistema ni bilo mogoče prebrati (%@)";
+"the audio tap could not be started (%@)" = "zajema zvoka sistema ni bilo mogoče zagnati (%@)";
+"couldn't convert %@ Hz / %@ ch to 16 kHz mono" = "pretvorba iz %@ Hz / %@ kan. v 16 kHz mono ni uspela";
+"another audio disk write is still in progress" = "na disk se še zapisuje drug zvok";
+"the audio disk queue couldn't keep up" = "zvok se ni pravočasno zapisal na disk";
+"audio conversion failed: %@" = "pretvorba zvoka ni uspela: %@";
+"the microphone didn't provide Float32 PCM" = "mikrofon ni poslal zvoka v obliki Float32 PCM";
+"couldn't create a 16 kHz mono buffer" = "ni mogoče ustvariti medpomnilnika za 16 kHz mono";
+"the converter rejected an audio frame" = "pretvornik je zavrnil zvočni okvir";
+"the converter didn't return Float32 PCM" = "pretvornik ni vrnil zvoka v obliki Float32 PCM";
+
+/* otherVoiceWaits */
+"Your voice wasn't heard. Not pasted." = "Vašega glasu ni bilo slišati. Ni prilepljeno.";
+
+/* LoudEmptyTake */
+"Too loud to be sure. Your recording is in History." = "Preveč hrupa za gotovost. Vaš posnetek je v Zgodovini.";
+"Read it again" = "Znova prepoznaj";
+"Read again without the Lock" = "Znova prepoznaj brez Voice Lock";
+
+/* WhisperLessonFlow & UntaughtWhisperTake */
+"Later" = "Pozneje";
+"Now the same, whispered. It takes about 12 seconds." = "Zdaj enako, šepetaje. Traja približno 12 sekund.";
+"Your voice is saved. You can add your whisper later in Settings." = "Vaš glas je shranjen. Svoj šepet lahko dodate pozneje v Nastavitvah.";
+"Your whisper isn’t taught yet." = "Vaš šepet še ni naučen.";
+"Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble še ne pozna vašega šepeta. Vaš posnetek je v Zgodovini.";
+
+/* DraftHoldRule */
+"Held for review" = "Zadržano v pregled";
+"Your voice wasn't clear enough. Held for review." = "Vaš glas ni bil dovolj jasen. Zadržano v pregled.";
+"Short take wasn't confirmed as your voice. Held for review." = "Kratek posnetek ni bil potrjen kot vaš glas. Zadržano v pregled.";
+"Whispered take wasn't confirmed as your voice. Held for review." = "Šepet ni bil potrjen kot vaš glas. Zadržano v pregled.";
+"Microphone changed and voice wasn't confirmed. Held for review." = "Mikrofon se je spremenil in glas ni bil potrjen. Zadržano v pregled.";
+"Quiet take wasn't confirmed as your voice. Held for review." = "Tih posnetek ni bil potrjen kot vaš glas. Zadržano v pregled.";

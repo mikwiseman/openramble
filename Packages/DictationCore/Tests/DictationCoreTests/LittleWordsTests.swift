@@ -1,7 +1,31 @@
 import XCTest
 @testable import DictationCore
 
+/// Two-tier fine line: Tier A (little words) vs Tier B (all other words),
+/// both when applying existing dictionaries and when learning from edits.
 final class LittleWordsTests: XCTestCase {
+    // MARK: - Tier A classification & sorted lists
+
+    func testSortedListsAreStrictlyOrderedAndUnique() {
+        XCTAssertEqual(LittleWords.english, Array(Set(LittleWords.english)).sorted())
+        XCTAssertEqual(LittleWords.russian, Array(Set(LittleWords.russian)).sorted())
+        XCTAssertGreaterThanOrEqual(LittleWords.english.count, 140)
+        XCTAssertGreaterThanOrEqual(LittleWords.russian.count, 140)
+    }
+
+    func testTierACoversShortWordsAndFunctionWordsOnly() {
+        for word in ["I", "a", "an", "the", "to", "and", "of", "in", "it", "us", "so", "x",
+                     "и", "я", "а", "в", "не", "на", "по", "то", "это", "как", "чтобы", "ещё", "всё"] {
+            XCTAssertTrue(LittleWords.isLittle(word), "expected Tier A: \(word)")
+        }
+        for word in ["код", "цена", "cat", "cloud", "sentry", "комет", "короче", "harbor",
+                     "an I", "the the", "cloud code", "c++", ":)", "*", "т.д.", ".net"] {
+            XCTAssertFalse(LittleWords.isLittle(word), "expected Tier B / multi-word: \(word)")
+        }
+    }
+
+    // MARK: - Tier A applying: protect ordinary speech, repair grammar-excluded slots
+
     func testSingleWordIRuleNeverSpoilsOrdinaryEnglish() {
         let rules = [DictionaryReplacement(spoken: "I", written: "AI")]
         for untouched in [
@@ -77,6 +101,27 @@ final class LittleWordsTests: XCTestCase {
         )
     }
 
+    // MARK: - Tier B applying: existing rules work exactly as before
+
+    func testTierBExistingRulesWorkWithoutContext() {
+        let rules = [
+            DictionaryReplacement(spoken: "код", written: "code"),
+            DictionaryReplacement(spoken: "цена", written: "$100"),
+            DictionaryReplacement(spoken: "cat", written: "CAT-9"),
+            DictionaryReplacement(spoken: "cloud", written: "Claude"),
+            DictionaryReplacement(spoken: "sentry", written: "Sentry"),
+            DictionaryReplacement(spoken: "комет", written: "commit", inflects: false),
+        ]
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "код"), "code")
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "цена вопроса"), "$100 вопроса")
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "my cat"), "my CAT-9")
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "cloud"), "Claude")
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "sentry"), "Sentry")
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "сделай комет"), "сделай commit")
+    }
+
+    // MARK: - Learning from edits
+
     func testLearningTierAOnlyLearnsSensiblePairOrNothing() {
         // Standalone / ordinary pronoun contexts -> nothing learned.
         XCTAssertTrue(CorrectionLearning.propose(original: "I think so.", edited: "AI think so.").isEmpty)
@@ -105,6 +150,67 @@ final class LittleWordsTests: XCTestCase {
         )
         XCTAssertEqual(thePair.map(\.spoken), ["the I"])
         XCTAssertEqual(thePair.map(\.written), ["the AI"])
+    }
+
+    func testLearningTierBOrdinaryWordPairsWithNeighbour() {
+        let twoWord = CorrectionLearning.propose(
+            original: "Open cloud code now.",
+            edited: "Open Claude Code now."
+        )
+        XCTAssertEqual(twoWord.map(\.spoken), ["cloud code"])
+        XCTAssertEqual(twoWord.map(\.written), ["Claude Code"])
+
+        let rightNeighbour = CorrectionLearning.propose(
+            original: "Open cloud docs now.",
+            edited: "Open CloudKit docs now."
+        )
+        XCTAssertEqual(rightNeighbour.map(\.spoken), ["cloud docs"])
+        XCTAssertEqual(rightNeighbour.map(\.written), ["CloudKit docs"])
+
+        let russianNeighbour = CorrectionLearning.propose(
+            original: "Открой код проекта.",
+            edited: "Открой code проекта."
+        )
+        XCTAssertEqual(russianNeighbour.map(\.spoken), ["код проекта"])
+        XCTAssertEqual(russianNeighbour.map(\.written), ["code проекта"])
+
+        // Surrounded only by Tier A function words -> not learned blind.
+        XCTAssertTrue(
+            CorrectionLearning.propose(
+                original: "The cloud is fast.",
+                edited: "The CloudKit is fast."
+            ).isEmpty
+        )
+    }
+
+    func testLearningRejectsGluedEditsAndWrittenContainingSpoken() {
+        // Space deleted between words -> glued word with inner capital.
+        XCTAssertTrue(
+            CorrectionLearning.propose(
+                original: "Я хочу попрограммировать. Это круто.",
+                edited: "Я хочу попрограммироватьЭто круто."
+            ).isEmpty
+        )
+        // Next sentence typed onto end of previous word without space.
+        XCTAssertTrue(
+            CorrectionLearning.propose(
+                original: "Я хочу попрограммировать",
+                edited: "Я хочу попрограммироватьЭто"
+            ).isEmpty
+        )
+        // Written side contains spoken side as whole word.
+        XCTAssertTrue(
+            CorrectionLearning.propose(
+                original: "Open code now.",
+                edited: "Open OpenAI Code now."
+            ).isEmpty
+        )
+        XCTAssertTrue(
+            CorrectionLearning.propose(
+                original: "Train model fast.",
+                edited: "Train AI model fast."
+            ).isEmpty
+        )
     }
 
     func testWordFixNeverTeachesTierAByDefault() {
@@ -157,10 +263,22 @@ extension LittleWordsTests {
         ]
         XCTAssertEqual(DictionaryReplacements.apply(rules, to: "open a file in the cloud"), "OpenAI file in the CloudKit")
     }
-}
 
-extension LittleWordsTests {
-    func testCommonPhrasesAndSymbolNamesStayIntactAroundAcronyms() {
+    func testPersonalPhrasesWithTheMacStarterDictionaryAndTermPack() {
+        let learned = CorrectionLearning.propose(original: "the I model", edited: "the AI model")
+            + CorrectionLearning.propose(original: "это I модель", edited: "это AI модель")
+        XCTAssertFalse(StarterDictionary.developer.contains(where: \.needsWordContext))
+        XCTAssertEqual(learned.filter(\.needsWordContext).count, 2)
+        let pipeline = TextPipeline(
+            replacements: StarterDictionary.missing(from: learned) + learned, context: .init(useBuiltInPack: true)
+        )
+        let input = "Look at the I in ITEM and the I model"
+        XCTAssertEqual(pipeline.run(input).provenance.afterDictionary, "Look at the I in ITEM and the AI model")
+        XCTAssertEqual(pipeline.run("это I think").provenance.afterDictionary, "это I think")
+        XCTAssertEqual(pipeline.run("это I модель").provenance.afterDictionary, "это AI модель")
+    }
+
+    func testJob5FourSpeechGroupsAreFixedWhileRepairsStayIntact() {
         let rules = [
             DictionaryReplacement(spoken: "I", written: "AI"),
             DictionaryReplacement(spoken: "it", written: "IT"),
@@ -252,9 +370,7 @@ extension LittleWordsTests {
             XCTAssertEqual(DictionaryReplacements.apply(rules, to: input), expected, input)
         }
     }
-}
 
-extension LittleWordsTests {
     /// "a i." is AI, "my i. o. s." is no AI, and nobody but AI is an "I assistant".
     func testAnISpelledAsALetterIsNoAI() {
         let rules = [DictionaryReplacement(spoken: "I", written: "AI")]
@@ -271,9 +387,7 @@ extension LittleWordsTests {
         XCTAssertFalse(process("Look at your i. and the colors there.").contains("AI"))
         XCTAssertEqual(process("Am I assistant coach now?"), "Am I assistant coach now?")
     }
-}
 
-extension LittleWordsTests {
     /// An entry that deletes a hesitation deletes it, and only that.
     func testAnEntryThatDeletesAHesitationIsCarriedOut() {
         let rules = ["ну", "э", "ээ", "не"].map { DictionaryReplacement(spoken: $0, written: "") }
@@ -291,6 +405,14 @@ extension LittleWordsTests {
         ] {
             XCTAssertEqual(TextPipeline(replacements: rules).process(heard).text, written)
         }
+        // Beside a mark the entry leaves the word to the cleaning, which takes its
+        // comma along.
+        for (heard, written) in [("Ээ, напиши завтра.", "Напиши завтра."), ("Это, ээ, важно.", "Это важно.")] {
+            XCTAssertEqual(DictionaryReplacements.apply(rules, to: heard), heard)
+            XCTAssertEqual(TextPipeline(replacements: rules).process(heard).text, written)
+        }
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "Это важно ээ"), "Это важно ")
+        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "Ну"), "Ну")
     }
 
     /// "ё" as one character and as "е" with its dots are the same word.
@@ -314,9 +436,9 @@ extension LittleWordsTests {
             XCTAssertEqual(DictionaryReplacements.apply(rules, to: untouched), untouched)
         }
         for (heard, written) in [
-            ("We tried the I from IWA last week.", "We tried the AI from IWA last week."),
+            ("We tried the I from IBM last week.", "We tried the AI from IBM last week."),
             ("Remove the I from our website.", "Remove the AI from our website."),
-            ("Compare the I from Imla with ours.", "Compare the AI from Imla with ours."),
+            ("Compare the I from Intel with ours.", "Compare the AI from Intel with ours."),
             ("The I of tomorrow is small.", "The AI of tomorrow is small."),
             ("Show me the I model.", "Show me the AI model."),
         ] {
@@ -358,17 +480,5 @@ extension LittleWordsTests {
             let entry = DictionaryReplacement(spoken: word, written: "")
             XCTAssertEqual(DictionaryReplacements.apply([entry], to: input), expected)
         }
-        let hesitationRules = [
-            DictionaryReplacement(spoken: "ээ", written: ""),
-            DictionaryReplacement(spoken: "ну", written: ""),
-        ]
-        // Beside a mark the entry leaves the word to the cleaning, which takes its
-        // comma along.
-        for (heard, written) in [("Ээ, напиши завтра.", "Напиши завтра."), ("Это, ээ, важно.", "Это важно.")] {
-            XCTAssertEqual(DictionaryReplacements.apply(hesitationRules, to: heard), heard)
-            XCTAssertEqual(TextPipeline(replacements: hesitationRules).process(heard).text, written)
-        }
-        XCTAssertEqual(DictionaryReplacements.apply(hesitationRules, to: "Это важно ээ"), "Это важно ")
-        XCTAssertEqual(DictionaryReplacements.apply(hesitationRules, to: "Ну"), "Ну")
     }
 }

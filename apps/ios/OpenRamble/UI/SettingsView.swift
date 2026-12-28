@@ -170,7 +170,7 @@ struct SettingsView: View {
                         titleVisibility: .visible, presenting: askedKeeping
                     ) { choice in
                         Button(choice == .never ? "Delete all" : "Delete", role: .destructive) {
-                            dictation.keepDictations = choice
+                            dictation.chooseKeepDictations(choice)
                         }
                     } message: { _ in
                         Text("This cannot be undone.")
@@ -410,7 +410,7 @@ struct SettingsView: View {
         Binding {
             askedKeeping ?? dictation.keepDictations
         } set: { choice in
-            if dictation.deletesDictations(keeping: choice) { askedKeeping = choice } else { dictation.keepDictations = choice }
+            if dictation.deletesDictations(keeping: choice) { askedKeeping = choice } else { dictation.chooseKeepDictations(choice) }
         }
     }
 

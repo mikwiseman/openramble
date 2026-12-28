@@ -25,10 +25,50 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+#[cfg(test)]
+mod chain_tests;
 #[allow(unsafe_code)]
 mod ore;
+pub use ore::cleaner::{
+    VoiceCleaner, VoiceCleanerTake, CLEANER_MAX_OWNER, CLEANER_MIN_OWNER, CLEANER_MIN_SAMPLES,
+    CLEANER_OWNER_DIM, CLEANER_SAMPLE_RATE,
+};
+pub use ore::lid::LanguageDetector;
+pub use ore::second::{
+    EarVocabularyEntry, EarVocabularyTier, EarWord, Scribe, ScribeLockDtype, ScribeMel,
+    ScribeReadOptions, ScribeReading, ScribeStream, ScribeTimings, SecondReader, SecondStream,
+    SecondWatch,
+};
+pub use ore::SpeedProbe;
 mod report;
 pub use report::{processor_notice, BackendReport};
+
+/// Runs the one-time startup throughput probe (~1 s by default when
+/// `target_ms == 0`) without touching disk or loading any model.
+///
+/// Pass `threads == 0` to let the engine choose `min(allowed_cpus, 8)`, where
+/// `allowed_cpus` is `std::thread::available_parallelism()` (respecting
+/// containers and processor affinity limits).
+/// Intended to be called once at first start and persisted; never call during
+/// a dictation take.
+pub fn probe_machine_speed(threads: usize, target_ms: u32) -> Result<SpeedProbe, EngineError> {
+    ore::probe_speed(threads, target_ms).map_err(|detail| EngineError::Run(detail.into()))
+}
+
+/// The kernel table name this processor will use (`"avx512"`, `"avxvnni"`,
+/// `"avx2"`, `"neon"`, `"sse"`, `"generic"`), known without loading a model.
+pub fn processor_kernels() -> String {
+    ore::processor_kernels()
+}
+
+/// Dimension of a WeSpeaker ResNet34-LM voice embedding.
+pub const SPEAKER_DIM: usize = ore::SPEAKER_DIM;
+/// Samples per 80 ms WeSpeaker FDDT row at 16 kHz (`1280`).
+pub const SPEAKER_STEP_SAMPLES: usize = ore::SPEAKER_STEP_SAMPLES;
+/// Values per FDDT row (`[sim_short, sim_long, rel_energy, voiced]`).
+pub const SPEAKER_FDDT_DIM: usize = ore::SPEAKER_FDDT_DIM;
+/// `voiced` value written in parts belonging to the owner as a whole (`2.0`).
+pub const SPEAKER_OWNER_PART: f32 = 2.0;
 
 #[derive(Debug)]
 pub enum EngineError {
@@ -109,6 +149,116 @@ pub struct SpeakerFddt {
     pub steps: usize,
 }
 
+impl SpeakerFddt {
+    /// Slices the 80 ms (`1280`-sample) FDDT rows covering `[start_sample, end_sample)`
+    /// of the full recording, matching `SpeakerConditioning.sliced(startSample:endSample:)`.
+    pub fn slice(&self, start_sample: usize, end_sample: usize) -> Self {
+        let (features, steps) =
+            slice_fddt_rows(&self.features, self.steps, start_sample, end_sample);
+        Self { features, steps }
+    }
+}
+
+/// Multi-mark FDDT output: 80 ms `[steps][4]` features plus the index of the
+/// mark nearest over the loud half of the take for whole-take conditioning.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpeakerFddtMarks {
+    pub features: Vec<f32>,
+    pub steps: usize,
+    pub best_prototype: usize,
+}
+
+impl SpeakerFddtMarks {
+    /// Slices the 80 ms (`1280`-sample) FDDT rows covering `[start_sample, end_sample)`.
+    pub fn slice(&self, start_sample: usize, end_sample: usize) -> Self {
+        let (features, steps) =
+            slice_fddt_rows(&self.features, self.steps, start_sample, end_sample);
+        Self {
+            features,
+            steps,
+            best_prototype: self.best_prototype,
+        }
+    }
+}
+
+fn slice_fddt_rows(
+    features: &[f32],
+    steps: usize,
+    start_sample: usize,
+    end_sample: usize,
+) -> (Vec<f32>, usize) {
+    if steps == 0 || end_sample <= start_sample {
+        return (Vec::new(), 0);
+    }
+    let step = SPEAKER_STEP_SAMPLES;
+    let dim = SPEAKER_FDDT_DIM;
+    let t0 = (start_sample / step).min(steps - 1);
+    let t1 = end_sample.div_ceil(step).min(steps).max(t0 + 1);
+    let start = t0.saturating_mul(dim);
+    let end = t1.saturating_mul(dim).min(features.len());
+    if end <= start {
+        return (Vec::new(), 0);
+    }
+    let out = features[start..end].to_vec();
+    let out_steps = out.len() / dim;
+    (out, out_steps)
+}
+
+/// Who spoke in a clip, in voiced 80 ms steps, together with the whole-clip
+/// voice embedding (`ore_speaker_voices`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpeakerVoices {
+    /// Total voiced 80 ms steps in the clip.
+    pub voiced: usize,
+    /// Voiced steps in the owner's parts (or parts sounding like the longest one).
+    pub one: usize,
+    /// Subset of `one` whose seconds disagree (may hold two overlapping voices).
+    pub mixed: usize,
+    /// Longest part's voice embedding (zero when the owner is already known).
+    pub mark: [f32; SPEAKER_DIM],
+    /// Whole-clip voice embedding (bit-identical to `embed`, zero when too short or > 120 s).
+    pub whole: [f32; SPEAKER_DIM],
+}
+
+impl SpeakerVoices {
+    fn from_raw(raw: ore::RawSpeakerVoicesOut) -> Self {
+        Self {
+            voiced: raw.voiced,
+            one: raw.one,
+            mixed: raw.mixed,
+            mark: raw.mark,
+            whole: raw.whole,
+        }
+    }
+
+    /// Returns the L2-normalized whole-clip voice embedding when present and finite.
+    pub fn whole_voice(&self) -> Option<Vec<f32>> {
+        if !self.whole.iter().all(|v| v.is_finite()) {
+            return None;
+        }
+        let norm_sq: f64 = self
+            .whole
+            .iter()
+            .map(|&v| f64::from(v) * f64::from(v))
+            .sum();
+        if !norm_sq.is_finite() || norm_sq <= 1e-12 {
+            return None;
+        }
+        let inv = (norm_sq.sqrt()) as f32;
+        Some(self.whole.iter().map(|&v| v / inv).collect())
+    }
+}
+
+/// Multi-mark dense scan output: whole-clip and 80 ms curve similarities plus
+/// the index of the mark nearest over the loud half of the take.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpeakerScanMarks {
+    pub whole_similarity: f32,
+    pub step_similarities: Vec<f32>,
+    pub step_seconds: f64,
+    pub best_prototype: usize,
+}
+
 /// Target-Speaker FastConformer conditioning inputs passed to
 /// [`Engine::recognize_with_speaker_cond`].
 #[derive(Debug, Clone, Copy)]
@@ -164,6 +314,19 @@ impl SpeakerEmbedder {
     /// Opens from verified in-memory `weight.bin` bytes.
     pub fn open_bytes(bytes: &[u8], threads: usize) -> Result<Self, EngineError> {
         let speaker = ore::Speaker::open_bytes(bytes, threads).map_err(EngineError::Load)?;
+        let report = BackendReport {
+            kernels: speaker.kernels(),
+            threads: speaker.threads(),
+        };
+        Ok(Self {
+            speaker: Mutex::new(speaker),
+            report,
+        })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn open_synthetic(threads: usize) -> Result<Self, EngineError> {
+        let speaker = ore::Speaker::open_synthetic(threads).map_err(EngineError::Load)?;
         let report = BackendReport {
             kernels: speaker.kernels(),
             threads: speaker.threads(),
@@ -241,6 +404,40 @@ impl SpeakerEmbedder {
         })
     }
 
+    /// Runs ONE variable-length ResNet34 pass across `1..=8` marks with
+    /// per-mark handicaps (`ore_speaker_scan_marks`). A single zero-handicap
+    /// mark is bit-identical to [`Self::scan`].
+    pub fn scan_marks(
+        &self,
+        samples: &[f32],
+        prototypes: &[&[f32]],
+        handicaps: &[f32],
+    ) -> Result<SpeakerScanMarks, EngineError> {
+        let mut speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let raw = speaker
+            .scan_marks(
+                samples,
+                prototypes,
+                handicaps,
+                ore::SPEAKER_DEFAULT_CMVN_FRAMES,
+                ore::SPEAKER_DEFAULT_WIN_STEPS,
+            )
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })?;
+        Ok(SpeakerScanMarks {
+            whole_similarity: raw.whole_similarity,
+            step_similarities: raw.step_similarities,
+            step_seconds: ore::SPEAKER_STEP_SAMPLES as f64
+                / f64::from(ramble_audio::ENGINE_SAMPLE_RATE),
+            best_prototype: raw.best_prototype,
+        })
+    }
+
     /// Runs ONE variable-length ResNet34 pass (2.0 s sliding-window CMVN) and
     /// builds the 80 ms frame-aligned `[T][4]` FDDT feature matrix for native
     /// `TS-FastConformer` conditioning. Passing `owner_embedding = None` returns
@@ -250,21 +447,262 @@ impl SpeakerEmbedder {
         samples: &[f32],
         owner_embedding: Option<&[f32]>,
     ) -> Result<SpeakerFddt, EngineError> {
+        self.build_fddt_watching(samples, owner_embedding, None)
+    }
+
+    /// Like [`Self::build_fddt`], but a cancelled listen need not finish
+    /// looking for the voice. Partial features are never returned.
+    pub fn build_fddt_watching(
+        &self,
+        samples: &[f32],
+        owner_embedding: Option<&[f32]>,
+        stop: Option<&AtomicBool>,
+    ) -> Result<SpeakerFddt, EngineError> {
         let mut speaker = self
             .speaker
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let raw =
-            speaker
-                .build_fddt(samples, owner_embedding)
-                .map_err(|failure| match failure {
-                    ore::Failure::Aborted => EngineError::Cancelled,
-                    ore::Failure::Other(detail) => EngineError::Run(detail.into()),
-                })?;
+        let raw = speaker
+            .build_fddt(samples, owner_embedding, stop, false)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })?;
         Ok(SpeakerFddt {
             features: raw.features,
             steps: raw.steps,
         })
+    }
+
+    /// Runs ONE variable-length ResNet34 pass across `0..=8` marks with
+    /// per-mark handicaps (`ore_speaker_build_fddt_marks`). Per 80 ms the mark
+    /// with the larger handicapped `sim_short + sim_long` gives both numbers,
+    /// and `best_prototype` names the mark nearer over the loud half of the
+    /// take for whole-take conditioning. One zero-handicap mark stays
+    /// bit-identical to [`Self::build_fddt`].
+    pub fn build_fddt_marks(
+        &self,
+        samples: &[f32],
+        prototypes: &[&[f32]],
+        handicaps: &[f32],
+    ) -> Result<SpeakerFddtMarks, EngineError> {
+        self.build_fddt_marks_watching(samples, prototypes, handicaps, None)
+    }
+
+    /// Like [`Self::build_fddt_marks`] with optional cooperative cancellation.
+    pub fn build_fddt_marks_watching(
+        &self,
+        samples: &[f32],
+        prototypes: &[&[f32]],
+        handicaps: &[f32],
+        stop: Option<&AtomicBool>,
+    ) -> Result<SpeakerFddtMarks, EngineError> {
+        let mut speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let raw = speaker
+            .build_fddt_marks(samples, prototypes, handicaps, stop)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })?;
+        Ok(SpeakerFddtMarks {
+            features: raw.features,
+            steps: raw.steps,
+            best_prototype: raw.best_prototype,
+        })
+    }
+
+    /// Like [`Self::build_fddt_marks_watching`], also returning row-major
+    /// `[steps][prototypes.len()]` raw (unhandicapped) long-window similarities
+    /// for the whisper-mode policy in the same single ResNet pass.
+    pub fn build_fddt_marks_detail_watching(
+        &self,
+        samples: &[f32],
+        prototypes: &[&[f32]],
+        handicaps: &[f32],
+        stop: Option<&AtomicBool>,
+    ) -> Result<(SpeakerFddtMarks, Vec<f32>), EngineError> {
+        let mut speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let (raw, raw_long) = speaker
+            .build_fddt_marks_detail(samples, prototypes, handicaps, stop)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })?;
+        Ok((
+            SpeakerFddtMarks {
+                features: raw.features,
+                steps: raw.steps,
+                best_prototype: raw.best_prototype,
+            },
+            raw_long,
+        ))
+    }
+
+    /// Like [`Self::build_fddt_watching`], also returning the voice summary
+    /// (`ore_speaker_last_voices`) captured atomically from the same pass.
+    pub fn build_fddt_with_voices(
+        &self,
+        samples: &[f32],
+        owner_embedding: Option<&[f32]>,
+        stop: Option<&AtomicBool>,
+    ) -> Result<(SpeakerFddt, SpeakerVoices), EngineError> {
+        self.rows_and_voices(samples, owner_embedding, stop, false)
+    }
+
+    /// Optional desktop pass. Leave the ordinary reader alone if busy.
+    /// Never use its accelerated reductions for enrollment or Voice Lock.
+    pub fn try_helper_voices(
+        &self,
+        samples: &[f32],
+        owner_embedding: &[f32],
+        stop: Option<&AtomicBool>,
+    ) -> Result<(SpeakerFddt, SpeakerVoices), EngineError> {
+        self.rows_and_voices(samples, Some(owner_embedding), stop, true)
+    }
+
+    fn rows_and_voices(
+        &self,
+        samples: &[f32],
+        owner_embedding: Option<&[f32]>,
+        stop: Option<&AtomicBool>,
+        helper: bool,
+    ) -> Result<(SpeakerFddt, SpeakerVoices), EngineError> {
+        let mut speaker = if helper {
+            self.speaker
+                .try_lock()
+                .map_err(|_| EngineError::Cancelled)?
+        } else {
+            self.speaker.lock().unwrap_or_else(|e| e.into_inner())
+        };
+        let raw = speaker
+            .build_fddt(samples, owner_embedding, stop, helper)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })?;
+        let voices = SpeakerVoices::from_raw(speaker.last_voices());
+        Ok((
+            SpeakerFddt {
+                features: raw.features,
+                steps: raw.steps,
+            },
+            voices,
+        ))
+    }
+
+    /// Like [`Self::build_fddt_marks_watching`], also returning the voice summary
+    /// (`ore_speaker_last_voices`) captured atomically from the same pass.
+    pub fn build_fddt_marks_with_voices(
+        &self,
+        samples: &[f32],
+        prototypes: &[&[f32]],
+        handicaps: &[f32],
+        stop: Option<&AtomicBool>,
+    ) -> Result<(SpeakerFddtMarks, SpeakerVoices), EngineError> {
+        let mut speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let raw = speaker
+            .build_fddt_marks(samples, prototypes, handicaps, stop)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })?;
+        let voices = SpeakerVoices::from_raw(speaker.last_voices());
+        Ok((
+            SpeakerFddtMarks {
+                features: raw.features,
+                steps: raw.steps,
+                best_prototype: raw.best_prototype,
+            },
+            voices,
+        ))
+    }
+
+    /// Returns what the most recent FDDT pass found (`ore_speaker_last_voices`).
+    pub fn last_voices(&self) -> SpeakerVoices {
+        let speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        SpeakerVoices::from_raw(speaker.last_voices())
+    }
+
+    /// Counts voices in a clip without an owner sample (`ore_speaker_count_voices`).
+    pub fn count_voices(&self, samples: &[f32]) -> Result<SpeakerVoices, EngineError> {
+        let mut speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let raw = speaker
+            .count_voices(samples)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })?;
+        Ok(SpeakerVoices::from_raw(raw))
+    }
+
+    /// Precomputes ResNet frames on a growing clip while a key is held
+    /// (`ore_speaker_work_ahead`). Subsequent FDDT/embed/voice calls on the
+    /// same clip or a prefix are bit-identical and leave only the tail to do.
+    pub fn work_ahead(
+        &self,
+        samples: &[f32],
+        stop: Option<&AtomicBool>,
+    ) -> Result<(), EngineError> {
+        let mut speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        speaker
+            .work_ahead(samples, stop)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })
+    }
+
+    /// Optional background precomputation that yields immediately when the
+    /// ordinary speaker pass already holds the embedder.
+    pub fn try_work_ahead(
+        &self,
+        samples: &[f32],
+        stop: Option<&AtomicBool>,
+    ) -> Result<(), EngineError> {
+        let Ok(mut speaker) = self.speaker.try_lock() else {
+            return Err(EngineError::Cancelled);
+        };
+        speaker
+            .work_ahead(samples, stop)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })
+    }
+
+    /// Forgets the clip cached by [`Self::work_ahead`] (`ore_speaker_forget`).
+    pub fn forget(&self) {
+        let mut speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        speaker.forget();
+    }
+
+    /// Non-blocking [`Self::forget`] for delivery paths that must never wait
+    /// behind an in-flight background worker.
+    pub fn try_forget(&self) {
+        if let Ok(mut speaker) = self.speaker.try_lock() {
+            speaker.forget();
+        }
     }
 }
 
@@ -303,6 +741,14 @@ pub struct Watch<'a> {
     pub awaited: Option<&'a AtomicBool>,
 }
 
+/// Where a clip was cut out of a longer recording whose text is put together
+/// again. A phrase the person taught may lie across a cut.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Cut {
+    pub before: bool,
+    pub after: bool,
+}
+
 /// A loaded recognizer.
 ///
 /// The session is behind a mutex because two takes must not decode through one
@@ -311,6 +757,8 @@ pub struct Watch<'a> {
 /// than a hope.
 pub struct Engine {
     recognizer: Mutex<ore::Recognizer>,
+    /// Whether the next clips are pieces of longer recordings.
+    cut: Mutex<Cut>,
     /// Beside the recognizer, for what must not wait for a recognition.
     model: Arc<ore::Model>,
     report: BackendReport,
@@ -351,20 +799,39 @@ impl Engine {
         // its pages, and the OS can drop them under pressure instead of
         // swapping them. Installs replace a model by renaming a new directory
         // into place, never by rewriting the mapped file.
-        let recognizer = ore::Recognizer::open(&model_path, threads).map_err(EngineError::Load)?;
+        Self::load_file(&model_path, threads)
+    }
+
+    /// Open the exact file the caller verified, even in a folder shared by
+    /// several speech models.
+    pub fn load_file(path: &Path, threads: usize) -> Result<Self, EngineError> {
+        let recognizer = ore::Recognizer::open(path, threads).map_err(EngineError::Load)?;
+        Ok(Self::from_recognizer(recognizer))
+    }
+
+    /// An independent session on the same mapped weights, with fresh settings,
+    /// buffers and word scores. This need not wait for the other session.
+    pub fn new_session(&self) -> Result<Self, EngineError> {
+        let recognizer = ore::Recognizer::on_model(Arc::clone(&self.model), self.report.threads)
+            .map_err(EngineError::Load)?;
+        Ok(Self::from_recognizer(recognizer))
+    }
+
+    fn from_recognizer(recognizer: ore::Recognizer) -> Self {
         let report = BackendReport {
             kernels: recognizer.kernels(),
             threads: recognizer.threads(),
         };
         let has_speaker_cond = recognizer.has_speaker_cond();
-        Ok(Engine {
+        Engine {
             model: recognizer.model(),
             recognizer: Mutex::new(recognizer),
+            cut: Mutex::default(),
             report,
             has_speaker_cond,
             last_single_run: AtomicBool::new(false),
             runs: AtomicU64::new(0),
-        })
+        }
     }
 
     /// Whether the loaded model carries native Target-Speaker FastConformer
@@ -383,6 +850,59 @@ impl Engine {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         recognizer.use_post_filter(voice_lock_enabled)
+    }
+
+    /// Base model `"ORBASEH1"` SHA-256 fingerprint for matching `.orlora` add-ons.
+    pub fn base_hash(&self) -> Option<[u8; 32]> {
+        self.model.base_hash()
+    }
+
+    /// Whether an `"ORLORA01"` add-on is currently attached to this model.
+    pub fn has_addon(&self) -> bool {
+        self.model.has_addon()
+    }
+
+    /// Loads an `"ORLORA01"` add-on from disk, or unloads when `path` is `None`.
+    /// Refuses if another session shares this mapped model (`Engine::new_session`).
+    pub fn load_addon(&mut self, path: Option<&Path>) -> Result<(), EngineError> {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        // `self.model` + `recognizer.model` hold the two Arc references when unshared.
+        recognizer.load_addon(path, 2).map_err(EngineError::Load)
+    }
+
+    /// Loads an `"ORLORA01"` add-on from memory, or unloads when `bytes` is `None`.
+    pub fn load_addon_bytes(&mut self, bytes: Option<&[u8]>) -> Result<(), EngineError> {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer
+            .load_addon_bytes(bytes, 2)
+            .map_err(EngineError::Load)
+    }
+
+    /// Detaches any loaded `"ORLORA01"` add-on without reloading the base model.
+    pub fn unload_addon(&mut self) -> Result<(), EngineError> {
+        self.load_addon(None)
+    }
+
+    /// Switches the loaded `"ORLORA01"` add-on on or off for subsequent takes.
+    pub fn set_addon_enabled(&self, enabled: bool) {
+        self.recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .set_addon_enabled(enabled);
+    }
+
+    /// Whether the `"ORLORA01"` add-on switch is currently enabled on this session.
+    pub fn addon_enabled(&self) -> bool {
+        self.recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .addon_enabled()
     }
 
     /// What the recognizer is actually running on.
@@ -429,6 +949,51 @@ impl Engine {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         recognizer
             .set_vocabulary(&cleaned)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })
+    }
+
+    /// Set what the person's own dictionary looks for in the finished text, each
+    /// with whether its Russian case endings count: `ramble_text::taught_forms`.
+    ///
+    /// Such places stay as they were heard. Whoever taught "клод" for "Claude"
+    /// would otherwise get "cloud", which their entry doesn't find. An empty slice
+    /// clears the list.
+    pub fn set_taught(&self, forms: &[(String, bool)]) -> Result<(), EngineError> {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer
+            .set_taught(forms)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })
+    }
+
+    /// Say whether the next clips were cut out of a longer recording. Clips that
+    /// are cut in here, because they are longer than a run, need nobody to say so.
+    pub fn set_cut(&self, cut: Cut) {
+        *self
+            .cut
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = cut;
+    }
+
+    /// Say which languages the person writes in, such as "en" and "ru-RU". One
+    /// to four words that came out in somebody else's letters are then read
+    /// again in theirs; more words are what they were. An empty slice clears
+    /// the list, and a language the engine has no letters for turns this off.
+    pub fn set_languages(&self, codes: &[String]) -> Result<(), EngineError> {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer
+            .set_languages(codes)
             .map_err(|failure| match failure {
                 ore::Failure::Aborted => EngineError::Cancelled,
                 ore::Failure::Other(detail) => EngineError::Run(detail.into()),
@@ -499,6 +1064,16 @@ impl Engine {
         );
     }
 
+    /// How sure Voice was of each nonempty word. Available only for the
+    /// indicated single run, while its sound is still here for scoring.
+    pub fn word_certainties(&self, run: u64) -> Option<Vec<f64>> {
+        let recognizer = self.recognizer.lock().ok()?;
+        if self.runs() != run || !self.last_single_run.load(Ordering::Acquire) {
+            return None;
+        }
+        recognizer.word_certainties()
+    }
+
     /// Forced-align `text` against the encoder frames of the last
     /// single-segment run covering `[start_ms, end_ms]`, returning the average
     /// acoustic log-likelihood per frame (`<= 0`, higher is better).
@@ -554,6 +1129,29 @@ impl Engine {
         samples: &[f32],
         speaker_cond: Option<SpeakerConditioning<'_>>,
     ) -> Result<Recognized, EngineError> {
+        self.recognize_inner(watch, samples, speaker_cond, None)
+    }
+
+    /// Read all emitted token probabilities with their raw transcript, before
+    /// any later segment or recognition can clear this session's tokens.
+    pub fn recognize_scored(
+        &self,
+        watch: Watch<'_>,
+        samples: &[f32],
+        speaker_cond: Option<SpeakerConditioning<'_>>,
+    ) -> Result<(Recognized, Vec<f64>), EngineError> {
+        let mut tokens = Vec::new();
+        let words = self.recognize_inner(watch, samples, speaker_cond, Some(&mut tokens))?;
+        Ok((words, tokens))
+    }
+
+    fn recognize_inner(
+        &self,
+        watch: Watch<'_>,
+        samples: &[f32],
+        speaker_cond: Option<SpeakerConditioning<'_>>,
+        mut tokens: Option<&mut Vec<f64>>,
+    ) -> Result<Recognized, EngineError> {
         struct SpeakerCondGuard<'a>(&'a mut ore::Recognizer);
         impl Drop for SpeakerCondGuard<'_> {
             fn drop(&mut self) {
@@ -574,13 +1172,22 @@ impl Engine {
         let mut texts = Vec::new();
         let segments = runs(samples);
         let is_single = segments.len() == 1;
+        let last = segments.len().saturating_sub(1);
+        let cut = *self
+            .cut
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let active_cond = if self.has_speaker_cond {
             speaker_cond
         } else {
             None
         };
-        for run in segments {
+        for (index, run) in segments.into_iter().enumerate() {
             let offset = clip_ms(run.start);
+            guard.0.set_cut(Cut {
+                before: cut.before || index > 0,
+                after: cut.after || index < last,
+            });
             if let Some(cond) = active_cond {
                 let (fddt_slice, slice_steps) = slice_fddt_for_run(cond, &run);
                 guard
@@ -593,6 +1200,14 @@ impl Engine {
             }
             let prepared = ramble_audio::prepare_for_engine(&samples[run.clone()]);
             let part = recognized(guard.0.run(&prepared, watch), clip_ms(run.len()))?;
+            if let Some(tokens) = tokens.as_deref_mut() {
+                let before = tokens.len();
+                if guard.0.tokens(tokens).is_none()
+                    || (before == tokens.len() && !part.text.is_empty())
+                {
+                    return Err(EngineError::Run("missing token scores".into()));
+                }
+            }
             texts.push(part.text);
             whole.words.extend(part.words.into_iter().map(|word| Word {
                 start_ms: word.start_ms + offset,
@@ -1518,6 +2133,25 @@ mod tests {
         assert_eq!(again.unwrap(), whole);
     }
 
+    #[test]
+    fn two_sessions_share_only_the_model() {
+        let dir = tempfile::tempdir().unwrap();
+        write_synthetic_gguf(&dir.path().join("small.gguf"), false);
+        let words = Engine::load_with_threads(dir.path(), 1).unwrap();
+        let expected = words.recognize(&tone()).unwrap();
+        let other = words.new_session().unwrap();
+        assert!(Arc::ptr_eq(&words.model, &other.model));
+        let last = words.runs();
+        {
+            let _busy = other.recognizer.lock().unwrap();
+            assert!(words.recognizer.try_lock().is_ok());
+        }
+        assert_eq!(other.recognize(&tone()).unwrap(), expected);
+        assert_eq!(words.runs(), last);
+        drop(words);
+        assert_eq!(other.recognize(&tone()).unwrap(), expected);
+    }
+
     /// Whoever waits gets every thread at once, and whoever comes next starts
     /// with every thread.
     #[test]
@@ -1716,6 +2350,86 @@ mod tests {
         assert_eq!(beam_lm_res.text, ts_off_before.text);
         ts.set_bpe_lm(None, 0.0, 0.0);
         ts.set_beam_width(1);
+    }
+
+    #[test]
+    fn orlora_addon_load_switch_refuse_and_unload() {
+        let dir = tempfile::tempdir().unwrap();
+        write_synthetic_gguf(&dir.path().join("voice.gguf"), false);
+        let mut eng = Engine::load_with_threads(dir.path(), 1).unwrap();
+        assert!(!eng.has_addon());
+        assert!(!eng.addon_enabled());
+        let base_hash = eng.base_hash().expect("base model hash");
+
+        // Build a minimal valid ORLORA01 blob (rank=4 on enc layer 0 ff1.l1: 16 -> 32, no CRC flag).
+        let build_blob = |hash: [u8; 32], arch: u32| -> Vec<u8> {
+            let ds = 192usize; // align64(96 + 40)
+            let a_bytes = 4 * 16 * 2; // 128 (64-byte aligned)
+            let b_bytes = 32 * 4 * 2; // 256 (64-byte aligned)
+            let data_bytes = (a_bytes + b_bytes) as u64;
+            let mut buf = vec![0u8; ds + data_bytes as usize];
+            buf[0..8].copy_from_slice(b"ORLORA01");
+            buf[8..12].copy_from_slice(&1u32.to_le_bytes()); // version
+            buf[12..16].copy_from_slice(&0u32.to_le_bytes()); // flags
+            buf[16..20].copy_from_slice(&arch.to_le_bytes()); // arch
+            buf[20..24].copy_from_slice(&1u32.to_le_bytes()); // F16
+            buf[24..28].copy_from_slice(&1u32.to_le_bytes()); // n_entries
+            buf[40..72].copy_from_slice(&hash);
+            buf[72..80].copy_from_slice(&data_bytes.to_le_bytes());
+            // Directory entry: sec=0, layer=0, slot=0 (FF1_UP), rank=4, in=16, out=32, scale=0.25
+            buf[96..98].copy_from_slice(&0u16.to_le_bytes());
+            buf[98..100].copy_from_slice(&0u16.to_le_bytes());
+            buf[100..102].copy_from_slice(&0u16.to_le_bytes());
+            buf[102..104].copy_from_slice(&4u16.to_le_bytes());
+            buf[104..108].copy_from_slice(&16u32.to_le_bytes());
+            buf[108..112].copy_from_slice(&32u32.to_le_bytes());
+            buf[112..116].copy_from_slice(&0.25f32.to_le_bytes());
+            buf[120..128].copy_from_slice(&0u64.to_le_bytes());
+            buf[128..136].copy_from_slice(&(a_bytes as u64).to_le_bytes());
+            // Fill A and B with FP16 0.5 (0x3800).
+            for chunk in buf[ds..].chunks_exact_mut(2) {
+                chunk.copy_from_slice(&0x3800u16.to_le_bytes());
+            }
+            buf
+        };
+
+        // Wrong base hash and wrong arch are refused cleanly while base continues working.
+        let mut wrong_hash = base_hash;
+        wrong_hash[0] ^= 0xff;
+        assert!(eng
+            .load_addon_bytes(Some(&build_blob(wrong_hash, 3)))
+            .is_err());
+        assert!(!eng.has_addon());
+        assert!(eng
+            .load_addon_bytes(Some(&build_blob(base_hash, 1)))
+            .is_err());
+        assert!(!eng.has_addon());
+
+        // Valid add-on loads, defaults OFF, switches ON/OFF cleanly, and unloads.
+        let valid = build_blob(base_hash, 3);
+        let clip = vec![0.05_f32; 8_000];
+        let base_out = eng.recognize(&clip).unwrap();
+
+        eng.load_addon_bytes(Some(&valid)).unwrap();
+        assert!(eng.has_addon());
+        assert!(!eng.addon_enabled());
+        assert_eq!(eng.recognize(&clip).unwrap(), base_out);
+
+        eng.set_addon_enabled(true);
+        assert!(eng.addon_enabled());
+        let _on_out = eng.recognize(&clip).unwrap();
+
+        eng.set_addon_enabled(false);
+        assert!(!eng.addon_enabled());
+        assert_eq!(eng.recognize(&clip).unwrap(), base_out);
+
+        // Shared session refuses model-level add-on mutation until dropped.
+        let sibling = eng.new_session().unwrap();
+        assert!(eng.unload_addon().is_err());
+        drop(sibling);
+
+        eng.unload_addon().unwrap();
+        assert!(!eng.has_addon());
     }
 
     #[test]

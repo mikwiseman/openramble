@@ -25,7 +25,7 @@ typedef enum {
     ORE_VOCAB_TIER_PRIORITY = 2,  // pinned / explicit high-priority terms (default 1.25x)
 } ore_vocab_tier;
 
-typedef struct {
+typedef struct ore_vocab_entry {
     const char *   term;
     ore_vocab_tier tier;
     float          weight;  // <= 0 uses tier default; > 0 overrides scale (clamped to [0.1, 2.5])

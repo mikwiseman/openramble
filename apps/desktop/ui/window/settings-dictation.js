@@ -1,10 +1,12 @@
 // The rows of the first group of Settings: how a dictation starts, who is heard,
 // and how the words are written. And the one row about recordings.
 
-import { VOICE_LOCK_BYTES, app, attempt, getVoiceLock, isVoiceLockComing, line, resetVoiceLock, setHotkey, setMicrophone, setPreference, setVoiceLock, whoIsHeard } from "./app.js";
+import { VOICE_LOCK_BYTES, app, attempt, getSecondEar, getVoiceLock, isVoiceLockComing, line, refresh, resetVoiceLock, setHotkey, setMicrophone, setPreference, setVoiceLock, whoIsHeard } from "./app.js";
 import { ask, changeWord, choiceWord, morePill, pill, settingRow } from "./controls.js";
 import { make } from "./dom.js";
-import { KEYS, SIZES, STYLES, canChangeWhoIsHeard, keyNotice, voiceState } from "./settings-rules.mjs";
+import { mayPlay } from "./game-rules.mjs";
+import { doorLabel } from "./game.js";
+import { KEYS, SIZES, STYLES, canChangeWhoIsHeard, hebrewChoices, keyNotice, voiceState } from "./settings-rules.mjs";
 import { drawnRow, fact, hint, turnRow, wrong } from "./settings-rows.js";
 
 function key() {
@@ -75,7 +77,8 @@ function hears(frame) {
 function voice(frame) {
   const state = () => voiceState(app.voiceLock, { isComing: isVoiceLockComing(), isModelWanted: app.model.ready || app.model.previousReady });
   const learned = () => Math.floor(Math.min(app.voiceLock.requiredSeconds, app.voiceLock.enrolledSeconds || 0));
-  return drawnRow(() => [state(), app.voiceLock.hasProfile, learned(), line(app.voiceLockProblem), app.download === null], () => {
+  const canPlay = () => mayPlay({ voiceLock: app.voiceLock, model: app.model, language: app.say.language });
+  return drawnRow(() => [state(), app.voiceLock.hasProfile, learned(), line(app.voiceLockProblem), app.download === null, canPlay()], () => {
     const title = app.say.label("settings.voice");
     const now = state();
     const problem = line(app.voiceLockProblem);
@@ -86,27 +89,42 @@ function voice(frame) {
         title: app.say.say("settings.forgetVoiceTitle"), text: app.say.say("settings.forgetVoiceText"), yes: app.say.label("settings.forgetVoiceYes"), isDanger: true, act: resetVoiceLock,
       }),
     });
-    const teachPill = () => pill({ label: app.say.label("voiceLock.teach"), does: "voice", act: teach });
+    const teachLabel = app.say.label("voiceLock.teach");
+    const teachPill = () => pill({ label: teachLabel, "aria-label": `${teachLabel}: ${title}`, does: "voice", act: teach });
     // Whatever was learned can be deleted, also while it is not enough or cannot be read.
     let more = null;
     if (app.voiceLock.hasProfile && now !== "known") more = morePill({ kind: "quiet", does: "voice-more", title: `${app.say.say("window.more")}: ${title}`, items: () => [forget(() => more)] });
 
     switch (now) {
-      case "coming":
+      case "coming": {
+        const stopLabel = app.say.label("cancel");
         return settingRow({
           id: "voice", title, hint: app.say.say("settings.voiceComing"),
           // The speech model's download has a button of its own.
-          control: [make("span", { className: "dots3", "aria-hidden": "true" }), !app.download && pill({ label: app.say.label("cancel"), does: "voice", act: () => attempt("cancel_install") }), more],
+          control: [make("span", { className: "dots3", "aria-hidden": "true" }), !app.download && pill({ label: stopLabel, "aria-label": `${stopLabel}: ${title}`, does: "voice", act: () => attempt("cancel_install") }), more],
         });
-      case "missing":
+      }
+      case "missing": {
+        const getLabel = app.say.label(problem ? "voice.retry" : "voice.download");
         return settingRow({
           id: "voice", title, hint: hint(problem || app.say.say("settings.voiceNeedsModel"), app.say.say("voice.size", { size: app.say.size(VOICE_LOCK_BYTES) })),
-          control: [pill({ label: app.say.label(problem ? "voice.retry" : "voice.download"), does: "voice", act: getVoiceLock }), more],
+          control: [pill({ label: getLabel, "aria-label": `${getLabel}: ${title}`, does: "voice", act: getVoiceLock }), more],
         });
+      }
       case "known": {
+        const playable = canPlay();
+        if (playable) doorLabel(app.say.language);
         const word = changeWord({
           value: app.say.say("settings.voiceKnown"), name: title, does: "voice",
-          items: () => [{ label: app.say.say("settings.teachAgain"), does: "teach-again", act: teach }, null, forget(() => word)],
+          items: () => {
+            const door = playable ? doorLabel(app.say.language) : null;
+            return [
+              { label: app.say.say("settings.teachAgain"), does: "teach-again", act: teach },
+              ...(door ? [{ label: door, does: "play-game", act: () => frame.go({ name: "game" }) }] : []),
+              null,
+              forget(() => word),
+            ];
+          },
         });
         return settingRow({ id: "voice", title, hint: hint(problem, app.say.say("settings.keptHere")), control: word });
       }
@@ -136,6 +154,23 @@ function style() {
 }
 
 // The window shows itself for a moment in the size that was chosen.
+function hebrew() {
+  return drawnRow(() => [app.preferences.hebrew, app.model.hebrewPaused, app.model.hebrewReady, app.model.hebrewHears], () => {
+    const title = app.say.label("settings.hebrew");
+    const choice = app.preferences.hebrew ?? "off";
+    const paused = choice === "automatic" && app.model.hebrewPaused;
+    const labels = { off: "privacy.keep.never", automatic: "tone.auto", always: "settings.hebrewAlways" };
+    return settingRow({
+      id: "hebrew", title, hint: app.say.say(paused ? "settings.hebrewPaused" : "language.hebrew"),
+      control: choiceWord({
+        name: title, does: "hebrew", choice,
+        options: hebrewChoices(app.model, choice).map((id) => ({ id, label: app.say.label(labels[id]) })),
+        choose: (mode) => setPreference("set_hebrew", { mode }).then(refresh.model),
+      }),
+    });
+  });
+}
+
 function windowSize() {
   return drawnRow(() => [app.preferences.windowSize], () => {
     const title = app.say.label("settings.windowSize");
@@ -149,6 +184,49 @@ function windowSize() {
     });
   });
 }
+
+const checksWordsTwice = () =>
+  turnRow({
+    id: "checksWordsTwice", title: "settings.checksWordsTwice", says: () => app.say.say("settings.checksWordsTwiceNote"),
+    isOn: () => app.preferences.checksWordsTwice !== false,
+    turn: (enabled) => setPreference("set_checks_words_twice", { enabled }).then(refresh.model),
+  });
+
+const cleansOtherVoices = () =>
+  turnRow({
+    id: "cleansOtherVoices", title: "settings.cleansOtherVoices", says: () => app.say.say("settings.cleansOtherVoicesNote"),
+    isOn: () => Boolean(app.preferences.cleansOtherVoices),
+    turn: (enabled) => setPreference("set_cleans_other_voices", { enabled }).then(refresh.model),
+  });
+
+function secondEar(id, language, name) {
+  const model = () => app.model.secondEars.find((ear) => ear.language === language);
+  return drawnRow(() => [model(), app.secondDownload], () => {
+    const { ready, damaged, downloadBytes } = model();
+    const title = app.say.label(name);
+    const coming = app.secondDownload;
+    if (coming?.language === language) {
+      return settingRow({
+        id, title, hint: coming.total ? app.say.progress(coming.received, coming.total) : app.say.say("voice.downloading"),
+        control: pill({ label: app.say.label("cancel"), does: id, act: () => attempt("cancel_install") }),
+      });
+    }
+    if (ready) return settingRow({ id, title, control: fact(app.say.label("tray.statusReady")) });
+    return settingRow({
+      id, title,
+      hint: hint(damaged && wrong(app.say.say("settings.secondEarDamaged")), downloadBytes && app.say.say("voice.size", { size: app.say.size(downloadBytes) })),
+      control: downloadBytes && !coming ? pill({ label: app.say.label(damaged ? "voice.retry" : "voice.download"), does: id, act: () => getSecondEar(language) }) : null,
+    });
+  });
+}
+const secondEarRu = () => secondEar("secondEarRu", "ru", "settings.secondEarRu");
+const secondEarEn = () => secondEar("secondEarEn", "en", "settings.secondEarEn");
+
+const quieterSound = () =>
+  turnRow({
+    id: "quieterSound", title: "settings.quieterSound", says: () => app.say.say("settings.quieterSoundNote"),
+    isOn: () => app.preferences.quieterSound !== false, turn: (enabled) => setPreference("set_quieter_sound", { enabled }),
+  });
 
 const pauseMusic = () =>
   turnRow({
@@ -168,4 +246,4 @@ function folder() {
     }));
 }
 
-export const dictationRows = { key, microphone, whoIsHeard: hears, voice, style, windowSize, pauseMusic, folder };
+export const dictationRows = { key, microphone, whoIsHeard: hears, voice, style, hebrew, windowSize, quieterSound, checksWordsTwice, cleansOtherVoices, secondEarRu, secondEarEn, pauseMusic, folder };

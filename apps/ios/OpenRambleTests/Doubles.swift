@@ -101,8 +101,10 @@ func writePCM(_ samples: [Float], to url: URL) throws {
 actor FakeEngine: ASREngineAdapting {
     var heard = "um so this is uh the first take"
     var failure: ASREngineError?
+    private var nextFailure: ASREngineError?
     private(set) var runs = 0
     private(set) var vocabulary: [String] = []
+    private(set) var languages: [String] = []
     private(set) var gpuStates: [Bool] = []
     private(set) var cpuThreadLimits: [Int] = []
     private(set) var trimCount = 0
@@ -113,6 +115,7 @@ actor FakeEngine: ASREngineAdapting {
 
     func say(_ text: String) { heard = text }
     func fail(_ error: ASREngineError?) { failure = error }
+    func failOnce(_ error: ASREngineError?) { nextFailure = error }
     /// The next take is read only when `letGo` says so.
     func hold() { holds = true }
     func letGo() {
@@ -124,6 +127,7 @@ actor FakeEngine: ASREngineAdapting {
     func loadModels(from directory: URL) async throws {}
     func unload() async {}
     func setVocabulary(_ terms: [String]) async { vocabulary = terms }
+    func setLanguages(_ codes: [String]) async { languages = codes }
     func setGPUEnabled(_ enabled: Bool) async { gpuStates.append(enabled) }
     func setActiveCPUThreads(_ count: Int) async { cpuThreadLimits.append(count) }
     func trimMemory() async { trimCount += 1 }
@@ -135,6 +139,10 @@ actor FakeEngine: ASREngineAdapting {
         }
         runs += 1
         if holds { await withCheckedContinuation { waiting = $0 } }
+        if let once = nextFailure {
+            nextFailure = nil
+            throw once
+        }
         if let failure { throw failure }
         return ASRResult(text: heard, audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01)
     }
@@ -194,6 +202,9 @@ struct Rig {
     let spotlight = FakeSpotlight()
     /// Where copies went before a folder had to be chosen.
     var oldVault: URL { root.appending(path: "Documents/OpenRambleVault", directoryHint: .isDirectory) }
+    /// Staged share files and Markdown exports for this rig.
+    var shareExports: URL { root.appending(path: "OpenRambleShare", directoryHint: .isDirectory) }
+    var markdownExports: URL { root.appending(path: "OpenRambleMarkdown", directoryHint: .isDirectory) }
     /// What the app and its keyboard share.
     var group: URL { root.appending(path: "group", directoryHint: .isDirectory) }
 
@@ -202,6 +213,7 @@ struct Rig {
         engine other: (any ASREngineAdapting)? = nil,
         voiceLockBackend: Dictation.VoiceLockBackend? = nil,
         liveActivity: LiveActivityController? = nil,
+        workingTempDirectory: URL = FileManager.default.temporaryDirectory,
         autoCopy: @escaping @MainActor (String) -> Void = { Clipboard.copy($0) }
     ) async {
         root = URL.temporaryDirectory.appending(path: "rig-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -219,6 +231,9 @@ struct Rig {
             voiceLockBackend: voiceLockBackend,
             spotlight: spotlight.shelf,
             oldVault: root.appending(path: "Documents/OpenRambleVault", directoryHint: .isDirectory),
+            shareExports: root.appending(path: "OpenRambleShare", directoryHint: .isDirectory),
+            markdownExports: root.appending(path: "OpenRambleMarkdown", directoryHint: .isDirectory),
+            workingTempDirectory: workingTempDirectory,
             autoCopy: autoCopy
         )
         if modelReady { await dictation.modelBecameReady(at: root) }

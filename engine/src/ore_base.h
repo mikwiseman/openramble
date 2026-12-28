@@ -36,6 +36,15 @@
 #else
 #define ORE_X86 0
 #endif
+// Only the x86-64 desktop builds use the batched speaker projections,
+// quantized cleaner and new helper kernels. Both Apple CPU paths (including
+// the Metal fallbacks) keep their original reductions and dispatch.
+#if ORE_X86 && !defined(__APPLE__) && !defined(__ANDROID__) && (defined(_WIN32) || defined(__linux__))
+#define ORE_DESKTOP_X86 1
+#else
+#define ORE_DESKTOP_X86 0
+#endif
+
 #if defined(__aarch64__) || defined(_M_ARM64)
 #define ORE_ARM64 1
 #else
@@ -61,10 +70,14 @@
 typedef volatile long ore_atomic_i32;
 ORE_INLINE int  ore_atomic_load_i32(const ore_atomic_i32 * a) { return (int) _InterlockedOr((ore_atomic_i32 *) a, 0); }
 ORE_INLINE void ore_atomic_store_i32(ore_atomic_i32 * a, int v) { _InterlockedExchange(a, (long) v); }
+ORE_INLINE int  ore_atomic_inc_i32(ore_atomic_i32 * a) { return (int) _InterlockedIncrement(a); }
+ORE_INLINE int  ore_atomic_dec_i32(ore_atomic_i32 * a) { return (int) _InterlockedDecrement(a); }
 #else
 typedef int ore_atomic_i32;
 ORE_INLINE int  ore_atomic_load_i32(const ore_atomic_i32 * a) { return __atomic_load_n(a, __ATOMIC_SEQ_CST); }
 ORE_INLINE void ore_atomic_store_i32(ore_atomic_i32 * a, int v) { __atomic_store_n(a, v, __ATOMIC_SEQ_CST); }
+ORE_INLINE int  ore_atomic_inc_i32(ore_atomic_i32 * a) { return __atomic_add_fetch(a, 1, __ATOMIC_RELAXED); }
+ORE_INLINE int  ore_atomic_dec_i32(ore_atomic_i32 * a) { return __atomic_sub_fetch(a, 1, __ATOMIC_ACQ_REL); }
 #endif
 
 #define ORE_MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -217,7 +230,9 @@ enum {
     ORE_T_F32  = 0,
     ORE_T_F16  = 1,
     ORE_T_Q8_0 = 8,
+    ORE_T_Q3_K = 11,  // this and Q6_K only in files opened by ore_gguf_open_packed
     ORE_T_Q4_K = 12,
+    ORE_T_Q6_K = 14,
 };
 
 // Q4_K: 256 weights in 144 bytes: f16 d, f16 dmin, 12 bytes of 6-bit scales
@@ -227,6 +242,14 @@ enum {
 // Q8_0: 32 weights in 34 bytes: f16 d, then 32 int8.
 #define ORE_Q80_BLOCK 32
 #define ORE_Q80_BYTES 34
+// Q3_K: 256 weights in 110 bytes: 32 bytes with every weight's top bit, 64
+// with the two below it, 12 bytes of 6-bit scales for 16 groups of 16, f16 d.
+#define ORE_Q3K_BLOCK 256
+#define ORE_Q3K_BYTES 110
+// Q6_K: 256 weights in 210 bytes: 128 with the low halves of the values, 64
+// with their two top bits, 16 int8 scales for groups of 16, f16 d.
+#define ORE_Q6K_BLOCK 256
+#define ORE_Q6K_BYTES 210
 
 // Unpack one Q4_K block's group scales and mins (0..63 each).
 ORE_INLINE void ore_q4k_scales(const uint8_t * blk, uint8_t sc[8], uint8_t mn[8]) {

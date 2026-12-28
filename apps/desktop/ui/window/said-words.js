@@ -10,6 +10,7 @@
 import { app } from "./app.js";
 import { announce } from "./controls.js";
 import { make, show } from "./dom.js";
+import { isPlainKey } from "./keys.mjs";
 import { heardOf, isLarge, sharesOf, wordFrom, wordNear, wordsOf } from "./said-rules.mjs";
 
 const TO_COME = "said-to-come";
@@ -104,7 +105,7 @@ export function saidWords(text, { choose = null } = {}) {
       if (at >= 0) choose(at);
     });
     node.addEventListener("keydown", (event) => {
-      if (event.target !== node || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      if (event.target !== node || !isPlainKey(event) || event.shiftKey) return;
       const isMirrored = getComputedStyle(node).direction === "rtl";
       const by = { ArrowRight: isMirrored ? -1 : 1, ArrowLeft: isMirrored ? 1 : -1 }[event.key];
       if (by) stand(cursor.at < 0 ? wordFrom(text, words, 0) : wordFrom(text, words, cursor.at + by, by));
@@ -122,7 +123,7 @@ export function saidWords(text, { choose = null } = {}) {
     hovered.stand(-1);
     cursor.stand(at);
     cursor.scrollIntoView({ block: "nearest" });
-    announce(wordAt(at));
+    announce(app.say.say("said.position", { at: app.say.number(at + 1), length: app.say.number(words.length) }));
   }
   const wordAt = (at) => text.slice(words[at].start, words[at].end);
 

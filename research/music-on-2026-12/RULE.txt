@@ -35,3 +35,5 @@ What came of it, 2026-12-23 23:06 UTC (simulated.csv, real.csv)
 So: REMOVE. Subtracting the sound is not worth building for dictation. Not tried: Apple's own voice processing.
 Seen afterwards, not part of the rule (after.py): with the Lock on the text of the 160 devices holds 52 of the loudspeaker's words while both speak, 38 of them
 by chance (413 and 46 with the Lock off); and 10 dB less loudness takes 11.9 wrong of 100 to 6.0 with the Lock on.
+
+Added 2026-12-24: turning the sound down (idea 113) on real devices has its own rule and counts, RULE-turn-down.md, turn_down.py, score_turn_down.py and turn_down.csv. It passed at 15 dB.

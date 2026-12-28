@@ -15,15 +15,17 @@ public enum DictationHotkey: String, CaseIterable, Sendable, Codable {
     case leftOption
     case rightControl
 
-    public var title: String {
+    public var title: String { title(language: nil) }
+
+    func title(language: AppLanguage?) -> String {
         switch self {
         case .fn: return "Fn (🌐)"
-        case .rightCommand: return L10n.tr("Right Command")
-        case .rightOption: return L10n.tr("Right Option")
-        case .leftControl: return L10n.tr("Left Control")
-        case .leftCommand: return L10n.tr("Left Command")
-        case .leftOption: return L10n.tr("Left Option")
-        case .rightControl: return L10n.tr("Right Control")
+        case .rightCommand: return L10n.tr("Right Command", language: language)
+        case .rightOption: return L10n.tr("Right Option", language: language)
+        case .leftControl: return L10n.tr("Left Control", language: language)
+        case .leftCommand: return L10n.tr("Left Command", language: language)
+        case .leftOption: return L10n.tr("Left Option", language: language)
+        case .rightControl: return L10n.tr("Right Control", language: language)
         }
     }
 
@@ -119,6 +121,7 @@ public struct HotkeyEvent: Sendable, Equatable {
     /// Full mask of modifiers from the event - along with keyboard side bits.
     public let rawFlags: UInt
     public let at: Date
+    var recipient: Int64 = 0 // The process macOS names in it, or 0. Only noted.
 
     public init(keyCode: UInt16, rawFlags: UInt, at: Date) {
         self.keyCode = keyCode
@@ -397,6 +400,7 @@ extension HotkeyEvent {
             rawFlags: event.modifierFlags.rawValue,
             at: Date(timeIntervalSinceNow: event.timestamp - ProcessInfo.processInfo.systemUptime)
         )
+        recipient = event.cgEvent?.getIntegerValueField(.eventTargetUnixProcessID) ?? 0
     }
 }
 
@@ -417,6 +421,9 @@ private extension NSEvent {
 public protocol HotkeyMonitoring: AnyObject {
     var onPress: (() -> Void)? { get set }
     var onRelease: (() -> Void)? { get set }
+    var pressedAt: ContinuousClock.Instant? { get }
+    /// The key-up event, before waiting for a possible double tap.
+    var releasedAt: ContinuousClock.Instant? { get }
     var onDoubleTap: (() -> Void)? { get set }
     /// Single press when recording is in progress without holding - please stop.
     var onSingleTapWhileHandsFree: (() -> Void)? { get set }
@@ -437,10 +444,17 @@ public protocol HotkeyMonitoring: AnyObject {
     func stop()
 }
 
+public extension HotkeyMonitoring {
+    var pressedAt: ContinuousClock.Instant? { nil }
+    var releasedAt: ContinuousClock.Instant? { nil }
+}
+
 @MainActor
 public final class GlobalHotkeyMonitor: HotkeyMonitoring {
     public var onPress: (() -> Void)?
     public var onRelease: (() -> Void)?
+    public private(set) var pressedAt: ContinuousClock.Instant?
+    public private(set) var releasedAt: ContinuousClock.Instant?
     public var onDoubleTap: (() -> Void)?
     public var onSingleTapWhileHandsFree: (() -> Void)?
     public var onAbortShortcut: (() -> Void)?
@@ -532,11 +546,19 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
         flagsMonitor = nil
         keyMonitor = nil
         isRunning = false
+        pressedAt = nil
         machine.reset()
     }
 
     private func handleFlagsChanged(_ event: HotkeyEvent) {
-        deliver(machine.handle(event))
+        let action = machine.handle(event)
+        if action == .press {
+            Task.detached(priority: .utility) { [named = event.recipient] in
+                let front = NSWorkspace.shared.frontmostApplication.map { Int64($0.processIdentifier) }
+                engineLog.notice("key event names the app in front: \(named > 0 ? "\(named == front)" : "none", privacy: .public)")
+            }
+        }
+        deliver(action, at: event.at)
     }
 
     private func handleKeyDown(_ event: HotkeyEvent) {
@@ -565,11 +587,15 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
         deliver(machine.handleForeignKeyDown(at: event.at))
     }
 
-    private func deliver(_ action: HotkeyGestureMachine.Action) {
+    private func deliver(_ action: HotkeyGestureMachine.Action, at time: Date? = nil) {
         switch action {
         case .none: break
-        case .press: onPress?()
+        case .press:
+            pressedAt = time.map { ContinuousClock.now.advanced(by: .seconds(min(0, $0.timeIntervalSinceNow))) }
+            onPress?()
         case let .release(delay):
+            // Changing the binding while held also releases it, with no key event.
+            releasedAt = time.map { ContinuousClock.now.advanced(by: .seconds(min(0, $0.timeIntervalSinceNow))) }
             pendingRelease?.cancel()
             pendingRelease = nil
             guard delay > 0 else {

@@ -99,6 +99,7 @@ class WordsEarlyTest {
             fddt: FloatArray?,
             owner: Any?,
             marks: Boolean,
+            fromMicrophone: Boolean,
         ): RecognizeResult {
             if (!marks) {
                 val preview = CompletableDeferred<Boolean>().also { previews += it }

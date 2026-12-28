@@ -22,7 +22,7 @@ final class KeyboardViewController: UIInputViewController {
     /// left are not put into whatever field came next.
     private var visit = 0
     /// Where the cursor is: this showing of the keyboard, in this field.
-    private var place: Place { Place(visit: visit, field: textDocumentProxy.documentIdentifier) }
+    private var place: Place { Place(visit: visit, field: TypingField.name(of: textDocumentProxy)) }
     /// The take whose words stand in the field while they are heard.
     private var composing: Composing?
     private var hostingController: UIHostingController<KeyboardBarView>?
@@ -88,7 +88,7 @@ final class KeyboardViewController: UIInputViewController {
         // the host field before claiming the one-shot handoff or recording undo.
         guard composing == nil, dictation.phase == .idle,
               let pending = KeyboardBridge.claimPendingInsertion() else { return }
-        if pending.field == place.field {
+        if let field = pending.field, field == place.field {
             insert(pending.text)
             say(String(localized: "Inserted."))
         } else {
@@ -245,7 +245,9 @@ final class KeyboardViewController: UIInputViewController {
         }
         state.offer = nil
         state.inserted = nil
-        let take = Composing(before: textDocumentProxy.documentContextBeforeInput, place: place)
+        let target = place
+        let take = Composing(spacing: cursorSpacing(), place: target)
+        guard target == place else { return }
         composing = take
         Task { [weak self] in
             guard let self, composing?.id == take.id else { return }
@@ -286,10 +288,27 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    private var secureField: Bool {
+        let proxy = textDocumentProxy
+        let content = proxy.textContentType ?? nil
+        return proxy.isSecureTextEntry == true || content == .password || content == .newPassword
+    }
+
+    /// Read the edges together, before marked text can change either of them.
+    private func cursorSpacing() -> Spacing {
+        let proxy = textDocumentProxy
+        let content = proxy.textContentType ?? nil
+        guard !secureField, proxy.keyboardType != .URL, proxy.keyboardType != .emailAddress,
+              content != .URL, content != .emailAddress else {
+            return Spacing(before: nil, after: nil)
+        }
+        return Spacing(before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput?.first)
+    }
+
     /// The words of the take being heard, as they stand so far.
     private func show(_ words: String) {
         guard !words.isEmpty, var composing, !composing.moved, composing.place == place else { return }
-        let text = Spacing.joined(after: composing.before, words: words)
+        let text = composing.spacing.joined(words)
         textDocumentProxy.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
         composing.marked = true
         self.composing = composing
@@ -297,8 +316,10 @@ final class KeyboardViewController: UIInputViewController {
 
     /// The take's last words, for keeps.
     private func land(_ words: String) {
-        let text = Spacing.joined(after: composing?.before ?? textDocumentProxy.documentContextBeforeInput, words: words)
+        guard let spacing = composing?.spacing else { return }
+        let text = spacing.joined(words)
         guard !text.isEmpty else { return }
+        let field = place.field
         if composing?.marked == true {
             textDocumentProxy.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
             textDocumentProxy.unmarkText()
@@ -306,7 +327,7 @@ final class KeyboardViewController: UIInputViewController {
             textDocumentProxy.insertText(text)
         }
         composing = nil
-        state.inserted = Insertion(text: text, field: textDocumentProxy.documentIdentifier)
+        state.inserted = secureField ? nil : field.map { Insertion(text: text, field: $0) }
     }
 
     /// Takes the words still being heard out of the field.
@@ -320,12 +341,13 @@ final class KeyboardViewController: UIInputViewController {
 
     /// A recent take or a snippet, or words brought back from the app.
     private func insert(_ text: String, of take: UUID? = nil) {
-        let payload = Spacing.joined(after: textDocumentProxy.documentContextBeforeInput, words: text)
-        guard !payload.isEmpty else { return }
+        let target = place
+        let payload = cursorSpacing().joined(text)
+        guard !payload.isEmpty, target == place else { return }
         state.offer = nil
         textDocumentProxy.insertText(payload)
         if let take { markLanded(take) }
-        state.inserted = Insertion(text: payload, field: textDocumentProxy.documentIdentifier)
+        state.inserted = secureField ? nil : target.field.map { Insertion(text: payload, field: $0) }
     }
 
     /// Words that never got this far are shown by the app.
@@ -347,8 +369,8 @@ final class KeyboardViewController: UIInputViewController {
             heldDelete = false
             return
         }
-        if let inserted = state.inserted,
-           inserted.stands(in: textDocumentProxy.documentIdentifier, before: textDocumentProxy.documentContextBeforeInput) {
+        if let inserted = state.inserted, !secureField, let field = place.field,
+           inserted.stands(in: field, before: textDocumentProxy.documentContextBeforeInput) {
             state.inserted = nil
             state.statusBanner = nil
             for _ in 0..<inserted.text.count {
@@ -396,7 +418,8 @@ final class KeyboardViewController: UIInputViewController {
 
     private struct Place: Equatable {
         let visit: Int
-        let field: UUID
+        /// None while the system has no name for the field.
+        let field: UUID?
     }
 
     /// A take whose words go into the field as they are heard.
@@ -404,8 +427,7 @@ final class KeyboardViewController: UIInputViewController {
         let id = UUID()
         var finishing = false
         var moved = false
-        /// What stood before the cursor when the take began.
-        let before: String?
+        let spacing: Spacing
         let place: Place
         /// Whether its words stand in the field yet.
         var marked = false
