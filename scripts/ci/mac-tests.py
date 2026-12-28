@@ -29,7 +29,6 @@ import side_by_side
 ROOT = Path(__file__).resolve().parents[2]
 # One test may take this long. The slowest takes half a minute.
 LIMIT = 300
-SECOND_TRIES = 5
 # Half the processors: these tests measure time, and somebody may be working here.
 WORKERS = max(2, (os.cpu_count() or 2) // 2)
 # Every class of it loads the real voice, so one follows the other.
@@ -127,15 +126,11 @@ def main(names: list[str]) -> int:
     groups = [group for suite in suites for group in suite.groups()]
     results = side_by_side.run(groups, WORKERS, LIMIT, ended)
 
-    red = sorted(test for test, end in results.items() if end not in ("passed", "skipped"))
-    for test in red:
-        print(f"  red at first: {test} ({results[test]})")
-    if red and len(red) <= SECOND_TRIES and all(results[test] == "failed" for test in red):
-        again = [suite.group(module, [test], [test])
-                 for suite in suites for module, test in suite.tests() if f"{module}.{test}" in red]
-        results.update(side_by_side.run(again, 1, LIMIT, ended))
-        red = [test for test in red if results[test] not in ("passed", "skipped")]
-        print("  red again: " + ", ".join(red) if red else "  green alone, one more try")
+    def alone(name: str) -> side_by_side.Group:
+        module, test = name.split(".", 1)
+        return next(suite for suite in suites if module in suite.modules).group(module, [test], [test])
+
+    side_by_side.once_more(results, alone, LIMIT, ended)
 
     print("\nLongest: " + ", ".join(f"{name} {seconds:.0f} s" for seconds, name in sorted(long, reverse=True)[:5]))
     for suite in suites:

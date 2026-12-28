@@ -21,6 +21,8 @@ from typing import NamedTuple
 # A Mac writes -[Tests.Class test], Linux Class.test.
 ENDED = re.compile(r"Test Case '(?:-\[(?:\w+\.)?)?(\w+)[ .](\w+)\]?' (passed|failed|skipped)")
 LISTED = re.compile(r"(\w+)\.(\w+)/(\w+)")
+FINE = ("passed", "skipped")
+SECOND_TRIES = 5
 
 
 class Group(NamedTuple):
@@ -75,3 +77,23 @@ def run(groups: list[Group], workers: int, limit: float, ended) -> dict[str, str
     for thread in threads:
         thread.join()
     return results
+
+
+def once_more(results: dict[str, str], alone, limit: float, ended, known: set[str] = frozenset()) -> list[str]:
+    """Which tests are red, those in `known` left out.
+
+    Some hold a promise about time, and a busy machine breaks it for them. So a red
+    one gets one more try, by itself in the group that `alone` makes of its name, and
+    is named either way. Red twice is red. So are a crash, a hang and more than five.
+    """
+    def still_red() -> list[str]:
+        return sorted(test for test, end in results.items() if end not in FINE and test not in known)
+
+    red = still_red()
+    for test in red:
+        print(f"  red at first: {test} ({results[test]})")
+    if red and len(red) <= SECOND_TRIES and all(results[test] == "failed" for test in red):
+        results.update(run([alone(test) for test in red], 1, limit, ended))
+        red = still_red()
+        print("  red again: " + ", ".join(red) if red else "  green alone, one more try")
+    return red

@@ -88,6 +88,7 @@ if os.geteuid() == 0:
     KNOWN["root may delete what a folder forbids"] = [
         "RecordingRecoveryStoreTests.testCrossDirectoryManifestFiltersDestinationWhenLaunchUnlinkFails",
     ]
+KNOWN_NAMES = {one for tests in KNOWN.values() for one in tests}
 # They run only when somebody names them.
 ONLY_BY_NAME = {"Fuzz100k"}
 
@@ -161,7 +162,8 @@ def build() -> None:
         raise SystemExit("DictationCore does not compile on Linux.")
 
 
-def test(classes: dict[str, list[str]]) -> tuple[dict[str, str], dict[str, str]]:
+def test(classes: dict[str, list[str]]) -> tuple[dict[str, str], dict[str, str], list[str]]:
+    """How every test ended, what each class said, and which are red without being KNOWN."""
     program = COPY / ".build/debug/DictationCoreTests-test-runner"
     if not program.exists():
         program = next((COPY / ".build/debug").glob("*.xctest"))
@@ -170,12 +172,22 @@ def test(classes: dict[str, list[str]]) -> tuple[dict[str, str], dict[str, str]]
     def ended(group: side_by_side.Group, output: str, _: float) -> None:
         said[group.tests[0].split("/")[0]] = output.replace(f"{COPY}/", "Packages/DictationCore/")
 
-    results = side_by_side.run([
-        side_by_side.Group("DictationCoreTests", tests, [str(program), f"DictationCoreTests.{name}"], COPY)
-        for name, tests in classes.items()
-    ], os.cpu_count() or 2, LIMIT, ended)
-    # In the names of KNOWN: Class.test.
-    return {one.split(".")[1].replace("/", "."): end for one, end in results.items()}, said
+    def group(name: str, tests: list[str]) -> side_by_side.Group:
+        return side_by_side.Group("DictationCoreTests", tests, [str(program), f"DictationCoreTests.{name}"], COPY)
+
+    def alone(name: str) -> side_by_side.Group:
+        one = name.split(".", 1)[1]
+        return group(one, [one])
+
+    def short(name: str) -> str:
+        """As in KNOWN: Class.test."""
+        return name.split(".", 1)[1].replace("/", ".")
+
+    groups = [group(name, tests) for name, tests in classes.items()]
+    results = side_by_side.run(groups, os.cpu_count() or 2, LIMIT, ended)
+    known = {one for one in results if short(one) in KNOWN_NAMES}
+    red = side_by_side.once_more(results, alone, LIMIT, ended, known)
+    return {short(one): end for one, end in results.items()}, said, [short(one) for one in red]
 
 
 def swift_testing() -> str:
@@ -208,11 +220,9 @@ def main(arguments: list[str]) -> int:
     else:
         classes = {name: tests for name, tests in classes.items() if name not in ONLY_BY_NAME}
     begun = time.monotonic()
-    results, said = test(classes)
+    results, said, red = test(classes)
     newer = "" if pattern else f" and {swift_testing()} of Swift Testing"
-    known = {one for tests in KNOWN.values() for one in tests}
     green = [one for one, end in results.items() if end == "passed"]
-    red = sorted(one for one, end in results.items() if end not in ("passed", "skipped") and one not in known)
     for name in sorted({one.split(".")[0] for one in red}):
         about = [line for line in said[name].splitlines() if "error:" in line or "Fatal error" in line]
         print(f"\n{name}:\n" + "\n".join(about[:30] or said[name].splitlines()[-15:]))
@@ -220,8 +230,8 @@ def main(arguments: list[str]) -> int:
     for one in red:
         print(f"  {results[one]}: {one}")
     if not pattern:
-        better = sorted(one for one in known if results.get(one) == "passed")
-        gone = sorted(known - results.keys())
+        better = sorted(one for one in KNOWN_NAMES if results.get(one) == "passed")
+        gone = sorted(KNOWN_NAMES - results.keys())
         if better or gone:
             print("KNOWN in scripts/test-on-linux.py needn't name these any more: " + ", ".join(better + gone))
     return 1 if red else 0
