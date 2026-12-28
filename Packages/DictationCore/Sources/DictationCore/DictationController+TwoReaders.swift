@@ -35,6 +35,20 @@ extension DictationController {
             // Where the first one wrote nothing, the ways back from silence are still open.
             return first.isEmpty ? .notAsked : .first
         }
+        if !source.taught.isEmpty, !first.isEmpty {
+            let kept = SecondEar.keeping(in: recognized.text, afterDictionary: recognized.text, taught: source.taught)
+            if !kept.isEmpty {
+                let changes = SecondEar.steps(
+                    from: SecondEar.plainWords(in: recognized.text).map(\.letters),
+                    to: SecondEar.plainWords(in: text).map(\.letters)
+                )
+                for change in changes where !change.same {
+                    let start = change.old.lowerBound
+                    if !kept.isDisjoint(with: change.old)
+                        || (change.old.isEmpty && kept.contains(start - 1) && kept.contains(start)) { return .first }
+                }
+            }
+        }
         return .text(text, waited: asked.duration(to: .now))
     }
 }
