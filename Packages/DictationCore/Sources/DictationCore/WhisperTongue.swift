@@ -44,7 +44,7 @@ public struct WhisperTongue: Sendable {
             return speaksOne && personal.isSubset(of: Self.known) && !hasRussian
         }
         guard SecondEar.isLatinText(first) else {
-            return speaksOne && isStray(first) && !(hasRussian && SecondEar.hasRussianLetter(first))
+            return speaksOne && isForeign(first) && !(hasRussian && SecondEar.hasRussianLetter(first))
         }
         guard let language = sure(first) else { return speaksOne }
         if Self.languages.contains(language) { return true }
@@ -76,8 +76,14 @@ public struct WhisperTongue: Sendable {
         return SecondEar.isLatinText(heard) && language.map { $0 == "en" || personal.contains($0) } != false
     }
 
-    /// Whether `text` is in Greek or Cyrillic letters, and none of the person's languages is.
-    private func isStray(_ text: String) -> Bool {
+    /// Whether `text` is in letters the person doesn't write, not only a word or two of it.
+    func isStray(_ text: String) -> Bool {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        return isForeign(text) && 2 * words.count { !SecondEar.isLatinText(String($0)) } >= words.count
+    }
+
+    /// Whether `text` has Greek or Cyrillic letters, and none of the person's languages has.
+    private func isForeign(_ text: String) -> Bool {
         guard !personal.isEmpty, !SecondEar.isLatinText(text) else { return false }
         return SecondEar.hasRussianLetter(text) ? personal.isDisjoint(with: Self.cyrillic) : !personal.contains("el")
     }
@@ -124,7 +130,10 @@ extension DictationController {
             texts = [heard]
         }
         if let language, let told = await reading(in: language) { texts.insert(told, at: 0) }
-        return texts.first { tongue.accepts($0, for: first, seconds: seconds) }
+        texts.removeAll { !tongue.accepts($0, for: first, seconds: seconds) }
+        // Told the language, it may miss most of a whisper that it heard whole without.
+        let words = WhisperMode.wordCount(of: first)
+        return (texts.first { 2 * WhisperMode.wordCount(of: $0) >= words } ?? texts.first)
             .flatMap { door.admit(untimed: $0, heard: samples.indices) }?
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }

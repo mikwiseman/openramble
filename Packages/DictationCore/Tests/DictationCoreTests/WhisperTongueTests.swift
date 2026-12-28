@@ -144,6 +144,12 @@ final class WhisperTongueTests: XCTestCase {
         XCTAssertEqual(once.text, full)
     }
 
+    func testTruncatedRepeatDoesNotDiscardTheCompleteAutomaticReading() async {
+        let full = "Je voudrais venir demain matin."
+        let result = await told(["fr", "en"], first: "make it a little line", hears: full, whenTold: "Oui, merci.")
+        XCTAssertEqual(result.text, full)
+    }
+
     func testWhereTheFirstOneWroteThePersonsLanguageItIsToldAtOnce() async {
         let full = "Je voudrais venir demain matin."
         let own = await told(["fr", "en"], first: "je voudrais venir demain", hears: "I will come tomorrow please.", whenTold: full)
@@ -252,6 +258,23 @@ final class WhisperTongueTests: XCTestCase {
                 samples: samples, source: source(tongue, english: "Yes, please.")
             )
             XCTAssertEqual(english?.text, "Yes, please.")
+        }
+    }
+
+    func testShortAnswerBeatsWrongScriptButNeverAnActualBlank() async {
+        let french = "Oui, merci."
+        for first in ["α β γ δ ε", "а б в г д", "ουι μερσί bien α tout"] {
+            let heard = await written(source(tongue(["fr", "en"], says: french)), text: first)
+            XCTAssertEqual(heard.run.output.text, french)
+            XCTAssertEqual(heard.report?.whisper, .second)
+            let blank = await written(source(tongue(["fr", "en"], says: "")), text: first)
+            XCTAssertFalse(blank.run.output.text.isEmpty)
+            XCTAssertNil(blank.written)
+        }
+        // One stray letter doesn't make a whole sentence wrong.
+        for first in ["bonjour tout le monde α", "bonjour tout le monde я"] {
+            let kept = await written(source(tongue(["fr", "en"], says: french)), text: first)
+            XCTAssertNil(kept.written, first)
         }
     }
 }

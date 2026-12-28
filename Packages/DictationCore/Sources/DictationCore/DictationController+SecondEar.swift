@@ -881,7 +881,9 @@ extension DictationController {
             take.writing?.cancel()
             take.early?.english?.cancel()
             let text = keepingDialledSigns(heard)
-            let source = WhisperMode.decide(
+            // How many words stray letters make says nothing about the whisper.
+            let isStray = source.tongue?.isStray(take.text) == true
+            let source = isStray ? .second : WhisperMode.decide(
                 hasWhisperedMark: true, steps: voice.whisperSteps, firstText: take.text, secondText: text
             ).source
             let report = SecondEarReport(

@@ -41,14 +41,17 @@ extension DictationController {
         guard mayRead, isEnglish else { return .notAsked }
         begins()
         let asked = ContinuousClock.now, end = asked + source.limit(samples.count)
-        if let text = await anotherTongue(in: samples, of: recognized, by: source, scope: scope, until: end) {
-            return .text(text, waited: asked.duration(to: .now))
+        let text: String
+        if let other = await anotherTongue(in: samples, of: recognized, by: source, scope: scope, until: end) {
+            text = other
+        } else {
+            let second = await scope.inTime(upTo: ContinuousClock.now.duration(to: end)) { await sure(samples) }
+            // Who had no time for it now isn't asked the same a second time.
+            guard let second else { return .now < end ? .notAsked : .first }
+            guard let heard = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(heard),
+                  EnglishEyesRule.says(heard, seconds: Double(samples.count) / 16_000) else { return .first }
+            text = heard
         }
-        let second = await scope.inTime(upTo: ContinuousClock.now.duration(to: end)) { await sure(samples) }
-        // Who had no time for it now isn't asked the same a second time.
-        guard let second else { return .now < end ? .notAsked : .first }
-        guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
-              EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else { return .first }
         if !source.taught.isEmpty {
             let kept = SecondEar.keeping(in: recognized.text, afterDictionary: recognized.text, taught: source.taught)
             if !kept.isEmpty {
@@ -75,13 +78,15 @@ extension DictationController {
         in samples: [Float], of first: ASRResult, by source: SecondEarSource, scope: TakeScope,
         until end: ContinuousClock.Instant
     ) async -> String? {
-        guard source.tongue != nil, let voice = await source.whisperVoice?(samples),
+        guard source.tongue != nil, let listener = source.whisperVoice,
+              let voice = await scope.whisperVoice(samples: samples, limit: ContinuousClock.now.duration(to: end), by: listener),
+              WhisperMode.assess(hasWhisperedMark: true, steps: voice.whisperSteps).isActive,
               let text = await whisperedTongue(
                   in: samples, first: first.text, voice: voice, source: source, scope: scope, until: end, door: .open
               ),
               WhisperMode.decide(
                   hasWhisperedMark: true, steps: voice.whisperSteps, firstText: first.text, secondText: text
               ).source == .second else { return nil }
-        return LeadingEnglish.keepingDialledSigns(in: text, of: first.words, length: Double(samples.count) / 16_000)
+        return text
     }
 }

@@ -83,6 +83,22 @@ final class TwiceReadTests: XCTestCase {
         }
     }
 
+    func testSpokenOwnerDoesNotLoseAimedEnglishToAProbe() async throws {
+        let asked = Counter()
+        var helper = source(hears: "send the new file")
+        helper.limit = { _ in .milliseconds(300) }
+        let step = WhisperMode.Step(spokenLong: 0.6, whisperedLong: 0.1, loudness: 1, isVoiced: true)
+        helper.whisperVoice = { _ in .init(mark: [], lock: [], whisperSteps: Array(repeating: step, count: 20)) }
+        helper.tongue = WhisperTongue(personal: ["en", "fr"], judge: { _, _ in "en" }) { _, _, _, _ in
+            asked.add()
+            try? await Task.sleep(for: .seconds(2))
+            return nil
+        }
+        let result = try await read(whisper, take("send the blue file"), helper)
+        XCTAssertEqual(asked.count, 0)
+        guard case .text("send the new file", _) = result else { return XCTFail("\(result)") }
+    }
+
     func testPunctuationDoesNotCountTowardsHalfTheSpokenWords() async throws {
         let first = take("please send the blue folder")
         let short = try await read(whisper, first, source(hears: "please ... ..."))
