@@ -172,6 +172,11 @@ What only early versions have is built along: transcribe.cpp, which reads the ot
 Russian, by `scripts/build-cohere-ear.sh` with cmake. It stays in the folder, so
 `scripts/release.sh` wants another one.
 
+Two small files that the microphones and whispers need are not public: `aim-at-me.bin` and
+`whisper-owner.bin`, in `Packages/LocalASR/Sources/LocalASR/Resources`. git ignores them, and
+without them their tests are skipped. No version for people is built without them:
+`python3 scripts/ci/proof.py weights` says which one is missing or another one.
+
 `back` compiles nothing. It takes the published program, gives it a higher number and has
 it signed and notarized once more. How long every step took is in
 `~/.openramble/early/times.jsonl`.
