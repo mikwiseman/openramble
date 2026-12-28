@@ -291,7 +291,10 @@ final class Stage {
     private var window: UIWindow?
 
     func show(_ view: some View) {
-        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+        func scene() -> UIWindowScene? { UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first }
+        // On a busy machine the tests can begin before the app has its window.
+        Self.run(until: { scene()?.windows.isEmpty == false })
+        guard let scene = scene() else {
             return XCTFail("the app under test has no window")
         }
         // The app's own page behind it would draw too.
