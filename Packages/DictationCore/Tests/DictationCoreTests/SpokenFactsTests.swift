@@ -54,6 +54,13 @@ final class SpokenFactsTests: XCTestCase {
         XCTAssertNil(SpokenFacts.pace(words: 20, seconds: .infinity))
     }
 
+    func testUsualPaceWithTwoTakesIsBetweenThem() {
+        let words = "one two three four five six seven eight nine ten"
+        XCTAssertEqual(facts([take(words, seconds: 10), take(words, seconds: 5)]).usualPace, 90)
+        XCTAssertEqual(facts([take(words, seconds: 10)]).usualPace, 60)
+        XCTAssertNil(facts([]).usualPace)
+    }
+
     func testTheFastestOfAllAndTheLastOnes() {
         let words = Array(repeating: "word", count: 20).joined(separator: " ")
         let fast = UUID()
@@ -98,6 +105,17 @@ final class SpokenFactsTests: XCTestCase {
         let calendar = { var calendar = Calendar(identifier: .gregorian); calendar.timeZone = .gmt; return calendar }()
         XCTAssertTrue(calendar.isDate(SpokenFacts.date(of: 55, today: now, timeZone: utc), inSameDayAs: now))
         XCTAssertTrue(calendar.isDate(SpokenFacts.date(of: 52, today: now, timeZone: utc), inSameDayAs: now.addingTimeInterval(-3 * 86_400)))
+    }
+
+    func testCountingCanStopInTheMiddle() {
+        let takes = [take("lantern"), take("harbour"), take("harbour")]
+        let counted = SpokenFacts(
+            counting: takes.lazy.prefix { $0.text != "harbour" }.compactMap { Optional($0) }, today: now, timeZone: utc
+        )
+        XCTAssertEqual(counted.word("lantern")?.count, 1)
+        XCTAssertEqual(counted.word("harbour")?.count, 0)
+        XCTAssertFalse(counted.isEmpty)
+        XCTAssertTrue(facts([]).isEmpty)
     }
 
     func testYearsOfDictationsTakeAMoment() {

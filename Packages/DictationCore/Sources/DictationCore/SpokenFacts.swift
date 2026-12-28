@@ -52,6 +52,9 @@ public struct SpokenFacts: Sendable {
     public let favourites: [Word]
     private let said: [String: Said]
 
+    /// Nothing was said in any of them.
+    public var isEmpty: Bool { said.isEmpty }
+
     /// The hour with the most words.
     public var busiestHour: Int? {
         guard let most = hours.max(), most > 0 else { return nil }
@@ -67,6 +70,12 @@ public struct SpokenFacts: Sendable {
     }
 
     public init(_ takes: [SpokenTake], today now: Date = Date(), timeZone: TimeZone = .current) {
+        self.init(counting: takes, today: now, timeZone: timeZone)
+    }
+
+    /// Takes them one by one, so a library of years needs no second list, and
+    /// whoever hands them over can stop in the middle.
+    public init(counting takes: some Sequence<SpokenTake>, today now: Date = Date(), timeZone: TimeZone = .current) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let today = RambleDay(now, timeZone: timeZone).serial
@@ -97,7 +106,8 @@ public struct SpokenFacts: Sendable {
         self.paces = Array(paces.suffix(Self.most))
         fastest = paces.max { $0.wordsPerMinute < $1.wordsPerMinute }
         let sorted = paces.map(\.wordsPerMinute).sorted()
-        usualPace = sorted.isEmpty ? nil : sorted[sorted.count / 2]
+        // The middle pair coincide for odd counts. Round a half word up.
+        usualPace = sorted.isEmpty ? nil : (sorted[(sorted.count - 1) / 2] + sorted[sorted.count / 2] + 1) / 2
 
         var said: [String: Said] = [:]
         for (form, one) in forms {

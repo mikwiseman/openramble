@@ -9,6 +9,9 @@ import Foundation
 enum NumbersView: String, CaseIterable, Sendable {
     case days, hours, pace, word, whispers, lips, year
 
+    /// Its answer is counted from the dictations themselves.
+    var readsTheLibrary: Bool { self == .hours || self == .pace || self == .word }
+
     var title: String {
         switch self {
         case .days: L10n.mac("Days")
@@ -139,15 +142,23 @@ enum NumbersAnswers {
     }
 
     /// How often the word was said is a sentence of its own, right after the
-    /// question. `nil`: there is no word to ask about yet.
-    static func word(_ word: SpokenFacts.Word?) -> NumbersAnswer {
-        guard let word else { return nothing }
+    /// question. `nil`: no word was said often enough to begin with. While there
+    /// are words at all, the question can still be asked.
+    static func word(_ word: SpokenFacts.Word?, canAsk: Bool = false) -> NumbersAnswer {
+        let eightWeeks = L10n.mac("The field shows the last eight weeks.")
+        guard let word else {
+            guard canAsk else { return nothing }
+            return NumbersAnswer(sentence: L10n.mac("How often do I say %@?"), value: "…", lines: [eightWeeks])
+        }
         let best = word.days.max() ?? 0
         let day = word.days.lastIndex(of: best)
-        let line = if best > 0, let day {
+        // Before the field there may have been a better day, but no better one
+        // than all of those words together.
+        let before = word.count - word.days.reduce(0, +)
+        let line = if best > 0, best >= before, let day {
             L10n.mac("Its best day: %@", longDay(SpokenFacts.date(of: day)) + " · " + times(best))
         } else {
-            L10n.mac("The field shows the last eight weeks.")
+            eightWeeks
         }
         return NumbersAnswer(
             sentence: L10n.mac("How often do I say %@?"), value: word.text, lines: [line],

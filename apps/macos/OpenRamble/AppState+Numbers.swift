@@ -20,33 +20,34 @@ extension AppState {
     /// Counts one dictation: whether it was a whisper, and how many of its words
     /// the lips changed. Never which. The sound is heard once more beside the
     /// main thread, and nothing of it stays.
-    func countSigns(_ signs: TakeSigns, id: UUID?, at date: Date = Date()) {
-        guard whispersAndLipsStore != nil else { return }
+    ///
+    /// Whoever keeps no dictations is not counted, as with all other numbers.
+    func countSigns(_ signs: TakeSigns, id: UUID?, at date: Date = Date(), timeZone: TimeZone = .current) {
+        guard let store = whispersAndLipsStore, historyRetention != .never else { return }
         let earlier = signsCounting
         signsCounting = Task { [weak self] in
             await earlier?.value
-            let counted = await Task.detached(priority: .utility) { signs.counted(at: date) }.value
-            self?.count(counted, id: id)
+            guard let numbers = self?.whispersAndLips else { return }
+            do {
+                let counted = try await Task.detached(priority: .utility) { () throws -> WhispersAndLips? in
+                    var counted = numbers
+                    guard counted.add(signs.counted(at: date), id: id, timeZone: timeZone) else { return nil }
+                    try store.save(counted)
+                    return counted
+                }.value
+                if let counted { self?.whispersAndLips = counted }
+            } catch {
+                engineLog.error("whisper and lip numbers not written")
+            }
         }
     }
+}
 
-    private func count(_ take: CountedSigns, id: UUID?) {
-        var numbers = whispersAndLips
-        guard let store = whispersAndLipsStore, numbers.add(take, id: id) else { return }
-        do {
-            try store.save(numbers)
-            whispersAndLips = numbers
-        } catch {
-            engineLog.error("whisper and lip numbers not written")
-        }
-    }
-
-    /// What was said here and is still in the library. A take that was somebody
-    /// else's, or that never came to its end, says nothing about this person.
-    var spokenTakes: [SpokenTake] {
-        history.compactMap { entry in
-            guard entry.isOtherVoice != true, entry.isUnfinished != true, !entry.text.isEmpty else { return nil }
-            return SpokenTake(id: entry.id, date: entry.date, text: entry.text, seconds: entry.durationSeconds ?? 0)
-        }
+extension HistoryEntry {
+    /// It for the numbers. A take that may be somebody else's, or that never came
+    /// to its end, says nothing about this person.
+    var spokenTake: SpokenTake? {
+        guard !isHeldForReview, isUnfinished != true, !text.isEmpty else { return nil }
+        return SpokenTake(id: id, date: date, text: text, seconds: durationSeconds ?? 0)
     }
 }

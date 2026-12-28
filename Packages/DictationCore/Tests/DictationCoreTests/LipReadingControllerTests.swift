@@ -1715,6 +1715,19 @@ final class LipReadingControllerTests: XCTestCase {
 
     /// The field on the screen says "MoonPetal" and the person said "moon petal". Whether
     /// the lips agree with the ear or change another word, the sound decides.
+    func testAReaderThatAgreesCountsAsOneReadingWithZeroChanges() async {
+        let joiner = ScriptedLipJoiner(behavior: .rewrite(from: "bat", to: "bat"))
+        let take = makeBatTake(joiner: joiner)
+        var signs: [TakeSigns] = []
+        take.controller.onTakeSigns = { signs.append($0) }
+        await runDictation(take.controller, clock: take.clock, advanceBy: 2)
+        XCTAssertEqual(joiner.requests.count, 1)
+        XCTAssertEqual(signs.count, 1)
+        XCTAssertEqual(signs.first?.counted(at: .now).lipWords, 0)
+        let pasted = await take.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["The bat sat"])
+    }
+
     func testTheSoundStillDecidesTheSpellingAfterTheLips() async {
         let pipeline = TextPipeline(context: DictationContext(fieldTerms: ["MoonPetal"]))
         let scorer: AcousticSpanScorer = { text, _, _ in text == "MoonPetal" ? -5.2 : -0.8 }

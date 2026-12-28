@@ -43,6 +43,18 @@ final class WhispersAndLipsTests: XCTestCase {
         XCTAssertNil(revoked.counted(at: noon).lipWords, "a camera that was switched off counts nothing")
     }
 
+    func testOnlyAudioTheCounterNeedsIsKeptWhileWaiting() {
+        let maximum = VoiceOfferSignal.maximumAnalysisSamples
+        var sound = [Float](repeating: 0, count: maximum + 100)
+        sound[0] = 0.1
+        let signs = TakeSigns(session: DictationSessionID(), text: "One", samples: sound)
+        XCTAssertEqual(signs.samples.count, maximum)
+        XCTAssertEqual(signs.samples.first, sound.first)
+        let known = TakeSigns(session: DictationSessionID(), text: "Two", isWhispered: true, samples: sound)
+        XCTAssertTrue(known.samples.isEmpty)
+        XCTAssertTrue(known.counted(at: noon).isWhispered)
+    }
+
     func testAWhisperIsHeardInTheSoundAlone() {
         // Noise that comes and goes as breath does has no pitch.
         var state: UInt32 = 3
@@ -81,6 +93,16 @@ final class WhispersAndLipsTests: XCTestCase {
         XCTAssertEqual(days[53], 9)
         XCTAssertEqual(days.reduce(0, +), 21, "the one long ago is counted and has no reed")
         XCTAssertEqual(numbers.looks, 0)
+    }
+
+    func testCountedSinceIsTheEarliestLocalDayEvenAfterTurningBackTheClock() {
+        var numbers = WhispersAndLips()
+        for ago in [0.0, 3.0, 1.0] {
+            numbers.add(take(7, whispered: true, lips: 1, daysAgo: ago), id: nil, timeZone: utc)
+        }
+        XCTAssertEqual(numbers.firstLook, "2026-12-07")
+        XCTAssertEqual(numbers.firstLook, numbers.whispers.first?.dayKey)
+        XCTAssertEqual(numbers.lastLooks.map(\.dayKey), ["2026-12-10", "2026-12-07", "2026-12-09"])
     }
 
     func testLipsCountTheirWordsAndNoMoreThanThereAre() {
@@ -132,6 +154,23 @@ final class WhispersAndLipsTests: XCTestCase {
             XCTAssertFalse(text.contains("light"))
             XCTAssertFalse(text.contains("keeper"))
             XCTAssertFalse(text.contains(":\(Int(noon.timeIntervalSince1970))"), "the day is enough, not the minute")
+        }
+    }
+
+    func testUnsafeCountersAreLeftAlone() throws {
+        try withFile { store in
+            try store.save(WhispersAndLips())
+            for json in [
+                #"{"looks":9223372036854775807}"#,
+                #"{"changedWords":-1}"#,
+                #"{"whispers":[{"dayKey":"2026-12-10","takes":1,"words":9223372036854775807}]}"#,
+                #"{"lastLooks":[{"dayKey":"2026-12-10","words":4,"changed":5}]}"#,
+            ] {
+                let bytes = Data(json.utf8)
+                try bytes.write(to: store.fileURL)
+                XCTAssertNil(store.load())
+                XCTAssertEqual(try LocalFile.read(store.fileURL), bytes)
+            }
         }
     }
 

@@ -30,7 +30,14 @@ public struct TakeSigns: Sendable {
         self.withoutLips = withoutLips
         self.sawLips = sawLips
         self.isWhispered = isWhispered
-        self.samples = samples
+        // The queue may outlive the take. Keep only the prefix the detector
+        // actually inspects, and no audio at all for a known whisper.
+        let limit = VoiceOfferSignal.maximumAnalysisSamples
+        if isWhispered {
+            self.samples = []
+        } else {
+            self.samples = samples.count > limit ? Array(samples.prefix(limit)) : samples
+        }
     }
 
     /// The numbers in it. It reads the sound, so it belongs beside the main
@@ -139,6 +146,21 @@ public struct WhispersAndLips: Codable, Sendable, Equatable {
         changedLooks = try values.decodeIfPresent(Int.self, forKey: .changedLooks) ?? 0
         lastLooks = try values.decodeIfPresent([Look].self, forKey: .lastLooks) ?? []
         firstLook = try values.decodeIfPresent(String.self, forKey: .firstLook)
+
+        // Decodable integers can still overflow on the next take or when days
+        // are summed. Leave headroom for additions and never rewrite a bad file.
+        var remaining = Int.max / 2
+        guard (0...remaining).contains(looks), (0...remaining).contains(changedWords),
+              (0...remaining).contains(changedLooks),
+              lastLooks.count <= SpokenFacts.most,
+              lastLooks.allSatisfy({ $0.words > 0 && $0.changed >= 0 && $0.changed <= $0.words }),
+              whispers.allSatisfy({ day in
+                  guard day.takes > 0, day.takes <= day.words, day.words <= remaining else { return false }
+                  remaining -= day.words
+                  return true
+              }) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Invalid counts"))
+        }
     }
 
     public var whisperedTakes: Int { whispers.reduce(0) { $0 + $1.takes } }
@@ -160,7 +182,7 @@ public struct WhispersAndLips: Codable, Sendable, Equatable {
         }
         if let changed = take.lipWords.map({ min(max(0, $0), take.words) }) {
             looks += 1
-            firstLook = firstLook ?? key
+            firstLook = min(firstLook ?? key, key)
             changedWords += changed
             if changed > 0 { changedLooks += 1 }
             lastLooks = (lastLooks + [Look(id: id, dayKey: key, words: take.words, changed: changed)])

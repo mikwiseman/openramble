@@ -3890,7 +3890,6 @@ public final class DictationController {
             }
         }
         await lookAtTheMouth()
-        let sawTheMouth = seen != nil
         // The second one with the camera, for a take in which somebody else is heard.
         let cameraAnswer = cleaner(for: session)?.isOwnerValid == false ? nil : await writing?.seen()
         let choice = cameraAnswer?.choice
@@ -4354,11 +4353,13 @@ public final class DictationController {
         // What the lips have read is the first one's last word.
         if answer == nil, let last { writing?.settle(last, isFromLips: cleaning?.lips != nil) }
         var helperRun: TextPipeline.Run?
+        // The helper can also return a Voice Lock reading with no mouth at all.
+        var helperReadLips = false
         var withoutCamera: TextPipeline.Run?
         var audioFallback: TextPipeline.Run? { cameraOff ? withoutCamera : nil }
         // The take as the second one wrote it with the camera. The key at its end is
         // only pressed where the first one heard that, too.
-        func write(_ text: String) async {
+        func write(_ text: String, readLips: Bool = false) async {
             guard let samples = bufferedSamples,
                   let text = door.admit(untimed: text, heard: samples.indices) else { return }
             let run = await Self.processed(text, words: [], by: activePipeline, scorer: nil, displaced: false)
@@ -4367,6 +4368,7 @@ public final class DictationController {
                   run.output.command == first.output.command, !run.output.text.isEmpty else { return }
             withoutCamera = first
             helperRun = run
+            helperReadLips = readLips
             (effectiveText, effectiveWords, marked) = (text, [], text)
             (engineRun, cleaning, usedCleanedReading, wordsLeftOut) = (nil, nil, false, true)
         }
@@ -4382,7 +4384,10 @@ public final class DictationController {
                         if answer.decided(with: lipsText) == .silent || (provenAtFreeze && maySuppressEnglish(readers)) {
                             (effectiveText, effectiveWords) = ("", [])
                         }
-                    } else { await write(text) }
+                    } else {
+                        let choice = answer.decided(with: lipsText)
+                        await write(text, readLips: choice == .eyes || choice == .lips)
+                    }
                 }
             }
         }
@@ -4850,6 +4855,7 @@ public final class DictationController {
         // left out stay out, and a spoken instruction for a selection is the
         // ear's alone.
         var byLips: LipsVersion?
+        var readerAgreed = false
         func askTheLips() async -> Bool {
             if let lips, let due = lipsDue {
                 let clock = lips.source.deadlineClock
@@ -4890,6 +4896,7 @@ public final class DictationController {
                         await finishWithoutInsertion(session: session)
                         return false
                     }
+                    readerAgreed = resolution.skipReason == .sameWords
                     if resolution.source != .today {
                         joined = door.admit(untimed: resolution.text, heard: bufferedSamples.indices)
                     }
@@ -5142,7 +5149,8 @@ public final class DictationController {
             var acceptedFromCamera = fromEyes
             var finalSpoken = effectiveText
             // Only to count what the camera changed, never to write it.
-            var withoutLips = fromEyes ? withoutCamera?.output.text : nil
+            let usedLips = helperRun == nil ? fromEyes : helperReadLips
+            var withoutLips = usedLips ? withoutCamera?.output.text : nil
             // Decide after the last wait. A new take, a cancelled camera, a
             // change to Voice Lock, dictionary/command rules, the half-word guard,
             // or the deadline can still veto a ready answer.
@@ -5335,7 +5343,7 @@ public final class DictationController {
                 onTakeSigns?(TakeSigns(
                     session: session, text: finalOutput.text, withLips: lipSentence?.with,
                     withoutLips: lipSentence.map(\.without) ?? withoutLips,
-                    sawLips: !cameraOff && (sawTheMouth || looked != nil || withoutLips != nil || lipSentence != nil),
+                    sawLips: !cameraOff && (readerAgreed || lipsText != nil || cameraAnswer?.eyes != nil || withoutLips != nil || lipSentence != nil),
                     isWhispered: whisperModeDetected,
                     samples: bufferedSamples ?? []
                 ))
