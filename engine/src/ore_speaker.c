@@ -853,7 +853,6 @@ static int run_resnet(const ore_speaker * m, int frames, float * a, float * b, c
 
 // ---- statistics pooling + FC projection -------------------------------------
 
-#if ORE_DESKTOP_X86
 // Contiguous (f, i, c) temporal mean+std pooling over b[10][t_out][256]:
 // preserves the exact per-(f, c) addition order over i = 0..n-1 while scanning
 // `b` sequentially (stride 1 float instead of stride 1 KB).
@@ -956,6 +955,7 @@ static int spk_bias_norm_256(const float bias[SPK_DIM], float out_256[SPK_DIM]) 
     return 1;
 }
 
+#if ORE_DESKTOP_X86
 static int pool_and_project_weighted(const ore_speaker * m, const float * b, int t_out,
                                      int first, int last, const float * weights, float * out_256) {
     float stats[SPK_FC_IN];
@@ -967,89 +967,6 @@ static int pool_and_project_weighted(const ore_speaker * m, const float * b, int
 static int pool_and_project(const ore_speaker * m, const float * b, int t_out,
                             int first, int last, float * out_256) {
     return pool_and_project_weighted(m, b, t_out, first, last, NULL, out_256);
-}
-
-// Batched CPU window statistics pooling + packed SIMD GEMM over `fc_weight`
-// (5.24 MB), streaming `fc_weight` once per <= 64 windows instead of once per
-// window. Bit-deterministic across thread counts. Returns 1 on success, 0 on OOM.
-enum { SPK_PROJ_BATCH = 64 };
-
-typedef struct {
-    const ore_speaker * m;
-    const float *       b;
-    int                 t_out;
-    const int *         rlo;
-    const int *         rhi;
-    const float *       weights;
-    float *             stats;
-    float *             packed;
-    uint8_t *           valid;
-    float *             out_embs;
-    int                 chunk;
-} spk_proj_ctx;
-
-static void job_spk_pool_stats(void * v, int begin, int end, int thread) {
-    const spk_proj_ctx * c = (const spk_proj_ctx *) v;
-    (void) thread;
-    for (int i = begin; i < end; ++i) {
-        float * st  = c->stats + (size_t) i * SPK_FC_IN;
-        const int ok = spk_pool_stats(c->b, c->t_out, c->rlo[i], c->rhi[i], c->weights, st);
-        c->valid[i]  = (uint8_t) ok;
-        if (!ok) memset(st, 0, SPK_FC_IN * sizeof(float));
-    }
-}
-
-static void job_spk_pack_stats(void * v, int begin, int end, int thread) {
-    const spk_proj_ctx * c = (const spk_proj_ctx *) v;
-    (void) thread;
-    c->m->k->pack16(c->stats, SPK_FC_IN, c->chunk, SPK_FC_IN, begin, end, c->packed);
-}
-
-static void job_spk_fc_gemm(void * v, int begin, int end, int thread) {
-    const spk_proj_ctx * c = (const spk_proj_ctx *) v;
-    (void) thread;
-    c->m->k->gemm_f32(c->m->fc_weight, 0, SPK_FC_IN, SPK_FC_IN, begin, end, c->packed, c->chunk, c->out_embs, SPK_DIM,
-                      NULL);
-}
-
-static int spk_project_ranges_cpu(const ore_speaker * m, const float * b, int t_out,
-                                  const int * rlo, const int * rhi, int n_ranges,
-                                  const float * weights, float * out_embs) {
-    if (n_ranges <= 0) return 1;
-    if (n_ranges == 1) {
-        if (!pool_and_project_weighted(m, b, t_out, rlo[0], rhi[0], weights, out_embs)) {
-            memset(out_embs, 0, SPK_DIM * sizeof(float));
-        }
-        return 1;
-    }
-    const int cap    = ORE_MIN(n_ranges, SPK_PROJ_BATCH);
-    const int max_tb = ore_frame_blocks(cap);
-    float *   stats  = (float *) ore_alloc((size_t) cap * SPK_FC_IN * sizeof(float));
-    float *   packed = (float *) ore_alloc((size_t) max_tb * SPK_FC_IN * ORE_FB * sizeof(float));
-    uint8_t * valid  = (uint8_t *) malloc((size_t) cap);
-    if (!stats || !packed || !valid) {
-        ore_free(stats);
-        ore_free(packed);
-        free(valid);
-        return 0;
-    }
-    for (int off = 0; off < n_ranges; off += SPK_PROJ_BATCH) {
-        const int    chunk = ORE_MIN(SPK_PROJ_BATCH, n_ranges - off);
-        const int    ntb   = ore_frame_blocks(chunk);
-        float *      embs  = out_embs + (size_t) off * SPK_DIM;
-        spk_proj_ctx ctx   = { m, b, t_out, rlo + off, rhi + off, weights, stats, packed, valid, embs, chunk };
-        ore_parallel_for(m->pool, chunk, 2, job_spk_pool_stats, &ctx);
-        ore_parallel_for(m->pool, ntb, 1, job_spk_pack_stats, &ctx);
-        ore_parallel_for(m->pool, SPK_DIM, 12, job_spk_fc_gemm, &ctx);
-        for (int i = 0; i < chunk; ++i) {
-            float * ei = embs + (size_t) i * SPK_DIM;
-            if (!valid[i] || !spk_bias_norm_256(m->fc_bias, ei)) memset(ei, 0, SPK_DIM * sizeof(float));
-        }
-    }
-    ore_free(stats);
-    ore_free(packed);
-    free(valid);
-    return 1;
 }
 #else  // ORE_DESKTOP_X86
 static int pool_and_project_weighted(const ore_speaker * m, const float * b, int t_out,
@@ -1137,6 +1054,89 @@ static int pool_and_project(const ore_speaker * m, const float * b, int t_out,
     return pool_and_project_weighted(m, b, t_out, first, last, NULL, out_256);
 }
 #endif  // ORE_DESKTOP_X86
+
+// Batched CPU window statistics pooling + packed SIMD GEMM over `fc_weight`
+// (5.24 MB), streaming `fc_weight` once per <= 64 windows instead of once per
+// window. Bit-deterministic across thread counts. Returns 1 on success, 0 on OOM.
+enum { SPK_PROJ_BATCH = 64 };
+
+typedef struct {
+    const ore_speaker * m;
+    const float *       b;
+    int                 t_out;
+    const int *         rlo;
+    const int *         rhi;
+    const float *       weights;
+    float *             stats;
+    float *             packed;
+    uint8_t *           valid;
+    float *             out_embs;
+    int                 chunk;
+} spk_proj_ctx;
+
+static void job_spk_pool_stats(void * v, int begin, int end, int thread) {
+    const spk_proj_ctx * c = (const spk_proj_ctx *) v;
+    (void) thread;
+    for (int i = begin; i < end; ++i) {
+        float * st  = c->stats + (size_t) i * SPK_FC_IN;
+        const int ok = spk_pool_stats(c->b, c->t_out, c->rlo[i], c->rhi[i], c->weights, st);
+        c->valid[i]  = (uint8_t) ok;
+        if (!ok) memset(st, 0, SPK_FC_IN * sizeof(float));
+    }
+}
+
+static void job_spk_pack_stats(void * v, int begin, int end, int thread) {
+    const spk_proj_ctx * c = (const spk_proj_ctx *) v;
+    (void) thread;
+    c->m->k->pack16(c->stats, SPK_FC_IN, c->chunk, SPK_FC_IN, begin, end, c->packed);
+}
+
+static void job_spk_fc_gemm(void * v, int begin, int end, int thread) {
+    const spk_proj_ctx * c = (const spk_proj_ctx *) v;
+    (void) thread;
+    c->m->k->gemm_f32(c->m->fc_weight, 0, SPK_FC_IN, SPK_FC_IN, begin, end, c->packed, c->chunk, c->out_embs, SPK_DIM,
+                      NULL);
+}
+
+static int spk_project_ranges_cpu(const ore_speaker * m, const float * b, int t_out,
+                                  const int * rlo, const int * rhi, int n_ranges,
+                                  const float * weights, float * out_embs) {
+    if (n_ranges <= 0) return 1;
+    if (n_ranges == 1) {
+        if (!pool_and_project_weighted(m, b, t_out, rlo[0], rhi[0], weights, out_embs)) {
+            memset(out_embs, 0, SPK_DIM * sizeof(float));
+        }
+        return 1;
+    }
+    const int cap    = ORE_MIN(n_ranges, SPK_PROJ_BATCH);
+    const int max_tb = ore_frame_blocks(cap);
+    float *   stats  = (float *) ore_alloc((size_t) cap * SPK_FC_IN * sizeof(float));
+    float *   packed = (float *) ore_alloc((size_t) max_tb * SPK_FC_IN * ORE_FB * sizeof(float));
+    uint8_t * valid  = (uint8_t *) malloc((size_t) cap);
+    if (!stats || !packed || !valid) {
+        ore_free(stats);
+        ore_free(packed);
+        free(valid);
+        return 0;
+    }
+    for (int off = 0; off < n_ranges; off += SPK_PROJ_BATCH) {
+        const int    chunk = ORE_MIN(SPK_PROJ_BATCH, n_ranges - off);
+        const int    ntb   = ore_frame_blocks(chunk);
+        float *      embs  = out_embs + (size_t) off * SPK_DIM;
+        spk_proj_ctx ctx   = { m, b, t_out, rlo + off, rhi + off, weights, stats, packed, valid, embs, chunk };
+        ore_parallel_for(m->pool, chunk, 2, job_spk_pool_stats, &ctx);
+        ore_parallel_for(m->pool, ntb, 1, job_spk_pack_stats, &ctx);
+        ore_parallel_for(m->pool, SPK_DIM, 12, job_spk_fc_gemm, &ctx);
+        for (int i = 0; i < chunk; ++i) {
+            float * ei = embs + (size_t) i * SPK_DIM;
+            if (!valid[i] || !spk_bias_norm_256(m->fc_bias, ei)) memset(ei, 0, SPK_DIM * sizeof(float));
+        }
+    }
+    ore_free(stats);
+    ore_free(packed);
+    free(valid);
+    return 1;
+}
 
 // ---- scratch management & input checks --------------------------------------
 
@@ -1239,7 +1239,9 @@ static int hear_on(ore_speaker * m, const float * pcm, int n) {
     const int   frames = spk_frames(n);
     if (!is_same_clip(a, pcm, n) || n < a->n_pcm) a->n_pcm = a->n_mel = a->settled = a->total = a->n_whole = 0;
     if (!spk_room(&a->pcm, &a->cap_pcm, n, 1) || !spk_room(&a->mel, &a->cap_mel, frames, SPK_BANDS)) return 0;
-    memcpy(a->pcm + a->n_pcm, pcm + a->n_pcm, (size_t) (n - a->n_pcm) * sizeof(float));
+    if (n > a->n_pcm) {
+        memcpy(a->pcm + a->n_pcm, pcm + a->n_pcm, (size_t) (n - a->n_pcm) * sizeof(float));
+    }
     a->n_pcm = n;
     if (frames > a->n_mel) {
         int gpu_ok = 0;
@@ -2459,6 +2461,7 @@ typedef struct {
     const float *       pre_emb_l;
     float *             out_fddt;
     float *             out_raw_long;
+    float *             out_marks;
 } fddt_ctx;
 
 static void job_build_fddt(void * v, int begin, int end, int thread) {
@@ -2473,62 +2476,86 @@ static void job_build_fddt(void * v, int begin, int end, int thread) {
         float       sim_l  = 0.0f;
         int         k      = 0;
         while (c->part && k + 1 < c->n_parts && t >= c->part[k].to) ++k;
-        float * row = c->out_fddt + (size_t) t * (size_t) ORE_SPEAKER_FDDT_DIM;
-        float *     raw_row = c->out_raw_long ? (c->out_raw_long + (size_t) t * (size_t) c->n_protos) : NULL;
+        float * row      = c->out_fddt ? (c->out_fddt + (size_t) t * (size_t) ORE_SPEAKER_FDDT_DIM) : NULL;
+        float * raw_row  = (c->out_raw_long && c->n_protos > 0)
+                               ? (c->out_raw_long + (size_t) t * (size_t) c->n_protos)
+                               : NULL;
+        float * mark_row = c->out_marks ? (c->out_marks + (size_t) t * (size_t) SPK_DIM) : NULL;
         if (voiced) {
+            const int     want_s = (row != NULL && c->n_protos > 0);
             float         emb_s[SPK_DIM], emb_l[SPK_DIM];
-            const float * ps = NULL;
-            const float * pl = NULL;
-            int           ok_s, ok_l;
-            if (c->pre_emb_s && c->pre_emb_l) {
-                ps   = c->pre_emb_s + (size_t) t * SPK_DIM;
-                pl   = c->pre_emb_l + (size_t) t * SPK_DIM;
-                ok_s = (c->t_out >= 2) && emb_is_valid(ps);
-                ok_l = (c->t_out >= 2) && emb_is_valid(pl);
-            } else {
-                ok_s = pool_centered_emb(c->m, c->b, c->t_out, t, ORE_SPEAKER_FDDT_WIN_SHORT, NULL, emb_s);
-                ok_l = pool_centered_emb(c->m, c->b, c->t_out, t, ORE_SPEAKER_FDDT_WIN_LONG, NULL, emb_l);
-                ps   = emb_s;
-                pl   = emb_l;
-            }
-            float best_s   = 0.0f;
-            float best_l   = 0.0f;
-            float best_sum = 0.0f;
-            for (int j = 0; j < c->n_protos; ++j) {
-                const float raw_s = ok_s ? dot256_clamped(ps, c->protos[j]) : 0.0f;
-                const float raw_l = ok_l ? dot256_clamped(pl, c->protos[j]) : 0.0f;
-                if (raw_row) raw_row[j] = raw_l;
-                const float s   = ok_s ? apply_handicap(raw_s, c->handicaps[j]) : 0.0f;
-                const float l   = ok_l ? apply_handicap(raw_l, c->handicaps[j]) : 0.0f;
-                const float sum = s + l;
-                if (j == 0 || sum > best_sum) {
-                    best_sum = sum;
-                    best_s   = s;
-                    best_l   = l;
+            const float * ps   = NULL;
+            const float * pl   = NULL;
+            int           ok_s = 0, ok_l = 0;
+            if (want_s) {
+                if (c->pre_emb_s) {
+                    ps   = c->pre_emb_s + (size_t) t * SPK_DIM;
+                    ok_s = (c->t_out >= 2) && emb_is_valid(ps);
+                } else {
+                    ok_s = pool_centered_emb(c->m, c->b, c->t_out, t, ORE_SPEAKER_FDDT_WIN_SHORT, NULL, emb_s);
+                    ps   = emb_s;
                 }
             }
-            sim_s = best_s;
-            sim_l = best_l;
-        } else if (raw_row) {
-            for (int j = 0; j < c->n_protos; ++j) raw_row[j] = 0.0f;
+            if (want_s || mark_row || raw_row) {
+                if (c->pre_emb_l) {
+                    pl   = c->pre_emb_l + (size_t) t * SPK_DIM;
+                    ok_l = (c->t_out >= 2) && emb_is_valid(pl);
+                } else {
+                    ok_l = pool_centered_emb(c->m, c->b, c->t_out, t, ORE_SPEAKER_FDDT_WIN_LONG, NULL, emb_l);
+                    pl   = emb_l;
+                }
+            }
+            if (mark_row) {
+                if (ok_l) memcpy(mark_row, pl, SPK_DIM * sizeof(float));
+                else      memset(mark_row, 0, SPK_DIM * sizeof(float));
+            }
+            if (want_s) {
+                float best_s   = 0.0f;
+                float best_l   = 0.0f;
+                float best_sum = 0.0f;
+                for (int j = 0; j < c->n_protos; ++j) {
+                    const float raw_s = ok_s ? dot256_clamped(ps, c->protos[j]) : 0.0f;
+                    const float raw_l = ok_l ? dot256_clamped(pl, c->protos[j]) : 0.0f;
+                    if (raw_row) raw_row[j] = raw_l;
+                    const float s   = ok_s ? apply_handicap(raw_s, c->handicaps[j]) : 0.0f;
+                    const float l   = ok_l ? apply_handicap(raw_l, c->handicaps[j]) : 0.0f;
+                    const float sum = s + l;
+                    if (j == 0 || sum > best_sum) {
+                        best_sum = sum;
+                        best_s   = s;
+                        best_l   = l;
+                    }
+                }
+                sim_s = best_s;
+                sim_l = best_l;
+            }
+        } else {
+            if (raw_row) {
+                for (int j = 0; j < c->n_protos; ++j) raw_row[j] = 0.0f;
+            }
+            if (mark_row) memset(mark_row, 0, SPK_DIM * sizeof(float));
         }
-        row[0]      = sim_s;
-        row[1]      = sim_l;
-        row[2]      = rel_e;
-        row[3]      = !voiced ? 0.0f : ((c->part && c->part[k].his) ? ORE_SPEAKER_OWNER_PART : 1.0f);
+        if (row) {
+            row[0] = sim_s;
+            row[1] = sim_l;
+            row[2] = rel_e;
+            row[3] = !voiced ? 0.0f : ((c->part && c->part[k].his) ? ORE_SPEAKER_OWNER_PART : 1.0f);
+        }
     }
 }
 
-// With `only_voices` there is no owner and there are no rows: the pass is for who speaks.
-// With `plain_only` skips `find_parts` and `count_voices` so voiced stays in {0, 1}.
+// Step rows keep energy and voicing even without owner prototypes or a marks buffer.
+typedef enum { FDDT_NORMAL, FDDT_PLAIN, FDDT_VOICES, FDDT_STEPS } fddt_mode;
+
 static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int n_samples,
                                    const float * protos, const float * handicaps, int n_protos,
-                                   int only_voices, int plain_only,
-                                   float * out_fddt, float * out_raw_long, int max_steps, int * out_n_steps,
+                                   fddt_mode mode,
+                                   float * out_fddt, float * out_raw_long, float * out_marks,
+                                   int max_steps, int * out_n_steps,
                                    double * score_sum, int * total_loud, const spk_watch * watch) {
     if (out_n_steps) *out_n_steps = 0;
     if (!spk || n_samples < 0 || n_samples > ORE_SPEAKER_MAX_SAMPLES || max_steps < 0 ||
-        (n_samples > 0 && !samples) || (max_steps > 0 && !out_fddt)) {
+        (n_samples > 0 && !samples) || (max_steps > 0 && !out_fddt && !out_marks)) {
         return ORE_ERR_INVALID;
     }
     int nonzero = 0;
@@ -2551,8 +2578,10 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
         t_out = (n_samples + ORE_SPEAKER_STEP_SAMPLES - 1) / ORE_SPEAKER_STEP_SAMPLES;
     }
 
-    // Lock OFF (`protos == NULL && n_protos == 0`): return all-zero [T][4].
-    if (!protos && n_protos == 0 && !only_voices) {
+    const int only_voices = mode == FDDT_VOICES;
+    const int plain_only = mode == FDDT_PLAIN;
+    const int no_owner = !protos && n_protos == 0;
+    if (no_owner && !only_voices && mode != FDDT_STEPS) {
         if (out_n_steps) *out_n_steps = t_out;
         if (out_fddt && max_steps > 0 && t_out > 0) {
             const int n_write = ORE_MIN(t_out, max_steps);
@@ -2563,19 +2592,26 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
 
     float norm_protos[ORE_SPEAKER_MAX_PROTOS][SPK_DIM];
     float norm_handicaps[ORE_SPEAKER_MAX_PROTOS];
-    if (!only_voices && (!normalize_protos(protos, n_protos, norm_protos) ||
-                         !validate_handicaps(handicaps, n_protos, norm_handicaps))) {
-        return ORE_ERR_INVALID;
+    if (!only_voices && !no_owner) {
+        if (!normalize_protos(protos, n_protos, norm_protos) ||
+            !validate_handicaps(handicaps, n_protos, norm_handicaps)) {
+            return ORE_ERR_INVALID;
+        }
     }
 
-    // Digital silence or clips shorter than WeSpeaker minimum: return all-zero unvoiced [T][4].
+    // Digital silence or clips shorter than WeSpeaker minimum: return all-zero unvoiced outputs.
     if (!nonzero || n_samples < ORE_SPEAKER_MIN_SAMPLES) {
         if (out_n_steps) *out_n_steps = t_out;
-        if (out_fddt && max_steps > 0 && t_out > 0) {
+        if (max_steps > 0 && t_out > 0) {
             const int n_write = ORE_MIN(t_out, max_steps);
-            memset(out_fddt, 0, (size_t) n_write * (size_t) ORE_SPEAKER_FDDT_DIM * sizeof(float));
-            if (out_raw_long) {
+            if (out_fddt) {
+                memset(out_fddt, 0, (size_t) n_write * (size_t) ORE_SPEAKER_FDDT_DIM * sizeof(float));
+            }
+            if (out_raw_long && n_protos > 0) {
                 memset(out_raw_long, 0, (size_t) n_write * (size_t) n_protos * sizeof(float));
+            }
+            if (out_marks) {
+                memset(out_marks, 0, (size_t) n_write * (size_t) SPK_DIM * sizeof(float));
             }
         }
         return ORE_OK;
@@ -2583,7 +2619,7 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
 
 #if ORE_SPEAKER_METAL
     // Zero-readback single-CB GPU plain FDDT path (skips plane_b copy, find_parts, count_voices).
-    if (plain_only && !only_voices && !out_raw_long && (!score_sum || n_protos <= 1) &&
+    if (plain_only && !only_voices && !out_raw_long && !out_marks && (!score_sum || n_protos <= 1) &&
         spk->gpu_enabled && !spk->ahead.follows && !watch && out_fddt && max_steps > 0 && t_out > 0) {
         float * rel_e = (float *) malloc((size_t) t_out * 2u * sizeof(float));
         if (!rel_e) return ORE_ERR_MEMORY;
@@ -2610,10 +2646,13 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
     int       n_batch    = 0;
     int       proj_ok    = 0;
 #if ORE_SPEAKER_METAL
-    const int steps_est     = (frames + SPK_STRIDE - 1) / SPK_STRIDE;
-    const int need_fddt_est = (out_fddt && max_steps > 0 && steps_est > 0);
+    const int steps_est      = (frames + SPK_STRIDE - 1) / SPK_STRIDE;
+    const int need_fddt_est  = (out_fddt && max_steps > 0 && steps_est > 0);
+    const int need_marks_est = (out_marks && max_steps > 0 && steps_est > 0);
+    const int need_short_est = (need_fddt_est && n_protos > 0);
+    const int need_long_est  = (need_short_est || need_marks_est);
     if (spk->gpu_enabled && steps_est > 0) {
-        n_batch    = need_fddt_est ? (1 + 2 * steps_est) : 1;
+        n_batch    = 1 + (need_short_est ? steps_est : 0) + (need_long_est ? steps_est : 0);
         gpu_rlo    = (int *) malloc((size_t) n_batch * 2u * sizeof(int));
         batch_embs = (float *) malloc((size_t) n_batch * SPK_DIM * sizeof(float));
         if (!gpu_rlo || !batch_embs) {
@@ -2625,11 +2664,15 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
         gpu_rhi    = gpu_rlo + n_batch;
         gpu_rlo[0] = 0;
         gpu_rhi[0] = steps_est;
-        if (need_fddt_est) {
+        if (need_short_est) {
             for (int t = 0; t < steps_est; ++t) {
                 spk_centered_range(steps_est, t, ORE_SPEAKER_FDDT_WIN_SHORT, &gpu_rlo[1 + t], &gpu_rhi[1 + t]);
                 spk_centered_range(steps_est, t, ORE_SPEAKER_FDDT_WIN_LONG,
                                    &gpu_rlo[1 + steps_est + t], &gpu_rhi[1 + steps_est + t]);
+            }
+        } else if (need_long_est) {
+            for (int t = 0; t < steps_est; ++t) {
+                spk_centered_range(steps_est, t, ORE_SPEAKER_FDDT_WIN_LONG, &gpu_rlo[1 + t], &gpu_rhi[1 + t]);
             }
         }
     }
@@ -2660,9 +2703,10 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
         memset(spk->voices.whole, 0, sizeof(spk->voices.whole));
     }
     const int need_fddt  = (out_fddt && max_steps > 0 && t_out > 0);
+    const int need_marks = (out_marks && max_steps > 0 && t_out > 0);
     const int need_best  = (score_sum != NULL && total_loud != NULL && n_protos > 1 && t_out > 0);
-    const int need_parts = !plain_only && (need_fddt || (only_voices && t_out > 0));
-    if (!need_fddt && !need_parts && !need_best) {
+    const int need_parts = !plain_only && ((need_fddt && n_protos > 0) || (only_voices && t_out > 0));
+    if (!need_fddt && !need_marks && !need_parts && !need_best) {
         free(batch_embs);
         release_oversized_planes(spk);
         return ORE_OK;
@@ -2708,63 +2752,79 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
         release_oversized_planes(spk);
         return ORE_ERR_MEMORY;
     }
-    if (need_fddt) {
+    if (need_fddt || need_marks) {
+        const int     n_write    = ORE_MIN(t_out, max_steps);
+        const int     need_short = (need_fddt && n_protos > 0);
+        const int     need_long  = (need_short || need_marks);
+        const float * pre_s      = (proj_ok && need_short && n_batch >= 1 + 2 * t_out) ? (batch_embs + SPK_DIM) : NULL;
+        const float * pre_l      = NULL;
+        if (proj_ok && need_long) {
+            if (need_short && n_batch >= 1 + 2 * t_out)      pre_l = batch_embs + (size_t) (1 + t_out) * SPK_DIM;
+            else if (!need_short && n_batch >= 1 + t_out)    pre_l = batch_embs + SPK_DIM;
+        }
+        float * cpu_embs = NULL;
 #if ORE_DESKTOP_X86
-        const int     n_write  = ORE_MIN(t_out, max_steps);
-        const float * pre_s    = (proj_ok && n_batch >= 1 + 2 * t_out) ? (batch_embs + SPK_DIM) : NULL;
-        const float * pre_l    = (proj_ok && n_batch >= 1 + 2 * t_out) ? (batch_embs + (size_t) (1 + t_out) * SPK_DIM) : NULL;
-        float *       cpu_embs = NULL;
-        if (!pre_s && n_write > 0) {
+        const int use_cpu_batch = (!pre_l && need_long && n_write > 0);
+#else
+        // Keep existing FDDT calls bit-exact on non-x86; batch FC GEMM for step_marks.
+        const int use_cpu_batch = (need_marks && !pre_l && need_long && n_write > 0);
+#endif
+        if (use_cpu_batch) {
             int n_voiced = 0;
             for (int t = 0; t < n_write; ++t) {
                 if (rms[t] >= voiced_thresh) ++n_voiced;
             }
             if (n_voiced >= 2) {
-                int *   v_idx  = (int *) malloc((size_t) n_voiced * 5u * sizeof(int));
-                float * v_embs = (float *) malloc((size_t) (2 * n_voiced) * SPK_DIM * sizeof(float));
-                cpu_embs       = (float *) calloc((size_t) (2 * n_write) * SPK_DIM, sizeof(float));
+                const int mult   = need_short ? 2 : 1;
+                int *     v_idx  = (int *) malloc((size_t) n_voiced * (size_t) (1 + 2 * mult) * sizeof(int));
+                float *   v_embs = (float *) malloc((size_t) (mult * n_voiced) * SPK_DIM * sizeof(float));
+                cpu_embs         = (float *) calloc((size_t) (mult * n_write) * SPK_DIM, sizeof(float));
                 if (v_idx && v_embs && cpu_embs) {
                     int * rlo = v_idx + n_voiced;
-                    int * rhi = rlo + 2 * n_voiced;
+                    int * rhi = rlo + mult * n_voiced;
                     int   vi  = 0;
                     for (int t = 0; t < n_write; ++t) {
                         if (rms[t] < voiced_thresh) continue;
                         v_idx[vi] = t;
-                        spk_centered_range(t_out, t, ORE_SPEAKER_FDDT_WIN_SHORT, &rlo[vi], &rhi[vi]);
-                        spk_centered_range(t_out, t, ORE_SPEAKER_FDDT_WIN_LONG,
-                                           &rlo[n_voiced + vi], &rhi[n_voiced + vi]);
+                        if (need_short) {
+                            spk_centered_range(t_out, t, ORE_SPEAKER_FDDT_WIN_SHORT, &rlo[vi], &rhi[vi]);
+                            spk_centered_range(t_out, t, ORE_SPEAKER_FDDT_WIN_LONG,
+                                               &rlo[n_voiced + vi], &rhi[n_voiced + vi]);
+                        } else {
+                            spk_centered_range(t_out, t, ORE_SPEAKER_FDDT_WIN_LONG, &rlo[vi], &rhi[vi]);
+                        }
                         ++vi;
                     }
-                    if (spk_project_ranges_cpu(spk, spk->plane_b, t_out, rlo, rhi, 2 * n_voiced, NULL, v_embs)) {
+                    if (spk_project_ranges_cpu(spk, spk->plane_b, t_out, rlo, rhi, mult * n_voiced, NULL, v_embs)) {
                         for (int i = 0; i < n_voiced; ++i) {
                             const int t = v_idx[i];
-                            memcpy(cpu_embs + (size_t) t * SPK_DIM, v_embs + (size_t) i * SPK_DIM,
-                                   SPK_DIM * sizeof(float));
-                            memcpy(cpu_embs + (size_t) (n_write + t) * SPK_DIM,
-                                   v_embs + (size_t) (n_voiced + i) * SPK_DIM, SPK_DIM * sizeof(float));
+                            if (need_short) {
+                                memcpy(cpu_embs + (size_t) t * SPK_DIM, v_embs + (size_t) i * SPK_DIM,
+                                       SPK_DIM * sizeof(float));
+                                memcpy(cpu_embs + (size_t) (n_write + t) * SPK_DIM,
+                                       v_embs + (size_t) (n_voiced + i) * SPK_DIM, SPK_DIM * sizeof(float));
+                            } else {
+                                memcpy(cpu_embs + (size_t) t * SPK_DIM, v_embs + (size_t) i * SPK_DIM,
+                                       SPK_DIM * sizeof(float));
+                            }
                         }
-                        pre_s = cpu_embs;
-                        pre_l = cpu_embs + (size_t) n_write * SPK_DIM;
+                        if (need_short) {
+                            pre_s = cpu_embs;
+                            pre_l = cpu_embs + (size_t) n_write * SPK_DIM;
+                        } else {
+                            pre_l = cpu_embs;
+                        }
                     }
                 }
                 free(v_idx);
                 free(v_embs);
             }
         }
-        fddt_ctx      ctx     = { spk, spk->plane_b, t_out, norm_protos, norm_handicaps, n_protos,
-                                  rms, log_rms, median_log, voiced_thresh, part, n_parts, pre_s, pre_l,
-                                  out_fddt, out_raw_long };
+        fddt_ctx ctx = { spk, spk->plane_b, t_out, norm_protos, norm_handicaps, n_protos,
+                         rms, log_rms, median_log, voiced_thresh, part, n_parts, pre_s, pre_l,
+                         out_fddt, out_raw_long, out_marks };
         ore_parallel_for(spk->pool, n_write, 4, job_build_fddt, &ctx);
         free(cpu_embs);
-#else  // ORE_DESKTOP_X86
-        const int     n_write = ORE_MIN(t_out, max_steps);
-        const float * pre_s   = (proj_ok && n_batch >= 1 + 2 * t_out) ? (batch_embs + SPK_DIM) : NULL;
-        const float * pre_l   = (proj_ok && n_batch >= 1 + 2 * t_out) ? (batch_embs + (size_t) (1 + t_out) * SPK_DIM) : NULL;
-        fddt_ctx      ctx     = { spk, spk->plane_b, t_out, norm_protos, norm_handicaps, n_protos,
-                                  rms, log_rms, median_log, voiced_thresh, part, n_parts, pre_s, pre_l,
-                                  out_fddt, out_raw_long };
-        ore_parallel_for(spk->pool, n_write, 4, job_build_fddt, &ctx);
-#endif  // ORE_DESKTOP_X86
     }
 
     ore_status ret = ORE_OK;
@@ -2788,8 +2848,9 @@ static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int
 // rows join up as if it had been read at once.
 static ore_status build_fddt_pieces(ore_speaker * spk, const float * samples, int n_samples, int most,
                                     const float * protos, const float * handicaps, int n_protos,
-                                    int only_voices, int plain_only,
-                                    float * out_fddt, float * out_raw_long, int max_steps, int * out_n_steps,
+                                    fddt_mode mode,
+                                    float * out_fddt, float * out_raw_long, float * out_marks,
+                                    int max_steps, int * out_n_steps,
                                     int * out_best_proto, const spk_watch * watch) {
     if (out_n_steps) *out_n_steps = 0;
     if (out_best_proto) *out_best_proto = 0;
@@ -2805,13 +2866,15 @@ static ore_status build_fddt_pieces(ore_speaker * spk, const float * samples, in
         // hold too little speech to tell a voice by.
         if (n > most) n = n / 2 < most ? (n / 2 / ORE_SPEAKER_STEP_SAMPLES + 1) * ORE_SPEAKER_STEP_SAMPLES : most;
         if (n > most) n = most;
-        int              steps = 0;
-        const int        room  = max_steps > done ? max_steps - done : 0;
-        float *          raw_dst =
+        int              steps    = 0;
+        const int        room     = max_steps > done ? max_steps - done : 0;
+        float *          fddt_dst = (room && out_fddt) ? (out_fddt + (size_t) done * ORE_SPEAKER_FDDT_DIM) : NULL;
+        float *          raw_dst  =
             (room && out_raw_long && n_protos > 0) ? (out_raw_long + (size_t) done * (size_t) n_protos) : NULL;
+        float *          mark_dst = (room && out_marks) ? (out_marks + (size_t) done * SPK_DIM) : NULL;
         const ore_status st = build_fddt_piece(
-            spk, samples ? samples + at : NULL, n, protos, handicaps, n_protos, only_voices, plain_only,
-            room ? out_fddt + (size_t) done * ORE_SPEAKER_FDDT_DIM : NULL, raw_dst, room, &steps,
+            spk, samples ? samples + at : NULL, n, protos, handicaps, n_protos, mode,
+            fddt_dst, raw_dst, mark_dst, room, &steps,
             out_best_proto ? score_sum : NULL, out_best_proto ? &total_loud : NULL, watch);
         if (st != ORE_OK) return st;
         at += n;
@@ -2832,8 +2895,9 @@ ore_status ore_speaker_build_fddt_marks_detail(ore_speaker * spk, const float * 
     if (out_best_proto) *out_best_proto = 0;
     if (max_steps > 0 && !out_fddt) return ORE_ERR_INVALID;
     const spk_watch watch = { stop, user };
-    return build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, 0, 0,
-                             out_fddt, out_raw_long, max_steps, out_n_steps, out_best_proto, stop ? &watch : NULL);
+    return build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, FDDT_NORMAL,
+                             out_fddt, out_raw_long, NULL, max_steps, out_n_steps, out_best_proto,
+                             stop ? &watch : NULL);
 }
 
 ore_status ore_speaker_build_fddt_plain(ore_speaker * spk, const float * samples, int n_samples,
@@ -2843,8 +2907,20 @@ ore_status ore_speaker_build_fddt_plain(ore_speaker * spk, const float * samples
     if (out_best_proto) *out_best_proto = 0;
     if (max_steps > 0 && !out_fddt) return ORE_ERR_INVALID;
     const spk_watch watch = { stop, user };
-    return build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, 0, 1,
-                             out_fddt, NULL, max_steps, out_n_steps, out_best_proto, stop ? &watch : NULL);
+    return build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, FDDT_PLAIN,
+                             out_fddt, NULL, NULL, max_steps, out_n_steps, out_best_proto, stop ? &watch : NULL);
+}
+
+ore_status ore_speaker_step_marks(ore_speaker * spk, const float * samples, int n,
+                                  float * out_marks, float * out_fddt,
+                                  const float * protos, const float * handicaps, int n_protos,
+                                  int max_steps, int * out_n_steps,
+                                  int (*stop)(void *), void * user) {
+    if (out_n_steps) *out_n_steps = 0;
+    if (max_steps > 0 && !out_marks && !out_fddt) return ORE_ERR_INVALID;
+    const spk_watch watch = { stop, user };
+    return build_fddt_pieces(spk, samples, n, ORE_SPEAKER_MAX_SAMPLES, protos, handicaps, n_protos, FDDT_STEPS,
+                             out_fddt, NULL, out_marks, max_steps, out_n_steps, NULL, stop ? &watch : NULL);
 }
 
 ore_status ore_speaker_build_fddt_marks(ore_speaker * spk, const float * samples, int n_samples,
@@ -2871,8 +2947,8 @@ void ore_speaker_last_voices(const ore_speaker * spk, ore_speaker_voices * out) 
 ore_status ore_speaker_count_voices(ore_speaker * spk, const float * samples, int n_samples,
                                     ore_speaker_voices * out) {
     if (!out) return ORE_ERR_INVALID;
-    const ore_status st = build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, NULL, NULL, 0, 1, 0,
-                                            NULL, NULL, 0, NULL, NULL, NULL);
+    const ore_status st = build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, NULL, NULL, 0, FDDT_VOICES,
+                                            NULL, NULL, NULL, 0, NULL, NULL, NULL);
     ore_speaker_last_voices(st == ORE_OK ? spk : NULL, out);
     return st;
 }
@@ -3228,9 +3304,9 @@ int ore_speaker_test_fddt_synthetic(int threads_a, int threads_b) {
     for (int most = 2 * sr; most <= 3 * sr && ok; most += sr) {
         const int cut = most == 2 * sr ? most : 26 * ORE_SPEAKER_STEP_SAMPLES;
         int       tp = 0, t1 = 0, t2 = 0;
-        if (build_fddt_pieces(ma, clip, n, most, emb_a, NULL, 1, 0, 0, fddt_b, NULL, MAX_T, &tp, NULL, NULL) != ORE_OK || tp != ta) ok = 0;
-        if (ok && build_fddt_piece(ma, clip, cut, emb_a, NULL, 1, 0, 0, fddt_off, NULL, MAX_T, &t1, NULL, NULL, NULL) != ORE_OK) ok = 0;
-        if (ok && build_fddt_piece(ma, clip + cut, n - cut, emb_a, NULL, 1, 0, 0, fddt_off + t1 * 4, NULL, MAX_T - t1, &t2, NULL, NULL, NULL) != ORE_OK) ok = 0;
+        if (build_fddt_pieces(ma, clip, n, most, emb_a, NULL, 1, FDDT_NORMAL, fddt_b, NULL, NULL, MAX_T, &tp, NULL, NULL) != ORE_OK || tp != ta) ok = 0;
+        if (ok && build_fddt_piece(ma, clip, cut, emb_a, NULL, 1, FDDT_NORMAL, fddt_off, NULL, NULL, MAX_T, &t1, NULL, NULL, NULL) != ORE_OK) ok = 0;
+        if (ok && build_fddt_piece(ma, clip + cut, n - cut, emb_a, NULL, 1, FDDT_NORMAL, fddt_off + t1 * 4, NULL, NULL, MAX_T - t1, &t2, NULL, NULL, NULL) != ORE_OK) ok = 0;
         if (ok && (t1 + t2 != tp || memcmp(fddt_b, fddt_off, (size_t) tp * 4u * sizeof(float)) != 0)) ok = 0;
     }
 

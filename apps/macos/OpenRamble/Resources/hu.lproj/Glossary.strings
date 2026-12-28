@@ -484,3 +484,17 @@
 "Start voice note" = "Hangjegyzet indítása";
 "Start meeting recording" = "Megbeszélés rögzítése";
 "For a group, first choose “%@”." = "Csoport esetén először válassza a „%@” lehetőséget.";
+"Try new things early" = "Újdonságok kipróbálása korábban";
+"New features reach you first. They can still have faults" = "Az új funkciók Önhöz érkeznek először. Még lehetnek bennük hibák";
+"Early versions come as updates. There is nothing to try in this one yet" = "A korai verziók frissítésként érkeznek. Ebben még nincs mit kipróbálni";
+"Early versions come as updates. Turn this off, and everything below stops" = "A korai verziók frissítésként érkeznek. Ha ezt kikapcsolja, minden leáll, ami alatta van";
+"What worked, what didn’t?" = "Mi működött, és mi nem?";
+"You write it and send it yourself. Ramble sends nothing" = "Ön írja meg és küldi el. A Ramble semmit sem küld";
+"Another model for Russian" = "Másik modell az oroszhoz";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "A „Pontosabb orosz” ekkor a GigaAM helyett a TheWhisper modellt használja";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "A másik választható orosz modell a TheWhisper large-v3-turbo © TheStage AI, CC BY 4.0 licenc alatt, amely a Whisper © OpenAI (MIT) modellből készült. Kisebbre vettük.";
+"Whisper beside people" = "Suttogás mások mellett";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "A MacBook Ön felé irányítja a három mikrofonját. Akkor segít a legtöbbet, ha Ön suttog, mások pedig beszélnek";
+"Tell my whisper from others" = "A suttogásom megkülönböztetése másokétól";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "A Ramble megtanulja, hol ül Ön a MacBook előtt. Előbb tanítsa meg neki a hangját és a suttogását";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Nem kötelező. Kevesebb hiba, suttogáskor is. A szöveg kicsit később jelenik meg.";

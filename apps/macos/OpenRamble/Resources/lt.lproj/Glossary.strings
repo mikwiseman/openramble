@@ -484,3 +484,17 @@
 "Start voice note" = "Pradėti balso pastabą";
 "Start meeting recording" = "Įrašyti susitikimą";
 "For a group, first choose “%@”." = "Jei kalba keli žmonės, pirmiausia pasirinkite „%@“.";
+"Try new things early" = "Išbandyti naujoves anksčiau";
+"New features reach you first. They can still have faults" = "Naujos funkcijos pirmiausia pasiekia jus. Jose dar gali būti klaidų";
+"Early versions come as updates. There is nothing to try in this one yet" = "Ankstyvosios versijos ateina kaip naujiniai. Šioje dar nėra ko išbandyti";
+"Early versions come as updates. Turn this off, and everything below stops" = "Ankstyvosios versijos ateina kaip naujiniai. Išjunkite tai, ir viskas žemiau sustos";
+"What worked, what didn’t?" = "Kas pavyko, o kas ne?";
+"You write it and send it yourself. Ramble sends nothing" = "Rašote ir siunčiate patys. „Ramble“ nieko nesiunčia";
+"Another model for Russian" = "Kitas rusų kalbos modelis";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Tada „Tikslesnė rusų kalba“ naudoja „TheWhisper“ vietoj „GigaAM“";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Kitas pasirenkamas rusų kalbos modelis yra TheWhisper large-v3-turbo © TheStage AI, licencija CC BY 4.0, sukurtas iš Whisper © OpenAI (MIT). Mes jį sumažinome.";
+"Whisper beside people" = "Šnabždesys tarp žmonių";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "„MacBook“ nukreipia tris savo mikrofonus į jus. Labiausiai padeda, kai šnabždate, o kiti kalba";
+"Tell my whisper from others" = "Atskirti mano šnabždesį nuo kitų";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "„Ramble“ išmoksta, kur sėdite prie „MacBook“. Pirma išmokykite ją atpažinti savo balsą ir šnabždesį";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Neprivaloma. Mažiau klaidų, ir kai šnabždate. Tekstas pasirodo akimirką vėliau.";

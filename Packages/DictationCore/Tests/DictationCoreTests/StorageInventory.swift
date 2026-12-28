@@ -160,6 +160,14 @@ public enum StorageInventory {
                 backup: .excluded
             ),
             FileEntry(
+                name: "whisper-owner-place.orr1",
+                match: .exact(ThreeMicSettings.whisperOwnerPlaceFileName),
+                what: "Built-in three-microphone quiet-learned owner mouth place (64 KB POD, no audio or voiceprint)",
+                deletedBy: [.forgetMyVoice, .deleteAll],
+                mode: 0o600,
+                backup: .excluded
+            ),
+            FileEntry(
                 name: "last-voice-lesson.json",
                 match: .exact("last-voice-lesson.json"),
                 what: "Counts and dates from the last Learn my voice lesson",
@@ -531,6 +539,8 @@ public enum StorageInventory {
             DefaultsEntry(name: "quieterSound", match: .exact("quieterSound"), what: "Turn sound down while I talk switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "checksWordsTwice", match: .exact("checksWordsTwice"), what: "Second-ear word check switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "modelsOnTheirWay", match: .exact("modelsOnTheirWay"), what: "Languages whose better model was switched on and hasn't arrived", deletedBy: [.preferences]),
+            DefaultsEntry(name: "triesNewThingsEarly", match: .exact("triesNewThingsEarly"), what: "Try new things early switch", deletedBy: [.preferences]),
+            DefaultsEntry(name: "experimentChoices", match: .exact("experimentChoices"), what: "Which experiments are on or off", deletedBy: [.preferences]),
             DefaultsEntry(name: "autoPauseMedia", match: .exact("autoPauseMedia"), what: "Auto-pause media switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "targetAppLockEnabled", match: .exact("targetAppLockEnabled"), what: "Target app lock switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "translateTargetLanguage", match: .exact("translateTargetLanguage"), what: "Translation target language", deletedBy: [.preferences]),

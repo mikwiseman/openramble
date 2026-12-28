@@ -400,8 +400,8 @@ final class CohereSecondEarTests: XCTestCase {
         XCTAssertEqual(found(), "a.gguf")
     }
 
-    /// An app reads the files its program was measured with. The smaller ones are
-    /// for both, the larger one for transcribe.cpp alone.
+    /// The app reads the files its own engine was measured with, also where
+    /// transcribe.cpp is in it for another model. The larger one isn't among them.
     func testOnlyAFileThisAppReadsIsFound() throws {
         let folder = CohereSecondEar.folder(inModels: directory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -419,7 +419,7 @@ final class CohereSecondEarTests: XCTestCase {
         try FileManager.default.removeItem(at: folder.appending(path: "second-ear-en-whisper-Q3_K_S.gguf"))
         XCTAssertEqual(found(), "second-ear-en-Q3_K_S.gguf")
         try FileManager.default.removeItem(at: folder.appending(path: "second-ear-en-Q3_K_S.gguf"))
-        XCTAssertEqual(found(), CohereSecondEar.isBuilt ? "second-ear-en-Q8_0.gguf" : nil)
+        XCTAssertNil(found())
         #else
         XCTAssertNil(found())
         XCTAssertFalse(CohereSecondEar.isBuilt)
@@ -624,6 +624,214 @@ final class CohereSecondEarTests: XCTestCase {
     }
 }
 
+/// Another one for Russian, read by transcribe.cpp. It is opened, checked and closed
+/// by the same rules. Its waiting time is measured only when the
+/// file and a folder of clips are named, and only where scripts/build-cohere-ear.sh
+/// has built transcribe.cpp:
+///
+/// ```
+/// OPENRAMBLE_TEST_THEWHISPER=/path/to/second-ear-ru-thewhisper-Q8_0.gguf \
+/// OPENRAMBLE_TEST_RUSSIAN_CLIPS=/path/to/folder/with/clips \
+///   swift test -c release --package-path Packages/LocalASR --filter TheWhisperEarTests
+/// ```
+final class TheWhisperEarTests: XCTestCase {
+    private var directory: URL!
+    private var url: URL!
+    private let model = Data("a model".utf8)
+    private let clip = [Float](repeating: 0.1, count: 32_000)
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory
+            .appending(path: "second-ear-ru-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        url = directory.appending(path: "ear.gguf", directoryHint: .notDirectory)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    private func ear(_ log: Log) -> TheWhisperEar {
+        TheWhisperEar(file: url, published: [.init(
+            path: "ear.gguf", byteCount: Int64(model.count),
+            sha256: SHA256.hash(data: model).map { String(format: "%02x", $0) }.joined()
+        )]) { _ in StandIn(log) }
+    }
+
+    private func prepare(_ ear: TheWhisperEar) async -> Bool {
+        await withCheckedContinuation { continuation in ear.prepare { continuation.resume(returning: $0) } }
+    }
+
+    func testItReadsRestsAndReadsAgain() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        // Every dictation begins with it, and it is warmed up once.
+        for _ in 0..<3 {
+            let isWhole = await prepare(ear)
+            XCTAssertTrue(isWhole)
+        }
+        let text = await ear.read(clip)
+        XCTAssertEqual(text, "32000 samples")
+        XCTAssertEqual(log.events, ["open", "warm", "read"])
+        ear.rest()
+        let again = await ear.read(clip)
+        XCTAssertEqual(again, text)
+        XCTAssertEqual(log.events, ["open", "warm", "read", "closed", "open", "read"])
+        let nothing = await ear.read([])
+        XCTAssertNil(nothing)
+    }
+
+    func testAnotherFileIsNeverOpened() async throws {
+        try Data("a modeL".utf8).write(to: url)
+        let log = Log(), ear = ear(log)
+        let isWhole = await prepare(ear)
+        XCTAssertFalse(isWhole)
+        let text = await ear.read(clip)
+        XCTAssertNil(text)
+        XCTAssertEqual(log.events, [])
+    }
+
+    func testACancelledReadingGivesNothingAndTheNextOneIsWhole() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log), clip = clip
+        log.next = .untilStopped
+        let long = Task { await ear.read(clip) }
+        while log.events.last != "read" { await Task.yield() }
+        long.cancel()
+        let cut = await long.value
+        XCTAssertNil(cut)
+        let next = await ear.read(clip)
+        XCTAssertEqual(next, "32000 samples")
+    }
+
+    /// The way of the app: at the limit it tells the reading to stop.
+    private func readInTime(_ ear: TheWhisperEar) async -> String? {
+        let samples = [Float](repeating: 0.1, count: 1600), reading = Task { await ear.read(samples) }
+        try? await Task.sleep(for: SecondEarSource.limit(forSamples: samples.count))
+        reading.cancel()
+        return await reading.value
+    }
+
+    func testNobodyWaitsForeverForAMacThatIsTooSlow() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        func read(slow: [Bool]) async {
+            for isSlow in slow {
+                if isSlow { log.next = .untilStopped }
+                let text = await readInTime(ear)
+                XCTAssertEqual(text == nil, isSlow)
+            }
+        }
+        let reads = { Array(repeating: "read", count: $0) }
+        // Two were slow, one wasn't, and three in a row were too many: it hurries.
+        await read(slow: [true, true, false, true, true, true])
+        var events = ["open"] + reads(6) + ["hurry"]
+        XCTAssertEqual(log.events, events)
+        // It still hurries after a rest.
+        await read(slow: [true, true, false])
+        ear.rest()
+        await read(slow: [true, true])
+        events += reads(3) + ["closed", "open", "hurry"] + reads(2)
+        XCTAssertEqual(log.events, events)
+        // The third in a row again, and nobody waits for it any more.
+        await read(slow: [true])
+        events += reads(1) + ["closed"]
+        XCTAssertEqual(log.events, events)
+        let isWhole = await prepare(ear)
+        XCTAssertTrue(isWhole, "nothing is wrong with the file")
+        let text = await ear.read(clip)
+        XCTAssertNil(text)
+        XCTAssertEqual(log.events, events)
+    }
+
+    /// Ramble often asks before a take is over, and doesn't need the answer after all.
+    func testWhatWasNotNeededAnyMoreWasNotSlow() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log), clip = clip
+        for number in 1...4 {
+            log.next = .untilStopped
+            let reading = Task { await ear.read(clip) }
+            while log.events.count(where: { $0 == "read" }) < number { await Task.yield() }
+            reading.cancel()
+            let cut = await reading.value
+            XCTAssertNil(cut)
+        }
+        let text = await ear.read(clip)
+        XCTAssertNotNil(text)
+    }
+
+    func testAMacShortOfMemoryDoesWithoutIt() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        ear.memoryPressure(.critical)
+        let short = await ear.read(clip)
+        XCTAssertNil(short)
+        ear.memoryPressure(.normal)
+        let enough = await ear.read(clip)
+        XCTAssertNotNil(enough)
+    }
+
+    /// There is one for Russian at a time, and this one only where it was asked for.
+    func testItTakesThePlaceOfTheFirstOneAndNeverJoinsIt() throws {
+        func russian(_ item: VoiceBundleItem) throws -> SecondEarModel {
+            let models = SecondEarModel.all(russian: item)
+            XCTAssertEqual(models.map(\.language), SecondEarModel.all().map(\.language))
+            return try XCTUnwrap(models.first { $0.language == .russian })
+        }
+        XCTAssertEqual(try russian(.russianHelper).files, OreSecondEar.published)
+        XCTAssertEqual(try russian(.russianHelper), SecondEarModel.all().first { $0.language == .russian })
+        let other = try russian(.otherRussianHelper)
+        XCTAssertEqual(other.files, TheWhisperEar.published)
+        XCTAssertEqual(other.manifest?.files, [TheWhisperEar.file])
+        XCTAssertEqual(SecondEarModel.readsTheWhisper, !other.files.isEmpty)
+        if !CohereSecondEar.isBuilt { XCTAssertFalse(SecondEarModel.readsTheWhisper) }
+    }
+
+    /// How long a person would wait for it, and what it takes of the memory.
+    func testLiveSpeed() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let file = environment["OPENRAMBLE_TEST_THEWHISPER"],
+              let folder = environment["OPENRAMBLE_TEST_RUSSIAN_CLIPS"] else {
+            throw XCTSkip("needs the model and a folder of clips")
+        }
+        guard !TheWhisperEar.published.isEmpty else { throw XCTSkip("needs scripts/build-cohere-ear.sh") }
+        let clips = try FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: folder), includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "wav" }.sorted { $0.path < $1.path }.prefix(24)
+            .map { try AudioFileReader().samples(from: $0) }
+        try XCTSkipIf(clips.isEmpty, "no clips in the folder")
+        let ear = TheWhisperEar(file: URL(fileURLWithPath: file)), before = Self.memory()
+        let isWhole = await prepare(ear)
+        XCTAssertTrue(isWhole)
+        var waits: [Double] = [], length = 0.0
+        for samples in clips {
+            let began = ContinuousClock.now
+            let text = await ear.read(samples)
+            XCTAssertNotNil(text)
+            let waited = began.duration(to: .now).components
+            waits.append(Double(waited.seconds) * 1000 + Double(waited.attoseconds) * 1e-15)
+            length += Double(samples.count) / 16_000
+        }
+        waits.sort()
+        // Numbers only: never what was said.
+        print(String(
+            format: "second-ear-ru-thewhisper: %d clips of %.1f s in the middle, wait middle=%.0f ms slowest-tenth=%.0f ms, memory=%.0f MB",
+            waits.count, length / Double(waits.count), waits[waits.count / 2], waits[(waits.count * 9 + 9) / 10 - 1],
+            Double(Self.memory() - before) / 1e6
+        ))
+        ear.rest()
+    }
+
+    private static func memory() -> Int64 {
+        var usage = rusage_info_v4()
+        _ = withUnsafeMutablePointer(to: &usage) { pointer in
+            pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0)
+            }
+        }
+        return Int64(usage.ri_phys_footprint)
+    }
+}
+
 /// What the stand-in was asked, and what it does next.
 private final class Log: @unchecked Sendable {
     enum Next { case text, untilStopped, lateBlank, broken }
@@ -658,6 +866,7 @@ private final class StandIn: CohereReader {
     /// Without it nobody asks a reader to listen ahead.
     var supportsSharedMelPreEncode: Bool { true }
     func setClean(_ clean: Bool) { isClean = clean }
+    func hurry() { log.add("hurry") }
     private(set) var hearsVoices: Bool
     func loadLock(from file: URL?) -> Bool {
         // Match ore_scribe_model_load_lock. A failed replacement is

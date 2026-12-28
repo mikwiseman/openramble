@@ -484,3 +484,17 @@
 "Start voice note" = "Nagraj notatkę";
 "Start meeting recording" = "Nagraj spotkanie";
 "For a group, first choose “%@”." = "Dla grupy wybierz najpierw „%@”.";
+"Try new things early" = "Wypróbuj nowości wcześniej";
+"New features reach you first. They can still have faults" = "Nowe funkcje trafiają najpierw do Ciebie. Mogą jeszcze mieć błędy";
+"Early versions come as updates. There is nothing to try in this one yet" = "Wczesne wersje przychodzą jako uaktualnienia. W tej nie ma jeszcze czego wypróbować";
+"Early versions come as updates. Turn this off, and everything below stops" = "Wczesne wersje przychodzą jako uaktualnienia. Wyłącz to, a wszystko poniżej się zatrzyma";
+"What worked, what didn’t?" = "Co zadziałało, a co nie?";
+"You write it and send it yourself. Ramble sends nothing" = "Piszesz i wysyłasz samodzielnie. Ramble niczego nie wysyła";
+"Another model for Russian" = "Inny model dla rosyjskiego";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Dokładniejszy rosyjski” używa wtedy TheWhisper zamiast GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi opcjonalny model rosyjski to TheWhisper large-v3-turbo © TheStage AI, licencja CC BY 4.0, utworzony z modelu Whisper © OpenAI (MIT). Zmniejszyliśmy go.";
+"Whisper beside people" = "Szept wśród ludzi";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook kieruje swoje trzy mikrofony na Ciebie. Pomaga najbardziej, gdy szepczesz, a inni mówią";
+"Tell my whisper from others" = "Odróżnianie mojego szeptu od cudzego";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble uczy się, gdzie siedzisz przy MacBooku. Najpierw naucz go swojego głosu i szeptu";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Opcjonalnie. Mniej błędów, także gdy szepczesz. Tekst pojawia się chwilę później.";

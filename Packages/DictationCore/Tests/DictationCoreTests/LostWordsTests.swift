@@ -1355,6 +1355,50 @@ final class LostWordsTests: XCTestCase {
         XCTAssertEqual(enController.previousTakeLanguage, .english)
     }
 
+    /// The same gap as above. A helper that writes down strangers and noise as well
+    /// may not fill it by itself.
+    func testAHelperThatNeverWritesAloneFillsNoGap() async throws {
+        let samples = Self.speechAudio(seconds: 6.0, active: [0.2..<5.8], amplitude: 0.10)
+        let tail = Self.say("после утренней прогулки", from: 3.8, step: 0.55, wordLength: 0.45)
+        let inserter = FakeInserter()
+        let controller = DictationController(
+            capture: FixedCapture(samples: samples),
+            transcribe: { _ in ASRResult(text: "", audioDuration: 6.0, processingDuration: 0) },
+            transcribeSamples: { _ in
+                ASRResult(
+                    text: tail.map(\.text).joined(separator: " "),
+                    words: tail,
+                    audioDuration: 6.0,
+                    processingDuration: 0,
+                    usedSpeakerConditioning: false
+                )
+            },
+            inserter: inserter,
+            overlay: FakeOverlay(),
+            sounds: FakeSounds()
+        )
+        controller.findsLostWords = true
+        controller.lostWordsFilling = .everyReader
+        controller.previousTakeLanguage = .english
+        controller.secondEar = {
+            var source = SecondEarSource(
+                taught: [],
+                readers: [.russian: { slice, _ in
+                    if slice.count == samples.count { return nil }
+                    return "сегодня мы решили купить теплый хлеб и свежие яблоки домой после"
+                }],
+                isEnglish: { _ in false }
+            )
+            source.limit = { _ in .seconds(2) }
+            source.russianNeverWritesAlone = true
+            return source
+        }
+
+        try await dictate(controller)
+        let pasted = await inserter.insertedTexts
+        XCTAssertEqual(pasted.first, "После утренней прогулки")
+    }
+
     func testMalformedInputsAndSingleDigitAndInventedNumberGuards() {
         // NaN/infinite/negative durations and malformed voice marks never trap and fail closed.
         for badDuration in [Double.nan, .infinity, -.infinity, -1.0, 0.0, 0.5] {

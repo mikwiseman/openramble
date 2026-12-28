@@ -67,6 +67,51 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(ear.preparations, 2, "its file is fetched while the person still speaks")
     }
 
+    /// The other model for Russian comes in the place of the first one, and back.
+    func testAnotherModelTakesThePlaceOfTheFirst() async throws {
+        let (ears, russian, english) = try twoEars(memory: 32 << 30)
+        ears.isEnabled = true
+        await ears.refresh()
+        let first = ears.models, models = try AppPaths(root: harness.root).models()
+        XCTAssertEqual(Set(ears.readers.keys), [.russian, .english])
+
+        let file = ModelManifest.File(path: "other.gguf", byteCount: 1, sha256: String(repeating: "0", count: 64))
+        let other = [SecondEarModel(language: .russian, files: [file], manifest: nil), first[1]]
+        ears.open(other, in: models, downloader: harness.downloader)
+        await ears.refresh()
+        XCTAssertEqual(Set(ears.readers.keys), [.english], "the first one is not asked while the other is chosen")
+
+        try Data([0]).write(to: OreSecondEar.folder(inModels: models).appending(path: file.path))
+        await ears.refresh()
+        XCTAssertEqual(Set(ears.readers.keys), [.russian, .english])
+        XCTAssertEqual(russian.file.lastPathComponent, "other.gguf")
+
+        ears.open(first, in: models, downloader: harness.downloader)
+        await ears.refresh()
+        XCTAssertEqual(russian.file.lastPathComponent, "russian.gguf")
+        XCTAssertEqual(english.file.lastPathComponent, "english.gguf")
+    }
+
+    /// It writes down strangers and noise as well, so it is never asked for words of
+    /// its own.
+    func testTheWhisperNeverWritesAlone() async throws {
+        let folder = OreSecondEar.folder(inModels: try AppPaths(root: harness.root).models())
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: TheWhisperEar.file.path)
+        _ = FileManager.default.createFile(atPath: file.path, contents: nil)
+        let handle = try FileHandle(forWritingTo: file)
+        try handle.truncate(atOffset: UInt64(TheWhisperEar.file.byteCount))
+        try handle.close()
+        let ears = SecondEars()
+        try harness.offerRussian(ears, file: TheWhisperEar.file)
+        // Before its content is looked at: the file here is empty inside.
+        await ears.refresh()
+        XCTAssertTrue(ears.russianNeverWritesAlone)
+        XCTAssertEqual(ears.readyLanguages, [])
+        let alone = await ears.readWithoutLock([0.1], language: .russian)
+        XCTAssertNil(alone)
+    }
+
     func testRussianVocabularyArrivesBeforeOpenAndCanBeCleared() async throws {
         let (ears, russian, english) = try twoEars(memory: 32 << 30)
         ears.isEnabled = true

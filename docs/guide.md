@@ -231,6 +231,17 @@ The installer is not signed yet, so Windows warns when you start it the first ti
 - On Wayland, Ramble types through `ydotool` if it is running, or `wtype` outside GNOME. Otherwise it copies the text and you press Ctrl+V.
 - Some clipboard managers, such as Clipman in Xfce, can keep dictated text although Ramble marks it as private.
 
+## Try new things early
+
+New features for the Mac can reach you before they are proven. In **Settings → General**, turn on **Try new things early**. It is off until you do.
+
+- Early versions then come as updates, and each one waits for your click. They need a Mac with Apple silicon.
+- Under the switch stands what there is to try in your version, each with a switch of its own.
+- **What worked, what didn’t?** opens a form on GitHub, which is public, or a letter in your mail app. You write it and send it yourself. Ramble sends nothing.
+- Turn it off, and all of the experiments stop at once. The next normal version takes the place of the early one.
+
+If your Ramble doesn't have the switch yet, get your first early version [here](https://mikwiseman.github.io/openramble/early/).
+
 ## Build from source
 
 Every platform needs [rustup](https://rustup.rs). It reads `rust-toolchain.toml` and installs the right version of Rust by itself.

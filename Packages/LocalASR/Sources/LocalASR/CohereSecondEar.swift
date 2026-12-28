@@ -11,9 +11,8 @@ import Foundation
 /// `readable` into `Models/SecondEar`; on a Mac without one nothing of this
 /// is shown, opened or computed.
 ///
-/// Two programs can read the same file and hear the same: transcribe.cpp in an
-/// app that was built with it (`isBuilt`), and Ramble's own engine in every
-/// other one.
+/// Ramble's own engine reads it. An app that was built with transcribe.cpp
+/// (`isBuilt`) has that for `TheWhisperEar`, and here only to compare the two.
 ///
 /// `read` gives nothing when anything is wrong: no file, another file, no
 /// memory, a cancelled take. The caller has the first recognizer's words.
@@ -42,11 +41,11 @@ public final class CohereSecondEar: @unchecked Sendable {
     /// puts it there, for Apple silicon.
     public static var isBuilt: Bool { cohere_ear_is_built() }
 
-    /// The ones this app reads: those its program was measured with. An Intel
+    /// The ones Ramble's own engine was measured with. An Intel
     /// Mac would need longer than anybody waits.
     public static var readable: [ModelManifest.File] {
         #if arch(arm64)
-        isBuilt ? published : Array(published.prefix(2))
+        Array(published.prefix(2))
         #else
         []
         #endif
@@ -111,9 +110,7 @@ public final class CohereSecondEar: @unchecked Sendable {
     private var refusedSidecarAddon: (url: URL, stamp: SecondEarFileStamp)?
 
     public convenience init(file: URL) {
-        self.init(file: file, published: Self.readable) { file in
-            if Self.isBuilt { CohereEarReader(file) } else { OreScribeReader(file) }
-        }
+        self.init(file: file, published: Self.readable) { OreScribeReader($0) }
     }
 
     init(file: URL, published: [ModelManifest.File], open: @escaping @Sendable (URL) -> (any CohereReader)?) {
@@ -600,6 +597,35 @@ public final class CohereSecondEar: @unchecked Sendable {
         return text
     }
 
+    /// What it hears word for word in 16 kHz samples, with the certainty of each word and
+    /// without any lesson: the way `TwoReaders` was measured. Nil when it failed.
+    public func readWithCertainty(_ samples: [Float]) async -> [TwoReaders.Word]? {
+        let stop = Stop()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                queue.async { [self] in
+                    guard !stop.isAsked, !samples.isEmpty, samples.count <= Int(Int32.max), let reader = opened() else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    reader.setClean(false)
+                    reader.setAddonEnabled(false)
+                    defer { reader.setAddonEnabled(addonEnabled) }
+                    let (reading, words) = reader.readWithCertainty(samples, until: stop)
+                    took(reading)
+                    guard !stop.isAsked, case .text = reading else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    continuation.resume(returning: words)
+                }
+            }
+        } onCancel: {
+            stop.now()
+            self.cancelActivePreEncode(onlyShared: true)
+        }
+    }
+
     private func took(_ reading: CohereReading) {
         if reading == .broken { close() } else { usedAt = .now }
     }
@@ -755,6 +781,8 @@ protocol CohereReader: AnyObject {
         mouthConditioning: MouthConditioning?,
         until stop: CohereSecondEar.Stop
     ) -> CohereReading
+    /// The words with their certainty, where the engine tells it.
+    func readWithCertainty(_ samples: [Float], until stop: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word])
     /// Optional overlapped GPU encode from Voice 5.1's normalized mel.
     func preEncode(
         mel: [Float], nMels: Int32, nFrames: Int32, sampleCount: Int,
@@ -771,6 +799,8 @@ protocol CohereReader: AnyObject {
     func setAddonEnabled(_ enabled: Bool)
     /// Releases temporary CPU/GPU scratch while keeping the model mapped.
     func trim()
+    /// From here on it takes a quicker way, where it has one.
+    func hurry()
     /// Has the graphics processor touch everything a reading needs.
     func warmUp() -> CohereReading
 }
@@ -791,6 +821,7 @@ extension CohereReader {
         guard (mouthConditioning?.pictureCount ?? 0) == 0 else { return .nothing }
         return read(samples, knowing: first, speakerConditioning: speakerConditioning, until: stop)
     }
+    func readWithCertainty(_: [Float], until _: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word]) { (.nothing, []) }
     var writesClean: Bool { false }
     var hearsVoices: Bool { false }
     var hasAddon: Bool { false }
@@ -810,6 +841,7 @@ extension CohereReader {
     func loadAddon(from _: URL?) -> Bool { false }
     func setAddonEnabled(_: Bool) {}
     func trim() {}
+    func hurry() {}
 }
 
 /// Pre-temporal `[pictureCount * width]` mouth picture rows (`ore_eyes_pictures`)
@@ -858,6 +890,7 @@ public struct MouthConditioning: Sendable, Equatable {
 /// transcribe.cpp; see cohere_ear.h.
 final class CohereEarReader: CohereReader {
     private let ear: OpaquePointer
+    private var hurries = false
 
     init?(_ file: URL) {
         guard let ear = cohere_ear_open(file.path) else { return nil }
@@ -866,9 +899,11 @@ final class CohereEarReader: CohereReader {
 
     deinit { cohere_ear_close(ear) }
 
+    func hurry() { hurries = true }
+
     func read(_ samples: [Float], knowing _: String, until stop: CohereSecondEar.Stop) -> CohereReading {
         withExtendedLifetime(stop) {
-            let result = cohere_ear_run(ear, samples, Int32(samples.count), { stop in
+            let result = cohere_ear_run(ear, samples, Int32(samples.count), hurries, { stop in
                 guard let stop else { return false }
                 return Unmanaged<CohereSecondEar.Stop>.fromOpaque(stop).takeUnretainedValue().isAsked
             }, Unmanaged.passUnretained(stop).toOpaque())
@@ -883,7 +918,7 @@ final class CohereEarReader: CohereReader {
     func warmUp() -> CohereReading {
         // Half a second without speech, and it is enough to begin.
         var asked: Int32 = 0
-        let result = cohere_ear_run(ear, [Float](repeating: 0, count: 8000), 8000, { asked in
+        let result = cohere_ear_run(ear, [Float](repeating: 0, count: 8000), 8000, hurries, { asked in
             guard let asked = asked?.assumingMemoryBound(to: Int32.self) else { return true }
             asked.pointee += 1
             return asked.pointee > 5

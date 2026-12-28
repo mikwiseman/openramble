@@ -1,0 +1,75 @@
+import Foundation
+
+/// What the small network said of a finished take when it aimed the three
+/// microphones (`OreKeeper`): how sure it is of each kind of sound, together 1.
+public struct AimSigns: Sendable, Equatable {
+    public let whisperBeside: Double
+    public let whisperAlone: Double
+    public let voiceBeside: Double
+    public let voiceAlone: Double
+    public let nobody: Double
+    /// How many decibels of the loud part belong to the person. 0 is all of it.
+    public let kept: Double
+
+    public init?(_ values: [Double]) {
+        guard values.count == 6, values.allSatisfy(\.isFinite), values[..<5].allSatisfy((0...1.000_001).contains) else { return nil }
+        (whisperBeside, whisperAlone, voiceBeside) = (values[0], values[1], values[2])
+        (voiceAlone, nobody, kept) = (values[3], values[4], values[5])
+    }
+
+    var whisper: Double { whisperBeside + whisperAlone }
+}
+
+/// One English whisper in the aimed sound, read twice: by the first recognizer with
+/// Voice Lock, which knows whose words they are, and by the second one, which writes
+/// better and knows no voices.
+///
+/// The network says whether the person speaks at all, Voice Lock whether it is them, and
+/// the second one what they said. The rule was counted on practice takes and frozen on
+/// 28 December 2026. It has no number to set.
+public enum TwoReaders {
+    public struct Word: Sendable, Equatable {
+        public let text: String
+        /// As sure as of the word's least certain piece that has a letter or a number.
+        public let certainty: Double
+        /// Seconds from the start of the take.
+        public let start: Double
+        public let end: Double
+
+        public init(text: String, certainty: Double, start: Double, end: Double) {
+            (self.text, self.certainty, self.start, self.end) = (text, certainty, start, end)
+        }
+    }
+
+    /// What becomes of a take before the second one is asked.
+    public enum Route: Sendable, Equatable {
+        /// Nobody speaks to this Mac.
+        case nobody
+        /// Voice Lock heard none of the person's words, and somebody else is there whose
+        /// words the second one would write.
+        case blank
+        /// Voice Lock heard none of the person's words in a quiet room. That is a whisper it
+        /// missed, or somebody else's at this Mac: the ways back from silence, which ask
+        /// the person's own whisper first, go on as without this rule.
+        case today
+        /// The second one reads it.
+        case second
+    }
+
+    public static func route(_ signs: AimSigns, firstWords: Int) -> Route {
+        if signs.nobody >= 0.5 { return .nobody }
+        if firstWords > 0 { return .second }
+        return max(signs.whisperAlone, signs.voiceAlone) < 0.5 ? .blank : .today
+    }
+
+    /// Without marks that stand alone: three dots are no word.
+    static func wordCount(_ text: String) -> Int {
+        text.split(whereSeparator: \.isWhitespace).count { EmptyTakeFallback.hasSpokenContent(String($0)) }
+    }
+
+    /// The second one's words, or nil where it lost more than half and the first one's stand.
+    public static func text(firstWords: Int, second: [Word]) -> String? {
+        let text = second.map(\.text).joined(separator: " ")
+        return 2 * wordCount(text) >= firstWords ? text : nil
+    }
+}

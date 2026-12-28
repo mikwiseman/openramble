@@ -484,3 +484,17 @@
 "Start voice note" = "Ibda nota bil-vuċi";
 "Start meeting recording" = "Irrekordja laqgħa";
 "For a group, first choose “%@”." = "Għal grupp, l-ewwel agħżel “%@”.";
+"Try new things early" = "Ipprova affarijiet ġodda kmieni";
+"New features reach you first. They can still have faults" = "Il-funzjonijiet ġodda jaslu għandek l-ewwel. Għad jista’ jkollhom żbalji";
+"Early versions come as updates. There is nothing to try in this one yet" = "Il-verżjonijiet bikrin jaslu bħala aġġornamenti. F’din għad m’hemm xejn x’tipprova";
+"Early versions come as updates. Turn this off, and everything below stops" = "Il-verżjonijiet bikrin jaslu bħala aġġornamenti. Itfi dan, u kollox hawn taħt jieqaf";
+"What worked, what didn’t?" = "X’ħadem, u x’ma ħadimx?";
+"You write it and send it yourself. Ramble sends nothing" = "Int tiktbu u tibagħtu. Ramble ma jibgħat xejn";
+"Another model for Russian" = "Mudell ieħor għar-Russu";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "“Russu aktar preċiż” imbagħad juża TheWhisper minflok GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Il-mudell Russu l-ieħor mhux obbligatorju huwa TheWhisper large-v3-turbo © TheStage AI, liċenzjat taħt CC BY 4.0, magħmul minn Whisper © OpenAI (MIT). Għamilnieh iżgħar.";
+"Whisper beside people" = "Għid bil-baxx ħdejn in-nies";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "Il-MacBook jimmira t-tliet mikrofoni tiegħu lejk. Jgħin l-aktar meta titkellem bil-baxx u ħaddieħor ikun qed jitkellem";
+"Tell my whisper from others" = "Agħraf it-tfesfisa tiegħi minn ta’ ħaddieħor";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble jitgħallem fejn toqgħod bilqiegħda quddiem il-MacBook. L-ewwel għallmu l-vuċi u t-tfesfisa tiegħek";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Mhux obbligatorju. Inqas żbalji, anke meta titkellem bil-baxx. It-test jasal mument wara.";

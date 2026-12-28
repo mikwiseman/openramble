@@ -26,6 +26,9 @@ import Sparkle
 /// The two guarantees that do NOT depend on that switch: nothing about this
 /// Mac travels with the request, and nothing installs by itself. Scheduled
 /// checking is the only knob that changes the app's network behaviour.
+///
+/// "Try new things early" changes nothing about it either. The early versions
+/// stand in the same feed, and which of its entries count is decided on this Mac.
 @MainActor
 public final class SparkleUpdater: ObservableObject {
     /// Is it possible to run the check right now. While another check is in progress or
@@ -38,16 +41,20 @@ public final class SparkleUpdater: ObservableObject {
     @Published public private(set) var startupFailure: String?
 
     private let controller: SPUStandardUpdaterController
+    /// Sparkle holds its delegate weakly.
+    private let channels: UpdateChannels
     private var canCheckObservation: NSKeyValueObservation?
 
-    public init() {
+    public init(defaults: UserDefaults = .standard) {
+        let channels = UpdateChannels(defaults: defaults)
+        self.channels = channels
         // We start the mechanism ourselves, and not through `startingUpdater: true`. There
         // the configuration error turns into a Sparkle modal window, which
         // applications from the menu bar appears literally out of nowhere. We need
         // the same error, but in the settings and in your own words.
         controller = SPUStandardUpdaterController(
             startingUpdater: false,
-            updaterDelegate: nil,
+            updaterDelegate: channels,
             userDriverDelegate: nil
         )
 
@@ -99,6 +106,16 @@ public final class SparkleUpdater: ObservableObject {
         }
     }
 
+    /// "Try new things early" was turned on or off. Whoever turned it on wants to
+    /// see something now and not tomorrow. This check shows itself only when
+    /// there is a version to offer. With "Look for updates" off it does not
+    /// happen: then only "Check now" goes online.
+    func earlyAccessChanged(isOn: Bool) {
+        guard startupFailure == nil else { return }
+        controller.updater.resetUpdateCycleAfterShortDelay()
+        if isOn, automaticChecksEnabled { controller.updater.checkForUpdatesInBackground() }
+    }
+
     /// Check for updates right now - at the user's command.
     public func checkForUpdates() {
         // The application lives in the menu bar and is never active. Without this window
@@ -106,5 +123,21 @@ public final class SparkleUpdater: ObservableObject {
         // nothing happened.
         NSApplication.shared.activate()
         controller.updater.checkForUpdates()
+    }
+}
+
+/// Tells Sparkle at every check whether early versions count. Read from the
+/// settings each time, so there is one truth about the switch.
+@MainActor
+final class UpdateChannels: NSObject, SPUUpdaterDelegate {
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+        super.init()
+    }
+
+    func allowedChannels(for updater: SPUUpdater) -> Set<String> {
+        EarlyAccess(in: defaults).channels
     }
 }

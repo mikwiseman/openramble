@@ -2163,14 +2163,35 @@ public actor OreAdapter: DirectedASREngineAdapting {
     private static func words(of session: OpaquePointer, duration: Double, certainty: Bool) -> [ASRResult.Word] {
         let count = ore_word_count(session)
         let certainties = certainty ? certainties(of: session) : []
+        let letters = certainty ? letters(of: session) : []
         return (0..<count).compactMap { index in
             var word = ore_word()
             guard ore_word_at(session, index, &word) != 0, let text = word.text else { return nil }
             let start = min(duration, max(0, Double(word.t0_ms) / 1000))
-            return ASRResult.Word(text: String(cString: text), start: start,
-                                  end: min(duration, max(start, Double(word.t1_ms) / 1000)),
-                                  confidence: certainties.count == count ? certainties[Int(index)] : nil)
+            var heard = ASRResult.Word(text: String(cString: text), start: start,
+                                       end: min(duration, max(start, Double(word.t1_ms) / 1000)),
+                                       confidence: certainties.count == count ? certainties[Int(index)] : nil)
+            if letters.count == count { heard.letters = letters[Int(index)] }
+            return heard
         }
+    }
+
+    /// For each word the certainty of its pieces with a letter or a number, 0 where it
+    /// has none, and when its first and its last piece were written.
+    private static func letters(of session: OpaquePointer) -> [ASRResult.Word.Letters] {
+        var words: [ASRResult.Word.Letters] = [], least: Double?
+        for index in 0..<ore_token_count(session) {
+            var token = ore_token()
+            guard ore_token_at(session, index, &token) != 0, let text = token.text else { return [] }
+            let at = Double(token.t0_ms) / 1000, begins = words.isEmpty || text.pointee == 0x20
+            if begins { least = nil }
+            if String(cString: text).contains(where: { $0.isLetter || $0.isNumber }) {
+                least = min(least ?? 1, Double(token.confidence))
+            }
+            let first = begins ? at : words.removeLast().first
+            words.append(.init(certainty: least ?? 0, first: first, last: at))
+        }
+        return words
     }
 
     /// How sure the engine was of each word: as sure as of its least certain

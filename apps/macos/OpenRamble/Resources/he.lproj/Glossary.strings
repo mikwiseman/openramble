@@ -484,3 +484,17 @@
 "Start voice note" = "התחלת פתק קולי";
 "Start meeting recording" = "התחלת הקלטת פגישה";
 "For a group, first choose “%@”." = "לקבוצה בחרו תחילה ״%@״.";
+"Try new things early" = "לנסות חידושים לפני כולם";
+"New features reach you first. They can still have faults" = "תכונות חדשות מגיעות אליך ראשונות. עדיין יכולות להיות בהן תקלות";
+"Early versions come as updates. There is nothing to try in this one yet" = "גרסאות מוקדמות מגיעות כעדכונים. בגרסה הזו עדיין אין מה לנסות";
+"Early versions come as updates. Turn this off, and everything below stops" = "גרסאות מוקדמות מגיעות כעדכונים. אם מכבים את זה, כל מה שלמטה נעצר";
+"What worked, what didn’t?" = "מה עבד ומה לא?";
+"You write it and send it yourself. Ramble sends nothing" = "הכתיבה והשליחה בידיים שלך. Ramble לא שולח כלום";
+"Another model for Russian" = "מודל אחר לרוסית";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "״רוסית מדויקת יותר״ משתמשת אז ב-TheWhisper במקום ב-GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "מודל הרוסית האופציונלי האחר הוא TheWhisper large-v3-turbo © TheStage AI, ברישיון CC BY 4.0, שנוצר מתוך Whisper © OpenAI (MIT). הקטנו אותו.";
+"Whisper beside people" = "ללחוש ליד אנשים";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "ה-MacBook מכוון אליך את שלושת המיקרופונים. עוזר בעיקר כשלוחשים ואחרים מדברים";
+"Tell my whisper from others" = "להבדיל בין הלחישה שלי לשל אחרים";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble לומד איפה יושבים מול ה-MacBook. קודם צריך ללמד אותו את הקול ואת הלחישה שלך";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "לא חובה. פחות טעויות, גם בלחישה. הטקסט מגיע רגע מאוחר יותר.";

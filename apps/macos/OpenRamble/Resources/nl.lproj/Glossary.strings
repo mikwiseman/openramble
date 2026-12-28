@@ -484,3 +484,17 @@
 "Start voice note" = "Spraaknotitie starten";
 "Start meeting recording" = "Vergadering opnemen";
 "For a group, first choose “%@”." = "Kies voor een groep eerst ‘%@’.";
+"Try new things early" = "Probeer nieuwe dingen vroeg";
+"New features reach you first. They can still have faults" = "Nieuwe functies komen eerst bij jou. Er kunnen nog fouten in zitten";
+"Early versions come as updates. There is nothing to try in this one yet" = "Vroege versies komen als updates. In deze valt nog niets te proberen";
+"Early versions come as updates. Turn this off, and everything below stops" = "Vroege versies komen als updates. Zet dit uit en alles hieronder stopt";
+"What worked, what didn’t?" = "Wat werkte wel en wat niet?";
+"You write it and send it yourself. Ramble sends nothing" = "Je schrijft en verstuurt het zelf. Ramble verstuurt niets";
+"Another model for Russian" = "Een ander model voor Russisch";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "“Nauwkeuriger Russisch” gebruikt dan TheWhisper in plaats van GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Het andere optionele Russische model is TheWhisper large-v3-turbo © TheStage AI, met licentie CC BY 4.0, gemaakt van Whisper © OpenAI (MIT). We maakten het kleiner.";
+"Whisper beside people" = "Fluisteren tussen mensen";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "De MacBook richt zijn drie microfoons op jou. Helpt het meest als jij fluistert en anderen praten";
+"Tell my whisper from others" = "Mijn gefluister van dat van anderen onderscheiden";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble leert waar je achter de MacBook zit. Leer het eerst je stem en je gefluister";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Optioneel. Minder fouten, ook als je fluistert. Je tekst komt een moment later.";

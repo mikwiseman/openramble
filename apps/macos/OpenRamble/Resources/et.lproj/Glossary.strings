@@ -484,3 +484,17 @@
 "Start voice note" = "Alusta häälmärget";
 "Start meeting recording" = "Salvesta koosolek";
 "For a group, first choose “%@”." = "Mitme kõneleja korral vali esmalt „%@“.";
+"Try new things early" = "Proovi uut varem";
+"New features reach you first. They can still have faults" = "Uued funktsioonid jõuavad teieni esimesena. Neis võib veel vigu olla";
+"Early versions come as updates. There is nothing to try in this one yet" = "Varased versioonid tulevad värskendustena. Selles pole veel midagi proovida";
+"Early versions come as updates. Turn this off, and everything below stops" = "Varased versioonid tulevad värskendustena. Lülitage see välja ja kõik allpool peatub";
+"What worked, what didn’t?" = "Mis toimis ja mis mitte?";
+"You write it and send it yourself. Ramble sends nothing" = "Kirjutate ja saadate ise. Ramble ei saada midagi";
+"Another model for Russian" = "Teine mudel vene keele jaoks";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Täpsem vene keel“ kasutab siis GigaAM-i asemel mudelit TheWhisper";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Teine valikuline vene keele mudel on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). Tegime selle väiksemaks.";
+"Whisper beside people" = "Sosistamine teiste kõrval";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook suunab oma kolm mikrofoni sinu poole. Aitab kõige rohkem, kui sosistad ja teised räägivad";
+"Tell my whisper from others" = "Erista minu sosinat teiste omast";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble õpib, kus sa MacBooki ees istud. Õpeta talle enne oma häält ja sosinat";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Pole kohustuslik. Vähem vigu, ka sosistades. Tekst tuleb hetk hiljem.";

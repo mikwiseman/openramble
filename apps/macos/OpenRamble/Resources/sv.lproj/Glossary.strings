@@ -484,3 +484,17 @@
 "Start voice note" = "Starta röstanteckning";
 "Start meeting recording" = "Spela in möte";
 "For a group, first choose “%@”." = "Om ni är flera väljer du först ”%@”.";
+"Try new things early" = "Prova nyheter tidigt";
+"New features reach you first. They can still have faults" = "Nya funktioner når dig först. De kan fortfarande ha fel";
+"Early versions come as updates. There is nothing to try in this one yet" = "Tidiga versioner kommer som uppdateringar. Det finns inget att prova i den här ännu";
+"Early versions come as updates. Turn this off, and everything below stops" = "Tidiga versioner kommer som uppdateringar. Stäng av detta så stannar allt nedanför";
+"What worked, what didn’t?" = "Vad fungerade och vad gjorde det inte?";
+"You write it and send it yourself. Ramble sends nothing" = "Du skriver och skickar själv. Ramble skickar ingenting";
+"Another model for Russian" = "En annan modell för ryska";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "”Mer exakt ryska” använder då TheWhisper i stället för GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den andra valfria ryska modellen är TheWhisper large-v3-turbo © TheStage AI, licensierad under CC BY 4.0 och gjord av Whisper © OpenAI (MIT). Vi har gjort den mindre.";
+"Whisper beside people" = "Viska bland andra";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook riktar sina tre mikrofoner mot dig. Hjälper mest när du viskar och andra pratar";
+"Tell my whisper from others" = "Skilj min viskning från andras";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble lär sig var du sitter vid din MacBook. Lär den först din röst och din viskning";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valfritt. Färre fel, även när du viskar. Texten kommer ett ögonblick senare.";

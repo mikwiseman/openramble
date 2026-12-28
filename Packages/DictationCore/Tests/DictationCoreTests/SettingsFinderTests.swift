@@ -300,7 +300,7 @@ final class SettingsFinderTests: XCTestCase {
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys, .clicker: .shortcuts
         case .keep, .cover, .spotlight, .everything, .permissions, .devices: .privacy
         case .appearance, .language, .presence, .login, .aiApps, .commandLine, .speechModel, .hebrew,
-             .updates, .version, .problemLog, .report, .howItWorks, .credits: .ramble
+             .updates, .tryEarly, .version, .problemLog, .report, .howItWorks, .credits: .ramble
         }
     }
 
@@ -362,6 +362,7 @@ final class SettingsFinderTests: XCTestCase {
         case .speechModel: L10n.tr("Speech model", language: language)
         case .hebrew: L10n.tr("Hebrew", language: language)
         case .updates: mac("Look for updates")
+        case .tryEarly: mac("Try new things early")
         case .version: mac("Version")
         case .problemLog: mac("Keep a problem log on this Mac")
         case .report: mac("Something is wrong")
@@ -463,6 +464,7 @@ final class SettingsFinderTests: XCTestCase {
         case .aiApps: ["Claude, Codex, Antigravity"]
         case .speechModel: [mac("25 languages")]
         case .updates: [mac("You choose when to install")]
+        case .tryEarly: [mac("New features reach you first. They can still have faults")]
         case .problemLog: [mac("Never your words")]
         case .report: [mac("Never your words. It goes nowhere until you send it")]
         default: []

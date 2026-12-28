@@ -484,3 +484,17 @@
 "Start voice note" = "Spustiť poznámku";
 "Start meeting recording" = "Nahrať stretnutie";
 "For a group, first choose “%@”." = "Pre skupinu najprv vyberte „%@“.";
+"Try new things early" = "Skúšať novinky skôr";
+"New features reach you first. They can still have faults" = "Nové funkcie dostanete ako prví. Ešte v nich môžu byť chyby";
+"Early versions come as updates. There is nothing to try in this one yet" = "Predbežné verzie prichádzajú ako aktualizácie. V tejto zatiaľ nie je čo skúšať";
+"Early versions come as updates. Turn this off, and everything below stops" = "Predbežné verzie prichádzajú ako aktualizácie. Keď to vypnete, všetko nižšie sa zastaví";
+"What worked, what didn’t?" = "Čo fungovalo a čo nie?";
+"You write it and send it yourself. Ramble sends nothing" = "Napíšete a odošlete to sami. Ramble nič neposiela";
+"Another model for Russian" = "Iný model pre ruštinu";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Presnejšia ruština“ potom používa TheWhisper namiesto GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Druhý voliteľný ruský model je TheWhisper large-v3-turbo © TheStage AI, licencia CC BY 4.0, vytvorený z modelu Whisper © OpenAI (MIT). Zmenšili sme ho.";
+"Whisper beside people" = "Šepkanie medzi ľuďmi";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook namieri svoje tri mikrofóny na vás. Najviac pomáha, keď šepkáte a ostatní hovoria";
+"Tell my whisper from others" = "Rozoznať môj šepot od cudzieho";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble sa naučí, kde pri MacBooku sedíte. Najprv ho naučte svoj hlas a šepot";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Voliteľné. Menej chýb, aj pri šepkaní. Text príde o chvíľku neskôr.";

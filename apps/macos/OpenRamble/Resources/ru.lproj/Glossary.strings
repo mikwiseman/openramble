@@ -484,3 +484,17 @@
 "Start voice note" = "Записать заметку";
 "Start meeting recording" = "Записать встречу";
 "For a group, first choose “%@”." = "Если вас несколько, сначала выберите «%@».";
+"Try new things early" = "Пробовать новое раньше всех";
+"New features reach you first. They can still have faults" = "Новые функции приходят к вам первыми. В них ещё бывают ошибки";
+"Early versions come as updates. There is nothing to try in this one yet" = "Ранние версии приходят как обновления. В этой пока нечего пробовать";
+"Early versions come as updates. Turn this off, and everything below stops" = "Ранние версии приходят как обновления. Выключите, и всё ниже остановится";
+"What worked, what didn’t?" = "Что сработало, а что нет?";
+"You write it and send it yourself. Ramble sends nothing" = "Вы пишете и отправляете сами. Ramble ничего не отправляет";
+"Another model for Russian" = "Другая модель для русского";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Тогда «Русский точнее» работает на TheWhisper вместо GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другая необязательная русская модель — TheWhisper large-v3-turbo © TheStage AI, лицензия CC BY 4.0, создана на основе Whisper © OpenAI (MIT). Мы сделали её меньше.";
+"Whisper beside people" = "Шёпот рядом с людьми";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook направляет на вас все три микрофона. Больше всего помогает, когда вы шепчете, а рядом говорят";
+"Tell my whisper from others" = "Отличать мой шёпот от чужого";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble запоминает, где вы сидите за MacBook. Сначала научите его своему голосу и шёпоту";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Необязательно. Меньше ошибок, и в шёпоте тоже. Текст появится на мгновение позже.";

@@ -272,6 +272,7 @@ public actor VoicePackStore {
                 canDownload[item] = (!manifest.hasPlaceholderAddress || allowSourceOverride)
                     && (isAppleSilicon || !item.requiresAppleSilicon)
                     && (hasRoomForLanguageHelpers || !item.requiresLanguageHelperHardware)
+                    && (item != .otherRussianHelper || SecondEarModel.readsTheWhisper)
             } else {
                 byteCounts[item] = 0
                 canDownload[item] = false
@@ -687,7 +688,7 @@ public actor VoicePackStore {
 
     private func primaryManifestFile(for item: VoiceBundleItem, in manifest: ModelManifest) -> ModelManifest.File? {
         switch item {
-        case .englishHelper, .russianHelper:
+        case .englishHelper, .russianHelper, .otherRussianHelper:
             return SecondEarModel.primaryModelFile(in: manifest)
         case .cleaner:
             return manifest.files.first { $0.path == OreVoiceCleaner.fileName } ?? manifest.files.first
@@ -696,15 +697,18 @@ public actor VoicePackStore {
         }
     }
 
+    private static func model(for item: VoiceBundleItem) -> SecondEarModel? {
+        SecondEarModel.all(russian: item).first { $0.language == item.language }
+    }
+
     private func verifiedManualFile(for item: VoiceBundleItem) -> URL? {
         guard let url = manualFile(for: item) else { return nil }
-        guard item == .englishHelper || item == .russianHelper else { return url }
+        guard item.language != nil else { return url }
         guard let stamp = SecondEarFileStamp(of: url) else { return nil }
         if let cached = checkedHelpers[url], cached.stamp == stamp {
             return cached.valid ? url : nil
         }
-        let language: SecondEar.Language = item == .englishHelper ? .english : .russian
-        guard let model = SecondEarModel.all().first(where: { $0.language == language }) else { return nil }
+        guard let model = Self.model(for: item) else { return nil }
         let valid = model.files.contains { (try? ModelVerifier().verify(file: $0, at: url)) != nil }
         guard SecondEarFileStamp(of: url) == stamp else { return nil }
         checkedHelpers[url] = (stamp, valid)
@@ -722,14 +726,8 @@ public actor VoicePackStore {
                     .appending(path: OreVoiceCleaner.fileName, directoryHint: .notDirectory),
             ]
             return candidates.first(where: isNonEmptyRegularFile)
-        case .englishHelper:
-            return SecondEarModel.all()
-                .first { $0.language == .english }?
-                .placedFile(inModels: modelsRoot)
-        case .russianHelper:
-            return SecondEarModel.all()
-                .first { $0.language == .russian }?
-                .placedFile(inModels: modelsRoot)
+        case .englishHelper, .russianHelper, .otherRussianHelper:
+            return Self.model(for: item)?.placedFile(inModels: modelsRoot)
         case .lips:
             let candidates = [
                 modelsRoot.appending(path: "Eyes", directoryHint: .isDirectory)

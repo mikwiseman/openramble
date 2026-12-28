@@ -41,6 +41,10 @@ public enum ThreeMicSettings {
     /// and no voiceprint). Mode `0600`, excluded from backups, removed by
     /// "Forget my voice" and "Delete all".
     public static let directionPriorFileName = "three-mic-direction.orr1"
+    /// Private file in Application Support storing the quiet-learned owner mouth
+    /// place for the whisper owner judge (64 KB POD, zero audio and no voiceprint).
+    /// Mode `0600`, excluded from backups, removed by "Forget my voice" and "Delete all".
+    public static let whisperOwnerPlaceFileName = "whisper-owner-place.orr1"
     /// How much louder a raw channel is made for everything after the join.
     ///
     /// macOS raises the built-in microphone when it hands out one channel, and
@@ -263,6 +267,14 @@ public protocol ThreeMicLiveSession: AnyObject, Sendable {
 /// Joins the raw channels of one take, implemented in `LocalASR` (backed by
 /// `ore_mics.h/.c`) so `DictationAudio` never imports `ORE`.
 public protocol ThreeMicSession: Sendable {
+    /// Whether the join goes by Voice Lock's marks. `true` unless it says otherwise.
+    var needsVoiceLockMarks: Bool { get }
+    /// Whether a whispered take is joined, too. `false` unless it says otherwise:
+    /// then a whisper is read from one microphone.
+    var joinsWhispers: Bool { get }
+    /// `joinOffline`, with what the session can say of the take besides.
+    func joinedWithSigns(planar: [[Float]], fddt: [Float]?) -> (sound: [Float], signs: AimSigns?)?
+
     /// The joined 16 kHz sound of `planar` (one array a channel), or `nil`.
     ///
     /// `fddt` are Voice Lock's 80 ms rows (`[sim_short, sim_long, rel_energy,
@@ -331,6 +343,19 @@ public protocol ThreeMicCaptureProvider: Sendable {
     /// Current state of the hidden `threeMicrophonesEnabled` switch.
     func isEnabled() -> Bool
 
+    /// Current state of the hidden whisper experiment and its readiness.
+    func isWhisperOwnerEnabled() -> Bool
+
+    /// Registers a hook that immediately frees the active take's raw 48 kHz
+    /// three-microphone buffer on "Delete all" or "Forget my voice".
+    func registerRawAudioDiscard(
+        for session: DictationSessionID,
+        _ discard: @escaping @Sendable () -> Void
+    )
+
+    /// Unregisters `session`'s raw-audio discard hook once the take leaves capture.
+    func unregisterRawAudioDiscard(for session: DictationSessionID)
+
     /// Whether enabled three-mic capture uses live-aim streaming (default) or
     /// exact offline joining at key release (comparison switch).
     func joinMode() -> ThreeMicJoinMode
@@ -369,6 +394,11 @@ public extension ThreeMicLiveSession {
 }
 
 public extension ThreeMicSession {
+    var needsVoiceLockMarks: Bool { true }
+    var joinsWhispers: Bool { false }
+    func joinedWithSigns(planar: [[Float]], fddt: [Float]?) -> (sound: [Float], signs: AimSigns?)? {
+        joinOffline(planar: planar, fddt: fddt).map { ($0, nil) }
+    }
     @discardableResult
     func enrollQuietOwnerDirection(planar _: [[Float]]) -> Bool { false }
     @discardableResult
@@ -378,6 +408,12 @@ public extension ThreeMicSession {
 }
 
 public extension ThreeMicCaptureProvider {
+    func isWhisperOwnerEnabled() -> Bool { false }
+    func registerRawAudioDiscard(
+        for _: DictationSessionID,
+        _: @escaping @Sendable () -> Void
+    ) {}
+    func unregisterRawAudioDiscard(for _: DictationSessionID) {}
     func joinMode() -> ThreeMicJoinMode { .live }
     func openLiveSession(sampleRate _: Int, channels _: Int) -> (any ThreeMicLiveSession)? { nil }
     func registerLiveMarkConsumer(

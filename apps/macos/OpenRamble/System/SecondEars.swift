@@ -6,7 +6,7 @@ import Observation
 
 /// The recognizer a dictation is read with once more; see `OreSecondEar` and
 /// `CohereSecondEar`.
-protocol SecondEarReading: Sendable {
+protocol SecondEarReading: AnyObject, Sendable {
     var file: URL { get }
     func setVocabulary(_ terms: [String])
     func prepare(isWhole: (@Sendable (Bool) -> Void)?)
@@ -75,6 +75,11 @@ extension CohereSecondEar: SecondEarReading {
     }
 }
 
+extension TheWhisperEar: SecondEarReading {
+    /// It has no use for them either.
+    func read(_ samples: [Float], knowing _: String) async -> String? { await read(samples) }
+}
+
 /// The second recognizer that was taught the person's voice; see `OreLeadingEar`.
 protocol LeadingEarReading: Sendable {
     var isHere: Bool { get }
@@ -122,6 +127,7 @@ final class SecondEars {
     /// For tests.
     @ObservationIgnored var makeEar: (SecondEar.Language, URL) -> any SecondEarReading = { language, file in
         switch language {
+        case .russian where file.lastPathComponent == TheWhisperEar.file.path: TheWhisperEar(file: file)
         case .russian: OreSecondEar(file: file)
         case .english: CohereSecondEar(file: file)
         }
@@ -172,8 +178,21 @@ final class SecondEars {
     /// confirmation. Having its files open says nothing about the language.
     @ObservationIgnored private var resident: SecondEar.Language?
 
+    /// Another call with another model for a language puts that one in its place, as
+    /// soon as `refresh` has looked for its file.
+    ///
     /// - Parameter folder: where the speech models are.
     func open(_ models: [SecondEarModel], in folder: URL, downloader: any ModelDownloading) {
+        for old in self.models where !models.contains(old) {
+            let language = old.language
+            ears[language]?.rest()
+            ears[language] = nil
+            unopened[language] = nil
+            prepared[language] = nil
+            states[language] = nil
+            downloaded[language] = nil
+            stores[language] = nil
+        }
         self.models = models
         self.folder = folder
         for model in models {
@@ -374,6 +393,12 @@ final class SecondEars {
         return readers
     }
 
+    /// The English one with the certainty of each word, if it is ready.
+    var sureEnglish: (@Sendable ([Float]) async -> [TwoReaders.Word]?)? {
+        guard isEnabled, ears[.english] is CohereSecondEar, state(of: .english).isReady else { return nil }
+        return { [weak self, turn] samples in await self?.readSure(samples, turn: turn) }
+    }
+
     /// Whisper-only readers that keep non-whisper add-ons (such as the English
     /// café `.orlora` sidecar) off on whispered takes.
     var whisperReaders: [SecondEar.Language: SecondEarSource.Reader] {
@@ -385,18 +410,24 @@ final class SecondEars {
         }]
     }
 
-    /// The helper languages currently enabled and ready to read audio.
+    /// The helper languages currently enabled and ready to read audio by themselves.
     var readyLanguages: Set<SecondEar.Language> {
         guard isEnabled else { return [] }
-        return Set(ears.keys.filter { state(of: $0).isReady })
+        return Set(ears.keys.filter { state(of: $0).isReady && mayWriteAlone($0) })
     }
+
+    /// Whether the Russian one here is `TheWhisperEar`: it writes down strangers and
+    /// noise as well, so its words go in only where Ramble's own model hears them too.
+    var russianNeverWritesAlone: Bool { ears[.russian] is TheWhisperEar }
+    private func mayWriteAlone(_ language: SecondEar.Language) -> Bool { language != .russian || !russianNeverWritesAlone }
 
     /// Reads `samples` without Voice Lock, for an explicit "Read again without
     /// the Lock" retry when Voice 5.1 had no word. Splits audio longer than
     /// `SecondEarSource.longestTake` into bounded pieces and fails the whole
     /// reading if any piece fails.
     func readWithoutLock(_ samples: [Float], language: SecondEar.Language) async -> String? {
-        guard isEnabled, state(of: language).isReady, ears[language] != nil, !samples.isEmpty else { return nil }
+        guard isEnabled, state(of: language).isReady, ears[language] != nil, mayWriteAlone(language),
+              !samples.isEmpty else { return nil }
         let turn = self.turn
         return await LoudEmptyTake.readInPieces(samples) { slice in
             if language == .english {
@@ -570,7 +601,7 @@ final class SecondEars {
         let words = await leadingEar.read(samples, pieces: pieces, voice: voice)
         // As in `read`: the switch can go off before the read begins.
         if !isEnabled { ear.rest() }
-        guard !Task.isCancelled, turn == self.turn else { return nil }
+        guard !Task.isCancelled, turn == self.turn, ears[.russian] === ear else { return nil }
         return words
     }
 
@@ -624,8 +655,18 @@ final class SecondEars {
         // The switch can go off before the read reaches the reader's queue.
         if !isEnabled { ear.rest() }
         // A quick off and on leaves the switch on, but revokes this answer, even a blank.
-        guard !Task.isCancelled, turn == self.turn else { return nil }
+        // So does removing the model or another file in its place, meanwhile.
+        guard !Task.isCancelled, turn == self.turn, ears[language] === ear else { return nil }
         return text
+    }
+
+    private func readSure(_ samples: [Float], turn: Int) async -> [TwoReaders.Word]? {
+        guard isEnabled, turn == self.turn, let ear = ears[.english] as? CohereSecondEar else { return nil }
+        restAllButOne(keeping: .english)
+        let words = await ear.readWithCertainty(samples)
+        if !isEnabled { ear.rest() }
+        guard !Task.isCancelled, turn == self.turn, ears[.english] === ear else { return nil }
+        return words
     }
 
     private var next: SecondEar.Language? {

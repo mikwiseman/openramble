@@ -149,7 +149,7 @@ struct VoicePackRowPlan: Equatable {
         switch item {
         case .cleaner: L10n.mac("sound cleaner")
         case .englishHelper: L10n.mac("English")
-        case .russianHelper: L10n.mac("Russian")
+        case .russianHelper, .otherRussianHelper: L10n.mac("Russian")
         case .lips: L10n.mac("lip reading")
         }
     }

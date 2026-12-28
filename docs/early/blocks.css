@@ -1,0 +1,158 @@
+/* What the window, the floating block of a take and the browser version share.
+ * The controls of the window alone are in window/controls.css.
+ * Travel follows the interface direction. The voice mark keeps its geometry. */
+:root { --toward: 1; --toward-angle: 90deg; }
+:root[dir="rtl"] { --toward: -1; --toward-angle: 270deg; }
+
+/* ---------- focus: one ring everywhere, ink, never a meaning colour ---------- */
+:focus-visible {
+  outline: var(--line-focus-ring) solid var(--ink);
+  outline-offset: var(--line-focus-gap);
+}
+
+/* Primary, secondary and quiet actions share one target and press response. */
+.btn {
+  appearance: none; border: 0; margin: 0; cursor: pointer; position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--size-button-gap);
+  min-height: var(--size-control); min-width: var(--size-button-min-width); padding: 6px var(--size-button-padding);
+  border-radius: 999px; background: var(--ink); color: var(--on-ink);
+  font: var(--t-label); letter-spacing: var(--t-label-tracking); text-align: center; overflow-wrap: anywhere;
+  -webkit-user-select: none; user-select: none;
+  transition: scale var(--release) var(--out), background-color var(--quick), color var(--quick);
+}
+.btn:hover { background: var(--ink-2); }
+.btn:active {
+  background: var(--ink-3); scale: .97;
+  transition: scale var(--press) var(--press-in), background-color var(--press) var(--press-in);
+}
+.btn.soft { background: var(--soft); color: var(--ink); }
+.btn.soft:hover { background: var(--soft-2); }
+.btn.soft:active { background: var(--soft-3); }
+.btn.quiet {
+  background: transparent; color: var(--ink); min-width: 0; padding-inline: var(--size-quiet-padding);
+}
+.btn.quiet:hover { background: var(--soft); }
+.btn.quiet:active { background: var(--soft-2); }
+/* disabled primary keeps its pill shape so buttons stay visible; quiet stays flat */
+.btn:disabled, .btn:disabled:hover, .btn:disabled:active {
+  background: var(--soft); color: var(--caption); text-decoration-color: transparent; cursor: default; scale: none;
+}
+.btn.quiet:disabled, .btn.quiet:disabled:hover, .btn.quiet:disabled:active {
+  background: transparent; color: var(--grey);
+}
+
+/* The eye shows whether words can be read here. */
+.eye-btn {
+  appearance: none; display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0;
+  border: 0; border-radius: 999px; background: none; color: var(--secondary); cursor: pointer;
+  transition: scale var(--release) var(--out), background-color var(--quick), color var(--quick);
+}
+.eye-btn:hover { background: var(--soft); color: var(--ink); }
+.eye-btn:active { background: var(--soft-2); scale: .97; }
+.eye-btn.is-covered .il-eye { --icon: url(icons/il-eye-off.svg); }
+
+/* ---------- the tools: one colour, drawn by the shipped icon files ---------- */
+.ic {
+  display: inline-block; flex: none; width: var(--size-icon); height: var(--size-icon);
+  background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+}
+.il-close { --icon: url(icons/il-close.svg); }
+.il-back { --icon: url(icons/il-back.svg); }
+.il-words { --icon: url(icons/il-words.svg); }
+.il-settings { --icon: url(icons/il-settings.svg); }
+.il-search { --icon: url(icons/il-search.svg); }
+.il-eye { --icon: url(icons/il-eye.svg); }
+.il-globe { --icon: url(icons/il-globe.svg); }
+/* an arrow points the way the text runs */
+:root[dir="rtl"] .il-back { scale: -1 1; }
+
+/* ---------- the signs: shape first, colour second ---------- */
+.sg { display: inline-block; flex: none; width: 16px; height: 16px; vertical-align: middle;
+  background: var(--ink); -webkit-mask: var(--sign) center / contain no-repeat; mask: var(--sign) center / contain no-repeat;
+}
+.sg.done { --sign: url(icons/sg-done-16.svg); }
+.caps .sg.done { --sign: url(icons/sg-done.svg); }
+.sg.need { --sign: url(icons/sg-need.svg); }
+.sg.is-new { animation: done-in var(--done-in) var(--out) both; }
+@keyframes done-in { from { opacity: 0; } }
+
+/* ---------- key cap: the key you hold to talk. a picture of the key, not a button.
+   its rim is the outline's heavier lower edge ---------- */
+.key {
+  --rim: var(--size-key-cap-rim);
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: baseline;
+  min-width: var(--size-key-cap); height: var(--size-key-cap); padding: 0 var(--size-key-cap-padding) 1px;
+  margin-bottom: var(--rim); border-radius: calc(1.5 * var(--grid)); background: var(--key-face); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--key-edge), 0 var(--rim) 0 var(--key-edge);
+  font: var(--t-cap); letter-spacing: var(--t-cap-tracking); white-space: nowrap;
+}
+
+/* ---------- chooser: a soft block that opens the system's own list. a block triangle says it opens ---------- */
+.pick { position: relative; display: inline-flex; flex: none; }
+.pick select {
+  appearance: none; border: 0; margin: 0; cursor: pointer;
+  height: var(--size-control); min-width: calc(50 * var(--grid));
+  padding-block: 0 1px; padding-inline: var(--size-field-padding) calc(2 * var(--size-field-padding) + 8px);
+  border-radius: var(--r); background: var(--soft); color: var(--ink);
+  font: var(--t-body); transition: background-color var(--quick);
+}
+.pick select:hover { background: var(--soft-2); }
+.pick select:active { background: var(--soft-3); }
+.pick::after {
+  content: ""; position: absolute; inset-inline-end: var(--size-field-padding); top: 50%; translate: 0 -25%;
+  border: 4px solid transparent; border-top-color: var(--ink); pointer-events: none;
+}
+
+/* ---------- progress: ten blocks. the one in progress fills in proportion, a figure beside ---------- */
+.prog { --fill: var(--ink); display: inline-flex; border-radius: 999px; overflow: hidden; flex: none; }
+.prog i { width: calc(var(--size-progress-block) + var(--size-progress-gap)); height: var(--grid); background: var(--divider); }
+.prog i.on { background: var(--fill); }
+.prog i.part { background: linear-gradient(var(--toward-angle), var(--fill) calc(var(--p, 0) * 100%), var(--divider) 0); }
+/* stalled: nothing for ten seconds, so nothing is working: the filled blocks turn grey */
+.prog.is-stalled { --fill: var(--grey); }
+
+/* The signs of a microphone that is open and of words that are being written. */
+.sky, .dots3 {
+  --unit: 2.5px;
+  display: inline-flex; flex: none; align-items: center; direction: ltr;
+  height: calc(8 * var(--unit)); gap: var(--unit); color: var(--ink);
+}
+.sky i { width: calc(2 * var(--unit)); height: calc(5 * var(--unit)); background: currentColor; border-radius: 999px; }
+.sky i:nth-child(2) { height: calc(8 * var(--unit)); }
+.sky i:last-child { height: calc(6 * var(--unit)); }
+.dots3 {
+  width: calc(8 * var(--unit));
+  background: currentColor; -webkit-mask: url(icons/sg-dots-mono.svg) center / contain no-repeat; mask: url(icons/sg-dots-mono.svg) center / contain no-repeat;
+}
+
+/* ---------- Increase Contrast: every soft block gains an edge ---------- */
+@media (prefers-contrast: more) {
+  .btn.soft:not(:disabled), .pick select {
+    box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge);
+  }
+}
+
+/* ---------- Reduce Motion: nothing travels ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .btn, .eye-btn, .pick select { transition-duration: 1ms !important; }
+  :is(.btn, .eye-btn):active { scale: none !important; }
+  .sg.is-new { animation: none !important; }
+}
+
+/* ---------- forced colours: the system's colours, every shape kept ---------- */
+@media (forced-colors: active) {
+  .ic, .sg, .prog, .sky, .dots3, .key { forced-color-adjust: none; }
+  .ic { background: CanvasText; }
+  .sg { background: CanvasText; }
+  .btn { border: 1px solid ButtonText; }
+  .btn.quiet { border: 0; text-decoration-color: ButtonText; }
+  .btn:disabled { border-color: GrayText; color: GrayText; }
+  .pick select { border: 1px solid ButtonText; }
+  /* The colours of the system are not for the three sides nobody may see. */
+  .pick::after { forced-color-adjust: none; border-top-color: ButtonText; }
+  .prog i { background: Canvas; border: 1px solid CanvasText; }
+  .prog i.on { background: CanvasText; }
+  .prog i.part { background: linear-gradient(var(--toward-angle), CanvasText calc(var(--p, 0) * 100%), Canvas 0); }
+  .sky i, .dots3 { background: CanvasText; }
+  .key { background: Canvas; color: CanvasText; box-shadow: inset 0 0 0 1px CanvasText, 0 var(--rim) 0 CanvasText; }
+}

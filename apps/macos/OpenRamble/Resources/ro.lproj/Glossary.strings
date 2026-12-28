@@ -484,3 +484,17 @@
 "Start voice note" = "Pornește nota vocală";
 "Start meeting recording" = "Înregistrează întâlnirea";
 "For a group, first choose “%@”." = "Pentru un grup, alegeți mai întâi „%@”.";
+"Try new things early" = "Încercați noutățile mai devreme";
+"New features reach you first. They can still have faults" = "Funcțiile noi ajung mai întâi la dvs. Mai pot avea defecte";
+"Early versions come as updates. There is nothing to try in this one yet" = "Versiunile timpurii vin ca actualizări. În aceasta nu este încă nimic de încercat";
+"Early versions come as updates. Turn this off, and everything below stops" = "Versiunile timpurii vin ca actualizări. Dezactivați opțiunea și tot ce este mai jos se oprește";
+"What worked, what didn’t?" = "Ce a mers și ce nu?";
+"You write it and send it yourself. Ramble sends nothing" = "Dvs. scrieți și trimiteți. Ramble nu trimite nimic";
+"Another model for Russian" = "Alt model pentru rusă";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Rusă mai precisă” folosește atunci TheWhisper în loc de GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Celălalt model opțional pentru rusă este TheWhisper large-v3-turbo © TheStage AI, sub licența CC BY 4.0, creat din Whisper © OpenAI (MIT). L-am făcut mai mic.";
+"Whisper beside people" = "Șoptit printre oameni";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook își îndreaptă cele trei microfoane spre tine. Ajută cel mai mult când șoptești, iar alții vorbesc";
+"Tell my whisper from others" = "Deosebește șoapta mea de a altora";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble învață unde stai în fața MacBookului. Învață-l mai întâi vocea și șoapta ta";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Opțional. Mai puține greșeli, și când șoptești. Textul apare o clipă mai târziu.";

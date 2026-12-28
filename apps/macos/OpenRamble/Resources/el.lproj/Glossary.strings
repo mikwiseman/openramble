@@ -484,3 +484,17 @@
 "Start voice note" = "Έναρξη φωνητικής σημείωσης";
 "Start meeting recording" = "Εγγραφή σύσκεψης";
 "For a group, first choose “%@”." = "Για ομάδα, επιλέξτε πρώτα «%@».";
+"Try new things early" = "Δοκιμή νέων λειτουργιών νωρίτερα";
+"New features reach you first. They can still have faults" = "Οι νέες λειτουργίες έρχονται πρώτα σε εσάς. Μπορεί να έχουν ακόμη σφάλματα";
+"Early versions come as updates. There is nothing to try in this one yet" = "Οι πρώιμες εκδόσεις έρχονται ως ενημερώσεις. Σε αυτήν δεν υπάρχει ακόμη κάτι για δοκιμή";
+"Early versions come as updates. Turn this off, and everything below stops" = "Οι πρώιμες εκδόσεις έρχονται ως ενημερώσεις. Αν το απενεργοποιήσετε, όλα τα παρακάτω σταματούν";
+"What worked, what didn’t?" = "Τι δούλεψε και τι όχι;";
+"You write it and send it yourself. Ramble sends nothing" = "Το γράφετε και το στέλνετε εσείς. Το Ramble δεν στέλνει τίποτα";
+"Another model for Russian" = "Ένα άλλο μοντέλο για τα ρωσικά";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε το TheWhisper αντί για το GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Το άλλο προαιρετικό ρωσικό μοντέλο είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Το κάναμε μικρότερο.";
+"Whisper beside people" = "Ψίθυρος δίπλα σε άλλους";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "Το MacBook στρέφει τα τρία μικρόφωνά του προς εσάς. Βοηθά περισσότερο όταν ψιθυρίζετε και άλλοι μιλούν";
+"Tell my whisper from others" = "Διάκριση του δικού μου ψιθύρου";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Το Ramble μαθαίνει πού κάθεστε μπροστά στο MacBook. Μάθετέ του πρώτα τη φωνή και τον ψίθυρό σας";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Προαιρετικό. Λιγότερα λάθη, και στον ψίθυρο. Το κείμενο αργεί λίγο.";

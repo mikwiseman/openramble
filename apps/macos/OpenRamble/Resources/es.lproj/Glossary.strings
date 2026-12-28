@@ -484,3 +484,17 @@
 "Start voice note" = "Iniciar nota de voz";
 "Start meeting recording" = "Grabar reunión";
 "For a group, first choose “%@”." = "Para un grupo, elige primero «%@».";
+"Try new things early" = "Probar novedades antes";
+"New features reach you first. They can still have faults" = "Las novedades te llegan primero. Aún pueden tener fallos";
+"Early versions come as updates. There is nothing to try in this one yet" = "Las versiones anticipadas llegan como actualizaciones. En esta todavía no hay nada que probar";
+"Early versions come as updates. Turn this off, and everything below stops" = "Las versiones anticipadas llegan como actualizaciones. Desactiva esto y todo lo de abajo se detiene";
+"What worked, what didn’t?" = "¿Qué funcionó y qué no?";
+"You write it and send it yourself. Ramble sends nothing" = "Lo escribes y lo envías tú. Ramble no envía nada";
+"Another model for Russian" = "Otro modelo para el ruso";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "«Ruso más preciso» usa entonces TheWhisper en lugar de GigaAM";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "El otro modelo opcional de ruso es TheWhisper large-v3-turbo © TheStage AI, con licencia CC BY 4.0, creado a partir de Whisper © OpenAI (MIT). Lo hicimos más pequeño.";
+"Whisper beside people" = "Susurrar entre gente";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "El MacBook dirige sus tres micrófonos hacia ti. Ayuda sobre todo cuando susurras y otros hablan";
+"Tell my whisper from others" = "Distinguir mi susurro del de otros";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble aprende dónde te sientas frente al MacBook. Antes enséñale tu voz y tu susurro";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Opcional. Menos errores, también al susurrar. El texto llega un instante después.";

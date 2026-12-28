@@ -1,0 +1,30 @@
+Whisper listens to half a minute, however short the take, and most of its time
+goes into that. TheStage AI taught TheWhisper windows of 10, 15 and 20 s too, so
+a short take gets the smallest one that holds it. On an M5 Max five seconds of
+speech then take 63 ms instead of 153. It hears a little less that way, so
+cohere_ear.c fills a take up to half a minute itself until a Mac proves too slow.
+Nothing but TheWhisper runs through this file.
+
+--- a/src/arch/whisper/model.cpp
++++ b/src/arch/whisper/model.cpp
+@@ -1322,8 +1322,18 @@
+     //        same — only short-form pads to 30s). The seek loop slices
+     //        3000-frame windows and zero-pads the trailing short window.
+     const int  n_mels                 = cm->hparams.enc_num_mel_bins;
+-    const int  n_mel_frames_per_chunk = cm->hparams.fe_nb_max_frames > 0 ? cm->hparams.fe_nb_max_frames : 3000;
+-    const int  n_samples_per_chunk    = cm->hparams.fe_n_samples > 0 ? cm->hparams.fe_n_samples : 480000;
++    int        n_mel_frames_per_chunk = cm->hparams.fe_nb_max_frames > 0 ? cm->hparams.fe_nb_max_frames : 3000;
++    int        n_samples_per_chunk    = cm->hparams.fe_n_samples > 0 ? cm->hparams.fe_n_samples : 480000;
++    // TheWhisper was taught windows of 10, 15 and 20 s beside Whisper's 30 s.
++    // A short take gets the smallest one that holds it, in a part of the time.
++    for (const int seconds : { 10, 15, 20 }) {
++        const int samples = seconds * 16000;
++        if (n_samples <= samples && samples < n_samples_per_chunk) {
++            n_mel_frames_per_chunk = seconds * 100;
++            n_samples_per_chunk    = samples;
++            break;
++        }
++    }
+     // Short-form = fits a single 30s window. Controls PCM padding only (HF's
+     // processor pads short-form PCM to 30s before the mel, long-form does
+     // not); the seek loop below is unified across both forms, matching HF's

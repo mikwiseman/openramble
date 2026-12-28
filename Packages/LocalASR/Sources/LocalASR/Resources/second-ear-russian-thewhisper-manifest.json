@@ -1,0 +1,19 @@
+{
+  "modelID": "second-ear-russian-thewhisper-q8",
+  "repository": "mikwiseman/openramble-second-ear-russian-thewhisper",
+  "revision": "02b4eb66bf2041e4c4c7e934cd4a27dea3c4abab",
+  "runtimeVersion": "transcribe.cpp 0.6.0",
+  "quantization": "Q8_0",
+  "license": "CC-BY-4.0",
+  "files": [
+    {
+      "path": "second-ear-ru-thewhisper-Q8_0.gguf",
+      "byteCount": 886385216,
+      "sha256": "d0e2ee6068e846106e324320b5755a9d33c15cb9d439b689cb71a2120e4d9cae"
+    }
+  ],
+  "mirror": {
+    "repository": "mikwiseman/openramble",
+    "releaseTag": "models-d0e2ee60"
+  }
+}

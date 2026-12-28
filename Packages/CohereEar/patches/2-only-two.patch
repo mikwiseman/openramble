@@ -1,9 +1,10 @@
-One family of models instead of all of them. The others are a large part of the
-library, and what is not there can't be reached by a file that names it.
+Two families of models instead of all of them: Cohere for English and Whisper for
+Russian. The others are a large part of the library, and what is not there can't be
+reached by a file that names it.
 
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -38,21 +38,6 @@
+@@ -38,21 +38,6 @@ add_library(transcribe
      transcribe-bin-loader.cpp
      transcribe-batch-util.cpp
      conformer/conformer.cpp
@@ -25,7 +26,7 @@ library, and what is not there can't be reached by a file that names it.
      arch/cohere_v2/model.cpp
      arch/cohere_v2/capabilities.cpp
      arch/cohere_v2/weights.cpp
-@@ -61,115 +46,6 @@
+@@ -61,114 +46,12 @@ add_library(transcribe
      arch/cohere_v2/longform.cpp
      arch/cohere_v2/text.cpp
      arch/cohere_v2/align.cpp
@@ -77,13 +78,13 @@ library, and what is not there can't be reached by a file that names it.
 -    arch/canary_qwen/weights.cpp
 -    arch/canary_qwen/encoder.cpp
 -    arch/canary_qwen/decoder.cpp
--    arch/whisper/model.cpp
--    arch/whisper/capabilities.cpp
--    arch/whisper/weights.cpp
--    arch/whisper/encoder.cpp
--    arch/whisper/decoder.cpp
+     arch/whisper/model.cpp
+     arch/whisper/capabilities.cpp
+     arch/whisper/weights.cpp
+     arch/whisper/encoder.cpp
+     arch/whisper/decoder.cpp
 -    arch/whisper/bin_load.cpp
--    arch/whisper/public.cpp
+     arch/whisper/public.cpp
 -    arch/moonshine/model.cpp
 -    arch/moonshine/capabilities.cpp
 -    arch/moonshine/weights.cpp
@@ -137,13 +138,12 @@ library, and what is not there can't be reached by a file that names it.
 -    # into libtranscribe itself so the static/shared artifact is self-contained
 -    # (no external zlib to find, link, or stage). Trim flags + warning
 -    # suppression are set below.
--    third_party/miniz/miniz.c
+     third_party/miniz/miniz.c
  )
  
- target_include_directories(transcribe
 --- a/src/transcribe-arch.cpp
 +++ b/src/transcribe-arch.cpp
-@@ -15,124 +15,16 @@
+@@ -15,125 +15,22 @@
  namespace transcribe {
  
  // Per-family Arch instances. Defined in src/arch/<family>/model.cpp.
@@ -183,10 +183,10 @@ library, and what is not there can't be reached by a file that names it.
 -extern const Arch arch;
 -}
 -
--namespace whisper {
--extern const Arch arch;
--}
--
+ namespace whisper {
+ extern const Arch arch;
+ }
+ 
 -namespace moonshine {
 -extern const Arch arch;
 -}
@@ -266,8 +266,10 @@ library, and what is not there can't be reached by a file that names it.
 -        &silero_vad::arch,   &smart_turn::arch,
 -        &sava::arch,         &nemotron3_diar::arch,
          &cohere_v2::arch,
++        &whisper::arch,
      };
      constexpr size_t k_n = sizeof(k_archs) / sizeof(k_archs[0]);
+ 
 --- a/src/transcribe.cpp
 +++ b/src/transcribe.cpp
 @@ -17,8 +17,6 @@
@@ -279,7 +281,7 @@ library, and what is not there can't be reached by a file that names it.
  #include "ggml-backend.h"
  #include "ggml.h"  // ggml_log_set: route ggml diagnostics into our sink
  #include "transcribe-abi.h"
-@@ -1146,15 +1144,7 @@
+@@ -1146,15 +1144,7 @@ static transcribe_status transcribe_model_load_file_impl(const char *
      }
  
      if (magic == 0x67676d6cu) {

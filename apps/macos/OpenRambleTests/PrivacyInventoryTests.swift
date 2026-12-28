@@ -159,10 +159,14 @@ final class PrivacyInventoryTests: XCTestCase {
         ))
         try XCTUnwrap(state.voiceCleanerOwnerStore).save(cleanerOwner)
 
-        // 4b. Built-in three-mic owner direction prior (~51 KB POD, 0600, excluded from backups).
+        // 4b. Built-in three-mic owner direction prior (~51 KB POD, 0600, excluded from backups)
+        //     and whisper-owner mouth place (64 KB POD, 0600, excluded from backups).
         let directionURL = support.appending(path: ThreeMicSettings.directionPriorFileName, directoryHint: .notDirectory)
         try LocalFile.writeOutOfBackup(Data(repeating: 0x42, count: 51_200), to: directionURL)
         XCTAssertTrue(try XCTUnwrap(state.threeMicDirectionStore).hasStoredPrior)
+        let placeURL = support.appending(path: ThreeMicSettings.whisperOwnerPlaceFileName, directoryHint: .notDirectory)
+        try LocalFile.writeOutOfBackup(Data(repeating: 0x43, count: 65_536), to: placeURL)
+        XCTAssertTrue(try XCTUnwrap(state.whisperOwnerPlaceStore).hasStoredPlace)
 
         // 5. Crash draft, stats, support log, transient volume.json, game story, lip sums.
         let draftStore = try XCTUnwrap(state.crashRecoveryDraftStore)
@@ -242,6 +246,7 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: support.appending(path: "last-voice-lesson.json").path))
         XCTAssertFalse(fm.fileExists(atPath: support.appending(path: VoiceOfferStateStore.fileName).path))
         XCTAssertFalse(fm.fileExists(atPath: directionURL.path))
+        XCTAssertFalse(fm.fileExists(atPath: placeURL.path))
         XCTAssertEqual(state.voiceprints.map(\.name), ["Colleague", "Sister"])
         XCTAssertTrue(fm.fileExists(atPath: lipSums.path), "Forget my voice leaves LipSums to the lips Forget button")
         XCTAssertTrue(fm.fileExists(atPath: personalRoot.path), "Forget my voice leaves the personal model to its own delete button")
@@ -257,6 +262,7 @@ final class PrivacyInventoryTests: XCTestCase {
         //    while leaving personal model, colleague voiceprint, stats, and dictionary intact.
         state.voiceOfferState.recordShown(.voice, at: sampleDate)
         try LocalFile.writeOutOfBackup(Data(repeating: 0x42, count: 51_200), to: directionURL)
+        try LocalFile.writeOutOfBackup(Data(repeating: 0x43, count: 65_536), to: placeURL)
         try LocalFile.ensurePrivateDirectory(at: lipSums)
         try LocalFile.writeOutOfBackup(Data("sum".utf8), to: lipSums.appending(path: "cam-0123456789abcdef-normal.ormsum"))
         state.refreshLipLearningSummaryFromDiskIfNeeded()
@@ -268,6 +274,7 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: lipSums.path))
         XCTAssertFalse(fm.fileExists(atPath: support.appending(path: VoiceOfferStateStore.fileName).path))
         XCTAssertFalse(fm.fileExists(atPath: directionURL.path))
+        XCTAssertFalse(fm.fileExists(atPath: placeURL.path))
         XCTAssertEqual(state.voiceOfferState, VoiceOfferState())
         XCTAssertNil(harness.defaults.object(forKey: GameRunner.nextStoryPreferenceKey))
         XCTAssertTrue(fm.fileExists(atPath: personalRoot.path))

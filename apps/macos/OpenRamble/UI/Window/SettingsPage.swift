@@ -379,6 +379,7 @@ private struct SettingsRow: View {
         case .speechModel: SpeechModelRow(state: state)
         case .hebrew: HebrewRow(state: state)
         case .updates: UpdatesRow(updater: state.updater)
+        case .tryEarly: EarlyRow(state: state)
         case .version: VersionRow(updater: state.updater)
         case .problemLog: turn(\.detailedLogging, L10n.mac("Never your words"))
         case .report: ReportRow(state: state)

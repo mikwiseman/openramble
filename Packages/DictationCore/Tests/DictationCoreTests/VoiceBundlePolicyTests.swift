@@ -7,6 +7,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
         .cleaner: 31_000_000,
         .englishHelper: 994_461_408, // 971 MB + 23 MB Voice Lock
         .russianHelper: 854_955_648, // 855 MB
+        .otherRussianHelper: 886_385_216,
         .lips: 12_000_000,
     ]
 
@@ -14,6 +15,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
         .cleaner: true,
         .englishHelper: true,
         .russianHelper: true,
+        .otherRussianHelper: true,
         .lips: true,
     ]
 
@@ -35,6 +37,8 @@ final class VoiceBundlePolicyTests: XCTestCase {
             VoiceBundlePlan(onlyMyVoice: true, readsMyLips: false, cleansOtherVoicesAllowed: false).wanted, []
         )
         XCTAssertEqual(SecondEar.Language.allCases.map { VoiceBundleItem($0).language }, SecondEar.Language.allCases)
+        XCTAssertEqual(VoiceBundleItem(.russian), .russianHelper, "the other one is asked for by name")
+        XCTAssertEqual(VoiceBundleItem.otherRussianHelper.language, .russian)
     }
 
     func testCameraRowAddsLipsOnlyWhenTurnedOn() {

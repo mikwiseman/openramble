@@ -498,6 +498,18 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    func testTryNewThingsEarlyInSettings() async throws {
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .russian))
+            let name = "settings-early-\(language.rawValue)"
+            try await see("\(name)-off", on: stage) { $0.open(.setting(.tryEarly)) }
+            world.state.early.isOn = true
+            try await see("\(name)-on", on: stage)
+        }
+    }
+
     /// Unified voice -> whisper continuation screen and Settings → "My voice"
     /// missing-whisper line in English and Russian, light and dark, 760 and 1280 wide.
     func testWhisperFlowAndMissingWhisperSettingsPictures() async throws {
