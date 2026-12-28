@@ -18,8 +18,9 @@ final class TwoReadersTests: XCTestCase {
     func testABlankLockStaysBlankBesideOthersOnly() throws {
         XCTAssertEqual(try TwoReaders.route(signs([1, 0, 0, 0, 0, -0.5]), firstWords: 0), .blank)
         XCTAssertEqual(try TwoReaders.route(signs([0.6, 0.4, 0, 0, 0, 0]), firstWords: 0), .blank)
-        XCTAssertEqual(try TwoReaders.route(signs([0.4, 0.6, 0, 0, 0, 0]), firstWords: 0), .second)
-        XCTAssertEqual(try TwoReaders.route(signs([0, 0, 0, 1, 0, 0]), firstWords: 0), .second)
+        XCTAssertEqual(try TwoReaders.route(signs([0.4, 0.6, 0, 0, 0, 0]), firstWords: 0), .today)
+        XCTAssertEqual(try TwoReaders.route(signs([0, 0, 0, 1, 0, 0]), firstWords: 0), .today)
+        XCTAssertEqual(try TwoReaders.route(signs([0, 1, 0, 0, 0, 0]), firstWords: 1), .second)
         XCTAssertEqual(try TwoReaders.route(signs([1, 0, 0, 0, 0, -9]), firstWords: 1), .second, "one word is not blank")
     }
 
