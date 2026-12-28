@@ -19,6 +19,7 @@ final class HistoryAudioSafetyTests: XCTestCase {
             inserter: inserter,
             overlay: overlay,
             sounds: FakeSounds(),
+            disposer: nowhere(),
             pipeline: { _ in TextPipeline() }
         )
 
@@ -53,6 +54,7 @@ final class HistoryAudioSafetyTests: XCTestCase {
             inserter: inserter,
             overlay: overlay,
             sounds: FakeSounds(),
+            disposer: nowhere(),
             pipeline: { _ in TextPipeline() }
         )
 
@@ -84,6 +86,7 @@ final class HistoryAudioSafetyTests: XCTestCase {
             inserter: inserter,
             overlay: overlay,
             sounds: FakeSounds(),
+            disposer: nowhere(),
             pipeline: { _ in TextPipeline() }
         )
 
@@ -200,6 +203,13 @@ final class HistoryAudioSafetyTests: XCTestCase {
     }
 }
 
+/// For takes whose file is only a name. `/takes` can't be written, so the
+/// app's own queue would try that deletion again for the rest of the run, and
+/// every later test that waits for the queue would wait with it.
+private func nowhere() -> RecordingFileDisposer {
+    RecordingFileDisposer(remove: { _ in }, exists: { _ in false }, intentPersistence: { $0 })
+}
+
 private actor UnwritableAudioCapture: AudioCapturing {
     private let url = URL(fileURLWithPath: "/takes/unwritable-take.wav")
     private let samples: [Float]
@@ -215,6 +225,7 @@ private actor UnwritableAudioCapture: AudioCapturing {
             url: url,
             duration: Double(samples.count) / 16_000,
             samples: samples,
+            disposition: RecordingDisposition(dispose: { [disposer = nowhere()] in disposer.submit($0) }),
             readableTask: failed,
             durableTask: failed,
             materializeRecovery: { throw CocoaError(.fileWriteOutOfSpace) }
@@ -262,6 +273,7 @@ private actor GatedOwnedAudioCapture: AudioCapturing {
             url: url,
             duration: Double(samples.count) / 16_000,
             samples: samples,
+            disposition: RecordingDisposition(dispose: { [disposer = nowhere()] in disposer.submit($0) }),
             readableTask: readable,
             durableTask: readable,
             materializeRecovery: {
