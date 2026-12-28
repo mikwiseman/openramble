@@ -28,6 +28,15 @@ struct Experiment: Identifiable, Sendable {
         startsOn: false
     )
 
+    /// Three readers weigh whole sentences of an English whisper (`SentenceTeam`) and
+    /// not two of them single words. Works only with `aimAtMe`.
+    static let wholeSentences = Experiment(
+        id: "wholeSentences",
+        title: { L10n.mac("Compare whole sentences", language: $0) },
+        sentence: { L10n.mac("For English whispers, with “Whisper beside people” and “More accurate English”", language: $0) },
+        startsOn: true
+    )
+
     /// Whose whisper it is, heard from where it comes (`WhisperOwnerRule`).
     static let whisperOwner = Experiment(
         id: "whisperOwner",
@@ -47,7 +56,7 @@ struct Experiment: Identifiable, Sendable {
 
     /// What this version has, in the order of the page.
     /// Nobody sees a switch whose file this copy doesn't have.
-    static let all: [Experiment] = (OreKeeper.bundledModelURL() == nil ? [] : [aimAtMe])
+    static let all: [Experiment] = (OreKeeper.bundledModelURL() == nil ? [] : [aimAtMe, wholeSentences])
         + (OreWhisperOwner.bundledModelURL() == nil ? [] : [whisperOwner])
         + (SecondEarModel.readsTheWhisper && VoicePackManifests.published.contains(.otherRussianHelper) ? [otherRussian] : [])
 }

@@ -25,11 +25,21 @@ extension DictationController {
               first.isEmpty ? expectsEnglish : source.language(of: recognized.text) == .english else { return .notAsked }
         let route = TwoReaders.route(signs, first: first)
         if route == .mute { return .nobody }
-        guard route.asksTheSecond else { return first.isEmpty ? .notAsked : .first }
+        let team = signs.whisper >= 0.5 ? source.sentenceTeam : nil
+        guard route.asksTheSecond || team != nil else { return first.isEmpty ? .notAsked : .first }
         begins()
-        let asked = ContinuousClock.now
-        let second = await scope.inTime(upTo: source.limit(samples.count)) { await sure(samples) }
+        let asked = ContinuousClock.now, limit = source.limit(samples.count)
+        let second = await scope.inTime(upTo: limit) { await sure(samples) }
         guard let second else { return .notAsked }
+        if let team, let sentence = await scope.inTime(upTo: limit - asked.duration(to: .now), {
+            await team.sentence(
+                first: recognized.text, run: recognized.engineRun,
+                second: second.map(\.text).joined(separator: " "), in: samples
+            )
+        }) {
+            if sentence.isEmpty { return first.isEmpty ? .notAsked : .first }
+            return .text(sentence, waited: asked.duration(to: .now))
+        }
         guard let text = TwoReaders.text(signs, first: first, second: second), !text.isEmpty else {
             // Where the first one wrote nothing, the ways back from silence are still open.
             return first.isEmpty ? .notAsked : .first

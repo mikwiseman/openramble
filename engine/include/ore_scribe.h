@@ -224,6 +224,27 @@ const char * ore_scribe_text(const ore_scribe * scribe);
 // this describes slot 0 after ore_scribe_ahead_finish_pair().
 int ore_scribe_hit_limit(const ore_scribe * scribe);
 
+// ---- what it thinks of somebody else's sentence ---------------------------------
+
+// A sentence that another reader proposes for the sound heard last, in words
+// between single spaces, and how likely this network finds it. Capitals and marks
+// are only a guess of how it is written: of every word the likeliest way counts,
+// as it came, small or with a capital, with or without one of , . ? ! before it.
+typedef struct {
+    const char * sentence;
+    float *      chances;  // natural logarithm, one for each word that has letters
+    int          most;     // room in `chances`
+    char *       written;  // the sentence in its likeliest way; may be NULL
+    size_t       room;     // bytes in `written`
+    int          n_words;  // out: chances told, -1 for a sentence too long to judge
+    float        end;      // out: how likely nothing follows, by a mark or without
+} ore_scribe_opinion;
+
+// Judges `n` sentences against the sound of the last successful reading, with the
+// network's settings of now, and leaves ore_scribe_text() as it is. A word it can't
+// write counts as -99. ORE_ERR_INVALID when no sound is there.
+ore_status ore_scribe_judge(ore_scribe * scribe, const char * language, ore_scribe_opinion * opinions, int n);
+
 // ---- optional top-K token logprob & uncertainty extraction ----------------------
 
 enum { ORE_SCRIBE_TOPK = 5 };
@@ -395,6 +416,8 @@ typedef struct {
     int    pieces;      // written, the end not counted
     int    rounds;      // it took to write them
     int    graphics;    // 1 when the encoder ran on the graphics processor to the end
+    double judge_ms;    // the last ore_scribe_judge() since then
+    int    judge_rounds;
 } ore_scribe_timings;
 
 void ore_scribe_last_timings(const ore_scribe * scribe, ore_scribe_timings * out);

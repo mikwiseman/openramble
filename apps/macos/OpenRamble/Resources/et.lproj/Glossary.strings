@@ -495,6 +495,8 @@
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Teine valikuline vene keele mudel on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). Tegime selle väiksemaks.";
 "Whisper beside people" = "Sosistamine teiste kõrval";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook suunab oma kolm mikrofoni sinu poole. Aitab kõige rohkem, kui sosistad ja teised räägivad";
+"Compare whole sentences" = "Võrdle terveid lauseid";
+"For English whispers, with “Whisper beside people” and “More accurate English”" = "Ingliskeelse sosina jaoks, koos valikutega „Sosistamine teiste kõrval“ ja „Täpsem inglise keel“";
 "Tell my whisper from others" = "Erista minu sosinat teiste omast";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble õpib, kus sa MacBooki ees istud. Õpeta talle enne oma häält ja sosinat";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Pole kohustuslik. Vähem vigu, ka sosistades. Tekst tuleb hetk hiljem.";

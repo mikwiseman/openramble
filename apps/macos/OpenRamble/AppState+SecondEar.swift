@@ -203,7 +203,10 @@ extension AppState {
         )
         source.russianNeverWritesAlone = secondEars.russianNeverWritesAlone
         source.whisperReaders = secondEars.whisperReaders
-        if voiceLockEnabled, isTrying(.aimAtMe) { source.sureEnglish = secondEars.sureEnglish }
+        if voiceLockEnabled, isTrying(.aimAtMe) {
+            source.sureEnglish = secondEars.sureEnglish
+            if isTrying(.wholeSentences) { source.sentenceTeam = sentenceTeam }
+        }
         if let limit = secondEars.limit { source.limit = { _ in limit } }
         if voiceLockEnabled {
             source.leading = secondEars.leading { [weak self] samples in await self?.voice(in: samples) }
@@ -213,6 +216,20 @@ extension AppState {
         }
         source.leadingEnglish = cleanEnglish
         return source
+    }
+
+    /// The three who weigh the sentences of an English whisper (`SentenceTeam`).
+    private var sentenceTeam: SentenceListeners? {
+        guard let ear = transcriber as? LocalTranscriber, let helper = secondEars.sentenceJudge else { return nil }
+        return SentenceListeners(
+            locked: { await ear.ear(run: $0) }, open: { await ear.openReading(of: $0) },
+            english: helper.english, judge: helper.judge,
+            likeness: { [weak self] samples in
+                // The first of the four numbers of each step is the likeness to the person.
+                guard let rows = await self?.voice(in: samples)?.lock else { return nil }
+                return stride(from: 0, to: rows.count, by: 4).map { rows[$0] }
+            }
+        )
     }
 
     /// What Voice Lock knows of a take: found already when the take was

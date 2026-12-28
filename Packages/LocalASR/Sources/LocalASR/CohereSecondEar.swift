@@ -599,7 +599,29 @@ public final class CohereSecondEar: @unchecked Sendable {
 
     /// What it hears word for word in 16 kHz samples, with the certainty of each word and
     /// without any lesson: the way `TwoReaders` was measured. Nil when it failed.
-    public func readWithCertainty(_ samples: [Float]) async -> [TwoReaders.Word]? {
+    /// `mustSpeak`: it has to write something, also where it would rather be silent.
+    public func readWithCertainty(_ samples: [Float], mustSpeak: Bool = false) async -> [TwoReaders.Word]? {
+        await withoutLessons(samples) { [self] reader, stop in
+            let (reading, words) = reader.readWithCertainty(samples, mustSpeak: mustSpeak, until: stop)
+            took(reading)
+            guard case .text = reading else { return nil }
+            return words
+        }
+    }
+
+    /// How likely it finds each of these sentences for the samples, word by word
+    /// (`SentenceTeam`). Quick after it has read them. Nil when it failed.
+    public func chances(of sentences: [String], in samples: [Float]) async -> [[Double]]? {
+        await withoutLessons(samples) { [self] reader, stop in
+            defer { usedAt = .now }
+            return reader.chances(of: sentences, in: samples, until: stop)
+        }
+    }
+
+    /// Asks the model as it came, on its queue. Nil when it failed or was stopped.
+    private func withoutLessons<Answer: Sendable>(
+        _ samples: [Float], _ ask: @escaping @Sendable (any CohereReader, Stop) -> Answer?
+    ) async -> Answer? {
         let stop = Stop()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -611,13 +633,8 @@ public final class CohereSecondEar: @unchecked Sendable {
                     reader.setClean(false)
                     reader.setAddonEnabled(false)
                     defer { reader.setAddonEnabled(addonEnabled) }
-                    let (reading, words) = reader.readWithCertainty(samples, until: stop)
-                    took(reading)
-                    guard !stop.isAsked, case .text = reading else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-                    continuation.resume(returning: words)
+                    let answer = ask(reader, stop)
+                    continuation.resume(returning: stop.isAsked ? nil : answer)
                 }
             }
         } onCancel: {
@@ -782,7 +799,13 @@ protocol CohereReader: AnyObject {
         until stop: CohereSecondEar.Stop
     ) -> CohereReading
     /// The words with their certainty, where the engine tells it.
-    func readWithCertainty(_ samples: [Float], until stop: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word])
+    /// `mustSpeak`: it has to write something, also where it would rather be silent.
+    func readWithCertainty(
+        _ samples: [Float], mustSpeak: Bool, until stop: CohereSecondEar.Stop
+    ) -> (CohereReading, [TwoReaders.Word])
+    /// How likely it finds each of these sentences for the samples; see
+    /// `SentenceTeam.Sentence.english`. Nil when it couldn't be asked.
+    func chances(of sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop) -> [[Double]]?
     /// Optional overlapped GPU encode from Voice 5.1's normalized mel.
     func preEncode(
         mel: [Float], nMels: Int32, nFrames: Int32, sampleCount: Int,
@@ -819,7 +842,10 @@ extension CohereReader {
         guard (mouthConditioning?.pictureCount ?? 0) == 0 else { return .nothing }
         return read(samples, knowing: first, speakerConditioning: speakerConditioning, until: stop)
     }
-    func readWithCertainty(_: [Float], until _: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word]) { (.nothing, []) }
+    func readWithCertainty(
+        _: [Float], mustSpeak _: Bool, until _: CohereSecondEar.Stop
+    ) -> (CohereReading, [TwoReaders.Word]) { (.nothing, []) }
+    func chances(of _: [String], in _: [Float], until _: CohereSecondEar.Stop) -> [[Double]]? { nil }
     var writesClean: Bool { false }
     var hearsVoices: Bool { false }
     var hasAddon: Bool { false }

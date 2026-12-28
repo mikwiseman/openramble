@@ -311,6 +311,14 @@ int ore_token_at(const ore_session * session, int index, ore_token * out);
 // projection is cached, the span is empty, or `text` cannot be tokenized.
 ore_status ore_score_span(ore_session * session, const char * text, int64_t t0_ms, int64_t t1_ms, float * out_score);
 
+// How likely a whole text is in frames kept from an earlier run, as
+// ore_session_joint_enc() gave them: the natural logarithm of the chance, summed
+// over all ways the text can lie in the sound, not divided by anything. "" asks
+// how likely it is that nobody spoke. Any session of the model may be asked, and
+// what it remembers of its own last run stays.
+ore_status ore_score_frames(ore_session * session, const float * frames, int n_frames, const char * text,
+                            float * out_total);
+
 // ---- transducer inner steps (encoder projection, predictor, joint) ----------
 //
 // Official read-only access to the transducer's inner steps after a single-

@@ -48,6 +48,9 @@ public struct SecondEarSource: Sendable {
     /// The English one with the certainty of each word, for a take that the small
     /// network aimed (`TwoReaders`). Nil where the person didn't switch that on.
     public var sureEnglish: (@Sendable (_ samples: [Float]) async -> [TwoReaders.Word]?)?
+    /// Who weighs whole sentences of such a take (`SentenceTeam`). Nil where the person
+    /// didn't switch that on: then the two readers decide word by word.
+    public var sentenceTeam: SentenceListeners?
     /// Whether a text in Latin letters is English, as the system sees it.
     let isEnglish: @Sendable (_ text: String) -> Bool
     /// The longest a person waits for so many samples. Tests in which the second

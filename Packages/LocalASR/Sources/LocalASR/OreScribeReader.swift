@@ -643,8 +643,11 @@ final class OreScribeReader: CohereReader {
     }
 
     /// The words with the certainty of their letters (`TwoReaders`).
-    func readWithCertainty(_ samples: [Float], until stop: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word]) {
-        let read = readWithUncertainty(samples, knowing: "", until: stop)
+    func readWithCertainty(
+        _ samples: [Float], mustSpeak: Bool, until stop: CohereSecondEar.Stop
+    ) -> (CohereReading, [TwoReaders.Word]) {
+        // A known text is only a draft for it, except that it then has to speak.
+        let read = readWithUncertainty(samples, knowing: mustSpeak ? "." : "", until: stop)
         guard case .text(let text) = read.reading else { return (read.reading, []) }
         let words = read.words.map { word in
             let sure = word.tokens.compactMap { token -> Double? in
@@ -657,6 +660,43 @@ final class OreScribeReader: CohereReader {
         // Words that aren't the text's would be judged by somebody else's certainty.
         guard words.map(\.text) == text.split(whereSeparator: \.isWhitespace).map(String.init) else { return (.nothing, []) }
         return (read.reading, words)
+    }
+
+    /// How likely it finds each of these sentences (`SentenceTeam`). The engine judges
+    /// the sound that it read last, so other samples are read first.
+    func chances(of sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop) -> [[Double]]? {
+        let isSound = preEncodedFingerprint?.matches(samples) == true && preEncodedConditioning == nil
+            && preEncodedAddonEnabled == (hasAddon && isAddonEnabled)
+        if !isSound { guard case .text = read(samples, knowing: "", until: stop) else { return nil } }
+        guard !stop.isAsked else { return nil }
+        ore_scribe_set_abort(scribe, { stop in
+            guard let stop else { return 0 }
+            return Unmanaged<CohereSecondEar.Stop>.fromOpaque(stop).takeUnretainedValue().isAsked ? 1 : 0
+        }, Unmanaged.passUnretained(stop).toOpaque())
+        defer {
+            ore_scribe_set_abort(scribe, nil, nil)
+            withExtendedLifetime(stop) {}
+        }
+        // One place for each word: a word has at least one letter.
+        let room = (sentences.map(\.utf8.count).max() ?? 0) + 1
+        var chances = [Float](repeating: 0, count: room * sentences.count)
+        let texts = sentences.map { strdup($0) }
+        defer { texts.forEach { free($0) } }
+        guard texts.allSatisfy({ $0 != nil }) else { return nil }
+        return chances.withUnsafeMutableBufferPointer { chances in
+            var opinions = texts.enumerated().map { index, text in
+                ore_scribe_opinion(
+                    sentence: UnsafePointer(text), chances: chances.baseAddress! + index * room, most: Int32(clamping: room),
+                    written: nil, room: 0, n_words: 0, end: 0
+                )
+            }
+            guard ore_scribe_judge(scribe, "en", &opinions, Int32(clamping: opinions.count)) == ORE_OK else { return nil }
+            return opinions.enumerated().map { index, opinion in
+                guard opinion.n_words >= 0 else { return [] }
+                let from = index * room
+                return (chances[from..<(from + Int(opinion.n_words))] + [opinion.end]).map { Double($0) }
+            }
+        }
     }
 
     /// Releases CPU and shared Metal scratch buffers while keeping weights open.
