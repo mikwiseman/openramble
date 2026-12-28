@@ -320,4 +320,33 @@ final class TwiceReadTests: XCTestCase {
         )
         XCTAssertEqual(read, .notAsked)
     }
+
+    func testLipChoiceProtectsTaughtWordsAndSnippetTriggersButAllowsOtherChanges() async throws {
+        for (written, change) in [("WeekEnd", "open weak and tomorrow"), ("week end", "open week at end tomorrow")] {
+            // Snippet triggers are taught with identical spoken and written forms.
+            var helper = SecondEarSource(
+                taught: [DictionaryReplacement(spoken: "week end", written: written, inflects: false)],
+                readers: [.english: { _, _ in nil }], isEnglish: { _ in true }
+            )
+            helper.sureEnglish = source(hears: change).sureEnglish
+            helper.lipListeners = listeners()
+            let result = try await read("open week end tomorrow", helper, look(change))
+            XCTAssertEqual(result, .first)
+
+            let own = "open week end today"
+            helper.lipListeners = listeners(following: own)
+            let corrected = try await read("open week end tomorrow", helper, look(own))
+            guard case .text(own, _, true, _) = corrected else { return XCTFail("\(corrected)") }
+        }
+    }
+
+    func testLipChoiceKeepsDiallingSignOnlyForTheSameNumber() async throws {
+        for number in ["15550199", "15550198"] {
+            let heard = "please call \(number) again tomorrow"
+            let reply = try await read("please call +15550199 again tomorrow",
+                                       source(hears: heard, likeness: 0.6), look(heard), samples: 80_000)
+            guard case .text(let text, _, true, _) = reply else { return XCTFail("\(reply)") }
+            XCTAssertEqual(text, number == "15550199" ? "please call +15550199 again tomorrow" : heard)
+        }
+    }
 }

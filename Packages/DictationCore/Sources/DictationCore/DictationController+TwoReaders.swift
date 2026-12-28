@@ -58,11 +58,9 @@ extension DictationController {
         let asked = ContinuousClock.now, limit = source.limit(samples.count)
         let looking = look.map { look in Task(priority: .userInitiated) { await look.read() } }
         defer { looking?.cancel() }
-        /// What the two readings say on their own.
-        func withoutLips(_ second: [TwoReaders.Word]) -> TwiceRead {
-            if let unasked { return unasked }
-            guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
-                  EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else { return .first }
+        /// A new sentence with the person's taught words and a dialling sign as they were,
+        /// or nil where it touches a taught word and the first one's words stand.
+        func keeping(_ text: String) -> String? {
             if !source.taught.isEmpty {
                 let kept = SecondEar.keeping(in: recognized.text, afterDictionary: recognized.text, taught: source.taught)
                 if !kept.isEmpty {
@@ -73,13 +71,20 @@ extension DictationController {
                     for change in changes where !change.same {
                         let start = change.old.lowerBound
                         if !kept.isDisjoint(with: change.old)
-                            || (change.old.isEmpty && kept.contains(start - 1) && kept.contains(start)) { return .first }
+                            || (change.old.isEmpty && kept.contains(start - 1) && kept.contains(start)) { return nil }
                     }
                 }
             }
-            let kept = LeadingEnglish.keepingDialledSigns(
+            return LeadingEnglish.keepingDialledSigns(
                 in: text, of: recognized.words, length: Double(samples.count) / 16_000
             )
+        }
+        /// What the two readings say on their own.
+        func withoutLips(_ second: [TwoReaders.Word]) -> TwiceRead {
+            if let unasked { return unasked }
+            guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
+                  EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000),
+                  let kept = keeping(text) else { return .first }
             return .text(kept, waited: asked.duration(to: .now))
         }
         let second = await scope.inTime(upTo: limit) { await sure(samples) }
@@ -96,7 +101,7 @@ extension DictationController {
                     isAlone: max(signs.whisperAlone, signs.voiceAlone) >= 0.5, isProven: isProven, look: seen, in: samples
                 )
             }
-            if let said {
+            if let said, let words = keeping(said.text) {
                 let waited = asked.duration(to: .now)
                 var lips = said.lips
                 if lips != nil, firstWords > 0, source.language(of: recognized.text) != .english {
@@ -105,7 +110,7 @@ extension DictationController {
                 } else if lips != nil, lips?.without == nil {
                     lips?.without = withoutLips(second).words(orFirst: recognized.text)
                 }
-                return .text(said.text, waited: waited, byMouth: said.byMouth, lips: lips)
+                return .text(words, waited: waited, byMouth: said.byMouth, lips: lips)
             }
         }
         return withoutLips(second)
