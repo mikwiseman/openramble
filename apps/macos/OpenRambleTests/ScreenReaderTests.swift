@@ -402,7 +402,8 @@ final class ScreenReaderTests: XCTestCase {
         harness.permissions.accessibilityGranted = true
         try harness.installModelMarker()
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
-        let state = harness.makeState(), model = WindowModel()
+        harness.defaults.set(2, forKey: AppState.onboardingSavedStepKey)
+        let state = harness.makeState()
         let mic = QuietMicrophone()
         state.makeGameMicrophone = { _ in mic }
         await state.refreshModelState()
@@ -414,6 +415,8 @@ final class ScreenReaderTests: XCTestCase {
         }
 
         for size in [NSSize(width: 1_180, height: 760), NSSize(width: 620, height: 560)] {
+            // A window that closes takes its place with it.
+            let model = WindowModel()
             model.go(to: .dictionary)
             let window = show(state, model)
             window.setContentSize(size)
@@ -433,7 +436,7 @@ final class ScreenReaderTests: XCTestCase {
                 try await wait("\(next) after \(name) in \(size)") { model.around.scene == next }
             }
             try await click(L10n.mac("Finish"), in: window)
-            try await wait("back where it was asked for") { model.page == .dictionary }
+            try await wait("back where it was asked for, in \(size)") { model.page == .dictionary }
             XCTAssertEqual(kept(), before, "nothing of the person's is changed")
             XCTAssertEqual(state.history.map(\.id), [said])
             XCTAssertTrue(state.hasCompletedOnboarding)
@@ -442,9 +445,45 @@ final class ScreenReaderTests: XCTestCase {
         try await wait("the microphone is closed behind the person") { !mic.isOpen }
     }
 
+    func testLeavingAnExplicitReplayPreservesUnfinishedSetup() async throws {
+        harness.defaults.set(2, forKey: AppState.onboardingSavedStepKey)
+        let state = harness.makeState(), model = WindowModel()
+        state.startOnboardingReplay()
+        model.carryOut(.page(.welcome))
+        let host = show(state, model)
+        try await wait("replay accepted") { state.onboardingLaunchRequest == nil }
+        try await click(L10n.tr("Not now"), in: host)
+        try await wait("replay closed") { model.page == .home }
+        XCTAssertFalse(state.hasCompletedOnboarding)
+        XCTAssertEqual(harness.defaults.integer(forKey: AppState.onboardingSavedStepKey), 2)
+    }
+
+    func testRevealingPracticeWordsDoesNotUncoverHistory() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        state.coverHistoryText = true
+        state.finishOnboarding()
+        model.carryOut(.page(.welcome))
+        model.around = AroundWalk(at: .key)
+        model.welcomeTrialText = "Practice only."
+        let host = showFront(WelcomePage(state: state, window: model))
+        try await click(L10n.tr("Show text"), in: host)
+        try await wait("practice words are visible") {
+            axStrings().contains { $0.contains("Practice only.") }
+        }
+        XCTAssertTrue(state.coverHistoryText)
+        XCTAssertTrue(harness.defaults.bool(forKey: "coverHistoryText"))
+        model.welcomeTrialText = "New sentence."
+        try await wait("new sentence is covered") {
+            found().contains { $0.name == L10n.tr("Show text") }
+        }
+    }
+
     /// The words that are taken back stand in the pad first, and then the wind
-    /// takes them.
-    func testAChangeOfMindIsSeenOnTheWalk() async throws {
+    /// takes them. Whoever only wants to be shown around finds History and the
+    /// last dictation as they were.
+    func testAChangeOfMindIsSeenOnTheWalkAndNotKept() async throws {
+        let said = try dictate("Leave the keys on the table.")
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
         try harness.installModelMarker()
         let takeOverlay = FakeTakeOverlay()
         harness.overlayOverride = takeOverlay
@@ -459,6 +498,8 @@ final class ScreenReaderTests: XCTestCase {
         let state = harness.makeState()
         state.coverHistoryText = false
         await state.refreshModelState()
+        state.reloadHistoryForTests()
+        let counted = state.rambleStats.totalTakes
         let model = WindowModel()
         model.carryOut(.page(.welcome))
         model.around = AroundWalk(at: .mind)
@@ -475,6 +516,11 @@ final class ScreenReaderTests: XCTestCase {
             return there.contains(line.after) && !there.contains(line.before)
         }
         try await wait("and it says so") { self.axStrings().contains(L10n.mac("Ramble keeps what you meant.")) }
+
+        XCTAssertEqual(state.history.map(\.id), [said], "what was tried out is not in History")
+        XCTAssertEqual(state.rambleStats.totalTakes, counted)
+        state.endPractice()
+        XCTAssertNil(state.lastDictation, "the last dictation is the one from before")
     }
 
     /// Everything is ready, and the reeds stand at their full height. The

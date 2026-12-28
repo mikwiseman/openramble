@@ -39,8 +39,9 @@ struct WelcomePage: View {
         }
         .onDisappear {
             localTrial.cancel()
+            state.endPractice()
             state.forgetLesson()
-            if state.microphoneGranted, state.accessibilityGranted, state.modelState.isReady {
+            if !isAgain, state.microphoneGranted, state.accessibilityGranted, state.modelState.isReady {
                 state.finishOnboarding()
             }
         }
@@ -168,8 +169,12 @@ struct WelcomePage: View {
 
     private func leave() {
         localTrial.cancel()
-        state.finishOnboarding()
-        if isAgain { window.leave() } else { window.go(to: .home) }
+        if isAgain {
+            window.leave()
+        } else {
+            state.finishOnboarding()
+            window.go(to: .home)
+        }
     }
 }
 
@@ -199,6 +204,8 @@ struct WelcomeTryItView: View {
     /// the page.
     @State private var heard = ""
     @State private var isTakenBack = false
+    /// On the walk only this sentence is uncovered, and History stays covered.
+    @State private var revealedSentence: String?
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -219,7 +226,9 @@ struct WelcomeTryItView: View {
     }
     private var isBusy: Bool { isListening || isWriting }
     private var hasSentence: Bool { WelcomeTrialRules.hasFirstSentence(window.welcomeTrialText) }
-    private var isCovered: Bool { state.coverHistoryText && hasSentence }
+    private var isCovered: Bool {
+        state.coverHistoryText && hasSentence && revealedSentence != window.welcomeTrialText
+    }
 
     /// The pad shows what was taken back only for a sentence that did.
     private var changedMind: WindLine? {
@@ -311,7 +320,9 @@ struct WelcomeTryItView: View {
         .onChange(of: isTrialDictating) { _, active in
             if !active { liveTail = LiveTail() }
         }
+        .onChange(of: window.welcomeTrialText) { _, _ in revealedSentence = nil }
         .onChange(of: state.coverHistoryText) { _, covered in
+            revealedSentence = nil
             if covered { liveTail = LiveTail() }
         }
         .onChange(of: isCovered) { _, covered in
@@ -536,8 +547,14 @@ struct WelcomeTryItView: View {
             Text(L10n.mac("Your words are covered"))
                 .written(WindowType.wordsLong, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(L10n.tr("Show text")) { state.coverHistoryText = false }
-                .buttonStyle(.pill(.soft, height: 28))
+            Button(L10n.tr("Show text")) {
+                if dare == nil {
+                    state.coverHistoryText = false
+                } else {
+                    revealedSentence = window.welcomeTrialText
+                }
+            }
+            .buttonStyle(.pill(.soft, height: 28))
         }
         .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
     }
@@ -553,6 +570,10 @@ struct WelcomeTryItView: View {
             targetPID: state.currentDictationTargetPID
         )
         if updated != trialTake { trialTake = updated }
+        // Whoever only wants to be shown around finds History as it was.
+        if isAgain, let session = state.currentDictationSession {
+            state.practise(session, isForThePad: updated.session == session)
+        }
         return updated.isActive(
             dictationState: state.dictationState,
             currentSession: state.currentDictationSession

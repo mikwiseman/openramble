@@ -1126,6 +1126,35 @@ public final class AppState {
     }
     public private(set) var lastDictation: LastDictation?
 
+    /// What is said into the pad of "Show me around". It is played with and
+    /// not kept: nothing of it in History, nothing counted, and afterwards the
+    /// last dictation is the one from before.
+    private struct Practice {
+        var sessions: Set<DictationSessionID> = []
+        var before: LastDictation?
+    }
+    @ObservationIgnored private var practice = Practice()
+
+    private func isPractice(_ session: DictationSessionID?) -> Bool {
+        session.map { practice.sessions.contains($0) } ?? false
+    }
+
+    /// Whether the take that runs is for the pad.
+    func practise(_ session: DictationSessionID, isForThePad: Bool) {
+        guard isForThePad else {
+            practice.sessions.remove(session)
+            return
+        }
+        guard !isPractice(session) else { return }
+        if !isPractice(lastDictation?.session) { practice.before = lastDictation }
+        practice.sessions.insert(session)
+    }
+
+    func endPractice() {
+        if isPractice(lastDictation?.session) { lastDictation = practice.before }
+        practice = Practice()
+    }
+
     /// The takes this run inserted before the last one, newest first, at most
     /// two: with the last take, what the menu offers again.
     ///
@@ -3567,7 +3596,7 @@ public final class AppState {
                 }
                 self.finishRambleSessionTracking(sessionID: finished.session.rawValue)
 
-                if self.cancelledContinuingSessions.contains(finished.session) {
+                if self.cancelledContinuingSessions.contains(finished.session) || self.isPractice(finished.session) {
                     return true
                 }
 
@@ -3716,11 +3745,16 @@ public final class AppState {
             }
             controller.onDictationCompleted = { [weak self] provenance in
                 guard let self, !self.isRunningTakeDeleted else { return }
-                self.rememberAsEarlierTake(self.lastDictation)
+                let session = self.controller?.currentSessionID
+                if !self.isPractice(session) {
+                    self.rememberAsEarlierTake(
+                        self.isPractice(self.lastDictation?.session) ? self.practice.before : self.lastDictation
+                    )
+                }
                 self.lastDictation = LastDictation(
                     insertedText: provenance.finalText,
                     provenance: provenance,
-                    session: self.controller?.currentSessionID,
+                    session: session,
                     targetProcessIdentifier: self.currentDictationTargetPID
                 )
             }
