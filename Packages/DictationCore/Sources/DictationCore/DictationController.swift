@@ -3697,8 +3697,10 @@ public final class DictationController {
             && streamedReturnVeto.get() != true && !missingAudio
 
         var whisperOwnerState = makeWhisperOwnerState(microphone: currentTake?.microphone ?? voiceReading?.microphone)
+        // An aimed whisper also needs the owner check before a slow English
+        // reading can spend the judge's deadline.
         if whisperOwnerState != nil, !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
-           !EmptyTakeFallback.hasSpokenContent(effectiveText) {
+           !EmptyTakeFallback.hasSpokenContent(effectiveText) || (recording.aimSigns?.whisper ?? 0) >= 0.5 {
             await askWhisperOwnerJudgeIfNeeded(
                 &whisperOwnerState, recording: recording, session: session, releasedAt: releasedAt,
                 scope: scope, isVoiceLockActive: true, acceptedFromCamera: false,
@@ -3817,7 +3819,6 @@ public final class DictationController {
                 return
             }
             isReadTwice = read != .notAsked
-            if isReadTwice { whisperOwnerState = nil }
             switch read {
             case .notAsked, .first: break
             case .nobody: heardNobody = true

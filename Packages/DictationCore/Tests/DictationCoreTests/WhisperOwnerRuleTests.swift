@@ -89,17 +89,20 @@ final class WhisperOwnerRuleTests: XCTestCase {
         let samples: [Float]
         let microphone: TakeMicrophone
         let rawAudio: WhisperOwnerRawAudio?
+        let signs: AimSigns?
         let duration: TimeInterval
 
         init(
             samples: [Float],
             kind: MicrophoneKind = .builtIn,
             rawAudio: WhisperOwnerRawAudio?,
+            signs: AimSigns? = nil,
             duration: TimeInterval? = nil
         ) {
             self.samples = samples
             self.microphone = TakeMicrophone(kind: kind, sampleRate: 48_000)
             self.rawAudio = rawAudio
+            self.signs = signs
             self.duration = duration ?? Double(samples.count) / 16_000
         }
 
@@ -113,6 +116,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 microphone: microphone
             )
             recording.rawThreeMic48k = rawAudio
+            recording.aimSigns = signs
             return recording
         }
         func abortRecording() async { rawAudio?.discard() }
@@ -131,6 +135,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         samples: [Float],
         kind: MicrophoneKind = .builtIn,
         rawAudio: WhisperOwnerRawAudio? = nil,
+        signs: AimSigns? = nil,
         duration: TimeInterval? = nil,
         transcribeSamples: @escaping @Sendable ([Float]) async throws -> ASRResult,
         secondEar: SecondEarSource? = nil,
@@ -144,7 +149,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         spent: Duration = .zero,
         configure: (@MainActor (DictationController) -> Void)? = nil
     ) async throws -> RunOutcome {
-        let capture = RawThreeMicCapture(samples: samples, kind: kind, rawAudio: rawAudio, duration: duration)
+        let capture = RawThreeMicCapture(samples: samples, kind: kind, rawAudio: rawAudio, signs: signs, duration: duration)
         let inserter = FakeInserter()
         let disposer = RecordingFileDisposer(remove: { _ in }, exists: { _ in false }, intentPersistence: { $0 })
         let controller = DictationController(
@@ -411,6 +416,30 @@ final class WhisperOwnerRuleTests: XCTestCase {
     }
 
     // MARK: - Does not land
+
+    func testAimedEnglishCannotSetAsideAnUnverifiedWhisper() async throws {
+        let judge = PretendJudge { _, _ in
+            WhisperOwnerAnswer(lands: false, score: 0.08, spoken: false, clearest: Self.clearestAudio)
+        }
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in
+            [TwoReaders.Word(text: "colleague", certainty: 0.99, start: 0, end: 0.5),
+             TwoReaders.Word(text: "speaking", certainty: 0.99, start: 0.6, end: 1)]
+        }
+        let out = try await runTake(
+            samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000),
+            signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            transcribeSamples: { _ in
+                ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: ear, whisperOwner: WhisperOwnerSource(judge: judge),
+            configure: { $0.expectsEnglish = true }
+        )
+        XCTAssertEqual(judge.askCount, 1)
+        XCTAssertEqual(out.typed, [])
+        XCTAssertEqual(out.finished.first?.holdReason, .unverifiedWhisper)
+        XCTAssertEqual(out.waiting, "Colleague speaking")
+    }
 
     func testDoesNotLandHoldsTodaysTextEvenWhenDraftHoldIsOffOrSpokenLikenessIsHigh() async throws {
         for useDraftHold in [false, true] {
