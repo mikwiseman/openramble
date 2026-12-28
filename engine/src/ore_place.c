@@ -1005,15 +1005,15 @@ ore_status ore_place_add(ore_place * p, const float * const raw48[3], int n48) {
     if (!p || !raw48 || !raw48[0] || !raw48[1] || !raw48[2] || n48 < PLC_FFT_48K || n48 > PLC_MAX_N48) {
         return ORE_ERR_INVALID;
     }
-    int nonzero = 0;
+    int reference_live = 0;
     for (int c = 0; c < 3; ++c) {
         const float * x = raw48[c];
         for (int i = 0; i < n48; ++i) {
             if (!isfinite(x[i])) return ORE_ERR_INVALID;
-            if (x[i] != 0.0f) nonzero = 1;
+            if (c == 0 && x[i] != 0.0f) reference_live = 1;
         }
     }
-    if (!nonzero) return ORE_ERR_INVALID;
+    if (!reference_live) return ORE_ERR_INVALID;
 
     const int n16 = n48 / 3;
     float * r16 = (float *) malloc((size_t) n16 * 3u * sizeof(float));
