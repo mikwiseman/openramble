@@ -52,6 +52,10 @@ final class StaysFastHomeTests: XCTestCase {
     /// On a first page the system may still be learning how to compare
     /// these views. Change a take below the screen until the parent draws
     /// and its unchanged rows stand still. The test opens its own page.
+    ///
+    /// The system learns only when it has nothing better to do. In a simulator
+    /// that has just started that took more than 10 seconds, so a minute is
+    /// allowed. Nothing is measured here.
     private func learnToCompare(searching: Bool = false) throws {
         // Without a pool of its own the page lived until the test ended, heard
         // the system beside the page that is measured, and drew too.
@@ -62,7 +66,7 @@ final class StaysFastHomeTests: XCTestCase {
         defer { close() }
         try open(60, searching: searching)
         var other = try XCTUnwrap(rig.store.takes.first { !$0.text.contains("river") })
-        let end = Date.now.addingTimeInterval(10)
+        let end = Date.now.addingTimeInterval(60)
         func changeBelow(_ parent: String, keeping row: String) {
             guard drawn(row) > 0 else { return XCTFail("No \(row) rows on the first page to compare") }
             while Date.now < end {
@@ -74,7 +78,7 @@ final class StaysFastHomeTests: XCTestCase {
                 if Date.now >= end { break }
                 if drawn(parent) > 0 && drawn(row) == 0 && drawn("matches") == 0 { return }
             }
-            XCTFail("Could not learn to compare \(row) rows in 10 seconds. Last change drew \(Drawn.counts)")
+            XCTFail("Could not learn to compare \(row) rows in a minute. Last change drew \(Drawn.counts)")
         }
         changeBelow("history", keeping: "row")
         if searching && Date.now < end {
