@@ -597,6 +597,35 @@ public final class CohereSecondEar: @unchecked Sendable {
         return text
     }
 
+    /// What it hears word for word in 16 kHz samples, with the certainty of each word and
+    /// without any lesson: the way `TwoReaders` was measured. Nil when it failed.
+    public func readWithCertainty(_ samples: [Float]) async -> [TwoReaders.Word]? {
+        let stop = Stop()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                queue.async { [self] in
+                    guard !stop.isAsked, !samples.isEmpty, samples.count <= Int(Int32.max), let reader = opened() else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    reader.setClean(false)
+                    reader.setAddonEnabled(false)
+                    defer { reader.setAddonEnabled(addonEnabled) }
+                    let (reading, words) = reader.readWithCertainty(samples, until: stop)
+                    took(reading)
+                    guard !stop.isAsked, case .text = reading else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    continuation.resume(returning: words)
+                }
+            }
+        } onCancel: {
+            stop.now()
+            self.cancelActivePreEncode(onlyShared: true)
+        }
+    }
+
     private func took(_ reading: CohereReading) {
         if reading == .broken { close() } else { usedAt = .now }
     }
@@ -752,6 +781,8 @@ protocol CohereReader: AnyObject {
         mouthConditioning: MouthConditioning?,
         until stop: CohereSecondEar.Stop
     ) -> CohereReading
+    /// The words with their certainty, where the engine tells it.
+    func readWithCertainty(_ samples: [Float], until stop: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word])
     /// Optional overlapped GPU encode from Voice 5.1's normalized mel.
     func preEncode(
         mel: [Float], nMels: Int32, nFrames: Int32, sampleCount: Int,
@@ -788,6 +819,7 @@ extension CohereReader {
         guard (mouthConditioning?.pictureCount ?? 0) == 0 else { return .nothing }
         return read(samples, knowing: first, speakerConditioning: speakerConditioning, until: stop)
     }
+    func readWithCertainty(_: [Float], until _: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word]) { (.nothing, []) }
     var writesClean: Bool { false }
     var hearsVoices: Bool { false }
     var hasAddon: Bool { false }

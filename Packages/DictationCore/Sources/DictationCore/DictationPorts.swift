@@ -289,10 +289,16 @@ public struct CapturedRecording: Sendable {
     /// Whether several microphones make up its sound, or a part of it. That is softer
     /// than one of them, so its loudness can't be held against what one of them heard.
     public var holdsSeveralMicrophones = false
+    /// What the small network said of the whole take, where it aimed it (`OreKeeper`).
+    public var aimSigns: AimSigns?
     /// One-shot in-memory enroller attached only to an unbroken, unpaused, quiet,
     /// non-whispered built-in three-microphone take so verified solo owner speech
     /// can update the stored numeric direction prior (~51 KB POD, zero audio saved).
     public var quietThreeMicDirection: ThreeMicQuietDirectionEnroller? = nil
+    /// Raw 48 kHz three-microphone audio kept only in memory up to 30 s when
+    /// the whisper owner rule is on. Never on disk; freed right after judging,
+    /// on cancel, on "Delete all", or on "Forget my voice".
+    public var rawThreeMic48k: WhisperOwnerRawAudio? = nil
 
     private let readableTask: Task<URL, Error>
     // Quit can follow the writer without retaining the samples or their recovery closure.

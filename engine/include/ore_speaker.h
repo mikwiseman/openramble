@@ -296,6 +296,26 @@ ore_status ore_speaker_build_fddt_plain(
     int (*stop)(void *),
     void *        user);
 
+// Runs ONE ResNet34-LM pass and writes each voiced 80 ms step's 256-dim
+// L2-normalized long-window voice mark to `out_marks` (`[T][256]`, all zeros on
+// unvoiced steps or silence). When `out_fddt` is non-NULL, also writes `[T][4]`
+// FDDT rows for `protos`/`handicaps` (when `n_protos == 0 && protos == NULL`,
+// `sim_short` and `sim_long` are 0 while `rel_energy` and `voiced` in {0, 1}
+// are filled normally).
+ore_status ore_speaker_step_marks(
+    ore_speaker * spk,
+    const float * samples,
+    int           n,
+    float *       out_marks,
+    float *       out_fddt,
+    const float * protos,
+    const float * handicaps,
+    int           n_protos,
+    int           max_steps,
+    int *         out_n_steps,
+    int (*stop)(void *),
+    void *        user);
+
 // Works ahead on a clip that is still growing, for example while a key is held.
 // `samples` is the clip so far; the next call brings it with more at its end,
 // or another clip, which begins anew. The rows, the voices and the embedding

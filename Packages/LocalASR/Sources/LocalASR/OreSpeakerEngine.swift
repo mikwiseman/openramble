@@ -93,7 +93,7 @@ public struct SpeakerConditioning: Sendable, Equatable {
 /// sliding-window CMVN on dense scans, and bit-exact multi-threaded execution.
 public actor OreSpeakerEngine {
     /// Owns one `ore_speaker *` C handle and closes it deterministically.
-    fileprivate final class Handle: @unchecked Sendable {
+    final class Handle: @unchecked Sendable {
         private let pointer: OpaquePointer
         private let lock = NSLock()
 
@@ -148,6 +148,12 @@ public actor OreSpeakerEngine {
     /// Pre-loads and SHA-256-verifies `weight.bin` in the background.
     public func warm(modelDirectory: URL) {
         _ = ensureHandle(modelDirectory: modelDirectory)
+    }
+
+    /// Returns the loaded `ore_speaker *` handle for another `LocalASR` bridge
+    /// (such as `OreWhisperOwner`), one caller at a time via `Handle.use`.
+    func speakerHandle(modelDirectory: URL) -> Handle? {
+        ensureHandle(modelDirectory: modelDirectory)
     }
 
     /// Releases the loaded speaker engine and its scratch buffers.

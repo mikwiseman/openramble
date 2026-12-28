@@ -20,6 +20,11 @@ enum SecondEarWords {
         L10n.mac("Optional. Fewer mistakes, and your text comes a moment later.")
     }
 
+    /// The same for the English one, which was taught whispers.
+    static var englishInOneLine: String {
+        L10n.mac("Optional. Fewer mistakes, also when you whisper. Your text comes a moment later.")
+    }
+
     /// The English one doesn't only check words, it writes.
     static var writesEnglish: String {
         L10n.mac("A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later.")

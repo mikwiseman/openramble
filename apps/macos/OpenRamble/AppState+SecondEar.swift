@@ -172,12 +172,13 @@ extension AppState {
 
     /// A dictation begins.
     func prepareSecondEars() {
+        tellMicrophonesOfTheVoice()
         secondEars.englishCafeAddonMode = englishCafeAddonMode
         secondEars.prepare()
         takeVoice.want(
             voiceLockEnabled
                 && (secondEars.canLead || secondEars.hearsVoicesInEnglish || hasWhisperedVoiceMark || findsLostWords
-                    || threeMicProvider?.isEnabled() == true)
+                    || threeMicProvider?.isEnabled() == true || threeMicProvider?.isWhisperOwnerEnabled() == true)
         )
     }
 
@@ -202,6 +203,7 @@ extension AppState {
         )
         source.russianNeverWritesAlone = secondEars.russianNeverWritesAlone
         source.whisperReaders = secondEars.whisperReaders
+        if voiceLockEnabled, isTrying(.aimAtMe) { source.sureEnglish = secondEars.sureEnglish }
         if let limit = secondEars.limit { source.limit = { _ in limit } }
         if voiceLockEnabled {
             source.leading = secondEars.leading { [weak self] samples in await self?.voice(in: samples) }

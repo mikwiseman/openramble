@@ -621,19 +621,30 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
 
     private let enabledCheck: @Sendable () -> Bool
     private let modeCheck: @Sendable () -> ThreeMicJoinMode
+    private let whisperOwnerCheck: @Sendable () -> Bool
+    private let aimCheck: @Sendable () -> Bool
+    private let keepers: OreKeeperLoader
     private let lock = NSLock()
     private var marksProvider: VoiceLockMarksProvider?
     private var directionStore: OreThreeMicDirectionStore?
     private var voiceIsKnown = false
+    private var whisperIsKnown = false
+    private var activeRawDiscard: (session: DictationSessionID, discard: @Sendable () -> Void)?
     private let liveMarkRouter = ThreeMicLiveMarkRouter()
 
     public init(
         isEnabled: @escaping @Sendable () -> Bool,
         joinMode: @escaping @Sendable () -> ThreeMicJoinMode = { .live },
-        directionStore: OreThreeMicDirectionStore? = nil
+        directionStore: OreThreeMicDirectionStore? = nil,
+        isWhisperOwnerEnabled: @escaping @Sendable () -> Bool = { false },
+        aimsAtMe: @escaping @Sendable () -> Bool = { false },
+        keepers: OreKeeperLoader = OreKeeperLoader()
     ) {
         enabledCheck = isEnabled
+        aimCheck = aimsAtMe
+        self.keepers = keepers
         modeCheck = joinMode
+        whisperOwnerCheck = isWhisperOwnerEnabled
         self.directionStore = directionStore
     }
 
@@ -656,11 +667,57 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         set { lock.withLock { voiceIsKnown = newValue } }
     }
 
-    public func isEnabled() -> Bool { enabledCheck() && knowsVoice }
+    /// True only when Voice Lock is on, a whispered mark is taught, and `whisper-owner.bin` loaded.
+    public var knowsWhisper: Bool {
+        get { lock.withLock { whisperIsKnown } }
+        set { lock.withLock { whisperIsKnown = newValue } }
+    }
 
-    public func joinMode() -> ThreeMicJoinMode { modeCheck() }
+    public func isEnabled() -> Bool { aims() || (enabledCheck() && knowsVoice) }
+
+    /// Whether the small network aims the next take. It hears by itself who speaks to
+    /// the laptop, so it needs no taught voice.
+    public func aims() -> Bool { aimCheck() && keepers.loaded != nil }
+
+    /// Has the network ready before the first take that wants it.
+    public func prepareToAim() {
+        guard aimCheck(), keepers.loaded == nil else { return }
+        let keepers = keepers
+        Task.detached(priority: .utility) { keepers.load() }
+    }
+
+    public func isWhisperOwnerEnabled() -> Bool { whisperOwnerCheck() && knowsWhisper }
+
+    public func registerRawAudioDiscard(
+        for session: DictationSessionID,
+        _ discard: @escaping @Sendable () -> Void
+    ) {
+        lock.withLock { activeRawDiscard = (session, discard) }
+    }
+
+    public func unregisterRawAudioDiscard(for session: DictationSessionID) {
+        lock.withLock {
+            if activeRawDiscard?.session == session { activeRawDiscard = nil }
+        }
+    }
+
+    /// Immediately frees any raw 48 kHz three-microphone audio held by an active capture
+    /// (called on "Delete all" and "Forget my voice").
+    public func discardActiveRawAudio() {
+        let work: (@Sendable () -> Void)? = lock.withLock {
+            defer { activeRawDiscard = nil }
+            return activeRawDiscard?.discard
+        }
+        work?()
+    }
+
+    /// The network hears a take as a whole, when it is finished or pauses.
+    public func joinMode() -> ThreeMicJoinMode { aims() ? .offline : modeCheck() }
 
     public func openSession(sampleRate: Int, channels: Int) -> (any ThreeMicSession)? {
+        if aimCheck(), let keeper = keepers.loaded {
+            return OreKeeperSession(keeper: keeper, sampleRate: sampleRate, channels: channels)
+        }
         let store = lock.withLock { directionStore }
         let prior = store?.snapshot(channels: channels)
         var enroll: (@Sendable ([[Float]], Int, UInt64?) -> Bool)?
@@ -1261,7 +1318,7 @@ public enum OreThreeMicJoiner {
         return Array(fddt.prefix(Int(gotSteps) * Int(ORE_SPEAKER_FDDT_DIM)))
     }
 
-    private static func decimate3x(_ x: [Float]) -> [Float] {
+    static func decimate3x(_ x: [Float]) -> [Float] {
         let n16 = x.count / 3
         guard n16 > 0 else { return [] }
         // 45-tap Blackman-windowed 7.2 kHz LPF matching mics_join.c
