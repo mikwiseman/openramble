@@ -20,12 +20,12 @@ public struct AimSigns: Sendable, Equatable {
     var whisper: Double { whisperBeside + whisperAlone }
 
     /// So many decibels of the loud part are left at most where nobody spoke to this Mac.
-    /// In a very quiet room the network says "nobody" about an ordinary voice, too, 21 times
-    /// in 163 computed takes, and then it leaves the voice nearly whole.
+    /// In a very quiet room the network says "nobody" about an ordinary voice, too, in 11 of
+    /// 200 LibriSpeech sentences in computed rooms, and then it leaves the voice nearly whole.
     public static let mostKeptOfNobody: Double = -10
     /// So sure of "nobody" the network is only where the person really is silent, however much
     /// of a stranger it leaves: 0.9954 and more in every computed take that needs this line,
-    /// and at most 0.989 where it was wrong about an ordinary voice whose words Voice Lock wrote.
+    /// and less wherever it was wrong about an ordinary voice whose words Voice Lock wrote.
     public static let surelyNobody: Double = 0.995
     /// Nobody spoke to this Mac. What was heard is somebody else's, or noise. Where Voice
     /// Lock heard none of the person's words either (`firstWords` is 0), the two agree.
