@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
-static int fixture(const char *path) {
+static int fixture(const char *path, int unfinished) {
     FILE *f = fopen(path, "wb");
     if (!f) return 0;
     const uint32_t shape[] = {256, 16, 2, 32};
@@ -15,13 +15,26 @@ static int fixture(const char *path) {
     const float usual[6] = {1, 0, 1, 0, 1, 0};
     int ok = fwrite("OREKEEP2", 1, 8, f) == 8 && fwrite(shape, sizeof shape, 1, f) == 1 &&
              fseek(f, (long)(weights * sizeof(float)), SEEK_CUR) == 0;
-    for (int i = 0; ok && i < ORE_KEEPER_BINS; i++) ok = fwrite(usual, sizeof usual, 1, f) == 1;
+    for (int i = 0; ok && i < ORE_KEEPER_BINS; i++) {
+        const float empty[6] = {0};
+        const float *row = unfinished && i == ORE_KEEPER_BINS-1 ? empty : usual;
+        ok = fwrite(row, sizeof usual, 1, f) == 1;
+    }
     return fclose(f) == 0 && ok;
 }
 
 int main(int argc, char **argv) {
-    if (argc != 2 || !fixture(argv[1])) return 1;
     enum { n = 1600 };
+    // A preallocated download stopped before the last row of the usual place.
+    if (argc != 2 || !fixture(argv[1], 1)) return 1;
+    ore_keeper *partial = ore_keeper_open(argv[1], n);
+    if (partial) {
+        fprintf(stderr, "opened a model with an unfinished usual place\n");
+        ore_keeper_close(partial);
+        remove(argv[1]);
+        return 1;
+    }
+    if (!fixture(argv[1], 0)) return 1;
     ore_keeper *s = ore_keeper_open(argv[1], n);
     remove(argv[1]);
     if (!s) return 1;

@@ -138,6 +138,8 @@ static void read_net(ore_keeper *s, reader *r, int w, int e, int depth) {
     s->kind = linear(r, w, 5, 0);
 }
 
+static int align_place(ore_keeper *s, const float (*place)[6]);
+
 ore_keeper *ore_keeper_open(const char *file, int limit) {
     uint32_t h[6];
     if (!file || limit < 0) return NULL;
@@ -171,7 +173,8 @@ ore_keeper *ore_keeper_open(const char *file, int limit) {
     r.base = s->data; s->stats = s->data+count;
     read_net(s, &r, w, e, depth);
     if (has_place) s->usual = (const float (*)[6])vector(&r, F*6);
-    if (r.off != count || r.bad || fgetc(f) != EOF || ferror(f)) {
+    if (r.off != count || r.bad || fgetc(f) != EOF || ferror(f) ||
+        (has_place && align_place(s, s->usual))) {
         free(s); fclose(f); return NULL;
     }
     fclose(f);
