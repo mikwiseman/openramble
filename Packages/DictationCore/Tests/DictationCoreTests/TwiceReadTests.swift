@@ -69,6 +69,26 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(lost, .first, "it lost more than half")
     }
 
+    func testMarksAloneAreNoWords() async throws {
+        let dots = try await read([0, 1, 0, 0, 0, 0], take("bring the blue folder"), source(hears: "... ..."))
+        XCTAssertEqual(dots, .first)
+        let silence = try await read([0, 1, 0, 0, 0, 0], take(""), source(hears: "... ..."))
+        XCTAssertEqual(silence, .notAsked)
+        let blank = try await read(whisper, take("..."), source(hears: "so I told him"))
+        XCTAssertEqual(blank, .blank, "the first one heard nobody")
+    }
+
+    func testWhoHadNoTimeIsNotAskedAgain() async throws {
+        var slow = source(hears: "send the new file")
+        slow.limit = { _ in .milliseconds(50) }
+        slow.sureEnglish = { _ in
+            try? await Task.sleep(for: .seconds(20))
+            return nil
+        }
+        let late = try await read(whisper, take("send the blue file"), slow)
+        XCTAssertEqual(late, .first)
+    }
+
     func testNobodyIsNobodyAndABlankLockBesideOthersStaysBlank() async throws {
         let nobody = try await read([0, 0, 0.2, 0, 0.8, 0], take("so I told him"), source(hears: "so I told him"))
         XCTAssertEqual(nobody, .nobody)

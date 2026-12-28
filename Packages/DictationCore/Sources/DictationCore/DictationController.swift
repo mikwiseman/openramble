@@ -3936,7 +3936,7 @@ public final class DictationController {
         // OthersOnly and end-of-take review share one consistent decision path.
         let draftHold = draftHoldSource?(currentTake?.microphone ?? voiceReading?.microphone, voiceReading?.level)
         var othersOnlyDetected = false
-        var whisperModeDetected = (recovery != nil)
+        var whisperModeDetected = recovery != nil || isReadTwice && (recording.aimSigns?.whisper ?? 0) >= 0.5
         let allowedSamplesForHold: [Float]? = bufferedSamples.flatMap { samples in
             let allowed = lostWordsRefused.door.allowedAudio(in: samples)
             return allowed.isEmpty ? nil : allowed
