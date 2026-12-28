@@ -64,6 +64,27 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(long, .notAsked)
     }
 
+    /// Whoever speaks French and tries `WhisperTongue` doesn't get the English that nobody said.
+    func testInventedEnglishDoesNotStayEnglish() async throws {
+        func inFrance(knows french: String?) -> SecondEarSource {
+            var source = self.source(hears: "send the new file")
+            source.tongue = WhisperTongue(personal: ["fr"], judge: { text, _ in text.contains("bleu") ? "fr" : "en" }) { _, _, _, _ in
+                french
+            }
+            let steps = (0..<20).map {
+                WhisperMode.Step(spokenLong: 0.1, whisperedLong: 0.4, loudness: Float($0) / 10 - 1, isVoiced: true)
+            }
+            source.whisperVoice = { _ in LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: steps) }
+            return source
+        }
+        let french = try await read(whisper, take("send the blue file"), inFrance(knows: "envoie le dossier bleu"))
+        guard case .text("envoie le dossier bleu", _) = french else { return XCTFail("\(french)") }
+        for heard in [nil, "send the blue file"] {
+            let english = try await read(whisper, take("send the blue file"), inFrance(knows: heard))
+            guard case .text("send the new file", _) = english else { return XCTFail("\(english)") }
+        }
+    }
+
     func testWhatFailsChangesNothing() async throws {
         let silent = try await read(whisper, take("send the blue file"), source(hears: nil))
         XCTAssertEqual(silent, .notAsked, "the second one gave no answer")

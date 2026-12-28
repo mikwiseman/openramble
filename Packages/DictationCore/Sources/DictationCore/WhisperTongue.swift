@@ -96,7 +96,7 @@ public struct WhisperTongue: Sendable {
 extension DictationController {
     /// A whisper as the second one hears it in Italian, German, French or Spanish, or
     /// nothing where it is in none of them, or where nobody tries that.
-    static func whisperedTongue(
+    nonisolated static func whisperedTongue(
         in samples: [Float], first: String, voice: LeadingEarSource.Voice, source: SecondEarSource,
         scope: TakeScope, until end: ContinuousClock.Instant, door: SecondReadingDoor
     ) async -> String? {
