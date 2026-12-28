@@ -1,0 +1,41 @@
+name: Probe, the Linux half of the new CI
+
+on:
+  push:
+    branches: [claude/project-thread-sa65l8]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  dictation-on-linux:
+    runs-on: ubuntu-24.04
+    container: swift:6.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
+    timeout-minutes: 20
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends python3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: ./scripts/test-on-linux.py
+
+  proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/proof
+        with:
+          job: packages
+      - name: A proof that another workflow left counts for nothing
+        run: |
+          python3 scripts/ci/proof.py plan packages=true mac-app=false | tee answer
+          grep -qx packages=true answer
+          grep -qx mac_app=false answer
+          name=$(python3 scripts/ci/proof.py name packages)
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name" --jq .total_count)" -ge 1
+      - run: ./scripts/check-long-functions.py
+      - run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests
