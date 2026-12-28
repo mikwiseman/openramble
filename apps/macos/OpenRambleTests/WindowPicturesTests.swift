@@ -364,6 +364,20 @@ final class WindowPicturesTests: XCTestCase {
         known.state.startOnboardingReplay()
         let stage = try await show(known, looks[0])
         try await see("welcome-again", on: stage) { $0.go(to: .welcome) }
+
+        // Everything is ready, and each language offers its own model.
+        let speaks = try await makeWorld(.firstDay)
+        speaks.state.secondEars.memory = 32 << 30
+        speaks.state.secondEars.person = { ([], ["en", "ru"]) }
+        await speaks.state.refreshModelState()
+        XCTAssertEqual(speaks.state.secondEars.shown.count, 2)
+        for language in [AppLanguage.english, .russian] {
+            L10n.shared.language = language
+            for size in [Look.wide, NSSize(width: 1_180, height: 760), Look.narrow] {
+                let stage = try await show(speaks, Look(size: size, isDark: false))
+                try await see("welcome-two-languages-\(language.rawValue)", on: stage) { $0.go(to: .welcome) }
+            }
+        }
     }
 
     func testReturningHomeShowsCalmWhatsNewCardUntilDismissed() async throws {
