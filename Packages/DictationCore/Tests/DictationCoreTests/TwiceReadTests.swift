@@ -106,4 +106,13 @@ final class TwiceReadTests: XCTestCase {
         let result = try await read(whisper, first, helper)
         guard case .text("open week end today", _) = result else { return XCTFail("\(result)") }
     }
+
+    func testLoneAimedWhisperKeepsInternationalDiallingSignForTheSameNumber() async throws {
+        let alone = [0.0, 1, 0, 0, 0, 0]
+        let reply = try await read(
+            alone, take("please call +15550199 again tomorrow"),
+            source(hears: "please call 15550199 again tomorrow"), samples: 80_000
+        )
+        guard case .text("please call +15550199 again tomorrow", _) = reply else { return XCTFail("\(reply)") }
+    }
 }

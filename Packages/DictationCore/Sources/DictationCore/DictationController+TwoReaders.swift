@@ -49,6 +49,9 @@ extension DictationController {
                 }
             }
         }
-        return .text(text, waited: asked.duration(to: .now))
+        let kept = LeadingEnglish.keepingDialledSigns(
+            in: text, of: recognized.words, length: Double(samples.count) / 16_000
+        )
+        return .text(kept, waited: asked.duration(to: .now))
     }
 }
