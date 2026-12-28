@@ -7,7 +7,8 @@ import XCTest
 final class WhisperedTakeTests: XCTestCase {
     private func source(
         russian: String?, english: String?, spoken: Float = 0.1, whispered: Float = 0.4,
-        limit: Duration = .seconds(20), after pause: Duration = .zero, answers: Bool = true
+        limit: Duration = .seconds(20), after pause: Duration = .zero, answers: Bool = true,
+        isEnglish: @escaping @Sendable (String) -> Bool = { _ in true }
     ) -> SecondEarSource {
         var readers: [SecondEar.Language: SecondEarSource.Reader] = [:]
         if let russian { readers[.russian] = { _, _ in russian } }
@@ -15,7 +16,7 @@ final class WhisperedTakeTests: XCTestCase {
             try? await Task.sleep(for: pause)
             return answers ? english : nil
         } }
-        var source = SecondEarSource(taught: [], readers: readers, isEnglish: { _ in true })
+        var source = SecondEarSource(taught: [], readers: readers, isEnglish: isEnglish)
         source.limit = { _ in limit }
         let steps = (0..<20).map {
             WhisperMode.Step(spokenLong: spoken, whisperedLong: whispered, loudness: Float($0) / 10 - 1, isVoiced: true)
@@ -318,6 +319,30 @@ final class WhisperedTakeTests: XCTestCase {
             Array(repeating: 0.1, count: 60 * 16_000), by: source(russian: nil, english: nil)
         )
         XCTAssertTrue(isKnown)
+    }
+
+    /// The English one writes English whatever it hears, so a whisper in another
+    /// language stays as the first one wrote it.
+    func testAWhisperInAnotherLanguageIsNotWrittenInEnglish() async {
+        for first in [
+            "je voudrais venir demain matin avec toi", "ich komme morgen etwas später nach Hause",
+            "mañana llego un poco más tarde", "domani arrivo un po' più tardi",
+            // Too short to tell, but English has no such letters.
+            "très bien", "schönen Abend", "mañana",
+        ] {
+            let answer = await written(
+                source(russian: nil, english: "I would like to come with you.", isEnglish: { $0.contains("I would") }),
+                seconds: 4, text: first
+            )
+            XCTAssertNil(answer, first)
+        }
+        // English stays with the English one, also where it is too short to tell.
+        for (first, reply) in [("I would come with you to morrow", "I would come with you tomorrow."), ("yes please", "Yes, please.")] {
+            let answer = await written(
+                source(russian: nil, english: reply, isEnglish: { $0.contains("I would") }), seconds: 4, text: first
+            )
+            XCTAssertEqual(answer, reply)
+        }
     }
 
     func testEnglishWhisperKeepsTheSignAndLeavesOtherNumbersAlone() async {

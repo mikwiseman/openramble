@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Prenesi · %@ MB";
+"%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Poskusi znova · %@ MB";
 
 "The file is copied into your history. Nothing leaves this Mac." = "Datoteka se kopira v Zgodovino. Nič ne zapusti tega Maca.";
@@ -389,6 +390,8 @@
 "More accurate English" = "Natančnejša angleščina";
 "More accurate Russian and English" = "Natančnejši ruščina in angleščina";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Drugi govorni model preveri besede, o katerih Ramble ni prepričan. Besedilo pride trenutek pozneje.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Drugi govorni model piše vašo angleščino, z manj napakami v hrupu in pri šepetanju. Besedilo pride trenutek pozneje.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "Neobvezno. Manj napak, besedilo pride trenutek pozneje.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Še vedno lahko narekujete. Za obnovitev modelov morate znova prenesti %@ MB.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Ni bilo mogoče pozabiti, kaj se je Ramble naučil o vaših ustnicah. Ramble bo ob naslednjem zagonu poskusil znova.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Ni bilo mogoče izbrisati vsega, kar se je Ramble naučil. Ramble bo ob naslednjem zagonu poskusil znova.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Izbirni dodatni modeli uporabljajo WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) in uteži za branje z ustnic (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Izbirno čiščenje zvoka je WeSep skupine WeNet z licenco Apache 2.0 in glasovnim kodirnikom WeSpeaker. Oba sta naučena na zbirki VoxCeleb (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "Neobvezni angleški model je Cohere Transcribe 2.0 podjetja Cohere Labs, z licenco Apache 2.0. Naučili smo ga šepetanja in sledenja enemu glasu ter ga pomanjšali.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "Neobvezni ruski model je GigaAM Multilingual v2 © Giga, z licenco MIT. Naučili smo ga slediti enemu glasu in ga pomanjšali.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Vgrajeni seznami besed uporabljajo FineWeb-2 (ODC-By 1.0), Habr Q&A in Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) ter CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Vgrajeni zvočni posnetki uporabljajo DEMAND in Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox in US Marine Band (javna domena). Aplikacija uporablja tudi transcribe.cpp, ggml in MLX Swift (MIT), Swift Numerics (Apache 2.0) ter UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Odkar ste Ramble prosili za izbris, se je nekaj spremenilo, zato ni bilo nič izbrisano. Izbrišite znova.";

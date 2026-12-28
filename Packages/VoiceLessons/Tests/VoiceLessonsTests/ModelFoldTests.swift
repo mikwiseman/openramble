@@ -61,6 +61,22 @@ private struct Tiny {
         #expect(throws: LessonError.self) { try SpeechModelFile(URL(fileURLWithPath: at.path + "2")) }
     }
 
+    /// Its memory was given back twice, and the second time it was somebody else's.
+    @Test func aFileThatEndsTooEarlyTakesNothingFromAnother() throws {
+        let folder = try folder(), whole = folder.appendingPathComponent("m"), short = folder.appendingPathComponent("n")
+        try Tiny().data.write(to: whole)
+        try Tiny().data.dropLast(300).write(to: short)
+        DispatchQueue.concurrentPerform(iterations: 4) { one in
+            for _ in 0..<1_000 {
+                if one == 0 {
+                    #expect(throws: LessonError.broken("model-short")) { try SpeechModelFile(short) }
+                } else {
+                    #expect((try? SpeechModelFile(whole).values("half")) == [1, -2])
+                }
+            }
+        }
+    }
+
     @Test func scalesAndShiftsAreWritten() throws {
         let folder = try folder(), from = folder.appendingPathComponent("m"), to = folder.appendingPathComponent("n")
         #expect(FileManager.default.createFile(atPath: from.path, contents: Tiny().data))

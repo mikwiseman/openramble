@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "הורדה · %@ מ״ב";
+"%@ MB" = "%@ מ״ב";
 "Retry · %@ MB" = "ניסיון חוזר · %@ מ״ב";
 
 "The file is copied into your history. Nothing leaves this Mac." = "הקובץ מועתק להיסטוריה שלך. שום דבר לא יוצא מ-Mac זה.";
@@ -389,6 +390,8 @@
 "More accurate English" = "אנגלית מדויקת יותר";
 "More accurate Russian and English" = "רוסית ואנגלית מדויקות יותר";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "מודל דיבור שני בודק את המילים ש-Ramble לא בטוח בהן. הטקסט מגיע רגע מאוחר יותר.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "מודל דיבור שני כותב את האנגלית שלך, עם פחות טעויות ברעש ובלחישה. הטקסט מגיע רגע מאוחר יותר.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "לא חובה. פחות טעויות, והטקסט מגיע רגע מאוחר יותר.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "אפשר להמשיך להכתיב. כדי לשחזר את המודלים יש להוריד שוב %@ מ״ב.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "לא ניתן היה לשכוח מה ש-Ramble למד על השפתיים שלך. Ramble ינסה שוב בהפעלה הבאה.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "לא ניתן היה למחוק את כל מה ש-Ramble למד. Ramble ינסה שוב בהפעלה הבאה.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "מודלים נוספים אופציונליים משתמשים ב-WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) ומשקלי קריאת שפתיים (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "ניקוי השמע האופציונלי הוא WeSep של קבוצת WeNet, ברישיון Apache 2.0, עם מקודד קול של WeSpeaker. שניהם אומנו על VoxCeleb (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "מודל האנגלית האופציונלי הוא Cohere Transcribe 2.0 של Cohere Labs, ברישיון Apache 2.0. לימדנו אותו לחישות ומעקב אחר קול אחד, והקטנו אותו.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "מודל הרוסית האופציונלי הוא GigaAM Multilingual v2 © Giga, ברישיון MIT. לימדנו אותו לעקוב אחר קול אחד, והקטנו אותו.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "רשימות המילים המובנות משתמשות ב-FineWeb-2 (ODC-By 1.0), Habr Q&A ו-Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) ו-CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "קטעי השמע המובנים משתמשים ב-DEMAND ו-Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox ו-US Marine Band (נחלת הכלל). היישום משתמש גם ב-transcribe.cpp, ggml ו-MLX Swift (MIT), Swift Numerics (Apache 2.0) ו-UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "משהו השתנה אחרי הבקשה למחוק, ולכן שום דבר לא נמחק. אפשר למחוק שוב.";

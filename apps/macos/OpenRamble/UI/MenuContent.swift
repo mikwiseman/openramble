@@ -129,6 +129,11 @@ struct MenuContent: View {
             .shortcutColumn(state.screenRecordingShortcut)
             .accessibilityHint(L10n.tr("Opens screen recording choices"))
 
+        case .copyLast:
+            // Without the words themselves: a menu is open in front of others.
+            Button(L10n.tr("Copy last dictation")) { state.copyLastDictation() }
+                .disabled(state.lastWordsToCopy == nil)
+
         case .microphonePicker:
             MicrophoneMenu(state: state)
 

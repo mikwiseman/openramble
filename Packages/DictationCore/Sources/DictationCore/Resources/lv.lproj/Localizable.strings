@@ -596,6 +596,7 @@
 "Show Ramble in" = "Rādīt Ramble";
 "Show support folder" = "Rādīt atbalsta mapi";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Runa tiek atpazīta šajā Mac. Ramble izmanto internetu tikai atjauninājumiem un jūsu pieprasīto runas modeļu, papildu modeļu vai nodarbību failu lejupielādei. Ja pievienojat citu ierīci, tā sinhronizējas tikai jūsu lokālajā tīklā.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Runa tiek atpazīta šajā Mac. Ramble izmanto internetu tikai atjauninājumiem un jūsu pieprasīto runas modeļu un papildu modeļu lejupielādei. Ja pievienojat citu ierīci, tā sinhronizējas tikai jūsu lokālajā tīklā.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Runa tiek atpazīta šajā Mac. Ramble izmanto internetu tikai atjauninājumiem un jūsu pieprasīto runas modeļu lejupielādei. Ja pievienojat citu ierīci, tā sinhronizējas tikai jūsu lokālajā tīklā.";
 "Speech model installation failed" = "Runas modeli neizdevās instalēt";
 "Speech model installation failed. %@" = "Runas modeli neizdevās instalēt. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Jūsu balss ir saglabāta. Savus čukstus varat pievienot vēlāk iestatījumos.";
 "Your whisper isn’t taught yet." = "Jūsu čuksti vēl nav iemācīti.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble vēl nepazīst jūsu čukstus. Jūsu ieraksts ir Vēsturē.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Čukstat? Ramble kļūdās retāk, kad pazīst jūsu čukstus.";
 
 /* DraftHoldRule */
 "Held for review" = "Aizturēts pārskatīšanai";

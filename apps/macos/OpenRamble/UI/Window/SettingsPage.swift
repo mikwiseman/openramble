@@ -305,9 +305,7 @@ private struct SettingsGroupRows: View {
                     .padding(.bottom, group == .privacy ? 10 : 4)
             }
             if group == .privacy {
-                Text(state.offersExtraFiles
-                    ? L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only.")
-                    : L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only."))
+                Text(state.privacyLead)
                     .written(WindowType.text, Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 600, alignment: .leading)

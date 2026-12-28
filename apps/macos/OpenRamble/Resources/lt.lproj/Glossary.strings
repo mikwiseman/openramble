@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Atsisiųsti · %@ MB";
+"%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Kartoti · %@ MB";
 
 "The file is copied into your history. Nothing leaves this Mac." = "Failas nukopijuojamas į istoriją. Viskas lieka šiame Mac kompiuteryje.";
@@ -389,6 +390,8 @@
 "More accurate English" = "Tikslesnė anglų kalba";
 "More accurate Russian and English" = "Tikslesnės rusų ir anglų kalbos";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Antras kalbos modelis patikrina žodžius, dėl kurių Ramble nėra tikras. Tekstas pasirodo akimirką vėliau.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Antras kalbos modelis rašo jūsų anglišką tekstą, su mažiau klaidų triukšme ir šnabždant. Tekstas pasirodo akimirką vėliau.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "Neprivaloma. Mažiau klaidų, o tekstas pasirodo akimirką vėliau.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Galite toliau diktuoti. Norint atkurti modelius reikės iš naujo atsisiųsti %@ MB.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Nepavyko pamiršti, ko Ramble išmoko apie jūsų lūpas. Ramble bandys dar kartą kitą kartą paleidus.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Nepavyko ištrinti visko, ko Ramble išmoko. Ramble bandys dar kartą kitą kartą paleidus.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Pasirenkami papildomi modeliai naudoja WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) ir skaitymo iš lūpų svorius (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Pasirenkamas garso valymas – WeNet grupės „WeSep“, licencija Apache 2.0, su „WeSpeaker“ balso koduotuvu. Abu apmokyti naudojant „VoxCeleb“ (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "Pasirenkamas anglų kalbos modelis yra „Cohere Labs“ „Cohere Transcribe 2.0“, licencija Apache 2.0. Išmokėme jį šnabždesio ir sekti vieną balsą bei sumažinome.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "Pasirenkamas rusų kalbos modelis yra „GigaAM Multilingual v2“ © Giga, licencija MIT. Išmokėme jį sekti vieną balsą ir sumažinome.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Įtraukti žodžių sąrašai naudoja FineWeb-2 (ODC-By 1.0), Habr Q&A ir Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) bei CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Įtraukti garso fragmentai naudoja DEMAND ir Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox ir US Marine Band (viešoji nuosavybė). Programa taip pat naudoja transcribe.cpp, ggml ir MLX Swift (MIT), Swift Numerics (Apache 2.0) bei UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Paprašius Ramble ištrinti, kažkas pasikeitė, todėl niekas nebuvo ištrinta. Ištrinkite dar kartą.";

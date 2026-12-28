@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Descărcați · %@ MB";
+"%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Reîncercați · %@ MB";
 
 "The file is copied into your history. Nothing leaves this Mac." = "Fișierul este copiat în istoric. Nimic nu părăsește acest Mac.";
@@ -389,6 +390,8 @@
 "More accurate English" = "Engleză mai precisă";
 "More accurate Russian and English" = "Rusă și engleză mai precise";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Un al doilea model de vorbire verifică cuvintele de care Ramble nu este sigur. Textul apare o clipă mai târziu.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Un al doilea model de vorbire scrie engleza ta, cu mai puține greșeli în zgomot și în șoaptă. Textul apare o clipă mai târziu.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "Opțional. Mai puține greșeli, iar textul apare o clipă mai târziu.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Puteți dicta în continuare. Pentru a restaura modelele, va trebui să descărcați din nou %@ MB.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Nu s-a putut uita ce a învățat Ramble despre buzele dvs.. Ramble va încerca din nou la următoarea pornire.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Nu s-a putut șterge tot ce a învățat Ramble. Ramble va încerca din nou la următoarea pornire.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Modelele suplimentare opționale folosesc WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) și ponderi pentru citirea pe buze (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Curățarea opțională a sunetului este WeSep, de la grupul WeNet, sub licența Apache 2.0, cu un codificator de voce WeSpeaker. Ambele au fost antrenate pe VoxCeleb (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "Modelul opțional pentru engleză este Cohere Transcribe 2.0 de la Cohere Labs, cu licență Apache 2.0. L-am învățat șoaptele și să urmărească o singură voce și l-am făcut mai mic.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "Modelul opțional pentru rusă este GigaAM Multilingual v2 © Giga, cu licență MIT. L-am învățat să urmărească o singură voce și l-am făcut mai mic.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Listele de cuvinte incluse folosesc FineWeb-2 (ODC-By 1.0), Habr Q&A și Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) și CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Sunetele incluse folosesc DEMAND și Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox și US Marine Band (domeniu public). Aplicația folosește și transcribe.cpp, ggml și MLX Swift (MIT), Swift Numerics (Apache 2.0) și UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Ceva s-a schimbat după ce ați cerut ca Ramble să șteargă, așa că nu s-a șters nimic. Ștergeți din nou.";

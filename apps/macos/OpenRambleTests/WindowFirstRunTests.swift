@@ -306,6 +306,14 @@ final class WindowFirstRunTests: XCTestCase {
         german.language = .german
         XCTAssertEqual(WhatsNew.features(for: german), [.cafeVoiceLock, .voiceNoteVsMeeting])
 
+        // The model of a language comes first, and only where it can be had and isn't yet.
+        var canHaveMore = german
+        canHaveMore.models = [.russian, .english]
+        XCTAssertEqual(
+            WhatsNew.features(for: canHaveMore), [.russianModel, .englishModel, .cafeVoiceLock, .voiceNoteVsMeeting]
+        )
+        XCTAssertEqual(WhatsNew.cardSummary(for: [.englishModel, .cafeVoiceLock]), SecondEarWords.writesEnglish)
+
         // Before macOS 14.2 nothing records this Mac's sound.
         for language in AppLanguage.allCases {
             let note = WhatsNew.Feature.voiceNoteVsMeeting

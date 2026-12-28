@@ -74,7 +74,8 @@ The release script requires:
 
 - a clean `main` branch exactly matching `origin/main`;
 - a successful CI run for the same commit, or the complete local check, which
-  the script then runs itself (`VERIFY=local`);
+  the script then runs itself (`VERIFY=local`), unless exactly the same files
+  passed it on this Mac in the last day;
 - matching marketing and bundle versions in `apps/macos/project.yml`;
 - English release notes at `docs/release-notes/<version>.md`;
 - an installed recognition model for both offline runtime checks;

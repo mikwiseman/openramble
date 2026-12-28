@@ -596,6 +596,7 @@
 "Show Ramble in" = "Kje prikazati Ramble";
 "Show support folder" = "Prikaži podporno mapo";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Govor se prepozna v tem Macu. Ramble se v splet poveže samo za posodobitve in prenos govornih modelov, dodatnih modelov ali datotek za lekcije, ki jih zahtevate. Če dodate drugo napravo, se usklajuje samo v vašem lokalnem omrežju.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Govor se prepozna v tem Macu. Ramble se v splet poveže samo za posodobitve in prenos govornih in dodatnih modelov, ki jih zahtevate. Če dodate drugo napravo, se usklajuje samo v vašem lokalnem omrežju.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Govor se prepozna v tem Macu. Ramble se v splet poveže samo za posodobitve in prenos govornih modelov, ki jih zahtevate. Če dodate drugo napravo, se usklajuje samo v vašem lokalnem omrežju.";
 "Speech model installation failed" = "Namestitev govornega modela ni uspela";
 "Speech model installation failed. %@" = "Namestitev govornega modela ni uspela. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Vaš glas je shranjen. Svoj šepet lahko dodate pozneje v Nastavitvah.";
 "Your whisper isn’t taught yet." = "Vaš šepet še ni naučen.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble še ne pozna vašega šepeta. Vaš posnetek je v Zgodovini.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šepetate? Ramble dela manj napak, ko pozna vaš šepet.";
 
 /* DraftHoldRule */
 "Held for review" = "Zadržano v pregled";

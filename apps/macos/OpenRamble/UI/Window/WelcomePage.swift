@@ -52,17 +52,33 @@ struct WelcomePage: View {
 
     private var setupPage: some View {
         GeometryReader { sheet in
-            let place = WelcomePlace(sheet: sheet.size.height, offersVoice: voice != nil)
+            let place = WelcomePlace(sheet: sheet.size.height, moreRows: moreRows)
+            let compact = sheet.size.height < 750
             PageWithFoot(foot: place.foot, reachesUp: true) {
-                ScrollView {
-                    setupWords(compact: sheet.size.height < 750)
-                        .frame(maxWidth: 636, alignment: .leading)
-                        .padding(.horizontal, 32)
-                        .padding(.top, place.top)
-                        .padding(.bottom, 16)
-                        .frame(maxWidth: .infinity)
+                WordsOverWayOut {
+                    ScrollView {
+                        setupWords(compact: compact)
+                            .frame(maxWidth: 636, alignment: .leading)
+                            .padding(.horizontal, 32)
+                            .padding(.top, place.top)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    // A row can end right at the edge, and then nothing else tells
+                    // that there are more.
+                    .scrollIndicatorsFlash(onAppear: true)
+                    WayOut(
+                        state: state,
+                        isAgain: isAgain,
+                        tryIt: { window.welcomeStage = .tryIt },
+                        leave: leave
+                    )
+                    .frame(maxWidth: 636, alignment: .leading)
+                    .padding(.horizontal, 32)
+                    .padding(.top, compact ? 12 : 24)
+                    .padding(.bottom, 16)
+                    .frame(maxWidth: .infinity)
                 }
-                .scrollBounceBehavior(.basedOnSize)
             } bottom: {
                 GrowingReeds(state: state, place: place)
             }
@@ -110,14 +126,13 @@ struct WelcomePage: View {
                 }
             }
             MoreModels(state: state)
-            WayOut(
-                state: state,
-                isAgain: isAgain,
-                tryIt: { window.welcomeStage = .tryIt },
-                leave: leave
-            )
-            .padding(.top, compact ? 4 : 10)
         }
+    }
+
+    /// What stands under the three things everybody needs.
+    private var moreRows: Int {
+        [voice != nil, state.upgradeState != nil, state.isHebrewModelAvailable && state.offersHebrewModelInSetup]
+            .count { $0 } + state.secondEars.shown.count
     }
 
     // MARK: - Beat 2: Live "Try dictation"
@@ -880,7 +895,8 @@ private struct ShareBar: View {
 }
 
 /// Models that are offered and not needed: a newer one, while the old one goes
-/// on writing, and Hebrew for a Mac with a Hebrew keyboard.
+/// on writing, Hebrew for a Mac with a Hebrew keyboard, and a better one for each
+/// language the person speaks. Nobody is asked which: their keyboards tell.
 private struct MoreModels: View {
     var state: AppState
 
@@ -910,6 +926,12 @@ private struct MoreModels: View {
                 }
             }
         }
+        ForEach(state.secondEars.shown, id: \.self) { language in
+            let plan = state.modelPlan(for: language, isFirstStart: true)
+            StepRow(title: plan.title, hint: plan.hint, isDone: false) {
+                LanguageModelSwitch(state: state, language: language)
+            }
+        }
     }
 
     private func row(_ status: ModelStatus, carryOut: @escaping (ModelStatus.Action) -> Void) -> some View {
@@ -924,6 +946,29 @@ private struct MoreModels: View {
 }
 
 // MARK: - The way out
+
+/// The words, and right under them the way out. Without room for all of them the
+/// words scroll, and the way out stays in sight: a row more once pushed it out.
+private struct WordsOverWayOut: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let parts = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
+        return proposal.replacingUnspecifiedDimensions(
+            by: CGSize(width: parts.map(\.width).max() ?? 0, height: parts.map(\.height).reduce(0, +))
+        )
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let whole = ProposedViewSize(width: bounds.width, height: nil)
+        let wayOut = subviews[1].sizeThatFits(whole).height
+        let words = min(subviews[0].sizeThatFits(whole).height, max(0, bounds.height - wayOut))
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: words))
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX, y: bounds.minY + words),
+            proposal: ProposedViewSize(width: bounds.width, height: wayOut)
+        )
+    }
+}
 
 private struct WayOut: View {
     var state: AppState

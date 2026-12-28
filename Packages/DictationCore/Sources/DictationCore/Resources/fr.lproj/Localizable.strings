@@ -596,6 +596,7 @@
 "Show Ramble in" = "Afficher Ramble dans";
 "Show support folder" = "Afficher le dossier de l’app";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "La parole est reconnue sur ce Mac. Ramble ne se connecte à Internet que pour les mises à jour et pour télécharger les modèles vocaux, modèles supplémentaires ou fichiers de leçons que vous demandez. Si vous ajoutez un autre appareil, il se synchronise uniquement sur votre réseau local.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "La parole est reconnue sur ce Mac. Ramble ne se connecte à Internet que pour les mises à jour et pour télécharger les modèles vocaux et les modèles supplémentaires que vous demandez. Si vous ajoutez un autre appareil, il se synchronise uniquement sur votre réseau local.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "La parole est reconnue sur ce Mac. Ramble ne se connecte à Internet que pour les mises à jour et pour télécharger les modèles vocaux que vous demandez. Si vous ajoutez un autre appareil, il se synchronise uniquement sur votre réseau local.";
 "Speech model installation failed" = "Échec de l’installation du modèle vocal";
 "Speech model installation failed. %@" = "Échec de l’installation du modèle vocal. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Votre voix est enregistrée. Vous pourrez ajouter votre chuchotement plus tard dans Réglages.";
 "Your whisper isn’t taught yet." = "Votre chuchotement n’est pas encore appris.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ne connaît pas encore votre chuchotement. Votre enregistrement est dans Historique.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Vous chuchotez ? Ramble fait moins d’erreurs une fois qu’il connaît votre chuchotement.";
 
 /* DraftHoldRule */
 "Held for review" = "En attente de vérification";

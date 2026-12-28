@@ -345,7 +345,8 @@ struct SpeechModelRow: View {
                     Button(L10n.tr("Cancel"), role: .cancel) {}
                 }
             }
-            // One row for all helper files (cleaner, spoken language helpers, lips).
+            ForEach(state.secondEars.shown, id: \.self) { LanguageModelRow(state: state, language: $0) }
+            // One row for the files behind "Only me" and "Also read my lips".
             if state.voicePack.summary.showsInModelsList {
                 VoicePackRow(controller: state.voicePack)
             }
@@ -378,7 +379,7 @@ struct SpeechModelRow: View {
     }
 }
 
-/// One row for all voice helper downloads (cleaner, language helpers, lips).
+/// One row for the sound cleaner and the lips.
 private struct VoicePackRow: View {
     var controller: VoicePackController
     @State private var asksToRemove = false
@@ -748,7 +749,10 @@ struct CreditsRow: View {
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .credits: SettingsSheet(title: Setting.credits.title) {
-                Credits(namesExtraModels: state.voicePack.canHaveAny, namesTheTeacher: state.lessons != nil)
+                Credits(
+                    extraModels: Set(VoiceBundleItem.allCases.filter(state.voicePack.canHave)),
+                    namesTheTeacher: state.lessons != nil
+                )
             }
             case .licences: SettingsSheet(title: L10n.tr("Licenses"), width: 640) { Licences() }
             }
@@ -757,8 +761,9 @@ struct CreditsRow: View {
 }
 
 struct Credits: View {
-    /// What nobody can download yet is not named among what Ramble is made with.
-    var namesExtraModels: Bool
+    /// The extra models this Mac has or can download. What nobody can download
+    /// yet is not named among what Ramble is made with.
+    var extraModels: Set<VoiceBundleItem>
     var namesTheTeacher: Bool
 
     var body: some View {
@@ -770,8 +775,18 @@ struct Credits: View {
             if namesTheTeacher {
                 line(L10n.mac("The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo."))
             }
-            if namesExtraModels {
+            if extraModels.contains(.lips) {
                 line(L10n.mac("Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)."))
+            } else {
+                if extraModels.contains(.englishHelper) {
+                    line(L10n.mac("The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller."))
+                }
+                if extraModels.contains(.russianHelper) {
+                    line(L10n.mac("The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller."))
+                }
+                if extraModels.contains(.cleaner) {
+                    line(L10n.mac("The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)."))
+                }
             }
             line(L10n.mac("Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)."))
             line(L10n.mac("Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)."))
