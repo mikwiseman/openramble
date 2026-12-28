@@ -80,6 +80,7 @@ RELEASE_RESULTS = {
 # Left by scripts/build-cohere-ear.sh and not committed. With it another app is
 # built than the one CI tested.
 SECOND_RECOGNIZER = "Packages/CohereEar/Package@swift-6.swift"
+WITHOUT_IT = ("dictation", "mac-core")
 
 
 def tree(revision: str = "HEAD") -> list[tuple[str, str]]:
@@ -192,7 +193,8 @@ def running(sha: str) -> list[str]:
 
 
 def state(job: str, sha: str) -> str:
-    if proven(name(job, tree(sha))):
+    same_app = job in WITHOUT_IT or not os.path.exists(SECOND_RECOGNIZER)
+    if same_app and proven(name(job, tree(sha))):
         return "green"
     # A job that waits for another one isn't listed yet.
     unfinished = [jobs for run, jobs in runs_of(sha, on="") if run["status"] != "completed"]

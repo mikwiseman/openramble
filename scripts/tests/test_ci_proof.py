@@ -145,6 +145,12 @@ class Release(unittest.TestCase):
         # A stranger's run of the same commit says nothing.
         self.assertEqual(state(False, owner="somebody/openramble"), "no")
 
+    def test_with_transcribe_cpp_another_app_is_built_than_at_github(self):
+        with mock.patch.object(module, "tree", return_value=[]), mock.patch.object(module, "proven", return_value=True), \
+             mock.patch.object(module, "runs_of", return_value=[]), mock.patch.object(module.os.path, "exists", return_value=True):
+            self.assertEqual([module.state(job, "abc") for job in ("dictation", "mac-core", "packages", "mac-app")],
+                             ["green", "green", "no", "no"])
+
     def test_waiting_ends_with_the_job(self):
         for end, code in (("green", 0), ("no", 1)):
             with mock.patch.object(module, "state", side_effect=["running", "running", end]):

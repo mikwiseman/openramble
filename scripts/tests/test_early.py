@@ -269,6 +269,24 @@ class TheWay(unittest.TestCase):
         times = json.loads((self.place / "home/times.jsonl").read_text())
         self.assertIn("the signed image", times["steps"])
 
+    def test_what_reads_the_other_russian_model_comes_along(self):
+        self.write("Packages/LocalASR/Sources/LocalASR/TheWhisperEar.swift", "")
+        self.write("scripts/build-dmg.sh", (self.root / "scripts/build-dmg.sh").read_text()
+                   + 'echo "with it: ${WITH_TRANSCRIBE_CPP:-0}" >> "$RAN"\n')
+        self.program(self.root / "scripts/build-cohere-ear.sh")
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "-m", "TheWhisper")
+        self.git("push", "--quiet", "origin", "feature")
+        # It is compiled with cmake, and that is asked before anything is built.
+        with self.assertRaisesRegex(early.Stop, "cmake"), mock.patch.object(early.shutil, "which", return_value=None):
+            self.run_it()
+        self.assertFalse([line for line in self.ran() if line.startswith("build-")])
+        self.program(self.place / "bin/cmake")
+        self.run_it()
+        built = [line.split()[0] for line in self.ran() if line.startswith("build-")]
+        self.assertEqual(built, ["build-ffi.sh", "build-cohere-ear.sh", "build-dmg.sh"])
+        self.assertIn("with it: 1", self.ran())
+
     def test_trying_publishes_nothing(self):
         self.run_it("--try")
         self.assertEqual(self.offered(), [("153", None)])

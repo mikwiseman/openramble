@@ -47,6 +47,9 @@ IMAGE = ROOT / "artifacts/dmg"
 ARCHIVE = ROOT / "artifacts/build/OpenRamble.xcarchive"
 SIGN_UPDATE = ROOT / "artifacts/early/packages/artifacts/sparkle/Sparkle/bin/sign_update"
 HOME = Path.home() / ".openramble/early"
+# An experiment of early versions: with this file in it, the app reads another model for
+# Russian, with transcribe.cpp. A normal version has only the stub (Packages/CohereEar).
+READS_WITH_TRANSCRIBE = "Packages/LocalASR/Sources/LocalASR/TheWhisperEar.swift"
 SETTINGS = {
     "SPARKLE_KEY_PATH": str(Path.home() / ".openramble/sparkle-key"),
     "DEVELOPER_ID": "Developer ID Application: WaiWai, LLC (R4A779QVVY)",
@@ -310,6 +313,8 @@ def ready() -> tuple[str, str]:
     if not said("git", "branch", "--remotes", "--contains", sha):
         raise Stop("This commit is not on GitHub. Push it first: the program is public, and so is its source.")
     check_keys()
+    if (ROOT / READS_WITH_TRANSCRIBE).exists() and not shutil.which("cmake"):
+        raise Stop("This version compiles transcribe.cpp, and cmake is not installed (brew install cmake).")
     return sha, said("git", "show", "origin/main:docs/appcast.xml")
 
 
@@ -357,14 +362,17 @@ def forward(trying: bool, say: str) -> None:
     notes = (f"{say.strip()}\n\n" if say else "") + written.read_text()
     print(f"→ {version}, early version {number}, from {sha[:8]}")
 
+    parts, more = ["build-ffi.sh", "build-dmg.sh"], {}
+    if (ROOT / READS_WITH_TRANSCRIBE).exists():
+        parts, more = ["build-ffi.sh", "build-cohere-ear.sh", "build-dmg.sh"], {"WITH_TRANSCRIBE_CPP": "1"}
     steps = Steps(HOME / f"logs/{number}")
     begun = time.monotonic()
     try:
         steps.start("surfaces", "bash", "-c", "./scripts/check-network-surface.sh && ./scripts/check-diagnostics-surface.sh")
         test_dictation(steps, sha)
-        steps.start("the signed image", "bash", "-c", "./scripts/build-ffi.sh && ./scripts/build-dmg.sh",
+        steps.start("the signed image", "bash", "-c", " && ".join(f"./scripts/{part}" for part in parts),
                     FFI_PLATFORMS="macos", APPLE_SILICON_ONLY="1", BUILD_NUMBER_OVERRIDE=number,
-                    REQUIRE_NOTARIZATION="1")
+                    REQUIRE_NOTARIZATION="1", **more)
         steps.finish()
     finally:
         steps.stop()
