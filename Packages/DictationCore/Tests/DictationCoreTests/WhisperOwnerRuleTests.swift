@@ -423,14 +423,13 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.sureEnglish = { _ in
-            [TwoReaders.Word(text: "colleague", certainty: 0.99, start: 0, end: 0.5),
-             TwoReaders.Word(text: "speaking", certainty: 0.99, start: 0.6, end: 1)]
+            "the other person spoke here".split(separator: " ").map { .init(text: String($0), certainty: 0.99, start: 0, end: 0.1) }
         }
         let out = try await runTake(
             samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000),
             signs: AimSigns([0, 1, 0, 0, 0, -0.5]),
             transcribeSamples: { _ in
-                ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                ASRResult(text: "the other person spoke", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
             secondEar: ear, whisperOwner: WhisperOwnerSource(judge: judge),
             configure: { $0.expectsEnglish = true }
@@ -438,7 +437,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(judge.askCount, 1)
         XCTAssertEqual(out.typed, [])
         XCTAssertEqual(out.finished.first?.holdReason, .unverifiedWhisper)
-        XCTAssertEqual(out.waiting, "Colleague speaking")
+        XCTAssertEqual(out.waiting, "The other person spoke here")
     }
 
     func testAnAimedWhisperThatIsNotProvenThePersonsWaitsForAClick() async throws {
@@ -561,7 +560,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertNil(out.waiting)
     }
 
-    func testBlankAimedWhisperFollowsLastConfirmedLanguageWithOnlyEnglishInstalled() async throws {
+    func testABlankWhisperAloneIsNeverWrittenByTheAimedEnglish() async throws {
         for (text, english) in [
             ("please open that window", true),
             ("откройте окно в комнате", false),
@@ -606,7 +605,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 result.set(ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true))
             }
             let typed = await inserter.insertedTexts
-            XCTAssertEqual(typed.dropFirst().map { $0.lowercased() }, english ? ["reply"] : [], text)
+            XCTAssertEqual(Array(typed.dropFirst()), [], text)
         }
     }
 
