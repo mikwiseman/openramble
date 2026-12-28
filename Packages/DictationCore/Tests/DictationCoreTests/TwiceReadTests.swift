@@ -90,4 +90,20 @@ final class TwiceReadTests: XCTestCase {
         let empty = try await read(alone, take(""), source(hears: page), samples: 32_000)
         XCTAssertEqual(empty, .notAsked)
     }
+
+    func testAimedWhisperKeepsTaughtWordsAndStillCorrectsOtherWords() async throws {
+        var helper = SecondEarSource(
+            taught: [DictionaryReplacement(spoken: "week end", written: "WeekEnd", inflects: false)],
+            readers: [.english: { _, _ in nil }], isEnglish: { _ in true }
+        )
+        let first = take("open week end tomorrow")
+        helper.sureEnglish = source(hears: "open weak and tomorrow").sureEnglish
+        for signs in [whisper, [0, 1, 0, 0, 0, 0]] {
+            let result = try await read(signs, first, helper)
+            XCTAssertEqual(result, .first)
+        }
+        helper.sureEnglish = source(hears: "open week end today").sureEnglish
+        let result = try await read(whisper, first, helper)
+        guard case .text("open week end today", _) = result else { return XCTFail("\(result)") }
+    }
 }
