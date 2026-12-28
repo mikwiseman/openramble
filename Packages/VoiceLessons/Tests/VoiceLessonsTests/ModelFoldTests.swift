@@ -61,6 +61,29 @@ private struct Tiny {
         #expect(throws: LessonError.self) { try SpeechModelFile(URL(fileURLWithPath: at.path + "2")) }
     }
 
+    /// A file that is refused gives its memory back once. Given back twice, the second time takes
+    /// away what another thread was handed in between, and the program ends in the middle of a read.
+    @Test func aRefusedFileTakesNobodysMemory() async throws {
+        let folder = try folder(), whole = folder.appendingPathComponent("m"), short = folder.appendingPathComponent("s")
+        #expect(FileManager.default.createFile(atPath: whole.path, contents: Tiny().data))
+        #expect(FileManager.default.createFile(atPath: short.path, contents: Tiny().data.dropLast(300)))
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for reader in 0..<4 {
+                group.addTask {
+                    for _ in 0..<500 {
+                        if reader % 2 == 0 {
+                            #expect(throws: LessonError.broken("model-short")) { try SpeechModelFile(short) }
+                        } else {
+                            let half = try SpeechModelFile(whole).values("half")
+                            #expect(half == [1, -2])
+                        }
+                    }
+                }
+            }
+            try await group.waitForAll()
+        }
+    }
+
     @Test func scalesAndShiftsAreWritten() throws {
         let folder = try folder(), from = folder.appendingPathComponent("m"), to = folder.appendingPathComponent("n")
         #expect(FileManager.default.createFile(atPath: from.path, contents: Tiny().data))
