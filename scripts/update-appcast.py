@@ -47,16 +47,11 @@ def sparkle(tag: str) -> str:
     return f"{{{SPARKLE_NS}}}{tag}"
 
 
-def inline(text: str) -> str:
-    """Bold is the one mark inside a line."""
-    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(text))
-
-
 def notes_to_html(text: str) -> str:
     """Turn notes into simple markup.
 
     Markdown headings become HTML headings, lines starting with “-” become lists,
-    the rest become paragraphs, and **bold** stays bold.
+    and the rest become paragraphs.
     Nothing else is intentionally supported: the release notes are not the place for
     layout, and full-fledged markdown would entail a dependency.
     """
@@ -65,7 +60,7 @@ def notes_to_html(text: str) -> str:
 
     def flush() -> None:
         if bullets:
-            items = "".join(f"<li>{inline(item)}</li>" for item in bullets)
+            items = "".join(f"<li>{html.escape(item)}</li>" for item in bullets)
             blocks.append(f"<ul>{items}</ul>")
             bullets.clear()
 
@@ -80,7 +75,7 @@ def notes_to_html(text: str) -> str:
             blocks.append(f"<h2>{html.escape(line[2:].strip())}</h2>")
         else:
             flush()
-            blocks.append(f"<p>{inline(line)}</p>")
+            blocks.append(f"<p>{html.escape(line)}</p>")
     flush()
 
     return "".join(blocks)
