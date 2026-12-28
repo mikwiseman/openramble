@@ -3834,6 +3834,8 @@ public final class DictationController {
             }
         }
         if isReadTwice {
+            // A punctuation-only first reading is blank here as well as in readTwice.
+            if !EmptyTakeFallback.hasSpokenContent(effectiveText) { (effectiveText, effectiveWords) = ("", []) }
             // Where nobody looks for words again, the judge's sound opens no way back either.
             whisperOwnerState?.skippedSilenceRecoveryForClearest = false
         } else {
