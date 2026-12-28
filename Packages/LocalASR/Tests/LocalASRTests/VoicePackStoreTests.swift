@@ -652,6 +652,20 @@ final class VoicePackStoreTests: XCTestCase {
         }
     }
 
+    /// The other model for Russian has its address, and runs on a library that only early
+    /// versions carry. So it is offered in a copy that can read it, and nowhere else.
+    func testTheOtherModelForRussianIsOfferedWhereThisCopyReadsIt() async throws {
+        let store = VoicePackStore(
+            modelsRoot: modelsRoot, manifests: try VoicePackManifests.allBundled(),
+            downloader: URLSessionModelDownloader(), isAppleSilicon: true, memory: 16 << 30
+        )
+        let snapshot = await store.currentSnapshot()
+        XCTAssertEqual(snapshot.canDownload[.otherRussianHelper], SecondEarModel.readsTheWhisper)
+        XCTAssertEqual(snapshot.canDownload[.russianHelper], true)
+        let model = SecondEarModel.all(russian: .otherRussianHelper).first { $0.language == .russian }
+        XCTAssertEqual(model?.canDownload, true)
+    }
+
     // MARK: - Manually placed files are recognized as ready and never deleted by remove
 
     func testManuallyPlacedCleanerCountsAsReadyAndIsPreservedByRemove() async throws {
