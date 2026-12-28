@@ -293,6 +293,10 @@ See [docs/release.md](docs/release.md) and [AGENTS.md](AGENTS.md).
 ## Development
 
 - Prefer a failing test before the implementation.
+- Without a Mac, on Linux with Swift 6.4: `scripts/test-on-linux.py` runs 3,100 of
+  the 3,300 tests of `DictationCore` and `LocalASR` in two minutes, and
+  `scripts/test-on-linux.py VoicePack` only those that fit. Run it before you ask
+  for a Mac.
 - Keep policy decisions in small, pure types rather than view models.
 - Before committing, run `./scripts/check.sh` or at minimum all three Swift
   package test suites.

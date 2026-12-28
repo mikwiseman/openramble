@@ -478,9 +478,10 @@ jobs:
         shell: bash
         run: scripts/check-desktop-portability.sh --objects "$(ls -td target/debug/build/ramble-engine-*/out | head -1)"
 
-  # 2,700 of the package's tests, on machines that nobody waits for. Whoever
-  # broke something knows it here after four minutes, while the Macs of "Package
-  # tests" are still being waited for. They run everything and have the last word.
+  # 3,100 tests of DictationCore and LocalASR, on machines that nobody waits for.
+  # Whoever broke something knows it here after a few minutes, while the Macs of
+  # "Package tests" are still being waited for. They run everything and have the
+  # last word.
   dictation-on-linux:
     name: Dictation on Linux
     needs: changes

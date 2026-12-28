@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""DictationCore's tests on Linux, where no Mac is needed and nothing waits in line.
+"""The tests of DictationCore and LocalASR on Linux, where no Mac is needed and nothing waits in line.
 
-    scripts/test-on-linux.py              all of them (three minutes, then a minute and a half)
+    scripts/test-on-linux.py              all of them (four minutes, then two)
     scripts/test-on-linux.py Lips|Whisper only the classes or tests that fit
 
-Needs Swift 6.2 or newer. 2,709 of the package's 2,740 tests run here, the whole
-way of a take among them, so most mistakes show before a Mac has to be found. It
-doesn't replace the Mac: drawing, sound capture and what Apple's own frameworks do
-are left out, and the job "Package tests" still runs everything.
+Needs Swift 6.2 or newer. 3,100 of their 3,300 tests run here, the whole way of a
+take and the list of models among them, so most mistakes show before a Mac has to be
+found. It doesn't replace the Mac: drawing, sound files, the camera and what Apple's
+own frameworks do are left out, and the job "Package tests" still runs everything.
 
-The package is copied to .build-linux with the few changes below. A change that no
-longer fits stops with the name of the file.
+The packages are copied to .build-linux with the few changes below. A change that no
+longer fits stops with the name of the file. What Apple brings along has a small
+stand-in in scripts/linux.
 """
 
 from __future__ import annotations
@@ -27,25 +28,36 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts/ci"))
 import side_by_side  # noqa: E402
 
-PACKAGE = ROOT / "Packages/DictationCore"
-# In a place like the repository's own, so tests find the files of other parts.
-COPY = ROOT / ".build-linux/Packages/DictationCore"
+# Laid out like the repository, so tests find the files of other parts.
+COPY = ROOT / ".build-linux"
+# Its Package.swift, and stand-ins for what Apple's frameworks bring along.
 LINUX = ROOT / "scripts/linux"
+PACKAGES = ("DictationCore", "LocalASR")
 # One test may take this long. The slowest takes 20 seconds.
 LIMIT = 90
 
 LEFT_OUT = {
-    # They draw.
-    "Sources": {"Line", "Poster", "ReedMotion", "ReedPainter", "Reeds"},
-    "Tests": {
+    "DictationCore": {
+        # They draw.
+        "Line", "Poster", "ReedMotion", "ReedPainter", "Reeds",
         "LineTests", "PosterTests", "ReedLayerTests", "ReedMotionTests", "ReedPainterTests", "ReedsTests",
         "ShapedLineTests",
         # Apple's words for a length of time.
         "RambleNumbersTests",
     },
+    "LocalASR": {
+        # They read sound and films with Apple's frameworks, or look for a face.
+        "AudioFileReader", "CameraCheck", "LocalAudioAsset", "OreMouthFinder", "SoundPacking",
+        "AudioFileReaderTests", "CameraCheckTests", "OreAdapterEncoderHintsTests",
+        "OreCameraOffsetTrackerTests", "OreThreeMicJoinerTests", "SoundPackingTests",
+    },
 }
 
 CHANGES = {
+    "DictationPriority": [(
+        "flock(l_start: 0, l_len: 1, l_pid: 0, l_type: Int16(type), l_whence: Int16(SEEK_SET))",
+        "flock(l_type: Int16(type), l_whence: Int16(SEEK_SET), l_start: 0, l_len: 1, l_pid: 0)",
+    )],
     "FreeSpace": [
         (".volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey", ".volumeAvailableCapacityKey"),
         ("values?.volumeAvailableCapacityForImportantUsage,", "values?.volumeAvailableCapacity.map(Int64.init),"),
@@ -63,11 +75,17 @@ CHANGES = {
         )""",
         '"\\(value) \\(unit) \\(digits)"',
     )],
+    "SecondEarModel": [("byteCount = info.st_size", "byteCount = Int64(info.st_size)"), ("st_ctimespec", "st_ctim")],
 }
 
 # What cannot be green here, and why. Everything else has to be.
 KNOWN = {
     "Linux has no mark for \"not into the backup\"": [
+        "LipSumsPrivacyTests.testExistingLipSumsAndCameraOffsetFileAreHardenedOnInit",
+        "LipSumsPrivacyTests.testOreLipLearnerCreates0700DirAnd0600BackupExcludedSumFiles",
+        "LipSumsPrivacyTests.testPersonalEyesAndCompiledE1CacheAre0600BackupExcludedAndTightenedOnOpen",
+        "PersonalModelTests.testAWholeVersionOfThisModelIsReady",
+        "PersonalModelTests.testManualModelFoldersAreExcludedFromBackupWhenPresent",
         "PrivateFilePermissionsTests.testHardenPrivateDirectoryEnforces0700And0600WithoutCreatingAbsentDir",
         "PrivateFilePermissionsTests.testVoiceCleanerOwnerStoreWrites0600ExcludedAndTightensExistingFile",
         "PrivateFilePermissionsTests.testVoiceLockProfileStoreWrites0600ExcludedAndTightensExistingFile",
@@ -101,13 +119,21 @@ def write(path: Path, text: bytes) -> None:
     path.write_bytes(text)
 
 
-def for_linux(name: str, text: str) -> str:
+def for_linux(name: str, text: str, package: str) -> str:
     text = re.sub(r"\bDarwin\b(?=\.|$)", "DarwinStub", text, flags=re.MULTILINE)
     if name == "DictationController":
         # On a Mac Foundation brings it along.
         text = text.replace("import Foundation\n", "import DarwinStub; import Foundation\n", 1)
     if name == "EmptyTakeTests":
         text = text.replace("import AVFoundation\n", "\n", 1)
+    if package == "LocalASR" and name != "ProcessDiskReads":
+        # What only the Mac has is worth testing here too.
+        text = text.replace("#if os(macOS)", "#if os(macOS) || os(Linux)")
+    if name == "OreThreeMicJoiner":
+        # Its second half reads and writes files with Apple's frameworks.
+        slower = re.search(r"(?ms)^    static func decimate3x.*?^    }\n", text)[0]
+        text = text.replace("import AVFoundation\n", "").split("/// Standalone multi-channel WAV joiner")[0]
+        text += f"enum OreThreeMicJoiner {{\n{slower}}}\n"
     for old, new in CHANGES.get(name, []):
         if old not in text:
             raise SystemExit(f"{name}.swift no longer has what scripts/test-on-linux.py changes there: {old}")
@@ -115,36 +141,53 @@ def for_linux(name: str, text: str) -> str:
     return text
 
 
-def lay() -> None:
-    wanted: dict[Path, bytes] = {
-        COPY / "Package.swift": (LINUX / "Package.swift").read_bytes(),
-        COPY / "Sources/CoreGraphics/CoreGraphics.swift": (LINUX / "CoreGraphics.swift").read_bytes(),
-        COPY / "Sources/DarwinStub/DarwinStub.swift": (LINUX / "DarwinStub.swift").read_bytes(),
-        COPY / "Tests/DictationCoreTests/Audio.swift": (LINUX / "Audio.swift").read_bytes(),
-    }
-    for kind, folder in (("Sources", "Sources/DictationCore"), ("Tests", "Tests/DictationCoreTests")):
-        for path in (PACKAGE / folder).rglob("*"):
+def part(text: str, begin: str) -> str:
+    """One type from a file that as a whole needs a Mac."""
+    return re.search(rf"(?ms)^{re.escape(begin)}.*?^}}\n", text)[0]
+
+
+def lay(package: str) -> None:
+    here, copy = ROOT / "Packages" / package, COPY / "Packages" / package
+    if copy.is_symlink():
+        copy.unlink()
+    wanted: dict[Path, bytes] = {}
+    for path in (LINUX / package).iterdir():
+        folder = {"Audio": f"Tests/{package}Tests", "Beside": f"Sources/{package}"}
+        wanted[copy / folder.get(path.stem, f"Sources/{path.stem}") / path.name] = path.read_bytes()
+    for folder in (f"Sources/{package}", f"Tests/{package}Tests"):
+        for path in (here / folder).rglob("*"):
             if not path.is_file() or path.name == ".DS_Store":
                 continue
-            to = COPY / path.relative_to(PACKAGE)
+            to = copy / path.relative_to(here)
             if path.suffix != ".swift":
                 wanted[to] = path.read_bytes()
-            elif path.stem not in LEFT_OUT[kind]:
-                wanted[to] = for_linux(path.stem, path.read_text()).encode()
-    # The numbers of a day stand beside the picture of the year.
-    day = re.search(r"(?ms)^public struct YearDay.*?^}\n", (PACKAGE / "Sources/DictationCore/Poster.swift").read_text())
-    wanted[COPY / "Sources/DictationCore/YearDay.swift"] = f"import Foundation\n\n{day.group()}".encode()
+            elif path.stem not in LEFT_OUT[package]:
+                wanted[to] = for_linux(path.stem, path.read_text(), package).encode()
+    if package == "DictationCore":
+        # The numbers of a day stand beside the picture of the year.
+        day = part((here / "Sources/DictationCore/Poster.swift").read_text(), "public struct YearDay")
+        wanted[copy / "Sources/DictationCore/YearDay.swift"] = f"import Foundation\n\n{day}".encode()
+    if package == "LocalASR":
+        camera = (here / "Sources/LocalASR/CameraCheck.swift").read_text()
+        same = re.search(r"static let repeatFrameMaxMAE.*", camera)[0]
+        wanted[copy / "Sources/LocalASR/CameraCheck.swift"] = f"enum CameraCheck {{ {same} }}\n".encode()
 
     for path, text in wanted.items():
         write(path, text)
     for folder in ("Sources", "Tests"):
-        for path in (COPY / folder).rglob("*"):
+        for path in (copy / folder).rglob("*"):
             if path.is_file() and path not in wanted:
                 path.unlink()
-    for place, beside in ((ROOT, COPY.parents[1]), (ROOT / "Packages", COPY.parent)):
+
+
+def lay_all() -> None:
+    for package in PACKAGES:
+        lay(package)
+    write(COPY / "Package.swift", (LINUX / "Package.swift").read_bytes())
+    for place, beside in ((ROOT, COPY), (ROOT / "Packages", COPY / "Packages")):
         for path in place.iterdir():
             link = beside / path.name
-            if path.name not in ("Packages", "DictationCore", ".build-linux", ".git") and not link.is_symlink():
+            if path.name not in ("Packages", *PACKAGES, COPY.name, ".git", ".build") and not link.is_symlink():
                 link.symlink_to(path)
 
 
@@ -156,48 +199,50 @@ def build() -> None:
     # Without debug information: it takes four times the memory and twice the time.
     built = run(["swift", "build", "--build-tests", "-Xswiftc", "-gnone"])
     if built.returncode != 0:
-        said = re.sub(r"\x1b\[[0-9;]*m", "", built.stdout + built.stderr).replace(f"{COPY}/", "Packages/DictationCore/")
+        said = re.sub(r"\x1b\[[0-9;]*m", "", built.stdout + built.stderr).replace(f"{COPY}/", "")
         errors = list(dict.fromkeys(line for line in said.splitlines() if re.search(r"\.swift:\d+:\d+: error:", line)))
         print("\n".join(errors[:40]) or said[-4000:])
-        raise SystemExit("DictationCore does not compile on Linux.")
+        raise SystemExit("It does not compile on Linux.")
 
 
-def test(classes: dict[str, list[str]]) -> tuple[dict[str, str], dict[str, str], list[str]]:
+def test(classes: list[tuple[str, str, list[str]]]) -> tuple[dict[str, str], dict[str, str], list[str]]:
     """How every test ended, what each class said, and which are red without being KNOWN."""
-    program = COPY / ".build/debug/DictationCoreTests-test-runner"
-    if not program.exists():
-        program = next((COPY / ".build/debug").glob("*.xctest"))
     said: dict[str, str] = {}
 
     def ended(group: side_by_side.Group, output: str, _: float) -> None:
-        said[group.tests[0].split("/")[0]] = output.replace(f"{COPY}/", "Packages/DictationCore/")
+        said[group.tests[0].split("/")[0]] = output.replace(f"{COPY}/", "")
 
-    def group(name: str, tests: list[str]) -> side_by_side.Group:
-        return side_by_side.Group("DictationCoreTests", tests, [str(program), f"DictationCoreTests.{name}"], COPY)
+    def group(bundle: str, name: str, tests: list[str]) -> side_by_side.Group:
+        built = COPY / ".build/debug"
+        program = built / f"{bundle}-test-runner"  # Swift 6.2 and 6.3 put all of them into one.
+        if not program.exists():
+            program = next(built.glob("*.xctest"))
+        package = COPY / "Packages" / bundle.removesuffix("Tests")
+        return side_by_side.Group(bundle, tests, [str(program), f"{bundle}.{name}"], package)
 
     def alone(name: str) -> side_by_side.Group:
-        one = name.split(".", 1)[1]
-        return group(one, [one])
+        bundle, one = name.split(".", 1)
+        return group(bundle, one, [one])
 
     def short(name: str) -> str:
         """As in KNOWN: Class.test."""
         return name.split(".", 1)[1].replace("/", ".")
 
-    groups = [group(name, tests) for name, tests in classes.items()]
-    results = side_by_side.run(groups, os.cpu_count() or 2, LIMIT, ended)
+    results = side_by_side.run([group(*one) for one in classes], os.cpu_count() or 2, LIMIT, ended)
     known = {one for one in results if short(one) in KNOWN_NAMES}
     red = side_by_side.once_more(results, alone, LIMIT, ended, known)
     return {short(one): end for one, end in results.items()}, said, [short(one) for one in red]
 
 
-def swift_testing() -> str:
+def swift_testing() -> int:
     """The few tests written with the newer library have a runner of their own."""
     ran = run(["swift", "test", "--skip-build", "--disable-xctest"], timeout=300)
-    count = re.search(r"Test run with (\d+) tests?.* passed", ran.stdout + ran.stderr)
+    # Each package has its own.
+    count = sum(map(int, re.findall(r"Test run with (\d+) tests?.* passed", ran.stdout + ran.stderr)))
     if ran.returncode != 0 or not count:
         print((ran.stdout + ran.stderr)[-4000:])
         raise SystemExit("The tests written with Swift Testing failed.")
-    return count[1]
+    return count
 
 
 def main(arguments: list[str]) -> int:
@@ -205,20 +250,19 @@ def main(arguments: list[str]) -> int:
         print(__doc__)
         return 2
     begun = time.monotonic()
-    lay()
+    lay_all()
     build()
     print(f"Built in {time.monotonic() - begun:.0f} s", flush=True)
-    classes = side_by_side.listed(run(["swift", "test", "list", "--skip-build"]).stdout).get("DictationCoreTests", {})
-    if not classes:
-        raise SystemExit("swift test list names no tests.")
     pattern = arguments[0] if arguments else ""
-    if pattern:
-        chosen = {name: [one for one in tests if re.search(pattern, one.replace("/", "."))] for name, tests in classes.items()}
-        classes = {name: classes[name] for name, tests in chosen.items() if tests}
-        if not classes:
-            raise SystemExit(f"No test fits {pattern}.")
-    else:
-        classes = {name: tests for name, tests in classes.items() if name not in ONLY_BY_NAME}
+    listed = side_by_side.listed(run(["swift", "test", "list", "--skip-build"]).stdout)
+    classes = [
+        (bundle, name, tests)
+        for bundle, all_of_it in listed.items()
+        for name, tests in all_of_it.items()
+        if (any(re.search(pattern, one.replace("/", ".")) for one in tests) if pattern else name not in ONLY_BY_NAME)
+    ]
+    if not classes:
+        raise SystemExit(f"No test fits {pattern}." if pattern else "swift test list names no tests.")
     begun = time.monotonic()
     results, said, red = test(classes)
     newer = "" if pattern else f" and {swift_testing()} of Swift Testing"
