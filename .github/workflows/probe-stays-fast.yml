@@ -1,0 +1,88 @@
+name: Probe, what the iPhone's search draws again
+# Temporary. Counts StaysFastHomeTests many times, each time in a fresh app, in
+# three states: as main has it, repaired, and repaired with rows that never
+# count as equal. The last one has to be red.
+on:
+  push:
+    branches: [claude/project-thread-q9ynog]
+    paths: [.github/workflows/probe-stays-fast.yml]
+permissions:
+  contents: read
+jobs:
+  count:
+    name: ${{ matrix.state }}, ${{ matrix.mac }}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26-intel]
+        state: [main, repaired, broken]
+        include:
+          - {mac: macos-26, state: repaired}
+    env:
+      KEY: OpenRambleTests/StaysFastHomeTests/testAChangeElsewhereDoesNotDrawWhatWasFound
+      DATA: ${{ github.workspace }}/apps/ios/.build/DerivedData
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: {fetch-depth: 0}
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+      - name: The state to count
+        run: |
+          if [[ "${{ matrix.state }}" == main ]]; then
+            git checkout 559a4b81f -- apps/ios Packages/DictationCore
+          elif [[ "${{ matrix.state }}" == broken ]]; then
+            python3 - <<'P'
+          p = 'apps/ios/OpenRamble/UI/HomeView.swift'
+          s = open(p).read()
+          for old in ('one.caption == other.caption && one.passage == other.passage',
+                      'one.today == other.today && one.exact == other.exact && one.related == other.related'):
+              assert s.count(old) == 1, old
+              s = s.replace(old, 'false && ' + old)
+          open(p, 'w').write(s)
+          P
+          fi
+          git diff --stat HEAD
+      - name: The shared core for the simulator of an Intel Mac
+        if: endsWith(matrix.mac, 'intel')
+        run: sed -i '' 's/aarch64-apple-ios-sim/x86_64-apple-ios/g' scripts/build-ffi.sh
+      - name: Build
+        run: |
+          set -o pipefail
+          FFI_PLATFORMS=ios ./scripts/build-ffi.sh > /dev/null
+          xcodegen=$(scripts/pinned-xcodegen.sh)
+          cd apps/ios
+          "$xcodegen" generate > /dev/null
+          xcodebuild -project OpenRambleiOS.xcodeproj -scheme OpenRamble \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DATA" \
+            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build-for-testing \
+            | grep --line-buffered -E "error:|\*\* .* \*\*"
+      - name: Count
+        run: |
+          phone=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          r = sorted((r for r in d if "iOS-" in r and any(x["name"].startswith("iPhone") for x in d[r])), key=lambda r: [int(p) for p in r.split("iOS-")[1].split("-")])[-1]
+          p = [x for x in d[r] if x["name"].startswith("iPhone")]
+          print(([x for x in p if x["name"].endswith("Pro")] or p)[0]["udid"])')
+          xcrun simctl boot "$phone" || true
+          xcrun simctl bootstatus "$phone" -b > /dev/null
+          run=$(find "$DATA/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)
+          count() {
+            xcodebuild test-without-building -xctestrun "$run" -destination "id=$phone" \
+              -parallel-testing-enabled NO -only-testing:"$2" \
+              -test-iterations "$1" -test-repetition-relaunch-enabled YES > "$3.log" 2>&1 || true
+            echo "== $3, $1 times each"
+            grep -oE "Test Case '.*' (passed|failed)" "$3.log" | sed -E "s/.* ([A-Za-z0-9]+)\]' /\1 /" | sort | uniq -c
+            grep -E "error:" "$3.log" | sed -E 's/^.*StaysFast/StaysFast/' | sort | uniq -c | sort -rn | head -12
+          }
+          { count 20 "$KEY" search
+            count 5 OpenRambleTests/StaysFastHomeTests whole-class; } | tee count.txt
+          { echo '```'; cat count.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: count-${{ matrix.state }}-${{ matrix.mac }}
+          path: "*.log"
