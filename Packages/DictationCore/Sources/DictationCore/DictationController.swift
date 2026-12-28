@@ -3831,7 +3831,10 @@ public final class DictationController {
                 ))
             }
         }
-        if !isReadTwice {
+        if isReadTwice {
+            // Where nobody looks for words again, the judge's sound opens no way back either.
+            whisperOwnerState?.skippedSilenceRecoveryForClearest = false
+        } else {
             guard await recoverFromSilence() else { return }
         }
 
@@ -3950,7 +3953,8 @@ public final class DictationController {
             guard let resolved = await resolveWhisperOwnerBeforeHold(
                 &whisperOwnerState, recording: recording, session: session, releasedAt: releasedAt,
                 scope: scope, bufferedSamples: bufferedSamples, allowedSamples: allowedSamplesForHold,
-                primaryIntact: primaryIntact,
+                // Read twice, the text stands. The judge only says whose it is.
+                primaryIntact: primaryIntact && !(isReadTwice && EmptyTakeFallback.hasSpokenContent(effectiveText)),
                 effectiveText: effectiveText, effectiveWords: effectiveWords,
                 isVoiceLockActive: voiceLockActiveForHold,
                 cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false,
@@ -4434,7 +4438,9 @@ public final class DictationController {
         defer { preFlightTask?.cancel() }
 
         if cleaner != nil, cleaning == nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
-        let finalHelper = recoveredText == nil && !isReadTwice ? helper?.limitingEnglish(eyes?.english?.reads) : nil
+        // The judge's sound was read by the first one only.
+        let mayHearAgain = !isReadTwice || whisperOwnerState?.usedClearest == true
+        let finalHelper = recoveredText == nil && mayHearAgain ? helper?.limitingEnglish(eyes?.english?.reads) : nil
         func hearAgain() async -> TextPipeline.Run? {
             var run: TextPipeline.Run
             if let helperRun {
