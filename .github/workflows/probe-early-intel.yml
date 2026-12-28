@@ -25,70 +25,30 @@ jobs:
           gh release download v0.70.2 --pattern 'OpenRamble-*.dmg' --dir "$RUNNER_TEMP/old"
           gh release download v0.70.3 --pattern 'OpenRamble-*.dmg' --dir "$RUNNER_TEMP/new"
           ls -l "$RUNNER_TEMP"/{old,new}
-      - name: Ways to give an app settings of its own
+      - name: The published app opens in an empty home
         if: always()
-        timeout-minutes: 8
+        timeout-minutes: 5
         run: |
-          cat > "$RUNNER_TEMP/probe.swift" <<'S'
-          import Foundation
-          let name = CommandLine.arguments[1]
-          UserDefaults(suiteName: name)!.set("here", forKey: "where")
-          CFPreferencesAppSynchronize(name as CFString)
-          print("  reads back:", UserDefaults(suiteName: name)!.string(forKey: "where") ?? "nothing")
-          print("  library:", FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].path)
-          S
-          swiftc -o "$RUNNER_TEMP/probe" "$RUNNER_TEMP/probe.swift"
+          defaults write is.waiwai.dictation theirs -string untouched
+          defaults read is.waiwai.dictation > "$RUNNER_TEMP/before.txt"
           mkdir -p "$RUNNER_TEMP/m" && hdiutil attach "$RUNNER_TEMP"/new/*.dmg -nobrowse -readonly -mountpoint "$RUNNER_TEMP/m" >/dev/null
-          app="$RUNNER_TEMP/m/OpenRamble.app/Contents/MacOS/OpenRamble"
-          deny='(version 1)(allow default)(deny mach-lookup (global-name "com.apple.cfprefsd.agent") (global-name "com.apple.cfprefsd.daemon"))'
-          real() { defaults read "$1" 2>/dev/null | wc -l | tr -d ' '; }
-          for way in none daemon sandbox both; do
-            home=$(cd "$(mktemp -d)" && pwd -P)
-            with=(env CFFIXED_USER_HOME="$home")
-            case $way in daemon|both) with+=(__CFPREFERENCES_AVOID_DAEMON=1);; esac
-            case $way in sandbox|both) with+=(sandbox-exec -p "$deny");; esac
-            echo "== $way"
-            "${with[@]}" "$RUNNER_TEMP/probe" "is.waiwai.probe-$way" || true
-            echo "  lines in the real settings: $(real "is.waiwai.probe-$way")"
-            ls "$home/Library/Preferences" 2>/dev/null | sed 's/^/  own file: /' || true
-            [[ $way != none ]] || continue
-            "${with[@]}" "$app" > "$home/said.txt" 2>&1 & id=$!
-            sleep 15
-            kill -0 $id 2>/dev/null && echo "  the app lives" || { echo "  the app is gone"; tail -5 "$home/said.txt"; }
-            screencapture -x "$RUNNER_TEMP/$way.png" || true
-            kill -KILL $id 2>/dev/null || true
-            wait $id 2>/dev/null || true
-            echo "  the app's lines in the real settings: $(real is.waiwai.dictation)"
-            find "$home" -not -path '*/Caches/*' | sed "s#$home#  ~#" | head -30
-            head -5 "$home/said.txt" | cut -c1-200
-          done
+          (sleep 25; screencapture -x "$RUNNER_TEMP/open.png") &
+          time ./scripts/open-in-an-empty-home.sh "$RUNNER_TEMP/m/OpenRamble.app" 30
+          defaults read is.waiwai.dictation | diff "$RUNNER_TEMP/before.txt" - && echo "their settings are untouched"
           ls "$HOME/Library/Application Support" | grep -i ramble && echo "IT WROTE INTO THE REAL LIBRARY" || echo "the real library is untouched"
+          ls "$HOME/Library/Preferences" | grep waiwai
           hdiutil detach "$RUNNER_TEMP/m" -force
+      - name: An app that ends at once is noticed
+        if: always()
+        timeout-minutes: 2
+        run: |
+          mkdir -p "$RUNNER_TEMP/Broken.app/Contents/MacOS"
+          printf '#!/bin/bash\necho a fault; sleep 2\nexit 5\n' > "$RUNNER_TEMP/Broken.app/Contents/MacOS/Broken"
+          chmod +x "$RUNNER_TEMP/Broken.app/Contents/MacOS/Broken"
+          ./scripts/open-in-an-empty-home.sh "$RUNNER_TEMP/Broken.app" 2>&1 | tee "$RUNNER_TEMP/broken.txt" || true
+          grep -q "ended by itself after . s (code 5)" "$RUNNER_TEMP/broken.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: screens
           path: ${{ runner.temp }}/*.png
-      - name: 0.70.2 accepts 0.70.3, and nothing else
-        if: always()
-        timeout-minutes: 4
-        run: |
-          cat > "$RUNNER_TEMP/try.py" <<'P'
-          import importlib.util, os, re, sys
-          from pathlib import Path
-          spec = importlib.util.spec_from_file_location("early", "scripts/early.py")
-          early = importlib.util.module_from_spec(spec); spec.loader.exec_module(early)
-          place = Path(os.environ["RUNNER_TEMP"])
-          old, new = next((place / "old").glob("*.dmg")), next((place / "new").glob("*.dmg"))
-          signature = re.search(r'edSignature="([^"]+)"', Path("docs/appcast.xml").read_text())[1]
-          with early.app_in(old) as a, early.app_in(new) as b:
-              early.accepts(a, b, new, signature)
-              print("accepted")
-              for name, words in {"the older one": (b, a, old, signature), "another file": (a, b, old, signature)}.items():
-                  try:
-                      early.accepts(*words)
-                      sys.exit(f"{name} was accepted")
-                  except early.Stop as trouble:
-                      print(f"{name}: refused, {trouble}")
-          P
-          time python3 "$RUNNER_TEMP/try.py"

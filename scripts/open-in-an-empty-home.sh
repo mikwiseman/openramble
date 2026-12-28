@@ -4,10 +4,18 @@
 #   ./scripts/open-in-an-empty-home.sh /path/OpenRamble.app [seconds]
 #
 # An app that ends right after its start can't even fetch the version that repairs
-# it, so this is asked before anybody gets one. The release build keeps everything
-# in the person's own library and settings, and somebody may be dictating on this
-# Mac. CFFIXED_USER_HOME moves both elsewhere. Whether macOS really does that is
-# tried first with a small program, and without it the app is not opened.
+# it, so this is asked before anybody gets one. Somebody may be dictating on this
+# Mac meanwhile, so the app gets nothing of theirs:
+#
+# - The library is in an empty folder (CFFIXED_USER_HOME).
+# - The settings are closed. CFFIXED_USER_HOME doesn't move them: macOS goes on
+#   writing them into the person's own home, with its daemon and without it.
+# - macOS isn't asked for permissions. With the person's own, two Rambles would hear
+#   the dictation key, and the words would be typed twice.
+# - There is no network.
+#
+# Whether all of that holds is tried first with a small program. If it doesn't, the
+# app is not opened.
 set -euo pipefail
 app="${1:?usage: open-in-an-empty-home.sh /path/OpenRamble.app [seconds]}"
 seconds="${2:-12}"
@@ -22,17 +30,36 @@ cleanup() {
 }
 trap cleanup EXIT
 
-probe=is.waiwai.empty-home-probe
-said=$(CFFIXED_USER_HOME="$home" swift - "$probe" <<'S'
+# Its own settings start with the bundle identifier, and so does the probe's name.
+cat > "$home/closed.sb" <<'PROFILE'
+(version 1)
+(allow default)
+(deny network*)
+(deny mach-lookup
+  (global-name "com.apple.cfprefsd.agent") (global-name "com.apple.cfprefsd.daemon")
+  (global-name "com.apple.tccd") (global-name "com.apple.tccd.system"))
+(deny file-read* file-write* (regex #"/Library/Preferences/(ByHost/)?is\.waiwai\."))
+PROFILE
+closed() { CFFIXED_USER_HOME="$home" sandbox-exec -f "$home/closed.sb" "$@"; }
+
+probe="is.waiwai.empty-home-probe.$$"
+cat > "$home/probe.swift" <<'SWIFT'
+import ApplicationServices
 import Foundation
-let settings = UserDefaults(suiteName: CommandLine.arguments[1])!
-settings.set("here", forKey: "where")
-CFPreferencesAppSynchronize(CommandLine.arguments[1] as CFString)
+let name = CommandLine.arguments[1]
+UserDefaults(suiteName: name)!.set("here", forKey: "where")
+CFPreferencesAppSynchronize(name as CFString)
 print(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].resolvingSymlinksInPath().path)
-S
-)
+print(AXIsProcessTrusted() ? "may type" : "may not type")
+SWIFT
+swiftc -o "$home/probe" "$home/probe.swift"
+said=$(closed "$home/probe" "$probe")
 if [[ "$said" != "$home"* && "$said" != "${home#/private}"* ]]; then
   echo "macOS keeps the library at $said, so the app is not opened here." >&2
+  exit 1
+fi
+if [[ "$said" != *"may not type" ]]; then
+  echo "The app would have the person's permission to type, so it is not opened here." >&2
   exit 1
 fi
 if defaults read "$probe" where >/dev/null 2>&1; then
@@ -41,7 +68,8 @@ if defaults read "$probe" where >/dev/null 2>&1; then
   exit 1
 fi
 
-CFFIXED_USER_HOME="$home" "$program" > "$home/said.txt" 2>&1 &
+# exec, so that the number is the app's own and not a shell's around it.
+(export CFFIXED_USER_HOME="$home"; exec sandbox-exec -f "$home/closed.sb" "$program") > "$home/said.txt" 2>&1 &
 opened=$!
 for ((second = 0; second < seconds; second++)); do
   sleep 1
