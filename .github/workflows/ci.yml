@@ -35,6 +35,7 @@ jobs:
       contents: read
       actions: read
     outputs:
+      apple: ${{ steps.detect.outputs.apple }}
       packages: ${{ steps.proven.outputs.packages }}
       mac_app: ${{ steps.proven.outputs.mac_app }}
       mac_image: ${{ steps.proven.outputs.mac_image }}
@@ -462,6 +463,21 @@ jobs:
         run: |
           cargo test --no-fail-fast -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi -p ramble-game \
             --all-features
+
+  # 2,700 of the package's tests, on machines that nobody waits for. Whoever
+  # broke something knows it here after six minutes, while the Macs of "Package
+  # tests" are still being waited for. They run everything and have the last word.
+  dictation-on-linux:
+    name: Dictation on Linux
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
+    runs-on: ubuntu-24.04
+    container: swift:6.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
+    timeout-minutes: 20
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends python3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: ./scripts/test-on-linux.py
 
   # The arithmetic of a lesson, on the processor: MLX has no Mac in it here. The
   # Mac's own build of the helper is part of the image in "Mac app and release".
