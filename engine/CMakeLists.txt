@@ -198,6 +198,16 @@ if(UNIX)
         target_compile_definitions(team-bench PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
     endif()
 
+    # The wait for the sentences of a whisper to be weighed.
+    add_executable(sentences-bench tools/sentences_bench.c)
+    target_link_libraries(sentences-bench PRIVATE ore)
+    if(NOT APPLE)
+        target_compile_definitions(sentences-bench PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+    endif()
+    if(NOT MSVC)
+        target_compile_options(sentences-bench PRIVATE -Wall -Wextra -ffp-contract=off)
+    endif()
+
     # Four-network synthetic chain benchmark (made-up weights & made-up sound).
     add_executable(chain-bench tools/chain_bench.c)
     target_link_libraries(chain-bench PRIVATE ore)
