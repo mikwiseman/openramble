@@ -85,6 +85,16 @@ final class AppPathsTests: XCTestCase {
         XCTAssertNotEqual(Notification.Name.said(notice, by: "Ramble Lips").rawValue, notice)
     }
 
+    /// The command and the plugin work for the installed one: nobody may take them over from there.
+    func testAPrivateCopyDoesNotOfferTheCommandOrThePlugin() {
+        for setting in Setting.allCases {
+            let isOffered = setting.isShown(showsForgetLips: true, hasAudioProcesses: true, ownFolder: "Ramble Lips")
+            XCTAssertEqual(isOffered, setting != .aiApps && setting != .commandLine, "\(setting)")
+            XCTAssertTrue(setting.isShown(showsForgetLips: true, hasAudioProcesses: true, ownFolder: nil))
+        }
+        XCTAssertEqual(Setting.matching(L10n.tr("Integrations")), [.aiApps, .commandLine], "the installed one has them")
+    }
+
     func testLegacySupportDirectoryIsMigrated() throws {
         let legacy = root.appending(path: ["Wai", "Dictation"].joined(), directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)
