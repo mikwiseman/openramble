@@ -141,6 +141,7 @@ measure() {
   "$tools/chain-bench" --lips "$given/lips.gguf" || return 1
   english=$(find "$support/OpenRamble/Models" -name 'second-ear-en-*.gguf' 2>/dev/null | head -1)
   [[ -z "$english" ]] || "$tools/judge-bench" "$english" web/ramble/tests/inaugural.wav --noisy
+  echo "The wait after the key is \"all\" for a whisper of that length. The lips are read meanwhile."
 }
 
 [[ "$(sysctl -n hw.optional.arm64 2>/dev/null)" == 1 ]] || stop "This needs Apple silicon."

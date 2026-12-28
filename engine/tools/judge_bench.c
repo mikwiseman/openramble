@@ -3,19 +3,21 @@
 //   judge-bench ENGLISH.gguf CLIP.wav [--seconds 3,5,8,12] [--rounds N] [--noisy] [--cpu]
 //
 // ENGLISH is the second model for English (ore_scribe.h). A take is the clip's first
-// seconds. It reads the take and then weighs three sentences of it, as the app does
-// where the camera saw the person whisper (LipListeners in DictationCore). The lips'
-// share of the wait comes from chain-bench --lips.
+// seconds. It does what the app does where the camera saw the person whisper
+// (LipListeners in DictationCore): it reads the take, reads it again while it follows a
+// voice, for which its Voice Lock file has to lie beside it, and then goes back to the
+// plain sound and weighs four sentences. `all` is the English model's part of the wait.
+// The lips are read at the same time, and their part comes from chain-bench --lips.
 //
-// Three sentences that agree cost nothing, so two of them get other words here: one
-// has two words in the wrong place, the other a wrong end. --noisy lays noise as loud
-// as the voice over the clip: an unsure model takes longer. No words are printed.
+// Sentences that agree cost nothing, so three of them get other words here: two words in
+// the wrong place, a wrong end, both. --noisy lays noise as loud as the voice over the
+// clip: an unsure model takes longer. The voice is made up. No words are printed.
 #include "ore_scribe.h"
 #include "tools.h"
 
 #include <math.h>
 
-enum { SENTENCES = 3, LONGEST = 4096, WORDS = 512, MAX_ROUNDS = 64 };
+enum { SENTENCES = 4, STEPS = 4096, LONGEST = 4096, WORDS = 512, MAX_ROUNDS = 64 };
 
 // The sentence with two words changed places, and with its last quarter written backwards.
 static void other_words(char sentence[SENTENCES][LONGEST]) {
@@ -29,8 +31,8 @@ static void other_words(char sentence[SENTENCES][LONGEST]) {
         sentence[k][0] = 0;
         for (int i = 0; i < n; ++i) {
             int from = i;
-            if (k == 1 && n > 3 && (i == n / 3 || i == n / 3 + 1)) from = 2 * (n / 3) + 1 - i;
-            if (k == 2 && i >= n - n / 4) from = 2 * n - n / 4 - 1 - i;
+            if (k != 2 && n > 3 && (i == n / 3 || i == n / 3 + 1)) from = 2 * (n / 3) + 1 - i;
+            if (k >= 2 && i >= n - n / 4) from = 2 * n - n / 4 - 1 - i;
             to += (size_t) snprintf(sentence[k] + to, LONGEST - to, "%s%.80s", i ? " " : "", word[from]);
         }
     }
@@ -78,16 +80,23 @@ int main(int argc, char ** argv) {
         return 1;
     }
     if (noisy) add_noise(clip, n);
+    static float voice[256], likeness[STEPS][4];
+    const int    follows = ore_scribe_model_has_lock(english);
+    for (int i = 0; i < 256; ++i) voice[i] = i % 3 ? 0.06f : -0.06f;
+    for (int i = 0; i < STEPS; ++i) likeness[i][0] = likeness[i][1] = 0.5f, likeness[i][3] = 1;
     if (cpu) ore_scribe_set_gpu_enabled(scribe, 0);
+    if (follows) ore_scribe_warm_lock(scribe, voice);
+    else printf("no Voice Lock file beside the model, so nothing is read while it follows a voice\n");
     printf("milliseconds, the middle one of %d rounds, on the %s\n", rounds, ore_scribe_uses_gpu(scribe) ? "graphics chip" : "processor");
-    printf("%8s %6s %6s %6s %7s\n", "seconds", "words", "read", "judge", "rounds");
+    printf("%8s %6s %6s %6s %6s %6s %7s\n", "seconds", "words", "read", "follow", "judge", "all", "rounds");
     for (const char * p = lengths; *p;) {
         char *       end;
         const double seconds = strtod(p, &end);
         if (end == p) break;
         p = *end == ',' ? end + 1 : end;
         const int take = (int) (seconds * 16000 < (double) n ? seconds * 16000 : (double) n);
-        double    read[MAX_ROUNDS], judge[MAX_ROUNDS];
+        const int steps = take / 1280 + 1 < STEPS ? take / 1280 + 1 : STEPS;
+        double    read[MAX_ROUNDS], follow[MAX_ROUNDS], judge[MAX_ROUNDS], all[MAX_ROUNDS];
         int       n_words = 0, judged = 0;
         for (int r = -1; r < rounds; ++r) {  // the first round warms up
             const int at = r < 0 ? 0 : r;
@@ -99,15 +108,28 @@ int main(int argc, char ** argv) {
             ore_scribe_opinion o[SENTENCES];
             memset(o, 0, sizeof(o));
             for (int i = 0; i < SENTENCES; ++i) o[i].sentence = sentence[i], o[i].chances = chances[i], o[i].most = WORDS;
+            follow[at] = 0;
             t0 = now_ms();
+            if (follows) {
+                ore_scribe_set_speaker_cond(scribe, voice, likeness[0], steps);
+                ore_scribe_expect(scribe, sentence[0]);
+                if (ore_scribe_run(scribe, clip, take, "en") != ORE_OK) return 1;
+                follow[at] = now_ms() - t0;
+                t0 = now_ms();
+                ore_scribe_set_speaker_cond(scribe, NULL, NULL, 0);
+                ore_scribe_expect(scribe, sentence[0]);
+                if (ore_scribe_run(scribe, clip, take, "en") != ORE_OK) return 1;
+            }
             if (ore_scribe_judge(scribe, "en", o, SENTENCES) != ORE_OK) return 1;
             judge[at] = now_ms() - t0;
+            all[at]   = read[at] + follow[at] + judge[at];
             ore_scribe_timings told;
             ore_scribe_last_timings(scribe, &told);
             judged  = told.judge_rounds;
             n_words = o[0].n_words;
         }
-        printf("%8.1f %6d %6.0f %6.0f %7d\n", take / 16000.0, n_words, middle(read, rounds), middle(judge, rounds), judged);
+        printf("%8.1f %6d %6.0f %6.0f %6.0f %6.0f %7d\n", take / 16000.0, n_words, middle(read, rounds), middle(follow, rounds),
+               middle(judge, rounds), middle(all, rounds), judged);
         fflush(stdout);
     }
     ore_scribe_close(scribe), ore_scribe_model_close(english);

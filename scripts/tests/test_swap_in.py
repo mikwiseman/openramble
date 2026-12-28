@@ -33,7 +33,8 @@ class SwapIn(unittest.TestCase):
         self.home = Path(folder.name).resolve()
         self.open = self.home / "open"
         self.open.mkdir()
-        self.data = self.home / "Library/Application Support/OpenRamble"
+        self.support = self.home / "Library/Application Support"
+        self.data = self.support / "OpenRamble"
         self.apps = self.home / "Applications"
         self.kept = self.home / ".openramble/before-lips"
         for name, words in PROGRAMS.items():
@@ -70,7 +71,7 @@ class SwapIn(unittest.TestCase):
                                                     "PYTHONPATH": str(self.home / "bin")} | more)
 
     def everything(self):
-        return {str(file.relative_to(self.home)): file.read_bytes() for folder in (self.apps, self.data)
+        return {str(file.relative_to(folder)): file.read_bytes() for folder in (self.apps, self.support)
                 for file in folder.rglob("*") if file.is_file()} | {"settings": self.settings_now()}
 
     def settings_now(self):
@@ -91,9 +92,9 @@ class SwapIn(unittest.TestCase):
         self.assertIn("are all there", made.stdout)
         self.assertFalse((self.open / "7").exists(), "the old one was asked to end")
         self.assertEqual(self.opened(), [f"{self.apps}/OpenRamble.app/Contents/MacOS"])
-        now, reader = self.everything(), "Library/Application Support/OpenRamble/Models/LipReader/lips.gguf"
+        now, reader = self.everything(), "OpenRamble/Models/LipReader/lips.gguf"
         self.assertEqual({name for name in now if now[name] != self.before.get(name)},
-                         {"Applications/OpenRamble.app/Contents/Info.plist", "Applications/OpenRamble.app/Contents/MacOS/OpenRamble",
+                         {"OpenRamble.app/Contents/Info.plist", "OpenRamble.app/Contents/MacOS/OpenRamble",
                           reader, "settings"})
         self.assertEqual(set(self.before) - set(now), set())
         self.assertEqual(now["settings"], self.settings | {"lipReadingEnabled": False}, "the camera waits for the person")
@@ -109,7 +110,7 @@ class SwapIn(unittest.TestCase):
         made = self.swap("back")
         self.assertEqual(made.returncode, 0, made.stderr)
         self.assertEqual(self.everything(), self.before | {
-            "Library/Application Support/OpenRamble/History/history.json": b"since", "settings": self.settings | {"words": 9}})
+            "OpenRamble/History/history.json": b"since", "settings": self.settings | {"words": 9}})
         self.assertIn("nothing", self.swap("back").stderr)
 
     def test_back_with_the_data_from_then_keeps_the_newer_beside_it(self):
