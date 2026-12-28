@@ -36,6 +36,15 @@ else
   [[ -n "$OUT" ]] || { echo "No ramble-engine build under $TARGET/release/build." >&2; exit 1; }
 fi
 
+# Microsoft's compiler gives every function a section of the same name. GNU's
+# reader then takes the labels of one function for another's, starts again in
+# the middle of an instruction there, and reports instructions nobody wrote.
+READER=objdump
+if [[ "${OS:-}" == Windows_NT ]]; then
+  READER=llvm-objdump
+  command -v "$READER" > /dev/null || { echo "This check needs $READER on Windows." >&2; exit 1; }
+fi
+
 OBJECTS=()
 while IFS= read -r object; do OBJECTS+=("$object"); done < <(
   find "$OUT" -maxdepth 1 -type f \( -name '*-ore*.o' -o -name '*-ore*.obj' \) | sort)
@@ -56,7 +65,7 @@ AVX=0
 WIDE=0
 for object in "${OBJECTS[@]}"; do
   name=$(basename "$object")
-  counts=$(objdump -d --no-show-raw-insn "$object" | awk -v newer="$NEWER" '
+  counts=$("$READER" -d --no-show-raw-insn "$object" | awk -v newer="$NEWER" '
     /^ *[0-9a-f]+:/ {
       total++
       if ($2 ~ /^v/)      avx++
@@ -85,8 +94,8 @@ for object in "${OBJECTS[@]}"; do
       # Only avx2_ functions may use the newer instructions. These
       # are reached only through ore_eyes_x86_ops_pick, which asks the
       # processor. Everything beside them must run on the first ones.
-      outside=$(objdump -d --no-show-raw-insn "$object" | awk -v newer="$NEWER" '
-        /^[0-9a-f]+ </      { name = $2 }
+      outside=$("$READER" -d --no-show-raw-insn "$object" | awk -v newer="$NEWER" '
+        /^[0-9a-f]+ </ && $2 !~ /^<\$LN/ { name = $2 }
         /^ *[0-9a-f]+:/ && ($2 ~ /^v/ || $2 ~ newer) && name !~ /^<_?avx2_/ { seen[name]++ }
         END { for (n in seen) printf "%s ", n }')
       [[ -z "$outside" ]] || { echo "  Newer instructions outside the avx2_ functions: $outside" >&2; status=1; }
@@ -95,8 +104,9 @@ for object in "${OBJECTS[@]}"; do
       guarded=$(objdump -t "$object" 2> /dev/null | grep -c '__isa_available' || true)
       if [[ "$avx" -ne 0 || ( "$later" -ne 0 && "$guarded" -eq 0 ) ]]; then
         echo "  $name runs before any kernel is chosen and needs a newer processor than the first x86-64 ones:" >&2
-        objdump -d --no-show-raw-insn "$object" | awk -v newer="$NEWER" \
-          '/^ *[0-9a-f]+:/ && ($2 ~ /^v/ || $2 ~ newer) { print "   " $0 }' | head -5 >&2
+        "$READER" -d --no-show-raw-insn "$object" | awk -v newer="$NEWER" \
+          '/^[0-9a-f]+ </ && $2 !~ /^<\$LN/ { name = $2 }
+           /^ *[0-9a-f]+:/ && ($2 ~ /^v/ || $2 ~ newer) { print "   " name $0 }' | head -5 >&2
         status=1
       elif [[ "$later" -ne 0 ]]; then
         echo "  ($name asks the processor before it uses those: __isa_available)"

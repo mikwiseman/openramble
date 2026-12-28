@@ -1219,8 +1219,9 @@ private enum GameDoorMenuProbe {
     static var captured: NSMenu?
 
     private static var own: IMP?
-    /// By this one a SwiftUI `Menu` opens. A menu nobody catches stands on the
-    /// screen and holds the program until a hand closes it.
+    private static var opened: NSObjectProtocol?
+    /// By this one a SwiftUI `Menu` opens on macOS 27. A menu nobody catches
+    /// stands on the screen and holds the program until a hand closes it.
     private static let opening = NSClassFromString("NSCocoaMenuImpl").flatMap {
         class_getInstanceMethod($0, NSSelectorFromString(
             "popUpMenu:atLocation:width:view:selectedItemIndexProvider:font:positioningRect:flags:options:"
@@ -1233,11 +1234,28 @@ private enum GameDoorMenuProbe {
             MainActor.assumeIsolated { note(menu) }
         }
         own = opening.map { method_setImplementation($0, imp_implementationWithBlock(read)) }
+        // Before macOS 27 it opens another way. There the menu really opens, is
+        // read once it stands, and is closed at once.
+        opened = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
+        ) { notice in
+            guard let menu = notice.object as? NSMenu else { return }
+            MainActor.assumeIsolated { captured = menu }
+            RunLoop.main.perform(inModes: [.eventTracking, .common]) {
+                MainActor.assumeIsolated {
+                    guard let captured else { return }
+                    note(captured)
+                    captured.cancelTrackingWithoutAnimation()
+                }
+            }
+        }
     }
 
     static func end() {
         exchange()
         if let opening, let own { method_setImplementation(opening, own) }
+        if let opened { NotificationCenter.default.removeObserver(opened) }
+        opened = nil
         rows = nil
         captured = nil
     }
