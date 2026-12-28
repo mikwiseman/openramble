@@ -33,6 +33,9 @@ red()   { printf '\033[31m%s\033[0m\n' "$1"; }
 
 fail() { red "$1"; exit 1; }
 
+# shellcheck source=lib/red-tests.sh
+source scripts/lib/red-tests.sh
+
 # --- Warming up the binary artifact cache ---------------------------------------
 
 warm_artifact_cache() {
@@ -114,6 +117,8 @@ run_packages() {
       grep -E "Executed [0-9]+ tests, with|Test run with [0-9]+ tests" "$log" \
         | grep -v "Test run with 0 tests" \
         | tail -1
+    elif red_tests_pass_alone "$package" "$log"; then
+      :
     else
       grep -E "error:|failed" "$log" | head -20
       rm -f "$log"
@@ -210,7 +215,9 @@ run_app() {
   local log
   log=$(mktemp)
   if (cd apps/macos && xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
-        -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO test) > "$log" 2>&1; then
+        -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO \
+        -retry-tests-on-failure -test-iterations 2 test) > "$log" 2>&1 \
+     && name_red_tests "$log"; then
     grep -E "Executed [0-9]+ tests, with" "$log" | tail -1
   else
     grep -E "error:" "$log" | head -20

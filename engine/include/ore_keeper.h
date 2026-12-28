@@ -29,6 +29,7 @@ size_t       ore_keeper_bytes(const ore_keeper * s);
 
 // Start a new person. Learn one spoken take per call, all takes weighted equally.
 // place[k] holds three complex numbers relative to mic 1, re, im, re, im, re, im.
+// Empty lessons and a silent mic 1 are rejected without changing the place.
 // The pitch is k * 31.25 Hz. The updated place can be saved outside the keeper.
 void ore_keeper_reset(ore_keeper * s);
 int  ore_keeper_learn(ore_keeper * s, const float * const mic[3], int n, float (*place)[6]);

@@ -63,6 +63,8 @@ public final class OreWhisperOwnerPlaceStore: @unchecked Sendable {
 
     public let fileURL: URL
     private let lock = NSLock()
+    // Serialize the entire read/learn/write sequence without blocking readers or deletion during C work.
+    private let adding = NSLock()
     private var cached: OreWhisperOwnerPlace?
     private var loadedFromDisk = false
     private var blockedByPendingDeletion = false
@@ -116,9 +118,12 @@ public final class OreWhisperOwnerPlaceStore: @unchecked Sendable {
             return false
         }
 
+        let requestedGeneration = expectedGeneration ?? currentGeneration
+        adding.lock()
+        defer { adding.unlock() }
         let start: (gen: UInt64, base: OreWhisperOwnerPlace?)? = lock.withLock {
             guard !blockedByPendingDeletion else { return nil }
-            if let expectedGeneration, generation != expectedGeneration { return nil }
+            guard generation == requestedGeneration else { return nil }
             return (generation, loadLocked())
         }
         guard let start else { return false }

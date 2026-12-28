@@ -56,6 +56,15 @@ class Feed(unittest.TestCase):
         self.assertEqual(early.findtext(f"{SPARKLE}shortVersionString"), "0.73.0")
         self.assertIn("It whispers", early.findtext("description"))
 
+    def test_bold_words_are_bold_and_nothing_else_is_markup(self):
+        self.notes.write_text("- **New.** a & <b>\n\nIt keeps **your voice**, 2 ** 3.\n")
+        self.publish("153")
+        item = ET.parse(self.feed).getroot().find("channel").find("item")
+        self.assertEqual(
+            item.findtext("description"),
+            "<ul><li><strong>New.</strong> a &amp; &lt;b&gt;</li></ul>"
+            "<p>It keeps <strong>your voice</strong>, 2 ** 3.</p>")
+
     def test_a_normal_version_ends_the_early_ones_before_it(self):
         self.publish("153")
         self.early("153.1")

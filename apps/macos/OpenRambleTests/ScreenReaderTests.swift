@@ -376,17 +376,40 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
+    /// Each language brings a row, and two of them pushed the way out down under
+    /// the reeds, where nobody saw it and no click reached it.
+    func testTheWayOutAnswersUnderEveryRowInEveryWindow() async throws {
+        let own = [NSSize(width: 1_180, height: 760), NSSize(width: 1_200, height: 800), NSSize(width: 620, height: 560)]
+        for languages in [["en"], ["en", "ru"]] {
+            for size in own {
+                let (_, model) = try await clickTheWayOut(L10n.mac("Try it"), languages: languages, size: size)
+                try await wait("Try it, \(languages) in \(size)") { model.welcomeStage == .tryIt }
+                window?.close()
+            }
+        }
+        let (state, model) = try await clickTheWayOut(L10n.tr("Skip"), languages: ["en", "ru"], size: own[2])
+        try await wait("Skip in the smallest window") { model.page == .home }
+        XCTAssertTrue(state.hasCompletedOnboarding)
+    }
+
     /// Everything is ready, and the reeds stand at their full height. The
     /// button is found by its name, because every row above it moves it.
-    private func clickTheWayOut(_ name: String) async throws -> (AppState, WindowModel) {
+    private func clickTheWayOut(
+        _ name: String, languages: [String] = [], size: NSSize = NSSize(width: 1_200, height: 800)
+    ) async throws -> (AppState, WindowModel) {
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
         try harness.installModelMarker()
         let state = harness.makeState(), model = WindowModel()
+        // Not the languages of whoever runs this.
+        state.secondEars.memory = 32 * 1_073_741_824
+        state.secondEars.person = { ([], languages) }
         await state.refreshModelState()
         XCTAssertTrue(state.modelState.isReady)
+        XCTAssertEqual(state.secondEars.shown.count, languages.count, "a switch for each language")
         model.go(to: .welcome)
         let window = show(state, model)
+        window.setContentSize(size)
         XCTAssertEqual(model.page, .welcome)
         XCTAssertTrue(state.accessibilityGranted && state.microphoneGranted, "\(name) waits for nothing")
 
@@ -395,6 +418,7 @@ final class ScreenReaderTests: XCTestCase {
         // The page comes to rest before its place is read.
         try await Task.sleep(for: .milliseconds(400))
         let place = try place(of: XCTUnwrap(button()), in: window)
+        XCTAssertGreaterThanOrEqual(place.minY, 0, "\(name) is in sight in \(size)")
         // Near its lower edge, which the reeds reach first.
         try click(at: NSPoint(x: place.midX, y: place.minY + 6), in: window)
         return (state, model)

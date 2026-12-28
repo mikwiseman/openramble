@@ -614,8 +614,9 @@ final class LearnLipsAppTests: XCTestCase {
     }
 
     /// An English helper that follows the person's voice.
-    private struct Helper: SecondEarReading {
+    private final class Helper: SecondEarReading {
         let file: URL
+        init(file: URL) { self.file = file }
         var hearsVoices: Bool { true }
         func prepare(isWhole tell: (@Sendable (Bool) -> Void)?) { tell?(true) }
         func read(_: [Float], knowing _: String) async -> String? { nil }

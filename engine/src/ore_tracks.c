@@ -559,6 +559,11 @@ ORE_INLINE void trk_weighted(
 
 // ---- Core solver ------------------------------------------------------------
 
+static int trk_overlap(const void *a, size_t na, const void *b, size_t nb) {
+    const uintptr_t x = (uintptr_t) a, y = (uintptr_t) b;
+    return x <= y ? y - x < na : x - y < nb;
+}
+
 static ore_tracks_status trk_solve(
     const float * const ch[3],
     int32_t             n,
@@ -572,6 +577,13 @@ static ore_tracks_status trk_solve(
         // Still validate finiteness on invalid durations only if caller passed valid lengths;
         // match aux.cpp exact status precedence (duration before sample scan).
         return ORE_TRACKS_DURATION;
+    }
+
+    const size_t in_bytes = (size_t) n * sizeof(float), out_bytes = (size_t) n * sizeof(double);
+    if (trk_overlap(out0, out_bytes, out1, out_bytes)) return ORE_TRACKS_INVALID;
+    for (int c = 0; c < 3; ++c) {
+        if (trk_overlap(ch[c], in_bytes, out0, out_bytes) ||
+            trk_overlap(ch[c], in_bytes, out1, out_bytes)) return ORE_TRACKS_INVALID;
     }
 
     double chan[3] = { 0.0, 0.0, 0.0 };
@@ -896,17 +908,8 @@ ore_tracks_status ore_tracks_split(
     } else if (n < ORE_TRACKS_MIN_SAMPLES || n > ORE_TRACKS_MAX_SAMPLES) {
         status = ORE_TRACKS_DURATION;
     } else {
-        // Reject overlapping input/output buffers.
-        const uintptr_t in_lo  = (uintptr_t) xyz;
-        const uintptr_t in_hi  = in_lo + (size_t) 3 * (size_t) n * sizeof(float);
-        const uintptr_t out_lo = (uintptr_t) out;
-        const uintptr_t out_hi = out_lo + (size_t) 2 * (size_t) n * sizeof(double);
-        if (in_lo < out_hi && out_lo < in_hi) {
-            status = ORE_TRACKS_INVALID;
-        } else {
-            const float * const ch[3] = { xyz, xyz + n, xyz + (size_t) 2 * (size_t) n };
-            status = trk_solve(ch, n, out, out + n, &local);
-        }
+        const float * const ch[3] = { xyz, xyz + n, xyz + (size_t) 2 * (size_t) n };
+        status = trk_solve(ch, n, out, out + n, &local);
     }
     if (report) *report = local;
     return status;
