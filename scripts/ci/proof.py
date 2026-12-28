@@ -46,12 +46,6 @@ NEVER_READ = (
     "docs/appcast.xml",
     "docs/release-notes/",
     ".github/ISSUE_TEMPLATE/",
-    ".github/workflows/engine-bench.yml",
-    ".github/workflows/speed.yml",
-    ".github/workflows/window-on-screen.yml",
-    ".github/workflows/desktop-package.yml",
-    ".github/workflows/desktop-release.yml",
-    ".github/workflows/again.yml",
 )
 JOBS = {
     # On Linux, scripts/test-on-linux.py.
@@ -104,7 +98,9 @@ def name(job: str, files: list[tuple[str, str]]) -> str:
     ignored = NEVER_READ + JOBS[job]
     digest = hashlib.sha256()
     for path, description in sorted(files):
-        if not path.startswith(ignored):
+        # A workflow of its own says nothing about the jobs of this one.
+        elsewhere = path.startswith(".github/workflows/") and path != WORKFLOW
+        if not elsewhere and not path.startswith(ignored):
             digest.update(f"{description}\t{path}\0".encode())
     return f"proof-{job}-{digest.hexdigest()[:32]}"
 

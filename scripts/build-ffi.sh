@@ -63,9 +63,12 @@ fi
 # don't touch the core. The stamp is written last, so a build that broke off
 # leaves none.
 STAMP="$PACKAGE/.built-from"
+BUILT=$(cat "$STAMP" 2>/dev/null || true)
+# One that holds the iPhone's part too is enough for the Mac.
+[[ "$PLATFORMS" != "macos" || "$BUILT" != "$(PLATFORMS="macos ios" built_from)" ]] || KEY="$BUILT"
 if [[ "${FFI_REBUILD:-0}" != "1" && -d "$PACKAGE/RambleCoreFFI.xcframework" \
    && -n "$(find "$PACKAGE/Sources/RambleCore" -name '*.swift' -print -quit 2>/dev/null)" \
-   && "$(cat "$STAMP" 2>/dev/null)" == "$KEY" ]]; then
+   && "$BUILT" == "$KEY" ]]; then
   echo "The shared core is up to date."
   exit 0
 fi

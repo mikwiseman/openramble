@@ -18,6 +18,7 @@ TREE = [
     ("apps/android/build.gradle.kts", "100644 blob ccc"),
     ("research/README.md", "100644 blob ddd"),
     (".github/workflows/ci.yml", "100644 blob eee"),
+    (".github/workflows/some-probe.yml", "100644 blob ggg"),
     ("scripts/ci/xcode-version", "100644 blob fff"),
 ]
 
@@ -42,6 +43,7 @@ class Names(unittest.TestCase):
     def test_what_a_job_does_not_read_does_not_repeat_it(self):
         for job in module.JOBS:
             self.assertFalse(self.moves(job, "research/README.md"), job)
+            self.assertFalse(self.moves(job, ".github/workflows/some-probe.yml"), job)
         self.assertFalse(self.moves("packages", "apps/android/build.gradle.kts"))
         self.assertFalse(self.moves("intel", "apps/ios/project.yml"))
         self.assertTrue(self.moves("iphone", "apps/ios/project.yml"))

@@ -363,7 +363,8 @@ def forward(trying: bool, say: str) -> None:
         steps.start("surfaces", "bash", "-c", "./scripts/check-network-surface.sh && ./scripts/check-diagnostics-surface.sh")
         test_dictation(steps, sha)
         steps.start("the signed image", "bash", "-c", "./scripts/build-ffi.sh && ./scripts/build-dmg.sh",
-                    APPLE_SILICON_ONLY="1", BUILD_NUMBER_OVERRIDE=number, REQUIRE_NOTARIZATION="1")
+                    FFI_PLATFORMS="macos", APPLE_SILICON_ONLY="1", BUILD_NUMBER_OVERRIDE=number,
+                    REQUIRE_NOTARIZATION="1")
         steps.finish()
     finally:
         steps.stop()
