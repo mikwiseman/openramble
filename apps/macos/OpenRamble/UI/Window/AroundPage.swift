@@ -162,7 +162,7 @@ struct AroundPage: View {
     }
 
     private var comes: AnyTransition {
-        still ? .opacity : .opacity.combined(with: .offset(y: 8))
+        still ? .opacity : .opacity.combined(with: .offset(y: 4))
     }
 
     private var header: some View {
