@@ -2979,7 +2979,7 @@ public final class DictationController {
             ? min(optionalEnd, releasedAt.advanced(by: OverlappedStreamPolicy.postKeyUpBudget))
             : nil
         takeFollower?.takeIsOver()
-        earlyReadings?.english?.takeIsOver()
+        earlyReadings?.english?.takeIsOver(count: bufferedSamples?.count)
         // Short takes go to the helpers whole. File-only takes and helpers
         // switched off during capture no longer need the early work.
         let readers = bufferedSamples == nil ? nil : helper
