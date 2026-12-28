@@ -28,32 +28,28 @@ public final class SpeechModelFile: @unchecked Sendable {
     public let tables: [String: Table]
     public let settings: [String: Setting]
     public let bytes: UnsafeRawBufferPointer
-    private let mapped: Mapped
 
     public init(_ url: URL) throws {
-        let mapped = try Mapped(url)
-        var reader = Reader(bytes: mapped.bytes)
-        let (tables, settings) = try reader.head()
-        for table in tables.values where table.place + Self.length(table) > mapped.bytes.count {
-            throw LessonError.broken("model-short")
+        guard let handle = try? FileHandle(forReadingFrom: url), let size = try? handle.seekToEnd(), size > 64,
+              let start = mmap(nil, Int(size), PROT_READ, MAP_PRIVATE, handle.fileDescriptor, 0), start != MAP_FAILED
+        else { throw LessonError.broken("model-open") }
+        bytes = UnsafeRawBufferPointer(start: start, count: Int(size))
+        do {
+            var reader = Reader(bytes: bytes)
+            let head = try reader.head()
+            for table in head.0.values where table.place + Self.length(table) > bytes.count {
+                throw LessonError.broken("model-short")
+            }
+            // Last: once everything has its value, `deinit` runs after an error
+            // too, and the memory would be given back twice.
+            (tables, settings) = head
+        } catch {
+            munmap(start, Int(size))
+            throw error
         }
-        (self.tables, self.settings, self.mapped, bytes) = (tables, settings, mapped, mapped.bytes)
     }
 
-    /// The file's bytes in memory. They are given back in one place only, here:
-    /// a second `munmap` would take away whatever lies there by then.
-    private final class Mapped {
-        let bytes: UnsafeRawBufferPointer
-
-        init(_ url: URL) throws {
-            guard let handle = try? FileHandle(forReadingFrom: url), let size = try? handle.seekToEnd(), size > 64,
-                  let start = mmap(nil, Int(size), PROT_READ, MAP_PRIVATE, handle.fileDescriptor, 0), start != MAP_FAILED
-            else { throw LessonError.broken("model-open") }
-            bytes = UnsafeRawBufferPointer(start: start, count: Int(size))
-        }
-
-        deinit { munmap(UnsafeMutableRawPointer(mutating: bytes.baseAddress), bytes.count) }
-    }
+    deinit { munmap(UnsafeMutableRawPointer(mutating: bytes.baseAddress), bytes.count) }
 
     static func length(_ table: Table) -> Int {
         switch table.kind {

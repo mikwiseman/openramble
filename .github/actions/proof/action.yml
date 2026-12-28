@@ -12,15 +12,19 @@ runs:
       env:
         JOB: ${{ inputs.job }}
       run: |
+        # In a container the folder belongs to another user, and git refuses to read it.
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
         name=$(python3 scripts/ci/proof.py name "$JOB")
         mkdir -p "$RUNNER_TEMP/proofs"
         printf '%s was green for %s\n' "$JOB" "$(git rev-parse HEAD)" > "$RUNNER_TEMP/proofs/$name.txt"
         echo "name=$name" >> "$GITHUB_OUTPUT"
+        # Not runner.temp: outside a container and inside it is another path.
+        echo "path=$RUNNER_TEMP/proofs/$name.txt" >> "$GITHUB_OUTPUT"
     # A proof that can't be left costs a second test and no more.
     - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       continue-on-error: true
       with:
         name: ${{ steps.proof.outputs.name }}
-        path: ${{ runner.temp }}/proofs/${{ steps.proof.outputs.name }}.txt
+        path: ${{ steps.proof.outputs.path }}
         retention-days: 14
         overwrite: true

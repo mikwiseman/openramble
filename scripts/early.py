@@ -418,6 +418,12 @@ def report(steps: Steps, number: str, sha: str, seconds: float, trying: bool) ->
           f"{seconds / 60:.1f} minutes after the start.")
 
 
+def stay_awake() -> None:
+    # A Mac that falls asleep in the middle stops the upload to Apple.
+    if shutil.which("caffeinate"):
+        subprocess.Popen(["caffeinate", "-ims", "-w", str(os.getpid())])
+
+
 def main(words: list[str]) -> int:
     if words[:1] == ["back"] and len(words) == 2:
         back(words[1])
@@ -435,6 +441,7 @@ def main(words: list[str]) -> int:
 
 if __name__ == "__main__":
     try:
+        stay_awake()
         sys.exit(main(sys.argv[1:]))
     except Stop as trouble:
         print(f"\n{trouble}", file=sys.stderr)
