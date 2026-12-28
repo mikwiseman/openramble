@@ -81,4 +81,13 @@ final class TwiceReadTests: XCTestCase {
         let unknown = try await read(whisper, take(""), source(hears: "call me back"), expectsEnglish: false)
         XCTAssertEqual(unknown, .notAsked)
     }
+
+    func testTwoSecondsCannotBeAPageEvenWhenWhisperingAlone() async throws {
+        let alone = [0.0, 1, 0, 0, 0, 0]
+        let page = (1...80).map { "word\($0)" }.joined(separator: " ")
+        let answer = try await read(alone, take("please keep these words"), source(hears: page), samples: 32_000)
+        XCTAssertEqual(answer, .first)
+        let empty = try await read(alone, take(""), source(hears: page), samples: 32_000)
+        XCTAssertEqual(empty, .notAsked)
+    }
 }
