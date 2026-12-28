@@ -431,6 +431,9 @@ final class WindowPicturesTests: XCTestCase {
             stage = try await show(known, look)
             // Somebody speaks, so the sun is up and the reeds bend.
             stage.change { $0.walk(to: .say) }
+            // This window is never in front, and only there does one open.
+            try await Task.sleep(for: .milliseconds(100))
+            NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
             try await wait("the microphone is open") { mic.isOpen }
             try await see("around-there-you-are", on: stage)
             try await see("around-key", on: stage) { $0.walk(to: .key) }
@@ -457,7 +460,7 @@ final class WindowPicturesTests: XCTestCase {
         // The longest words, the smallest window and the other direction.
         for language in [AppLanguage.german, .russian, .hebrew] {
             L10n.shared.language = language
-            for size in [Look.wide, NSSize(width: 620, height: 560)] {
+            for size in [Look.wide, Look.smallest] {
                 let stage = try await show(day, Look(size: size, isDark: language == .hebrew))
                 try await see("around-hello-\(language.rawValue)", on: stage) { $0.walk(to: .hello) }
                 try await see("around-key-\(language.rawValue)", on: stage) { $0.walk(to: .key) }
@@ -910,6 +913,9 @@ final class WindowPicturesTests: XCTestCase {
 private struct Look {
     static let wide = NSSize(width: 1_280, height: 800)
     static let narrow = NSSize(width: 760, height: 640)
+    /// What `RambleWindow` asks for at least, and the strip of the window's
+    /// buttons above it. No person can pull it smaller.
+    static let smallest = NSSize(width: 620, height: 560 + WindowSize.bar)
 
     let size: NSSize
     let isDark: Bool

@@ -445,6 +445,39 @@ final class ScreenReaderTests: XCTestCase {
         try await wait("the microphone is closed behind the person") { !mic.isOpen }
     }
 
+    /// A dictation takes the microphone from hello and gives it back. Behind
+    /// another app hello doesn't listen.
+    func testHelloListensAgainAfterADictationAndOnlyInFront() async throws {
+        try harness.installModelMarker()
+        harness.permissions.microphoneGranted = true
+        let state = harness.makeState(), model = WindowModel()
+        let mic = QuietMicrophone()
+        state.makeGameMicrophone = { _ in mic }
+        await state.refreshModelState()
+        model.carryOut(.page(.welcome))
+        model.welcomeStage = .around
+        model.around = AroundWalk(at: .say)
+        _ = show(state, model)
+        try await Task.sleep(for: .milliseconds(150))
+        NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+        try await wait("hello listens") { mic.isOpen }
+
+        harness.monitor.onPress?()
+        try await wait("the dictation has the microphone") { state.dictationState == .listening && !mic.isOpen }
+        harness.monitor.onRelease?()
+        try await wait("hello listens again") { state.dictationState == .idle && mic.isOpen }
+
+        NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: NSApp)
+        try await wait("and not behind another app") { !mic.isOpen }
+        harness.permissions.microphoneGranted = false
+        state.refreshPermissions()
+        try await Task.sleep(for: .milliseconds(100))
+        harness.permissions.microphoneGranted = true
+        state.refreshPermissions()
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(mic.isOpen, "nobody pressed Allow here")
+    }
+
     func testLeavingAnExplicitReplayPreservesUnfinishedSetup() async throws {
         harness.defaults.set(2, forKey: AppState.onboardingSavedStepKey)
         let state = harness.makeState(), model = WindowModel()
