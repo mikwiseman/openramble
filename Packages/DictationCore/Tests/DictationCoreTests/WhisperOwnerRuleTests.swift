@@ -461,6 +461,59 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    func testReadTwiceTheTextStandsWhereTheWhisperIsProvenThePersons() async throws {
+        let judge = PretendJudge { _, _ in
+            WhisperOwnerAnswer(lands: true, score: 0.94, spoken: false, clearest: Self.clearestAudio)
+        }
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in
+            "send the new file".split(separator: " ").map { .init(text: String($0), certainty: 0.99, start: 0, end: 0.1) }
+        }
+        let readings = MeasurementBox<Int>()
+        let out = try await runTake(
+            samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            transcribeSamples: { samples in
+                readings.set((readings.get() ?? 0) + 1)
+                let text = samples == Self.clearestAudio ? "end the knew file" : "send a blue file"
+                return ASRResult(text: text, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: ear,
+            draftHold: DraftHoldSource(recordedLikeness: { _ in 0.2 }, spokenLikeness: { _ in 0.2 }),
+            whisperOwner: WhisperOwnerSource(judge: judge)
+        )
+        XCTAssertEqual(judge.askCount, 1)
+        XCTAssertEqual(out.typed, ["Send the new file"])
+        XCTAssertEqual(readings.get(), 1, "the judge's sound is not read for a text that stands")
+        XCTAssertNil(out.finished.first?.holdReason)
+    }
+
+    func testABlankLockBesideOthersIsReadOnlyInTheSoundProvenThePersons() async throws {
+        for (own, typed) in [("close the front door", ["Close the front door"]), ("", [])] {
+            let judge = PretendJudge { _, _ in
+                WhisperOwnerAnswer(lands: true, score: 0.94, spoken: false, clearest: Self.clearestAudio)
+            }
+            var ear = SecondEarSource(
+                taught: [], readers: [.english: { samples, _ in samples == Self.clearestAudio ? own : "so I told him" }],
+                isEnglish: { _ in true }
+            )
+            ear.sureEnglish = { _ in [.init(text: "colleague", certainty: 0.99, start: 0, end: 0.5)] }
+            let steps = Self.whisperSteps()
+            ear.whisperVoice = { _ in LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: steps) }
+            let out = try await runTake(
+                samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                transcribeSamples: { samples in
+                    ASRResult(
+                        text: samples == Self.clearestAudio ? own : "", audioDuration: 2, processingDuration: 0,
+                        usedSpeakerConditioning: true
+                    )
+                },
+                secondEar: ear, whisperOwner: WhisperOwnerSource(judge: judge), configure: { $0.expectsEnglish = true }
+            )
+            XCTAssertEqual(out.typed, typed)
+            XCTAssertNil(out.waiting)
+        }
+    }
+
     /// A mouth that says the sentence. With the Lock blank beside others, and with a
     /// likeness that would hold any other whisper, it is written without a click.
     /// The mouth shows it by saying what was heard of the person's voice. A mouth that is only

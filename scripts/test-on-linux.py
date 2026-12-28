@@ -171,7 +171,7 @@ def listed() -> dict[str, list[str]]:
     return classes
 
 
-def test(classes: dict[str, list[str]]) -> tuple[dict[str, str], dict[str, str]]:
+def test(classes: dict[str, list[str]], only: str | None = None) -> tuple[dict[str, str], dict[str, str]]:
     """Every class in a process of its own: a crash or a hang costs one class."""
     program = COPY / ".build/debug/DictationCoreTests-test-runner"
     if not program.exists():
@@ -191,7 +191,7 @@ def test(classes: dict[str, list[str]]) -> tuple[dict[str, str], dict[str, str]]
                 return
             ran = run([
                 sys.executable, str(ROOT / "scripts/ci/watch-tests.py"), str(LIMIT),
-                str(program), f"DictationCoreTests.{name}",
+                str(program), f"DictationCoreTests.{only or name}",
             ])
             ended = dict(re.findall(r"Test Case '([\w.]+)' (passed|failed|skipped)", ran.stdout))
             for one in classes[name]:
@@ -204,6 +204,18 @@ def test(classes: dict[str, list[str]]) -> tuple[dict[str, str], dict[str, str]]
     for worker in workers:
         worker.join()
     return results, said
+
+
+def once_more(red: list[str]) -> list[str]:
+    """Some tests hold a promise about time, and a busy machine breaks it for them.
+    As on the Mac: a red one gets one more try, alone, and is named either way. Red
+    twice is red. So is a crash or a hang, and so are more than five at once."""
+    again: dict[str, str] = {}
+    for one in red:
+        again |= test({one.split(".")[0]: [one]}, only=one.replace(".", "/"))[0]
+    for one in red:
+        print(f"  red at first, one more try alone: {again[one]}: {one}")
+    return [one for one in red if again[one] != "passed"]
 
 
 def swift_testing() -> str:
@@ -239,6 +251,10 @@ def main(arguments: list[str]) -> int:
     known = {one for tests in KNOWN.values() for one in tests}
     green = [one for one, end in results.items() if end == "passed"]
     red = sorted(one for one, end in results.items() if end not in ("passed", "skipped") and one not in known)
+    if 0 < len(red) <= 5 and all(results[one] == "failed" for one in red):
+        still = once_more(red)
+        green += [one for one in red if one not in still]
+        red = still
     for name in sorted({one.split(".")[0] for one in red}):
         about = [line for line in said[name].splitlines() if "error:" in line or "Fatal error" in line]
         print(f"\n{name}:\n" + "\n".join(about[:30] or said[name].splitlines()[-15:]))

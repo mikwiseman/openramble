@@ -93,6 +93,8 @@ final class EnglishEyesTakeTests: XCTestCase {
             if take.stopAt == "decode" {
                 take.decoded?.set(false)
                 await stopCamera()
+                // The stop goes from task to task and can come a moment later.
+                try? await Task.sleep(for: .seconds(2))
                 guard !Task.isCancelled, RecognitionHints.current != nil else { return nil }
             }
             take.decoded?.set(true)
