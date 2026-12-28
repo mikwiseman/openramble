@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # The Mac's own programs, as far as the script asks them.
 PROGRAMS = {
     "ditto": '[[ ! -e "$HOME/broken-ditto" ]] || exit 1; cp -R "$1" "$2"',
-    "cp": 'args=(); for a in "$@"; do [[ "$a" == -cRp ]] && a=-Rp; args+=("$a"); done; exec /bin/cp "${args[@]}"',
+    "cp": '[[ ! -f "$HOME/full" || "$2" != */before-lips/OpenRamble/History ]] || exit 1; args=(); for a in "$@"; do [[ "$a" == -cRp ]] && a=-Rp; args+=("$a"); done; exec /bin/cp "${args[@]}"',
     # What is open: a file for each program, by its number, with the path in it.
     "pgrep": 'grep -lsF "${2%/OpenRamble}" "$OPEN"/* | xargs -n 1 basename 2> /dev/null; exit ${PIPESTATUS[0]}',
     "swift": 'n="${2##*processIdentifier: }"; rm "$OPEN/${n%%)*}"',
@@ -112,6 +112,54 @@ class SwapIn(unittest.TestCase):
         self.assertEqual(self.everything(), self.before | {
             "OpenRamble/History/history.json": b"since", "settings": self.settings | {"words": 9}})
         self.assertIn("nothing", self.swap("back").stderr)
+
+    def test_back_brings_nothing_back_that_the_person_switched_off_or_forgot(self):
+        self.write(self.settings_file, plistlib.dumps(self.settings | {
+            "knowsYourMouth": True, "triesNewThingsEarly": True, "experimentChoices": {"aimAtMe": True}}))
+        self.assertEqual(self.swap("in", self.new).returncode, 0)
+        since = self.settings | {"triesNewThingsEarly": False, "experimentChoices": {"aimAtMe": False, "whisperOwner": True}}
+        self.write(self.settings_file, plistlib.dumps(since | {"lipReadingEnabled": False}))
+        self.assertEqual(self.swap("back").returncode, 0)
+        self.assertEqual(self.settings_now(), since)
+
+    def test_back_takes_only_the_lips_choice_out_of_the_experiments(self):
+        self.assertEqual(self.swap("in", self.new).returncode, 0)
+        for others in ({}, {"whisperOwner": True}):
+            self.write(self.settings_file, plistlib.dumps(self.settings | {
+                "triesNewThingsEarly": True, "experimentChoices": {"aimAtMe": True} | others}))
+            self.assertEqual(self.swap("back").returncode, 0)
+            self.assertEqual(self.settings_now(), self.settings | ({"experimentChoices": others} if others else {}))
+            self.assertEqual(self.swap("in", self.new).returncode, 0)
+
+    def test_back_restores_the_reader_that_was_there(self):
+        self.write(self.data / "Models/LipReader/lips.gguf", b"an earlier one")
+        self.write(self.data / "Models/LipReader/unfinished", b"somebody else's")
+        before = self.everything()
+        self.write(self.new / "Contents/MacOS/OpenRamble", b"exit(0)")
+        self.assertIn("one from before is back", self.swap("in", self.new, "--lips", self.home / "lips").stderr)
+        self.assertEqual(self.everything(), before)
+
+    def test_back_leaves_a_reader_that_came_later(self):
+        reader = self.data / "Models/LipReader/lips.gguf"
+        for lips in ([], ["--lips", self.home / "lips"]):
+            self.assertEqual(self.swap("in", self.new, *lips).returncode, 0)
+            self.write(reader.with_name("new"), b"put there since")
+            os.replace(reader.with_name("new"), reader)
+            self.assertEqual(self.swap("back").returncode, 0)
+            self.assertEqual(reader.read_bytes(), b"put there since")
+
+    def test_the_data_stays_where_it_is_if_the_old_one_cant_come_back(self):
+        self.assertEqual(self.swap("in", self.new, "--lips", self.home / "lips").returncode, 0)
+        self.write(self.data / "History/history.json", b"since")
+        self.write(self.data / "Recordings/new.wav", b"new")
+        now = self.everything()
+        for trouble in ("full", "broken-ditto"):
+            self.write(self.home / trouble, b"")
+            self.assertNotEqual(self.swap("back", "--with-old-data").returncode, 0)
+            self.assertEqual(self.everything(), now, trouble)
+            (self.home / trouble).unlink()
+        self.assertEqual(self.swap("back", "--with-old-data").returncode, 0)
+        self.assertEqual(self.everything(), self.before)
 
     def test_back_with_the_data_from_then_keeps_the_newer_beside_it(self):
         self.assertEqual(self.swap("in", self.new, "--lips", self.home / "lips").returncode, 0)

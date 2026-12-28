@@ -117,8 +117,7 @@ int main(int argc, char ** argv) {
                 follow[at] = now_ms() - t0;
                 t0 = now_ms();
                 ore_scribe_set_speaker_cond(scribe, NULL, NULL, 0);
-                ore_scribe_expect(scribe, sentence[0]);
-                if (ore_scribe_run(scribe, clip, take, "en") != ORE_OK) return 1;
+                if (ore_scribe_encode(scribe, clip, take) != ORE_OK) return 1;
             }
             if (ore_scribe_judge(scribe, "en", o, SENTENCES) != ORE_OK) return 1;
             judge[at] = now_ms() - t0;

@@ -113,6 +113,52 @@ final class KnownMouthTests: XCTestCase {
         XCTAssertEqual(kept.words, [false])
     }
 
+    /// Beside a loud colleague the free English reading writes them, and the one that follows
+    /// the voice hears the same as Voice Lock. Lips that say something else are the colleague's.
+    func testTwoReadingsThatFollowTheVoiceTakeItBackToo() {
+        let kept = Kept(), mouth = KnownMouth(isKnownForGood: true) { kept.words.append($0) }
+        for _ in 0..<2 {
+            XCTAssertFalse(mouth.mayCount(
+                lips: "nalu veko bivo ranu", locked: "send the new files today", english: "nalu veko bivo ranu",
+                following: "send the new file today", likeness: 0.4, now: start
+            ))
+        }
+        XCTAssertEqual(kept.words, [false])
+    }
+
+    /// A whisper that waits for a click proves nothing for good.
+    func testADoubtfulWhisperIsNotRemembered() {
+        let kept = Kept(), mouth = KnownMouth { kept.words.append($0) }
+        XCTAssertTrue(mouth.mayCount(
+            lips: "tovi peka davo", locked: "tovi peka davo", english: "tovi peka davo", likeness: 0.4, isProven: false, now: start
+        ))
+        XCTAssertFalse(mouth.isKnown(now: start + .seconds(601)))
+        XCTAssertEqual(kept.words, [])
+    }
+
+    /// Too soft for whoever follows a voice, and still the person's.
+    func testASoftVoiceIsNoColleague() {
+        for (likeness, isBelieved) in [(0.3, true), (0.1, false)] {
+            let mouth = KnownMouth(isKnownForGood: true)
+            XCTAssertEqual(mouth.mayCount(
+                lips: "nalu veko bivo ranu", locked: "", english: "nalu veko bivo ranu", following: "", likeness: likeness
+            ), isBelieved)
+        }
+    }
+
+    func testATakeFromBeforeCantUndoForgetting() {
+        let kept = Kept(), takes = LipTakeCoordinator(knowsMouth: true) { kept.words.append($0) }
+        let running = takes.mouth
+        takes.forgetMouth()
+        XCTAssertFalse(sure(running, "send a new file today"))
+        XCTAssertFalse(running.mayCount(lips: "tovi peka davo", heard: "tovi peka davo", throughLock: true))
+        XCTAssertFalse(takes.remembersMouth)
+        XCTAssertEqual(kept.words, [false])
+        XCTAssertTrue(sure(takes.mouth, "send a new file today"), "the next take proves it anew")
+        XCTAssertTrue(takes.remembersMouth)
+        XCTAssertEqual(kept.words, [false, true])
+    }
+
     func testForgetIsForgetting() {
         let kept = Kept(), mouth = LipTakeCoordinator(knowsMouth: true) { kept.words.append($0) }
         mouth.forgetMouth()

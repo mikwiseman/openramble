@@ -571,6 +571,46 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// Where the first one's words stand after both readings, the lips aren't asked again:
+    /// their way of joining words spoken aloud would open the door to a doubtful whisper.
+    func testTheLipsAreAskedOnlyOnce() async throws {
+        struct Whispers: LipAcousticClassifying {
+            func classify(samples _: [Float], sampleRate _: Int) -> LipReadingPolicy.AcousticCondition { .whisper }
+        }
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in [.init(text: "send", certainty: 0.9, start: 0, end: 0.1)] }
+        ear.lipListeners = LipListeners(judge: { _, _ in nil }, likeness: { _ in [0.2] })
+        let words = "send the blue file".split(separator: " ").enumerated().map { index, word in
+            ASRResult.Word(text: String(word), start: Double(index) * 0.3, end: Double(index) * 0.3 + 0.25, confidence: 0.9)
+        }
+        let out = try await runTake(
+            samples: (0..<32_000).map { 0.02 * sin(Float($0) * 0.08) }, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            transcribeSamples: { _ in
+                ASRResult(
+                    text: "send the blue file", words: words, audioDuration: 2, processingDuration: 0,
+                    usedSpeakerConditioning: true, engineRun: 1
+                )
+            },
+            secondEar: ear,
+            draftHold: DraftHoldSource(recordedLikeness: { _ in 0.2 }, spokenLikeness: { _ in 0.2 }),
+            configure: { controller in
+                controller.expectsEnglish = true
+                controller.lipReading = {
+                    LipReadingSource(
+                        config: .init(
+                            isSwitchOn: true, developerModelPath: "/tmp/lips.gguf", isModelFilePresent: true,
+                            isPlatformSupported: true, deadline: .seconds(5)
+                        ),
+                        camera: OneFace(), joiner: OneSentence(says: nil, joined: "send the new file"), acoustics: Whispers()
+                    )
+                }
+            }
+        )
+        XCTAssertEqual(out.typed, [])
+        XCTAssertEqual(out.finished.first?.holdReason, .unverifiedWhisper)
+        XCTAssertEqual(out.finished.first?.text.lowercased().contains("blue"), true)
+    }
+
     private struct OneFace: LipCameraCapturing {
         private struct Take: LipCameraTake {
             let sessionID: DictationSessionID
@@ -593,8 +633,9 @@ final class WhisperOwnerRuleTests: XCTestCase {
 
     private struct OneSentence: LipPieceJoining {
         let says: String?
+        var joined: String?
         var isReady: Bool { true }
-        func joinPiece(_: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { nil }
+        func joinPiece(_: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { joined.map { .init(joinedText: $0) } }
         func look(_: LipLookRequest) async -> LipReading? {
             says.map { says in
                 LipReading(sentence: says) { sentences in

@@ -313,6 +313,71 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertFalse(text.lowercased().contains("march"), text)
     }
 
+    /// Nobody asks whose whisper it is only where the lips said the very sentence that is written.
+    func testTheMouthVouchesForItsOwnSentenceOnly() async throws {
+        let theirs = "send the blue file", colleague = "so I told him about the contract"
+        var source = source(hears: colleague)
+        source.lipListeners = LipListeners(
+            judge: { sentences, _ in
+                sentences.map { text in
+                    .init(chances: text.split(separator: " ").map { _ in text == colleague ? -0.02 : -11 } + [-0.1], written: text)
+                }
+            },
+            likeness: { _ in [0.1] }
+        )
+        let look = LipLook(mouth: KnownMouth()) {
+            LipReading(sentence: theirs) { sentences in sentences.map { Array(repeating: -0.2, count: $0.split(separator: " ").count + 1) } }
+        }
+        let read = try await read(theirs, source, look, isProven: false)
+        guard case .text(colleague, _, false, _) = read else { return XCTFail("\(read)") }
+
+        let alone = [0.0, 1, 0, 0, 0, 0]
+        let settled = try await self.read(
+            theirs, self.source(hears: "call him in march", likeness: 0.4, following: "call him in march"), self.look(theirs), signs: alone
+        )
+        guard case .text("call him in march", _, false, _) = settled else { return XCTFail("\(settled)") }
+        let short = try await self.read("no", self.source(hears: "no", likeness: 0.4), self.look("no"), isProven: false)
+        guard case .text(_, _, false, _) = short else { return XCTFail("chance: \(short)") }
+    }
+
+    /// The reading that follows the voice may hear nothing, or never end. The person's words stay.
+    func testAFailedReadingOfTheVoiceTakesNoWords() async throws {
+        let soft = try await read(
+            "", source(hears: "call him in march", likeness: 0.4, following: ""), look("call him in march", isKnown: true)
+        )
+        guard case .text(let text, _, _, _) = soft else { return XCTFail("\(soft)") }
+        XCTAssertEqual(LipTeam.words(text), ["call", "him", "in", "march"])
+
+        let page = Array(repeating: "echo", count: 40).joined(separator: " ")
+        let kept = try await read(
+            "send the blue file", source(hears: "so I told him today", likeness: 0.1, following: page), look(nil)
+        )
+        guard case .text("send the blue file", _, false, _) = kept else { return XCTFail("\(kept)") }
+    }
+
+    /// Alone and without a face in the picture, the rule without a camera decides at once.
+    func testAloneWithoutAFaceNobodyFollowsTheVoice() async throws {
+        let asked = Counter(), waited = Counter()
+        var source = source(hears: "send the new file")
+        let sure = try XCTUnwrap(source.sureEnglish)
+        source.sureEnglish = { samples in
+            for _ in 0..<1_000 where waited.count == 0 { try? await Task.sleep(for: .milliseconds(5)) }
+            try? await Task.sleep(for: .milliseconds(50))
+            return await sure(samples)
+        }
+        source.lipListeners = LipListeners(
+            judge: { _, _ in nil },
+            follow: { _, _ in
+                asked.add()
+                return "send the new file"
+            },
+            likeness: { _ in [0.4] }
+        )
+        let read = try await read("send the blue file", source, look(nil, asked: waited), signs: [0, 1, 0, 0, 0, 0])
+        guard case .text("send the new file", _, false, _) = read else { return XCTFail("\(read)") }
+        XCTAssertEqual(asked.count, 0)
+    }
+
     /// A word or two don't say which language they are in. The take before does.
     func testAFewWordsAreWeighedOnlyWhereEnglishIsExpected() async throws {
         let read = try await read(

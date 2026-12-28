@@ -4828,7 +4828,7 @@ public final class AppState {
             || justDeleted != nil || isRecoveryOperationActive
             || recoveredRecordingCount > 0 || controller?.hasStoppedTakes == true
             || historyStore?.holdsMoreThanItsList == true
-            || learnsYourLipsSummary.hasAnyStoredSums
+            || learnsYourLipsSummary.hasAnyStoredSums || knowsYourMouth
             || voiceOfferState != VoiceOfferState()
             || threeMicDirectionStore?.hasStoredPrior == true
             || whisperOwnerPlaceStore?.hasStoredPlace == true

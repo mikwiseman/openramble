@@ -612,8 +612,9 @@ public final class CohereSecondEar: @unchecked Sendable {
     /// (`LipTeam`). Quick after it has read them. Nil when it failed.
     public func judge(_ sentences: [String], in samples: [Float]) async -> [LipListeners.Judged]? {
         await withoutLessons(samples) { [self] reader, stop in
-            defer { usedAt = .now }
-            return reader.judge(sentences, in: samples, until: stop)
+            let (reading, judged) = reader.judge(sentences, in: samples, until: stop)
+            took(reading)
+            return judged
         }
     }
 
@@ -799,9 +800,11 @@ protocol CohereReader: AnyObject {
     ) -> CohereReading
     /// The words with their certainty, where the engine tells it.
     func readWithCertainty(_ samples: [Float], until stop: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word])
-    /// What it thinks of each of these sentences for the samples. Nil when it
-    /// couldn't be asked.
-    func judge(_ sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop) -> [LipListeners.Judged]?
+    /// What it thinks of each of these sentences for the samples, nil when it
+    /// couldn't be asked, and what became of hearing them.
+    func judge(
+        _ sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop
+    ) -> (CohereReading, [LipListeners.Judged]?)
     /// Optional overlapped GPU encode from Voice 5.1's normalized mel.
     func preEncode(
         mel: [Float], nMels: Int32, nFrames: Int32, sampleCount: Int,
@@ -839,7 +842,7 @@ extension CohereReader {
         return read(samples, knowing: first, speakerConditioning: speakerConditioning, until: stop)
     }
     func readWithCertainty(_: [Float], until _: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word]) { (.nothing, []) }
-    func judge(_: [String], in _: [Float], until _: CohereSecondEar.Stop) -> [LipListeners.Judged]? { nil }
+    func judge(_: [String], in _: [Float], until _: CohereSecondEar.Stop) -> (CohereReading, [LipListeners.Judged]?) { (.nothing, nil) }
     var writesClean: Bool { false }
     var hearsVoices: Bool { false }
     var hasAddon: Bool { false }

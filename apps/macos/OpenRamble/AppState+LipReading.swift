@@ -130,11 +130,12 @@ extension AppState {
 
     /// Whether Settings and the Voice page show the "Also read my lips" camera
     /// row: only where its file is here or can be downloaded. A switch that is
-    /// on already always stays in sight, so that it can be turned off.
+    /// on already always stays in sight, so that it can be turned off, and so does
+    /// a known mouth, so that it can be forgotten.
     var showsReadsMyLipsSetting: Bool {
         guard lipReadingBuildEnabled else { return false }
         let ownFile = defaults.string(forKey: Self.eyesModelPathKey)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return readsMyLips || voicePack.canHave(.lips) || installedLipReader != nil || ownFile?.isEmpty == false
+        return readsMyLips || knowsYourMouth || voicePack.canHave(.lips) || installedLipReader != nil || ownFile?.isEmpty == false
             || transcriber?.resolvedEyesModelPath != nil
     }
 
@@ -615,8 +616,12 @@ extension AppState {
         if let existing = lipTakeCoordinatorStorage {
             return existing
         }
-        let created = LipTakeCoordinator(knowsMouth: knowsYourMouth) { [weak self] isKnown in
-            Task { @MainActor [weak self] in self?.knowsYourMouth = isKnown }
+        let created = LipTakeCoordinator(knowsMouth: knowsYourMouth) { [weak self] _ in
+            // "Forget" may come before this has its turn, so it asks what holds then.
+            Task { @MainActor [weak self] in
+                guard let self, let takes = self.lipTakeCoordinatorStorage else { return }
+                self.knowsYourMouth = takes.remembersMouth
+            }
         }
         lipTakeCoordinatorStorage = created
         return created

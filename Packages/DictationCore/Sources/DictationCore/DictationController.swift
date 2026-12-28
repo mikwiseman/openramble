@@ -3845,6 +3845,9 @@ public final class DictationController {
             }
         }
         if isReadTwice {
+            // The lips had their say beside the second one. Asked again, for words spoken
+            // aloud, they would also open the door to a whisper that waits for a click.
+            endLips(for: session)
             // Where nobody looks for words again, the judge's sound opens no way back either.
             whisperOwnerState?.skippedSilenceRecoveryForClearest = false
         } else {
