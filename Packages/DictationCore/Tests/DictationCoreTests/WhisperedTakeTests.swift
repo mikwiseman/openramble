@@ -384,4 +384,13 @@ final class WhisperedTakeTests: XCTestCase {
             isLocked: true, pipeline: TextPipeline(), scorer: nil, displaced: false, cleaning: nil
         )).written?.text
     }
+
+    func testWhisperLeaderCannotRestoreARunawayReadingAfterAnEmptyFirstPass() async {
+        let page = (1...80).map { "word\($0)" }.joined(separator: " ")
+        let helper = source(russian: nil, english: page)
+        let empty = await heard(helper, seconds: 2)
+        XCTAssertNil(empty)
+        let replacement = await written(helper, seconds: 2, text: "please keep these words")
+        XCTAssertNil(replacement)
+    }
 }

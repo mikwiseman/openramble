@@ -1254,6 +1254,10 @@ extension DictationController {
             }
             guard let answer, let admitted = door.admit(untimed: answer, heard: heard) else { return nil }
             let trimmed = admitted.trimmingCharacters(in: .whitespacesAndNewlines)
+            // A blank is meaningful. A runaway reading must not replace the
+            // primary or come back through the recovery of an empty take.
+            guard trimmed.isEmpty || !EnglishEyesRule.runaway(trimmed, seconds: Double(samples.count) / 16_000)
+            else { return nil }
             return trimmed
         }
     }

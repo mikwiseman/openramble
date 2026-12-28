@@ -15,7 +15,7 @@ typedef struct ore_place ore_place;
 ore_place * ore_place_open(void);                                /* empty, knows nothing */
 ore_place * ore_place_read(const void * bytes, size_t n);        /* NULL when it isn't whole, of another version, or damaged */
 void        ore_place_close(ore_place *);
-/* One spoken take of the owner alone in a quiet room, three raw microphones, 48 kHz. All takes weigh the same; the newest 8 count. */
+/* One spoken take of the owner alone in a quiet room, three raw microphones, 48 kHz. A silent reference (mic 1) is invalid. All takes weigh the same; the newest 8 count. */
 ore_status  ore_place_add(ore_place *, const float * const raw48[3], int n48);
 int         ore_place_takes(const ore_place *);                  /* 0 to 8 */
 ore_status  ore_place_write(const ore_place *, void * out /* ORE_PLACE_BYTES */);

@@ -1537,6 +1537,7 @@ final class OverlappedStreamingControllerTests: XCTestCase {
         let inserter = FakeInserter()
         let keyUpFlag = LockedBox(false)
         let tailFirstListenEnough = LockedBox<Bool?>(nil)
+        let readAfterKeyUp = LockedArray<String>()
         let helperHintsBeforeKeyUp = LockedArray<String>()
 
         let controller = DictationController(
@@ -1544,7 +1545,9 @@ final class OverlappedStreamingControllerTests: XCTestCase {
             transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
             transcribeSamples: { samples in
                 if keyUpFlag.get() {
-                    tailFirstListenEnough.set(FirstListen.current?.isEnough())
+                    let isEnough = FirstListen.current?.isEnough()
+                    tailFirstListenEnough.set(isEnough)
+                    readAfterKeyUp.append("\(samples.count / 16_000) s: \(isEnough.map(String.init) ?? "nobody asked")")
                 }
                 return Self.mockWordResult(for: samples, in: audio, wordPrefix: "english", locked: true)
             },
@@ -1580,7 +1583,10 @@ final class OverlappedStreamingControllerTests: XCTestCase {
         controller.stop()
         await waitUntil { controller.state == .idle }
 
-        XCTAssertEqual(tailFirstListenEnough.get(), true, "English leading helper sets FirstListen.isEnough on tail")
+        XCTAssertEqual(
+            tailFirstListenEnough.get(), true,
+            "English leading helper sets FirstListen.isEnough on tail; read after the key: \(readAfterKeyUp.values)"
+        )
         XCTAssertTrue(
             helperHintsBeforeKeyUp.values.contains { !$0.isEmpty },
             "EarlyEnglish receives Voice 5.1 words while speaking during unbroken speech"

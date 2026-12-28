@@ -139,12 +139,22 @@ int main(void) {
     CHECK(ore_seat_flush(s, got) == 0, "0 samples flush");
     CHECK(ore_seat_left(s) == -80.0f, "empty left");
 
+    // The tail of a take sounds different from its start. Draining again must
+    // neither emit samples nor count the tail twice in the histogram.
+    make_3mic_scene(mic, 8000, 0, 77);
+    for (int i = 7360; i < 8000; ++i) mic[1][i] = mic[2][i] = mic[0][i];
+    CHECK(run_blocks(s, cmic, 8000, got, &rng, 1) == 8000, "drain test");
+    const float drained = ore_seat_left(s);
+    CHECK(ore_seat_flush(s, got) == 0, "second flush");
+    CHECK(ore_seat_left(s) == drained, "draining twice changed %.3f to %.3f", drained, ore_seat_left(s));
+
     // Silence
     for (int c = 0; c < 3; ++c) memset(mic[c], 0, (size_t) 8000 * sizeof(float));
     CHECK(run_blocks(s, cmic, 8000, got, &rng, 1) == 8000, "silence length");
     int finite_ok = 1;
     for (int i = 0; i < 8000; ++i) if (!isfinite(got[i]) || got[i] != 0.0f) finite_ok = 0;
     CHECK(finite_ok, "silence output finite and zero");
+    CHECK(ore_seat_left(s) < ORE_SEAT_QUIET_DB, "silence must not indicate a voice at the seat");
 
     // 0.3s take (4800 samples)
     make_3mic_scene(mic, 4800, 1, 0x333u);

@@ -310,12 +310,13 @@ struct WelcomePlace: Equatable {
     /// which stays in front of them.
     let field: CGFloat
 
-    /// `offersVoice`: a fourth row stands over the way out, and the reeds make
-    /// room for it.
-    init(sheet: CGFloat, offersVoice: Bool = false) {
+    /// `moreRows`: how many stand under the first three. The reeds make room
+    /// for them.
+    init(sheet: CGFloat, moreRows: Int = 0) {
+        let more = CGFloat(moreRows) * 74
         // Clear of the language in the corner.
-        top = min(104, max(84, sheet - (offersVoice ? 714 : 640)))
-        foot = min(220, max(48, sheet - (offersVoice ? 598 : 524)))
+        top = min(104, max(84, sheet - 640 - more))
+        foot = min(220, max(48, sheet - 524 - more))
         field = foot * 300 / 220
     }
 }

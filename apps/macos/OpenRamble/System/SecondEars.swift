@@ -6,7 +6,7 @@ import Observation
 
 /// The recognizer a dictation is read with once more; see `OreSecondEar` and
 /// `CohereSecondEar`.
-protocol SecondEarReading: Sendable {
+protocol SecondEarReading: AnyObject, Sendable {
     var file: URL { get }
     func setVocabulary(_ terms: [String])
     func prepare(isWhole: (@Sendable (Bool) -> Void)?)
@@ -624,7 +624,7 @@ final class SecondEars {
         let words = await leadingEar.read(samples, pieces: pieces, voice: voice)
         // As in `read`: the switch can go off before the read begins.
         if !isEnabled { ear.rest() }
-        guard !Task.isCancelled, turn == self.turn else { return nil }
+        guard !Task.isCancelled, turn == self.turn, ears[.russian] === ear else { return nil }
         return words
     }
 
@@ -678,7 +678,8 @@ final class SecondEars {
         // The switch can go off before the read reaches the reader's queue.
         if !isEnabled { ear.rest() }
         // A quick off and on leaves the switch on, but revokes this answer, even a blank.
-        guard !Task.isCancelled, turn == self.turn else { return nil }
+        // So does removing the model or another file in its place, meanwhile.
+        guard !Task.isCancelled, turn == self.turn, ears[language] === ear else { return nil }
         return text
     }
 
@@ -687,7 +688,7 @@ final class SecondEars {
         restAllButOne(keeping: .english)
         let words = await ear.readWithCertainty(samples)
         if !isEnabled { ear.rest() }
-        guard !Task.isCancelled, turn == self.turn else { return nil }
+        guard !Task.isCancelled, turn == self.turn, ears[.english] === ear else { return nil }
         return words
     }
 

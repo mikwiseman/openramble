@@ -138,6 +138,8 @@ static void read_net(ore_keeper *s, reader *r, int w, int e, int depth) {
     s->kind = linear(r, w, 5, 0);
 }
 
+static int align_place(ore_keeper *s, const float (*place)[6]);
+
 ore_keeper *ore_keeper_open(const char *file, int limit) {
     uint32_t h[6];
     if (!file || limit < 0) return NULL;
@@ -171,7 +173,8 @@ ore_keeper *ore_keeper_open(const char *file, int limit) {
     r.base = s->data; s->stats = s->data+count;
     read_net(s, &r, w, e, depth);
     if (has_place) s->usual = (const float (*)[6])vector(&r, F*6);
-    if (r.off != count || r.bad || fgetc(f) != EOF || ferror(f)) {
+    if (r.off != count || r.bad || fgetc(f) != EOF || ferror(f) ||
+        (has_place && align_place(s, s->usual))) {
         free(s); fclose(f); return NULL;
     }
     fclose(f);
@@ -193,6 +196,7 @@ ore_keeper *ore_keeper_open(const char *file, int limit) {
 }
 void ore_keeper_close(ore_keeper *s) { free(s); }
 size_t ore_keeper_bytes(const ore_keeper *s) { return s ? s->bytes : 0; }
+int ore_keeper_has_usual_place(const ore_keeper *s) { return s && s->usual; }
 void ore_keeper_reset(ore_keeper *s) { if (s) memset(s->learned, 0, sizeof s->learned); }
 
 // A real 512-point transform is a complex 256-point transform of
@@ -308,6 +312,10 @@ static void direction(const matrix *m, z64 v[3]) {
 
 int ore_keeper_learn(ore_keeper *s, const float *const mic[3], int n, float (*place)[6]) {
     if (!valid(s, mic, n) || !place) return -1;
+    // A place is relative to mic 1. Do not invent a direction without that reference.
+    int i = 0;
+    while (i < n && mic[0][i] == 0) ++i;
+    if (i == n) return -1;
     int frames = n/128 + (n%128 != 0) + 1;
     int space = 3*(s->limit/H+1);
     float *energies = space > WORK ? s->stats : s->work;
@@ -549,8 +557,16 @@ static void features(take *a, int t, float *out) {
 }
 
 // Solve V A = S by eliminating a column at a time. V is positive definite
-// after diagonal loading. Only the trace and first column of A are needed.
-static void steer(ore_keeper *s) {
+// after diagonal loading. A dead reference gives a zero column of A, so
+// use the first live microphone for the whole beam, keeping the array order.
+static void steer(ore_keeper *s, const float *const mic[3], int n) {
+    int ref = 0;
+    while (ref < 2) {
+        int i = 0;
+        while (i < n && mic[ref][i] == 0) ++i;
+        if (i < n) break;
+        ++ref;
+    }
     for (int k = 0; k < F; ++k) {
         matrix *v = s->noise+k, *a = s->speech+k;
         hermitian(v); hermitian(a);
@@ -568,7 +584,7 @@ static void steer(ore_keeper *s) {
             }
         }
         double t = trace(a);
-        for (int j = 0; j < 3; ++j) s->aim[k][j] = t < 1e-6 ? j == 0 : conj(a->a[j][0])/t;
+        for (int j = 0; j < 3; ++j) s->aim[k][j] = t < 1e-6 ? j == ref : conj(a->a[j][ref])/t;
     }
 }
 static void synth(take *a, int t, const float *m, pair x[3][F]) {
@@ -738,7 +754,7 @@ static float render(take *a, const float (*place)[6], float (*next)[6]) {
     }
     if (next) found(s, sure, place, next);
     else if (beam) {
-        steer(s);
+        steer(s, a->mic, a->n);
         for (int t = 0; t < frames; ++t) {
             pair temp[3][F], (*x)[F] = spectrum(a, t, 3, temp);
             synth(a, t, a->masks+(size_t)t*B, x);

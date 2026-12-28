@@ -458,7 +458,9 @@ final class EarlyEnglish: @unchecked Sendable {
     /// The key is up: nothing more is begun, and what is being read goes on only
     /// where the take isn't read whole now, or nothing was said since. The look at the
     /// last pause goes on, too: that is the sound that will be written.
-    func takeIsOver() {
+    /// - Parameter count: how long the finished take is. The key can overtake the live
+    ///   sound, and what came of it so far would make a long take a short one.
+    func takeIsOver(count: Int? = nil) {
         let given: [() -> Void] = lock.withLock {
             isOver = true
             var given: [() -> Void] = trying.map { [$0.cancel] } ?? []
@@ -466,7 +468,7 @@ final class EarlyEnglish: @unchecked Sendable {
                 given.append(whole.reading.cancel)
                 self.whole = nil
             }
-            if Double(heardCount) / 16_000 <= EnglishWriting.readsWhole, let reading { given.append(reading.cancel) }
+            if Double(count ?? heardCount) / 16_000 <= EnglishWriting.readsWhole, let reading { given.append(reading.cancel) }
             return given
         }
         given.forEach { $0() }
