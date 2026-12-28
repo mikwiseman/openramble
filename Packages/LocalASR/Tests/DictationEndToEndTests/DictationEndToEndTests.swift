@@ -399,6 +399,7 @@ final class DictationEndToEndTests: EndToEndScenario {
         try await stayQuiet(seconds: 3)
         let controller = makeController()
         controller.microphoneName = { "Test Mic" }
+        keepInHistory(controller)
 
         await dictate(with: controller)
 
@@ -418,20 +419,42 @@ final class DictationEndToEndTests: EndToEndScenario {
         let presses = await inserter.returnPresses
         XCTAssertEqual(presses, 0)
 
+        // A room is never quite silent, and a whisper can hide in it, so the
+        // take is kept whole for another try.
+        XCTAssertEqual(kept.map(\.text), [""], "kept once, with no words")
+        XCTAssertNotNil(kept.first?.copy, "History could not copy the take")
         await assertNoRecordingsLeft()
-        // Silence gets one warning, and it names the microphone: if the person
-        // did speak, a muted or wrong input is what lost the words.
+        await waitUntil("the notice") { await !self.overlay.notices.isEmpty }
+        let notices = await overlay.notices
+        XCTAssertEqual(notices.map(\.kind), [.info])
+        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+    }
+
+    /// A muted or dead input gives nothing at all. That take is not kept, and
+    /// the one warning names the microphone: if the person did speak, the
+    /// wrong input is what lost the words.
+    func testADeadInputIsNotKeptAndTheWarningNamesTheMicrophone() async throws {
+        try await hearNothing(seconds: 3)
+        let controller = makeController()
+        controller.microphoneName = { "Test Mic" }
+        keepInHistory(controller)
+
+        await dictate(with: controller)
+
+        let raw = await probe.rawTexts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        XCTAssertEqual(raw.filter { !$0.isEmpty }, [], "words out of nothing")
+        let texts = await inserter.texts
+        XCTAssertEqual(texts, [])
+        XCTAssertEqual(kept.count, 0, "silence is not kept")
+        await assertNoRecordingsLeft()
+        await waitUntil("the notice") { await !self.overlay.notices.isEmpty }
         let notices = await overlay.notices
         XCTAssertEqual(notices.map(\.kind), [.warning])
         XCTAssertEqual(notices.map(\.message), ["Heard only silence from Test Mic."])
     }
 
-    /// A tap on the desk and no words: nothing is inserted, and History gets
-    /// the take whole, so it can be played and recognized again.
-    func testSoundWithoutWordsIsKeptForHistory() async throws {
-        try await tapTheDesk()
-        let controller = makeController()
-        controller.microphoneName = { "Test Mic" }
+    /// History, as the app keeps it: a copy of the take's file.
+    private func keepInHistory(_ controller: DictationController) {
         controller.onTakeFinished = { [weak self] text, url, _, _, _ in
             guard let self else { return false }
             let copy = self.workspace.appending(path: "history-\(self.kept.count).wav")
@@ -444,6 +467,15 @@ final class DictationEndToEndTests: EndToEndScenario {
                 return false
             }
         }
+    }
+
+    /// A tap on the desk and no words: nothing is inserted, and History gets
+    /// the take whole, so it can be played and recognized again.
+    func testSoundWithoutWordsIsKeptForHistory() async throws {
+        try await tapTheDesk()
+        let controller = makeController()
+        controller.microphoneName = { "Test Mic" }
+        keepInHistory(controller)
 
         await dictate(with: controller)
 

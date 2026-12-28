@@ -601,6 +601,23 @@
         "voicedSeconds" : 3
       },
       "name" : "not_quiet_11_9db_drop_uses_normal_bar"
+    },
+    {
+      "expectedKind" : "paste",
+      "input" : {
+        "acceptedFromCamera" : false,
+        "isConfirmedSilence" : false,
+        "isVoiceLockActive" : true,
+        "isWhisperAudio" : false,
+        "isWhisperModeActive" : false,
+        "microphoneChanged" : false,
+        "othersOnlyDetected" : false,
+        "recordedLikeness" : 0.4,
+        "spokenText" : "Meet me at gate Ⓐ",
+        "usualVoiceProvenOnActiveMic" : true,
+        "voicedSeconds" : 2
+      },
+      "name" : "a_circled_letter_counts_as_a_word"
     }
   ]
 }

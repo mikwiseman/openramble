@@ -158,6 +158,12 @@ class EndToEndScenario: XCTestCase {
         await capture.enqueue([file])
     }
 
+    /// Queue a take from an input that gives nothing: every sample is zero.
+    func hearNothing(seconds: Double) async throws {
+        let file = try await fixture { try await SpeechFixtures.shared.nothing(seconds: seconds) }
+        await capture.enqueue([file])
+    }
+
     /// Queue a take with sound and no words: one tap on the desk.
     func tapTheDesk() async throws {
         let file = try await fixture { try await SpeechFixtures.shared.tap() }

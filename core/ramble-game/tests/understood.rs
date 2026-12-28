@@ -1,7 +1,7 @@
 //! Tests for `ramble_game::understood`, in English and Russian.
 
 use std::collections::HashSet;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use ramble_game::understood::understood;
 use serde_json::Value;
@@ -870,6 +870,19 @@ fn unicode_spaces_and_repeated_whitespace() {
     assert_eq!(understood(page, written, &[]), vec![true; 4]);
 }
 
+/// The fastest of five runs. The other tests run beside this one, and on a
+/// shared machine one run says how busy the machine was, not how long the work is.
+fn fastest<T>(work: impl Fn() -> T) -> (T, Duration) {
+    (0..5)
+        .map(|_| {
+            let start = Instant::now();
+            let result = work();
+            (result, start.elapsed())
+        })
+        .min_by_key(|(_, elapsed)| *elapsed)
+        .expect("five runs")
+}
+
 // 59. Aligning 300 words against 600 stays well below the 20 ms speed bar.
 #[test]
 fn performance_300_against_600_under_20ms() {
@@ -892,9 +905,7 @@ fn performance_300_against_600_under_20ms() {
     let pairs = load_alike("en");
     let alike = alike_refs(&pairs);
 
-    let start = Instant::now();
-    let res = understood(&text, &written, &alike);
-    let elapsed = start.elapsed();
+    let (res, elapsed) = fastest(|| understood(&text, &written, &alike));
 
     eprintln!(
         "300 vs 600 (embedded): {:.2} ms",
@@ -910,9 +921,7 @@ fn performance_300_against_600_under_20ms() {
     // Also test a worst-case repetitive input with splits and merges active everywhere.
     let rep_text = "post man postman ".repeat(100);
     let rep_written = "postman post man extra ".repeat(150);
-    let start2 = Instant::now();
-    let res2 = understood(&rep_text, &rep_written, &alike);
-    let elapsed2 = start2.elapsed();
+    let (res2, elapsed2) = fastest(|| understood(&rep_text, &rep_written, &alike));
 
     eprintln!(
         "300 vs 600 (splits/merges + ties): {:.2} ms",

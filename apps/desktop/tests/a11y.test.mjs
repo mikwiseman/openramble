@@ -6,6 +6,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { after, test } from "node:test";
+// The page's own timers keep nobody waiting (see below). A test that waits for one waits by this.
+import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { words } from "../ui/l10n.mjs";
@@ -2085,7 +2087,7 @@ test("a search that finds nothing says so once, however often the list is read a
   const field = dom.doc.querySelector("#search");
   const { said, hear } = listening();
   const answered = async () => {
-    await new Promise((then) => setTimeout(then, 150)); // it waits for the last letter
+    await pause(150); // it waits for the last letter
     hear();
   };
   const type = async (query) => {
@@ -2142,7 +2144,7 @@ test("empty-field composition, pending Enter, and deletions while search waits s
   await new Promise(setImmediate);
   field.value = "zzz";
   field.dispatchEvent(new dom.FakeEvent("input"));
-  await new Promise((then) => setTimeout(then, 150));
+  await pause(150);
   assert.deepEqual(queries, ["zzz"]);
 
   // A pending Enter action from before hide must not open a row on a later search.
@@ -2162,7 +2164,7 @@ test("empty-field composition, pending Enter, and deletions while search waits s
   result = hit;
   field.value = "hello";
   field.dispatchEvent(new dom.FakeEvent("input"));
-  await new Promise((then) => setTimeout(then, 150));
+  await pause(150);
   assert.equal(frame.place.page.name, "home");
 
   // Deleting History while a search answer is still pending must not keep rendering deleted rows.
