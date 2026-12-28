@@ -1239,7 +1239,9 @@ private enum GameDoorMenuProbe {
         opened = NotificationCenter.default.addObserver(
             forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
         ) { notice in
-            guard let menu = notice.object as? NSMenu else { return }
+            // AppKit posts it on the main thread. Xcode 27.3 can't see that.
+            nonisolated(unsafe) let menu = notice.object as? NSMenu
+            guard menu != nil else { return }
             MainActor.assumeIsolated { captured = menu }
             RunLoop.main.perform(inModes: [.eventTracking, .common]) {
                 MainActor.assumeIsolated {
