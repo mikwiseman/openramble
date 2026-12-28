@@ -282,6 +282,27 @@ final class EnglishWritingTests: XCTestCase {
         }
     }
 
+    /// The key can overtake the live sound. How long the take is, only the recording says:
+    /// a short one is read whole anyway, and of a long one the begun piece is needed.
+    func testALateLiveSoundDoesNotMakeALongTakeAShortOne() async {
+        for (seconds, isKept) in [(19, false), (30, true)] {
+            let begun = ReadyLatch<Bool>(), keyIsUp = ReadyLatch<Bool>()
+            let early = EarlyEnglish(LeadingEnglishSource { [clean] _, _ in
+                begun.resolve(true)
+                _ = await keyIsUp.wait(upTo: .seconds(20))
+                return clean
+            }) { _ in true }
+            early.heard(first(printer), in: .init(repeating: 0.5, count: 12 * 16_000), baseOffset: 0)
+            early.hear(.init(repeating: 0.5, count: 12 * 16_000))
+            _ = await begun.wait(upTo: .seconds(20))
+            early.takeIsOver(count: seconds * 16_000)
+            keyIsUp.resolve(true)
+            let pieces = await early.finish()
+            XCTAssertEqual(!pieces.isEmpty, isKept, "\(seconds) s")
+            XCTAssertEqual(early.hasBegun, isKept, "\(seconds) s")
+        }
+    }
+
     /// He goes on before it is read: it gives the processor back, and the next pause
     /// begins anew. What was read before he went on is kept, should he say nothing.
     func testWhereHeGoesOnTheReadingStops() async {
