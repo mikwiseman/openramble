@@ -39,19 +39,20 @@ private struct NumbersWatch: View {
         Color.clear
             .onChange(of: state.allNumbers, initial: true) { _, numbers in days = HomeDays(numbers) }
             // At midnight every reed moves one place.
-            .onReceive(midnight) { _ in days = HomeDays(state.allNumbers) }
+            .onReceive(HomeDays.newTimes().receive(on: DispatchQueue.main)) { _ in days = HomeDays(state.allNumbers) }
             .accessibilityHidden(true)
-    }
-
-    /// It is posted from any thread.
-    private var midnight: some Publisher<Notification, Never> {
-        NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)
     }
 }
 
 /// The numbers, and the last eight weeks of them.
 struct HomeDays: Equatable {
     static let most = 56
+
+    /// Midnight, and another time zone: every day and every hour can have another
+    /// place then. It is posted from any thread.
+    static func newTimes(in center: NotificationCenter = .default) -> some Publisher<Notification, Never> {
+        center.publisher(for: .NSCalendarDayChanged).merge(with: center.publisher(for: .NSSystemTimeZoneDidChange))
+    }
 
     let numbers: RambleNumbers
     let words: [Int]

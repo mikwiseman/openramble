@@ -1,3 +1,4 @@
+import Combine
 import DictationCore
 import XCTest
 
@@ -41,6 +42,28 @@ final class NumbersPageTests: XCTestCase {
         )
     }
 
+    func testOnlyWhatIsCountedFromTheDictationsReadsThem() {
+        XCTAssertEqual(NumbersView.allCases.filter(\.readsTheLibrary), [.hours, .pace, .word])
+        let mine = HistoryEntry(date: .now, text: "One", audioFileName: nil)
+        let library = [
+            mine,
+            HistoryEntry(date: .now, text: "Two", audioFileName: nil, isUnfinished: true),
+            HistoryEntry(date: .now, text: "Three", audioFileName: nil, isOtherVoice: true),
+            HistoryEntry(date: .now, text: "", audioFileName: nil),
+        ]
+        XCTAssertEqual(library.compactMap(\.spokenTake).map(\.id), [mine.id])
+    }
+
+    func testAnotherTimeZoneIsCountedAnewAsMidnightIs() {
+        let center = NotificationCenter()
+        var heard: [Notification.Name] = []
+        let ear = HomeDays.newTimes(in: center).sink { heard.append($0.name) }
+        defer { ear.cancel() }
+        center.post(name: .NSSystemTimeZoneDidChange, object: nil)
+        center.post(name: .NSCalendarDayChanged, object: nil)
+        XCTAssertEqual(heard, [.NSSystemTimeZoneDidChange, .NSCalendarDayChanged])
+    }
+
     func testABookIsNamedOnceHalfOfItWasSaid() {
         XCTAssertNil(NumbersAnswers.book(words: 13_000))
         XCTAssertEqual(NumbersAnswers.book(words: 13_400), "That is 0.5 × Alice in Wonderland.")
@@ -51,9 +74,9 @@ final class NumbersPageTests: XCTestCase {
     func testTheHoursOpenTheNewestDictationOfTheHour() throws {
         let (early, late) = (UUID(), UUID())
         let facts = SpokenFacts([
-            SpokenTake(id: early, date: today(at: 9), text: "One two three four five six", seconds: 3),
-            SpokenTake(id: late, date: today(at: 23), text: "One two", seconds: 1),
-        ])
+            SpokenTake(id: early, date: fixture(at: 9), text: "One two three four five six", seconds: 3),
+            SpokenTake(id: late, date: fixture(at: 23), text: "One two", seconds: 1),
+        ], today: noon, timeZone: .gmt)
         let answer = NumbersAnswers.hours(facts)
         XCTAssertEqual(answer.sentence, "I talk most around %@.")
         XCTAssertEqual(answer.field.values.count, 24)
@@ -65,18 +88,42 @@ final class NumbersPageTests: XCTestCase {
 
     func testAWordSaysHowOftenAndItsBestDay() throws {
         let takes = (0..<3).map {
-            SpokenTake(id: UUID(), date: today(at: 10 + $0), text: "The lantern, a lantern", seconds: 2)
+            SpokenTake(id: UUID(), date: fixture(at: 10 + $0), text: "The lantern, a lantern", seconds: 2)
         }
-        let word = try XCTUnwrap(SpokenFacts(takes).word("Lantern"))
+        let facts = SpokenFacts(takes, today: noon, timeZone: .gmt)
+        let word = try XCTUnwrap(facts.word("Lantern"))
         let answer = NumbersAnswers.word(word)
         XCTAssertEqual(answer.field.values.last, 6)
         XCTAssertEqual(answer.field.resting, answer.field.values.count - 1)
         XCTAssertTrue(answer.lines[0].hasSuffix(" · 6 ×"), answer.lines[0])
         XCTAssertEqual(NumbersAnswers.times(214), "214 ×")
 
-        let never = NumbersAnswers.word(try XCTUnwrap(SpokenFacts(takes).word("umbrella")))
+        let never = NumbersAnswers.word(try XCTUnwrap(facts.word("umbrella")))
         XCTAssertTrue(never.isEmpty)
         XCTAssertEqual(never.lines, ["The field shows the last eight weeks."])
+    }
+
+    func testAWordCanBeAskedAboutBeforeOneIsAFavourite() {
+        let facts = SpokenFacts([SpokenTake(id: UUID(), date: noon, text: "A lamp", seconds: 1)])
+        XCTAssertTrue(facts.favourites.isEmpty)
+        let question = NumbersAnswers.word(nil, canAsk: !facts.isEmpty)
+        XCTAssertEqual(question.sentence, "How often do I say %@?")
+        XCTAssertEqual(question.value, "…")
+        XCTAssertTrue(question.isEmpty)
+        XCTAssertEqual(NumbersAnswers.word(facts.word("Lamp")).value, "lamp")
+    }
+
+    /// The field has eight weeks, and the count has all of them.
+    func testADayIsOnlyTheBestWhereNoEarlierOneCanBeBetter() throws {
+        func lines(earlier: String) throws -> [String] {
+            let facts = SpokenFacts([
+                SpokenTake(id: UUID(), date: noon, text: "Lamp lamp", seconds: 1),
+                SpokenTake(id: UUID(), date: noon.addingTimeInterval(-90 * 86_400), text: earlier, seconds: 3),
+            ], today: noon, timeZone: .gmt)
+            return NumbersAnswers.word(try XCTUnwrap(facts.word("lamp"))).lines
+        }
+        XCTAssertEqual(try lines(earlier: "Lamp lamp lamp"), ["The field shows the last eight weeks."])
+        XCTAssertTrue(try lines(earlier: "Lamp")[0].hasSuffix(" · 2 ×"))
     }
 
     /// The page says that words came out differently. It never says that they
@@ -84,8 +131,8 @@ final class NumbersPageTests: XCTestCase {
     func testTheLipsSayWhatTheyChanged() {
         var counted = WhispersAndLips()
         let id = UUID()
-        counted.add(CountedSigns(words: 20, isWhispered: false, lipWords: 0, date: today(at: 9)), id: nil)
-        counted.add(CountedSigns(words: 30, isWhispered: false, lipWords: 4, date: today(at: 10)), id: id)
+        counted.add(CountedSigns(words: 20, isWhispered: false, lipWords: 0, date: fixture(at: 9)), id: nil, timeZone: .gmt)
+        counted.add(CountedSigns(words: 30, isWhispered: false, lipWords: 4, date: fixture(at: 10)), id: id, timeZone: .gmt)
         let answer = NumbersAnswers.lips(counted, isOn: true)
         XCTAssertEqual(answer.sentence, "%@ changed by my lips.")
         XCTAssertEqual(answer.value, "4 words")
@@ -122,6 +169,32 @@ final class NumbersPageTests: XCTestCase {
         XCTAssertEqual(harness.makeState().whispersAndLips, state.whispersAndLips, "the next start knows them")
     }
 
+    func testWhoeverKeepsNoDictationsIsNotCounted() async throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let file = try numbersFile(of: harness)
+        let state = harness.makeState()
+        state.historyRetention = .never
+        state.countSigns(signs("Quietly now", sawLips: true, isWhispered: true), id: nil)
+        await state.signsCounting?.value
+        XCTAssertEqual(state.whispersAndLips, WhispersAndLips())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// Somebody can land in another time zone while the last dictation still waits.
+    func testADictationIsCountedOnTheDayItHadWhereItWasSaid() async throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        let east = try XCTUnwrap(TimeZone(secondsFromGMT: 14 * 3_600))
+        state.countSigns(signs("One two", sawLips: true, isWhispered: true), id: nil, at: noon, timeZone: east)
+        state.countSigns(signs("Three", sawLips: true, isWhispered: true), id: nil, at: noon, timeZone: .gmt)
+        await state.signsCounting?.value
+        XCTAssertEqual(state.whispersAndLips.whispers.map(\.words), [1, 2])
+        XCTAssertEqual(state.whispersAndLips.lastLooks.map(\.dayKey), ["2026-12-11", "2026-12-10"])
+        XCTAssertEqual(harness.makeState().whispersAndLips, state.whispersAndLips, "in the order in which they were said")
+    }
+
     func testAFileThatCannotBeReadIsNotWrittenOver() async throws {
         let harness = try AppHarness()
         defer { harness.tearDown() }
@@ -139,8 +212,7 @@ final class NumbersPageTests: XCTestCase {
     func testTheLibraryIsReadAndNeverWritten() async throws {
         let world = try await WindowWorld(.ordinary)
         defer { world.close() }
-        XCTAssertEqual(world.state.spokenTakes.count, world.state.history.count)
-        XCTAssertEqual(world.state.spokenTakes.map(\.id), world.state.history.map(\.id))
+        XCTAssertEqual(world.state.history.compactMap(\.spokenTake).map(\.id), world.state.history.map(\.id))
     }
 
     /// The number of dictations stays the same then, and so does the newest one.
@@ -149,15 +221,15 @@ final class NumbersPageTests: XCTestCase {
         defer { world.close() }
         let state = world.state
         let entry = try XCTUnwrap(state.history.first { $0.text.hasPrefix("Can we move dinner") })
-        let before = NumbersPage.Counted(history: state.history, midnights: 0)
-        XCTAssertEqual(before, NumbersPage.Counted(history: state.history, midnights: 0))
-        let dinners = try XCTUnwrap(SpokenFacts(state.spokenTakes).word("dinner")).count
+        let before = NumbersPage.Counted(history: state.history, times: 0)
+        XCTAssertEqual(before, NumbersPage.Counted(history: state.history, times: 0))
+        let dinners = try XCTUnwrap(SpokenFacts(state.history.compactMap(\.spokenTake)).word("dinner")).count
 
         state.fixWordInHistory(
             entry: entry, WordCorrection(wordIndex: 3, spoken: "dinner", written: "supper", replaceAll: false, always: false)
         )
-        XCTAssertNotEqual(before, NumbersPage.Counted(history: state.history, midnights: 0))
-        let facts = SpokenFacts(state.spokenTakes)
+        XCTAssertNotEqual(before, NumbersPage.Counted(history: state.history, times: 0))
+        let facts = SpokenFacts(state.history.compactMap(\.spokenTake))
         XCTAssertEqual(facts.word("dinner")?.count, dinners - 1)
         XCTAssertEqual(facts.word("supper")?.count, 1)
     }
@@ -173,9 +245,10 @@ final class NumbersPageTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func today(at hour: Int) -> Date {
-        let calendar = Calendar.current
-        return calendar.date(bySettingHour: hour, minute: 5, second: 0, of: .now) ?? .now
+    private let noon = Date(timeIntervalSince1970: 1_796_904_000)
+
+    private func fixture(at hour: Int) -> Date {
+        noon.addingTimeInterval(Double(hour - 12) * 3_600)
     }
 
     private func signs(

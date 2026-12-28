@@ -16,10 +16,12 @@ struct NumbersPage: View {
 
     @State private var days: HomeDays?
     @State private var spoken: SpokenFacts?
+    /// What `spoken` was counted from.
+    @State private var counted: Counted?
     /// What was typed to be asked about. Empty, it is the favourite word.
     @State private var asked = ""
-    /// Counts the midnights: every day moves one place then.
-    @State private var midnights = 0
+    /// Goes on at midnight and in another time zone.
+    @State private var times = 0
     @Environment(\.windowShape) private var shape
 
     var body: some View {
@@ -55,28 +57,39 @@ struct NumbersPage: View {
         .padding(.horizontal, shape.side)
         .padding(.top, shape.top)
         .onChange(of: state.allNumbers, initial: true) { _, numbers in days = HomeDays(numbers) }
-        .onReceive(midnight) { _ in
+        .onReceive(HomeDays.newTimes().receive(on: DispatchQueue.main)) { _ in
             days = HomeDays(state.allNumbers)
-            midnights += 1
+            times += 1
         }
-        .task(id: Counted(history: state.history, midnights: midnights)) {
-            let takes = state.spokenTakes
-            // A year of dictations is a book, and reading it is not for the main
-            // thread.
-            let facts = await Task.detached(priority: .userInitiated) { SpokenFacts(takes) }.value
-            if !Task.isCancelled { spoken = facts }
+        .onChange(of: state.history) { old, new in
+            // The words of a deleted dictation go with it, and not only once
+            // everything is counted again.
+            if view == .word, new.count < old.count { (spoken, counted, asked) = (nil, nil, "") }
+        }
+        .task(id: view.readsTheLibrary ? Counted(history: state.history, times: times) : nil) {
+            if view.readsTheLibrary { await count(Counted(history: state.history, times: times)) }
         }
     }
 
-    /// What was counted. A corrected word is another count, so the page never
+    /// What is counted. A corrected word is another count, so the page never
     /// goes on showing the one that was wrong.
     struct Counted: Equatable {
         let history: [HistoryEntry]
-        let midnights: Int
+        let times: Int
     }
 
-    private var midnight: some Publisher<Notification, Never> {
-        NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)
+    /// A year of dictations is a book, and reading it is not for the main thread.
+    /// Whoever leaves the page stops it.
+    private func count(_ wanted: Counted) async {
+        guard wanted != counted else { return }
+        let reading = Task.detached(priority: .userInitiated) {
+            SpokenFacts(counting: wanted.history.lazy.prefix { _ in !Task.isCancelled }.compactMap { $0.spokenTake })
+        }
+        let facts = await withTaskCancellationHandler { await reading.value } onCancel: { reading.cancel() }
+        guard !Task.isCancelled else { return }
+        // A word that was corrected everywhere is no question any more.
+        if let before = spoken?.word(asked), before.count > 0, facts.word(asked)?.count == 0 { asked = "" }
+        (spoken, counted) = (facts, wanted)
     }
 
     private func tabs(_ views: [NumbersView], chosen: NumbersView) -> some View {
@@ -99,7 +112,7 @@ struct NumbersPage: View {
         case .days: days.map(NumbersAnswers.days)
         case .hours: spoken.map(NumbersAnswers.hours)
         case .pace: spoken.map(NumbersAnswers.pace)
-        case .word: spoken.map { NumbersAnswers.word(chosenWord(in: $0)) }
+        case .word: spoken.map { NumbersAnswers.word(chosenWord(in: $0), canAsk: !$0.isEmpty) }
         case .whispers: NumbersAnswers.whispers(state.whispersAndLips)
         case .lips: NumbersAnswers.lips(state.whispersAndLips, isOn: state.readsMyLips)
         case .year: nil
@@ -121,7 +134,7 @@ struct NumbersPage: View {
     @ViewBuilder
     private func word(_ value: String, in view: NumbersView) -> some View {
         let role = shape.isNarrow ? WindowType.sentenceNarrow : WindowType.sentence
-        if view == .word {
+        if view == .word, spoken?.favourites.isEmpty == false {
             SentenceWord(value: value, name: NumbersView.word.title, role: role) {
                 ForEach(spoken?.favourites ?? [], id: \.text) { word in
                     Button(word.text + "  " + NumbersAnswers.times(word.count)) { asked = word.text }
@@ -135,8 +148,9 @@ struct NumbersPage: View {
     /// What an answer can be asked or helped with.
     @ViewBuilder
     private func extra(_ view: NumbersView) -> some View {
-        if view == .word, spoken?.favourites.isEmpty == false {
-            WellField(title: L10n.mac("Another word"), text: $asked).frame(maxWidth: 260)
+        if view == .word, let spoken, !spoken.isEmpty {
+            WellField(title: spoken.favourites.isEmpty ? L10n.mac("A word") : L10n.mac("Another word"), text: $asked)
+                .frame(maxWidth: 260)
         } else if view == .lips, !state.readsMyLips, state.showsReadsMyLipsSetting {
             Button(ReadsMyLipsCopy.title) { window.openSettings(.dictation, at: .readsMyLips) }
                 .buttonStyle(.pill)
