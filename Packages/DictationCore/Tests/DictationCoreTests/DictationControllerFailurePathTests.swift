@@ -334,7 +334,13 @@ final class DictationControllerFailurePathTests: XCTestCase {
         await capture.setDuration(0.1)
         let controller = makeController()
 
-        await runFullDictation(controller)
+        // The keyboard says how long the key was down. How long this machine takes
+        // between two lines of the test says nothing about that.
+        let pressed = ContinuousClock.now
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+        controller.stop(releasedAt: pressed + .milliseconds(100), pressedAt: pressed)
+        await settle()
 
         let calls = await transcribeCalls.count
         let inserted = await inserter.insertedTexts

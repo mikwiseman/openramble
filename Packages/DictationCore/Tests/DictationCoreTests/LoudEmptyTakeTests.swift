@@ -430,7 +430,8 @@ final class LoudEmptyTakeTests: XCTestCase {
         let speech = Self.speech, asked = MeasurementBox<Bool>()
         let cleaner = StubCleaner {
             asked.set(true)
-            try? await Task.sleep(for: .seconds(20))
+            // It never answers, and only ends when nobody waits for it any more.
+            try? await Task.sleep(for: .seconds(3600))
             return nil
         }
         let empty = ASRResult(text: "", audioDuration: 3, processingDuration: 0, usedSpeakerConditioning: true)
@@ -439,8 +440,11 @@ final class LoudEmptyTakeTests: XCTestCase {
             transcribeSamples: { _ in empty }, inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds()
         )
         controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
-        var kept: [ContinuousClock.Instant] = []
-        controller.onTakeFinished = { _, _, _, _, _ in kept.append(.now); return true }
+        // The question's own time stands still here: only the next take can end it.
+        let clock = HandClock()
+        controller.takeClock = clock
+        var kept = 0
+        controller.onTakeFinished = { _, _, _, _, _ in kept += 1; return true }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
@@ -448,12 +452,16 @@ final class LoudEmptyTakeTests: XCTestCase {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         for _ in 0..<1000 where !controller.isNextTakeOpen { try await Task.sleep(for: .milliseconds(2)) }
         try await Task.sleep(for: .milliseconds(400))
-        XCTAssertEqual(kept.count, 0, "the question is still open")
-        let released = ContinuousClock.now
+        XCTAssertEqual(kept, 0, "the question is still open")
         controller.stop()
-        for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertEqual(kept.count, 2)
-        XCTAssertLessThan(released.duration(to: try XCTUnwrap(kept.first)), .milliseconds(300))
+        for _ in 0..<1000 where kept == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(kept, 1, "the next take ends it at once")
+        // Nobody waits behind the second one, so its question may take its time.
+        for _ in 0..<1000 where controller.state != .idle {
+            clock.advance(by: .milliseconds(100))
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(kept, 2)
     }
 
     func testVoiceLockSuppressedTakeShowsQuietCardWhenMixSaysOwnerSpoke() async throws {

@@ -706,16 +706,18 @@ extension EnglishWritingTests {
         let first = first(printer), samples = recorded
         for (shared, scores, slow) in [(true, false, false), (false, true, false), (true, true, true)] {
             let entered = MeasurementBox<Bool>(), checked = MeasurementBox<Bool>()
+            let clock = HandClock(), stalled = DispatchSemaphore(value: 0)
             var source = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
             source.leadingEnglish = LeadingEnglishSource(voice: { _ in
                 .init(mark: [1], lock: (0..<100).flatMap { _ in [0.4, 0.4, 1, 1] })
             }, hearAhead: { _, _ in }) { [clean] _, _, person in
                 if person == nil { return clean + " And ask him about the folders." }
+                // The draft is written by now, and this reading only ends when it is given up.
                 entered.set(true)
-                try? await Task.sleep(for: .seconds(8))
+                try? await Task.sleep(for: .seconds(3600))
                 return nil
             }
-            let scope = TakeScope(end: .now + .milliseconds(shared ? 250 : 2500))
+            let scope = TakeScope(end: clock.start + .milliseconds(shared ? 250 : 2500), clock: clock)
             source.scope = scope
             let writing = EnglishWriting(source, samples: samples, early: nil)
             scope.addOptionalWait { if !writing.isAccepted { writing.cancel() } }
@@ -723,14 +725,26 @@ extension EnglishWritingTests {
             let score: AcousticSpanScorer = { [printer] text, _, _ in
                 if text == printer { return slow ? 1 : nil }
                 checked.set(true)
-                if slow { Thread.sleep(forTimeInterval: 0.5) }
+                if slow {
+                    // It takes 20 of the 25 ms that are left, and never answers.
+                    clock.advance(by: .milliseconds(20))
+                    stalled.wait()
+                }
                 return nil
             }
-            let result = await DictationController.hearAgain(SecondHearing(
+            let take = SecondHearing(
                 text: printer, words: first.words, samples: samples, stretches: [.init(range: samples.indices, text: printer)],
                 early: nil, source: source, isLocked: true, pipeline: Spelling(), scorer: scores ? score : nil,
                 displaced: false, cleaning: nil, writing: writing
-            ))
+            )
+            async let answer = DictationController.hearAgain(take)
+            // The last 25 ms of the shared end, or of the 350 a person waits for it.
+            let lastMoments = clock.start + .milliseconds((shared ? 250 : 350) - 25)
+            await clock.hasSleeper(until: lastMoments)
+            await untilTrue("the second reading begins") { entered.get() == true }
+            clock.advance(to: lastMoments)
+            let result = await answer
+            stalled.signal()
             scope.cancel()
             XCTAssertEqual(entered.get(), true)
             XCTAssertEqual(checked.get() == true, scores)
@@ -740,26 +754,39 @@ extension EnglishWritingTests {
     }
 
     /// The draft can land after the last moments have begun. What is left of them still
-    /// checks it. A busy machine may wake up late, so one of five is enough.
+    /// checks it.
     func testADraftThatLandsInTheLastMomentsLeavesTheRestForTheCheck() async {
-        var left: Duration = .zero
-        for _ in 0..<5 where left <= .milliseconds(3) {
-            let end = ContinuousClock.now + .milliseconds(250)
-            var source = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
-            source.leadingEnglish = LeadingEnglishSource(voice: { _ in
-                .init(mark: [1], lock: (0..<100).flatMap { _ in [0.4, 0.4, 1, 1] })
-            }, hearAhead: { _, _ in }) { [clean] _, _, person in
-                guard person == nil else { try? await Task.sleep(for: .seconds(8)); return nil }
-                try? await Task.sleep(until: end - .milliseconds(18), tolerance: .zero, clock: .continuous)
-                return clean + " And ask him about the folders."
+        let clock = HandClock(), end = clock.start + .milliseconds(250), entered = MeasurementBox<Bool>()
+        var source = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        source.scope = TakeScope(end: end + .seconds(1), clock: clock)
+        source.leadingEnglish = LeadingEnglishSource(voice: { _ in
+            .init(mark: [1], lock: (0..<100).flatMap { _ in [0.4, 0.4, 1, 1] })
+        }, hearAhead: { _, _ in }) { [clean] _, _, person in
+            guard person == nil else {
+                // The draft is written by now, and this reading only ends when it is given up.
+                entered.set(true)
+                try? await Task.sleep(for: .seconds(3600))
+                return nil
             }
-            let writing = EnglishWriting(source, samples: recorded, early: nil)
-            writing.begin(first(printer))
-            if await writing.finish(by: end, checkingSpelling: true)?.isDraft == true {
-                left = max(left, ContinuousClock.now.duration(to: end))
-            }
+            try? await clock.sleep(until: end - .milliseconds(18), tolerance: .zero)
+            return clean + " And ask him about the folders."
         }
-        XCTAssertGreaterThan(left, .milliseconds(3))
+        let writing = EnglishWriting(source, samples: recorded, early: nil)
+        writing.begin(first(printer))
+        async let answer = writing.finish(by: end, checkingSpelling: true)
+        // It looks for a draft with 25 and with 20 ms left, and there is none yet.
+        for left in [25, 20] {
+            await clock.hasSleeper(until: end - .milliseconds(left))
+            XCTAssertNil(entered.get())
+            clock.advance(to: end - .milliseconds(left))
+        }
+        await clock.hasSleeper(until: end - .milliseconds(15))
+        clock.advance(to: end - .milliseconds(18))
+        await untilTrue("the second reading begins") { entered.get() == true }
+        clock.advance(to: end - .milliseconds(15))
+        let written = await answer
+        XCTAssertEqual(written?.isDraft, true)
+        XCTAssertEqual(clock.now.duration(to: end), .milliseconds(15))
     }
 
     /// The next take can need the recognizer while the draft's spelling is asked for.

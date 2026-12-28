@@ -133,6 +133,8 @@ final class EnglishEyesTakeTests: XCTestCase {
         /// How well the mouth goes with the sound.
         var match: Double?
         var eyesAfter: Duration = .zero
+        /// The take's own clock. The mouth moves it by `eyesAfter`, and nothing else does.
+        var clock: HandClock?
         var cameraStopped: ReadyLatch<Bool>?
         var stopAt = "eyes"
         var changed: MeasurementBox<Bool>?
@@ -195,6 +197,7 @@ final class EnglishEyesTakeTests: XCTestCase {
             readSamples: { _ in audio }, inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
             pipeline: { _ in TextPipeline(allowPressReturnCommand: true) }
         )
+        if let clock = take.clock { controller.takeClock = clock }
         if let changed = take.changed ?? take.changeAtMatch {
             controller.takeMicrophone = { changed.get() == true ? "B" : "A" }
             controller.voiceSampleDate = { _ in Date(timeIntervalSince1970: 1000) }
@@ -248,7 +251,7 @@ final class EnglishEyesTakeTests: XCTestCase {
                     _ = await stopped.wait(upTo: .seconds(2))
                     XCTAssertTrue(Task.isCancelled)
                 }
-                try? await Task.sleep(for: take.eyesAfter)
+                if let clock = take.clock { clock.advance(by: take.eyesAfter) } else { try? await Task.sleep(for: take.eyesAfter) }
                 return take.eyes
             })
             if let pass = take.secondPass {
@@ -463,7 +466,7 @@ final class EnglishEyesTakeTests: XCTestCase {
             { $0.eyes = "" },
             { $0.eyes = "Cancel." },
             { $0.eyes = "Here are the notes. Send it." },
-            { $0.eyesAfter = .milliseconds(100) },
+            { ($0.eyesAfter, $0.clock) = (.milliseconds(100), HandClock()) },
             { $0.trialRevoked = MeasurementBox<Bool>() },
             { $0.stopAt = "insert" },
             { $0.stopAt = "review" }
@@ -686,7 +689,7 @@ final class EnglishEyesTakeTests: XCTestCase {
             Take(eyes: "", whispers: true, whisperTrial: true),
             Take(eyes: "Yes.", whispers: true, whisperTrial: true),
             Take(eyes: "Ship it. Send it.", whispers: true, whisperTrial: true),
-            Take(whispers: true, whisperTrial: true, eyesAfter: .milliseconds(130)),
+            Take(whispers: true, whisperTrial: true, eyesAfter: .milliseconds(130), clock: HandClock()),
             Take(whispers: true, whisperTrial: true, stopAt: "insert"),
             Take(whispers: true, whisperTrial: true, stopAt: "language"),
         ] {
