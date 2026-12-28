@@ -2152,7 +2152,7 @@ public final class AppState {
     private let recordingRecoveryMaintenanceRetryDelay: TimeInterval
     private let recordingRecoveryIdleScanInterval: TimeInterval
     private let permissionPollInterval: TimeInterval
-    private let modelDownloader: any ModelDownloading
+    let modelDownloader: any ModelDownloading
     private let requestMicrophoneAccess: () async -> Bool
     private let openMicrophoneSettingsPane: () -> Void
     private let activateApplication: () -> Void
