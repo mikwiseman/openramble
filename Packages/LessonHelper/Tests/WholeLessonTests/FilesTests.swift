@@ -99,5 +99,8 @@ struct FilesTests {
         try model.write(to: personal.candidate)
         try personal.keep(base: "abc")
         #expect(FileManager.default.fileExists(atPath: weightsURL.path))
+        // The lips have files of their own name, and a folder of their own.
+        #expect(PersonalFolder.lips("/a/PersonalLips").candidate.path == "/a/PersonalLips/unfinished/lips.gguf")
+        #expect(PersonalFolder.voice("/a/Personal").candidate.path == "/a/Personal/unfinished/voice.gguf")
     }
 }

@@ -99,6 +99,9 @@ public enum LipLessonChooser {
         return mix.next() % oneIn == 0
     }
 
+    /// How many minutes it takes, when so many weren't enough. Mostly `least`; if only the exam was too small, a little more.
+    public static func needed(_ found: Double) -> Double { max(least, found + 0.5) }
+
     /// The newest dictations first, until `most` minutes are full.
     /// - Returns: nil for `lessons` and `tests` if it isn't enough; `minutes` were found then.
     public static func choose(

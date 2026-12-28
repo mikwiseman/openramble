@@ -39,11 +39,11 @@ let package = Package(
             "LessonNet", "LessonTeacher", "LessonQuiet", "VoiceLessons", .product(name: "MLX", package: "mlx-swift"),
             .product(name: "ORE", package: "ORE"),
         ]),
-        // The engine too: it has to read with a lip lesson's part exactly what the lesson computed with it.
-        .testTarget(name: "LessonNetTests", dependencies: [
-            "LessonNet", "VoiceLessons", .product(name: "MLX", package: "mlx-swift"), .product(name: "ORE", package: "ORE"),
-        ]),
+        .testTarget(name: "LessonNetTests", dependencies: ["LessonNet", "VoiceLessons", .product(name: "MLX", package: "mlx-swift")]),
         .testTarget(name: "LessonTeacherTests", dependencies: ["LessonTeacher"]),
-        .testTarget(name: "WholeLessonTests", dependencies: ["ramble-lessons", "LessonNet", "VoiceLessons"]),
+        // The engine too: it has to read with a lip lesson's part exactly what the lesson computed with it.
+        .testTarget(name: "WholeLessonTests", dependencies: [
+            "ramble-lessons", "LessonNet", "VoiceLessons", .product(name: "MLX", package: "mlx-swift"), .product(name: "ORE", package: "ORE"),
+        ]),
     ]
 )

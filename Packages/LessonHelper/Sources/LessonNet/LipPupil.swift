@@ -41,6 +41,9 @@ public final class LipPupil {
         let pieces: [Int]
     }
 
+    /// What stands before the first piece of a sentence, and after the last.
+    public static let start = LipSpelling.start, end = LipSpelling.end
+
     let layers: [LipLayer]
     let writer: LipWriter
     let spelling: LipSpelling
