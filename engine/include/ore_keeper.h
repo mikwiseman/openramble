@@ -26,6 +26,8 @@ typedef struct {
 ore_keeper * ore_keeper_open(const char * file, int max_samples);
 void         ore_keeper_close(ore_keeper * s);
 size_t       ore_keeper_bytes(const ore_keeper * s);
+// True when the file supplies a validated place for calls with place == NULL.
+int          ore_keeper_has_usual_place(const ore_keeper * s);
 
 // Start a new person. Learn one spoken take per call, all takes weighted equally.
 // place[k] holds three complex numbers relative to mic 1, re, im, re, im, re, im.

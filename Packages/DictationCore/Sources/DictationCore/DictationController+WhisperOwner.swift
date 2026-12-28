@@ -305,6 +305,7 @@ extension DictationController {
         scope: TakeScope,
         bufferedSamples: [Float]?,
         allowedSamples: [Float]?,
+        primaryIntact: Bool,
         effectiveText: String,
         effectiveWords: [ASRResult.Word],
         isVoiceLockActive: Bool,
@@ -347,7 +348,8 @@ extension DictationController {
         )
         var acceptedReading: WhisperOwnerClearestReading?
         var acceptedClearest: [Float]?
-        if preOutcome == .pasteFromClearest, let clearest = state?.answer?.usableClearest {
+        // The raw channels still contain every interval the Lock cut.
+        if primaryIntact, preOutcome == .pasteFromClearest, let clearest = state?.answer?.usableClearest {
             state?.fallbackText = effectiveText
             state?.fallbackWords = effectiveWords
             state?.fallbackSamples = bufferedSamples

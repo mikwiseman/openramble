@@ -76,6 +76,20 @@ final class OreKeeperTests: XCTestCase {
         XCTAssertNil(OreKeeperSession(keeper: keeper, sampleRate: 44_100, channels: 3))
     }
 
+    func testSessionDeclinesOlderWeightsThatNeedAnExplicitPlace() throws {
+        guard let url = OreKeeper.bundledModelURL() else { throw XCTSkip("No bundled model") }
+        var bytes = try LocalFile.read(url)
+        // OREKEEP1 has the same weights but no usual seat at the end.
+        bytes.removeLast(257 * 6 * MemoryLayout<Float>.size)
+        bytes.replaceSubrange(0..<8, with: "OREKEEP1".utf8)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try bytes.write(to: file)
+        let loader = OreKeeperLoader { OreKeeper(url: file) }
+        XCTAssertNil(loader.load())
+        XCTAssertNil(loader.loaded)
+    }
+
     /// Whatever it can't aim stays the first microphone's.
     func testWhatItCannotAimItLeavesAlone() throws {
         let keeper = try opened()

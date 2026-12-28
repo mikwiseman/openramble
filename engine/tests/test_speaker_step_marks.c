@@ -79,6 +79,9 @@ static int extract_research_marks(ore_speaker * spk, const float * pcm, int n,
 }
 
 static void check_suite(const char * label, ore_speaker * spk1, ore_speaker * spk4) {
+    // A take can be cancelled before the first block arrives.
+    CHECK(ore_speaker_work_ahead(spk1, NULL, 0, NULL, NULL) == ORE_OK, "%s: empty prefix", label);
+    ore_speaker_forget(spk1);
     enum { N = 16000 * 3, MAX_T = 64 };
     float * pcm = (float *) malloc((size_t) N * sizeof(float));
     float * ref_marks = (float *) malloc((size_t) MAX_T * ORE_SPEAKER_DIM * sizeof(float));

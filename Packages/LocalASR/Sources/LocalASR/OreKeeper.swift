@@ -28,6 +28,11 @@ public final class OreKeeper: @unchecked Sendable {
 
     public init?(url: URL) {
         guard let opened = ore_keeper_open(url.path, Int32(Self.longest)) else { return nil }
+        // Legacy weights need an explicit learned place, which this session never supplies.
+        guard ore_keeper_has_usual_place(opened) != 0 else {
+            ore_keeper_close(opened)
+            return nil
+        }
         handle = opened
     }
 

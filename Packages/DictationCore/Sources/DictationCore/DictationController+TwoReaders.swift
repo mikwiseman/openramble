@@ -9,6 +9,9 @@ enum TwiceRead: Sendable, Equatable {
     case text(String, waited: Duration)
     /// The network heard nobody speak to this Mac.
     case nobody
+    /// Voice Lock heard none of the person's words beside somebody else. Nothing is
+    /// written, and nobody looks for words again: they could only be the other one's.
+    case blank
 }
 
 extension DictationController {
@@ -19,21 +22,46 @@ extension DictationController {
         _ signs: AimSigns, recognized: ASRResult, samples: [Float], by source: SecondEarSource,
         expectsEnglish: Bool, scope: TakeScope, begins: @Sendable () -> Void
     ) async -> TwiceRead {
+        // Three dots are no word.
+        let firstWords = EmptyTakeFallback.hasSpokenContent(recognized.text)
+            ? recognized.text.split(whereSeparator: \.isWhitespace).count : 0
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
               signs.whisper >= 0.5 || signs.nobody >= 0.5,
-              let first = TwoReaders.words(recognized.words, of: recognized.text),
-              first.isEmpty ? expectsEnglish : source.language(of: recognized.text) == .english else { return .notAsked }
-        let route = TwoReaders.route(signs, first: first)
-        if route == .mute { return .nobody }
-        guard route.asksTheSecond else { return first.isEmpty ? .notAsked : .first }
-        begins()
-        let asked = ContinuousClock.now
-        let second = await scope.inTime(upTo: source.limit(samples.count)) { await sure(samples) }
-        guard let second else { return .notAsked }
-        guard let text = TwoReaders.text(signs, first: first, second: second), !text.isEmpty else {
-            // Where the first one wrote nothing, the ways back from silence are still open.
-            return first.isEmpty ? .notAsked : .first
+              firstWords == 0 ? expectsEnglish : source.language(of: recognized.text) == .english else {
+            return .notAsked
         }
-        return .text(text, waited: asked.duration(to: .now))
+        switch TwoReaders.route(signs, firstWords: firstWords) {
+        case .nobody: return .nobody
+        case .blank: return .blank
+        case .second: break
+        }
+        begins()
+        let asked = ContinuousClock.now, limit = source.limit(samples.count)
+        let second = await scope.inTime(upTo: limit) { await sure(samples) }
+        // Who had no time for it now isn't asked the same a second time.
+        guard let second else { return asked.duration(to: .now) < limit ? .notAsked : .first }
+        guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
+              EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else {
+            // A whisper alone that the first one missed: the ways back from silence are still open.
+            return firstWords == 0 ? .notAsked : .first
+        }
+        if !source.taught.isEmpty, firstWords > 0 {
+            let kept = SecondEar.keeping(in: recognized.text, afterDictionary: recognized.text, taught: source.taught)
+            if !kept.isEmpty {
+                let changes = SecondEar.steps(
+                    from: SecondEar.plainWords(in: recognized.text).map(\.letters),
+                    to: SecondEar.plainWords(in: text).map(\.letters)
+                )
+                for change in changes where !change.same {
+                    let start = change.old.lowerBound
+                    if !kept.isDisjoint(with: change.old)
+                        || (change.old.isEmpty && kept.contains(start - 1) && kept.contains(start)) { return .first }
+                }
+            }
+        }
+        let kept = LeadingEnglish.keepingDialledSigns(
+            in: text, of: recognized.words, length: Double(samples.count) / 16_000
+        )
+        return .text(kept, waited: asked.duration(to: .now))
     }
 }
