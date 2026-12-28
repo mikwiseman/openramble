@@ -165,7 +165,7 @@ jobs:
           done
 
       - name: Test, side by side
-        run: ./scripts/ci/package-tests.py DictationCore LocalASR VoiceLessons
+        run: ./scripts/ci/mac-tests.py DictationCore LocalASR VoiceLessons
 
       - name: Persistent benchmark protocol
         run: |
@@ -800,7 +800,7 @@ jobs:
         run: ./scripts/check-long-functions.py
 
       - name: Check what decides which tests run
-        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_package_tests scripts.tests.test_early
+        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_mac_tests scripts.tests.test_early
 
   # The Intel half of the universal app, built and run where it will run.
   #

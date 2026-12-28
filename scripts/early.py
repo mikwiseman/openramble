@@ -176,7 +176,7 @@ def test_dictation(steps: Steps, sha: str) -> None:
     """Asks GitHub first, whose Linux machines had the time since the push."""
     steps.start("dictation tests", "bash", "-c", "python3 scripts/ci/proof.py wait dictation \"$1\" || "
                 "{ swift build --package-path Packages/DictationCore --build-tests && "
-                "./scripts/ci/package-tests.py DictationCore; }", "tests", sha)
+                "./scripts/ci/mac-tests.py DictationCore; }", "tests", sha)
 
 
 VERIFY = """

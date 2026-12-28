@@ -1,15 +1,18 @@
 """Runs built Swift tests side by side, class by class.
 
-Every group has a program of its own, so what crashes or hangs costs its group
-and nothing else.
+Every group has a program and a temporary folder of its own, so what crashes or
+hangs costs its group and nothing else.
 """
 
 from __future__ import annotations
 
+import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -52,10 +55,13 @@ def run(groups: list[Group], workers: int, limit: float, ended) -> dict[str, str
             except queue.Empty:
                 return
             begun = time.monotonic()
+            own = tempfile.mkdtemp()
             ran = subprocess.run(
                 [sys.executable, str(Path(__file__).with_name("watch-tests.py")), str(limit), *group.command],
-                cwd=group.folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                cwd=group.folder, env={**os.environ, "TMPDIR": own + "/"},
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
             )
+            shutil.rmtree(own, ignore_errors=True)
             ends = {f"{name}/{test}": end for name, test, end in ENDED.findall(ran.stdout)}
             if ran.returncode and set(ends) >= set(group.tests) and "failed" not in ends.values():
                 ends = dict.fromkeys(group.tests, "crashed at the end")

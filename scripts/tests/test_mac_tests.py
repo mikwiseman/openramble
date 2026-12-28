@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-SCRIPT = Path(__file__).resolve().parents[1] / "ci/package-tests.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "ci/mac-tests.py"
 sys.path.insert(0, str(SCRIPT.parent))
-spec = importlib.util.spec_from_file_location("package_tests", SCRIPT)
+spec = importlib.util.spec_from_file_location("mac_tests", SCRIPT)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
@@ -25,10 +25,21 @@ esac
 XCRUN = """#!/bin/sh
 case "$1" in --find) echo "$TOOLS/xctest" ;; *) echo /platform ;; esac
 """
+XCODEBUILD = """#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+if "-showBuildSettings" in sys.argv:
+    print(f"    BUILD_DIR = /elsewhere\\n    BUILT_PRODUCTS_DIR = {os.getcwd()}/products")
+else:
+    names = [{"identifier": one.replace(".", "/") + "()"} for one in Path("listed").read_text().split()]
+    out = sys.argv[sys.argv.index("-test-enumeration-output-path") + 1]
+    Path(out).write_text(json.dumps({"errors": [], "values": [{"disabledTests": [], "enabledTests": names}]}))
+"""
 # Runs what -XCTest names. A test's name says how it ends, `Once` only the first time.
 XCTEST = """#!/usr/bin/env python3
 import os, sys
 from pathlib import Path
+assert os.environ["TMPDIR"] != "/tmp/" and not os.listdir(os.environ["TMPDIR"])
 assert os.environ["DYLD_FRAMEWORK_PATH"].startswith("/platform/Developer/Library/Frameworks:")
 Path("started").open("a").write(sys.argv[2] + "\\n")
 listed = Path("listed").read_text().split()
@@ -45,23 +56,24 @@ for one in sys.argv[2].split(","):
 """
 
 
-class PackageTests(unittest.TestCase):
-    def run_tests(self, *listed: str) -> tuple[int, str, list[str]]:
+class MacTests(unittest.TestCase):
+    def run_tests(self, *listed: str, of: str = "One") -> tuple[int, str, list[str]]:
         with tempfile.TemporaryDirectory() as folder:
-            tools, package = Path(folder) / "tools", Path(folder) / "Packages/One"
+            tools, package = Path(folder) / "tools", Path(folder) / ("apps/macos" if of == "app" else "Packages/One")
             tools.mkdir()
-            for bundle in {test.split(".")[0] for test in listed}:
+            for bundle in {"Tests", *(test.split(".")[0] for test in listed)}:
                 (package / f"products/{bundle}.xctest").mkdir(parents=True)
-            (package / "listed").write_text("\n".join([*listed, "OneTests.Newer/works()"]) + "\n")
-            for name, text in (("swift", SWIFT), ("xcrun", XCRUN), ("xctest", XCTEST)):
+            (package / "listed").write_text("\n".join([*listed, *(["OneTests.Newer/works()"] if of == "One" else [])]) + "\n")
+            for name, text in (("swift", SWIFT), ("xcrun", XCRUN), ("xctest", XCTEST), ("xcodebuild", XCODEBUILD)):
                 (tools / name).write_text(text)
                 (tools / name).chmod(0o755)
             out = io.StringIO()
             around = {"PATH": f"{tools}:{os.environ['PATH']}", "TOOLS": str(tools)}
-            with mock.patch.dict(os.environ, around), mock.patch.object(module, "PACKAGES", package.parent), \
+            with mock.patch.dict(os.environ, around), mock.patch.object(module, "ROOT", Path(folder)), \
                     contextlib.redirect_stdout(out):
-                code = module.main(["One"])
-            return code, out.getvalue(), sorted((package / "started").read_text().split())
+                code = module.main([of])
+            started = package / "started"
+            return code, out.getvalue(), sorted(started.read_text().split()) if started.exists() else []
 
     def test_every_class_has_a_program_of_its_own_and_every_test_counts(self):
         code, out, started = self.run_tests("OneTests.A/testX", "OneTests.A/testSkip", "OneTests.B/testY")
@@ -69,6 +81,16 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(started, ["OneTests.A", "OneTests.B"])
         self.assertIn("One: Executed 3 tests, with 1 tests skipped and 0 failures", out)
         self.assertIn("Test run with 2 tests", out)
+
+    def test_the_app(self):
+        code, out, started = self.run_tests("AppTests.A/testX", "AppTests.B/testSkip", of="app")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(started, ["AppTests.A", "AppTests.B"])
+        self.assertIn("The app: Executed 2 tests, with 1 tests skipped and 0 failures", out)
+
+    def test_an_app_without_tests_is_red(self):
+        code, out, _ = self.run_tests(of="app")
+        self.assertEqual(code, 1, out)
 
     def test_classes_with_the_real_voice_follow_each_other(self):
         code, out, started = self.run_tests("DictationEndToEndTests.A/testX", "DictationEndToEndTests.B/testY")

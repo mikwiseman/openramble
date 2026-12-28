@@ -116,7 +116,7 @@ run_packages() {
     fi
   done
   echo "→ Tests of the packages, side by side"
-  if ./scripts/ci/package-tests.py DictationCore LocalASR VoiceLessons > "$log" 2>&1; then
+  if ./scripts/ci/mac-tests.py DictationCore LocalASR VoiceLessons > "$log" 2>&1; then
     grep -E "^  (red at first|green alone)|: Executed [0-9]+ tests, with|^Side by side" "$log"
     rm -f "$log"
   else
