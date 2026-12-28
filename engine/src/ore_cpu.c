@@ -155,6 +155,15 @@ const ore_kernels * ore_voice_kernels(void) {
 
 // ---- ~1-second startup throughput probe ------------------------------------
 
+// This file runs before anything is known about the processor. Microsoft's
+// compiler writes a loop that multiplies bytes a second time with AVX, and
+// scripts/check-desktop-portability.sh allows that in kernel files only.
+#ifdef _MSC_VER
+#define ORE_ONE_AT_A_TIME __pragma(loop(no_vector))
+#else
+#define ORE_ONE_AT_A_TIME
+#endif
+
 typedef struct {
     const ore_kernels * k;
     int                 n;
@@ -314,6 +323,7 @@ ore_status ore_probe_speed_with_kernels(const ore_kernels * k, int threads, int 
         uint8_t * row = w_q3k + (size_t) r * q3_row_b;
         for (int blk = 0; blk < enc_in / 256; ++blk) {
             uint8_t * p = row + (size_t) blk * ORE_Q3K_BYTES;
+            ORE_ONE_AT_A_TIME
             for (int i = 0; i < 108; ++i) p[i] = (uint8_t) ((r * 13 + blk * 7 + i * 5) & 0xffu);
             p[108] = 0x00u;
             p[109] = 0xacu;  // 0xac00 ^ 0x8000 = 0x2c00 (f16 0.0625)
@@ -326,6 +336,7 @@ ore_status ore_probe_speed_with_kernels(const ore_kernels * k, int threads, int 
             uint8_t * p = row + (size_t) blk * ORE_Q80_BYTES;
             p[0]        = 0x00u;
             p[1]        = 0x2cu;  // f16 0.0625
+            ORE_ONE_AT_A_TIME
             for (int i = 2; i < ORE_Q80_BYTES; ++i) p[i] = (uint8_t) ((r * 11 + blk * 3 + i * 7) & 0x7fu);
         }
     }

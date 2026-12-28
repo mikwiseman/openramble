@@ -241,6 +241,11 @@ public actor CoreMLSpeakerDiarizer {
         await oreSpeaker.forgetSoundAhead()
     }
 
+    /// Returns the loaded `ore_speaker *` handle for `OreWhisperOwner`.
+    func speakerHandle(modelDirectory: URL) async -> OreSpeakerEngine.Handle? {
+        await oreSpeaker.speakerHandle(modelDirectory: modelDirectory)
+    }
+
     /// Computes whole-clip and max sub-window cosine similarity against an
     /// enrolled 256-dim voiceprint. Prefers one single-pass variable-length
     /// `ore_speaker.c` scan and falls back to CoreML when `weight.bin` is absent.

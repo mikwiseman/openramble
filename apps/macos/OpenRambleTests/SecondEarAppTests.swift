@@ -16,11 +16,17 @@ final class SecondEarAppTests: XCTestCase {
 
     // MARK: What is there
 
-    func testWithoutAFileSettingsSaysNothingAndNothingIsOpened() async throws {
+    /// Settings has the switch for the language of the Mac's keyboard, which is
+    /// English here, and Home offers nothing yet.
+    func testWithoutAFileNothingIsOpened() async throws {
         let state = try await started()
 
         XCTAssertFalse(state.secondEars.isShown(.russian))
+        #if arch(arm64)
+        XCTAssertTrue(state.secondEars.isShown(.english))
+        #else
         XCTAssertFalse(state.secondEars.isShown(.english))
+        #endif
         XCTAssertEqual(state.secondEars.offered, [])
         XCTAssertEqual(opened, [])
         XCTAssertNil(state.secondEarSource())
@@ -49,7 +55,8 @@ final class SecondEarAppTests: XCTestCase {
         let state = try await started()
         XCTAssertTrue(state.secondEars.state(of: .russian).isReady)
         XCTAssertTrue(state.secondEars.isShown(.russian))
-        XCTAssertFalse(state.secondEars.isShown(.english))
+        XCTAssertTrue(state.secondEars.isShown(.english), "not here, and the keyboard is English")
+        XCTAssertEqual(state.secondEars.state(of: .english), .notInstalled)
         XCTAssertEqual(opened.map(\.lastPathComponent), ["second-ear-Q8_0.gguf"])
         XCTAssertEqual(ear.preparations, 1)
 
@@ -726,6 +733,8 @@ final class SecondEarAppTests: XCTestCase {
         let state = harness.makeState()
         state.secondEars.memory = memory
         state.secondEars.limit = .seconds(20)
+        // One Mac with one English keyboard, whatever languages this one has.
+        state.secondEars.person = { [weak state] in (state?.history.prefix(50).map(\.text) ?? [], ["en"]) }
         state.secondEars.makeEar = { [ear, weak self] _, file in
             self?.opened.append(file)
             ear.file = file

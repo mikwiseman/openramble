@@ -1,11 +1,17 @@
 #!/bin/bash
 # Banish everything that should be green before committing.
 #
-# ./scripts/check.sh the packages + application + network gate
-# ./scripts/check.sh --fast packets and gate only (seconds, no Xcode)
-# ./scripts/check.sh --app application only
-# ./scripts/check.sh --ios the iPhone app, in the iOS Simulator (CI runs it on
-#                          every pull request; it needs an iOS simulator here)
+# ./scripts/check.sh           sources, packages, shared core and application
+# ./scripts/check.sh --fast    without the application
+# ./scripts/check.sh --app     the application only
+# ./scripts/check.sh --ios     the iPhone app, in the iOS Simulator (CI runs it on
+#                              every pull request; it needs an iOS simulator here)
+# ./scripts/check.sh packages mac-core    these parts, by the names CI has for them:
+#                              network-surface packages mac-core mac-app iphone
+#
+# A part that was green is not run a second time for exactly the same files,
+# Xcode, macOS and models: scripts/ci/proof.py keeps a note of it, committed or
+# not. CHECK_AGAIN=1 runs it nevertheless.
 #
 # The script itself fixes the build freeze, which everyone else stumbles over: SwiftPM
 # asks Keychain for credentials for the binary artifact download host
@@ -20,7 +26,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MODE="${1:-all}"
 ARTIFACT_CACHE="$HOME/Library/Caches/org.swift.swiftpm/artifacts"
 
 green() { printf '\033[32m%s\033[0m\n' "$1"; }
@@ -71,6 +76,25 @@ Check the network: curl -sSI https://github.com/sparkle-project/Sparkle/releases
   rm -rf "$work"
 }
 
+# --- Never the same twice ---------------------------------------------------
+
+# once <part> <function>
+once() {
+  local part="$1" note
+  note=$(python3 scripts/ci/proof.py here "$part")
+  if [[ -e "$note" && "${CHECK_AGAIN:-0}" != "1" ]]; then
+    green "$part: was green on this Mac for exactly these files"
+    return 0
+  fi
+  "$2"
+  # What changed while the tests ran, they may not have seen.
+  if [[ "$(python3 scripts/ci/proof.py here "$part")" == "$note" ]]; then
+    mkdir -p "$(dirname "$note")"
+    find "$(dirname "$note")" -name 'proof-*' -mtime +14 -delete
+    : > "$note"
+  fi
+}
+
 # --- Steps ------------------------------------------------------------------
 
 run_packages() {
@@ -81,9 +105,10 @@ run_packages() {
     # -warnings-as-errors because that is what CI does. Without it this script
     # said "everything is green" on code CI then rejected, which is worse than
     # no check at all: it spends the trust it was built to earn.
+    # --skip-build, or the tests, asked for without that flag, compile it all again.
     if swift build --package-path "Packages/$package" --build-tests \
          -Xswiftc -warnings-as-errors > "$log" 2>&1 \
-       && swift test --package-path "Packages/$package" >> "$log" 2>&1; then
+       && ./scripts/ci/watch-tests.py 300 swift test --skip-build --package-path "Packages/$package" >> "$log" 2>&1; then
       # We look for the line with the counter in the entire output, not in the tail: after it
       # swift-testing prints its lines, and tail does not catch it.
       grep -E "Executed [0-9]+ tests, with|Test run with [0-9]+ tests" "$log" \
@@ -239,14 +264,28 @@ run_network_gate() {
   green "diagnostics stay opt-in"
   ./scripts/check-tests-stay-away.sh > /dev/null || fail "A test reaches for the installed Ramble."
   green "tests leave the installed Ramble alone"
+  ./scripts/check-long-functions.py || fail "A function grew too long for the compiler."
+  green "everything compiles in reasonable time"
 }
 
-case "$MODE" in
-  --fast) run_packages; run_shared_core; run_network_gate ;;
-  --app)  run_app ;;
-  --ios)  run_ios ;;
-  all|*)  run_packages; run_shared_core; run_app; run_network_gate ;;
+case "${1:-all}" in
+  all)    PARTS=(network-surface packages mac-core mac-app) ;;
+  --fast) PARTS=(network-surface packages mac-core) ;;
+  --app)  PARTS=(mac-app) ;;
+  --ios)  PARTS=(iphone) ;;
+  *)      PARTS=("$@") ;;
 esac
+for part in "${PARTS[@]}"; do
+  case "$part" in
+    # Takes seconds, and comes first because of it.
+    network-surface) run_network_gate ;;
+    packages)        once packages run_packages ;;
+    mac-core)        once mac-core run_shared_core ;;
+    mac-app)         once mac-app run_app ;;
+    iphone)          once iphone run_ios ;;
+    *)               fail "There is no part called $part; see the top of scripts/check.sh." ;;
+  esac
+done
 
 green "
 Everything is green."

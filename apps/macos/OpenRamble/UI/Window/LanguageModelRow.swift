@@ -33,11 +33,12 @@ struct LanguageModelRowPlan: Equatable {
     let canRetry: Bool
     let isProblem: Bool
 
-    /// `isFirstStart`: one short sentence, the same for every language.
+    /// `isFirstStart`: one short sentence.
     init(_ language: SecondEar.Language, _ state: LanguageModelState, megabytes: Int, isFirstStart: Bool = false) {
         title = SecondEarWords.title(for: [language])
         let whatItDoes = switch language {
-        case _ where isFirstStart: SecondEarWords.inOneLine
+        case .english where isFirstStart: SecondEarWords.englishInOneLine
+        case .russian where isFirstStart: SecondEarWords.inOneLine
         case .english: SecondEarWords.writesEnglish
         case .russian: SecondEarWords.whatItDoes
         }

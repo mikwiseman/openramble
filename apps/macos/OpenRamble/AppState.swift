@@ -474,7 +474,9 @@ public struct AppEnvironment {
         #endif
         let threeMicProvider = OreThreeMicProvider(
             isEnabled: tryThree,
-            joinMode: { ThreeMicSettings.joinMode(in: .standard) }
+            joinMode: { ThreeMicSettings.joinMode(in: .standard) },
+            isWhisperOwnerEnabled: { EarlyAccess(in: .standard).tries(.whisperOwner) },
+            aimsAtMe: { EarlyAccess(in: .standard).tries(.aimAtMe) }
         )
         var environment = AppEnvironment(
             defaults: .standard,
@@ -1812,6 +1814,8 @@ public final class AppState {
             early.save(in: defaults)
             if oldValue.isOn != early.isOn { updater.earlyAccessChanged(isOn: early.isOn) }
             experimentsChanged()
+            // Two of them change what the microphones do from the next take on.
+            tellMicrophonesOfTheVoice()
         }
     }
 
@@ -2104,6 +2108,7 @@ public final class AppState {
         static let voiceLockEnabled = "voiceLockEnabled"
         /// Hidden switch for raw three-channel built-in MacBook beamforming (off by default).
         static let threeMicrophonesEnabled = ThreeMicSettings.enabledKey
+        /// Hidden switch for the three-microphone whisper owner rule (off by default).
         static let usesPersonalModel = "usesPersonalModel"
         static let voiceLessonsAllowed = "voiceLessonsAllowed"
         static let replacements = "replacements"
@@ -2218,6 +2223,8 @@ public final class AppState {
     private(set) var deletionProblems: [DeletionScope: DeletionProblem] = [:]
     @ObservationIgnored var voiceCleaners: VoiceCleaners?
     @ObservationIgnored var threeMicDirectionStore: OreThreeMicDirectionStore?
+    @ObservationIgnored var whisperOwnerPlaceStore: OreWhisperOwnerPlaceStore?
+    @ObservationIgnored let whisperOwnerLoader = OreWhisperOwnerLoader()
     @ObservationIgnored var threeMicProvider: OreThreeMicProvider? { didSet { tellMicrophonesOfTheVoice() } }
     #if arch(arm64) && RAMBLE_THREE_MIC_TRIAL
     let testMicrophones: ThreeMicTrial?
@@ -2570,6 +2577,17 @@ public final class AppState {
                 directionStore.hardenIfPresent()
             }
             threeMicDirectionStore = directionStore
+            let placeURL = supportDir.appending(
+                path: ThreeMicSettings.whisperOwnerPlaceFileName,
+                directoryHint: .notDirectory
+            )
+            let placeStore = OreWhisperOwnerPlaceStore(fileURL: placeURL)
+            if isForgotten || problems[.deleteAllHistory] == .stuck {
+                placeStore.invalidateInMemory(blockReload: true)
+            } else {
+                placeStore.hardenIfPresent()
+            }
+            whisperOwnerPlaceStore = placeStore
         } else {
             voiceOfferState = VoiceOfferState()
         }
@@ -3246,6 +3264,9 @@ public final class AppState {
             controller.draftHoldSource = { [weak self] microphone, inputLevel in
                 self?.draftHoldSource(microphone: microphone, inputLevel: inputLevel)
             }
+            controller.whisperOwner = { [weak self] microphone in
+                self?.whisperOwnerSource(microphone: microphone)
+            }
             controller.isEnglish = SecondEars.isEnglish
             controller.onVoiceCleaner = { engineLog.notice("\(AppState.voiceCleanerLine($0), privacy: .public)") }
             controller.streamsUnbrokenTakes = streamsLongTakes
@@ -3505,6 +3526,9 @@ public final class AppState {
             controller.onConditionedTake = { [weak self] reading in self?.noteUsualVoice(reading) }
             controller.onQuietBuiltInThreeMicTake = { [weak self] enroller in
                 self?.enrollQuietThreeMicDirection(enroller)
+            }
+            controller.onQuietBuiltInWhisperOwnerPlace = { [weak self] raw in
+                self?.enrollQuietWhisperOwnerPlace(raw)
             }
             controller.onFinishedTake = { [weak self] finished in
                 guard let self else { return false }
@@ -4782,6 +4806,7 @@ public final class AppState {
             || learnsYourLipsSummary.hasAnyStoredSums
             || voiceOfferState != VoiceOfferState()
             || threeMicDirectionStore?.hasStoredPrior == true
+            || whisperOwnerPlaceStore?.hasStoredPlace == true
             || defaults.object(forKey: GameRunner.nextStoryPreferenceKey) != nil
     }
 
@@ -4796,6 +4821,9 @@ public final class AppState {
         continuingSessionID = nil
         forgetPasteHistory()
         threeMicDirectionStore?.invalidateInMemory()
+        whisperOwnerPlaceStore?.invalidateInMemory()
+        threeMicProvider?.discardActiveRawAudio()
+        controller?.discardWhisperOwnerAudio()
         let forgotLips = forgetLearnedLips(notifyOnFailure: false)
         defer { forgetRunningTake() }
         // Words of takes that were cancelled or cut off wait here for a rescue.
@@ -4807,6 +4835,7 @@ public final class AppState {
                 + [
                     voiceOfferStateStore?.fileURL,
                     threeMicDirectionStore?.fileURL,
+                    whisperOwnerPlaceStore?.fileURL,
                     open == nil ? drafts?.indexURL : nil,
                 ].compactMap(\.self),
             keys: [VoiceOfferStateStore.olderKey, GameRunner.nextStoryPreferenceKey],
@@ -4820,9 +4849,11 @@ public final class AppState {
             historyErasePending = false
             if deletionProblems[.forgetMyVoice] != .stuck {
                 threeMicDirectionStore?.allowReloadAfterDeletionCleared()
+                whisperOwnerPlaceStore?.allowReloadAfterDeletionCleared()
             }
         } else {
             threeMicDirectionStore?.invalidateInMemory(blockReload: true)
+            whisperOwnerPlaceStore?.invalidateInMemory(blockReload: true)
         }
         voiceOfferState = VoiceOfferState()
         historyRemovalFailed = historyStore == nil || !isDone || !forgotLips
@@ -4892,6 +4923,7 @@ public final class AppState {
            deletionProblems[.forgetMyVoice] != .stuck,
            deletionProblems[.deleteAllHistory] != .stuck {
             threeMicDirectionStore?.allowReloadAfterDeletionCleared()
+            whisperOwnerPlaceStore?.allowReloadAfterDeletionCleared()
         }
         return cleared
     }
@@ -9446,12 +9478,15 @@ public final class AppState {
         voiceCleaners?.rest()
         cleanerNeedsLesson = false
         threeMicDirectionStore?.invalidateInMemory()
+        whisperOwnerPlaceStore?.invalidateInMemory()
+        threeMicProvider?.discardActiveRawAudio()
+        controller?.discardWhisperOwnerAudio()
 
         let isDone = delete(
             files: [
                 voiceLockStore?.fileURL, voiceCleanerOwnerStore?.fileURL, usualVoicesStore?.fileURL,
                 (try? paths.models()).map(LessonCenter.recordFile), voiceOfferStateStore?.fileURL,
-                threeMicDirectionStore?.fileURL,
+                threeMicDirectionStore?.fileURL, whisperOwnerPlaceStore?.fileURL,
             ].compactMap(\.self),
             folders: [], keys: [UsualVoiceStore.olderKey, LessonCenter.recordKey, VoiceOfferStateStore.olderKey],
             for: .forgetMyVoice
@@ -9459,9 +9494,11 @@ public final class AppState {
         if isDone {
             if deletionProblems[.deleteAllHistory] != .stuck {
                 threeMicDirectionStore?.allowReloadAfterDeletionCleared()
+                whisperOwnerPlaceStore?.allowReloadAfterDeletionCleared()
             }
         } else {
             threeMicDirectionStore?.invalidateInMemory(blockReload: true)
+            whisperOwnerPlaceStore?.invalidateInMemory(blockReload: true)
         }
 
         // Even if a file is still there: nothing goes on from it, and the next
@@ -10120,6 +10157,7 @@ public final class AppState {
                 voiceLockProfiles = [key: profile]
                 clearVoiceCleanerOwner()
                 try? threeMicDirectionStore?.clear()
+                try? whisperOwnerPlaceStore?.clear()
                 usualVoices = [:]
             } else if voiceLockProfiles.isEmpty {
                 // Also where a voice that should be gone is still in the file.
@@ -10219,11 +10257,93 @@ public final class AppState {
     }
 
     /// The microphones are joined for a voice that is taught and that Voice Lock can hear.
-    private func tellMicrophonesOfTheVoice() {
-        threeMicProvider?.knowsVoice = voiceLockEnabled && diarizationModelState.isReady
-            && diarizationModelDirectory != nil && voiceLockProfiles.values.contains {
-                $0.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
+    func tellMicrophonesOfTheVoice() {
+        let readyProfiles = voiceLockProfiles.values.filter {
+            $0.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
+        }
+        let hasVoice = voiceLockEnabled && diarizationModelState.isReady
+            && diarizationModelDirectory != nil && !readyProfiles.isEmpty
+        threeMicProvider?.knowsVoice = hasVoice
+        threeMicProvider?.prepareToAim()
+        let wantsWhisperOwner = isTrying(.whisperOwner)
+        threeMicProvider?.knowsWhisper = hasVoice
+            && wantsWhisperOwner
+            && readyProfiles.contains { $0.hasWhisperedMark }
+            && whisperOwnerLoader.engineIfAvailable() != nil
+    }
+
+    /// Per-take source for the hidden three-microphone whisper owner judge.
+    /// Returns `nil` when switch is off, model is missing, place is unlearned,
+    /// or no whispered mark is taught (byte-for-byte today's behaviour).
+    func whisperOwnerSource(microphone: String?) -> WhisperOwnerSource? {
+        guard isTrying(.whisperOwner),
+              voiceLockEnabled,
+              diarizationModelState.isReady,
+              let modelDir = diarizationModelDirectory,
+              deletionProblems[.forgetMyVoice] != .stuck,
+              deletionProblems[.deleteAllHistory] != .stuck,
+              let placeStore = whisperOwnerPlaceStore,
+              placeStore.hasLearnedPlace,
+              let engine = whisperOwnerLoader.engineIfAvailable() else {
+            return nil
+        }
+        let fallbackKey = activeVoiceLockDeviceUID.map(VoiceLockProfileStore.deviceKey(for:))
+        guard let activeKey = microphone ?? fallbackKey, !activeKey.isEmpty,
+              let profile = VoiceLockReference.choose(
+                  from: voiceLockProfiles,
+                  key: activeKey,
+                  requiredSeconds: voiceLockGate.requiredEnrolledSeconds
+              ),
+              let spokenMark = profile.anchorEmbedding,
+              let whisperedMark = profile.mark(in: .whispered)?.embedding,
+              let judge = OreWhisperOwnerJudge(
+                  engine: engine,
+                  diarizer: speakerDiarizer,
+                  modelDirectory: modelDir,
+                  spokenMark: spokenMark,
+                  whisperedMark: whisperedMark,
+                  placeStore: placeStore
+              ) else {
+            return nil
+        }
+        let enrolledKey = profile.enrolledDeviceUID.map(VoiceLockProfileStore.deviceKey(for:))
+        let microphoneChanged = enrolledKey != activeKey
+        let usualProven = usualVoices[activeKey]?.isProven(for: profile.updatedAt) == true
+        let startResetGen = voiceLockResetGeneration
+        let startPlaceGen = placeStore.currentGeneration
+        return WhisperOwnerSource(
+            judge: judge,
+            timeout: WhisperOwnerRule.judgeTimeout,
+            microphoneChanged: microphoneChanged,
+            usualVoiceProvenOnActiveMic: usualProven,
+            isOwnerValid: { [weak self, placeStore] in
+                guard let self else { return false }
+                return self.voiceLockEnabled
+                    && self.hasWhisperedVoiceMark
+                    && self.voiceLockResetGeneration == startResetGen
+                    && placeStore.currentGeneration == startPlaceGen
             }
+        )
+    }
+
+    /// Updates the stored whisper-owner mouth place off the main actor after a
+    /// verified solo quiet built-in spoken take (`ore_place_add`).
+    func enrollQuietWhisperOwnerPlace(_ raw: WhisperOwnerRawAudio) {
+        guard isTrying(.whisperOwner),
+              voiceLockEnabled,
+              hasWhisperedVoiceMark,
+              whisperOwnerLoader.engineIfAvailable() != nil,
+              deletionProblems[.forgetMyVoice] != .stuck,
+              deletionProblems[.deleteAllHistory] != .stuck,
+              let placeStore = whisperOwnerPlaceStore,
+              let channels = raw.take() else {
+            raw.discard()
+            return
+        }
+        let expectedGeneration = placeStore.currentGeneration
+        Task.detached(priority: .utility) {
+            _ = placeStore.add(raw48: channels, expectedGeneration: expectedGeneration)
+        }
     }
 
     /// Updates the stored 1,025-bin owner direction prior off the main actor

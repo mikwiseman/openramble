@@ -19,6 +19,23 @@ struct Experiment: Identifiable, Sendable {
     /// otherwise. Only for what can lose nobody's words.
     let startsOn: Bool
 
+    /// The small network aims the MacBook's three microphones at the person
+    /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`).
+    static let aimAtMe = Experiment(
+        id: "aimAtMe",
+        title: { L10n.mac("Whisper beside people", language: $0) },
+        sentence: { L10n.mac("The MacBook aims its three microphones at you. Helps most when you whisper and others talk", language: $0) },
+        startsOn: false
+    )
+
+    /// Whose whisper it is, heard from where it comes (`WhisperOwnerRule`).
+    static let whisperOwner = Experiment(
+        id: "whisperOwner",
+        title: { L10n.mac("Tell my whisper from others", language: $0) },
+        sentence: { L10n.mac("Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first", language: $0) },
+        startsOn: false
+    )
+
     /// TheWhisper instead of GigaAM behind "More accurate Russian" (`TheWhisperEar`).
     /// People see it once its file has a public address, in an app that can read it.
     static let otherRussian = Experiment(
@@ -29,8 +46,10 @@ struct Experiment: Identifiable, Sendable {
     )
 
     /// What this version has, in the order of the page.
-    static let all: [Experiment] =
-        SecondEarModel.readsTheWhisper && VoicePackManifests.published.contains(.otherRussianHelper) ? [otherRussian] : []
+    /// Nobody sees a switch whose file this copy doesn't have.
+    static let all: [Experiment] = (OreKeeper.bundledModelURL() == nil ? [] : [aimAtMe])
+        + (OreWhisperOwner.bundledModelURL() == nil ? [] : [whisperOwner])
+        + (SecondEarModel.readsTheWhisper && VoicePackManifests.published.contains(.otherRussianHelper) ? [otherRussian] : [])
 }
 
 /// "Try new things early".

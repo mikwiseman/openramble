@@ -493,3 +493,8 @@
 "Another model for Russian" = "Toinen malli venäjälle";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "”Tarkempi venäjä” käyttää silloin TheWhisper-mallia GigaAM:n sijaan";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Toinen valinnainen venäjän malli on TheWhisper large-v3-turbo © TheStage AI, lisenssi CC BY 4.0, tehty mallista Whisper © OpenAI (MIT). Pienensimme sitä.";
+"Whisper beside people" = "Kuiskaa muiden lähellä";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook suuntaa kolme mikrofoniaan sinuun. Auttaa eniten, kun kuiskaat ja muut puhuvat";
+"Tell my whisper from others" = "Erota kuiskaukseni muiden kuiskauksista";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble oppii, missä istut MacBookin ääressä. Opeta sille ensin äänesi ja kuiskauksesi";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valinnainen. Vähemmän virheitä, myös kuiskatessa. Teksti tulee hetken myöhemmin.";

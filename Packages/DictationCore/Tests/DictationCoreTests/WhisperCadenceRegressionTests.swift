@@ -342,6 +342,10 @@ final class WhisperCadenceRegressionTests: XCTestCase {
             return [Self.makeWords("привет громкий мир", duration: 3.0)]
         }
 
+        // The text rules are made at their first use, which can take longer than
+        // the 130 ms this test has to spare.
+        _ = TextPipeline(replacements: []).process("привет громкий мир")
+
         let writing = EnglishWriting(source, samples: samples, early: nil)
         let firstWords = Self.makeWords("привет мир", duration: 3.0)
         writing.begin(ASRResult(

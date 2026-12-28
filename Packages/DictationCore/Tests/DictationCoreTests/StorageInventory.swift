@@ -160,6 +160,14 @@ public enum StorageInventory {
                 backup: .excluded
             ),
             FileEntry(
+                name: "whisper-owner-place.orr1",
+                match: .exact(ThreeMicSettings.whisperOwnerPlaceFileName),
+                what: "Built-in three-microphone quiet-learned owner mouth place (64 KB POD, no audio or voiceprint)",
+                deletedBy: [.forgetMyVoice, .deleteAll],
+                mode: 0o600,
+                backup: .excluded
+            ),
+            FileEntry(
                 name: "last-voice-lesson.json",
                 match: .exact("last-voice-lesson.json"),
                 what: "Counts and dates from the last Learn my voice lesson",

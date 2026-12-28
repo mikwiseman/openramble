@@ -113,7 +113,8 @@ public final class LipTakeCoordinator: @unchecked Sendable {
 }
 
 /// One clock for the whole lip budget, including formatting and the final
-/// paste check. The camera's timestamps have a separate origin.
+/// paste check, and for a take's shared end time (`TakeScope`). Tests hold one
+/// of their own in their hands. The camera's timestamps have a separate origin.
 protocol LipDeadlineClock: Clock where Instant == ContinuousClock.Instant {}
 
 extension ContinuousClock: LipDeadlineClock {}

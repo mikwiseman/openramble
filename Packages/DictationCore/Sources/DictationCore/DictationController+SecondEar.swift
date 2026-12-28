@@ -102,14 +102,14 @@ extension DictationController {
         take.displaced = take.displaced || take.scorer != nil
         take.scorer = nil
         if scope.isAlive, let writing = take.writing, writing.isAccepted,
-           let ready = await leadEnglish(take, by: writing, until: .now) { return ready }
+           let ready = await leadEnglish(take, by: writing, until: scope.clock.now) { return ready }
         if let original { return .init(run: original) }
         return .init(run: await processed(take))
     }
 
     private static func secondReading(_ take: SecondHearing) async -> SecondHearing.Outcome {
         var take = take
-        let asked = ContinuousClock.now
+        let asked = take.source.scope?.clock.now ?? .now
         // A whispered take has its own rule, and the cleaner leaves it alone and
         // says so before it begins.
         if take.isLocked, take.cleaning == nil, let whisperVoice = take.source.whisperVoice,
@@ -858,7 +858,7 @@ extension DictationController {
         let assessment = WhisperMode.assess(hasWhisperedMark: true, steps: voice.whisperSteps)
         guard assessment.isActive else { return nil }
 
-        let language = spokenLanguage(of: take.text, source: source)
+        let language = whisperedLanguage(of: take.text, source: source)
         guard let language,
               let chosen = WhisperMode.leader(
                   for: language,
@@ -1086,6 +1086,14 @@ extension DictationController {
             return .english
         }
         return nil
+    }
+
+    /// Whose second recognizer may write a whisper in place of `text`. The English one
+    /// writes English whatever it hears, so any other text in Latin letters stays as it is.
+    private static func whisperedLanguage(of text: String, source: SecondEarSource) -> SecondEar.Language? {
+        let language = spokenLanguage(of: text, source: source)
+        guard language == .english, source.language(of: text) != .english else { return language }
+        return SecondEar.mayBeShortEnglish(text) ? .english : nil
     }
 
     /// The Russian helper heard an exact prefix, then an empty final piece. Never bring back

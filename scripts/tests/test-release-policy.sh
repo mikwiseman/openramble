@@ -10,6 +10,7 @@ SMOKE_SCRIPT="$REPOSITORY_ROOT/scripts/smoke-installed-artifact.sh"
 NETWORK_SCRIPT="$REPOSITORY_ROOT/scripts/check-network-surface.sh"
 RELEASE_DOC="$REPOSITORY_ROOT/docs/release.md"
 CI_WORKFLOW="$REPOSITORY_ROOT/.github/workflows/ci.yml"
+PROOF_SCRIPT="$REPOSITORY_ROOT/scripts/ci/proof.py"
 APP_ENTITLEMENTS="$REPOSITORY_ROOT/apps/macos/OpenRamble/OpenRamble.entitlements"
 
 fail_test() {
@@ -37,6 +38,19 @@ for required_gate in \
 do
   grep -Fq -- "$required_gate" "$RELEASE_SCRIPT" \
     || fail_test "release safety gate disappeared: $required_gate"
+done
+
+# Tests are not repeated when CI was green for exactly these files. That is only
+# true while the proof is asked for, the compiler is the same one, and the shared
+# core and the image are still made anew.
+for proof_gate in \
+  'python3 scripts/ci/proof.py missing "$HEAD_SHA"' \
+  './scripts/ci/xcode.sh --check' \
+  'FFI_REBUILD=1 ./scripts/build-ffi.sh' \
+  'swift test --package-path Packages/LocalASR'
+do
+  grep -Fq -- "$proof_gate" "$RELEASE_SCRIPT" \
+    || fail_test "a release no longer proves that its code was tested: $proof_gate"
 done
 
 if grep -Fq 'REUSE_VERIFIED_ARTIFACT' "$RELEASE_SCRIPT"; then
@@ -113,7 +127,7 @@ arch_runs=$(grep -Fc '/usr/bin/arch -"$architecture"' "$SMOKE_SCRIPT" || true)
 if grep -Eq 'arch -x86_64|arch -arch x86_64' "$SMOKE_SCRIPT"; then
   fail_test "the artifact check runs Intel code under Rosetta"
 fi
-grep -Fq '"Intel Mac"' scripts/release.sh \
+grep -Fq '"Intel Mac": "intel"' "$PROOF_SCRIPT" && grep -Fq 'for part in intel lesson-helper; do' "$RELEASE_SCRIPT" \
   || fail_test "a release no longer requires the Intel Mac job"
 grep -Fq 'name: Intel Mac' .github/workflows/ci.yml \
   || fail_test "CI no longer runs the Intel half on an Intel Mac"
@@ -134,7 +148,7 @@ grep -Fq 'sign --identifier "$LESSONS_IDENTIFIER" "$LESSONS"' "$BUILD_SCRIPT" \
   || fail_test "build-dmg.sh does not sign the lesson helper with its own identifier"
 grep -Fq 'REQUIRE_LESSON_HELPER="$LESSON_HELPER"' "$RELEASE_SCRIPT" \
   || fail_test "release.sh no longer asks whether the lesson helper is in the image"
-grep -Fq '"Lesson helper"' "$RELEASE_SCRIPT" \
+grep -Fq '"Lesson helper": "lesson-helper"' "$PROOF_SCRIPT" \
   || fail_test "a release no longer requires the tests of the lesson helper"
 
 grep -Fq 'Checking the recognition engine...' "$NETWORK_SCRIPT" \

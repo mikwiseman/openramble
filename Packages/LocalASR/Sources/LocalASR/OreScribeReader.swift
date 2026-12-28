@@ -1,4 +1,5 @@
 #if os(macOS)
+import DictationCore
 import Foundation
 import ORE
 
@@ -639,6 +640,23 @@ final class OreScribeReader: CohereReader {
             return ScribeWordUncertainty.RawPiece(bytes: info.bytes, isSpecial: info.isSpecial)
         }
         return UncertaintyReading(reading: reading, tokens: tokens, words: words)
+    }
+
+    /// The words with the certainty of their letters (`TwoReaders`).
+    func readWithCertainty(_ samples: [Float], until stop: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word]) {
+        let read = readWithUncertainty(samples, knowing: "", until: stop)
+        guard case .text(let text) = read.reading else { return (read.reading, []) }
+        let words = read.words.map { word in
+            let sure = word.tokens.compactMap { token -> Double? in
+                guard let best = token.candidates.first, best.piece.contains(where: { $0.isLetter || $0.isNumber }) else { return nil }
+                return min(1, exp(Double(best.logprob)))
+            }.min() ?? 0
+            let start = max(0, Double(word.startFrame) * 0.08)
+            return TwoReaders.Word(text: word.word, certainty: sure, start: start, end: max(start, Double(word.endFrame) * 0.08))
+        }
+        // Words that aren't the text's would be judged by somebody else's certainty.
+        guard words.map(\.text) == text.split(whereSeparator: \.isWhitespace).map(String.init) else { return (.nothing, []) }
+        return (read.reading, words)
     }
 
     /// Releases CPU and shared Metal scratch buffers while keeping weights open.

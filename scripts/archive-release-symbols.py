@@ -21,6 +21,14 @@ def uuids(binary):
     return result
 
 
+def file_name(version, build):
+    if not re.fullmatch(r'\d+\.\d+\.\d+', version) or not re.fullmatch(r'\d+(\.\d+)?', build):
+        raise ValueError('Invalid release version/build')
+    # Early versions of one version differ only in the second part of the build.
+    early = f'-{build}' if '.' in build else ''
+    return f'OpenRamble-{version}{early}-symbols.zip'
+
+
 def archive_symbols(archive, output, commit):
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
         raise ValueError('An exact source commit is required')
@@ -29,8 +37,7 @@ def archive_symbols(archive, output, commit):
     if info['CFBundleIdentifier'] != 'is.waiwai.dictation':
         raise ValueError('Not the production application')
     version, build = info['CFBundleShortVersionString'], info['CFBundleVersion']
-    if not re.fullmatch(r'\d+\.\d+\.\d+', version) or not re.fullmatch(r'\d+', build):
-        raise ValueError('Invalid release version/build')
+    name = file_name(version, build)
     records = {}
     executables = [('OpenRamble', 'OpenRamble.app'), ('openramble-cli', 'openramble-cli')]
     # The helper that teaches Ramble a voice. An app built without it is whole.
@@ -45,7 +52,7 @@ def archive_symbols(archive, output, commit):
         records[executable] = {'uuids': ids, 'sha256': hashlib.sha256(binary.read_bytes()).hexdigest()}
     manifest = {'version': version, 'build': build, 'commit': commit, 'binaries': records}
     output.mkdir(parents=True, exist_ok=True)
-    destination = output / f'OpenRamble-{version}-symbols.zip'
+    destination = output / name
     if destination.exists():
         with zipfile.ZipFile(destination) as saved:
             existing = json.loads(saved.read('OpenRamble-Symbols/symbols.json'))

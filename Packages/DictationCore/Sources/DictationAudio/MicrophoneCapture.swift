@@ -2668,6 +2668,7 @@ private final class RecordingThreeMicState: @unchecked Sendable {
     /// Asks for new marks when the take has grown by an eighth, so that a long
     /// take costs no more per second than a short one.
     private func markOwner() {
+        guard session.needsVoiceLockMarks else { return }
         let first: [Float]? = lock.withLock {
             let count = isWhole ? raw[0].count / step : 0
             guard !isMarking, count - markedCount >= max(7_680, count / 8) else { return nil }
@@ -2693,7 +2694,7 @@ private final class RecordingThreeMicState: @unchecked Sendable {
     func earlySound(_ count: Int) -> [Float]? {
         let (kept, marks) = lock.withLock { (isWhole ? raw : [], self.marks) }
         guard let frames = kept.first?.count, count > 0, count * step <= frames else { return nil }
-        return join(kept.map { Array($0[..<(count * step)]) }, marks: marks)
+        return join(kept.map { Array($0[..<(count * step)]) }, marks: marks)?.sound
     }
 
     /// The joined sound of the whole take (and optional quiet-direction enroller),
@@ -2702,19 +2703,19 @@ private final class RecordingThreeMicState: @unchecked Sendable {
     /// The marks may end a little before the take: on real takes the join lost
     /// nothing with the last two seconds unmarked. Only a take too short for
     /// any is marked now.
-    func wholeTake() async -> (joined: [Float], quietEnroller: ThreeMicQuietDirectionEnroller?)? {
+    func wholeTake() async -> (joined: [Float], signs: AimSigns?, quietEnroller: ThreeMicQuietDirectionEnroller?)? {
         let (kept, ready, wasAsked) = lock.withLock { (isWhole ? raw : [], self.marks, markedCount > 0) }
         giveUp()
         guard let first = kept.first, first.count >= step else { return nil }
         var marks = ready
-        if !wasAsked {
+        if !wasAsked, session.needsVoiceLockMarks {
             marks = await provider.voiceLockMarks(
                 samples16k: Self.at16kHz(first, step: step), deviceUID: deviceUID
             )
         }
         guard let joined = join(kept, marks: marks) else { return nil }
         var quietEnroller: ThreeMicQuietDirectionEnroller?
-        if marks?.isWhispered != true, first.count >= 24_000 * step {
+        if session.needsVoiceLockMarks, marks?.isWhispered != true, first.count >= 24_000 * step {
             var room = ThreeMicRoom()
             room.hear(Self.at16kHz(first, step: step).map(ThreeMicSettings.raised))
             room.settle()
@@ -2725,15 +2726,16 @@ private final class RecordingThreeMicState: @unchecked Sendable {
                 })
             }
         }
-        return (joined, quietEnroller)
+        return (joined.sound, joined.signs, quietEnroller)
     }
 
-    /// Not for a whispered take: that one is read from one microphone.
-    private func join(_ planar: [[Float]], marks: ThreeMicMarks?) -> [Float]? {
-        guard marks?.isWhispered != true,
-              let joined = session.joinOffline(planar: planar, fddt: marks?.rows), !joined.isEmpty,
-              joined.allSatisfy(\.isFinite) else { return nil }
-        return joined.map(ThreeMicSettings.raised)
+    /// Not for a whispered take, unless the session was made for whispers: that one
+    /// is read from one microphone.
+    private func join(_ planar: [[Float]], marks: ThreeMicMarks?) -> (sound: [Float], signs: AimSigns?)? {
+        guard marks?.isWhispered != true || session.joinsWhispers,
+              let joined = session.joinedWithSigns(planar: planar, fddt: marks?.rows), !joined.sound.isEmpty,
+              joined.sound.allSatisfy(\.isFinite) else { return nil }
+        return (joined.sound.map(ThreeMicSettings.raised), joined.signs)
     }
 
     /// As loud as macOS makes its one channel. The join gets the raw ones: it
@@ -2802,6 +2804,86 @@ private final class RecordingThreeMicState: @unchecked Sendable {
             }
         }
         return out
+    }
+}
+
+/// Keeps raw 48 kHz three-microphone audio of one take in memory up to 30 s
+/// when the whisper owner rule is on. Never writes to disk; freed immediately
+/// past 30 s, on pause, device switch, overflow, cancel, "Delete all", or "Forget my voice".
+private final class RecordingRawThreeMicState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var raw: [[Float]] = Array(repeating: [], count: WhisperOwnerRawAudio.channelCount)
+    private var isWhole = true
+    private var room = ThreeMicRoom()
+    private var roomSamples16k = 0
+    private var decimator = ThreeMicLiveStream.Decimator48To16(channels: WhisperOwnerRawAudio.channelCount)
+    /// Minimum 1.5 s at 48 kHz for quiet-room place learning (matches `ThreeMicLiveStream`).
+    private static let minQuietFrames = 24_000 * 3
+
+    func giveUp() {
+        lock.withLock {
+            isWhole = false
+            raw = []
+        }
+    }
+
+    func keep(_ buffer: AVAudioPCMBuffer, isPaused: Bool) {
+        guard !isPaused else { giveUp(); return }
+        guard buffer.frameLength > 0, lock.withLock({ isWhole }) else { return }
+        guard Int(buffer.format.sampleRate.rounded()) == WhisperOwnerRawAudio.sampleRate,
+              Int(buffer.format.channelCount) == WhisperOwnerRawAudio.channelCount,
+              let planar = RecordingThreeMicState.extractPlanarFloat32(
+                  from: buffer,
+                  expectedChannels: WhisperOwnerRawAudio.channelCount
+              ) else {
+            giveUp()
+            return
+        }
+        let frames = planar[0].count
+        let kept = lock.withLock { () -> Bool in
+            guard isWhole, raw[0].count + frames <= WhisperOwnerRawAudio.maxFrames else {
+                isWhole = false
+                raw = []
+                return false
+            }
+            for ch in 0..<WhisperOwnerRawAudio.channelCount {
+                raw[ch].append(contentsOf: planar[ch])
+            }
+            let remainingRoom = ThreeMicLookBack.most - roomSamples16k
+            if remainingRoom > 0 {
+                let dec = decimator.pushPlanar(planar, refChannel: 0)
+                if !dec.isEmpty {
+                    let slice = dec.count > remainingRoom ? Array(dec.prefix(remainingRoom)) : dec
+                    room.hear(slice.map(ThreeMicSettings.raised))
+                    roomSamples16k += slice.count
+                }
+            }
+            return true
+        }
+        if !kept { giveUp() }
+    }
+
+    func finish(allowQuietPlace: Bool) -> WhisperOwnerRawAudio? {
+        let snapshot: (channels: [[Float]], isQuiet: Bool)? = lock.withLock {
+            defer {
+                isWhole = false
+                raw = []
+            }
+            guard isWhole, raw.count == WhisperOwnerRawAudio.channelCount,
+                  let frames = raw.first?.count, frames > 0,
+                  frames <= WhisperOwnerRawAudio.maxFrames else {
+                return nil
+            }
+            room.settle()
+            let isQuiet = allowQuietPlace && !room.isLoud && frames >= Self.minQuietFrames
+            return (raw, isQuiet)
+        }
+        guard let snapshot else { return nil }
+        return WhisperOwnerRawAudio(
+            channels: snapshot.channels,
+            sampleRate: WhisperOwnerRawAudio.sampleRate,
+            isQuietRoom: snapshot.isQuiet
+        )
     }
 }
 
@@ -3271,6 +3353,21 @@ private final class RecordingContext: @unchecked Sendable {
     var liveThreeMicState: RecordingLiveThreeMicState? {
         get { threeMicLock.withLock { _liveThreeMicState } }
         set { threeMicLock.withLock { _liveThreeMicState = newValue } }
+    }
+    private var _rawThreeMicState: RecordingRawThreeMicState?
+    var rawThreeMicState: RecordingRawThreeMicState? {
+        get { threeMicLock.withLock { _rawThreeMicState } }
+        set { threeMicLock.withLock { _rawThreeMicState = newValue } }
+    }
+    func takeRawThreeMicState() -> RecordingRawThreeMicState? {
+        threeMicLock.withLock {
+            defer { _rawThreeMicState = nil }
+            return _rawThreeMicState
+        }
+    }
+    func discardRawThreeMic(provider: (any ThreeMicCaptureProvider)?) {
+        takeRawThreeMicState()?.giveUp()
+        provider?.unregisterRawAudioDiscard(for: session)
     }
 
     func recordRingOverflow() {
@@ -4551,8 +4648,10 @@ public actor MicrophoneCapture: AudioCapturing {
         let streamHealth = RecordingStreamHealthMonitor(thresholds: streamHealthThresholds)
         let fallbackSeam = RecordingFallbackSeam()
         let seamClock = RecordingSeamClock()
+        let wantsThreeMicJoin = threeMicProvider?.isEnabled() == true
+        let wantsWhisperOwnerRaw = threeMicProvider?.isWhisperOwnerEnabled() == true
         let activeThreeMicProvider: (any ThreeMicCaptureProvider)? =
-            (threeMicProvider?.isEnabled() == true) ? threeMicProvider : nil
+            (wantsThreeMicJoin || wantsWhisperOwnerRaw) ? threeMicProvider : nil
         let isThreeMicEnabled = activeThreeMicProvider != nil
         let sampleObserver = sampleObserver
         sampleObserver.reset()
@@ -4750,8 +4849,8 @@ public actor MicrophoneCapture: AudioCapturing {
             }
         }
         let converterFactory = converterFactory
-        let makeLiveThreeMicHandler: @Sendable (RecordingLiveThreeMicState) -> StampedCaptureHandler = {
-            [weak self] liveThreeMic in
+        let makeLiveThreeMicHandler: @Sendable (RecordingLiveThreeMicState, RecordingRawThreeMicState?) -> StampedCaptureHandler = {
+            [weak self] liveThreeMic, rawThreeMic in
             let input = pcm.installInput()
             let wake = InputWake()
             let mismatchConverters = RecordingFallbackConverterCache()
@@ -4856,7 +4955,9 @@ public actor MicrophoneCapture: AudioCapturing {
                             case let .speech(range):
                                 piece = RecordingLiveThreeMicState.slice(buffer, range: range)
                                 isSilentSlice = false
+                                if let piece { rawThreeMic?.keep(piece, isPaused: false) }
                             case let .silence(samples16k):
+                                rawThreeMic?.giveUp()
                                 let probe = Self.extractHealthProbe(from: buffer)
                                 if !probe.isEmpty { streamHealth.observe(samples: probe, at: now) }
                                 piece = RecordingLiveThreeMicState.silence(like: buffer, samples: samples16k)
@@ -4890,6 +4991,7 @@ public actor MicrophoneCapture: AudioCapturing {
                                     if !probe.isEmpty { streamHealth.observe(samples: probe, at: now) }
                                 }
                             case let .formatMismatchFallback(bridge, seamAnchor):
+                                rawThreeMic?.giveUp()
                                 if !bridge.isEmpty {
                                     var smoothedBridge = bridge
                                     fallbackSeam.smooth(&smoothedBridge)
@@ -5103,56 +5205,90 @@ public actor MicrophoneCapture: AudioCapturing {
                    inputFormat.channelCount >= 2 {
                     let rate = Int(inputFormat.sampleRate.rounded())
                     let channels = Int(inputFormat.channelCount)
-                    switch provider.joinMode() {
-                    case .live:
-                        if let liveSession = provider.openLiveSession(sampleRate: rate, channels: channels) {
-                            let liveThreeMic = RecordingLiveThreeMicState(
-                                session: liveSession,
-                                takeID: session,
-                                provider: provider,
-                                deviceUID: tagged.threeMicDeviceUID,
-                                preRoll: tagged.coldStartPreRoll
-                            )
-                            liveThreeMic.registerExternalMarkConsumer()
-                            context.liveThreeMicState = liveThreeMic
-                            segmentAttachment.setEarlySound { [weak liveThreeMic] in liveThreeMic?.earlySound($0) }
-                            handler = makeLiveThreeMicHandler(liveThreeMic)
-                        } else {
-                            // If the live joiner cannot open, continue smoothly on raised 1-mic.
+                    let rawThreeMic: RecordingRawThreeMicState?
+                    if wantsWhisperOwnerRaw,
+                       rate == WhisperOwnerRawAudio.sampleRate,
+                       channels == WhisperOwnerRawAudio.channelCount {
+                        let state = RecordingRawThreeMicState()
+                        context.rawThreeMicState = state
+                        provider.registerRawAudioDiscard(for: session) { [weak state] in state?.giveUp() }
+                        rawThreeMic = state
+                    } else {
+                        rawThreeMic = nil
+                    }
+                    if wantsThreeMicJoin {
+                        switch provider.joinMode() {
+                        case .live:
+                            if let liveSession = provider.openLiveSession(sampleRate: rate, channels: channels) {
+                                let liveThreeMic = RecordingLiveThreeMicState(
+                                    session: liveSession,
+                                    takeID: session,
+                                    provider: provider,
+                                    deviceUID: tagged.threeMicDeviceUID,
+                                    preRoll: tagged.coldStartPreRoll
+                                )
+                                liveThreeMic.registerExternalMarkConsumer()
+                                context.liveThreeMicState = liveThreeMic
+                                segmentAttachment.setEarlySound { [weak liveThreeMic] in liveThreeMic?.earlySound($0) }
+                                handler = makeLiveThreeMicHandler(liveThreeMic, rawThreeMic)
+                            } else {
+                                // If the live joiner cannot open, continue smoothly on raised 1-mic.
+                                let converter = try Self.converter(
+                                    from: inputFormat,
+                                    to: targetFormat,
+                                    factory: converterFactory
+                                )
+                                let hearsFirst = makeHandler(converter, true)
+                                handler = { buffer, when, stamp in
+                                    rawThreeMic?.keep(buffer, isPaused: (stamp ?? pauseGate.currentStamp).isPaused)
+                                    hearsFirst(buffer, when, stamp)
+                                }
+                            }
+                        case .offline:
+                            // Comparison switch: buffer raw channels and join offline at key release.
                             let converter = try Self.converter(
                                 from: inputFormat,
                                 to: targetFormat,
                                 factory: converterFactory
                             )
-                            handler = makeHandler(converter, true)
+                            let hearsFirst = makeHandler(converter, false)
+                            if let session = provider.openSession(sampleRate: rate, channels: channels) {
+                                let threeMic = RecordingThreeMicState(
+                                    session: session, provider: provider, deviceUID: tagged.threeMicDeviceUID,
+                                    rawSampleRate: rate, rawChannels: channels
+                                )
+                                context.threeMicState = threeMic
+                                segmentAttachment.setEarlySound { threeMic.earlySound($0.count) }
+                                handler = { buffer, when, stamp in
+                                    // What is said while the take is paused is not in it.
+                                    let paused = (stamp ?? pauseGate.currentStamp).isPaused
+                                    if paused { threeMic.giveUp() }
+                                    rawThreeMic?.keep(buffer, isPaused: paused)
+                                    threeMic.keep(buffer)
+                                    RecordingThreeMicState.raise(buffer)
+                                    hearsFirst(buffer, when, stamp)
+                                }
+                            } else {
+                                handler = { buffer, when, stamp in
+                                    rawThreeMic?.keep(buffer, isPaused: (stamp ?? pauseGate.currentStamp).isPaused)
+                                    RecordingThreeMicState.raise(buffer)
+                                    hearsFirst(buffer, when, stamp)
+                                }
+                            }
                         }
-                    case .offline:
-                        // Comparison switch: buffer raw channels and join offline at key release.
+                    } else {
+                        // Only the whisper owner rule is on (spatial joiner is off):
+                        // keep raised channel 0 as today and hold raw 48 kHz 3-ch in memory.
+                        tagged.coldStartPreRoll?.discard()
                         let converter = try Self.converter(
                             from: inputFormat,
                             to: targetFormat,
                             factory: converterFactory
                         )
-                        let hearsFirst = makeHandler(converter, false)
-                        if let session = provider.openSession(sampleRate: rate, channels: channels) {
-                            let threeMic = RecordingThreeMicState(
-                                session: session, provider: provider, deviceUID: tagged.threeMicDeviceUID,
-                                rawSampleRate: rate, rawChannels: channels
-                            )
-                            context.threeMicState = threeMic
-                            segmentAttachment.setEarlySound { threeMic.earlySound($0.count) }
-                            handler = { buffer, when, stamp in
-                                // What is said while the take is paused is not in it.
-                                if (stamp ?? pauseGate.currentStamp).isPaused { threeMic.giveUp() }
-                                threeMic.keep(buffer)
-                                RecordingThreeMicState.raise(buffer)
-                                hearsFirst(buffer, when, stamp)
-                            }
-                        } else {
-                            handler = { buffer, when, stamp in
-                                RecordingThreeMicState.raise(buffer)
-                                hearsFirst(buffer, when, stamp)
-                            }
+                        let hearsFirst = makeHandler(converter, true)
+                        handler = { buffer, when, stamp in
+                            rawThreeMic?.keep(buffer, isPaused: (stamp ?? pauseGate.currentStamp).isPaused)
+                            hearsFirst(buffer, when, stamp)
                         }
                     }
                 } else {
@@ -5287,6 +5423,7 @@ public actor MicrophoneCapture: AudioCapturing {
 
         let context = pendingStart.context
         context.threeMicState?.giveUp()
+        context.discardRawThreeMic(provider: threeMicProvider)
         context.segmentAttachment.close()
         context.liveAudioAttachment.setSink(nil)
         wakeFirstFrameWaiters(arrived: false)
@@ -5366,6 +5503,7 @@ public actor MicrophoneCapture: AudioCapturing {
         }
 
         context.threeMicState?.giveUp()
+        context.discardRawThreeMic(provider: threeMicProvider)
         context.segmentAttachment.close()
         context.liveAudioAttachment.setSink(nil)
         wakeFirstFrameWaiters(arrived: false)
@@ -5538,6 +5676,7 @@ public actor MicrophoneCapture: AudioCapturing {
         }
         // Another device goes on with the take: its three channels are over.
         context.threeMicState?.giveUp()
+        context.discardRawThreeMic(provider: threeMicProvider)
         let attempt = RecordingReopenAttempt()
         context.cancelReopenTimers()
         context.activeReopenAttempt = attempt
@@ -6047,6 +6186,7 @@ public actor MicrophoneCapture: AudioCapturing {
             }
         }
         if joins, Task.isCancelled {
+            context.discardRawThreeMic(provider: threeMicProvider)
             context.conversionSequencer.cancelPending()
             _ = context.disposition.keepInBackground()
             context.diskAttachment.cancelOpeningIfNeeded()
@@ -6078,6 +6218,7 @@ public actor MicrophoneCapture: AudioCapturing {
         endSessionFirstFrameWaiters(for: context.session)
 
         if Task.isCancelled {
+            context.discardRawThreeMic(provider: threeMicProvider)
             context.conversionSequencer.cancelPending()
             // A deadline/cancel can fire while a converter callback is stuck.
             // The foreground waiter returns promptly, while recovery keeps the
@@ -6098,12 +6239,13 @@ public actor MicrophoneCapture: AudioCapturing {
         // joined sound. One already read in pieces stays the first one's.
         var isJoined = false, isOneMicrophone = !context.wasJoinedLive
         var quietEnroller = context.takeQuietDirectionEnroller()
+        var aimSigns: AimSigns?
         if let threeMic = context.threeMicState, context.captureFailure.recordedFailure == nil,
            overflowFailure == nil, frozen.samples != nil,
            context.segmentAttachment.drainConsumedSampleCount() == 0,
            let result = await threeMic.wholeTake() {
             frozen = FrozenPCM(samples: result.joined, totalSamples: result.joined.count, firstFrameAt: frozen.firstFrameAt)
-            (isJoined, isOneMicrophone) = (true, false)
+            (isJoined, isOneMicrophone, aimSigns) = (true, false, result.signs)
             quietEnroller?.discard()
             quietEnroller = result.quietEnroller
         }
@@ -6117,6 +6259,8 @@ public actor MicrophoneCapture: AudioCapturing {
             (isJoined, isOneMicrophone) = (true, !back.isJoined && back.again.count == heard.count - back.before)
         }
 
+        let rawThreeMic = context.takeRawThreeMicState()
+        threeMicProvider?.unregisterRawAudioDiscard(for: context.session)
         var recording = finalizeRecordingContext(
             context,
             pipeline: pipeline,
@@ -6125,19 +6269,28 @@ public actor MicrophoneCapture: AudioCapturing {
         )
         recording.isJoinedAtRelease = isJoined
         recording.holdsSeveralMicrophones = !isOneMicrophone
+        recording.aimSigns = aimSigns
+        let noSegments = recording.consumedSampleCount == 0
         if context.captureFailure.recordedFailure == nil,
            overflowFailure == nil,
            !context.didRingOverflow,
-           context.segmentAttachment.drainConsumedSampleCount() == 0,
            recording.microphone?.kind == .builtIn {
-            recording.quietThreeMicDirection = quietEnroller
+            if noSegments {
+                recording.quietThreeMicDirection = quietEnroller
+            } else {
+                quietEnroller?.discard()
+            }
+            recording.rawThreeMic48k = rawThreeMic?.finish(allowQuietPlace: noSegments)
         } else {
             quietEnroller?.discard()
+            rawThreeMic?.giveUp()
         }
         if let fatalCaptureFailure = context.captureFailure.recordedFailure ?? overflowFailure {
             // Give a converter failure priority. Keep damaged takes for recovery.
             recording.quietThreeMicDirection?.discard()
             recording.quietThreeMicDirection = nil
+            recording.rawThreeMic48k?.discard()
+            recording.rawThreeMic48k = nil
             _ = context.disposition.keepInBackground()
             scheduleTechnicalRecordingPreservation(
                 recording,
@@ -6203,6 +6356,7 @@ public actor MicrophoneCapture: AudioCapturing {
         context.threeMicSeal.markTakeClosing()
         let drain = context.shutdownLease.sealActiveOrDetachingInput()?.drain
         context.threeMicState?.giveUp()
+        context.discardRawThreeMic(provider: threeMicProvider)
         context.segmentAttachment.close()
         context.liveAudioAttachment.setSink(nil)
         wakeFirstFrameWaiters(arrived: false)
@@ -6312,6 +6466,7 @@ public actor MicrophoneCapture: AudioCapturing {
         if let context { endSessionFirstFrameWaiters(for: context.session) }
         context?.abortLiveThreeMic()
         context?.threeMicState?.giveUp()
+        context?.discardRawThreeMic(provider: threeMicProvider)
         context?.segmentAttachment.close()
         context?.liveAudioAttachment.setSink(nil)
         context?.watchdogTask?.cancel()

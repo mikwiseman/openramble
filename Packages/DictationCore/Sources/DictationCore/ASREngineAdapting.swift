@@ -11,6 +11,20 @@ public struct ASRResult: Sendable, Equatable {
         public let start: TimeInterval
         public let end: TimeInterval
         public let confidence: Double?
+        /// The same for the letters alone, and when they were heard (`TwoReaders`).
+        public var letters: Letters?
+
+        /// A comma the engine wasn't sure of says nothing about its word.
+        public struct Letters: Sendable, Equatable {
+            public let certainty: Double
+            /// Seconds at which the first and the last piece of the word were written.
+            public let first: Double
+            public let last: Double
+
+            public init(certainty: Double, first: Double, last: Double) {
+                (self.certainty, self.first, self.last) = (certainty, first, last)
+            }
+        }
 
         public init(text: String, start: TimeInterval, end: TimeInterval, confidence: Double? = nil) {
             self.text = text

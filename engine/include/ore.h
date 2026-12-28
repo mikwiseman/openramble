@@ -476,6 +476,7 @@ ore_status ore_probe_speed(int threads, int target_ms, ore_speed_probe * out);
 #include "ore_guard.h"
 #include "ore_heads.h"
 #include "ore_hints.h"
+#include "ore_keeper.h"
 #include "ore_lid.h"
 #include "ore_lips.h"
 #include "ore_lm.h"
@@ -483,12 +484,15 @@ ore_status ore_probe_speed(int threads, int target_ms, ore_speed_probe * out);
 #include "ore_mics.h"
 #include "ore_mouth.h"
 #include "ore_scribe.h"
+#include "ore_seat.h"
 #include "ore_second_stream.h"
 #include "ore_speaker.h"
 #include "ore_stream.h"
 #include "ore_sync.h"
 #include "ore_sync_offset.h"
 #include "ore_team.h"
+#include "ore_tracks.h"
 #include "ore_trie.h"
+#include "ore_whisper_owner.h"
 
 #endif  // ORE_H

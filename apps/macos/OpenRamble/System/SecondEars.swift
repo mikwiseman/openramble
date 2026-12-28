@@ -393,6 +393,12 @@ final class SecondEars {
         return readers
     }
 
+    /// The English one with the certainty of each word, if it is ready.
+    var sureEnglish: (@Sendable ([Float]) async -> [TwoReaders.Word]?)? {
+        guard isEnabled, ears[.english] is CohereSecondEar, state(of: .english).isReady else { return nil }
+        return { [weak self, turn] samples in await self?.readSure(samples, turn: turn) }
+    }
+
     /// Whisper-only readers that keep non-whisper add-ons (such as the English
     /// café `.orlora` sidecar) off on whispered takes.
     var whisperReaders: [SecondEar.Language: SecondEarSource.Reader] {
@@ -651,6 +657,15 @@ final class SecondEars {
         // A quick off and on leaves the switch on, but revokes this answer, even a blank.
         guard !Task.isCancelled, turn == self.turn else { return nil }
         return text
+    }
+
+    private func readSure(_ samples: [Float], turn: Int) async -> [TwoReaders.Word]? {
+        guard isEnabled, turn == self.turn, let ear = ears[.english] as? CohereSecondEar else { return nil }
+        restAllButOne(keeping: .english)
+        let words = await ear.readWithCertainty(samples)
+        if !isEnabled { ear.rest() }
+        guard !Task.isCancelled, turn == self.turn else { return nil }
+        return words
     }
 
     private var next: SecondEar.Language? {

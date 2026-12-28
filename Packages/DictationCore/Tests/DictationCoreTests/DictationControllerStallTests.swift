@@ -138,6 +138,7 @@ final class DictationControllerStallTests: XCTestCase {
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
 
         controller.stop()
@@ -372,6 +373,7 @@ final class DictationControllerStallTests: XCTestCase {
         await settle()
         controller.stop()
         await settle(10)
+        await controller.reaches(.transcribing)
         XCTAssertEqual(controller.state, .transcribing)
 
         controller.cancel()
@@ -543,6 +545,7 @@ final class DictationControllerStallTests: XCTestCase {
         await settle()
         controller.stop()
         await settle(10)
+        await controller.reaches(.transcribing)
         XCTAssertEqual(controller.state, .transcribing)
 
         controller.cancel()

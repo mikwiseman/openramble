@@ -195,6 +195,7 @@ final class ListeningDotTests: XCTestCase {
 
         controller.stopHandsFree()
         await settle()
+        await controller.reaches(.idle)
         XCTAssertEqual(controller.state, .idle)
     }
 
