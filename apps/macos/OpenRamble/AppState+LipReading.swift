@@ -44,9 +44,7 @@ extension AppState {
     static let lipReaderFile = "LipReader/lips.gguf"
 
     private var installedLipReader: String? {
-        guard let file = try? paths.models().appending(path: Self.lipReaderFile, directoryHint: .notDirectory),
-              FileManager.default.fileExists(atPath: file.path) else { return nil }
-        return file.path
+        paths.installedModel(at: Self.lipReaderFile)
     }
 
     /// Local absolute developer path to the "Eyes" `.eyes` model file

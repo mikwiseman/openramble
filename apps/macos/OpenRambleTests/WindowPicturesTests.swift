@@ -420,6 +420,9 @@ final class WindowPicturesTests: XCTestCase {
         let day = try await makeWorld(.firstDay)
         let mic = TalkingMicrophone()
         known.state.makeGameMicrophone = { _ in mic }
+        // The lips have a scene only where Ramble can read them.
+        known.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
+        XCTAssertTrue(known.state.aroundFacts.readsLips)
         let words = WelcomeTrialRules.samplePrompt.trimmingCharacters(in: CharacterSet(charactersIn: "“”"))
         for look in looks {
             var stage = try await show(new, look)
@@ -448,6 +451,7 @@ final class WindowPicturesTests: XCTestCase {
             try await see("around-only-you", on: stage) { $0.around.isOnlyMe = true }
             XCTAssertFalse(try stage.picture().isSame(as: everyone, in: stage.page), "the wind took nothing")
             try await see("around-cafe", on: stage) { $0.walk(to: .cafe) }
+            try await see("around-lips", on: stage) { $0.walk(to: .lips) }
             try await see("around-done", on: stage) { $0.walk(to: .done) }
 
             // A new voice is asked for its lesson here.

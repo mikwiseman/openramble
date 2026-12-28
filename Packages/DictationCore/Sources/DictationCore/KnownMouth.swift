@@ -40,6 +40,15 @@ final class KnownMouth: @unchecked Sendable {
         (self.isKnownForGood, self.remember) = (isKnownForGood, remember)
     }
 
+    /// Same evidence for this take, with no way to change what the app remembers.
+    func forPractice() -> KnownMouth {
+        lock.withLock {
+            let copy = KnownMouth(isKnownForGood: isKnownForGood)
+            (copy.proven, copy.doubts) = (proven, doubts)
+            return copy
+        }
+    }
+
     func isKnown(now: ContinuousClock.Instant = .now) -> Bool {
         lock.withLock { isKnownForGood || isKnown(at: now) }
     }

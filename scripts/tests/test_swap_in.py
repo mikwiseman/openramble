@@ -161,6 +161,22 @@ class SwapIn(unittest.TestCase):
         self.assertEqual(self.swap("back", "--with-old-data").returncode, 0)
         self.assertEqual(self.everything(), self.before)
 
+    def test_the_disclosed_snapshot_outlives_live_history_and_rollback(self):
+        self.write(self.data / "Recordings/song.wav", b"fixture")
+        self.write(self.data / "whispers-and-lips.json", b"{}")
+        self.assertEqual(self.swap("in", self.new).returncode, 0)
+        (self.data / "History/history.json").unlink()
+        self.assertEqual(self.swap("back").returncode, 0)
+        snapshot, = (self.home / ".openramble").glob("before-lips-*")
+        self.assertTrue((snapshot / "OpenRamble/History/history.json").is_file())
+        self.assertTrue((snapshot / "OpenRamble/Recordings/song.wav").is_file())
+        self.assertTrue((snapshot / "OpenRamble/whispers-and-lips.json").is_file())
+        self.assertEqual(plistlib.loads((snapshot / "settings.plist").read_bytes()), self.settings)
+        for file in ("README.md", "docs/privacy.md"):
+            note = next((line for line in (ROOT / file).read_text().splitlines() if "before-lips" in line), "")
+            for term in ("history", "recordings", "settings", "Delete all", "--with-old-data", "Models/Personal"):
+                self.assertIn(term, note, file)
+
     def test_back_with_the_data_from_then_keeps_the_newer_beside_it(self):
         self.assertEqual(self.swap("in", self.new, "--lips", self.home / "lips").returncode, 0)
         self.write(self.data / "History/history.json", b"since")
@@ -168,6 +184,16 @@ class SwapIn(unittest.TestCase):
         self.assertEqual(made.returncode, 0, made.stderr)
         self.assertEqual(self.everything(), self.before)
         self.assertEqual([file.read_bytes() for file in (self.home / ".openramble").glob("before-lips-*/newer-data/History/*")], [b"since"])
+
+    def test_back_respects_forget_and_later_experiment_choices(self):
+        self.write(self.settings_file, plistlib.dumps(self.settings | {
+            "knowsYourMouth": True, "experimentChoices": {"aimAtMe": True}}))
+        self.assertEqual(self.swap("in", self.new).returncode, 0)
+        after_forget = self.settings | {"checksWordsTwice": True, "triesNewThingsEarly": True,
+                                       "experimentChoices": {"aimAtMe": False, "whisperOwner": True}}
+        self.write(self.settings_file, plistlib.dumps(after_forget | {"lipReadingEnabled": False}))
+        self.assertEqual(self.swap("back").returncode, 0)
+        self.assertEqual(self.settings_now(), after_forget)
 
     def test_a_second_build_keeps_the_way_to_the_first_one(self):
         self.assertEqual(self.swap("in", self.new).returncode, 0)

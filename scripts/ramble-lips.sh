@@ -136,12 +136,15 @@ installed() {
 
 measure() {
   command -v cmake > /dev/null || { echo "! The wait isn't measured: this Mac has no cmake."; return 0; }
-  local tools="$PWD/artifacts/ramble-lips-tools" english
+  local tools="$PWD/artifacts/ramble-lips-tools" models="$support/OpenRamble/Models" english voice
   { cmake -S engine -B "$tools" -DCMAKE_BUILD_TYPE=Release && cmake --build "$tools" --target judge-bench chain-bench -j; } >> "$log" 2>&1
   "$tools/chain-bench" --lips "$given/lips.gguf" || return 1
-  english=$(find "$support/OpenRamble/Models" -name 'second-ear-en-*.gguf' 2>/dev/null | head -1)
-  [[ -z "$english" ]] || "$tools/judge-bench" "$english" web/ramble/tests/inaugural.wav --noisy
-  echo "The wait after the key is \"all\" for a whisper of that length. The lips are read meanwhile."
+  english=$(find "$models" -name 'second-ear-en-*.gguf' 2>/dev/null | head -1)
+  voice=$(find "$models" -name 'openramble-voice-*.gguf' 2>/dev/null | head -1)
+  [[ -n "$english" ]] || { echo "! The whole wait isn't measured: the English model is missing."; return 0; }
+  "$tools/judge-bench" "$english" web/ramble/tests/inaugural.wav --noisy --lips "$given/lips.gguf" ${voice:+--voice "$voice"} || return 1
+  echo "\"wait\" is the whole time from the key to the sentence, with the lips in it, for a whisper of that length."
+  echo "Beside others Ramble waits up to 2.5 seconds for the lips. Later than that it writes without them."
 }
 
 [[ "$(sysctl -n hw.optional.arm64 2>/dev/null)" == 1 ]] || stop "This needs Apple silicon."

@@ -247,6 +247,14 @@ def settings_from(now, before):
 
     wanted = dict(now)
     as_before(wanted, LIPS_SWITCH, before)
+    if not before.get(MOUTH):
+        wanted.pop(MOUTH, None)
+    # The switch needs an installed reader to turn anything else on. With the
+    # switch off and no sign of that reader, keep the person's own choices.
+    reader = pathlib.Path(READER) / "lips.gguf"
+    if not (now.get(LIPS_SWITCH) or (KEPT / "reader").exists()
+            or (KEPT / "OpenRamble" / reader).is_file() or (DATA / reader).is_file()):
+        return wanted
     for key in TURNED_ON:
         if now.get(key) is True:
             as_before(wanted, key, before)
@@ -255,8 +263,6 @@ def settings_from(now, before):
         as_before(wanted[CHOICES], CHOICE, before.get(CHOICES, {}))
         if not wanted[CHOICES] and CHOICES not in before:
             del wanted[CHOICES]
-    if not before.get(MOUTH):
-        wanted.pop(MOUTH, None)
     return wanted
 
 

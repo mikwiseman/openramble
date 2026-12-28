@@ -32,6 +32,23 @@ final class AppPathsTests: XCTestCase {
         XCTAssertTrue(try paths.models().path.hasPrefix(support.path))
     }
 
+    func testAskingWhetherToShowLipsCannotMigrateOrCreateSupport() throws {
+        let legacy = root.appending(path: ["Wai", "Dictation"].joined(), directoryHint: .isDirectory)
+        let support = root.appending(path: "OpenRamble", directoryHint: .isDirectory)
+        let fm = FileManager.default
+        let name = "LipReader/lips.gguf"
+        XCTAssertNil(paths.installedModel(at: name))
+        XCTAssertFalse(fm.fileExists(atPath: support.path))
+        let file = legacy.appending(path: "Models/" + name)
+        try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data([1]).write(to: file)
+        XCTAssertNil(paths.installedModel(at: name))
+        XCTAssertTrue(fm.fileExists(atPath: file.path))
+        XCTAssertFalse(fm.fileExists(atPath: support.path))
+        _ = try paths.support()
+        XCTAssertEqual(paths.installedModel(at: name), support.appending(path: "Models/" + name).path)
+    }
+
     func testScenario002() throws {
         // Active recording, recovery audio and model do not overlap.
         let directories = [

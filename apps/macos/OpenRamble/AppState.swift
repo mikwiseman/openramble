@@ -1141,6 +1141,7 @@ public final class AppState {
 
     /// Whether the take that runs is for the pad.
     func practise(_ session: DictationSessionID, isForThePad: Bool) {
+        lipTakeCoordinatorStorage?.setPractice(session, isForThePad: isForThePad)
         guard isForThePad else {
             practice.sessions.remove(session)
             return
@@ -3727,7 +3728,7 @@ public final class AppState {
                 return true
             }
             controller.onTakeSigns = { [weak self] signs in
-                guard let self else { return }
+                guard let self, !isPractice(signs.session) else { return }
                 countSigns(signs, id: takeSaveNotice?.entryID(for: signs.session))
             }
             controller.onTakeLeftForRecovery = { [weak self] session, file in

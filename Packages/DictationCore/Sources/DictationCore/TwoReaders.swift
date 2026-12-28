@@ -18,6 +18,10 @@ public struct AimSigns: Sendable, Equatable {
     }
 
     var whisper: Double { whisperBeside + whisperAlone }
+    /// Everything that is done for a whisper begins here: the second reading, the lips, the
+    /// question whose whisper it is.
+    var isWhisper: Bool { whisper >= Self.whisperFrom }
+    static let whisperFrom = 0.5
 }
 
 /// One English whisper in the aimed sound, read twice: by the first recognizer with

@@ -24,6 +24,19 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     private var latestNumber: UInt64 = 0
     private var cancelledThrough: UInt64 = 0
     private var inFlight: InFlight?
+    private var practice: DictationSessionID?
+
+    /// The replay pad is identified after the camera opens, before the take is read.
+    public func setPractice(_ session: DictationSessionID, isForThePad: Bool) {
+        lock.withLock {
+            if isForThePad { practice = session }
+            else if practice == session { practice = nil }
+        }
+    }
+
+    func mouth(for session: DictationSessionID) -> KnownMouth {
+        lock.withLock { practice == session ? nextMouth.forPractice() : nextMouth }
+    }
 
     /// - Parameters:
     ///   - knowsMouth: whether the person's mouth proved itself in an earlier run.
@@ -136,13 +149,23 @@ extension LipLook {
 
     /// A new press ends just the wait for the film, even during scoring. The English
     /// reading is already in hand and can still supply this take's words.
+    /// - Parameter longest: how long it may take as long as the camera hasn't said that it
+    ///   saw no mouth.
     func decide(
-        in scope: TakeScope, upTo limit: Duration,
+        in scope: TakeScope, upTo limit: Duration, orWhileSeen longest: Duration = .zero,
         _ work: @escaping @Sendable () async -> LipListeners.Said?
     ) async -> LipListeners.Said? {
-        guard let take else { return await scope.inTime(upTo: limit, work) }
+        let inTime = { @Sendable () async -> LipListeners.Said? in
+            guard longest > limit else { return await scope.inTime(upTo: limit, work) }
+            let end = scope.clock.now + longest
+            let work = Task { await work() }
+            defer { work.cancel() }
+            if let said = await scope.inTime(upTo: limit, { await work.value }) { return said }
+            return sawNobody() ? nil : await scope.inTime(upTo: scope.clock.now.duration(to: end)) { await work.value }
+        }
+        guard let take else { return await inTime() }
         guard isCurrent else { return nil }
-        let task = Task { await scope.inTime(upTo: limit, work) }
+        let task = Task { await inTime() }
         guard take.coordinator.registerFlight(takeNumber: take.number, sessionID: scope.id, supersede: { task.cancel() }) else {
             task.cancel()
             return nil
@@ -687,6 +710,7 @@ public enum LipReadingCoordinator {
 
         let answer = Promised<LipReadingPolicy.Resolution>()
         let giveUp: @Sendable () -> Void = { answer.give(today(.cancelled)) }
+        let mouth = coordinator?.mouth(for: sessionID) ?? KnownMouth()
         if let coordinator,
            !coordinator.registerFlight(takeNumber: takeNumber, sessionID: sessionID, supersede: giveUp) {
             return today(.cancelled)
@@ -696,7 +720,7 @@ public enum LipReadingCoordinator {
                 todayText: todayText, todayWords: todayWords, samples: samples, sampleRate: sampleRate,
                 engineRun: engineRun, usedVoiceLock: usedVoiceLock, needsVoiceLock: needsVoiceLock,
                 pictures: pictures, prepared: prepared, source: source, sessionID: sessionID,
-                mouth: coordinator?.mouth ?? KnownMouth(), until: end
+                mouth: mouth, until: end
             ))
         }
         let timer = Task.detached(priority: .userInitiated) {

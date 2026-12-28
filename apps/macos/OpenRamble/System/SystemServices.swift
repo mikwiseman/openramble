@@ -648,6 +648,13 @@ public struct AppPaths: Sendable {
         try? folder.setResourceValues(values)
     }
 
+    /// Views can check installed models without creating, migrating or changing backup flags.
+    func installedModel(at relativePath: String) -> String? {
+        let path = root.appending(path: "OpenRamble/Models", directoryHint: .isDirectory)
+            .appending(path: relativePath, directoryHint: .notDirectory).path
+        return FileManager.default.fileExists(atPath: path) ? path : nil
+    }
+
     public func models() throws -> URL {
         try support().appending(path: "Models", directoryHint: .isDirectory)
     }

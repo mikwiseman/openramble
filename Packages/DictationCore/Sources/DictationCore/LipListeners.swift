@@ -17,6 +17,9 @@ public struct LipReading: Sendable {
 struct LipsSaid: Sendable, Equatable {
     /// What would have been written without them. Nil where that isn't known.
     var without: String?
+    /// The guarded second reading for camera withdrawal. Nil keeps the primary.
+    /// The comparison for statistics may instead include the voice-following reader.
+    var audioOnly: String?
 }
 
 /// The lips of a take that are still being read, and what is known about whose they are.
@@ -26,6 +29,8 @@ struct LipLook: Sendable {
     let read: @Sendable () async -> LipReading?
     /// The camera is through already and saw no mouth.
     var sawNobody: @Sendable () -> Bool = { false }
+    /// What is left of the longest a person waits for them (`LipPatience`).
+    var left: @Sendable () -> Duration? = { nil }
 }
 
 /// The ears in `LipTeam`: they say how likely a sentence is, and whose voice it was.

@@ -61,7 +61,11 @@ On a Mac with the model installed, you can also see it work without a network:
 
 ### On the Mac
 
-Everything is in `~/Library/Application Support/OpenRamble`:
+**Optional private builds on Mac.** Running `scripts/swap-in.py in` saves the app, settings, dictionary, history, recordings, voice profiles and statistics in `~/.openramble/before-lips`. It skips `Models/Personal`. **Delete all**, automatic expiry and **Forget my voice** leave the copy alone. Ordinary `back` keeps your current history. Only `back --with-old-data` restores the saved files, including deleted dictations, and saves the newer files alongside them. After rollback, the folder has a number at the end of its name. Delete copies you no longer need, including any interrupted copy in `before-lips.unfinished`.
+
+The separate `scripts/private-copy.py` tool can also copy your settings and voice files. It gives the private app its own preferences and data folder. Use `--fresh` to skip importing your preferences and voice, or `--app-only` to copy just the app.
+
+The installed Mac app keeps its data in `~/Library/Application Support/OpenRamble`.
 
 - **Dictation history.** Ramble normally keeps each dictation and its audio on this Mac so you can play, copy or delete it. In **Settings → Privacy → Keep my dictations**, the default is **Forever**. You can choose 30 days, 7 days, 24 hours or **Never**. With a time limit, pinned dictations stay until you delete them. Ramble adds unfinished dictations it recovers to the same list when it can. Voice Lock filters text. The original sound can include other people, even on a dictation with no text. Recognizing a filtered dictation again still uses the voice check. If the hidden `otherVoiceWaits` preference (off by default) is turned on while Voice Lock is active, Ramble checks each dictation on this Mac and holds uncertain takes (such as another voice, a changed microphone, a very short or very quiet take, or an unverified whisper) in `history.json` marked `isOtherVoice` and `holdReason` instead of pasting them. Deleting that entry or clicking **Delete all** removes it.
   - **Choosing Never** deletes the saved dictation history, including pinned entries, their audio, text recovery drafts and earlier dictation audio waiting for recovery. It stops saving finished dictations to history and writing new text recovery drafts. A dictation you are still speaking does not count as an earlier one. Ramble can still offer to copy words that did not reach the cursor.

@@ -169,6 +169,25 @@ final class NumbersPageTests: XCTestCase {
         XCTAssertEqual(harness.makeState().whispersAndLips, state.whispersAndLips, "the next start knows them")
     }
 
+    func testPracticeWhisperDoesNotReachTheNumbersAfterHistoryDeclinesIt() async throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        let count = try XCTUnwrap(state.controller?.onTakeSigns)
+        let practice = signs("Only a rehearsal", withoutLips: "Only a reversal", sawLips: true, isWhispered: true)
+        state.practise(practice.session, isForThePad: true)
+        count(practice)
+        state.endPractice()
+        await state.signsCounting?.value
+        XCTAssertEqual(state.whispersAndLips, WhispersAndLips())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: try numbersFile(of: harness).path))
+
+        count(signs("Real words", sawLips: true, isWhispered: true))
+        await state.signsCounting?.value
+        XCTAssertEqual(state.whispersAndLips.looks, 1)
+        XCTAssertEqual(state.whispersAndLips.whisperedWords, 2)
+    }
+
     func testWhoeverKeepsNoDictationsIsNotCounted() async throws {
         let harness = try AppHarness()
         defer { harness.tearDown() }

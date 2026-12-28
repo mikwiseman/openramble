@@ -7,7 +7,7 @@ enum TwiceRead: Sendable, Equatable {
     /// The first recognizer's words stand.
     case first
     /// `byMouth`: the camera saw the person say it, so nobody has to ask whose whisper it is.
-    /// `lips` is there where they were read, and nobody writes by it: it is only counted.
+    /// `lips` keeps the comparison for statistics and the audio answer if the camera is revoked.
     case text(String, waited: Duration, byMouth: Bool = false, lips: LipsSaid? = nil)
     /// The network heard nobody speak to this Mac.
     case nobody
@@ -41,12 +41,12 @@ extension DictationController {
         let firstWords = TwoReaders.wordCount(recognized.text)
         let isEnglish = source.language(of: recognized.text) == .english
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
-              signs.whisper >= 0.5 || signs.nobody >= 0.5,
+              signs.isWhisper || signs.nobody >= 0.5,
               // Three words or fewer don't say which language they are in.
               firstWords == 0 || SecondEar.mayBeShortEnglish(recognized.text) ? expectsEnglish : isEnglish else {
             return .notAsked
         }
-        let look = mayRead && signs.whisper >= 0.5 && source.lipListeners != nil ? look : nil
+        let look = mayRead && signs.isWhisper && source.lipListeners != nil ? look : nil
         let route = TwoReaders.route(signs, firstWords: firstWords)
         if route == .nobody { return .nobody }
         // Only the lips can tell the person's words from a neighbour's where the first one wrote nothing.
@@ -103,25 +103,37 @@ extension DictationController {
             if let unasked { return unasked }
             return asked.duration(to: .now) < limit ? .notAsked : .first
         }
-        if let looking, let look, let listeners = source.lipListeners {
-            let seen = LipLook(mouth: look.mouth, read: {
-                let reading = await looking.value
+        if let looking, var look, let listeners = source.lipListeners {
+            look.sawNobody = { camera.currentValue == false }
+            let isAlone = max(signs.whisperAlone, signs.voiceAlone) >= 0.5
+            let ordinary = limit - asked.duration(to: .now)
+            let wait = LipPatience.wait(ordinary: ordinary, left: look.left(), isAlone: isAlone, isProven: isProven)
+            let lipsEnd = wait > ordinary ? scope.clock.now + wait - LipPatience.toChoose : nil
+            let seen = LipLook(mouth: look.mouth, read: { [look] in
+                let reading = if let lipsEnd {
+                    await scope.inTime(upTo: scope.clock.now.duration(to: lipsEnd)) { await looking.value }
+                } else {
+                    await looking.value
+                }
                 return !Task.isCancelled && look.isCurrent ? reading : nil
-            }, sawNobody: { camera.currentValue == false })
-            let said = await look.decide(in: scope, upTo: limit - asked.duration(to: .now)) {
+            }, sawNobody: look.sawNobody)
+            let said = await look.decide(in: scope, upTo: ordinary, orWhileSeen: wait) {
                 await listeners.sentence(
                     first: recognized.text, second: second.map(\.text).joined(separator: " "),
-                    isAlone: max(signs.whisperAlone, signs.voiceAlone) >= 0.5, isProven: isProven, look: seen, in: samples
+                    isAlone: isAlone, isProven: isProven, look: seen, in: samples
                 )
             }
             if let said, let words = keeping(said.text) {
                 let waited = asked.duration(to: .now)
                 var lips = said.lips
-                if lips != nil, firstWords > 0, source.language(of: recognized.text) != .english {
-                    // Nobody would have asked the second one.
-                    lips?.without = recognized.text
-                } else if lips != nil, lips?.without == nil {
-                    lips?.without = withoutLips(second).words(orFirst: recognized.text)
+                if lips != nil {
+                    let audio = withoutLips(second)
+                    if case let .text(value, _, _, _) = audio { lips?.audioOnly = value }
+                    if firstWords > 0, !isEnglish {
+                        lips?.without = recognized.text
+                    } else if lips?.without == nil {
+                        lips?.without = audio.words(orFirst: recognized.text)
+                    }
                 }
                 return .text(words, waited: waited, byMouth: said.byMouth, lips: lips)
             }
