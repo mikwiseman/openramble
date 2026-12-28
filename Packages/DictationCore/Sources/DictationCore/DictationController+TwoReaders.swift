@@ -7,12 +7,23 @@ enum TwiceRead: Sendable, Equatable {
     /// The first recognizer's words stand.
     case first
     /// `byMouth`: the camera saw the person say it, so nobody has to ask whose whisper it is.
-    case text(String, waited: Duration, byMouth: Bool = false)
+    /// `lips` is there where they were read, and nobody writes by it: it is only counted.
+    case text(String, waited: Duration, byMouth: Bool = false, lips: LipsSaid? = nil)
     /// The network heard nobody speak to this Mac.
     case nobody
     /// Voice Lock heard none of the person's words beside somebody else. Nothing is
     /// written, and nobody looks for words again: they could only be the other one's.
     case blank
+
+    /// What is written then. Nil while the ways back from silence are still open.
+    func words(orFirst first: String) -> String? {
+        switch self {
+        case let .text(text, _, _, _): text
+        case .first: first
+        case .nobody, .blank: ""
+        case .notAsked: nil
+        }
+    }
 }
 
 extension DictationController {
@@ -23,21 +34,29 @@ extension DictationController {
     /// `isProven`: the voice alone has shown that it is the person's whisper.
     nonisolated static func readTwice(
         _ signs: AimSigns, recognized: ASRResult, samples: [Float], by source: SecondEarSource,
-        expectsEnglish: Bool, scope: TakeScope, look: LipLook? = nil, isProven: Bool = true, begins: @Sendable () -> Void
+        mayRead: Bool = true, expectsEnglish: Bool, scope: TakeScope, look: LipLook? = nil, isProven: Bool = true,
+        begins: @Sendable () -> Void
     ) async -> TwiceRead {
         // Three dots are no word.
-        let firstWords = EmptyTakeFallback.hasSpokenContent(recognized.text)
-            ? recognized.text.split(whereSeparator: \.isWhitespace).count : 0
+        let firstWords = TwoReaders.wordCount(recognized.text)
+        let isEnglish = source.language(of: recognized.text) == .english
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
-              signs.whisper >= 0.5 || signs.nobody >= 0.5 else { return .notAsked }
-        let look = signs.whisper >= 0.5 && source.lipListeners != nil ? look : nil
-        // The lips say a whole sentence, so a few words of it are as open to them as none.
-        let saysNoLanguage = firstWords == 0 || look != nil && SecondEar.mayBeShortEnglish(recognized.text)
-        guard saysNoLanguage ? expectsEnglish : source.language(of: recognized.text) == .english else { return .notAsked }
+              signs.whisper >= 0.5 || signs.nobody >= 0.5,
+              // Three words or fewer don't say which language they are in.
+              firstWords == 0 || SecondEar.mayBeShortEnglish(recognized.text) ? expectsEnglish : isEnglish else {
+            return .notAsked
+        }
+        let look = mayRead && signs.whisper >= 0.5 && source.lipListeners != nil ? look : nil
         let route = TwoReaders.route(signs, firstWords: firstWords)
         if route == .nobody { return .nobody }
         // Only the lips can tell the person's words from a neighbour's where the first one wrote nothing.
-        guard route == .second || look != nil else { return .blank }
+        // After a gap in the sound nobody reads it again, but a refusal stands.
+        let unasked: TwiceRead? = switch route {
+        case .blank: .blank
+        case .today: .notAsked
+        case .nobody, .second: mayRead && isEnglish ? nil : .notAsked
+        }
+        if look == nil, let unasked { return unasked }
         begins()
         let asked = ContinuousClock.now, limit = source.limit(samples.count)
         let camera = ReadyLatch<Bool>()
@@ -49,45 +68,64 @@ extension DictationController {
             }
         }
         defer { looking?.cancel() }
+        /// A new sentence with the person's taught words and a dialling sign as they were,
+        /// or nil where it touches a taught word and the first one's words stand.
+        func keeping(_ text: String) -> String? {
+            if !source.taught.isEmpty {
+                let kept = SecondEar.keeping(in: recognized.text, afterDictionary: recognized.text, taught: source.taught)
+                if !kept.isEmpty {
+                    let changes = SecondEar.steps(
+                        from: SecondEar.plainWords(in: recognized.text).map(\.letters),
+                        to: SecondEar.plainWords(in: text).map(\.letters)
+                    )
+                    for change in changes where !change.same {
+                        let start = change.old.lowerBound
+                        if !kept.isDisjoint(with: change.old)
+                            || (change.old.isEmpty && kept.contains(start - 1) && kept.contains(start)) { return nil }
+                    }
+                }
+            }
+            return LeadingEnglish.keepingDialledSigns(
+                in: text, of: recognized.words, length: Double(samples.count) / 16_000
+            )
+        }
+        /// What the two readings say on their own.
+        func withoutLips(_ second: [TwoReaders.Word]) -> TwiceRead {
+            if let unasked { return unasked }
+            guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
+                  EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000),
+                  let kept = keeping(text) else { return .first }
+            return .text(kept, waited: asked.duration(to: .now))
+        }
         let second = await scope.inTime(upTo: limit) { await sure(samples) }
         // Who had no time for it now isn't asked the same a second time.
         guard let second else {
-            if route == .blank { return .blank }
+            if let unasked { return unasked }
             return asked.duration(to: .now) < limit ? .notAsked : .first
         }
-        if let looking, let mouth = look?.mouth, let listeners = source.lipListeners {
-            let seen = LipLook(mouth: mouth, read: { await looking.value }, sawNobody: { camera.currentValue == false })
-            let said = await scope.inTime(upTo: limit - asked.duration(to: .now)) {
+        if let looking, let look, let listeners = source.lipListeners {
+            let seen = LipLook(mouth: look.mouth, read: {
+                let reading = await looking.value
+                return !Task.isCancelled && look.isCurrent ? reading : nil
+            }, sawNobody: { camera.currentValue == false })
+            let said = await look.decide(in: scope, upTo: limit - asked.duration(to: .now)) {
                 await listeners.sentence(
                     first: recognized.text, second: second.map(\.text).joined(separator: " "),
                     isAlone: max(signs.whisperAlone, signs.voiceAlone) >= 0.5, isProven: isProven, look: seen, in: samples
                 )
             }
-            if let said { return .text(said.text, waited: asked.duration(to: .now), byMouth: said.byMouth) }
-        }
-        if route == .blank { return .blank }
-        guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
-              EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000) else {
-            // A whisper alone that the first one missed: the ways back from silence are still open.
-            return firstWords == 0 ? .notAsked : .first
-        }
-        if !source.taught.isEmpty, firstWords > 0 {
-            let kept = SecondEar.keeping(in: recognized.text, afterDictionary: recognized.text, taught: source.taught)
-            if !kept.isEmpty {
-                let changes = SecondEar.steps(
-                    from: SecondEar.plainWords(in: recognized.text).map(\.letters),
-                    to: SecondEar.plainWords(in: text).map(\.letters)
-                )
-                for change in changes where !change.same {
-                    let start = change.old.lowerBound
-                    if !kept.isDisjoint(with: change.old)
-                        || (change.old.isEmpty && kept.contains(start - 1) && kept.contains(start)) { return .first }
+            if let said, let words = keeping(said.text) {
+                let waited = asked.duration(to: .now)
+                var lips = said.lips
+                if lips != nil, firstWords > 0, source.language(of: recognized.text) != .english {
+                    // Nobody would have asked the second one.
+                    lips?.without = recognized.text
+                } else if lips != nil, lips?.without == nil {
+                    lips?.without = withoutLips(second).words(orFirst: recognized.text)
                 }
+                return .text(words, waited: waited, byMouth: said.byMouth, lips: lips)
             }
         }
-        let kept = LeadingEnglish.keepingDialledSigns(
-            in: text, of: recognized.words, length: Double(samples.count) / 16_000
-        )
-        return .text(kept, waited: asked.duration(to: .now))
+        return withoutLips(second)
     }
 }

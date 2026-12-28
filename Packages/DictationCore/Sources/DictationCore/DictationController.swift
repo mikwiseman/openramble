@@ -324,6 +324,14 @@ private struct NextTake {
     /// Somebody may still be speaking into it.
     var isOpen: Bool { stopped == nil && loss == nil }
 
+    @MainActor mutating func endCamera() {
+        lips?.end()
+        lips = nil
+        take.camera?.revoke()
+        eyes?.end()
+        eyes = nil
+    }
+
     /// How long it was said, once it is.
     var length: TimeInterval {
         guard case let .open(_, since) = microphone, let end = stopped?.date ?? loss?.date else { return 0 }
@@ -498,6 +506,10 @@ public final class DictationController {
     /// when set so a host can distinguish a late background file handover from
     /// the currently active foreground session.
     public var onFinishedTake: (@MainActor (FinishedTake) -> Bool)?
+    /// A finished take whose words were written, for the numbers about whispers
+    /// and lips. Called after `onFinishedTake`, so its row in the library is
+    /// there. The words and the sound are only lent for counting.
+    public var onTakeSigns: (@MainActor (TakeSigns) -> Void)?
     /// Called when a take's recording stays on disk for recovery after
     /// `onFinishedTake` declined it, so the host can tie it to a saved
     /// text-only History entry and retire it if that entry is deleted.
@@ -2123,11 +2135,13 @@ public final class DictationController {
             }
             let mixVoice: LeadingEarSource.Voice?
             if let mixVoiceTask {
-                if shouldContinue(session), nextTakes.isEmpty {
+                // The next take, once said, ends it like every other wait. While that one is
+                // still being said the question stays, also where its key went down before
+                // the file was there.
+                if shouldContinue(session), nextTakes.first?.stopped == nil {
                     let take = currentTake
                     let token = take?.addCancelHandler { mixVoiceTask.cancel() }
-                    // The next take, once said, ends it like every other wait. After the
-                    // shared end it has only its short limit.
+                    // After the shared end it has only its short limit.
                     let wait = (take?.remaining() ?? .zero) > .zero
                         ? take?.addOptionalWait { mixVoiceTask.cancel() } : nil
                     mixVoice = await mixVoiceTask.value
@@ -3801,7 +3815,9 @@ public final class DictationController {
         }
         // An English whisper aimed by the small network is read by the second one, too.
         var isReadTwice = false, heardNobody = false, staysBlank = false, byMouth = false
-        if let signs = recording.aimSigns, primaryIntact, !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
+        /// The sentence that the lips had a say in, and the one without them.
+        var lipSentence: (with: String, without: String?)?
+        if let signs = recording.aimSigns, !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
             let voiceSays = whisperOwnerOutcome(
@@ -3810,7 +3826,8 @@ public final class DictationController {
             )
             let read = await Self.readTwice(
                 signs, recognized: recognized, samples: samples, by: source,
-                expectsEnglish: scope.expectsEnglish, scope: scope, look: lookAtLips(of: samples, for: session),
+                mayRead: primaryIntact, expectsEnglish: scope.expectsEnglish, scope: scope,
+                look: primaryIntact ? lookAtLips(of: samples, for: session) : nil,
                 isProven: voiceSays != .holdUnverifiedWhisper
             ) { [writing, earlyReadings] in
                 writing?.cancel()
@@ -3828,8 +3845,9 @@ public final class DictationController {
             case .notAsked, .first: break
             case .nobody: heardNobody = true
             case .blank: staysBlank = true
-            case let .text(text, waited, mouth):
+            case let .text(text, waited, mouth, lips):
                 byMouth = mouth
+                lipSentence = lips.map { (with: text, without: $0.without) }
                 (recoveredText, effectiveText, effectiveWords) = (text, text, [])
                 onSecondEar?(SecondEarReport(
                     language: .english, audio: .seconds(Double(samples.count) / 16_000),
@@ -3837,10 +3855,13 @@ public final class DictationController {
                 ))
             }
         }
+        whisperOwnerState?.heardNobody = heardNobody
         if isReadTwice {
             // The lips had their say beside the second one. Asked again, for words spoken
             // aloud, they would also open the door to a whisper that waits for a click.
             endLips(for: session)
+            // A punctuation-only first reading is blank here as well as in readTwice.
+            if !EmptyTakeFallback.hasSpokenContent(effectiveText) { (effectiveText, effectiveWords) = ("", []) }
             // Where nobody looks for words again, the judge's sound opens no way back either.
             whisperOwnerState?.skippedSilenceRecoveryForClearest = false
         } else {
@@ -3947,8 +3968,11 @@ public final class DictationController {
         // Snapshot the unified hold-for-review source once for this take so
         // OthersOnly and end-of-take review share one consistent decision path.
         let draftHold = draftHoldSource?(currentTake?.microphone ?? voiceReading?.microphone, voiceReading?.level)
-        var othersOnlyDetected = false
-        var whisperModeDetected = recovery != nil || isReadTwice && (recording.aimSigns?.whisper ?? 0) >= 0.5
+        // Voice Lock heard none of the person's words. What the English model or a known
+        // mouth says there waits for a click, unless the judge knows the whisper.
+        var othersOnlyDetected = isReadTwice && recoveredText != nil && !byMouth
+            && !EmptyTakeFallback.hasSpokenContent(recognized.text)
+        var whisperModeDetected = recovery != nil || (recording.aimSigns?.whisper ?? 0) >= 0.5
         let allowedSamplesForHold: [Float]? = bufferedSamples.flatMap { samples in
             let allowed = lostWordsRefused.door.allowedAudio(in: samples)
             return allowed.isEmpty ? nil : allowed
@@ -3959,12 +3983,15 @@ public final class DictationController {
         var whisperOwnerAudioSummary: DraftHoldAudioSummary?
         var hearingSamples = bufferedSamples
         if whisperOwnerState != nil, !suppressedByVoiceLock, seen == nil, answer == nil, !byMouth {
+            // Where nobody was heard, the text is somebody else's. It can't stand in for
+            // the judge's sound, not even as what is left after cleanup.
+            let ownText = heardNobody ? "" : effectiveText
             guard let resolved = await resolveWhisperOwnerBeforeHold(
                 &whisperOwnerState, recording: recording, session: session, releasedAt: releasedAt,
                 scope: scope, bufferedSamples: bufferedSamples, allowedSamples: allowedSamplesForHold,
                 // Read twice, the text stands. The judge only says whose it is.
-                primaryIntact: primaryIntact && !(isReadTwice && EmptyTakeFallback.hasSpokenContent(effectiveText)),
-                effectiveText: effectiveText, effectiveWords: effectiveWords,
+                primaryIntact: primaryIntact && (!isReadTwice || ownText.isEmpty),
+                isReadTwice: isReadTwice, effectiveText: ownText, effectiveWords: heardNobody ? [] : effectiveWords,
                 isVoiceLockActive: voiceLockActiveForHold,
                 cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false,
                 draftHold: draftHold, helper: helper,
@@ -4017,10 +4044,10 @@ public final class DictationController {
 
         /// The take, where it holds words of others only.
         func wordsOfOthers() async -> [Float]? {
-            if heardNobody { return bufferedSamples }
+            if heardNobody, whisperOwnerState?.usedClearest != true { return bufferedSamples }
             // The Lock lets quiet voices through. Whoever they are, it wasn't the person,
             // unless a camera had something to say about their mouth.
-            if whisperOutcomeAtHold != .pasteFromClearest,
+            if whisperOutcomeAtHold != .pasteFromClearest, !byMouth,
                !suppressedByVoiceLock, recognized.usedSpeakerConditioning, seen == nil, looked == nil,
                let samples = bufferedSamples, let voiceReading, let level = voiceReading.level,
                let own = ownLoudness?(voiceReading.microphone, level),
@@ -4042,7 +4069,7 @@ public final class DictationController {
                 }
                 writing?.cancel()
                 earlyReadings?.cancelUntimed()
-                if (draftHold != nil || whisperOutcomeAtHold == .holdUnverifiedWhisper), !isEmpty(effectiveText) {
+                if (draftHold != nil || whisperOutcomeAtHold != .today), !isEmpty(effectiveText) {
                     // Unified DraftHoldRule / WhisperOwnerRule: never silently erase
                     // non-empty words; hold them as a reviewable local draft instead.
                     othersOnlyDetected = true
@@ -4349,11 +4376,13 @@ public final class DictationController {
         // What the lips have read is the first one's last word.
         if answer == nil, let last { writing?.settle(last, isFromLips: cleaning?.lips != nil) }
         var helperRun: TextPipeline.Run?
+        // The helper can also return a Voice Lock reading with no mouth at all.
+        var helperReadLips = false
         var withoutCamera: TextPipeline.Run?
         var audioFallback: TextPipeline.Run? { cameraOff ? withoutCamera : nil }
         // The take as the second one wrote it with the camera. The key at its end is
         // only pressed where the first one heard that, too.
-        func write(_ text: String) async {
+        func write(_ text: String, readLips: Bool = false) async {
             guard let samples = bufferedSamples,
                   let text = door.admit(untimed: text, heard: samples.indices) else { return }
             let run = await Self.processed(text, words: [], by: activePipeline, scorer: nil, displaced: false)
@@ -4362,6 +4391,7 @@ public final class DictationController {
                   run.output.command == first.output.command, !run.output.text.isEmpty else { return }
             withoutCamera = first
             helperRun = run
+            helperReadLips = readLips
             (effectiveText, effectiveWords, marked) = (text, [], text)
             (engineRun, cleaning, usedCleanedReading, wordsLeftOut) = (nil, nil, false, true)
         }
@@ -4377,7 +4407,10 @@ public final class DictationController {
                         if answer.decided(with: lipsText) == .silent || (provenAtFreeze && maySuppressEnglish(readers)) {
                             (effectiveText, effectiveWords) = ("", [])
                         }
-                    } else { await write(text) }
+                    } else {
+                        let choice = answer.decided(with: lipsText)
+                        await write(text, readLips: choice == .eyes || choice == .lips)
+                    }
                 }
             }
         }
@@ -4447,9 +4480,7 @@ public final class DictationController {
         defer { preFlightTask?.cancel() }
 
         if cleaner != nil, cleaning == nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
-        // The judge's sound was read by the first one only.
-        let mayHearAgain = !isReadTwice || whisperOwnerState?.usedClearest == true
-        let finalHelper = recoveredText == nil && mayHearAgain ? helper?.limitingEnglish(eyes?.english?.reads) : nil
+        let finalHelper = recoveredText == nil && !isReadTwice ? helper?.limitingEnglish(eyes?.english?.reads) : nil
         func hearAgain() async -> TextPipeline.Run? {
             var run: TextPipeline.Run
             if let helperRun {
@@ -4771,6 +4802,20 @@ public final class DictationController {
         guard await findLostWords() else { return }
         lostWordsCleaner?.cancel()
         lostWordsCleaner = nil
+        // The second one's sentence stands in only where it neither adds nor drops a command,
+        // a take-back or a word from the dictionary, like every other text of a helper.
+        if isReadTwice, recoveredText != nil, whisperOwnerState?.usedClearest != true,
+           EmptyTakeFallback.hasSpokenContent(primary.text) {
+            let original = ParagraphBreaks.mark(primary.text, words: primary.words)
+            let first = await Self.processed(
+                original, words: primary.words, by: activePipeline, scorer: scorer, displaced: displaced
+            )
+            if !SecondEarSource.mayReplace(first, of: original, by: run) {
+                (run, effectiveText, effectiveWords, baseMarked) = (first, primary.text, primary.words, original)
+                // These aren't the words the mouth said, and the judge wasn't asked.
+                if byMouth { (byMouth, othersOnlyDetected) = (false, true) }
+            }
+        }
         func confirmReturn() async -> Bool {
             // Compare complete candidates before removing a Return. Otherwise a
             // helper that invented a command could pass a command-mismatch veto.
@@ -4845,6 +4890,7 @@ public final class DictationController {
         // left out stay out, and a spoken instruction for a selection is the
         // ear's alone.
         var byLips: LipsVersion?
+        var readerAgreed = false
         func askTheLips() async -> Bool {
             if let lips, let due = lipsDue {
                 let clock = lips.source.deadlineClock
@@ -4885,6 +4931,7 @@ public final class DictationController {
                         await finishWithoutInsertion(session: session)
                         return false
                     }
+                    readerAgreed = resolution.skipReason == .sameWords
                     if resolution.source != .today {
                         joined = door.admit(untimed: resolution.text, heard: bufferedSamples.indices)
                     }
@@ -5089,7 +5136,7 @@ public final class DictationController {
         let fromEyes = (usedCleanedReading && cleaning?.lips != nil) || helperRun != nil || byMouth
         var checkedOtherVoice = false
         func holdAnotherVoice() async -> Bool {
-            if (whose != nil || draftHold != nil || whisperOwnerState?.answer != nil),
+            if (whose != nil || draftHold != nil || whisperOwnerState?.answer != nil || othersOnlyDetected),
                transformed == false, byLips == nil, !fromEyes {
                 checkedOtherVoice = true
                 if let holdReason = await evaluateHoldReason(
@@ -5136,6 +5183,9 @@ public final class DictationController {
 
             var acceptedFromCamera = fromEyes
             var finalSpoken = effectiveText
+            // Only to count what the camera changed, never to write it.
+            let usedLips = helperRun == nil ? fromEyes : helperReadLips
+            var withoutLips = usedLips ? withoutCamera?.output.text : nil
             // Decide after the last wait. A new take, a cancelled camera, a
             // change to Voice Lock, dictionary/command rules, the half-word guard,
             // or the deadline can still veto a ready answer.
@@ -5150,6 +5200,7 @@ public final class DictationController {
                recognized.usedSpeakerConditioning || !lips.source.isVoiceLockOn(),
                lips.coordinator.isCurrent(takeNumber: lips.number),
                lips.source.deadlineClock.now < byLips.due {
+                withoutLips = withoutLips ?? finalOutput.text
                 run = byLips.run
                 finalOutput = run.output
                 effectiveWords = byLips.words
@@ -5193,9 +5244,10 @@ public final class DictationController {
                 (run, finalOutput, effectiveWords, wordsLeftOut) = (fallback, fallback.output, plain.words, plain.leftOut)
                 finalSpoken = plain.text
                 acceptedFromCamera = false
+                withoutLips = nil
                 checkedOtherVoice = false
             }
-            if (whose != nil || draftHold != nil || whisperOwnerState?.answer != nil),
+            if (whose != nil || draftHold != nil || whisperOwnerState?.answer != nil || othersOnlyDetected),
                !checkedOtherVoice, transformed == false,
                let holdReason = await evaluateHoldReason(
                    spoken: finalSpoken,
@@ -5248,6 +5300,7 @@ public final class DictationController {
                rechecked.review == (otherVoiceWaits?() == true), cleaner?.isOwnerValid == true,
                let current = secondEar?(), current.leadingEnglish?.followsVoices == true, maySuppressEnglish(current),
                shouldContinue(session), !isRunningTakeDeleted, scope.remaining() > .zero {
+                withoutLips = withoutLips ?? finalOutput.text
                 run = rechecked.improved
                 finalOutput = run.output
                 effectiveWords = []
@@ -5260,6 +5313,7 @@ public final class DictationController {
                cleaner?.isOwnerValid == true, let current = helper, current.whisperVoice != nil,
                current.leadingEnglish?.followsVoices == true, maySuppressEnglish(current),
                shouldContinue(session), !isRunningTakeDeleted, scope.remaining() > .zero {
+                withoutLips = withoutLips ?? finalOutput.text
                 run = whispered.withMouth
                 finalOutput = run.output
             }
@@ -5319,6 +5373,16 @@ public final class DictationController {
                 target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
                 keepForRecoveryOnLoss: wordsDidNotLand, trackRetryFile: true, session: session
             ) else { return }
+            // An instruction that changed a text is no dictation.
+            if !transformed, !finalOutput.text.isEmpty, !isRunningTakeDeleted {
+                onTakeSigns?(TakeSigns(
+                    session: session, text: finalOutput.text, withLips: lipSentence?.with,
+                    withoutLips: lipSentence.map(\.without) ?? withoutLips,
+                    sawLips: !cameraOff && (readerAgreed || lipsText != nil || cameraAnswer?.eyes != nil || withoutLips != nil || lipSentence != nil),
+                    isWhispered: whisperModeDetected,
+                    samples: bufferedSamples ?? []
+                ))
+            }
             guard case let .ended(notice) = outcome else { return }
             // Publish waiting words right before the final notice so a Delete all
             // crossing the archive wait cannot suppress the memory-only block.
@@ -5398,11 +5462,14 @@ public final class DictationController {
             scope: scope
         ) {
         case .pasteFromClearest:
-            return nil
+            return whisperOwnerState?.heardNobody == true ? .unverifiedWhisper : nil
         case .holdUnverifiedWhisper:
             return .unverifiedWhisper
         case .today:
-            break
+            // Forgetting the voice meanwhile releases neither the words of the judge's
+            // sound nor those that already waited for a click.
+            if whisperOwnerState?.usedClearest == true || (othersOnlyDetected && draftHold == nil),
+               !acceptedFromCamera { return .unverifiedWhisper }
         }
         if let draftHold {
             guard isVoiceLockActive else { return nil }
@@ -6382,6 +6449,7 @@ public final class DictationController {
         guard let index = nextTakes.firstIndex(where: { $0.session == session }) else { return false }
         if nextTakes[index].isOpen {
             nextTakes[index].loss = (loss, now())
+            nextTakes[index].endCamera()
             nextTakes[index].cleaner?.cancel()
             nextTakes[index].cleaner = nil
             tellPanel(.transcribing, elapsed: nextTakes[index].length, session: session)
@@ -6517,11 +6585,7 @@ public final class DictationController {
         endLips()
         endEyes()
         for index in nextTakes.indices {
-            nextTakes[index].lips?.end()
-            nextTakes[index].lips = nil
-            nextTakes[index].take.camera?.revoke()
-            nextTakes[index].eyes?.end()
-            nextTakes[index].eyes = nil
+            nextTakes[index].endCamera()
         }
     }
 
@@ -6584,7 +6648,7 @@ public final class DictationController {
     private func lookAtLips(of samples: [Float], for session: DictationSessionID) -> LipLook? {
         guard let lips = lips(for: session), let pictures = lips.pictures else { return nil }
         let source = lips.source, end = source.deadlineClock.now + source.config.deadline
-        return LipLook(mouth: lips.coordinator.mouth) {
+        return LipLook(mouth: lips.coordinator.mouth, take: (lips.coordinator, lips.number)) {
             await LipReadingCoordinator.look(
                 at: { await pictures.value }, whispered: samples, usedVoiceLock: true, source: source, sessionID: session, until: end
             )

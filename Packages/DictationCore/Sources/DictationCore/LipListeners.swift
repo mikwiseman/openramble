@@ -13,9 +13,16 @@ public struct LipReading: Sendable {
     }
 }
 
+/// The lips of a take had a say in its sentence.
+struct LipsSaid: Sendable, Equatable {
+    /// What would have been written without them. Nil where that isn't known.
+    var without: String?
+}
+
 /// The lips of a take that are still being read, and what is known about whose they are.
 struct LipLook: Sendable {
     let mouth: KnownMouth
+    var take: (coordinator: LipTakeCoordinator, number: UInt64)?
     let read: @Sendable () async -> LipReading?
     /// The camera is through already and saw no mouth.
     var sawNobody: @Sendable () -> Bool = { false }
@@ -56,6 +63,8 @@ public struct LipListeners: Sendable {
         /// The lips said it, too, and the same as the person's voice: nobody has to ask whose
         /// take it is.
         let byMouth: Bool
+        /// Set where the lips were read: the numbers count what they changed.
+        var lips: LipsSaid?
     }
 
     /// The sentence of a take that Voice 5.1 with Voice Lock heard as `first` and the
@@ -75,7 +84,7 @@ public struct LipListeners: Sendable {
         // Nothing is left to choose then. The lips are waited for only to vouch for the person.
         let isSettled = earsAgree || isAlone && own.map { LipTeam.isNearly(second, $0) } == true
             && 2 * LipTeam.words(second).count >= ears.count
-        if isSettled, isProven, look.mouth.isKnown() { return earsAgree ? Said(text: second, byMouth: false) : nil }
+        if isSettled, isProven, !ears.isEmpty, look.mouth.isKnown() { return earsAgree ? Said(text: second, byMouth: false) : nil }
 
         let heard = isAlone ? nil : own.flatMap { own -> String? in
             switch LipTeam.heardBesideOthers(locked: first, english: second, following: own) {
@@ -90,9 +99,13 @@ public struct LipListeners: Sendable {
             lips: seen.sentence, locked: first, english: second, following: own, likeness: near, isProven: isProven
         )
         let vouches = { look.mouth.vouches(for: $0, lips: seen.sentence, locked: first, following: own) }
-        if isSettled { return vouches(second) ? possible(second, in: samples).map { Said(text: $0, byMouth: true) } : withoutLips }
-        guard mayCount, let chosen = await choose(first, second, own, seen, near, in: samples) else { return withoutLips }
-        return possible(chosen, in: samples).map { Said(text: $0, byMouth: vouches(chosen)) }
+        let lips = LipsSaid(without: withoutLips?.text)
+        let unchanged = withoutLips.map { Said(text: $0.text, byMouth: false, lips: lips) }
+        if isSettled {
+            return vouches(second) ? possible(second, in: samples).map { Said(text: $0, byMouth: true, lips: lips) } : unchanged
+        }
+        guard mayCount, let chosen = await choose(first, second, own, seen, near, in: samples) else { return unchanged }
+        return possible(chosen, in: samples).map { Said(text: $0, byMouth: vouches(chosen), lips: lips) }
     }
 
     /// Asks the lips and the English model about every sentence on the table.

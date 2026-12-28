@@ -15,6 +15,7 @@ final class WindowModel {
                 if oldValue.page == .welcome {
                     welcomeStage = .setup
                     welcomeTrialText = ""
+                    around = AroundWalk()
                 }
             }
             if place.page != .recordScreen { visit = nil }
@@ -24,10 +25,15 @@ final class WindowModel {
     private(set) var visit: WindowVisit?
     /// How the open recording is read. Every page of one opens with its words.
     var recordingTab = RecordingTab.said
-    /// Which beat of Welcome is active (setup essentials or live Try-It).
+    /// Which beat of Welcome is active: the walk around Ramble, the list of
+    /// what it needs, or the live Try-It.
     var welcomeStage = WelcomeStage.setup
+    /// Where the person is on the walk around Ramble.
+    var around = AroundWalk()
     /// Text accumulated inside the Welcome live Try-It scratchpad.
     var welcomeTrialText = ""
+    /// The question that the page of numbers answers.
+    var numbersView = NumbersView.days
     /// The setting to show when Settings opens, and the one it reads now.
     var settingsGroup = SettingsGroup.dictation
     /// A setting that a search or another page points at: it is scrolled to and
@@ -81,6 +87,21 @@ final class WindowModel {
     func go(to page: WindowPage) { place.go(to: page) }
 
     func open(_ id: UUID) { place.go(to: .said([id])) }
+
+    /// The first thing of that day in the list. What was deleted still counts,
+    /// so a day can have words and nothing to open.
+    func openFirst(of day: Date, in state: AppState) {
+        let said = state.history.map { HomeDay.Said(id: $0.id, date: $0.date) }
+            + state.recordings.map { HomeDay.Said(id: $0.id, date: $0.startedAt) }
+        guard let id = HomeDay.first(on: day, of: said) else { return }
+        scope = .all
+        open(id)
+    }
+
+    func openNumbers(_ view: NumbersView) {
+        numbersView = view
+        place.go(to: .numbers)
+    }
 
     func openSettings(_ group: SettingsGroup, at setting: Setting? = nil) {
         settingsGroup = group

@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import LocalASR
 import Sparkle
 import SwiftUI
 import XCTest
@@ -139,6 +140,12 @@ final class EarlyAccessTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// Whoever's copy can read the file sees its switch, and nobody else.
+    func testTheOtherModelForRussianIsThereWhereThisCopyReadsIt() {
+        XCTAssertTrue(VoicePackManifests.published.contains(.otherRussianHelper))
+        XCTAssertEqual(Experiment.all.contains { $0.id == Experiment.otherRussian.id }, SecondEarModel.readsTheWhisper)
     }
 
     // MARK: - What the row says

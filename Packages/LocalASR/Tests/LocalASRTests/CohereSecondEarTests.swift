@@ -727,18 +727,33 @@ final class TheWhisperEarTests: XCTestCase {
     func testNobodyWaitsForeverForAMacThatIsTooSlow() async throws {
         try model.write(to: url)
         let log = Log(), ear = ear(log)
-        for isSlow in [true, true, false, true, true, true] {
-            if isSlow { log.next = .untilStopped }
-            let text = await readInTime(ear)
-            XCTAssertEqual(text == nil, isSlow)
+        func read(slow: [Bool]) async {
+            for isSlow in slow {
+                if isSlow { log.next = .untilStopped }
+                let text = await readInTime(ear)
+                XCTAssertEqual(text == nil, isSlow)
+            }
         }
-        // Two were slow, one wasn't, and three in a row were too many.
-        XCTAssertEqual(log.events, ["open"] + Array(repeating: "read", count: 6) + ["closed"])
+        let reads = { Array(repeating: "read", count: $0) }
+        // Two were slow, one wasn't, and three in a row were too many: it hurries.
+        await read(slow: [true, true, false, true, true, true])
+        var events = ["open"] + reads(6) + ["hurry"]
+        XCTAssertEqual(log.events, events)
+        // It still hurries after a rest.
+        await read(slow: [true, true, false])
+        ear.rest()
+        await read(slow: [true, true])
+        events += reads(3) + ["closed", "open", "hurry"] + reads(2)
+        XCTAssertEqual(log.events, events)
+        // The third in a row again, and nobody waits for it any more.
+        await read(slow: [true])
+        events += reads(1) + ["closed"]
+        XCTAssertEqual(log.events, events)
         let isWhole = await prepare(ear)
         XCTAssertTrue(isWhole, "nothing is wrong with the file")
         let text = await ear.read(clip)
         XCTAssertNil(text)
-        XCTAssertEqual(log.events.count, 8)
+        XCTAssertEqual(log.events, events)
     }
 
     /// Ramble often asks before a take is over, and doesn't need the answer after all.
@@ -863,6 +878,7 @@ private final class StandIn: CohereReader {
     /// Without it nobody asks a reader to listen ahead.
     var supportsSharedMelPreEncode: Bool { true }
     func setClean(_ clean: Bool) { isClean = clean }
+    func hurry() { log.add("hurry") }
     private(set) var hearsVoices: Bool
     func loadLock(from file: URL?) -> Bool {
         // Match ore_scribe_model_load_lock. A failed replacement is

@@ -128,6 +128,35 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     }
 }
 
+extension LipLook {
+    var isCurrent: Bool {
+        guard let take else { return true }
+        return take.coordinator.isCurrent(takeNumber: take.number)
+    }
+
+    /// A new press ends just the wait for the film, even during scoring. The English
+    /// reading is already in hand and can still supply this take's words.
+    func decide(
+        in scope: TakeScope, upTo limit: Duration,
+        _ work: @escaping @Sendable () async -> LipListeners.Said?
+    ) async -> LipListeners.Said? {
+        guard let take else { return await scope.inTime(upTo: limit, work) }
+        guard isCurrent else { return nil }
+        let task = Task { await scope.inTime(upTo: limit, work) }
+        guard take.coordinator.registerFlight(takeNumber: take.number, sessionID: scope.id, supersede: { task.cancel() }) else {
+            task.cancel()
+            return nil
+        }
+        defer { take.coordinator.clearFlight(takeNumber: take.number) }
+        let answer = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        return isCurrent ? answer : nil
+    }
+}
+
 /// One clock for the whole lip budget, including formatting and the final
 /// paste check, and for a take's shared end time (`TakeScope`). Tests hold one
 /// of their own in their hands. The camera's timestamps have a separate origin.
@@ -460,7 +489,8 @@ public enum LipReadingCoordinator {
                 lip: cut.lip,
                 face: cut.face,
                 faceSeen: cut.faceSeen,
-                mouthPoints: cut.mouthPoints
+                mouthPoints: cut.mouthPoints,
+                faceObservation: cut.faceObservation
             )
         }
         return LipCutTakeSnapshot(
@@ -482,6 +512,15 @@ public enum LipReadingCoordinator {
         let snapshot = await pictures()
         guard snapshot.seenCount > 0 else { return .skip(.noValidCrops) }
         guard !Task.isCancelled else { return .skip(.cancelled) }
+        // A single ambiguous frame invalidates the film, even if it would fall
+        // between grid slots. Keep the last face across ordinary gaps.
+        var track = EyesSteadyFaceGuard(parameters: .asCounted)
+        for cut in snapshot.cuts {
+            guard let face = cut.faceObservation, face.faceCount > 0 else { continue }
+            guard track.ingest(timestamp: cut.timestampSeconds, faceSeen: true, observation: face) else {
+                return .skip(.noValidCrops)
+            }
+        }
         let soundAcoustics = isWhisper ? .whisper : source.acoustics.classify(samples: samples, sampleRate: sampleRate)
         guard !Task.isCancelled else { return .skip(.cancelled) }
 

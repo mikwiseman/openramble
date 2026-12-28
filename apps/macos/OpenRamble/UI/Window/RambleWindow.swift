@@ -139,7 +139,7 @@ struct RambleWindow: View {
             } else {
                 Color.clear.onAppear(perform: window.leave)
             }
-        case .year: SpokenYearPage(state: state, window: window)
+        case .numbers: NumbersPage(state: state, window: window)
         case .welcome: WelcomePage(state: state, window: window)
         case let .said(ids): said(ids)
         }

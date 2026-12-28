@@ -110,7 +110,7 @@ void cohere_ear_close(cohere_ear * ear) {
     pthread_mutex_unlock(&at_work);
 }
 
-cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_t count,
+cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_t count, bool hurries,
                                  bool (*stops)(void * user), void * user) {
     if (!ear) return COHERE_EAR_BROKEN;
     struct transcribe_run_params run;
@@ -146,7 +146,20 @@ cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_
         // people's voices this kind of network can begin to repeat itself, and
         // then it writes many more and none that count.
         ear->asks_left                 = 40 + count / 1000;
+        // The library gives a clip the shortest window that holds it
+        // (6-short-window.patch), and silence behind it makes that the whole one.
+        const int32_t half_a_minute = 30 * 16000;
+        float *       filled        = NULL;
+        if (ear->is_whisper && !hurries && count < half_a_minute) {
+            filled = calloc(half_a_minute, sizeof *filled);
+            if (filled) {
+                memcpy(filled, samples, count * sizeof *samples);
+                samples = filled;
+                count   = half_a_minute;
+            }
+        }
         const transcribe_status status = transcribe_run(ear->session, samples, count, &run);
+        free(filled);
         ear->stops                     = NULL;
         ear->user                      = NULL;
         if (status == TRANSCRIBE_OK) {

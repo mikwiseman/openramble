@@ -171,7 +171,7 @@ public enum VoicePackManifests {
 
     /// What people can download in this version. Every other item keeps its
     /// placeholder, and the app names it nowhere.
-    public static let published: Set<VoiceBundleItem> = [.englishHelper, .russianHelper]
+    public static let published: Set<VoiceBundleItem> = [.englishHelper, .russianHelper, .otherRussianHelper]
 
     public static func bundled(for item: VoiceBundleItem) throws -> ModelManifest {
         switch item {

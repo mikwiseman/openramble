@@ -2,13 +2,11 @@ import DictationCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The picture of a year as large as the sheet lets it be. It is written once,
-/// and can be kept as a file or dragged out of the window as one.
-struct SpokenYearPage: View {
-    var state: AppState
-    let window: WindowModel
+/// The picture of a year as large as the page of numbers lets it be. It is
+/// written once, and can be kept as a file or dragged out of the window as one.
+struct YearSheet: View {
+    let year: SpokenYear
 
-    @State private var year: SpokenYear?
     @State private var saves = 0
     @State private var isSaved = false
     @State private var problem: String?
@@ -19,27 +17,14 @@ struct SpokenYearPage: View {
         VStack(alignment: .leading, spacing: 28) {
             RowLayout {
                 PageTitle(L10n.tr("Your year as a picture"))
-                HStack(spacing: 8) {
-                    Button(isSaved ? L10n.tr("Saved") : L10n.tr("Save picture"), action: save)
-                        .buttonStyle(.pill(.ink))
-                        .disabled(year == nil)
-                    Button(L10n.tr("Done"), action: window.leave)
-                        .buttonStyle(.pill(.quiet))
-                        .keyboardShortcut(window.key(.cancelAction))
-                }
+                Button(isSaved ? L10n.tr("Saved") : L10n.tr("Save picture"), action: save)
+                    .buttonStyle(.pill(.ink))
             }
             if let problem { ProblemNote(problem) }
-            if let year {
-                picture(of: year)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                Spacer(minLength: 0)
-            }
+            picture(of: year)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, shape.side)
-        .padding(.top, shape.top)
         .padding(.bottom, 28 + shape.lift)
-        .onAppear { year = SpokenYear(RambleNumbers(state.allNumbers)) }
         .task(id: saves) {
             guard isSaved else { return }
             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
@@ -63,7 +48,6 @@ struct SpokenYearPage: View {
     }
 
     private func save() {
-        guard let year else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.png]
         panel.nameFieldStringValue = YearPicture.fileName(year.days)

@@ -383,7 +383,7 @@ private struct SettingsRow: View {
         case .version: VersionRow(updater: state.updater)
         case .problemLog: turn(\.detailedLogging, L10n.mac("Never your words"))
         case .report: ReportRow(state: state)
-        case .howItWorks: HowItWorksRow()
+        case .howItWorks: HowItWorksRow(state: state)
         case .credits: CreditsRow(state: state)
         }
     }

@@ -177,7 +177,9 @@ final class EnglishEyesTakeTests: XCTestCase {
         return .init(text: text, words: words, audioDuration: Double(steps) * 0.08, processingDuration: 0, usedSpeakerConditioning: true)
     }
 
-    private func dictate(_ take: Take, configureCamera: Bool = true) async throws -> Written {
+    private func dictate(
+        _ take: Take, configureCamera: Bool = true, onSigns: (@MainActor (TakeSigns) -> Void)? = nil
+    ) async throws -> Written {
         let capture = FakeCapture(), inserter = FakeInserter(), notes = MeasurementBox<[String]>()
         let steps = take.steps
         let audio = Array(repeating: Float(0.5), count: steps * 1_280)
@@ -355,6 +357,7 @@ final class EnglishEyesTakeTests: XCTestCase {
             let cleaner = Cleaner(take) { [weak controller] in controller?.cancelLipReadingCamera() }
             controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
         }
+        controller.onTakeSigns = onSigns
         controller.onNotice = { if $0.isOtherVoice { held = $0.recoverableText } }
         controller.onTakeFinished = { [weak controller] text, _, _, _, _ in
             // AppState discards this callback for an already deleted take.
@@ -652,7 +655,10 @@ final class EnglishEyesTakeTests: XCTestCase {
     }
 
     func testHisMouthWritesTheTakeFromTheHalfCleanedSoundInOneReading() async throws {
-        let take = try await dictate(Take())
+        var signs: [TakeSigns] = []
+        let take = try await dictate(Take(), onSigns: { signs.append($0) })
+        XCTAssertEqual(signs.first?.sawLips, true)
+        XCTAssertNotNil(signs.first?.withoutLips)
         XCTAssertEqual(take.inserted, ["I can hear you."])
         XCTAssertEqual(take.history, take.inserted)
         XCTAssertEqual(take.readings, ["eyes 0.25"])
@@ -840,6 +846,21 @@ final class EnglishEyesTakeTests: XCTestCase {
     /// Where somebody else is louder than he is, a mouth nobody believes leaves the take
     /// to the second one with the Lock alone. Its text stands, however far it is from
     /// what the first one heard.
+    func testARejectedFaceDoesNotCreditVoiceLockWordsToTheLips() async throws {
+        for faces in [12, 25] {
+            var take = Take(first: "I think we should all meet again on Monday.")
+            take.faces = faces
+            if faces == 25 { take.score = -0.6 }
+            var signs: [TakeSigns] = []
+            let written = try await dictate(take, onSigns: { signs.append($0) })
+            XCTAssertEqual(written.readings, ["his 0.25"])
+            XCTAssertEqual(written.inserted, ["Somebody is speaking to me."])
+            XCTAssertEqual(signs.count, 1)
+            XCTAssertNil(signs.first?.counted(at: .now).lipWords)
+            XCTAssertNil(signs.first?.withoutLips)
+        }
+    }
+
     func testWhereTheMouthHasNoSayAndHeIsDrownedOutTheLockWrites() async throws {
         let first = "I think we should all meet again on Monday."
         for (name, change) in [

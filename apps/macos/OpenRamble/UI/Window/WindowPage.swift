@@ -13,8 +13,8 @@ enum WindowPage: Hashable {
     case teachVoice
     /// Reading aloud against noise.
     case game
-    /// The picture of a year.
-    case year
+    /// The numbers about how somebody speaks.
+    case numbers
     /// The first run.
     case welcome
 }
@@ -72,7 +72,7 @@ extension WindowPage {
     /// A page that is opened to do one thing and then left.
     var isPassing: Bool {
         switch self {
-        case .recordScreen, .teachVoice, .game, .year, .welcome: true
+        case .recordScreen, .teachVoice, .game, .numbers, .welcome: true
         case .home, .dictionary, .settings, .said: false
         }
     }
@@ -96,7 +96,7 @@ extension WindowPage {
     /// what was said is looked at. Whoever went on to Settings stays there.
     var yieldsToAnEnd: Bool {
         switch self {
-        case .home, .said, .year: true
+        case .home, .said, .numbers: true
         case .dictionary, .settings, .recordScreen, .teachVoice, .game, .welcome: false
         }
     }
@@ -106,7 +106,7 @@ extension WindowPage {
     var hasRecordButton: Bool {
         switch self {
         case .recordScreen, .teachVoice, .game, .welcome: false
-        case .home, .dictionary, .settings, .said, .year: true
+        case .home, .dictionary, .settings, .said, .numbers: true
         }
     }
 

@@ -10,9 +10,10 @@ import Foundation
 /// `OreSecondEar` brings, and less in a loud room. By itself it writes down
 /// strangers and noise, so nobody asks it for words of its own.
 ///
-/// It looks at 10, 15, 20 or 30 s of sound, the shortest that holds the take, as its
-/// makers taught it. A weaker Mac may still not be done in time, and after `patience`
-/// such takes nobody waits for it.
+/// It looks at half a minute of sound, however short the take. A weaker Mac may not be
+/// done in time. After `patience` such takes it hurries: it looks at the shortest of 10,
+/// 15, 20 and 30 s that holds the take, as its makers taught it, which they call slightly
+/// less accurate. After as many more nobody waits for it.
 ///
 /// It runs on transcribe.cpp, which scripts/build-cohere-ear.sh puts into the app.
 /// Without that, `published` is empty and nothing of this is shown or opened.
@@ -23,8 +24,8 @@ public final class TheWhisperEar: @unchecked Sendable {
         sha256: "d0e2ee6068e846106e324320b5755a9d33c15cb9d439b689cb71a2120e4d9cae"
     )
 
-    /// So many readings in a row that weren't done in time, and it is closed until
-    /// the app starts again.
+    /// So many readings in a row that weren't done in time, and it hurries. As many
+    /// more, and it is closed until the app starts again.
     static let patience = 3
 
     /// What this app can read of it.
@@ -47,6 +48,8 @@ public final class TheWhisperEar: @unchecked Sendable {
     private var usedAt: ContinuousClock.Instant?
     /// How many readings in a row weren't done in time.
     private var late = 0
+    private var hurries = false
+    private var isTooSlow = false
     /// The file as it was when all of it was read and found right.
     private var checked: SecondEarFileStamp?
     /// The file as it was when it was found wrong. It isn't read again until it changes.
@@ -96,8 +99,7 @@ public final class TheWhisperEar: @unchecked Sendable {
                     let text = text(of: samples, until: stop)
                     // Stopped sooner, it was only not needed any more.
                     if stop.isAsked, asked.duration(to: .now) >= SecondEarSource.limit(forSamples: samples.count) {
-                        late += 1
-                        if late == Self.patience { reader = nil }
+                        wasLate()
                     } else if text != nil {
                         late = 0
                     }
@@ -116,6 +118,15 @@ public final class TheWhisperEar: @unchecked Sendable {
 
     // MARK: - On the queue
 
+    private func wasLate() {
+        late += 1
+        guard late == Self.patience else { return }
+        late = 0
+        isTooSlow = hurries
+        hurries = true
+        if isTooSlow { reader = nil } else { reader?.hurry() }
+    }
+
     private func text(of samples: [Float], until stop: CohereSecondEar.Stop) -> String? {
         guard !stop.isAsked, !samples.isEmpty, samples.count <= Int(Int32.max), let reader = opened() else { return nil }
         let reading = reader.read(samples, knowing: "", until: stop)
@@ -129,7 +140,7 @@ public final class TheWhisperEar: @unchecked Sendable {
     }
 
     private func opened() -> (any CohereReader)? {
-        guard !isShortOfMemory, late < Self.patience, let stamp = SecondEarFileStamp(of: file), stamp != refused else {
+        guard !isShortOfMemory, !isTooSlow, let stamp = SecondEarFileStamp(of: file), stamp != refused else {
             reader = nil
             return nil
         }
@@ -141,7 +152,10 @@ public final class TheWhisperEar: @unchecked Sendable {
             }
             checked = stamp
         }
-        if reader == nil { reader = open(file) }
+        if reader == nil {
+            reader = open(file)
+            if hurries { reader?.hurry() }
+        }
         return reader
     }
 

@@ -1126,6 +1126,35 @@ public final class AppState {
     }
     public private(set) var lastDictation: LastDictation?
 
+    /// What is said into the pad of "Show me around". It is played with and
+    /// not kept: nothing of it in History, nothing counted, and afterwards the
+    /// last dictation is the one from before.
+    private struct Practice {
+        var sessions: Set<DictationSessionID> = []
+        var before: LastDictation?
+    }
+    @ObservationIgnored private var practice = Practice()
+
+    private func isPractice(_ session: DictationSessionID?) -> Bool {
+        session.map { practice.sessions.contains($0) } ?? false
+    }
+
+    /// Whether the take that runs is for the pad.
+    func practise(_ session: DictationSessionID, isForThePad: Bool) {
+        guard isForThePad else {
+            practice.sessions.remove(session)
+            return
+        }
+        guard !isPractice(session) else { return }
+        if !isPractice(lastDictation?.session) { practice.before = lastDictation }
+        practice.sessions.insert(session)
+    }
+
+    func endPractice() {
+        if isPractice(lastDictation?.session) { lastDictation = practice.before }
+        practice = Practice()
+    }
+
     /// The takes this run inserted before the last one, newest first, at most
     /// two: with the last take, what the menu offers again.
     ///
@@ -1901,6 +1930,8 @@ public final class AppState {
     public internal(set) var shapeProblem: ShapeProblem?
 
     public var rambleStats = RambleStatsSnapshot()
+    /// How often this person whispered here, and what their lips changed.
+    var whispersAndLips = WhispersAndLips()
     /// The person's other devices, with the same dictionary and numbers.
     private(set) var devices: Devices?
     public var momentFlagsByItemID: [UUID: MomentFlagTimeline] = [:]
@@ -1925,6 +1956,9 @@ public final class AppState {
     let momentFlagShortcutMonitor: (any ShortcutMonitoring)?
     @ObservationIgnored var crashRecoveryDraftStore: CrashRecoveryDraftStore?
     @ObservationIgnored var rambleStatsStore: RambleStatsStore?
+    @ObservationIgnored var whispersAndLipsStore: WhispersAndLipsStore?
+    /// The dictations are counted one after the other, in the order they ended.
+    @ObservationIgnored var signsCounting: Task<Void, Never>?
     @ObservationIgnored var momentFlagsFileURL: URL?
     @ObservationIgnored var lastLivePreviewText: String?
     @ObservationIgnored nonisolated(unsafe) var recoveryCheckpointTask: Task<Void, Never>?
@@ -3049,6 +3083,7 @@ public final class AppState {
             )
             rambleStatsStore = statsStore
             rambleStats = statsStore.load()
+            loadWhispersAndLips(from: try paths.support())
 
             devices = startDevices(
                 fileURL: try paths.support().appending(path: "devices.json", directoryHint: .notDirectory)
@@ -3561,7 +3596,7 @@ public final class AppState {
                 }
                 self.finishRambleSessionTracking(sessionID: finished.session.rawValue)
 
-                if self.cancelledContinuingSessions.contains(finished.session) {
+                if self.cancelledContinuingSessions.contains(finished.session) || self.isPractice(finished.session) {
                     return true
                 }
 
@@ -3691,6 +3726,10 @@ public final class AppState {
                 }
                 return true
             }
+            controller.onTakeSigns = { [weak self] signs in
+                guard let self else { return }
+                countSigns(signs, id: takeSaveNotice?.entryID(for: signs.session))
+            }
             controller.onTakeLeftForRecovery = { [weak self] session, file in
                 guard let self, let entryID = self.takeSaveNotice?.entryID(for: session),
                       self.history.contains(where: { $0.id == entryID }) else { return }
@@ -3706,11 +3745,16 @@ public final class AppState {
             }
             controller.onDictationCompleted = { [weak self] provenance in
                 guard let self, !self.isRunningTakeDeleted else { return }
-                self.rememberAsEarlierTake(self.lastDictation)
+                let session = self.controller?.currentSessionID
+                if !self.isPractice(session) {
+                    self.rememberAsEarlierTake(
+                        self.isPractice(self.lastDictation?.session) ? self.practice.before : self.lastDictation
+                    )
+                }
                 self.lastDictation = LastDictation(
                     insertedText: provenance.finalText,
                     provenance: provenance,
-                    session: self.controller?.currentSessionID,
+                    session: session,
                     targetProcessIdentifier: self.currentDictationTargetPID
                 )
             }
@@ -8935,6 +8979,8 @@ public final class AppState {
         installModel()
     }
 
+    /// "Show me around": the first minutes once more, over everything that is
+    /// there. It writes no setting and forgets nothing.
     public func startOnboardingReplay() {
         onboardingLaunchRequest = .replay()
     }

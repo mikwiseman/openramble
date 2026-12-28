@@ -577,6 +577,7 @@ final class WhatsNewCafeDemo {
     }
 
     private(set) var phase = Phase.idle
+    var loudness: Double { capture?.loudness ?? 0 }
     let player = CafePlayer()
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var task: Task<Void, Never>?
