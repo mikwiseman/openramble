@@ -612,7 +612,7 @@ extension AppState {
         return nil
     }
 
-    private func resolvedLipTakeCoordinator() -> LipTakeCoordinator {
+    func resolvedLipTakeCoordinator() -> LipTakeCoordinator {
         if let existing = lipTakeCoordinatorStorage {
             return existing
         }

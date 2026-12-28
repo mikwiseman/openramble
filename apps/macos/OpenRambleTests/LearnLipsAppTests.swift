@@ -374,13 +374,8 @@ final class LearnLipsAppTests: XCTestCase {
 
     /// A whisper that proves the mouth just before "Forget" doesn't bring it back afterwards.
     func testForgettingTheMouthBeatsALateProof() async throws {
-        harness.lipReadingBuildEnabled = true
-        let file = try AppPaths(root: harness.root).models().appending(path: AppState.lipReaderFile)
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data("lips".utf8).write(to: file)
         let state = harness.makeState()
-        state.readsMyLips = true
-        let mouth = try XCTUnwrap(state.lipReadingSource()?.coordinator).mouth
+        let mouth = state.resolvedLipTakeCoordinator().mouth
         let says = "send the new file today"
         XCTAssertTrue(mouth.mayCount(lips: says, locked: says, english: says, likeness: 0.45))
         state.forgetYourMouth()
