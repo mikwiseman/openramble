@@ -1,4 +1,5 @@
 import CoreGraphics
+import DictationCore
 import Foundation
 import RambleCore
 import SwiftUI
@@ -28,25 +29,37 @@ struct FaceView: View {
 
     var body: some View {
         let size: CGFloat = shape.isNarrow ? 48 : 56
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: face != .talks || still)) { _ in
-            let level = face == .talks && !still ? min(1, max(0, loud())) : 0
-            let ink = Bauspiel.Palette.ink.resolve(in: environment).cgColor
-            let page = Bauspiel.Palette.sheet.resolve(in: environment).cgColor
-            let shownFace = face
-            let isStill = still
-            Canvas { context, canvasSize in
-                context.withCGContext { cg in
-                    GameFolk.drawFace(
-                        shownFace, loud: level, isStill: isStill,
-                        in: cg, rect: CGRect(origin: .zero, size: canvasSize),
-                        ink: ink, page: page
-                    )
-                }
-            }
+        let page = Bauspiel.Palette.sheet.resolve(in: environment).cgColor
+        // On a layer of its own, as the field below it. Drawn by SwiftUI's canvas
+        // on a clock, the face laid out the whole window without a pause, and went
+        // on behind other windows.
+        FieldSurface(ink: Bauspiel.Palette.ink) { [face, still] in
+            face == .talks && !still ? 60 : 0
+        } picture: { [face, still, loud, page] width, height, _ in
+            FaceSketch(
+                face: face, loud: face == .talks && !still ? loud() : 0, isStill: still,
+                size: CGSize(width: width, height: height), page: page
+            )
         }
         .frame(width: size, height: size)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// The small face as it is at one moment.
+private struct FaceSketch: ReedDrawing {
+    let face: GameFace
+    let loud: Double
+    let isStill: Bool
+    let size: CGSize
+    let page: CGColor
+
+    func draw(in context: CGContext, paint: ReedField.Paint) {
+        GameFolk.drawFace(
+            face, loud: loud, isStill: isStill,
+            in: context, rect: CGRect(origin: .zero, size: size), ink: paint.ink, page: page
+        )
     }
 }
 
