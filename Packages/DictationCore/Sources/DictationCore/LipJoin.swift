@@ -423,7 +423,7 @@ public enum LipJoin {
         return result
     }
 
-    private static func normalizedLevenshteinSimilarity(_ a: [Unicode.Scalar], _ b: [Unicode.Scalar]) -> Double {
+    static func normalizedLevenshteinSimilarity(_ a: [Unicode.Scalar], _ b: [Unicode.Scalar]) -> Double {
         let m = max(a.count, b.count)
         if m == 0 { return 1.0 }
         let dist = levenshteinDistance(a, b)

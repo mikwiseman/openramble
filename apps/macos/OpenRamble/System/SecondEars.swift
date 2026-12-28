@@ -401,23 +401,12 @@ final class SecondEars {
         }
     }
 
-    /// The English one among the three that weigh whole sentences (`SentenceTeam`), if
-    /// it is ready: what it writes where it has to write something, and what it thinks
-    /// of the others' sentences.
-    var sentenceJudge: (
-        english: @Sendable ([Float]) async -> String?, judge: @Sendable ([String], [Float]) async -> [[Double]]?
-    )? {
+    /// What the English one thinks of other sentences (`LipTeam`), if it is ready.
+    var englishJudge: (@Sendable ([String], [Float]) async -> [LipListeners.Judged]?)? {
         guard sureEnglish != nil else { return nil }
-        return (
-            english: { [weak self, turn] samples in
-                await self?.askSure(turn: turn) {
-                    await $0.readWithCertainty(samples, mustSpeak: true)?.map(\.text).joined(separator: " ")
-                }
-            },
-            judge: { [weak self, turn] sentences, samples in
-                await self?.askSure(turn: turn) { await $0.chances(of: sentences, in: samples) }
-            }
-        )
+        return { [weak self, turn] sentences, samples in
+            await self?.askSure(turn: turn) { await $0.judge(sentences, in: samples) }
+        }
     }
 
     /// Whisper-only readers that keep non-whisper add-ons (such as the English

@@ -1411,10 +1411,6 @@ static void test_boost_beam_and_span_score(void) {
     CHECK(sc_qwen > sc_quen + 0.5f, "span: expected Qwen (%.3f) > Quen (%.3f)", sc_qwen, sc_quen);
     CHECK(ore_score_span(&s, "unknown_xyz", 0, 240, &sc_quen) == ORE_ERR_INVALID,
           "span: unwritable text should return ORE_ERR_INVALID");
-    CHECK(ore_score_frames(&s, proj, 3, "unknown_xyz", &sc_quen) == ORE_ERR_INVALID &&
-              ore_score_frames(&s, proj, 0, "Qwen", &sc_quen) == ORE_ERR_INVALID &&
-              ore_score_frames(&s, NULL, 3, "Qwen", &sc_quen) == ORE_ERR_INVALID,
-          "frames: neither unwritable texts nor missing frames have a score");
     {
         // Against every path written out, over frames where most texts are far
         // off: a stretch of blanks and other words. The predictor is silent
@@ -1466,12 +1462,6 @@ static void test_boost_beam_and_span_score(void) {
             const double whole = log(dp[FRAMES][texts[i].n]) / FRAMES;
             CHECK(fabs(whole - together[i]) < 1e-5, "span: '%s' scores %.7f, all paths %.7f", texts[i].text, together[i],
                   whole);
-            // The same frames from outside the session, and what silence is worth there.
-            float kept = 0.0f, silence = 0.0f;
-            CHECK(ore_score_frames(&s, far_proj, FRAMES, texts[i].text, &kept) == ORE_OK && fabs(whole * FRAMES - kept) < 1e-3,
-                  "frames: '%s' scores %.5f, all paths %.5f", texts[i].text, kept, whole * FRAMES);
-            CHECK(ore_score_frames(&s, far_proj, FRAMES, "", &silence) == ORE_OK && fabs(log(dp[FRAMES][0]) - silence) < 1e-3,
-                  "frames: silence scores %.5f, all paths %.5f", silence, log(dp[FRAMES][0]));
             float alone = 0.0f;
             s.dec.span_n = 0;
             CHECK(ore_score_span(&s, texts[i].text, 0, FRAMES * 80, &alone) == ORE_OK && alone == together[i],

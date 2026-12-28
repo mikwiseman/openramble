@@ -1480,22 +1480,6 @@ public actor OreAdapter: DirectedASREngineAdapting {
             return rows
         }
 
-        /// How likely each sentence is in these frames, as a natural logarithm: as it
-        /// is written or in small letters without marks, whichever is likelier. Nil
-        /// where the model has no letters for it.
-        public func chances(of sentences: [String]) -> [Double?] {
-            defer { withExtendedLifetime(engine) {} }
-            return sentences.map { sentence in
-                Set([sentence, SentenceTeam.plain(sentence)]).compactMap { text -> Double? in
-                    var chance: Float = 0
-                    guard !shouldAbort(), !text.isEmpty,
-                          ore_score_frames(session, encProj, Int32(clamping: frameCount), text, &chance) == ORE_OK
-                    else { return nil }
-                    return Double(chance)
-                }.max()
-            }
-        }
-
         public func text(for tokenIDs: [Int]) -> String {
             guard !tokenIDs.isEmpty else { return "" }
             let ids32 = tokenIDs.map { Int32(clamping: $0) }

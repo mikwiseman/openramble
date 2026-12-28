@@ -495,8 +495,6 @@
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другая необязательная русская модель — TheWhisper large-v3-turbo © TheStage AI, лицензия CC BY 4.0, создана на основе Whisper © OpenAI (MIT). Мы сделали её меньше.";
 "Whisper beside people" = "Шёпот рядом с людьми";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook направляет на вас все три микрофона. Больше всего помогает, когда вы шепчете, а рядом говорят";
-"Compare whole sentences" = "Сравнивать целые фразы";
-"For English whispers, with “Whisper beside people” and “More accurate English”" = "Для шёпота на английском, вместе с «Шёпот рядом с людьми» и «Английский точнее»";
 "Tell my whisper from others" = "Отличать мой шёпот от чужого";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble запоминает, где вы сидите за MacBook. Сначала научите его своему голосу и шёпоту";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Необязательно. Меньше ошибок, и в шёпоте тоже. Текст появится на мгновение позже.";

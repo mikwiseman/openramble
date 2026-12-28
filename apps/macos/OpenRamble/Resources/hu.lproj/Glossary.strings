@@ -495,8 +495,6 @@
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "A másik választható orosz modell a TheWhisper large-v3-turbo © TheStage AI, CC BY 4.0 licenc alatt, amely a Whisper © OpenAI (MIT) modellből készült. Kisebbre vettük.";
 "Whisper beside people" = "Suttogás mások mellett";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "A MacBook Ön felé irányítja a három mikrofonját. Akkor segít a legtöbbet, ha Ön suttog, mások pedig beszélnek";
-"Compare whole sentences" = "Egész mondatok összevetése";
-"For English whispers, with “Whisper beside people” and “More accurate English”" = "Angol suttogáshoz, ha a „Suttogás mások mellett” és a „Pontosabb angol” be van kapcsolva";
 "Tell my whisper from others" = "A suttogásom megkülönböztetése másokétól";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "A Ramble megtanulja, hol ül Ön a MacBook előtt. Előbb tanítsa meg neki a hangját és a suttogását";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Nem kötelező. Kevesebb hiba, suttogáskor is. A szöveg kicsit később jelenik meg.";

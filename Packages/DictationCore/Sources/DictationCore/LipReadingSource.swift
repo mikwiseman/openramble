@@ -9,6 +9,9 @@ import Foundation
 ///   and Take 2 never queues behind Take 1.
 /// - A late result from an earlier `takeNumber` can never replace a later take.
 public final class LipTakeCoordinator: @unchecked Sendable {
+    /// What the takes so far say about whose mouth the camera sees.
+    let mouth = KnownMouth()
+
     private struct InFlight {
         let takeNumber: UInt64
         let sessionID: DictationSessionID
@@ -459,13 +462,14 @@ public enum LipReadingCoordinator {
         samples: [Float],
         sampleRate: Int,
         usedVoiceLock: Bool,
+        isWhisper: Bool = false,
         pictures: @Sendable () async -> LipCutTakeSnapshot,
         source: LipReadingSource
     ) async -> PreparedTake {
         let snapshot = await pictures()
         guard snapshot.seenCount > 0 else { return .skip(.noValidCrops) }
         guard !Task.isCancelled else { return .skip(.cancelled) }
-        let soundAcoustics = source.acoustics.classify(samples: samples, sampleRate: sampleRate)
+        let soundAcoustics = isWhisper ? .whisper : source.acoustics.classify(samples: samples, sampleRate: sampleRate)
         guard !Task.isCancelled else { return .skip(.cancelled) }
 
         // Nil or unavailable matcher (e.g. missing sync weights file): behave
@@ -525,6 +529,28 @@ public enum LipReadingCoordinator {
         }
 
         return .ready(acoustics: acoustics, crops: crops, syncSignal: signal)
+    }
+
+    /// What the lips of a whisper say by themselves (`LipTeam`). Nil where the person
+    /// wasn't seen for at least half of the take, or nothing came before `end`.
+    static func look(
+        at pictures: @Sendable () async -> LipCutTakeSnapshot,
+        whispered samples: [Float],
+        usedVoiceLock: Bool,
+        source: LipReadingSource,
+        sessionID: DictationSessionID,
+        until end: ContinuousClock.Instant
+    ) async -> LipReading? {
+        guard LipReadingPolicy.shouldCapture(source.config) == .capture,
+              Double(samples.count) <= LipReadingPolicy.longestTakeSeconds * Double(defaultSampleRate),
+              case let .ready(_, crops, _) = await prepare(
+                  samples: samples, sampleRate: defaultSampleRate, usedVoiceLock: usedVoiceLock, isWhisper: true,
+                  pictures: pictures, source: source
+              ),
+              crops.seenFraction >= 0.5, !Task.isCancelled else { return nil }
+        let left = source.deadlineClock.now.duration(to: end)
+        guard left > .zero else { return nil }
+        return await source.joiner.look(LipLookRequest(crops: crops, sessionID: sessionID, deadline: left))
     }
 
     /// - Parameters:

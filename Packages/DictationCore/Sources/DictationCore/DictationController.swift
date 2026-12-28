@@ -3804,7 +3804,7 @@ public final class DictationController {
            let samples = bufferedSamples, let source = self.helper {
             let read = await Self.readTwice(
                 signs, recognized: recognized, samples: samples, by: source,
-                expectsEnglish: scope.expectsEnglish, scope: scope
+                expectsEnglish: scope.expectsEnglish, scope: scope, look: lookAtLips(of: samples, for: session)
             ) { [writing, earlyReadings] in
                 writing?.cancel()
                 earlyReadings?.cancel()
@@ -6550,6 +6550,17 @@ public final class DictationController {
 
     private func lips(for session: DictationSessionID) -> LipTake? {
         lips?.session == session ? lips : nil
+    }
+
+    /// Reads the lips of a whisper that was heard with Voice Lock. Nil without a camera.
+    private func lookAtLips(of samples: [Float], for session: DictationSessionID) -> LipLook? {
+        guard let lips = lips(for: session), let pictures = lips.pictures else { return nil }
+        let source = lips.source, end = source.deadlineClock.now + source.config.deadline
+        return LipLook(mouth: lips.coordinator.mouth) {
+            await LipReadingCoordinator.look(
+                at: { await pictures.value }, whispered: samples, usedVoiceLock: true, source: source, sessionID: session, until: end
+            )
+        }
     }
 
     private func endLips(for session: DictationSessionID? = nil) {

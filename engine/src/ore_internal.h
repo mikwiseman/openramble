@@ -540,8 +540,6 @@ void ore_span_free(ore_dec * d);
 // Forced-aligns `text` over the cached single-segment projection frames covering
 // [t0_ms, t1_ms]. Returns ORE_OK, ORE_ERR_INVALID, or ORE_ERR_MEMORY.
 int ore_score_span_internal(struct ore_session * s, const char * text, int64_t t0_ms, int64_t t1_ms, float * out_score);
-int ore_score_frames_internal(struct ore_session * s, const float * frames, int n_frames, const char * text,
-                              float * out_total);
 
 // A piece's bytes with the word-boundary marker written as a space, appended
 // to out (which has room for 4 * len + 1). Returns the bytes written.

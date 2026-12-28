@@ -82,76 +82,111 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(unknown, .notAsked)
     }
 
-    // MARK: - Whole sentences
+    // MARK: - The lips (`LipTeam`)
 
-    /// Three listeners who like the English model's sentence best.
-    private func listeners(
-        opened: String? = "send the new files", likeness: Float = 0.4, sees: Bool = true, asked: Counter = Counter()
-    ) -> SentenceListeners {
-        let ear: SentenceListeners.Ear = { $0.map { $0.hasPrefix("mend") ? -12 : -3 } }
-        return SentenceListeners(
-            locked: { run in run == 7 && sees ? ear : nil },
-            open: { _ in
-                asked.add()
-                return opened.map { ($0, ear) }
+    private func listeners(likeness: Float = 0.4) -> LipListeners {
+        LipListeners(
+            judge: { sentences, _ in
+                sentences.map { .init(chances: $0.split(separator: " ").map { _ in -0.1 } + [-0.1], written: $0.capitalized + ".") }
             },
-            english: { _ in "send it now" },
-            judge: { sentences, _ in sentences.map { $0.split(separator: " ").map { _ in -0.1 } + [-0.1] } },
             likeness: { _ in [likeness, likeness, 0, 0.9] }
         )
     }
 
-    private func heard(_ text: String, run: UInt64? = 7) -> ASRResult {
-        let words = take(text).words
-        return ASRResult(text: text, words: words, audioDuration: 4, processingDuration: 0.1, engineRun: run)
+    /// The lips say a sentence and are sure of it, less so of the others.
+    private func look(_ sentence: String?, isKnown: Bool = false, asked: Counter = Counter()) -> LipLook {
+        let mouth = KnownMouth()
+        if isKnown { _ = mouth.mayCount(lips: "see you tomorrow", locked: "see you tomorrow", english: "", likeness: 0.4) }
+        return LipLook(mouth: mouth) {
+            asked.add()
+            return sentence.map { sentence in
+                LipReading(sentence: sentence) { sentences in
+                    sentences.map { text in Array(repeating: text == sentence ? -0.1 : -4, count: text.split(separator: " ").count + 1) }
+                }
+            }
+        }
     }
 
-    func testAWhisperIsWeighedAsAWhole() async throws {
-        // Word by word a sentence with so little in common would stay out.
-        var source = source(hears: "sending the new files")
-        source.sentenceTeam = listeners(opened: "sending the new files")
-        let read = try await read(whisper, heard("mend a blue tile"), source)
-        guard case .text("sending the new files", _) = read else { return XCTFail("\(read)") }
+    private func read(
+        _ first: String, _ source: SecondEarSource, _ look: LipLook, signs: [Double]? = nil, expectsEnglish: Bool = true,
+        samples: Int = 32_000
+    ) async throws -> TwiceRead {
+        try await DictationController.readTwice(
+            XCTUnwrap(AimSigns(signs ?? whisper)), recognized: take(first), samples: [Float](repeating: 0.1, count: samples), by: source,
+            expectsEnglish: expectsEnglish, scope: TakeScope(), look: look, begins: {}
+        )
     }
 
-    func testNobodyIsAskedForMoreWhereTwoAgree() async throws {
-        let asked = Counter()
-        var source = source(hears: "Send the new file.")
-        source.sentenceTeam = listeners(asked: asked)
-        let read = try await read(whisper, heard("send the new file"), source)
-        guard case .text("Send the new file.", _) = read else { return XCTFail("\(read)") }
-        XCTAssertEqual(asked.count, 0)
+    private func source(hears text: String?, likeness: Float) -> SecondEarSource {
+        var source = source(hears: text)
+        source.lipListeners = listeners(likeness: likeness)
+        return source
     }
 
-    func testOnlyThePersonIsWrittenWhereTheLockHeardNothing() async throws {
-        var source = source(hears: "")
-        source.sentenceTeam = listeners(likeness: 0.4)
-        let person = try await read(whisper, heard(""), source)
-        guard case .text("send it now", _) = person else { return XCTFail("\(person)") }
-        source.sentenceTeam = listeners(likeness: 0.1)
-        let stranger = try await read(whisper, heard(""), source)
-        XCTAssertEqual(stranger, .notAsked, "the ways back from silence are still tried")
+    func testAKnownMouthHasASentenceOfItsOwn() async throws {
+        for first in ["mend a blue tile", "mend", ""] {
+            let read = try await read(first, source(hears: "sun the few flies", likeness: 0.2), look("call him in march", isKnown: true))
+            guard case .text("Call Him In March.", _) = read else { return XCTFail("written by the English model: \(read)") }
+        }
     }
 
-    func testWhoeverIsMissingLeavesItToTheTwoReaders() async throws {
-        for listeners in [listeners(opened: nil), listeners(sees: false)] {
-            var source = source(hears: "send the new file")
-            source.sentenceTeam = listeners
-            let read = try await read(whisper, heard("send the blue file"), source)
+    /// Whoever else sits in front of the camera says something else.
+    func testAnUnknownMouthThatNobodyBearsOutHasNoWord() async throws {
+        let source = source(hears: "send the new file", likeness: 0.4)
+        let without = try await read(whisper, take("send the blue file"), source)
+        guard case .text("send the new file", _) = without else { return XCTFail("\(without)") }
+        let read = try await read("send the blue file", source, look("call him in march"))
+        guard case .text("send the new file", _) = read else { return XCTFail("\(read)") }
+    }
+
+    /// A mouth that says what the Lock let through may choose between two readings.
+    func testAMouthVouchesForItself() async throws {
+        let look = look("send the blue files")
+        let read = try await read("send the blue file", source(hears: "send the new file", likeness: 0.4), look)
+        guard case .text(let text, _) = read else { return XCTFail("\(read)") }
+        XCTAssertTrue(text.lowercased().contains("blue"), text)
+        XCTAssertTrue(look.mouth.isKnown())
+    }
+
+    func testWhereTheEarsAgreeTheLipsOnlyVouch() async throws {
+        let source = source(hears: "Send the new file.", likeness: 0.4)
+        let first = Counter(), later = Counter(), look = look("send a new file", asked: first)
+        guard case .text("Send the new file.", _) = try await read("send the new file", source, look) else { return XCTFail() }
+        XCTAssertTrue(look.mouth.isKnown())
+        XCTAssertEqual(first.count, 1)
+        let slow = LipLook(mouth: look.mouth) {
+            later.add()
+            try? await Task.sleep(for: .seconds(30))
+            return nil
+        }
+        guard case .text("Send the new file.", _) = try await read("send the new file", source, slow) else { return XCTFail("waits") }
+    }
+
+    func testWithoutTheLipsEverythingGoesOnAsEver() async throws {
+        let source = source(hears: "send the new file", likeness: 0.4)
+        for seen in [nil, "", "um"] {
+            let read = try await read("send the blue file", source, look(seen))
             guard case .text("send the new file", _) = read else { return XCTFail("\(read)") }
         }
-        var source = source(hears: "send the new file")
-        source.sentenceTeam = listeners()
-        let later = try await read(whisper, heard("send the blue file", run: nil), source)
-        guard case .text("send the new file", _) = later else { return XCTFail("\(later)") }
+        let asked = Counter()
+        _ = try await read("send the blue file", self.source(hears: "send the new file"), look("send it", asked: asked))
+        _ = try await read("send the blue file", source, look("send it", asked: asked), signs: voice)
+        _ = try await read("so I told him", source, look("send it", asked: asked), signs: [0, 0, 0.2, 0, 0.8, 0])
+        XCTAssertEqual(asked.count, 0, "switched off, a voice, nobody")
     }
 
-    func testTheTeamHasNoWordInAVoiceOrInSilence() async throws {
-        var source = source(hears: "send the new files")
-        source.sentenceTeam = listeners()
-        let aloud = try await read(voice, heard("send the blue file"), source)
-        XCTAssertEqual(aloud, .notAsked)
-        let nobody = try await read([0, 0, 0.2, 0, 0.8, 0], heard("so I told him"), source)
-        XCTAssertEqual(nobody, .nobody)
+    func testNobodySaysSoMuchInSoShortATime() async throws {
+        let long = Array(repeating: "call him in march and in june", count: 4).joined(separator: " ")
+        let read = try await read("mend a blue tile", source(hears: "mend the new tile", likeness: 0.2), look(long, isKnown: true), samples: 16_000)
+        guard case .text(let text, _) = read else { return XCTAssertEqual(read, .first) }
+        XCTAssertFalse(text.lowercased().contains("march"), text)
+    }
+
+    /// A word or two don't say which language they are in. The take before does.
+    func testAFewWordsAreWeighedOnlyWhereEnglishIsExpected() async throws {
+        let read = try await read(
+            "mend", source(hears: "sun the few flies", likeness: 0.2), look("call him in march", isKnown: true), expectsEnglish: false
+        )
+        XCTAssertEqual(read, .notAsked)
     }
 }

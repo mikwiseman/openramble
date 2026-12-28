@@ -643,11 +643,8 @@ final class OreScribeReader: CohereReader {
     }
 
     /// The words with the certainty of their letters (`TwoReaders`).
-    func readWithCertainty(
-        _ samples: [Float], mustSpeak: Bool, until stop: CohereSecondEar.Stop
-    ) -> (CohereReading, [TwoReaders.Word]) {
-        // A known text is only a draft for it, except that it then has to speak.
-        let read = readWithUncertainty(samples, knowing: mustSpeak ? "." : "", until: stop)
+    func readWithCertainty(_ samples: [Float], until stop: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word]) {
+        let read = readWithUncertainty(samples, knowing: "", until: stop)
         guard case .text(let text) = read.reading else { return (read.reading, []) }
         let words = read.words.map { word in
             let sure = word.tokens.compactMap { token -> Double? in
@@ -662,9 +659,9 @@ final class OreScribeReader: CohereReader {
         return (read.reading, words)
     }
 
-    /// How likely it finds each of these sentences (`SentenceTeam`). The engine judges
-    /// the sound that it read last, so other samples are read first.
-    func chances(of sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop) -> [[Double]]? {
+    /// What it thinks of each of these sentences (`LipTeam`). The engine judges the
+    /// sound that it read last, so other samples are read first.
+    func judge(_ sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop) -> [LipListeners.Judged]? {
         let isSound = preEncodedFingerprint?.matches(samples) == true && preEncodedConditioning == nil
             && preEncodedAddonEnabled == (hasAddon && isAddonEnabled)
         if !isSound { guard case .text = read(samples, knowing: "", until: stop) else { return nil } }
@@ -677,25 +674,28 @@ final class OreScribeReader: CohereReader {
             ore_scribe_set_abort(scribe, nil, nil)
             withExtendedLifetime(stop) {}
         }
-        // One place for each word: a word has at least one letter.
+        // A word has at least one letter, and gets at most a mark.
         let room = (sentences.map(\.utf8.count).max() ?? 0) + 1
-        var chances = [Float](repeating: 0, count: room * sentences.count)
         let texts = sentences.map { strdup($0) }
-        defer { texts.forEach { free($0) } }
+        let chances = sentences.map { _ in UnsafeMutablePointer<Float>.allocate(capacity: room) }
+        let written = sentences.map { _ in UnsafeMutablePointer<CChar>.allocate(capacity: 2 * room) }
+        defer {
+            texts.forEach { free($0) }
+            chances.forEach { $0.deallocate() }
+            written.forEach { $0.deallocate() }
+        }
         guard texts.allSatisfy({ $0 != nil }) else { return nil }
-        return chances.withUnsafeMutableBufferPointer { chances in
-            var opinions = texts.enumerated().map { index, text in
-                ore_scribe_opinion(
-                    sentence: UnsafePointer(text), chances: chances.baseAddress! + index * room, most: Int32(clamping: room),
-                    written: nil, room: 0, n_words: 0, end: 0
-                )
-            }
-            guard ore_scribe_judge(scribe, "en", &opinions, Int32(clamping: opinions.count)) == ORE_OK else { return nil }
-            return opinions.enumerated().map { index, opinion in
-                guard opinion.n_words >= 0 else { return [] }
-                let from = index * room
-                return (chances[from..<(from + Int(opinion.n_words))] + [opinion.end]).map { Double($0) }
-            }
+        var opinions = sentences.indices.map { index in
+            ore_scribe_opinion(
+                sentence: UnsafePointer(texts[index]), chances: chances[index], most: Int32(clamping: room),
+                written: written[index], room: 2 * room, n_words: 0, end: 0
+            )
+        }
+        guard ore_scribe_judge(scribe, "en", &opinions, Int32(clamping: opinions.count)) == ORE_OK else { return nil }
+        return opinions.map { opinion in
+            guard opinion.n_words >= 0 else { return .init(chances: [], written: "") }
+            let words = UnsafeBufferPointer(start: opinion.chances, count: Int(opinion.n_words)).map { Double($0) }
+            return .init(chances: words + [Double(opinion.end)], written: String(cString: opinion.written))
         }
     }
 

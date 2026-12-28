@@ -147,7 +147,7 @@ public final class OreLipPieceJoiner<
               let turn = admit(request.sessionID) else { return nil }
         let isUnwanted: @Sendable () -> Bool = { turn.isStopped || ContinuousClock.now >= end }
         return await withTaskCancellationHandler {
-            async let looked = look(request, turn: turn, until: end)
+            async let looked = look(at: request.crops, turn: turn, until: end)
             async let listened = listen(request, isUnwanted: isUnwanted)
             let (seen, heard) = await (looked, listened)
             guard let heard, !seen.isEmpty, !isUnwanted() else { return nil }
@@ -171,6 +171,44 @@ public final class OreLipPieceJoiner<
             return LipPieceJoinResult(joinedText: text, lipsBest: lipsBest.isEmpty ? nil : lipsBest)
         } onCancel: {
             self.end(request.sessionID)
+        }
+    }
+
+    public func look(_ request: LipLookRequest) async -> LipReading? {
+        let end = ContinuousClock.now.advanced(by: request.deadline)
+        guard request.deadline > .zero, request.crops.isValid, !Task.isCancelled,
+              let turn = admit(request.sessionID) else { return nil }
+        return await withTaskCancellationHandler {
+            let seen = await look(at: request.crops, turn: turn, until: end)
+            guard !turn.isStopped, let best = seen.first(where: { !$0.text.allSatisfy(\.isWhitespace) }) else { return nil }
+            return LipReading(sentence: best.text) { [weak self] in await self?.chances(of: $0, turn: turn) }
+        } onCancel: {
+            self.end(request.sessionID)
+        }
+    }
+
+    /// How likely the lips find each word of each sentence, and its end.
+    private func chances(of sentences: [String], turn: LipTurn) async -> [[Double]]? {
+        await awayFromThePool { [self] in
+            guard reserveReader(for: turn) else { return nil }
+            defer { releaseReader() }
+            var told: [[Double]] = []
+            for sentence in sentences {
+                var before = reader.initialPrefix, chances: [Double] = []
+                for word in sentence.split(whereSeparator: \.isWhitespace).flatMap({ LipJoin.spoken(String($0)) }) {
+                    let said = reader.word(after: before, word: word)
+                    guard said.score.isFinite, !turn.isStopped else { return nil }
+                    chances.append(said.score)
+                    before = said.next
+                }
+                if !chances.isEmpty {
+                    let end = reader.end(after: before)
+                    guard end.isFinite else { return nil }
+                    chances.append(end)
+                }
+                told.append(chances)
+            }
+            return told
         }
     }
 
@@ -207,10 +245,9 @@ public final class OreLipPieceJoiner<
     /// What the lips may have said, the best first. Empty when the reader
     /// couldn't say or was stopped.
     private func look(
-        _ request: LipPieceJoinRequest, turn: LipTurn, until end: ContinuousClock.Instant
+        at crops: LipCropSequence, turn: LipTurn, until end: ContinuousClock.Instant
     ) async -> [LipJoin.LipSentence] {
-        let take = request.sessionID
-        let crops = request.crops
+        let take = turn.take
         let given = lock.withLock {
             defer { turn.live = nil }
             return turn.live?.given(of: crops) ?? 0

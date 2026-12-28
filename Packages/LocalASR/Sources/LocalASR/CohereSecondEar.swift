@@ -599,22 +599,21 @@ public final class CohereSecondEar: @unchecked Sendable {
 
     /// What it hears word for word in 16 kHz samples, with the certainty of each word and
     /// without any lesson: the way `TwoReaders` was measured. Nil when it failed.
-    /// `mustSpeak`: it has to write something, also where it would rather be silent.
-    public func readWithCertainty(_ samples: [Float], mustSpeak: Bool = false) async -> [TwoReaders.Word]? {
+    public func readWithCertainty(_ samples: [Float]) async -> [TwoReaders.Word]? {
         await withoutLessons(samples) { [self] reader, stop in
-            let (reading, words) = reader.readWithCertainty(samples, mustSpeak: mustSpeak, until: stop)
+            let (reading, words) = reader.readWithCertainty(samples, until: stop)
             took(reading)
             guard case .text = reading else { return nil }
             return words
         }
     }
 
-    /// How likely it finds each of these sentences for the samples, word by word
-    /// (`SentenceTeam`). Quick after it has read them. Nil when it failed.
-    public func chances(of sentences: [String], in samples: [Float]) async -> [[Double]]? {
+    /// What it thinks of each of these sentences for the samples, word by word
+    /// (`LipTeam`). Quick after it has read them. Nil when it failed.
+    public func judge(_ sentences: [String], in samples: [Float]) async -> [LipListeners.Judged]? {
         await withoutLessons(samples) { [self] reader, stop in
             defer { usedAt = .now }
-            return reader.chances(of: sentences, in: samples, until: stop)
+            return reader.judge(sentences, in: samples, until: stop)
         }
     }
 
@@ -799,13 +798,10 @@ protocol CohereReader: AnyObject {
         until stop: CohereSecondEar.Stop
     ) -> CohereReading
     /// The words with their certainty, where the engine tells it.
-    /// `mustSpeak`: it has to write something, also where it would rather be silent.
-    func readWithCertainty(
-        _ samples: [Float], mustSpeak: Bool, until stop: CohereSecondEar.Stop
-    ) -> (CohereReading, [TwoReaders.Word])
-    /// How likely it finds each of these sentences for the samples; see
-    /// `SentenceTeam.Sentence.english`. Nil when it couldn't be asked.
-    func chances(of sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop) -> [[Double]]?
+    func readWithCertainty(_ samples: [Float], until stop: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word])
+    /// What it thinks of each of these sentences for the samples. Nil when it
+    /// couldn't be asked.
+    func judge(_ sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop) -> [LipListeners.Judged]?
     /// Optional overlapped GPU encode from Voice 5.1's normalized mel.
     func preEncode(
         mel: [Float], nMels: Int32, nFrames: Int32, sampleCount: Int,
@@ -842,10 +838,8 @@ extension CohereReader {
         guard (mouthConditioning?.pictureCount ?? 0) == 0 else { return .nothing }
         return read(samples, knowing: first, speakerConditioning: speakerConditioning, until: stop)
     }
-    func readWithCertainty(
-        _: [Float], mustSpeak _: Bool, until _: CohereSecondEar.Stop
-    ) -> (CohereReading, [TwoReaders.Word]) { (.nothing, []) }
-    func chances(of _: [String], in _: [Float], until _: CohereSecondEar.Stop) -> [[Double]]? { nil }
+    func readWithCertainty(_: [Float], until _: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word]) { (.nothing, []) }
+    func judge(_: [String], in _: [Float], until _: CohereSecondEar.Stop) -> [LipListeners.Judged]? { nil }
     var writesClean: Bool { false }
     var hearsVoices: Bool { false }
     var hasAddon: Bool { false }

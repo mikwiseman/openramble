@@ -2308,23 +2308,6 @@ static int score_span_frames(struct ore_session * s, const float * proj, int T, 
     return ORE_OK;
 }
 
-int ore_score_frames_internal(struct ore_session * s, const float * frames, int n_frames, const char * text,
-                              float * out_total) {
-    if (!frames || n_frames <= 0 || !text || !out_total) return ORE_ERR_INVALID;
-    piece_map pm;
-    if (!ensure_piece_map(s, &pm)) return ORE_ERR_MEMORY;
-    int * ids = (int *) malloc(sizeof(int) * (strlen(text) + 4));
-    if (!ids) return ORE_ERR_MEMORY;
-    const int U  = text[0] ? encode_term(s->m, &pm, text, ids) : 0;
-    float     ll = -1e30f;
-    const int st = U < 0 || (U == 0 && text[0])
-                       ? ORE_ERR_INVALID
-                       : score_span_frames(s, frames, n_frames, 0, n_frames, NULL, 0, ids, U, &ll);
-    free(ids);
-    if (st == ORE_OK) *out_total = ll;
-    return st;
-}
-
 int ore_score_span_internal(struct ore_session * s, const char * text, int64_t t0_ms, int64_t t1_ms,
                             float * out_score) {
     const struct ore_model * m = s->m;

@@ -2809,11 +2809,6 @@ ore_status ore_score_span(ore_session * s, const char * text, int64_t t0_ms, int
     return (ore_status) ore_score_span_internal(s, text, t0_ms, t1_ms, out_score);
 }
 
-ore_status ore_score_frames(ore_session * s, const float * frames, int n_frames, const char * text, float * out_total) {
-    if (!s) return ORE_ERR_INVALID;
-    return (ore_status) ore_score_frames_internal(s, frames, n_frames, text, out_total);
-}
-
 ore_status ore_model_joint_info(const ore_model * m, ore_joint_info * out) {
     if (!m || !out) return ORE_ERR_INVALID;
     memset(out, 0, sizeof(*out));
