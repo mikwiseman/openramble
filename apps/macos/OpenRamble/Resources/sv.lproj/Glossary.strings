@@ -173,7 +173,6 @@
 "You choose when to install" = "Du väljer när du vill installera";
 "Never your words. It goes nowhere until you send it" = "Aldrig dina ord. Rapporten stannar här tills du skickar den";
 "Save a report" = "Spara en rapport";
-"Show me" = "Visa mig";
 "Credits" = "Erkännanden";
 "Models and libraries…" = "Modeller och bibliotek…";
 "All licenses…" = "Alla licenser…";
@@ -498,3 +497,32 @@
 "Tell my whisper from others" = "Skilj min viskning från andras";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble lär sig var du sitter vid din MacBook. Lär den först din röst och din viskning";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valfritt. Färre fel, även när du viskar. Texten kommer ett ögonblick senare.";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Nu kör vi";
+"Starts one download, %@ MB. No account." = "Startar en hämtning, %@ MB. Inget konto.";
+"Say hello." = "Säg hej.";
+"The reeds bend when Ramble hears you." = "Vassen böjer sig när Ramble hör dig.";
+"There you are." = "Där är du.";
+"The red sun is up only while the microphone is open." = "Den röda solen är uppe bara medan mikrofonen är öppen.";
+"Next" = "Nästa";
+"Finish" = "Avsluta";
+"Let Ramble type for you." = "Låt Ramble skriva åt dig.";
+"Now change your mind." = "Ändra dig nu.";
+"Say it just like this, in one go." = "Säg det precis så här, i ett svep.";
+"Ramble keeps what you meant." = "Ramble behåller det du menade.";
+"Almost. Once more, in one go." = "Nästan. En gång till, i ett svep.";
+"The next table talks too." = "Bordet bredvid pratar också.";
+"Whose words do you want?" = "Vems ord vill du ha?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Vi lanserar på tisdag [har du matat katten] och visar alla [två cappuccino, tack] den nya sidan.";
+"Only your words stay." = "Bara dina ord blir kvar.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Det är Voice Lock. Den lär sig din röst på 15 sekunder.";
+"That is Voice Lock. Ramble knows your voice already." = "Det är Voice Lock. Ramble känner redan din röst.";
+"Teach it my voice" = "Lär Ramble min röst";
+"Your voice, in a loud café." = "Din röst på ett högljutt kafé.";
+"Ramble writes only you." = "Ramble skriver bara dig.";
+"It can read your lips too." = "Den kan läsa på läpparna också.";
+"The words are on their way." = "Orden är på väg.";
+"Go and ramble." = "Prata på.";
+"Play it again any time: Help menu, “%@”." = "Gör om det när du vill: menyn Hjälp, ”%@”.";
+"Show me around" = "Visa mig runt";

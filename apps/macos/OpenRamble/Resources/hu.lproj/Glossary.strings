@@ -173,7 +173,6 @@
 "You choose when to install" = "Ön dönti el, mikor telepíti őket";
 "Never your words. It goes nowhere until you send it" = "A szavai nincsenek benne. Sehová sem kerül, amíg el nem küldi";
 "Save a report" = "Jelentés mentése";
-"Show me" = "Megnézem";
 "Credits" = "Szerzők";
 "Models and libraries…" = "Modellek és könyvtárak…";
 "All licenses…" = "Összes licenc…";
@@ -498,3 +497,32 @@
 "Tell my whisper from others" = "A suttogásom megkülönböztetése másokétól";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "A Ramble megtanulja, hol ül Ön a MacBook előtt. Előbb tanítsa meg neki a hangját és a suttogását";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Nem kötelező. Kevesebb hiba, suttogáskor is. A szöveg kicsit később jelenik meg.";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Kezdjük";
+"Starts one download, %@ MB. No account." = "Egyetlen letöltés indul, %@ MB. Fiók nélkül.";
+"Say hello." = "Köszönjön.";
+"The reeds bend when Ramble hears you." = "A nád meghajlik, amikor a Ramble hallja Önt.";
+"There you are." = "Megvan.";
+"The red sun is up only while the microphone is open." = "A vörös nap csak addig van fent, amíg nyitva a mikrofon.";
+"Next" = "Tovább";
+"Finish" = "Befejezés";
+"Let Ramble type for you." = "Hadd gépeljen Ön helyett a Ramble.";
+"Now change your mind." = "Most gondolja meg magát.";
+"Say it just like this, in one go." = "Mondja pontosan így, egy szuszra.";
+"Ramble keeps what you meant." = "A Ramble azt tartja meg, amire gondolt.";
+"Almost. Once more, in one go." = "Majdnem. Még egyszer, egy szuszra.";
+"The next table talks too." = "A szomszéd asztalnál is beszélnek.";
+"Whose words do you want?" = "Kinek a szavait szeretné?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Indítsuk el kedden [megetetted a macskát] és mutassuk meg mindenkinek [két cappuccinót kérek] az új oldalt.";
+"Only your words stay." = "Csak az Ön szavai maradnak.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Ez a Voice Lock. 15 másodperc alatt megtanulja az Ön hangját.";
+"That is Voice Lock. Ramble knows your voice already." = "Ez a Voice Lock. A Ramble már ismeri az Ön hangját.";
+"Teach it my voice" = "A hangom megtanítása";
+"Your voice, in a loud café." = "Az Ön hangja egy zajos kávézóban.";
+"Ramble writes only you." = "A Ramble csak Önt írja le.";
+"It can read your lips too." = "Szájról is tud olvasni.";
+"The words are on their way." = "A szavak úton vannak.";
+"Go and ramble." = "Beszéljen kedvére.";
+"Play it again any time: Help menu, “%@”." = "Újra bármikor: Súgó menü, „%@”.";
+"Show me around" = "Körbevezetés";

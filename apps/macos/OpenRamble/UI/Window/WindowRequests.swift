@@ -30,6 +30,14 @@ extension WindowModel {
         if !enabled { leave() }
     }
 
+    /// Whoever comes to Ramble is shown around. Asked for once more, the page
+    /// stays where it is: "Finish setup…" opens the list by its own request.
+    private func walkAround() {
+        guard page != .welcome else { return }
+        go(to: .welcome)
+        welcomeStage = .around
+    }
+
     /// `visit` says how things stood when it was asked for out of another app,
     /// or with the window closed.
     func carryOut(_ request: WindowRequest, from visit: WindowVisit? = nil) {
@@ -42,6 +50,7 @@ extension WindowModel {
         case .voiceControl: isVoiceControlPresented = true
         case .whatsNew: isWhatsNewPresented = true
         case .page(.recordScreen): askForTheScreen(from: visit)
+        case .page(.welcome): walkAround()
         case let .page(page): go(to: page)
         case let .settings(group): openSettings(group)
         case let .setting(setting): openSettings(setting.group, at: setting)

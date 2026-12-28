@@ -173,7 +173,6 @@
 "You choose when to install" = "Dvs. alegeți când se instalează";
 "Never your words. It goes nowhere until you send it" = "Niciodată ce ați dictat. Nu pleacă nicăieri până nu îl trimiteți";
 "Save a report" = "Salvați un raport";
-"Show me" = "Arătați-mi";
 "Credits" = "Autori";
 "Models and libraries…" = "Modele și biblioteci…";
 "All licenses…" = "Toate licențele…";
@@ -498,3 +497,32 @@
 "Tell my whisper from others" = "Deosebește șoapta mea de a altora";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble învață unde stai în fața MacBookului. Învață-l mai întâi vocea și șoapta ta";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Opțional. Mai puține greșeli, și când șoptești. Textul apare o clipă mai târziu.";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Să începem";
+"Starts one download, %@ MB. No account." = "Pornește o singură descărcare, %@ MB. Fără cont.";
+"Say hello." = "Spuneți salut.";
+"The reeds bend when Ramble hears you." = "Trestiile se apleacă atunci când Ramble vă aude.";
+"There you are." = "Iată-vă.";
+"The red sun is up only while the microphone is open." = "Soarele roșu se vede doar cât timp microfonul este deschis.";
+"Next" = "Înainte";
+"Finish" = "Încheie";
+"Let Ramble type for you." = "Lăsați Ramble să scrie pentru dvs.";
+"Now change your mind." = "Acum răzgândiți-vă.";
+"Say it just like this, in one go." = "Spuneți exact așa, dintr-o suflare.";
+"Ramble keeps what you meant." = "Ramble păstrează ce ați vrut să spuneți.";
+"Almost. Once more, in one go." = "Aproape. Încă o dată, dintr-o suflare.";
+"The next table talks too." = "Vorbește și masa de alături.";
+"Whose words do you want?" = "Ale cui cuvinte le doriți?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Lansăm marți [ai hrănit pisica] și le arătăm tuturor [două cappuccino, vă rog] pagina nouă.";
+"Only your words stay." = "Rămân doar cuvintele dvs.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Acesta e Voice Lock. Vă învață vocea în 15 secunde.";
+"That is Voice Lock. Ramble knows your voice already." = "Acesta e Voice Lock. Ramble vă cunoaște deja vocea.";
+"Teach it my voice" = "Învățați-l vocea mea";
+"Your voice, in a loud café." = "Vocea dvs. într-o cafenea gălăgioasă.";
+"Ramble writes only you." = "Ramble vă scrie doar pe dvs.";
+"It can read your lips too." = "Știe să citească și de pe buze.";
+"The words are on their way." = "Cuvintele sunt pe drum.";
+"Go and ramble." = "Vorbiți în voie.";
+"Play it again any time: Help menu, “%@”." = "Din nou oricând: meniul Ajutor, „%@”.";
+"Show me around" = "Arată-mi tot";

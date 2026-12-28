@@ -173,7 +173,6 @@
 "You choose when to install" = "ההחלטה מתי להתקין היא שלך";
 "Never your words. It goes nowhere until you send it" = "אף פעם לא המילים שלך. הדוח נשאר כאן עד שבוחרים לשלוח אותו";
 "Save a report" = "שמירת דוח";
-"Show me" = "הצגה";
 "Credits" = "תודות";
 "Models and libraries…" = "מודלים וספריות…";
 "All licenses…" = "כל הרישיונות…";
@@ -498,3 +497,32 @@
 "Tell my whisper from others" = "להבדיל בין הלחישה שלי לשל אחרים";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble לומד איפה יושבים מול ה-MacBook. קודם צריך ללמד אותו את הקול ואת הלחישה שלך";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "לא חובה. פחות טעויות, גם בלחישה. הטקסט מגיע רגע מאוחר יותר.";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "יוצאים לדרך";
+"Starts one download, %@ MB. No account." = "מתחילה הורדה אחת, %@ MB. בלי חשבון.";
+"Say hello." = "אמרו שלום.";
+"The reeds bend when Ramble hears you." = "הקנים מתכופפים כש‑Ramble שומע אתכם.";
+"There you are." = "הנה אתם.";
+"The red sun is up only while the microphone is open." = "השמש האדומה זורחת רק כשהמיקרופון פתוח.";
+"Next" = "הלאה";
+"Finish" = "סיום";
+"Let Ramble type for you." = "תנו ל‑Ramble להקליד בשבילכם.";
+"Now change your mind." = "עכשיו שנו את דעתכם.";
+"Say it just like this, in one go." = "אמרו את זה בדיוק כך, בנשימה אחת.";
+"Ramble keeps what you meant." = "Ramble שומר את מה שהתכוונתם אליו.";
+"Almost. Once more, in one go." = "כמעט. עוד פעם, בנשימה אחת.";
+"The next table talks too." = "גם בשולחן ליד מדברים.";
+"Whose words do you want?" = "את המילים של מי אתם רוצים?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "בואו נשיק ביום שלישי [האכלת את החתול] ונראה לכולם [שני קפה הפוך, בבקשה] את העמוד החדש.";
+"Only your words stay." = "רק המילים שלכם נשארות.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "זה Voice Lock. תוך 15 שניות הוא לומד את הקול שלכם.";
+"That is Voice Lock. Ramble knows your voice already." = "זה Voice Lock. Ramble כבר מכיר את הקול שלכם.";
+"Teach it my voice" = "ללמד את Ramble את הקול שלי";
+"Your voice, in a loud café." = "הקול שלכם בבית קפה רועש.";
+"Ramble writes only you." = "Ramble כותב רק אתכם.";
+"It can read your lips too." = "הוא יודע גם לקרוא שפתיים.";
+"The words are on their way." = "המילים בדרך.";
+"Go and ramble." = "ועכשיו פשוט דברו.";
+"Play it again any time: Help menu, “%@”." = "אפשר שוב בכל רגע: תפריט עזרה, ״%@״.";
+"Show me around" = "סיור קצר";

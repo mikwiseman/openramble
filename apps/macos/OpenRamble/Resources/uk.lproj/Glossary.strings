@@ -173,7 +173,6 @@
 "You choose when to install" = "Коли встановлювати, вирішуєте ви";
 "Never your words. It goes nowhere until you send it" = "Без ваших слів. Звіт нікуди не піде, доки ви його не надішлете";
 "Save a report" = "Зберегти звіт";
-"Show me" = "Показати";
 "Credits" = "Автори";
 "Models and libraries…" = "Моделі та бібліотеки…";
 "All licenses…" = "Усі ліцензії…";
@@ -498,3 +497,32 @@
 "Tell my whisper from others" = "Відрізняти мій шепіт від чужого";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble запам’ятовує, де ви сидите за MacBook. Спершу навчіть його свого голосу й шепоту";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Необов’язково. Менше помилок, і в шепоті теж. Текст з’явиться на мить пізніше.";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Поїхали";
+"Starts one download, %@ MB. No account." = "Почнеться одне викачування, %@ МБ. Без облікового запису.";
+"Say hello." = "Скажіть «привіт».";
+"The reeds bend when Ramble hears you." = "Очерет гнеться, коли Ramble вас чує.";
+"There you are." = "А ось і ви.";
+"The red sun is up only while the microphone is open." = "Червоне сонце світить, лише поки ввімкнено мікрофон.";
+"Next" = "Далі";
+"Finish" = "Завершити";
+"Let Ramble type for you." = "Нехай Ramble друкує за вас.";
+"Now change your mind." = "Тепер передумайте.";
+"Say it just like this, in one go." = "Скажіть саме так, на одному подиху.";
+"Ramble keeps what you meant." = "Ramble залишив те, що ви мали на увазі.";
+"Almost. Once more, in one go." = "Майже. Ще раз, на одному подиху.";
+"The next table talks too." = "За сусіднім столиком теж говорять.";
+"Whose words do you want?" = "Чиї слова вам потрібні?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Запускаймо у вівторок [ти кота погодував] і покажімо всім [два капучино, будь ласка] нову сторінку.";
+"Only your words stay." = "Залишилися тільки ваші слова.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Це Voice Lock. Ваш голос він вивчить за 15 секунд.";
+"That is Voice Lock. Ramble knows your voice already." = "Це Voice Lock. Ramble уже знає ваш голос.";
+"Teach it my voice" = "Навчити Ramble мого голосу";
+"Your voice, in a loud café." = "Ваш голос у гучній кав’ярні.";
+"Ramble writes only you." = "Ramble записує тільки вас.";
+"It can read your lips too." = "Ще він читає по губах.";
+"The words are on their way." = "Слова вже в дорозі.";
+"Go and ramble." = "Говоріть на здоров’я.";
+"Play it again any time: Help menu, “%@”." = "Повторити можна будь-коли: меню «Довідка», «%@».";
+"Show me around" = "Показати, що до чого";

@@ -173,7 +173,6 @@
 "You choose when to install" = "Scegli tu quando installare";
 "Never your words. It goes nowhere until you send it" = "Mai le tue parole. Resta qui finché non lo invii tu";
 "Save a report" = "Salva un rapporto";
-"Show me" = "Mostrami";
 "Credits" = "Riconoscimenti";
 "Models and libraries…" = "Modelli e librerie…";
 "All licenses…" = "Tutte le licenze…";
@@ -498,3 +497,32 @@
 "Tell my whisper from others" = "Distinguere il mio sussurro da quello altrui";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble impara dove siedi davanti al MacBook. Prima insegnagli la tua voce e il tuo sussurro";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Facoltativo. Meno errori, anche quando sussurri. Il testo arriva un attimo dopo.";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Andiamo";
+"Starts one download, %@ MB. No account." = "Parte un solo download, %@ MB. Nessun account.";
+"Say hello." = "Di’ ciao.";
+"The reeds bend when Ramble hears you." = "Le canne si piegano quando Ramble ti sente.";
+"There you are." = "Eccoti.";
+"The red sun is up only while the microphone is open." = "Il sole rosso è alto solo mentre il microfono è aperto.";
+"Next" = "Avanti";
+"Finish" = "Fine";
+"Let Ramble type for you." = "Lascia che Ramble scriva per te.";
+"Now change your mind." = "Ora cambia idea.";
+"Say it just like this, in one go." = "Dillo proprio così, tutto d’un fiato.";
+"Ramble keeps what you meant." = "Ramble tiene ciò che volevi dire.";
+"Almost. Once more, in one go." = "Quasi. Ancora una volta, tutto d’un fiato.";
+"The next table talks too." = "Parla anche il tavolo accanto.";
+"Whose words do you want?" = "Di chi vuoi le parole?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Lanciamo martedì [hai dato da mangiare al gatto] e mostriamo a tutti [due cappuccini, per favore] la nuova pagina.";
+"Only your words stay." = "Restano solo le tue parole.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Questo è Voice Lock. Impara la tua voce in 15 secondi.";
+"That is Voice Lock. Ramble knows your voice already." = "Questo è Voice Lock. Ramble conosce già la tua voce.";
+"Teach it my voice" = "Insegnagli la mia voce";
+"Your voice, in a loud café." = "La tua voce in un bar rumoroso.";
+"Ramble writes only you." = "Ramble scrive solo te.";
+"It can read your lips too." = "Sa anche leggerti le labbra.";
+"The words are on their way." = "Le parole stanno arrivando.";
+"Go and ramble." = "Ora parla a ruota libera.";
+"Play it again any time: Help menu, “%@”." = "Rifallo quando vuoi: menu Aiuto, “%@”.";
+"Show me around" = "Fammi fare un giro";

@@ -173,7 +173,6 @@
 "You choose when to install" = "Int tagħżel meta tinstalla";
 "Never your words. It goes nowhere until you send it" = "Qatt il-kliem tiegħek. Ma jmur imkien qabel ma tibagħtu int";
 "Save a report" = "Issejvja rapport";
-"Show me" = "Urini";
 "Credits" = "Krediti";
 "Models and libraries…" = "Mudelli u libreriji…";
 "All licenses…" = "Il-liċenzji kollha…";
@@ -498,3 +497,32 @@
 "Tell my whisper from others" = "Agħraf it-tfesfisa tiegħi minn ta’ ħaddieħor";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble jitgħallem fejn toqgħod bilqiegħda quddiem il-MacBook. L-ewwel għallmu l-vuċi u t-tfesfisa tiegħek";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Mhux obbligatorju. Inqas żbalji, anke meta titkellem bil-baxx. It-test jasal mument wara.";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Ejja";
+"Starts one download, %@ MB. No account." = "Jibda download wieħed, %@ MB. Bla kont.";
+"Say hello." = "Għid hello.";
+"The reeds bend when Ramble hears you." = "Il-qasab jitgħawweġ meta Ramble jismgħek.";
+"There you are." = "Hawn int.";
+"The red sun is up only while the microphone is open." = "Ix-xemx ħamra tkun tielgħa biss waqt li l-mikrofonu jkun miftuħ.";
+"Next" = "Li jmiss";
+"Finish" = "Lesti";
+"Let Ramble type for you." = "Ħalli lil Ramble jikteb għalik.";
+"Now change your mind." = "Issa biddel fehmtek.";
+"Say it just like this, in one go." = "Għidha eżatt hekk, f’daqqa.";
+"Ramble keeps what you meant." = "Ramble iżomm dak li ridt tgħid.";
+"Almost. Once more, in one go." = "Kważi. Darb’oħra, f’daqqa.";
+"The next table talks too." = "Il-mejda ta’ ħdejna titkellem ukoll.";
+"Whose words do you want?" = "Kliem min trid?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Ejja nniedu t-Tlieta [tmajt il-qattus] u nuru lil kulħadd [żewġ cappuccini, jekk jogħġbok] il-paġna l-ġdida.";
+"Only your words stay." = "Jibqa’ biss kliemek.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Dan hu Voice Lock. Jitgħallem leħnek fi 15-il sekonda.";
+"That is Voice Lock. Ramble knows your voice already." = "Dan hu Voice Lock. Ramble diġà jaf leħnek.";
+"Teach it my voice" = "Għallem lil Ramble leħni";
+"Your voice, in a loud café." = "Leħnek, f’kafetterija storbjuża.";
+"Ramble writes only you." = "Ramble jikteb lilek biss.";
+"It can read your lips too." = "Jaf jaqra x-xufftejn ukoll.";
+"The words are on their way." = "Il-kliem ġej fit-triq.";
+"Go and ramble." = "Issa tkellem kemm trid.";
+"Play it again any time: Help menu, “%@”." = "Erġa’ meta trid: il-menu Għajnuna, “%@”.";
+"Show me around" = "Urini kollox";

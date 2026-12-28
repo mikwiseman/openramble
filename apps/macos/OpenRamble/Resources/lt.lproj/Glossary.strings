@@ -173,7 +173,6 @@
 "You choose when to install" = "Kada įdiegti, sprendžiate jūs";
 "Never your words. It goes nowhere until you send it" = "Be jūsų žodžių. Ataskaita niekur nekeliauja, kol jos neišsiunčiate";
 "Save a report" = "Išsaugoti ataskaitą";
-"Show me" = "Parodyti";
 "Credits" = "Autoriai";
 "Models and libraries…" = "Modeliai ir bibliotekos…";
 "All licenses…" = "Visos licencijos…";
@@ -498,3 +497,32 @@
 "Tell my whisper from others" = "Atskirti mano šnabždesį nuo kitų";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "„Ramble“ išmoksta, kur sėdite prie „MacBook“. Pirma išmokykite ją atpažinti savo balsą ir šnabždesį";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Neprivaloma. Mažiau klaidų, ir kai šnabždate. Tekstas pasirodo akimirką vėliau.";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Pradėkime";
+"Starts one download, %@ MB. No account." = "Prasidės vienas atsisiuntimas, %@ MB. Be paskyros.";
+"Say hello." = "Pasakykite „labas“.";
+"The reeds bend when Ramble hears you." = "Nendrės linksta, kai Ramble jus girdi.";
+"There you are." = "Štai ir jūs.";
+"The red sun is up only while the microphone is open." = "Raudona saulė šviečia tik tol, kol įjungtas mikrofonas.";
+"Next" = "Toliau";
+"Finish" = "Baigti";
+"Let Ramble type for you." = "Tegul Ramble rašo už jus.";
+"Now change your mind." = "Dabar persigalvokite.";
+"Say it just like this, in one go." = "Pasakykite būtent taip, vienu ypu.";
+"Ramble keeps what you meant." = "Ramble palieka tai, ką turėjote omenyje.";
+"Almost. Once more, in one go." = "Beveik. Dar kartą, vienu ypu.";
+"The next table talks too." = "Prie gretimo staliuko irgi kalba.";
+"Whose words do you want?" = "Kieno žodžių norite?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Paleiskime antradienį [ar pašėrei katę] ir parodykime visiems [dvi kapučino, prašau] naują puslapį.";
+"Only your words stay." = "Lieka tik jūsų žodžiai.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Tai Voice Lock. Jūsų balsą jis išmoksta per 15 sekundžių.";
+"That is Voice Lock. Ramble knows your voice already." = "Tai Voice Lock. Ramble jau pažįsta jūsų balsą.";
+"Teach it my voice" = "Išmokyti Ramble mano balso";
+"Your voice, in a loud café." = "Jūsų balsas triukšmingoje kavinėje.";
+"Ramble writes only you." = "Ramble užrašo tik jus.";
+"It can read your lips too." = "Jis moka skaityti ir iš lūpų.";
+"The words are on their way." = "Žodžiai jau pakeliui.";
+"Go and ramble." = "Kalbėkite laisvai.";
+"Play it again any time: Help menu, “%@”." = "Pakartoti galite bet kada: meniu „Žinynas“, „%@“.";
+"Show me around" = "Aprodyti viską";

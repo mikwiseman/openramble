@@ -173,7 +173,6 @@
 "You choose when to install" = "Vi odlučujete kada instalirati";
 "Never your words. It goes nowhere until you send it" = "Bez vaših riječi. Ne ide nikamo dok ga ne pošaljete";
 "Save a report" = "Spremi izvješće";
-"Show me" = "Pokaži mi";
 "Credits" = "Zasluge";
 "Models and libraries…" = "Modeli i biblioteke…";
 "All licenses…" = "Sve licence…";
@@ -498,3 +497,32 @@
 "Tell my whisper from others" = "Razlikuj moj šapat od tuđeg";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble uči gdje sjedite za MacBookom. Prvo ga naučite svoj glas i šapat";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Nije obavezno. Manje pogrešaka, i kad šapćete. Tekst stiže trenutak kasnije.";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Krenimo";
+"Starts one download, %@ MB. No account." = "Pokreće se jedno preuzimanje, %@ MB. Bez računa.";
+"Say hello." = "Recite bok.";
+"The reeds bend when Ramble hears you." = "Trska se savija kad vas Ramble čuje.";
+"There you are." = "Evo vas.";
+"The red sun is up only while the microphone is open." = "Crveno sunce sja samo dok je mikrofon uključen.";
+"Next" = "Dalje";
+"Finish" = "Završi";
+"Let Ramble type for you." = "Neka Ramble tipka umjesto vas.";
+"Now change your mind." = "Sada se predomislite.";
+"Say it just like this, in one go." = "Recite točno ovako, u jednom dahu.";
+"Ramble keeps what you meant." = "Ramble čuva ono što ste mislili.";
+"Almost. Once more, in one go." = "Skoro. Još jednom, u jednom dahu.";
+"The next table talks too." = "I za susjednim stolom se priča.";
+"Whose words do you want?" = "Čije riječi želite?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Krenimo u utorak [jesi li nahranio mačku] i pokažimo svima [dva cappuccina, molim] novu stranicu.";
+"Only your words stay." = "Ostaju samo vaše riječi.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "To je Voice Lock. Vaš glas nauči za 15 sekundi.";
+"That is Voice Lock. Ramble knows your voice already." = "To je Voice Lock. Ramble već poznaje vaš glas.";
+"Teach it my voice" = "Nauči Ramble moj glas";
+"Your voice, in a loud café." = "Vaš glas u bučnom kafiću.";
+"Ramble writes only you." = "Ramble zapisuje samo vas.";
+"It can read your lips too." = "Zna i čitati s usana.";
+"The words are on their way." = "Riječi su na putu.";
+"Go and ramble." = "Sad samo pričajte.";
+"Play it again any time: Help menu, “%@”." = "Ponovno kad god želite: izbornik Pomoć, „%@”.";
+"Show me around" = "Provedi me";

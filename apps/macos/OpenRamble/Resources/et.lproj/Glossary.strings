@@ -173,7 +173,6 @@
 "You choose when to install" = "Paigaldamise aja valite teie";
 "Never your words. It goes nowhere until you send it" = "Teie sõnu pole aruandes. See jääb siia, kuni selle saadate";
 "Save a report" = "Salvesta aruanne";
-"Show me" = "Näita";
 "Credits" = "Autorid";
 "Models and libraries…" = "Mudelid ja teegid…";
 "All licenses…" = "Kõik litsentsid…";
@@ -498,3 +497,32 @@
 "Tell my whisper from others" = "Erista minu sosinat teiste omast";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble õpib, kus sa MacBooki ees istud. Õpeta talle enne oma häält ja sosinat";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Pole kohustuslik. Vähem vigu, ka sosistades. Tekst tuleb hetk hiljem.";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Alustame";
+"Starts one download, %@ MB. No account." = "Algab üks allalaadimine, %@ MB. Kontot pole vaja.";
+"Say hello." = "Öelge tere.";
+"The reeds bend when Ramble hears you." = "Pilliroog paindub, kui Ramble teid kuuleb.";
+"There you are." = "Seal te oletegi.";
+"The red sun is up only while the microphone is open." = "Punane päike paistab ainult siis, kui mikrofon on avatud.";
+"Next" = "Edasi";
+"Finish" = "Lõpeta";
+"Let Ramble type for you." = "Laske Ramble'il enda eest kirjutada.";
+"Now change your mind." = "Nüüd mõelge ümber.";
+"Say it just like this, in one go." = "Öelge see täpselt nii, ühe hingetõmbega.";
+"Ramble keeps what you meant." = "Ramble jättis alles selle, mida mõtlesite.";
+"Almost. Once more, in one go." = "Peaaegu. Veel kord, ühe hingetõmbega.";
+"The next table talks too." = "Kõrvallauas räägitakse ka.";
+"Whose words do you want?" = "Kelle sõnu te soovite?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Teeme avamise teisipäeval [kas sa kassi söötsid] ja näitame kõigile [kaks cappuccinot, palun] uut lehte.";
+"Only your words stay." = "Alles jäävad ainult teie sõnad.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "See on Voice Lock. Teie hääle õppimiseks kulub 15 sekundit.";
+"That is Voice Lock. Ramble knows your voice already." = "See on Voice Lock. Ramble juba tunneb teie häält.";
+"Teach it my voice" = "Õpeta Ramble'ile minu häält";
+"Your voice, in a loud café." = "Teie hääl lärmakas kohvikus.";
+"Ramble writes only you." = "Ramble kirjutab ainult teid.";
+"It can read your lips too." = "See oskab ka huultelt lugeda.";
+"The words are on their way." = "Sõnad on teel.";
+"Go and ramble." = "Rääkige julgelt.";
+"Play it again any time: Help menu, “%@”." = "Uuesti igal ajal: menüü Abi, „%@“.";
+"Show me around" = "Näita mulle kõike";

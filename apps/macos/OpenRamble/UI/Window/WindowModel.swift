@@ -15,6 +15,7 @@ final class WindowModel {
                 if oldValue.page == .welcome {
                     welcomeStage = .setup
                     welcomeTrialText = ""
+                    around = AroundWalk()
                 }
             }
             if place.page != .recordScreen { visit = nil }
@@ -24,8 +25,11 @@ final class WindowModel {
     private(set) var visit: WindowVisit?
     /// How the open recording is read. Every page of one opens with its words.
     var recordingTab = RecordingTab.said
-    /// Which beat of Welcome is active (setup essentials or live Try-It).
+    /// Which beat of Welcome is active: the walk around Ramble, the list of
+    /// what it needs, or the live Try-It.
     var welcomeStage = WelcomeStage.setup
+    /// Where the person is on the walk around Ramble.
+    var around = AroundWalk()
     /// Text accumulated inside the Welcome live Try-It scratchpad.
     var welcomeTrialText = ""
     /// The setting to show when Settings opens, and the one it reads now.

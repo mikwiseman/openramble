@@ -8,7 +8,8 @@ import SwiftUI
 // reeds, and the twelve small reeds at the top of the page. Numbers follow
 // `apps/desktop/ui/window/stage.js` and `game.js`.
 
-/// Fills the foot of the page.
+/// Fills the foot of the page. A `gust` is wind that nobody spoke: it carries
+/// words away on the walk around Ramble.
 struct GameField: View {
     private let guests: [FfiGuest]
     private let playing: [FfiGuest]
@@ -16,6 +17,7 @@ struct GameField: View {
     private let isLive: Bool
     private let wind: @MainActor () -> Double
     private let loud: @MainActor (FfiGuest) -> Double
+    private let gust: @MainActor () -> Double
 
     @State private var stage = GameStage()
     @Environment(\.accessibilityReduceMotion) private var still
@@ -24,7 +26,8 @@ struct GameField: View {
 
     init(
         guests: [FfiGuest], playing: [FfiGuest], peeks: [FfiGuest: Double],
-        isLive: Bool, wind: @escaping @MainActor () -> Double, loud: @escaping @MainActor (FfiGuest) -> Double
+        isLive: Bool, wind: @escaping @MainActor () -> Double, loud: @escaping @MainActor (FfiGuest) -> Double,
+        gust: @escaping @MainActor () -> Double = { 0 }
     ) {
         self.guests = guests
         self.playing = playing
@@ -32,6 +35,7 @@ struct GameField: View {
         self.isLive = isLive
         self.wind = wind
         self.loud = loud
+        self.gust = gust
     }
 
     var body: some View {
@@ -40,16 +44,16 @@ struct GameField: View {
         GeometryReader { place in
             FieldSurface(
                 ink: Bauspiel.Palette.ink, sky: ReedField.sky, sun: Bauspiel.Palette.live
-            ) { [stage, still, isActive, guests, playing, peeks, isLive, wind, loud, sheet] in
+            ) { [stage, still, isActive, guests, playing, peeks, isLive, wind, loud, gust, sheet] in
                 stage.configure(
                     guests: guests, playing: playing, peeks: peeks,
-                    isLive: isLive, isActive: isActive, wind: wind, loud: loud, sheet: sheet
+                    isLive: isLive, isActive: isActive, wind: wind, loud: loud, gust: gust, sheet: sheet
                 )
                 return stage.picturesPerSecond(still: still)
-            } picture: { [stage, still, isActive, guests, playing, peeks, isLive, wind, loud, sheet] width, height, time in
+            } picture: { [stage, still, isActive, guests, playing, peeks, isLive, wind, loud, gust, sheet] width, height, time in
                 stage.configure(
                     guests: guests, playing: playing, peeks: peeks,
-                    isLive: isLive, isActive: isActive, wind: wind, loud: loud, sheet: sheet
+                    isLive: isLive, isActive: isActive, wind: wind, loud: loud, gust: gust, sheet: sheet
                 )
                 return stage.snapshot(width: width, height: height, at: time, still: still)
             }
@@ -96,6 +100,7 @@ final class GameStage {
     private var isActive = true
     private var wind: @MainActor () -> Double = { 0 }
     private var loud: @MainActor (FfiGuest) -> Double = { _ in 0 }
+    private var gust: @MainActor () -> Double = { 0 }
     private var sheet: CGColor = CGColor(gray: 1, alpha: 1)
     private var last: TimeInterval?
 
@@ -114,10 +119,12 @@ final class GameStage {
         guests wanted: [FfiGuest], playing: [FfiGuest], peeks: [FfiGuest: Double],
         isLive: Bool, isActive: Bool = true,
         wind: @escaping @MainActor () -> Double, loud: @escaping @MainActor (FfiGuest) -> Double,
+        gust: @escaping @MainActor () -> Double = { 0 },
         sheet: CGColor
     ) {
         self.wind = wind
         self.loud = loud
+        self.gust = gust
         self.sheet = sheet
 
         // Coming back from an unfocused rest must not jump ahead by the elapsed pause.
@@ -170,7 +177,7 @@ final class GameStage {
         }
         let calm = field.grown == 1 && field.down == 0 && field.lying == 0 && field.level < 0.01
             && field.reeds.allSatisfy { abs($0.speed) < 0.15 }
-        return isLive || moving || !calm ? 60 : 20
+        return isLive || moving || !calm || gust() > 0 ? 60 : 20
     }
 
     func snapshot(width: Double, height: Double, at time: TimeInterval, still: Bool) -> StageSnapshot? {
@@ -256,7 +263,9 @@ final class GameStage {
         if still {
             current.stand(level: isLive ? min(1, max(0, wind())) : 0, phase: .listening)
         } else {
-            let level = isLive ? min(1, max(0, wind())) : ReedField.breeze(at: current.time)
+            // Nobody has to speak for a gust, so no sun comes up with it. While
+            // the microphone is open only the voice moves the field.
+            let level = isLive ? min(1, max(0, wind())) : max(ReedField.breeze(at: current.time), min(1, gust()))
             current.step(seconds, level: level, phase: .listening)
         }
         // Keep the sun hidden when the microphone is closed; `showsSun` gates painting on `isLive`.
