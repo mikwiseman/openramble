@@ -16,7 +16,9 @@ struct HomeFoot: View {
         ZStack(alignment: .bottom) {
             if let days {
                 if days.numbers.words > 0 {
-                    DaysFoot(days: days, field: field, open: open) { window.go(to: .year) }
+                    DaysFoot(days: days, field: field) { window.openFirst(of: $0, in: state) } openNumbers: {
+                        window.openNumbers($0)
+                    }
                 } else {
                     FirstDayFoot(field: field)
                 }
@@ -24,16 +26,6 @@ struct HomeFoot: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .background { NumbersWatch(state: state, days: $days) }
-    }
-
-    /// The first thing of that day in the list. What was deleted still counts,
-    /// so a day can have words and nothing to open.
-    private func open(_ day: Date) {
-        let said = state.history.map { HomeDay.Said(id: $0.id, date: $0.date) }
-            + state.recordings.map { HomeDay.Said(id: $0.id, date: $0.startedAt) }
-        guard let id = HomeDay.first(on: day, of: said) else { return }
-        window.scope = .all
-        window.open(id)
     }
 }
 
@@ -89,28 +81,22 @@ private struct DaysFoot: View {
     let days: HomeDays
     let field: CGFloat
     let open: (Date) -> Void
-    let openYear: () -> Void
+    let openNumbers: (NumbersView) -> Void
     /// The day under the pointer, or the one the arrow keys reached.
     @State private var day: Int?
     @FocusState private var isFocused: Bool
     @Environment(\.windowShape) private var shape
     @Environment(\.layoutDirection) private var direction
 
-    private var locale: Locale { L10n.shared.language.locale }
     private var last: Int { days.words.count - 1 }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             reeds
             HStack(alignment: .bottom, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L10n.tr("%lld words", shownWords)).written(WindowType.number)
-                    Text(line).written(WindowType.row, Bauspiel.Palette.secondary)
-                }
-                .lineLimit(1)
-                .accessibilityElement(children: .combine)
+                NumbersWords(words: L10n.tr("%lld words", shownWords), line: line) { openNumbers(.days) }
                 Spacer(minLength: 0)
-                if let year = days.year { YearThumbnail(year: year, open: openYear) }
+                if let year = days.year { YearThumbnail(year: year) { openNumbers(.year) } }
             }
             .padding(.bottom, HomeLayout.lift(days: field))
         }
@@ -121,7 +107,7 @@ private struct DaysFoot: View {
     private var shownWords: Int { shown.map { days.words[$0] } ?? days.numbers.words }
 
     private var line: String {
-        if let shown { return longDay(shown) }
+        if let shown { return NumbersAnswers.longDay(days.date(of: shown)) }
         return HomeWords.facts(minutesSaved: days.numbers.minutesSaved, daysInARow: days.numbers.daysInARow)
     }
 
@@ -145,7 +131,7 @@ private struct DaysFoot: View {
             .accessibilityElement()
             .accessibilityLabel(L10n.tr("Your numbers"))
             .accessibilityValue([
-                longDay(shown ?? last), L10n.tr("%lld words", days.words[shown ?? last]),
+                NumbersAnswers.longDay(days.date(of: shown ?? last)), L10n.tr("%lld words", days.words[shown ?? last]),
             ].joined(separator: ", "))
             .accessibilityAdjustableAction { step in
                 switch step {
@@ -169,10 +155,33 @@ private struct DaysFoot: View {
     }
 
     private func go(_ step: Int) { day = min(last, max(0, (shown ?? last) + step)) }
+}
 
-    /// "Thursday, December 3".
-    private func longDay(_ day: Int) -> String {
-        days.date(of: day).formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale).startingALine)
+/// How much was said. A click goes on to the page with all the numbers.
+private struct NumbersWords: View {
+    let words: String
+    let line: String
+    let open: () -> Void
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(words).written(WindowType.number)
+                Text(line).written(WindowType.row, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+            }
+            .lineLimit(1)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .focused($isFocused)
+        .modifier(FocusRing(shape: .rect(cornerRadius: 6), isShown: isFocused))
+        .animation(Bauspiel.Motion.quick, value: isHovered)
+        .onHover { isHovered = $0 }
+        .help(L10n.tr("Your numbers"))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(L10n.tr("Your numbers"))
     }
 }
 

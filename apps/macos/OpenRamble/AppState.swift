@@ -1887,6 +1887,8 @@ public final class AppState {
     public internal(set) var shapeProblem: ShapeProblem?
 
     public var rambleStats = RambleStatsSnapshot()
+    /// How often this person whispered here, and what their lips changed.
+    var whispersAndLips = WhispersAndLips()
     /// The person's other devices, with the same dictionary and numbers.
     private(set) var devices: Devices?
     public var momentFlagsByItemID: [UUID: MomentFlagTimeline] = [:]
@@ -1911,6 +1913,9 @@ public final class AppState {
     let momentFlagShortcutMonitor: (any ShortcutMonitoring)?
     @ObservationIgnored var crashRecoveryDraftStore: CrashRecoveryDraftStore?
     @ObservationIgnored var rambleStatsStore: RambleStatsStore?
+    @ObservationIgnored var whispersAndLipsStore: WhispersAndLipsStore?
+    /// The dictations are counted one after the other, in the order they ended.
+    @ObservationIgnored var signsCounting: Task<Void, Never>?
     @ObservationIgnored var momentFlagsFileURL: URL?
     @ObservationIgnored var lastLivePreviewText: String?
     @ObservationIgnored nonisolated(unsafe) var recoveryCheckpointTask: Task<Void, Never>?
@@ -3034,6 +3039,7 @@ public final class AppState {
             )
             rambleStatsStore = statsStore
             rambleStats = statsStore.load()
+            loadWhispersAndLips(from: try paths.support())
 
             devices = startDevices(
                 fileURL: try paths.support().appending(path: "devices.json", directoryHint: .notDirectory)
@@ -3675,6 +3681,10 @@ public final class AppState {
                     }
                 }
                 return true
+            }
+            controller.onTakeSigns = { [weak self] signs in
+                guard let self else { return }
+                countSigns(signs, id: takeSaveNotice?.entryID(for: signs.session))
             }
             controller.onTakeLeftForRecovery = { [weak self] session, file in
                 guard let self, let entryID = self.takeSaveNotice?.entryID(for: session),

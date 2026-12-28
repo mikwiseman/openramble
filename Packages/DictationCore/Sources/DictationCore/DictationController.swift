@@ -498,6 +498,10 @@ public final class DictationController {
     /// when set so a host can distinguish a late background file handover from
     /// the currently active foreground session.
     public var onFinishedTake: (@MainActor (FinishedTake) -> Bool)?
+    /// A finished take whose words were written, for the numbers about whispers
+    /// and lips. Called after `onFinishedTake`, so its row in the library is
+    /// there. The words and the sound are only lent for counting.
+    public var onTakeSigns: (@MainActor (TakeSigns) -> Void)?
     /// Called when a take's recording stays on disk for recovery after
     /// `onFinishedTake` declined it, so the host can tie it to a saved
     /// text-only History entry and retire it if that entry is deleted.
@@ -3877,6 +3881,7 @@ public final class DictationController {
             }
         }
         await lookAtTheMouth()
+        let sawTheMouth = seen != nil
         // The second one with the camera, for a take in which somebody else is heard.
         let cameraAnswer = cleaner(for: session)?.isOwnerValid == false ? nil : await writing?.seen()
         let choice = cameraAnswer?.choice
@@ -5127,6 +5132,8 @@ public final class DictationController {
 
             var acceptedFromCamera = fromEyes
             var finalSpoken = effectiveText
+            // Only to count what the camera changed, never to write it.
+            var withoutLips = fromEyes ? withoutCamera?.output.text : nil
             // Decide after the last wait. A new take, a cancelled camera, a
             // change to Voice Lock, dictionary/command rules, the half-word guard,
             // or the deadline can still veto a ready answer.
@@ -5141,6 +5148,7 @@ public final class DictationController {
                recognized.usedSpeakerConditioning || !lips.source.isVoiceLockOn(),
                lips.coordinator.isCurrent(takeNumber: lips.number),
                lips.source.deadlineClock.now < byLips.due {
+                withoutLips = withoutLips ?? finalOutput.text
                 run = byLips.run
                 finalOutput = run.output
                 effectiveWords = byLips.words
@@ -5184,6 +5192,7 @@ public final class DictationController {
                 (run, finalOutput, effectiveWords, wordsLeftOut) = (fallback, fallback.output, plain.words, plain.leftOut)
                 finalSpoken = plain.text
                 acceptedFromCamera = false
+                withoutLips = nil
                 checkedOtherVoice = false
             }
             if (whose != nil || draftHold != nil || whisperOwnerState?.answer != nil),
@@ -5239,6 +5248,7 @@ public final class DictationController {
                rechecked.review == (otherVoiceWaits?() == true), cleaner?.isOwnerValid == true,
                let current = secondEar?(), current.leadingEnglish?.followsVoices == true, maySuppressEnglish(current),
                shouldContinue(session), !isRunningTakeDeleted, scope.remaining() > .zero {
+                withoutLips = withoutLips ?? finalOutput.text
                 run = rechecked.improved
                 finalOutput = run.output
                 effectiveWords = []
@@ -5251,6 +5261,7 @@ public final class DictationController {
                cleaner?.isOwnerValid == true, let current = helper, current.whisperVoice != nil,
                current.leadingEnglish?.followsVoices == true, maySuppressEnglish(current),
                shouldContinue(session), !isRunningTakeDeleted, scope.remaining() > .zero {
+                withoutLips = withoutLips ?? finalOutput.text
                 run = whispered.withMouth
                 finalOutput = run.output
             }
@@ -5310,6 +5321,15 @@ public final class DictationController {
                 target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
                 keepForRecoveryOnLoss: wordsDidNotLand, trackRetryFile: true, session: session
             ) else { return }
+            // An instruction that changed a text is no dictation.
+            if !transformed, !finalOutput.text.isEmpty, !isRunningTakeDeleted {
+                onTakeSigns?(TakeSigns(
+                    session: session, text: finalOutput.text, withoutLips: withoutLips,
+                    sawLips: !cameraOff && (sawTheMouth || looked != nil || withoutLips != nil),
+                    isWhispered: whisperModeDetected,
+                    samples: bufferedSamples ?? []
+                ))
+            }
             guard case let .ended(notice) = outcome else { return }
             // Publish waiting words right before the final notice so a Delete all
             // crossing the archive wait cannot suppress the memory-only block.

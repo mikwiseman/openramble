@@ -13,6 +13,12 @@ struct DayField: View {
 
     /// A reed at the end of the field leans out of it.
     var sides = 20.0
+    /// The reed in full ink while no hand is there. Without it that is the last
+    /// one, today.
+    var resting: Int?
+    /// A part of the words of each reed. The field then stands in water: what is
+    /// said is above it, and the part lies in its reflection.
+    var below: [Int]?
 
     @State private var reeds = DayReeds()
     /// Where the hand is. A new place is a new picture.
@@ -23,9 +29,9 @@ struct DayField: View {
         GeometryReader { place in
             FieldSurface(ink: Bauspiel.Palette.ink, sides: sides) {
                 reeds.isStill ? 0 : 60
-            } picture: { [words, winds, day, hand, sides, still] width, height, time in
-                reeds.move(words, winds, beyond: sides, width: width, height: height, at: time, still: still)
-                return reeds.field(readingOut: hand == nil ? day ?? words.indices.last : day)
+            } picture: { [words, winds, below, day, resting, hand, sides, still] width, height, time in
+                reeds.move(words, winds, below: below, beyond: sides, width: width, height: height, at: time, still: still)
+                return reeds.drawing(readingOut: hand == nil ? day ?? resting ?? words.indices.last : day)
             }
             .padding(.horizontal, -sides)
             .frame(width: place.size.width)
@@ -72,31 +78,78 @@ func largeCount(_ text: String, face: String, size: CGFloat) -> AttributedString
 @MainActor
 private final class DayReeds {
     private var field: ReedField?
+    /// The part that lies in the water.
+    private var part: ReedField?
     private var words: [Int] = []
     private var winds: [Double] = []
+    private var below: [Int]?
     private var last: TimeInterval?
 
-    var isStill: Bool { field?.isStill ?? false }
+    var isStill: Bool { (field?.isStill ?? false) && (part?.isStill ?? true) }
 
-    func field(readingOut day: Int?) -> ReedField? {
+    func drawing(readingOut day: Int?) -> (any ReedDrawing)? {
         field?.chosen = day
-        return field
+        part?.chosen = day
+        guard let field, let part else { return field }
+        return Pond(field: field, part: part)
     }
 
     func move(
-        _ days: [Int], _ bends: [Double], beyond: Double, width: Double, height: Double, at time: TimeInterval, still: Bool
+        _ days: [Int], _ bends: [Double], below share: [Int]?, beyond: Double, width: Double, height: Double,
+        at time: TimeInterval, still: Bool
     ) {
         guard width > 0, height > 0, !days.isEmpty else { return }
-        if field?.width != width || field?.height != height || days != words || bends != winds {
+        // The water lies in the middle, so both sides of it have one measure.
+        let tall = share == nil ? height : height / 2
+        if field?.width != width || field?.height != tall || days != words || bends != winds || share != below {
             let isGrown = field?.grown == 1
-            field = .planted(days: days, winds: bends, width: width, height: height, beyond: beyond)
+            field = .planted(days: days, winds: bends, width: width, height: tall, beyond: beyond)
+            part = share.map {
+                .planted(days: $0, winds: bends, best: days.max(), width: width, height: tall, beyond: beyond)
+            }
             // Another width is not another spring.
-            if still || isGrown { field?.stand(level: 0, phase: .listening) }
-            (words, winds) = (days, bends)
+            if still || isGrown { stand() }
+            (words, winds, below) = (days, bends, share)
         }
-        if !still { field?.step(max(0, time - (last ?? time)), level: 0) }
+        if !still {
+            let seconds = max(0, time - (last ?? time))
+            field?.step(seconds, level: 0)
+            part?.step(seconds, level: 0)
+        }
         last = isStill ? nil : time
     }
 
-    func brush(at x: CGFloat, speed: Double) { field?.brush(at: x, speed: speed) }
+    private func stand() {
+        field?.stand(level: 0, phase: .listening)
+        part?.stand(level: 0, phase: .listening)
+    }
+
+    /// The water moves with the reeds, so a hand reaches both.
+    func brush(at x: CGFloat, speed: Double) {
+        field?.brush(at: x, speed: speed)
+        part?.brush(at: x, speed: speed)
+    }
+}
+
+/// Reeds at the water: all of the words above it, pale in the reflection, and in
+/// the reflection the part of them that somebody asks about.
+private struct Pond: ReedDrawing {
+    let field: ReedField
+    let part: ReedField
+
+    func draw(in context: CGContext, paint: ReedField.Paint) {
+        let water = field.height
+        field.draw(in: context, paint: paint)
+        context.saveGState()
+        context.translateBy(x: 0, y: water * 2)
+        context.scaleBy(x: 1, y: -1)
+        context.saveGState()
+        context.setAlpha(0.28)
+        field.draw(in: context, paint: paint)
+        context.restoreGState()
+        part.draw(in: context, paint: paint)
+        context.restoreGState()
+        context.setFillColor(paint.ink.copy(alpha: 0.22) ?? paint.ink)
+        context.fill(CGRect(x: 0, y: water - 0.5, width: field.width, height: 1))
+    }
 }

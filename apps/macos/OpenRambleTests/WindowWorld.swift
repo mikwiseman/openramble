@@ -16,6 +16,9 @@ final class WindowWorld {
         case ordinary
         /// The same as `ordinary`, after a year with Ramble.
         case wholeYear
+        /// The same after months of talking at every hour, with whispers in them
+        /// and with lips.
+        case wellCounted
         /// Everything is allowed and here, and nothing was said yet.
         case firstDay
         /// Nothing is allowed yet, and the speech model is on its way.
@@ -65,6 +68,10 @@ final class WindowWorld {
             try Self.fill(paths, with: Self.dictations())
         case .wholeYear:
             try Self.fill(paths, with: Self.dictations(), days: 365)
+        case .wellCounted:
+            try Self.fill(paths, with: Self.dictations() + Self.earlier(260), days: 365)
+            let counted = try paths.support().appending(path: WhispersAndLipsStore.fileName)
+            try WhispersAndLipsStore(fileURL: counted).save(Self.whispersAndLips())
         case let .large(count):
             try Self.fill(paths, with: Self.dictations(count))
         case .firstDay, .firstRun:
@@ -75,7 +82,7 @@ final class WindowWorld {
         await state.refreshModelState()
         state.refreshPermissions()
         switch kind {
-        case .ordinary, .wholeYear, .large:
+        case .ordinary, .wholeYear, .wellCounted, .large:
             // The newest word is the first of the page.
             for word in Self.words.reversed() { state.addDictionaryWord(written: word.written, heardAs: word.said) }
             state.addSnippet(trigger: "sign off", expansion: "Thank you, and see you on Thursday.")
@@ -292,6 +299,50 @@ final class WindowWorld {
             )
         }
         return first.sorted { $0.date > $1.date } + older
+    }
+
+    /// The same takes in the weeks before, spoken faster and slower and most of
+    /// all in the late morning.
+    private static func earlier(_ count: Int) -> [HistoryEntry] {
+        var chance = MadeUpVoice.Chance(seed: 31)
+        let hours = [0, 7, 8, 8, 9, 9, 9, 10, 10, 10, 10, 11, 11, 11, 11, 11, 12, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 19, 21, 22, 23]
+        return (0..<count).map { index in
+            let take = takes[Int(chance.next() * Double(takes.count)) % takes.count]
+            let words = RambleTakeMetrics.countWords(in: take.text)
+            let pace = 112 + 66 * chance.next() + (index == 9 ? 52 : 0)
+            return HistoryEntry(
+                id: id(5_000 + index),
+                date: date(daysAgo: 3 + index / 5, hours[Int(chance.next() * Double(hours.count)) % hours.count], index % 60),
+                text: take.text,
+                audioFileName: soundName(take.said),
+                durationSeconds: Double(words) * 60 / pace,
+                language: take.isRussian ? "ru" : "en",
+                appName: take.app
+            )
+        }
+        .sorted { $0.date > $1.date }
+    }
+
+    /// Whispers on some days of the last weeks, and forty dictations that were
+    /// also read from the lips.
+    private static func whispersAndLips() -> WhispersAndLips {
+        var counted = WhispersAndLips()
+        var chance = MadeUpVoice.Chance(seed: 32)
+        for day in (0..<40).reversed() where chance.next() < 0.6 {
+            let whisper = CountedSigns(
+                words: 8 + Int(70 * chance.next()), isWhispered: true, lipWords: nil, date: date(daysAgo: day, 22, 10)
+            )
+            counted.add(whisper, id: nil)
+        }
+        for index in 0..<40 {
+            let words = 9 + Int(62 * chance.next())
+            let share = index % 4 == 1 ? 0 : 0.05 + 0.3 * chance.next()
+            let look = CountedSigns(
+                words: words, isWhispered: false, lipWords: Int(Double(words) * share), date: date(daysAgo: (39 - index) / 3, 11, 20)
+            )
+            counted.add(look, id: id(5_000 + index))
+        }
+        return counted
     }
 
     // MARK: - On disk

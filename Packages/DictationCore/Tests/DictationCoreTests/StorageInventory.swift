@@ -340,6 +340,14 @@ public enum StorageInventory {
                 backup: .excluded
             ),
             FileEntry(
+                name: "whispers-and-lips.json",
+                match: .exact("whispers-and-lips.json"),
+                what: "Counts of whispers and of words the lips changed, by calendar day; no words, sound or pictures",
+                deletedBy: [.manualOrAppRemoval],
+                mode: 0o600,
+                backup: .excluded
+            ),
+            FileEntry(
                 name: "devices.json",
                 match: .exact("devices.json"),
                 what: "Local-network device sync keys and paired device list",

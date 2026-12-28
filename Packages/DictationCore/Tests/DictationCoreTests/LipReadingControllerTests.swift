@@ -542,6 +542,8 @@ final class LipReadingControllerTests: XCTestCase {
             )
         }
 
+        var signs: [TakeSigns] = []
+        controller.onTakeSigns = { signs.append($0) }
         await runDictation(controller, clock: clock, advanceBy: duration)
 
         let pasted = await inserter.insertedTexts
@@ -550,6 +552,9 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(camera.finishCount, 1)
         XCTAssertFalse(camera.isActive, "camera light must be off after key-up")
         XCTAssertEqual(joiner.requests.count, 1)
+        XCTAssertEqual(signs.map(\.text), ["The CAT-9 sat"])
+        XCTAssertEqual(signs.map(\.withoutLips), ["The bat sat"], "what the lips changed can be counted")
+        XCTAssertEqual(signs.first?.counted(at: .now).lipWords, 1)
     }
 
     // MARK: - Every failure returns today's text byte-for-byte, pasted once
@@ -578,10 +583,15 @@ final class LipReadingControllerTests: XCTestCase {
             LipReadingSource(config: readyConfig, camera: camera, joiner: joiner, nowSeconds: { clock.now })
         }
 
+        var signs: [TakeSigns] = []
+        controller.onTakeSigns = { signs.append($0) }
         await runDictation(controller, clock: clock, advanceBy: duration)
         let pasted = await inserter.insertedTexts
         XCTAssertEqual(pasted, ["The bat sat"])
         XCTAssertEqual(joiner.requests.count, 0)
+        XCTAssertEqual(signs.count, 1, "a take without the camera may still be a whisper")
+        XCTAssertEqual(signs.first?.sawLips, false)
+        XCTAssertNil(signs.first?.withoutLips)
     }
 
     func testNoFaceReturnsTodayTextByteForBytePastedOnce() async {

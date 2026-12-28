@@ -314,11 +314,43 @@ final class WindowPicturesTests: XCTestCase {
         let world = try await makeWorld(.wholeYear)
         for look in looks {
             let stage = try await show(world, look)
-            stage.change { $0.go(to: .year) }
+            stage.change { $0.openNumbers(.year) }
             // It is written in front of the person, longer than a page needs to
             // stand.
             try await stage.settle(for: folder != nil)
             try await see("year", on: stage)
+        }
+    }
+
+    /// Every question about how somebody speaks, with its answer and its field.
+    func testTheNumbers() async throws {
+        let world = try await makeWorld(.wellCounted)
+        XCTAssertEqual(world.state.whispersAndLips.looks, 40)
+        let asked = NumbersView.allCases.filter { $0 != .year }
+        for look in looks {
+            let stage = try await show(world, look)
+            for view in asked { try await see("numbers-\(view.rawValue)", on: stage) { $0.openNumbers(view) } }
+        }
+        for language in [AppLanguage.russian, .hebrew, .german] {
+            L10n.shared.language = language
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .hebrew))
+            for view in asked { try await see("numbers-\(view.rawValue)-\(language.rawValue)", on: stage) { $0.openNumbers(view) } }
+        }
+    }
+
+    /// Before anything was said, and with old dictations that nobody asked for a
+    /// whisper or for lips.
+    func testTheNumbersOnTheirFirstDay() async throws {
+        for (name, kind) in [("nothing", WindowWorld.Kind.firstDay), ("no-lips", .ordinary)] {
+            let world = try await makeWorld(kind)
+            // The question is there only where Ramble can read lips.
+            world.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
+            for look in looks {
+                let stage = try await show(world, look)
+                for view in [NumbersView.hours, .word, .whispers, .lips] {
+                    try await see("numbers-\(name)-\(view.rawValue)", on: stage) { $0.openNumbers(view) }
+                }
+            }
         }
     }
 
