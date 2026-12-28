@@ -535,6 +535,28 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    func testRevokingTheJudgeCannotReleaseWordsReadOnlyForReview() async throws {
+        let valid = MeasurementBox<Bool>()
+        valid.set(true)
+        let judge = PretendJudge { _, _ in WhisperOwnerAnswer(lands: false, clearest: Self.clearestAudio) }
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in XCTFail("blank beside others"); return nil }
+        let out = try await runTake(
+            samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000),
+            signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            transcribeSamples: { samples in
+                if samples == Self.clearestAudio { valid.set(false) }
+                return ASRResult(text: samples == Self.clearestAudio ? "from the next desk" : "", audioDuration: 2,
+                                 processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: ear, whisperOwner: WhisperOwnerSource(judge: judge, isOwnerValid: { valid.get() == true }),
+            configure: { $0.expectsEnglish = true }
+        )
+        XCTAssertEqual(valid.get(), false)
+        XCTAssertEqual(out.typed, [])
+        XCTAssertEqual(out.waiting, "From the next desk")
+    }
+
     func testABlankLockBesideOthersCannotRecoverABystander() async throws {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.sureEnglish = { _ in [] }

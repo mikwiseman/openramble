@@ -5393,7 +5393,8 @@ public final class DictationController {
         case .holdUnverifiedWhisper:
             return .unverifiedWhisper
         case .today:
-            break
+            // Revocation while reading the judge's sound cannot release its words.
+            if whisperOwnerState?.usedClearest == true, !acceptedFromCamera { return .unverifiedWhisper }
         }
         if let draftHold {
             guard isVoiceLockActive else { return nil }
