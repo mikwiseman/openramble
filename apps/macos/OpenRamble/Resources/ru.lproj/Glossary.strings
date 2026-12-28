@@ -173,7 +173,6 @@
 "You choose when to install" = "Когда установить, решаете вы";
 "Never your words. It goes nowhere until you send it" = "Без ваших слов. Отчёт останется здесь, пока вы его не отправите";
 "Save a report" = "Сохранить отчёт";
-"Show me" = "Показать";
 "Credits" = "Авторы";
 "Models and libraries…" = "Модели и библиотеки…";
 "All licenses…" = "Все лицензии…";
@@ -533,3 +532,32 @@
 "That is %@ × %@." = "Это %@ × «%@».";
 "Alice in Wonderland" = "Алиса в Стране чудес";
 "War and Peace" = "Война и мир";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Поехали";
+"Starts one download, %@ MB. No account." = "Начнётся одна загрузка, %@ МБ. Без аккаунта.";
+"Say hello." = "Скажите «привет».";
+"The reeds bend when Ramble hears you." = "Камыш гнётся, когда Ramble вас слышит.";
+"There you are." = "А вот и вы.";
+"The red sun is up only while the microphone is open." = "Красное солнце светит, только пока включён микрофон.";
+"Next" = "Дальше";
+"Finish" = "Закончить";
+"Let Ramble type for you." = "Пусть Ramble печатает за вас.";
+"Now change your mind." = "Теперь передумайте.";
+"Say it just like this, in one go." = "Скажите именно так, на одном дыхании.";
+"Ramble keeps what you meant." = "Ramble оставил то, что вы имели в виду.";
+"Almost. Once more, in one go." = "Почти. Ещё раз, на одном дыхании.";
+"The next table talks too." = "За соседним столом тоже говорят.";
+"Whose words do you want?" = "Чьи слова вам нужны?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Давайте запустим во вторник [ты кота покормил] и покажем всем [два капучино, пожалуйста] новую страницу.";
+"Only your words stay." = "Остались только ваши слова.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Это Voice Lock. Ваш голос он выучит за 15 секунд.";
+"That is Voice Lock. Ramble knows your voice already." = "Это Voice Lock. Ramble уже знает ваш голос.";
+"Teach it my voice" = "Научить моему голосу";
+"Your voice, in a loud café." = "Ваш голос в шумном кафе.";
+"Ramble writes only you." = "Ramble записывает только вас.";
+"It can read your lips too." = "Ещё он читает по губам.";
+"The words are on their way." = "Слова уже в пути.";
+"Go and ramble." = "Говорите на здоровье.";
+"Play it again any time: Help menu, “%@”." = "Повторить можно в любой момент: меню «Справка», «%@».";
+"Show me around" = "Показать, что к чему";

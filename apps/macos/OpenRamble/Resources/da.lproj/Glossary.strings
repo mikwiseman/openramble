@@ -173,7 +173,6 @@
 "You choose when to install" = "Du vælger selv, hvornår du installerer";
 "Never your words. It goes nowhere until you send it" = "Aldrig dine ord. Rapporten bliver her, indtil du sender den";
 "Save a report" = "Gem en rapport";
-"Show me" = "Vis mig det";
 "Credits" = "Anerkendelser";
 "Models and libraries…" = "Modeller og biblioteker…";
 "All licenses…" = "Alle licenser…";
@@ -533,3 +532,32 @@
 "That is %@ × %@." = "Det er %@ × %@.";
 "Alice in Wonderland" = "Alice i Eventyrland";
 "War and Peace" = "Krig og fred";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Så går vi i gang";
+"Starts one download, %@ MB. No account." = "Starter én hentning, %@ MB. Ingen konto.";
+"Say hello." = "Sig hej.";
+"The reeds bend when Ramble hears you." = "Sivene bøjer sig, når Ramble hører dig.";
+"There you are." = "Der er du.";
+"The red sun is up only while the microphone is open." = "Den røde sol er kun oppe, mens mikrofonen er åben.";
+"Next" = "Næste";
+"Finish" = "Afslut";
+"Let Ramble type for you." = "Lad Ramble skrive for dig.";
+"Now change your mind." = "Skift nu mening.";
+"Say it just like this, in one go." = "Sig det præcis sådan her, i ét stræk.";
+"Ramble keeps what you meant." = "Ramble beholder det, du mente.";
+"Almost. Once more, in one go." = "Næsten. En gang til, i ét stræk.";
+"The next table talks too." = "Nabobordet taler også.";
+"Whose words do you want?" = "Hvis ord vil du have?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Lad os lancere på tirsdag [har du fodret katten] og vise alle [to flat white, tak] den nye side.";
+"Only your words stay." = "Kun dine ord bliver.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Det er Voice Lock. Det tager 15 sekunder at lære din stemme.";
+"That is Voice Lock. Ramble knows your voice already." = "Det er Voice Lock. Ramble kender allerede din stemme.";
+"Teach it my voice" = "Lær Ramble min stemme";
+"Your voice, in a loud café." = "Din stemme på en larmende café.";
+"Ramble writes only you." = "Ramble skriver kun dig.";
+"It can read your lips too." = "Den kan også læse på læberne.";
+"The words are on their way." = "Ordene er på vej.";
+"Go and ramble." = "Tal løs.";
+"Play it again any time: Help menu, “%@”." = "Prøv igen når som helst: menuen Hjælp, “%@”.";
+"Show me around" = "Vis mig rundt";

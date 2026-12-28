@@ -173,7 +173,6 @@
 "You choose when to install" = "Sinä päätät, milloin asennetaan";
 "Never your words. It goes nowhere until you send it" = "Ei koskaan sanojasi. Raportti pysyy täällä, kunnes lähetät sen";
 "Save a report" = "Tallenna raportti";
-"Show me" = "Näytä";
 "Credits" = "Tekijät";
 "Models and libraries…" = "Mallit ja kirjastot…";
 "All licenses…" = "Kaikki lisenssit…";
@@ -533,3 +532,32 @@
 "That is %@ × %@." = "Se on %@ × %@.";
 "Alice in Wonderland" = "Liisa Ihmemaassa";
 "War and Peace" = "Sota ja rauha";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Aloitetaan";
+"Starts one download, %@ MB. No account." = "Käynnistää yhden latauksen, %@ Mt. Ei tiliä.";
+"Say hello." = "Sano hei.";
+"The reeds bend when Ramble hears you." = "Ruoko taipuu, kun Ramble kuulee sinut.";
+"There you are." = "Siinähän sinä olet.";
+"The red sun is up only while the microphone is open." = "Punainen aurinko näkyy vain, kun mikrofoni on auki.";
+"Next" = "Seuraava";
+"Finish" = "Lopeta";
+"Let Ramble type for you." = "Anna Ramblen kirjoittaa puolestasi.";
+"Now change your mind." = "Muuta nyt mielesi.";
+"Say it just like this, in one go." = "Sano se juuri näin, yhteen menoon.";
+"Ramble keeps what you meant." = "Ramble pitää sen, mitä tarkoitit.";
+"Almost. Once more, in one go." = "Melkein. Vielä kerran, yhteen menoon.";
+"The next table talks too." = "Naapuripöytäkin puhuu.";
+"Whose words do you want?" = "Kenen sanat haluat?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Julkaistaan tiistaina [ruokitko kissan] ja näytetään kaikille [kaksi cappuccinoa, kiitos] uusi sivu.";
+"Only your words stay." = "Vain sinun sanasi jäävät.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Tämä on Voice Lock. Se oppii äänesi 15 sekunnissa.";
+"That is Voice Lock. Ramble knows your voice already." = "Tämä on Voice Lock. Ramble tuntee jo äänesi.";
+"Teach it my voice" = "Opeta Ramblelle ääneni";
+"Your voice, in a loud café." = "Äänesi meluisassa kahvilassa.";
+"Ramble writes only you." = "Ramble kirjoittaa vain sinut.";
+"It can read your lips too." = "Se osaa myös lukea huulilta.";
+"The words are on their way." = "Sanat ovat matkalla.";
+"Go and ramble." = "Anna puheen virrata.";
+"Play it again any time: Help menu, “%@”." = "Uudestaan milloin vain: Ohje-valikko, ”%@”.";
+"Show me around" = "Näytä paikat";

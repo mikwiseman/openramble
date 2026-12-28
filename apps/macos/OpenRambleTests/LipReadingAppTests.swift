@@ -577,7 +577,7 @@ final class LipReadingAppTests: XCTestCase {
 
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
         XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, file.path)
-        XCTAssertNil(state.missingLips)
+        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")), "the lips need a taught voice")
         XCTAssertNil(state.eyesTakeSource())
 
         try FileManager.default.removeItem(at: file)

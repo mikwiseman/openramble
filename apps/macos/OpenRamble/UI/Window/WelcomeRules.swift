@@ -5,6 +5,9 @@ import LocalASR
 
 /// Which beat of first-start onboarding `WelcomePage` is showing.
 enum WelcomeStage: Equatable, Sendable {
+    /// The walk around Ramble, one thing at a time: `AroundPage`.
+    case around
+    /// Everything it needs, as a list.
     case setup
     case tryIt
 }
@@ -204,6 +207,14 @@ enum WelcomeExit: Equatable {
     }
 }
 
+/// What the pad asks for.
+enum WelcomeDare: Equatable, Sendable {
+    /// The first sentence.
+    case speak
+    /// A sentence that takes something back halfway.
+    case changeYourMind
+}
+
 /// Pure rules for the live first-sentence Try-It beat inside onboarding.
 enum WelcomeTrialRules {
     enum Mode: Equatable, Sendable {
@@ -248,6 +259,43 @@ enum WelcomeTrialRules {
             return L10n.mac("Hold the key, say a sentence, and let go. Your words appear below.")
         case .voiceNote:
             return L10n.mac("Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime.")
+        }
+    }
+
+    /// The same on the walk, where the next scene waits: it says what there is
+    /// to know, and no more.
+    static func leadOnTheWalk(
+        _ dare: WelcomeDare,
+        mode: Mode,
+        hasSentence: Bool,
+        isFollowed: Bool,
+        dictationState: DictationState,
+        isHandsFree: Bool,
+        hotkeyInSentence: String,
+        hotkeyShort: String
+    ) -> String {
+        if let live = HomeWords.whileTaking(dictationState, isHandsFree: isHandsFree, key: hotkeyInSentence) {
+            return live
+        }
+        switch dare {
+        case .speak:
+            if hasSentence, mode == .dictation {
+                return L10n.mac("Your words land at the cursor, in any app. Press twice to talk with your hands free.")
+            }
+            return lead(
+                mode: mode, hasSentence: hasSentence, dictationState: dictationState, isHandsFree: isHandsFree,
+                hotkeyInSentence: hotkeyInSentence, hotkeyShort: hotkeyShort
+            )
+        case .changeYourMind:
+            guard hasSentence else { return L10n.mac("Say it just like this, in one go.") }
+            return isFollowed ? L10n.mac("Ramble keeps what you meant.") : L10n.mac("Almost. Once more, in one go.")
+        }
+    }
+
+    static func samplePrompt(for dare: WelcomeDare, language: AppLanguage = L10n.shared.language) -> String {
+        switch dare {
+        case .speak: samplePrompt
+        case .changeYourMind: ChangedMind.line(in: language.rawValue)?.before ?? samplePrompt
         }
     }
 

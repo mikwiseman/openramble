@@ -8945,6 +8945,8 @@ public final class AppState {
         installModel()
     }
 
+    /// "Show me around": the first minutes once more, over everything that is
+    /// there. It writes no setting and forgets nothing.
     public func startOnboardingReplay() {
         onboardingLaunchRequest = .replay()
     }

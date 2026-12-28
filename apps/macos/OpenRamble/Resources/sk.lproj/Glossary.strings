@@ -173,7 +173,6 @@
 "You choose when to install" = "Kedy inštalovať, rozhodujete vy";
 "Never your words. It goes nowhere until you send it" = "Bez vašich slov. Nikam nepôjde, kým ju nepošlete";
 "Save a report" = "Uložiť správu";
-"Show me" = "Ukázať";
 "Credits" = "Autori";
 "Models and libraries…" = "Modely a knižnice…";
 "All licenses…" = "Všetky licencie…";
@@ -533,3 +532,32 @@
 "That is %@ × %@." = "To je %@ × %@.";
 "Alice in Wonderland" = "Alica v krajine zázrakov";
 "War and Peace" = "Vojna a mier";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Poďme na to";
+"Starts one download, %@ MB. No account." = "Spustí sa jedno sťahovanie, %@ MB. Bez účtu.";
+"Say hello." = "Povedzte ahoj.";
+"The reeds bend when Ramble hears you." = "Trstina sa ohne, keď vás Ramble počuje.";
+"There you are." = "Tu ste.";
+"The red sun is up only while the microphone is open." = "Červené slnko svieti, len kým je zapnutý mikrofón.";
+"Next" = "Ďalej";
+"Finish" = "Skončiť";
+"Let Ramble type for you." = "Nechajte Ramble písať za vás.";
+"Now change your mind." = "Teraz si to rozmyslite.";
+"Say it just like this, in one go." = "Povedzte to presne takto, na jeden dych.";
+"Ramble keeps what you meant." = "Ramble nechal to, čo ste mali na mysli.";
+"Almost. Once more, in one go." = "Skoro. Ešte raz, na jeden dych.";
+"The next table talks too." = "Pri vedľajšom stole sa tiež rozprávajú.";
+"Whose words do you want?" = "Koho slová chcete?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Spustime to v utorok [kŕmil si mačku] a ukážme všetkým [dve kapučína, prosím] novú stránku.";
+"Only your words stay." = "Zostali len vaše slová.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "To je Voice Lock. Váš hlas sa naučí za 15 sekúnd.";
+"That is Voice Lock. Ramble knows your voice already." = "To je Voice Lock. Ramble už váš hlas pozná.";
+"Teach it my voice" = "Naučiť Ramble môj hlas";
+"Your voice, in a loud café." = "Váš hlas v hlučnej kaviarni.";
+"Ramble writes only you." = "Ramble zapisuje len vás.";
+"It can read your lips too." = "Vie aj čítať z pier.";
+"The words are on their way." = "Slová sú už na ceste.";
+"Go and ramble." = "A teraz hovorte, koľko chcete.";
+"Play it again any time: Help menu, “%@”." = "Znova kedykoľvek: ponuka Pomocník, „%@“.";
+"Show me around" = "Previesť ma";

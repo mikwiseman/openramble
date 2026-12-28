@@ -295,7 +295,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .report:
             return [L10n.mac("Save a report", language: language)]
         case .howItWorks:
-            return [L10n.mac("Show me", language: language)]
+            return [L10n.mac("Show me around", language: language)]
         default:
             return []
         }

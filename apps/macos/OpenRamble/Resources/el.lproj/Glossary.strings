@@ -173,7 +173,6 @@
 "You choose when to install" = "Εσείς επιλέγετε πότε θα γίνει η εγκατάσταση";
 "Never your words. It goes nowhere until you send it" = "Ποτέ τα λόγια σας. Δεν πηγαίνει πουθενά αν δεν τη στείλετε εσείς";
 "Save a report" = "Αποθήκευση αναφοράς";
-"Show me" = "Δείξε μου";
 "Credits" = "Συντελεστές";
 "Models and libraries…" = "Μοντέλα και βιβλιοθήκες…";
 "All licenses…" = "Όλες οι άδειες χρήσης…";
@@ -533,3 +532,32 @@
 "That is %@ × %@." = "Είναι %@ × %@.";
 "Alice in Wonderland" = "Η Αλίκη στη Χώρα των Θαυμάτων";
 "War and Peace" = "Πόλεμος και Ειρήνη";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Πάμε";
+"Starts one download, %@ MB. No account." = "Ξεκινά μία λήψη, %@ MB. Χωρίς λογαριασμό.";
+"Say hello." = "Πείτε γεια.";
+"The reeds bend when Ramble hears you." = "Τα καλάμια λυγίζουν όταν σας ακούει το Ramble.";
+"There you are." = "Να σας.";
+"The red sun is up only while the microphone is open." = "Ο κόκκινος ήλιος φαίνεται μόνο όσο είναι ανοιχτό το μικρόφωνο.";
+"Next" = "Επόμενο";
+"Finish" = "Τέλος";
+"Let Ramble type for you." = "Αφήστε το Ramble να γράφει για εσάς.";
+"Now change your mind." = "Τώρα αλλάξτε γνώμη.";
+"Say it just like this, in one go." = "Πείτε το ακριβώς έτσι, με μια ανάσα.";
+"Ramble keeps what you meant." = "Το Ramble κρατά αυτό που εννοούσατε.";
+"Almost. Once more, in one go." = "Σχεδόν. Άλλη μία φορά, με μια ανάσα.";
+"The next table talks too." = "Μιλά και το διπλανό τραπέζι.";
+"Whose words do you want?" = "Ποιανού τα λόγια θέλετε;";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Ας ξεκινήσουμε την Τρίτη [τάισες τη γάτα] και ας δείξουμε σε όλους [δύο καπουτσίνο, παρακαλώ] τη νέα σελίδα.";
+"Only your words stay." = "Μένουν μόνο τα δικά σας λόγια.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Αυτό είναι το Voice Lock. Μαθαίνει τη φωνή σας σε 15 δευτερόλεπτα.";
+"That is Voice Lock. Ramble knows your voice already." = "Αυτό είναι το Voice Lock. Το Ramble ξέρει ήδη τη φωνή σας.";
+"Teach it my voice" = "Εκμάθηση της φωνής μου";
+"Your voice, in a loud café." = "Η φωνή σας σε μια πολύβουη καφετέρια.";
+"Ramble writes only you." = "Το Ramble γράφει μόνο εσάς.";
+"It can read your lips too." = "Διαβάζει και τα χείλη σας.";
+"The words are on their way." = "Οι λέξεις είναι στον δρόμο.";
+"Go and ramble." = "Μιλήστε ελεύθερα.";
+"Play it again any time: Help menu, “%@”." = "Ξανά όποτε θέλετε: μενού «Βοήθεια», «%@».";
+"Show me around" = "Ξενάγησέ με";

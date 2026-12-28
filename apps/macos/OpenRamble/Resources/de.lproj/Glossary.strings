@@ -173,7 +173,6 @@
 "You choose when to install" = "Du entscheidest, wann installiert wird";
 "Never your words. It goes nowhere until you send it" = "Nie deine Worte. Der Bericht bleibt hier, bis du ihn sendest";
 "Save a report" = "Bericht sichern";
-"Show me" = "Zeig es mir";
 "Credits" = "Danksagungen";
 "Models and libraries…" = "Modelle und Bibliotheken …";
 "All licenses…" = "Alle Lizenzen …";
@@ -533,3 +532,32 @@
 "That is %@ × %@." = "Das ist %@ × %@.";
 "Alice in Wonderland" = "Alice im Wunderland";
 "War and Peace" = "Krieg und Frieden";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Los geht’s";
+"Starts one download, %@ MB. No account." = "Startet einen Download, %@ MB. Kein Konto.";
+"Say hello." = "Sag Hallo.";
+"The reeds bend when Ramble hears you." = "Das Schilf biegt sich, wenn Ramble dich hört.";
+"There you are." = "Da bist du ja.";
+"The red sun is up only while the microphone is open." = "Die rote Sonne steht nur am Himmel, solange das Mikrofon offen ist.";
+"Next" = "Weiter";
+"Finish" = "Beenden";
+"Let Ramble type for you." = "Lass Ramble für dich tippen.";
+"Now change your mind." = "Jetzt überleg es dir anders.";
+"Say it just like this, in one go." = "Sag es genau so, in einem Zug.";
+"Ramble keeps what you meant." = "Ramble behält, was du gemeint hast.";
+"Almost. Once more, in one go." = "Fast. Noch einmal, in einem Zug.";
+"The next table talks too." = "Der Nebentisch redet auch.";
+"Whose words do you want?" = "Wessen Worte willst du?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Lass uns am Dienstag starten [hast du die Katze gefüttert] und allen [zwei Cappuccino, bitte] die neue Seite zeigen.";
+"Only your words stay." = "Nur deine Worte bleiben.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Das ist Voice Lock. In 15 Sekunden lernt es deine Stimme.";
+"That is Voice Lock. Ramble knows your voice already." = "Das ist Voice Lock. Ramble kennt deine Stimme schon.";
+"Teach it my voice" = "Ramble meine Stimme beibringen";
+"Your voice, in a loud café." = "Deine Stimme in einem lauten Café.";
+"Ramble writes only you." = "Ramble schreibt nur dich.";
+"It can read your lips too." = "Es kann auch von deinen Lippen lesen.";
+"The words are on their way." = "Die Wörter sind unterwegs.";
+"Go and ramble." = "Rede einfach drauflos.";
+"Play it again any time: Help menu, “%@”." = "Jederzeit noch einmal: im Menü Hilfe, „%@“.";
+"Show me around" = "Zeig mir alles";

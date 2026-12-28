@@ -1,4 +1,5 @@
 import AppKit
+import DictationAudio
 import DictationCore
 import SwiftUI
 import XCTest
@@ -392,6 +393,90 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
+    /// The walk around Ramble has its buttons in one place, in front of the
+    /// field in every window. Whoever has everything already walks through it
+    /// and finds everything as it was.
+    func testTheWalkGoesOnByItsButtonsAndChangesNothing() async throws {
+        let said = try dictate("Leave the keys on the table.")
+        harness.permissions.microphoneGranted = true
+        harness.permissions.accessibilityGranted = true
+        try harness.installModelMarker()
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        let state = harness.makeState(), model = WindowModel()
+        let mic = QuietMicrophone()
+        state.makeGameMicrophone = { _ in mic }
+        await state.refreshModelState()
+        state.reloadHistoryForTests()
+        func kept() -> [String: String] {
+            harness.defaults.dictionaryRepresentation()
+                .filter { !$0.key.hasPrefix("NS") && !$0.key.hasPrefix("Apple") }
+                .mapValues { String(describing: $0) }
+        }
+
+        for size in [NSSize(width: 1_180, height: 760), NSSize(width: 620, height: 560)] {
+            model.go(to: .dictionary)
+            let window = show(state, model)
+            window.setContentSize(size)
+            try await Task.sleep(for: .milliseconds(200))
+            let before = kept()
+
+            state.startOnboardingReplay()
+            model.carryOut(.page(.welcome))
+            XCTAssertEqual(model.page, .welcome)
+            try await wait("the walk begins") { state.onboardingLaunchRequest == nil }
+            XCTAssertEqual(model.welcomeStage, .around)
+            for (name, next) in [
+                (L10n.mac("Let’s go"), AroundScene.say), (L10n.tr("Skip"), .key), (L10n.tr("Skip"), .mind),
+                (L10n.tr("Skip"), .onlyYou),
+            ] {
+                try await click(name, in: window)
+                try await wait("\(next) after \(name) in \(size)") { model.around.scene == next }
+            }
+            try await click(L10n.mac("Finish"), in: window)
+            try await wait("back where it was asked for") { model.page == .dictionary }
+            XCTAssertEqual(kept(), before, "nothing of the person's is changed")
+            XCTAssertEqual(state.history.map(\.id), [said])
+            XCTAssertTrue(state.hasCompletedOnboarding)
+            window.close()
+        }
+        try await wait("the microphone is closed behind the person") { !mic.isOpen }
+    }
+
+    /// The words that are taken back stand in the pad first, and then the wind
+    /// takes them.
+    func testAChangeOfMindIsSeenOnTheWalk() async throws {
+        try harness.installModelMarker()
+        let takeOverlay = FakeTakeOverlay()
+        harness.overlayOverride = takeOverlay
+        harness.targetOverride = TargetApplication(
+            bundleIdentifier: Bundle.main.bundleIdentifier,
+            processIdentifier: ProcessInfo.processInfo.processIdentifier,
+            localizedName: "Ramble"
+        )
+        let line = try XCTUnwrap(ChangedMind.line(in: "en"))
+        harness.transcription.text = line.before
+
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        await state.refreshModelState()
+        let model = WindowModel()
+        model.carryOut(.page(.welcome))
+        model.around = AroundWalk(at: .mind)
+        let host = showFront(WelcomePage(state: state, window: model))
+        try await wait("the pad has the keyboard") { host.firstResponder is NSTextView }
+
+        harness.monitor.onPress?()
+        try await wait("it listens") { state.dictationState == .listening }
+        harness.monitor.onRelease?()
+        try await wait("everything that was said") { self.axStrings().contains(line.before) }
+        XCTAssertEqual(model.welcomeTrialText, line.after)
+        try await wait("only what was meant") {
+            let there = self.axStrings()
+            return there.contains(line.after) && !there.contains(line.before)
+        }
+        try await wait("and it says so") { self.axStrings().contains(L10n.mac("Ramble keeps what you meant.")) }
+    }
+
     /// Everything is ready, and the reeds stand at their full height. The
     /// button is found by its name, because every row above it moves it.
     private func clickTheWayOut(
@@ -413,15 +498,19 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertEqual(model.page, .welcome)
         XCTAssertTrue(state.accessibilityGranted && state.microphoneGranted, "\(name) waits for nothing")
 
+        try await click(name, in: window)
+        return (state, model)
+    }
+
+    private func click(_ name: String, in window: NSWindow) async throws {
         func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == name } }
         try await wait(name) { button() != nil }
         // The page comes to rest before its place is read.
         try await Task.sleep(for: .milliseconds(400))
         let place = try place(of: XCTUnwrap(button()), in: window)
-        XCTAssertGreaterThanOrEqual(place.minY, 0, "\(name) is in sight in \(size)")
+        XCTAssertGreaterThanOrEqual(place.minY, 0, "\(name) is in sight in \(window.frame.size)")
         // Near its lower edge, which the reeds reach first.
         try click(at: NSPoint(x: place.midX, y: place.minY + 6), in: window)
-        return (state, model)
     }
 
     // MARK: What a person would do
@@ -572,6 +661,21 @@ private final class FrontReaderWindow: NSWindow {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     override var isKeyWindow: Bool { true }
     override var isMainWindow: Bool { true }
+}
+
+/// Open, and nobody speaks.
+private final class QuietMicrophone: MeetingAudioSource, @unchecked Sendable {
+    private let lock = NSLock()
+    private var open = false
+    var isOpen: Bool { lock.withLock { open } }
+    var deviceName: String? { nil }
+
+    func start(
+        onBlock _: @escaping @Sendable (MeetingAudioBlock) -> Void,
+        onFailure _: @escaping @Sendable (MeetingSourceFailure) -> Void
+    ) throws { lock.withLock { open = true } }
+
+    func stop() { lock.withLock { open = false } }
 }
 
 @MainActor

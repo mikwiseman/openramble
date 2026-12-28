@@ -173,7 +173,6 @@
 "You choose when to install" = "Вие решавате кога да се инсталират";
 "Never your words. It goes nowhere until you send it" = "Без вашите думи. Не отива никъде, докато не го изпратите";
 "Save a report" = "Запази отчет";
-"Show me" = "Покажи ми";
 "Credits" = "Автори";
 "Models and libraries…" = "Модели и библиотеки…";
 "All licenses…" = "Всички лицензи…";
@@ -533,3 +532,32 @@
 "That is %@ × %@." = "Това е %@ × „%@“.";
 "Alice in Wonderland" = "Алиса в Страната на чудесата";
 "War and Peace" = "Война и мир";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Да започваме";
+"Starts one download, %@ MB. No account." = "Започва едно изтегляне, %@ МБ. Без акаунт.";
+"Say hello." = "Кажете „здравей“.";
+"The reeds bend when Ramble hears you." = "Тръстиките се навеждат, когато Ramble ви чува.";
+"There you are." = "Ето ви.";
+"The red sun is up only while the microphone is open." = "Червеното слънце грее само докато микрофонът е включен.";
+"Next" = "Напред";
+"Finish" = "Край";
+"Let Ramble type for you." = "Нека Ramble пише вместо вас.";
+"Now change your mind." = "А сега размислете.";
+"Say it just like this, in one go." = "Кажете го точно така, на един дъх.";
+"Ramble keeps what you meant." = "Ramble запази това, което имахте предвид.";
+"Almost. Once more, in one go." = "Почти. Още веднъж, на един дъх.";
+"The next table talks too." = "И на съседната маса говорят.";
+"Whose words do you want?" = "Чии думи искате?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Да пуснем във вторник [нахрани ли котката] и да покажем на всички [две капучина, моля] новата страница.";
+"Only your words stay." = "Останаха само вашите думи.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Това е Voice Lock. Научава гласа ви за 15 секунди.";
+"That is Voice Lock. Ramble knows your voice already." = "Това е Voice Lock. Ramble вече познава гласа ви.";
+"Teach it my voice" = "Научи Ramble на гласа ми";
+"Your voice, in a loud café." = "Вашият глас в шумно кафене.";
+"Ramble writes only you." = "Ramble записва само вас.";
+"It can read your lips too." = "Може и да чете по устните ви.";
+"The words are on their way." = "Думите пътуват насам.";
+"Go and ramble." = "Говорете на воля.";
+"Play it again any time: Help menu, “%@”." = "Пак, когато пожелаете: меню „Помощ“, „%@“.";
+"Show me around" = "Разведи ме";

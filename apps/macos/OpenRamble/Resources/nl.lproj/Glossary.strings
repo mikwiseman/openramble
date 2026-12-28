@@ -173,7 +173,6 @@
 "You choose when to install" = "Jij kiest wanneer je installeert";
 "Never your words. It goes nowhere until you send it" = "Nooit je woorden. Het rapport blijft hier tot jij het verstuurt";
 "Save a report" = "Bewaar rapport";
-"Show me" = "Laat zien";
 "Credits" = "Credits";
 "Models and libraries…" = "Modellen en bibliotheken…";
 "All licenses…" = "Alle licenties…";
@@ -533,3 +532,32 @@
 "That is %@ × %@." = "Dat is %@ × %@.";
 "Alice in Wonderland" = "Alice in Wonderland";
 "War and Peace" = "Oorlog en vrede";
+
+/* The first minutes, played: "Show me around" */
+"Let’s go" = "Daar gaan we";
+"Starts one download, %@ MB. No account." = "Start één download, %@ MB. Geen account.";
+"Say hello." = "Zeg hallo.";
+"The reeds bend when Ramble hears you." = "Het riet buigt als Ramble je hoort.";
+"There you are." = "Daar ben je.";
+"The red sun is up only while the microphone is open." = "De rode zon staat er alleen als de microfoon open is.";
+"Next" = "Volgende";
+"Finish" = "Stoppen";
+"Let Ramble type for you." = "Laat Ramble voor je typen.";
+"Now change your mind." = "Bedenk je nu.";
+"Say it just like this, in one go." = "Zeg het precies zo, in één adem.";
+"Ramble keeps what you meant." = "Ramble houdt wat je bedoelde.";
+"Almost. Once more, in one go." = "Bijna. Nog een keer, in één adem.";
+"The next table talks too." = "De tafel naast je praat ook.";
+"Whose words do you want?" = "Wiens woorden wil je?";
+"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Laten we dinsdag lanceren [heb je de kat gevoerd] en iedereen [twee cappuccino’s, alsjeblieft] de nieuwe pagina laten zien.";
+"Only your words stay." = "Alleen jouw woorden blijven.";
+"That is Voice Lock. It takes 15 seconds to learn your voice." = "Dat is Voice Lock. Het leert je stem in 15 seconden.";
+"That is Voice Lock. Ramble knows your voice already." = "Dat is Voice Lock. Ramble kent je stem al.";
+"Teach it my voice" = "Leer Ramble mijn stem";
+"Your voice, in a loud café." = "Jouw stem in een druk café.";
+"Ramble writes only you." = "Ramble schrijft alleen jou.";
+"It can read your lips too." = "Het kan ook je lippen lezen.";
+"The words are on their way." = "De woorden zijn onderweg.";
+"Go and ramble." = "Praat er maar op los.";
+"Play it again any time: Help menu, “%@”." = "Nog eens, wanneer je wilt: menu Help, ‘%@’.";
+"Show me around" = "Leid me rond";

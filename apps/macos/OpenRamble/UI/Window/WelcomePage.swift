@@ -6,12 +6,14 @@ import LocalASR
 import Observation
 import SwiftUI
 
-/// First-start onboarding: the three essentials, an optional Voice Lock step,
-/// and a live first-sentence "Try it" beat inside setup before landing on Home.
+/// First-start onboarding: the walk around Ramble (`AroundPage`), and for
+/// whoever comes back to it the list of what it needs, with an optional Voice
+/// Lock step and a live first-sentence "Try it" beat.
 struct WelcomePage: View {
     var state: AppState
     let window: WindowModel
-    /// Opened from Settings, by a person who has all of this already.
+    /// Asked for by a person who has all of this already. Nothing of theirs is
+    /// changed by it.
     @State private var isAgain = false
     @State private var isTeaching = false
     /// The voice is known, and the speech model came after the lesson.
@@ -23,6 +25,8 @@ struct WelcomePage: View {
         ZStack {
             if isTeaching {
                 VoicePage(state: state, window: window, leave: { isTeaching = false }, isOver: isInCafe)
+            } else if window.welcomeStage == .around {
+                AroundPage(state: state, window: window, isAgain: isAgain, localTrial: localTrial, leave: leave)
             } else if window.welcomeStage == .tryIt {
                 tryItPage
             } else {
@@ -43,7 +47,8 @@ struct WelcomePage: View {
         .onChange(of: state.onboardingLaunchRequest, initial: true) { _, request in
             guard let request else { return }
             isAgain = request.isReplay
-            window.welcomeStage = .setup
+            window.around = AroundWalk()
+            window.welcomeStage = request.isReplay ? .around : .setup
             state.consumeOnboardingLaunchRequest()
         }
     }
@@ -170,13 +175,19 @@ struct WelcomePage: View {
 
 // MARK: - Live "Try dictation" beat
 
-private struct WelcomeTryItView: View {
+struct WelcomeTryItView: View {
     var state: AppState
     @Bindable var window: WindowModel
     let isAgain: Bool
     var localTrial: WelcomeLocalTrial
-    let back: () -> Void
-    let finish: () -> Void
+    /// On the walk around Ramble only what is said and the pad are drawn here.
+    /// The title, the buttons and the field belong to the scene.
+    var dare: WelcomeDare?
+    var isCompact = false
+    /// The wind takes back what the person took back.
+    var blow: () -> Void = {}
+    var back: () -> Void = {}
+    var finish: () -> Void = {}
 
     @FocusState private var padFocused: Bool
     @State private var focusAnchor = ScratchpadFocusAnchor()
@@ -184,6 +195,10 @@ private struct WelcomeTryItView: View {
     @State private var liveTail = LiveTail()
     @State private var trialTake = WelcomeTrialTake()
     @State private var hasUsedVoice = false
+    /// What was said before Ramble followed the change of mind. It is gone with
+    /// the page.
+    @State private var heard = ""
+    @State private var isTakenBack = false
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -206,7 +221,32 @@ private struct WelcomeTryItView: View {
     private var hasSentence: Bool { WelcomeTrialRules.hasFirstSentence(window.welcomeTrialText) }
     private var isCovered: Bool { state.coverHistoryText && hasSentence }
 
-    var body: some View {
+    /// The pad shows what was taken back only for a sentence that did.
+    private var changedMind: WindLine? {
+        let heard = mode == .dictation ? self.heard : localTrial.heard
+        guard dare == .changeYourMind, hasSentence, !heard.isEmpty else { return nil }
+        return WindLine(heard: heard, written: window.welcomeTrialText)
+    }
+
+    /// What was inserted waits until it is known what was taken back, or the
+    /// end of it would be seen first.
+    private var showsEditor: Bool {
+        hasSentence && changedMind == nil && !(dare == .changeYourMind && isBusy)
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        if dare == nil {
+            wholePage
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                leadLine
+                scratchpad(compact: isCompact)
+            }
+        }
+    }
+
+    private var wholePage: some View {
         GeometryReader { sheet in
             let compact = sheet.size.height < 700
             let foot = min(200, max(76, sheet.size.height - (compact ? 450 : 510)))
@@ -232,6 +272,10 @@ private struct WelcomeTryItView: View {
         .overlay(alignment: .topTrailing) {
             LanguageWord().padding(.top, WindowSize.bar).padding(.trailing, 32)
         }
+    }
+
+    var body: some View {
+        page
         .onAppear {
             if mode == .dictation {
                 padFocused = true
@@ -276,7 +320,21 @@ private struct WelcomeTryItView: View {
             }
         }
         .onChange(of: isListening) { _, listening in
-            if listening { hasUsedVoice = true }
+            guard listening else { return }
+            hasUsedVoice = true
+            // A second try stands there alone.
+            if dare == .changeYourMind {
+                window.welcomeTrialText = ""
+                heard = ""
+            }
+        }
+        .task(id: changedMind) {
+            isTakenBack = false
+            guard let changedMind, !changedMind.isCalm else { return }
+            try? await Task.sleep(for: .seconds(0.9))
+            guard !Task.isCancelled else { return }
+            isTakenBack = true
+            blow()
         }
         .onChange(of: state.lastDictation) { _, latest in
             guard let latest,
@@ -287,6 +345,7 @@ private struct WelcomeTryItView: View {
             else { return }
             let text = latest.insertedText.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { return }
+            heard = latest.provenance.afterDictionary
             if !window.welcomeTrialText.contains(text) {
                 window.welcomeTrialText = window.welcomeTrialText.isEmpty ? text : "\(window.welcomeTrialText) \(text)"
             }
@@ -300,38 +359,33 @@ private struct WelcomeTryItView: View {
         }
     }
 
-    @ViewBuilder
     private func headline(compact: Bool) -> some View {
-        let role = compact ? WindowType.sentenceNarrow : WindowType.welcome
-        if mode == .dictation {
-            let hold = Sentence(L10n.mac("Hold %@ and speak."))
-            let key = HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0))
-            SentenceLine(
-                sentence: hold,
-                role: role,
-                spoken: hold.spoken([state.hotkey.title]),
-                ink: Bauspiel.Palette.ink
-            ) { _ in
-                KeyWord(state: state, name: key, role: role)
-            }
-            .accessibilityAddTraits(.isHeader)
-        } else {
-            Text(L10n.mac("Speak your first sentence."))
-                .written(role)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-        }
+        HoldAndSpeak(state: state, role: compact ? WindowType.sentenceNarrow : WindowType.welcome)
     }
 
     private var leadLine: some View {
-        let text = WelcomeTrialRules.lead(
-            mode: mode,
-            hasSentence: hasSentence,
-            dictationState: isTrialDictating ? state.dictationState : .idle,
-            isHandsFree: state.isHandsFreeActive,
-            hotkeyInSentence: state.hotkey.titleInSentence,
-            hotkeyShort: state.hotkey.shortTitle
-        )
+        let dictationState = isTrialDictating ? state.dictationState : .idle
+        let text = if let dare {
+            WelcomeTrialRules.leadOnTheWalk(
+                dare,
+                mode: mode,
+                hasSentence: hasSentence,
+                isFollowed: changedMind?.letsGo == true,
+                dictationState: dictationState,
+                isHandsFree: state.isHandsFreeActive,
+                hotkeyInSentence: state.hotkey.titleInSentence,
+                hotkeyShort: state.hotkey.shortTitle
+            )
+        } else {
+            WelcomeTrialRules.lead(
+                mode: mode,
+                hasSentence: hasSentence,
+                dictationState: dictationState,
+                isHandsFree: state.isHandsFreeActive,
+                hotkeyInSentence: state.hotkey.titleInSentence,
+                hotkeyShort: state.hotkey.shortTitle
+            )
+        }
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             if hasSentence, !isBusy {
                 ToolIcon(symbol: "checkmark", size: 16)
@@ -385,7 +439,7 @@ private struct WelcomeTryItView: View {
                 ToolIcon(symbol: "checkmark", size: 14)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .accessibilityHidden(true)
-                Text(L10n.mac("Your first sentence"))
+                Text(dare == .changeYourMind ? L10n.tr("Your words") : L10n.mac("Your first sentence"))
                     .written(WindowType.smallStrong)
             } else {
                 Text(L10n.mac("Try saying"))
@@ -419,7 +473,7 @@ private struct WelcomeTryItView: View {
             } else if mode == .dictation {
                 ZStack(alignment: .topLeading) {
                     if !hasSentence, !showsLiveWords {
-                        Text(WelcomeTrialRules.samplePrompt)
+                        Text(WelcomeTrialRules.samplePrompt(for: dare ?? .speak))
                             .written(WindowType.wordsLong, Bauspiel.Palette.caption)
                             .fixedSize(horizontal: false, vertical: true)
                             .allowsHitTesting(false)
@@ -437,23 +491,31 @@ private struct WelcomeTryItView: View {
                                 .allowsHitTesting(false)
                                 .accessibilityHidden(true)
                         }
-                        .opacity(hasSentence && !showsLiveWords ? 1 : 0.01)
+                        .opacity(showsEditor && !showsLiveWords ? 1 : 0.01)
                         .allowsHitTesting(!showsLiveWords)
                         .accessibilityLabel(L10n.mac("Your first sentence"))
                 }
                 .environment(\.layoutDirection, textDirection)
-            } else if hasSentence {
+            } else if hasSentence, changedMind == nil {
                 Text(verbatim: window.welcomeTrialText)
                     .written(WindowType.wordsLong)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
                     .environment(\.layoutDirection, textDirection)
-            } else {
-                Text(WelcomeTrialRules.samplePrompt)
+            } else if !hasSentence {
+                Text(WelcomeTrialRules.samplePrompt(for: dare ?? .speak))
                     .written(WindowType.wordsLong, Bauspiel.Palette.caption)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+            }
+
+            if let changedMind, !isCovered, !showsLiveWords {
+                WindWords(line: changedMind, isBlown: isTakenBack, role: WindowType.wordsLong)
+                    .id(changedMind)
+                    .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+                    .environment(\.layoutDirection, textDirection)
+                    .allowsHitTesting(false)
             }
 
             if showsLiveWords {
@@ -551,10 +613,7 @@ private struct WelcomeTryItView: View {
         ZStack {
             if active {
                 ReedsView(motion: reeds, phase: reedPhase) { [state, localTrial] in
-                    if localTrial.phase == .listening {
-                        return localTrial.loudness
-                    }
-                    return state.shownTake?.loudness ?? 0
+                    localTrial.loudness(orOf: state)
                 }
                 .transition(.opacity)
             } else {
@@ -573,6 +632,33 @@ private struct WelcomeTryItView: View {
     private func startLocalVoiceNote() {
         localTrial.start(with: state) { text in
             window.welcomeTrialText = text
+        }
+    }
+}
+
+/// "Hold [right ⌘] and speak.", or without the key's permission only what to do.
+struct HoldAndSpeak: View {
+    var state: AppState
+    let role: WindowType.Role
+
+    var body: some View {
+        if WelcomeTrialRules.mode(accessibilityGranted: state.accessibilityGranted) == .dictation {
+            let hold = Sentence(L10n.mac("Hold %@ and speak."))
+            let key = HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0))
+            SentenceLine(
+                sentence: hold,
+                role: role,
+                spoken: hold.spoken([state.hotkey.title]),
+                ink: Bauspiel.Palette.ink
+            ) { _ in
+                KeyWord(state: state, name: key, role: role)
+            }
+            .accessibilityAddTraits(.isHeader)
+        } else {
+            Text(L10n.mac("Speak your first sentence."))
+                .written(role)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
         }
     }
 }
@@ -609,10 +695,17 @@ final class WelcomeLocalTrial {
     }
 
     private(set) var phase = Phase.idle
+    /// The words of the last take before a change of mind was followed.
+    private(set) var heard = ""
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var task: Task<Void, Never>?
 
     var loudness: Double { capture?.loudness ?? 0 }
+
+    /// Of whichever microphone is open: this one, or the one of a dictation.
+    func loudness(orOf state: AppState) -> Double {
+        phase == .listening ? loudness : state.shownTake?.loudness ?? 0
+    }
 
     func start(with state: AppState, onResult: @escaping @MainActor (String) -> Void) {
         cancel()
@@ -635,7 +728,10 @@ final class WelcomeLocalTrial {
             if let raw {
                 let cleaned = state.makePipeline(for: nil).run(raw).output.text
                     .trimmingCharacters(in: .whitespacesAndNewlines)
-                if !cleaned.isEmpty { onResult(cleaned) }
+                if !cleaned.isEmpty {
+                    self.heard = raw
+                    onResult(cleaned)
+                }
             }
         }
     }
@@ -730,7 +826,7 @@ private struct StepRow<Control: View>: View {
     }
 }
 
-private struct MicrophoneStep: View {
+struct MicrophoneStep: View {
     var state: AppState
 
     var body: some View {
@@ -748,7 +844,7 @@ private struct MicrophoneStep: View {
     }
 }
 
-private struct TypingStep: View {
+struct TypingStep: View {
     var state: AppState
     @State private var asksToRepair = false
 
@@ -800,7 +896,7 @@ private struct TypingStep: View {
     }
 }
 
-private struct ModelStep: View {
+struct ModelStep: View {
     var state: AppState
 
     var body: some View {
@@ -1015,7 +1111,7 @@ private struct WayOut: View {
 
 /// A person who cannot read the page still finds the one word that changes it:
 /// a globe, and the language by its own name.
-private struct LanguageWord: View {
+struct LanguageWord: View {
     var body: some View {
         let own = AppLanguage.suggested(by: MacLanguages.preferred)
         HStack(spacing: 6) {
