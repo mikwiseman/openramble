@@ -6610,7 +6610,7 @@ public final class DictationController {
     private func lookAtLips(of samples: [Float], for session: DictationSessionID) -> LipLook? {
         guard let lips = lips(for: session), let pictures = lips.pictures else { return nil }
         let source = lips.source, end = source.deadlineClock.now + source.config.deadline
-        return LipLook(mouth: lips.coordinator.mouth) {
+        return LipLook(mouth: lips.coordinator.mouth, take: (lips.coordinator, lips.number)) {
             await LipReadingCoordinator.look(
                 at: { await pictures.value }, whispered: samples, usedVoiceLock: true, source: source, sessionID: session, until: end
             )

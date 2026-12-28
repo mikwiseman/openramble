@@ -440,6 +440,93 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(out.waiting, "The other person spoke here")
     }
 
+    /// Two seconds of a whisper. The ears prefer "new", the picture favours "blue".
+    private struct WhisperFilm: LipCameraCapturing, LipCameraTake, LipPieceJoining {
+        var sessionID = DictationSessionID()
+        var reading: @Sendable () async -> Void = {}
+        var scoring: @Sendable () async -> Void = {}
+        var isReady: Bool { true }
+        var cuts: AsyncStream<LipCutFrame> { AsyncStream { $0.finish() } }
+
+        func startCapture(session: DictationSessionID, audioStartTimestamp: Double) async -> (any LipCameraTake)? {
+            var take = self
+            take.sessionID = session
+            return take
+        }
+
+        func finish(audioEndTimestamp: Double) async -> LipCutTakeSnapshot {
+            let pixels = [UInt8](repeating: 40, count: LipCutFrame.pixelsPerCrop)
+            let frames = (0..<50).map {
+                LipCutFrame(timestampSeconds: Double($0) / 25, lip: pixels, face: pixels, faceSeen: true)
+            }
+            return LipCutTakeSnapshot(cameraUID: "fake", audioStartTimestamp: 0, audioEndTimestamp: 2, cuts: frames)
+        }
+
+        func cancel() async {}
+        func cancelAll() {}
+        func joinPiece(_ request: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { nil }
+        func look(_ request: LipLookRequest) async -> LipReading? {
+            await reading()
+            let sentence = "send the blue file"
+            return LipReading(sentence: sentence) { texts in
+                await scoring()
+                return texts.map { Array(repeating: $0 == sentence ? -0.1 : -5, count: 5) }
+            }
+        }
+    }
+
+    private func whisperWithFilm(_ film: WhisperFilm, _ coordinator: LipTakeCoordinator) async throws -> [String] {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.limit = { _ in .seconds(10) }
+        ear.sureEnglish = { _ in
+            "send the new file".split(separator: " ").map { .init(text: String($0), certainty: 0.99, start: 0, end: 0.1) }
+        }
+        ear.lipListeners = LipListeners(judge: { texts, _ in
+            texts.map { .init(chances: [-0.1], written: $0) }
+        }, likeness: { _ in [0.6] })
+        let out = try await runTake(
+            samples: Self.normalTone, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            transcribeSamples: { _ in
+                ASRResult(text: "send the blue file", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: ear, draftHold: DraftHoldSource(recordedLikeness: { _ in 0.6 }, spokenLikeness: { _ in 0.6 }),
+            configure: { controller in
+                controller.expectsEnglish = true
+                controller.lipReading = {
+                    LipReadingSource(
+                        config: .init(isSwitchOn: true, developerModelPath: "/fake/lips.gguf",
+                                      isModelFilePresent: true, isPlatformSupported: true),
+                        camera: film, joiner: film, coordinator: coordinator
+                    )
+                }
+            }
+        )
+        return out.typed
+    }
+
+    func testSupersededWhisperCannotVouchForTheNextMouthOrChangeTheAudio() async throws {
+        let coordinator = LipTakeCoordinator()
+        let old = WhisperFilm(reading: { _ = coordinator.beginTake(sessionID: DictationSessionID()) })
+        let typed = try await whisperWithFilm(old, coordinator)
+        XCTAssertEqual(typed, ["Send the new file"])
+        XCTAssertFalse(coordinator.mouth.isKnown())
+        let fresh = try await whisperWithFilm(WhisperFilm(), coordinator)
+        XCTAssertEqual(fresh, ["Send the blue file"])
+        XCTAssertTrue(coordinator.mouth.isKnown())
+    }
+
+    func testCancelDuringWhisperScoringReleasesTheWordsEvenIfTheReaderIgnoresIt() async throws {
+        let coordinator = LipTakeCoordinator(), gate = Gate()
+        let old = WhisperFilm(scoring: {
+            coordinator.cancelTake(takeNumber: coordinator.currentTakeNumber)
+            await gate.pass()
+        })
+        // The ordinary wait is ten seconds. runTake fails if the paste is still waiting after five.
+        let typed = try await whisperWithFilm(old, coordinator)
+        await gate.open()
+        XCTAssertEqual(typed, ["Send the new file"])
+    }
+
     func testAnAimedWhisperThatIsNotProvenThePersonsWaitsForAClick() async throws {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.sureEnglish = { _ in

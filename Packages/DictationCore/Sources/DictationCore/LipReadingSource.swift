@@ -123,6 +123,35 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     }
 }
 
+extension LipLook {
+    var isCurrent: Bool {
+        guard let take else { return true }
+        return take.coordinator.isCurrent(takeNumber: take.number)
+    }
+
+    /// A new press ends just the wait for the film, even during scoring. The English
+    /// reading is already in hand and can still supply this take's words.
+    func decide(
+        in scope: TakeScope, upTo limit: Duration,
+        _ work: @escaping @Sendable () async -> LipListeners.Said?
+    ) async -> LipListeners.Said? {
+        guard let take else { return await scope.inTime(upTo: limit, work) }
+        guard isCurrent else { return nil }
+        let task = Task { await scope.inTime(upTo: limit, work) }
+        guard take.coordinator.registerFlight(takeNumber: take.number, sessionID: scope.id, supersede: { task.cancel() }) else {
+            task.cancel()
+            return nil
+        }
+        defer { take.coordinator.clearFlight(takeNumber: take.number) }
+        let answer = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        return isCurrent ? answer : nil
+    }
+}
+
 /// One clock for the whole lip budget, including formatting and the final
 /// paste check, and for a take's shared end time (`TakeScope`). Tests hold one
 /// of their own in their hands. The camera's timestamps have a separate origin.

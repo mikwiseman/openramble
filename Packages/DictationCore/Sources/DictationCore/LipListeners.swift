@@ -22,6 +22,7 @@ struct LipsSaid: Sendable, Equatable {
 /// The lips of a take that are still being read, and what is known about whose they are.
 struct LipLook: Sendable {
     let mouth: KnownMouth
+    var take: (coordinator: LipTakeCoordinator, number: UInt64)?
     let read: @Sendable () async -> LipReading?
 }
 

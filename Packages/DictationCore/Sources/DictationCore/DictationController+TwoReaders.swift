@@ -93,9 +93,12 @@ extension DictationController {
             if let unasked { return unasked }
             return asked.duration(to: .now) < limit ? .notAsked : .first
         }
-        if let looking, let mouth = look?.mouth, let listeners = source.lipListeners {
-            let seen = LipLook(mouth: mouth) { await looking.value }
-            let said = await scope.inTime(upTo: limit - asked.duration(to: .now)) {
+        if let looking, let look, let listeners = source.lipListeners {
+            let seen = LipLook(mouth: look.mouth) {
+                let reading = await looking.value
+                return !Task.isCancelled && look.isCurrent ? reading : nil
+            }
+            let said = await look.decide(in: scope, upTo: limit - asked.duration(to: .now)) {
                 await listeners.sentence(
                     first: recognized.text, second: second.map(\.text).joined(separator: " "),
                     isAlone: max(signs.whisperAlone, signs.voiceAlone) >= 0.5, isProven: isProven, look: seen, in: samples
