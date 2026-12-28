@@ -2115,11 +2115,13 @@ public final class DictationController {
             }
             let mixVoice: LeadingEarSource.Voice?
             if let mixVoiceTask {
-                if shouldContinue(session), nextTakes.isEmpty {
+                // The next take, once said, ends it like every other wait. While that one is
+                // still being said the question stays, also where its key went down before
+                // the file was there.
+                if shouldContinue(session), nextTakes.first?.stopped == nil {
                     let take = currentTake
                     let token = take?.addCancelHandler { mixVoiceTask.cancel() }
-                    // The next take, once said, ends it like every other wait. After the
-                    // shared end it has only its short limit.
+                    // After the shared end it has only its short limit.
                     let wait = (take?.remaining() ?? .zero) > .zero
                         ? take?.addOptionalWait { mixVoiceTask.cancel() } : nil
                     mixVoice = await mixVoiceTask.value
