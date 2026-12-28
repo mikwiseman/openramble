@@ -10,8 +10,9 @@ import Foundation
 /// `OreSecondEar` brings, and less in a loud room. By itself it writes down
 /// strangers and noise, so nobody asks it for words of its own.
 ///
-/// It always looks at half a minute of sound, however short the take, and a weaker
-/// Mac isn't done with that in time. After `patience` such takes nobody waits for it.
+/// It looks at 10, 15, 20 or 30 s of sound, the shortest that holds the take, as its
+/// makers taught it. A weaker Mac may still not be done in time, and after `patience`
+/// such takes nobody waits for it.
 ///
 /// It runs on transcribe.cpp, which scripts/build-cohere-ear.sh puts into the app.
 /// Without that, `published` is empty and nothing of this is shown or opened.
