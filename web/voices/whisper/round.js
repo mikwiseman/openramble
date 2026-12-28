@@ -137,6 +137,7 @@ async function listening() {
     if (asked !== shown) { next.close(); return false; }
     ear = next;
   } catch (error) {
+    console.error(error);
     problem({ NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "noMicrophone", OtherMicrophone: "otherMicrophone" }[error.name] ?? "broken");
     return false;
   }
