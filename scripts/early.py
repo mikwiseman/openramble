@@ -144,7 +144,7 @@ class Steps:
             # The whole group: a build script leaves its compiler behind otherwise.
             try:
                 os.killpg(program.pid, signal.SIGTERM)
-            except ProcessLookupError:
+            except (ProcessLookupError, PermissionError):  # Ended by itself; macOS says the second.
                 pass
             program.wait()
         self.running.clear()

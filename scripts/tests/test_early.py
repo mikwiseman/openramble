@@ -341,6 +341,13 @@ class TheWay(unittest.TestCase):
             time.sleep(0.02)
         self.fail("the sleep still runs")
 
+    def test_a_mac_forbids_to_end_what_has_just_ended(self):
+        steps = early.Steps(self.place / "logs")
+        steps.start("red", "false")
+        steps.start("beside it", "sleep", "0.3")
+        with mock.patch.object(early.os, "killpg", side_effect=PermissionError), self.assertRaisesRegex(early.Stop, "red: not green"):
+            steps.finish()
+
     def test_the_last_good_one_comes_back_under_a_higher_number(self):
         self.run_it()
         good = self.git("rev-parse", "feature")
