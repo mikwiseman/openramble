@@ -168,6 +168,10 @@ those who have it already:
 Take the last good early version if there is one. 0.72 has no switch for early versions:
 whoever goes back to it is offered nothing before the next normal version.
 
+What only early versions have is built along: transcribe.cpp, which reads the other model for
+Russian, by `scripts/build-cohere-ear.sh` with cmake. It stays in the folder, so
+`scripts/release.sh` wants another one.
+
 `back` compiles nothing. It takes the published program, gives it a higher number and has
 it signed and notarized once more. How long every step took is in
 `~/.openramble/early/times.jsonl`.

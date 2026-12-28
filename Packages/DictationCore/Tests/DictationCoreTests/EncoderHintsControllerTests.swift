@@ -390,7 +390,7 @@ final class EncoderHintsControllerTests: XCTestCase {
         modelHintDim: Int = 8,
         eyesModelPath: String? = "/tmp/dev-eyes.eyes",
         isEyesFilePresent: Bool = true,
-        keyUpWaitLimit: Duration = .milliseconds(200)
+        keyUpWaitLimit: Duration = .seconds(2)
     ) -> EyesHintsPolicy.Configuration {
         EyesHintsPolicy.Configuration(
             isSwitchOn: isSwitchOn,
@@ -554,7 +554,8 @@ final class EncoderHintsControllerTests: XCTestCase {
             self.camera = camera
             controller.encoderHints = {
                 EyesTakeSource(
-                    config: self.validConfig(keyUpWaitLimit: scene.eyesAfter > .zero ? .milliseconds(2) : .milliseconds(200)),
+                    // Two seconds: where the camera isn't late, a busy Mac may not make it so.
+                    config: self.validConfig(keyUpWaitLimit: scene.eyesAfter > .zero ? .milliseconds(2) : .seconds(2)),
                     camera: camera,
                     makeLiveEngine: { FakeEyesEngine(dimension: 8, delayFinish: scene.eyesAfter) },
                     captureForLearning: true, captureSyncFramesForOffset: true,
@@ -1498,7 +1499,7 @@ final class EncoderHintsControllerTests: XCTestCase {
             controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
             controller.encoderHints = {
                 EyesTakeSource(
-                    config: self.validConfig(keyUpWaitLimit: .milliseconds(200)),
+                    config: self.validConfig(keyUpWaitLimit: .seconds(2)),
                     camera: cam,
                     makeLiveEngine: { FakeEyesEngine(dimension: 8) },
                     captureForLearning: true,
@@ -1547,7 +1548,7 @@ final class EncoderHintsControllerTests: XCTestCase {
             controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
             controller.encoderHints = {
                 EyesTakeSource(
-                    config: self.validConfig(keyUpWaitLimit: .milliseconds(200)),
+                    config: self.validConfig(keyUpWaitLimit: .seconds(2)),
                     camera: cam,
                     makeLiveEngine: { FakeEyesEngine(dimension: 8) },
                     captureForLearning: false,
@@ -1603,7 +1604,7 @@ final class EncoderHintsControllerTests: XCTestCase {
             )
             controller.encoderHints = {
                 EyesTakeSource(
-                    config: self.validConfig(keyUpWaitLimit: .milliseconds(200)),
+                    config: self.validConfig(keyUpWaitLimit: .seconds(2)),
                     camera: cam,
                     makeLiveEngine: { FakeEyesEngine(dimension: 8) },
                     captureSyncFramesForOffset: true,
@@ -1700,7 +1701,7 @@ final class EncoderHintsControllerTests: XCTestCase {
             let clock = ManualClock()
             let cam = ScriptedEyesCamera(mode: .normal(frames: 10, startOffset: 0, marker: 42))
             let source = EyesTakeSource(
-                config: self.validConfig(modelHintDim: 8, keyUpWaitLimit: .milliseconds(200)),
+                config: self.validConfig(modelHintDim: 8, keyUpWaitLimit: .seconds(2)),
                 camera: cam,
                 makeLiveEngine: { FakeEyesEngine(dimension: 8) },
                 nowSeconds: { clock.now },

@@ -16,11 +16,12 @@ final class SecondEarAppTests: XCTestCase {
 
     // MARK: What is there
 
-    func testWithoutAFileSettingsSaysNothingAndNothingIsOpened() async throws {
+    func testWithoutAFileNothingIsOpened() async throws {
         let state = try await started()
 
-        XCTAssertFalse(state.secondEars.isShown(.russian))
-        XCTAssertFalse(state.secondEars.isShown(.english))
+        // The tests' Mac has an English keyboard, so Settings has the English model's
+        // button. Home offers nothing before somebody dictates in English.
+        XCTAssertEqual(state.secondEars.shown, [.english])
         XCTAssertEqual(state.secondEars.offered, [])
         XCTAssertEqual(opened, [])
         XCTAssertNil(state.secondEarSource())
@@ -49,7 +50,6 @@ final class SecondEarAppTests: XCTestCase {
         let state = try await started()
         XCTAssertTrue(state.secondEars.state(of: .russian).isReady)
         XCTAssertTrue(state.secondEars.isShown(.russian))
-        XCTAssertFalse(state.secondEars.isShown(.english))
         XCTAssertEqual(opened.map(\.lastPathComponent), ["second-ear-Q8_0.gguf"])
         XCTAssertEqual(ear.preparations, 1)
 
