@@ -2909,47 +2909,55 @@ public final class DictationController {
         return (!timedOut && cleaner.isOwnerValid ? candidate : nil, end, timedOut)
     }
 
+    /// In parts, each a function in here. The compiler copies an async function
+    /// whole once for every `await` in it: in one piece this one took over 13 GB
+    /// and minutes to compile, and what comes new belongs into a part, too.
     private func finalize(session: DictationSessionID) async {
         guard let scope = currentTake, scope.id == session, let releasedAt, let optionalEnd = scope.end else { return }
-        let recording: CapturedRecording
-        var handedOffQuietDirection = false
-        let freezeStarted = ContinuousClock.now
-        do {
-            guard shouldContinue(session), let expectedURL = activeRecordingURL else {
-                await finishWithoutInsertion(session: session)
-                return
+        /// The finished recording, or nothing when the take has ended here.
+        func freeze() async -> CapturedRecording? {
+            let recording: CapturedRecording
+            let freezeStarted = ContinuousClock.now
+            do {
+                guard shouldContinue(session), let expectedURL = activeRecordingURL else {
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                recording = try await freezeCapture(session: session, expectedURL: expectedURL)
+                if recording.holdsSeveralMicrophones { currentTake?.voiceReading?.isJoined.set(true) }
+            } catch let timeout as RecordingFinalizationTimeout where timeout.stage == .freeze {
+                guard shouldContinue(session) else {
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                onStageFailure?(.captureFreeze, freezeStarted.duration(to: .now), true)
+                leaveFailedCaptureForRecovery(session)
+                if let expectedURL = activeRecordingURL {
+                    containRecording(session, url: expectedURL)
+                }
+                let notice = DictationNotice(
+                    kind: .failure,
+                    message: L10n.tr("Couldn't record audio.") + " " + possibleRecovery,
+                    wordsDidNotLand: true,
+                    reason: .stopTimedOut
+                )
+                await report(notice, session: session)
+                await cleanup(session: session)
+                return nil
+            } catch {
+                guard shouldContinue(session) else {
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                onStageFailure?(.captureFreeze, freezeStarted.duration(to: .now), false)
+                if currentDisposition?.state == .keepInBackground { leaveFailedCaptureForRecovery(session) }
+                await fail(session: session, with: .capture(String(describing: error)))
+                return nil
             }
-            recording = try await freezeCapture(session: session, expectedURL: expectedURL)
-            if recording.holdsSeveralMicrophones { currentTake?.voiceReading?.isJoined.set(true) }
-        } catch let timeout as RecordingFinalizationTimeout where timeout.stage == .freeze {
-            guard shouldContinue(session) else {
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            onStageFailure?(.captureFreeze, freezeStarted.duration(to: .now), true)
-            leaveFailedCaptureForRecovery(session)
-            if let expectedURL = activeRecordingURL {
-                containRecording(session, url: expectedURL)
-            }
-            let notice = DictationNotice(
-                kind: .failure,
-                message: L10n.tr("Couldn't record audio.") + " " + possibleRecovery,
-                wordsDidNotLand: true,
-                reason: .stopTimedOut
-            )
-            await report(notice, session: session)
-            await cleanup(session: session)
-            return
-        } catch {
-            guard shouldContinue(session) else {
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            onStageFailure?(.captureFreeze, freezeStarted.duration(to: .now), false)
-            if currentDisposition?.state == .keepInBackground { leaveFailedCaptureForRecovery(session) }
-            await fail(session: session, with: .capture(String(describing: error)))
-            return
+            return recording
         }
+        guard let recording = await freeze() else { return }
+        var handedOffQuietDirection = false
         // The capture is behind us. Marking it here, before any branch below,
         // keeps the stage boundary at the causal event rather than at whatever
         // check happens to run next.
@@ -3003,16 +3011,20 @@ public final class DictationController {
             eyes.provider.prepareAfterFreeze(samples: bufferedSamples)
         }
 
-        guard shouldContinue(session) else {
-            await discard(recording.url, session: session)
-            await finishWithoutInsertion(session: session)
-            return
-        }
+        func isWorthReading() async -> Bool {
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return false
+            }
 
-        guard DictationDurationPolicy.isWorthTranscribing(duration: recording.duration) else {
-            await endWordlessTake(recording, samples: bufferedSamples, target: targetApplication, session: session)
-            return
+            guard DictationDurationPolicy.isWorthTranscribing(duration: recording.duration) else {
+                await endWordlessTake(recording, samples: bufferedSamples, target: targetApplication, session: session)
+                return false
+            }
+            return true
         }
+        guard await isWorthReading() else { return }
 
         // An English take is written by the second recognizer, which begins as
         // soon as the first one has heard it once.
@@ -3023,7 +3035,6 @@ public final class DictationController {
             earlyReadings?.english?.cancel()
         }
         defer { writing?.cancel() }
-        let recognized: ASRResult
         let voiceReading = currentTake?.voiceReading
         // Stage boundaries for the speed report. Both are plain clock reads on
         // the path that already runs; neither adds a suspension point, a lock,
@@ -3071,400 +3082,406 @@ public final class DictationController {
                 return await eyes.provider.learningCapture()
             }
         }
-        do {
-            defer {
-                if shouldContinue(session), let fallback = fallbackBox.get() {
-                    onRecognitionFallback?(fallback.reason, fallback.error)
-                }
-            }
-            var foregroundEnd = (stopSLORequestedAt ?? .now).advanced(
-                by: captureFreezeDeadline + transcriptionDeadline(recording.duration)
-            )
-            // A residency-managed engine may be cold here; the reload has
-            // been running under the person's voice since the keypress.
-            // Waiting it out and inserting the words beats abandoning them,
-            // so the stop→text promise excludes the reload: the foreground
-            // deadline is re-anchored by however long preparation actually
-            // took, and only then does the recognition deadline count.
-            // `prepareDeadline` stays under the worker's 30 s per-phase
-            // watchdog, so a genuinely wedged load surfaces here first and
-            // recovery stays with the worker.
-            if let prepareForTranscription {
-                stageBox.set((.modelPreparation, .now))
-                let prepareStarted = ContinuousClock.now
-                // A resident engine answers this in microseconds, and flipping
-                // the panel to a loading message for every take would be a
-                // flicker on the overwhelmingly common path. The wait is
-                // announced only once it is long enough for someone to be
-                // looking at it, and retracted on every exit.
-                let announcement = Task { [weak self, enginePreparationNoticeDelay] in
-                    try? await Task.sleep(for: enginePreparationNoticeDelay)
-                    guard !Task.isCancelled else { return }
-                    self?.beginEngineWaitAnnouncement()
-                }
+        /// What the recognizer heard, or nothing when the take has ended here.
+        func recognize() async -> ASRResult? {
+            let recognized: ASRResult
+            do {
                 defer {
-                    announcement.cancel()
-                    endEngineWaitAnnouncement()
-                }
-                do {
-                    try await withTranscriptionDeadline(prepareDeadline) {
-                        try await prepareForTranscription()
+                    if shouldContinue(session), let fallback = fallbackBox.get() {
+                        onRecognitionFallback?(fallback.reason, fallback.error)
                     }
-                } catch is TranscriptionTimeout {
-                    throw DictationPreparationTimeout()
                 }
-                foregroundEnd = foregroundEnd.advanced(
-                    by: prepareStarted.duration(to: .now)
+                var foregroundEnd = (stopSLORequestedAt ?? .now).advanced(
+                    by: captureFreezeDeadline + transcriptionDeadline(recording.duration)
                 )
-                preparationCompletedAt = monotonicNow()
-            }
-            // The deadline stands between the person and a wedged engine: a
-            // CoreML prediction stuck on a dead system service ignores
-            // cancellation and would hold "Transcribing…" forever.
-            let inferenceBudget = try remainingBudget(
-                until: foregroundEnd,
-                stageMaximum: transcriptionDeadline(recording.duration)
-            )
-            // Stamped on this side of the deadline wrapper. Everything between
-            // here and the engine's own clock is transport: hopping executors,
-            // entering an actor, waiting for a thread. That span held the whole
-            // of every slow take and had no number, because every previous
-            // stamp sat past it.
-            let dispatchedAt = monotonicNow()
-            stageBox.set((.recognition, .now))
-            let clockNow = monotonicNow
-            // The explicit type is load-bearing. If this closure inherited
-            // MainActor isolation, the return hop would become a plausible zero.
-            let streamed = streamedSegments
-            let consumedSamples = recording.consumedSampleCount
-            let hasSpeechAfter = self.hasSpeechAfter
-            let skipTailListenAgain = streamUnbroken
-                && (earlyReadings?.leading?.hasBegun == true || earlyReadings?.english?.hasBegun == true)
-            let beginsAgain: @Sendable () -> Void = {
-                stretchBox.clear()
-                trimmedPiece.clear()
-                streamedReturnVeto.clear()
-                refusedPiece.clear()
-                speculativeEngineBox.clear()
-                isReadAgain.set(true)
-            }
-            // Whether the pieces of a take nobody paused in may stand.
-            let leading = earlyReadings?.leading, ears = secondEar?()
-            let lock = ears?.leading?.voice ?? ears?.leadingEnglish?.voice ?? ears?.whisperVoice ?? whisperVoice
-            let stands: @Sendable ([Float], ASRResult) async -> Bool = { samples, joined in
-                guard streamed?.submittedEndedUnbroken.contains(true) == true else { return true }
-                // Another language than expected, or the second one is gone since.
-                guard joined.text.isEmpty || ears?.leads(joined.text) == true else {
+                // A residency-managed engine may be cold here; the reload has
+                // been running under the person's voice since the keypress.
+                // Waiting it out and inserting the words beats abandoning them,
+                // so the stop→text promise excludes the reload: the foreground
+                // deadline is re-anchored by however long preparation actually
+                // took, and only then does the recognition deadline count.
+                // `prepareDeadline` stays under the worker's 30 s per-phase
+                // watchdog, so a genuinely wedged load surfaces here first and
+                // recovery stays with the worker.
+                if let prepareForTranscription {
+                    stageBox.set((.modelPreparation, .now))
+                    let prepareStarted = ContinuousClock.now
+                    // A resident engine answers this in microseconds, and flipping
+                    // the panel to a loading message for every take would be a
+                    // flicker on the overwhelmingly common path. The wait is
+                    // announced only once it is long enough for someone to be
+                    // looking at it, and retracted on every exit.
+                    let announcement = Task { [weak self, enginePreparationNoticeDelay] in
+                        try? await Task.sleep(for: enginePreparationNoticeDelay)
+                        guard !Task.isCancelled else { return }
+                        self?.beginEngineWaitAnnouncement()
+                    }
+                    defer {
+                        announcement.cancel()
+                        endEngineWaitAnnouncement()
+                    }
+                    do {
+                        try await withTranscriptionDeadline(prepareDeadline) {
+                            try await prepareForTranscription()
+                        }
+                    } catch is TranscriptionTimeout {
+                        throw DictationPreparationTimeout()
+                    }
+                    foregroundEnd = foregroundEnd.advanced(
+                        by: prepareStarted.duration(to: .now)
+                    )
+                    preparationCompletedAt = monotonicNow()
+                }
+                // The deadline stands between the person and a wedged engine: a
+                // CoreML prediction stuck on a dead system service ignores
+                // cancellation and would hold "Transcribing…" forever.
+                let inferenceBudget = try remainingBudget(
+                    until: foregroundEnd,
+                    stageMaximum: transcriptionDeadline(recording.duration)
+                )
+                // Stamped on this side of the deadline wrapper. Everything between
+                // here and the engine's own clock is transport: hopping executors,
+                // entering an actor, waiting for a thread. That span held the whole
+                // of every slow take and had no number, because every previous
+                // stamp sat past it.
+                let dispatchedAt = monotonicNow()
+                stageBox.set((.recognition, .now))
+                let clockNow = monotonicNow
+                // The explicit type is load-bearing. If this closure inherited
+                // MainActor isolation, the return hop would become a plausible zero.
+                let streamed = streamedSegments
+                let consumedSamples = recording.consumedSampleCount
+                let hasSpeechAfter = self.hasSpeechAfter
+                let skipTailListenAgain = streamUnbroken
+                    && (earlyReadings?.leading?.hasBegun == true || earlyReadings?.english?.hasBegun == true)
+                let beginsAgain: @Sendable () -> Void = {
+                    stretchBox.clear()
+                    trimmedPiece.clear()
+                    streamedReturnVeto.clear()
+                    refusedPiece.clear()
+                    speculativeEngineBox.clear()
+                    isReadAgain.set(true)
+                }
+                // Whether the pieces of a take nobody paused in may stand.
+                let leading = earlyReadings?.leading, ears = secondEar?()
+                let lock = ears?.leading?.voice ?? ears?.leadingEnglish?.voice ?? ears?.whisperVoice ?? whisperVoice
+                let stands: @Sendable ([Float], ASRResult) async -> Bool = { samples, joined in
+                    guard streamed?.submittedEndedUnbroken.contains(true) == true else { return true }
+                    // Another language than expected, or the second one is gone since.
+                    guard joined.text.isEmpty || ears?.leads(joined.text) == true else {
+                        beginsAgain()
+                        return false
+                    }
+                    guard let postKeyUpBudgetEnd, !UnheardSpeech.stretches(in: samples, words: joined.words).isEmpty else { return true }
+                    let others = await leading?.heard(until: postKeyUpBudgetEnd).flatMap { piece, heard in
+                        Array(heard.pieces.joined()).shifted(by: piece.lowerBound)
+                    } ?? []
+                    let words = joined.words + others, unheard = UnheardSpeech.stretches(in: samples, words: words)
+                    guard !unheard.isEmpty else { return true }
+                    // The reading of the whole take needs the Lock's look at it, too.
+                    if let lock, let voice = await Self.inTime(postKeyUpBudgetEnd, { await lock(samples) }),
+                       voice.lock.count >= 4, !LeadingEar.isPerson(in: unheard, beside: words, voice.lock) { return true }
                     beginsAgain()
                     return false
                 }
-                guard let postKeyUpBudgetEnd, !UnheardSpeech.stretches(in: samples, words: joined.words).isEmpty else { return true }
-                let others = await leading?.heard(until: postKeyUpBudgetEnd).flatMap { piece, heard in
-                    Array(heard.pieces.joined()).shifted(by: piece.lowerBound)
-                } ?? []
-                let words = joined.words + others, unheard = UnheardSpeech.stretches(in: samples, words: words)
-                guard !unheard.isEmpty else { return true }
-                // The reading of the whole take needs the Lock's look at it, too.
-                if let lock, let voice = await Self.inTime(postKeyUpBudgetEnd, { await lock(samples) }),
-                   voice.lock.count >= 4, !LeadingEar.isPerson(in: unheard, beside: words, voice.lock) { return true }
-                beginsAgain()
-                return false
-            }
-            // The pauses are looked at last, when the words are safe.
-            // A pause that only the joined sound shows is not listened to: with
-            // one microphone it wouldn't be, and the person has let go of the key.
-            let isJoined = recording.isJoinedAtRelease
-            let settled: @Sendable ([Float], ASRResult) async -> ASRResult = { samples, result in
-                let bound = isJoined ? .now
-                    : streamUnbroken && consumedSamples > 0 && !scope.expectsEnglish && isReadAgain.get() != true
-                        ? postKeyUpBudgetEnd : nil
-                return await streamed?.settled(result, samples: samples, until: bound) ?? result
-            }
-            let recorded = self.eyes?.english?.track
-            let framedRecognition: @Sendable () async throws -> ASRResult = {
-                [transcribe, transcribeSamples, readSamples, streamed, consumedSamples, hasSpeechAfter, writing] in
-                pickedUpBox.set(dispatchedAt.duration(to: clockNow()))
-                defer {
-                    returnFrameBox.set(pthread_main_np() != 0)
-                    returnedBox.set(dispatchedAt.duration(to: clockNow()))
+                // The pauses are looked at last, when the words are safe.
+                // A pause that only the joined sound shows is not listened to: with
+                // one microphone it wouldn't be, and the person has let go of the key.
+                let isJoined = recording.isJoinedAtRelease
+                let settled: @Sendable ([Float], ASRResult) async -> ASRResult = { samples, result in
+                    let bound = isJoined ? .now
+                        : streamUnbroken && consumedSamples > 0 && !scope.expectsEnglish && isReadAgain.get() != true
+                            ? postKeyUpBudgetEnd : nil
+                    return await streamed?.settled(result, samples: samples, until: bound) ?? result
                 }
-                return try await withTranscriptionDeadline(inferenceBudget) {
-                    // The moment the pool actually picked this up. Everything
-                    // before it is the hop off the main actor; everything after is
-                    // reaching the engine. `transport` covered both as one number,
-                    // and the two need different remedies — so they are separated
-                    // before either is attempted.
-                    // Covers memory, file and error exits. Catch paths return
-                    // without reading this because timed-out work may finish later.
-                    defer { workDoneBox.set(dispatchedAt.duration(to: clockNow())) }
-                    if let transcribeSamples, let bufferedSamples, !bufferedSamples.isEmpty {
-                        // If new speech arrived after the speculative cut right
-                        // before freeze, cancel the stale speculative run now so
-                        // `ore_session_set_abort` stops it in 10–15 ms instead of
-                        // waiting for it to finish.
-                        streamed?.cancelSpeculativeIfInvalid(
-                            for: bufferedSamples,
-                            consumedSamples: consumedSamples,
-                            minimumSubmissionSamples: Self.minimumTailSamples
-                        )
-                        // Whatever was recognized while the person was still
-                        // talking. `finish` waits for committed segments and any
-                        // still-valid speculative decode already in flight.
+                let recorded = self.eyes?.english?.track
+                let framedRecognition: @Sendable () async throws -> ASRResult = {
+                    [transcribe, transcribeSamples, readSamples, streamed, consumedSamples, hasSpeechAfter, writing] in
+                    pickedUpBox.set(dispatchedAt.duration(to: clockNow()))
+                    defer {
+                        returnFrameBox.set(pthread_main_np() != 0)
+                        returnedBox.set(dispatchedAt.duration(to: clockNow()))
+                    }
+                    return try await withTranscriptionDeadline(inferenceBudget) {
+                        // The moment the pool actually picked this up. Everything
+                        // before it is the hop off the main actor; everything after is
+                        // reaching the engine. `transport` covered both as one number,
+                        // and the two need different remedies — so they are separated
+                        // before either is attempted.
+                        // Covers memory, file and error exits. Catch paths return
+                        // without reading this because timed-out work may finish later.
+                        defer { workDoneBox.set(dispatchedAt.duration(to: clockNow())) }
+                        if let transcribeSamples, let bufferedSamples, !bufferedSamples.isEmpty {
+                            // If new speech arrived after the speculative cut right
+                            // before freeze, cancel the stale speculative run now so
+                            // `ore_session_set_abort` stops it in 10–15 ms instead of
+                            // waiting for it to finish.
+                            streamed?.cancelSpeculativeIfInvalid(
+                                for: bufferedSamples,
+                                consumedSamples: consumedSamples,
+                                minimumSubmissionSamples: Self.minimumTailSamples
+                            )
+                            // Whatever was recognized while the person was still
+                            // talking. `finish` waits for committed segments and any
+                            // still-valid speculative decode already in flight.
+                            let outcome = await streamed?.finish()
+                            if case let .recognized(texts) = outcome {
+                                let speculative = await Self.validatedSpeculative(
+                                    streamed?.finishedSpeculativeResult,
+                                    samples: bufferedSamples,
+                                    consumedSamples: consumedSamples,
+                                    hasSpeechAfter: hasSpeechAfter,
+                                    session: session
+                                )
+                                if let speculative {
+                                    speculativeEngineBox.set(speculative.result.processingDuration)
+                                    let joined = try await Self.joinStreamed(
+                                        texts: texts,
+                                        segmentWords: streamed?.recognizedWords ?? [],
+                                        segmentConditioned: streamed?.recognizedConditioned ?? [],
+                                        segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
+                                        segmentOverlaps: streamed?.submittedOverlaps ?? [],
+                                        segmentEndedUnbroken: streamed?.submittedEndedUnbroken ?? [],
+                                        consumedSamples: consumedSamples,
+                                        samples: bufferedSamples,
+                                        speculativeTail: speculative,
+                                        skipTailListenAgain: skipTailListenAgain,
+                                        hasSpeechAfter: hasSpeechAfter,
+                                        transcribe: transcribeSamples,
+                                        streamedReturnVeto: streamedReturnVeto, readAs: stretchBox,
+                                        recorded: recorded, readsInOneGo: beginsAgain
+                                    )
+                                    if let joined, await stands(bufferedSamples, joined) {
+                                        return await settled(bufferedSamples, joined)
+                                    }
+                                } else if !texts.isEmpty {
+                                    let silentTail = await Self.tailIsVerifiedSilent(
+                                        samples: bufferedSamples,
+                                        consumedSamples: consumedSamples,
+                                        hasSpeechAfter: hasSpeechAfter
+                                    )
+                                    let joined = try await Self.joinStreamed(
+                                        texts: texts,
+                                        segmentWords: streamed?.recognizedWords ?? [],
+                                        segmentConditioned: streamed?.recognizedConditioned ?? [],
+                                        segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
+                                        segmentOverlaps: streamed?.submittedOverlaps ?? [],
+                                        segmentEndedUnbroken: streamed?.submittedEndedUnbroken ?? [],
+                                        consumedSamples: consumedSamples,
+                                        samples: bufferedSamples,
+                                        skipSilentTail: silentTail,
+                                        skipTailListenAgain: skipTailListenAgain,
+                                        hasSpeechAfter: hasSpeechAfter,
+                                        transcribe: transcribeSamples,
+                                        verifyPiece: verifyPiece, refusedPiece: refusedPiece,
+                                        streamedReturnVeto: streamedReturnVeto, readAs: stretchBox,
+                                        recorded: recorded, readsInOneGo: beginsAgain
+                                    )
+                                    if let joined, await stands(bufferedSamples, joined) {
+                                        return await settled(bufferedSamples, joined)
+                                    }
+                                }
+                            }
+                            // A take with no cuts is the ordinary path, not a
+                            // fallback; only a failed segment is worth reporting.
+                            if case let .failed(error) = outcome {
+                                fallbackBox.set((.segmentFailed, error))
+                            }
+                            // No cuts were made, a segment failed, or the pieces left
+                            // speech out. Either way the
+                            // whole take is recognized here exactly as it always
+                            // was — a stream that could not finish costs latency,
+                            // never words.
+                            return try await settled(
+                                bufferedSamples,
+                                UsualVoice.Reading.$current.withValue(voiceReading) {
+                                    let first = writing?.firstListen
+                                    let listen = recorded?.listen(to: bufferedSamples, from: 0, beside: first ?? .unasked) ?? first
+                                    return try await FirstListen.$current.withValue(listen) {
+                                        try await transcribeSamples(bufferedSamples)
+                                    }
+                                }
+                            )
+                        }
+                        let readableStart = clockNow()
+                        stageBox.set((.readableFile, .now))
+                        let url = try await self.readableURL(for: recording)
+                        readableWaitBox.set(readableStart.duration(to: clockNow()))
+                        stageBox.set((.recognition, .now))
+                        // The five-minute PCM cap changes where audio lives, not
+                        // which words have already been recognized. Reopen the
+                        // complete local WAV and reuse the same prefix/tail join.
                         let outcome = await streamed?.finish()
-                        if case let .recognized(texts) = outcome {
+                        if let transcribeSamples, let readSamples,
+                           case let .recognized(texts) = outcome, !texts.isEmpty {
+                            let decodingStarted = clockNow()
+                            let samples = try await readSamples(url)
+                            let decodingDuration = decodingStarted.duration(to: clockNow())
+                            try Task.checkCancellation()
+                            guard abs(Double(samples.count) - recording.duration * Double(Self.sampleRate)) < 1 else {
+                                throw ASREngineError.unsupportedAudioFormat("incomplete file-backed recording")
+                            }
                             let speculative = await Self.validatedSpeculative(
                                 streamed?.finishedSpeculativeResult,
-                                samples: bufferedSamples,
+                                samples: samples,
                                 consumedSamples: consumedSamples,
                                 hasSpeechAfter: hasSpeechAfter,
                                 session: session
                             )
                             if let speculative {
                                 speculativeEngineBox.set(speculative.result.processingDuration)
-                                let joined = try await Self.joinStreamed(
-                                    texts: texts,
-                                    segmentWords: streamed?.recognizedWords ?? [],
-                                    segmentConditioned: streamed?.recognizedConditioned ?? [],
-                                    segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
-                                    segmentOverlaps: streamed?.submittedOverlaps ?? [],
-                                    segmentEndedUnbroken: streamed?.submittedEndedUnbroken ?? [],
-                                    consumedSamples: consumedSamples,
-                                    samples: bufferedSamples,
-                                    speculativeTail: speculative,
-                                    skipTailListenAgain: skipTailListenAgain,
-                                    hasSpeechAfter: hasSpeechAfter,
-                                    transcribe: transcribeSamples,
-                                    streamedReturnVeto: streamedReturnVeto, readAs: stretchBox,
-                                    recorded: recorded, readsInOneGo: beginsAgain
-                                )
-                                if let joined, await stands(bufferedSamples, joined) {
-                                    return await settled(bufferedSamples, joined)
-                                }
-                            } else if !texts.isEmpty {
-                                let silentTail = await Self.tailIsVerifiedSilent(
-                                    samples: bufferedSamples,
+                            }
+                            let silentTail = speculative == nil
+                                ? await Self.tailIsVerifiedSilent(
+                                    samples: samples,
                                     consumedSamples: consumedSamples,
                                     hasSpeechAfter: hasSpeechAfter
                                 )
-                                let joined = try await Self.joinStreamed(
-                                    texts: texts,
-                                    segmentWords: streamed?.recognizedWords ?? [],
-                                    segmentConditioned: streamed?.recognizedConditioned ?? [],
-                                    segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
-                                    segmentOverlaps: streamed?.submittedOverlaps ?? [],
-                                    segmentEndedUnbroken: streamed?.submittedEndedUnbroken ?? [],
-                                    consumedSamples: consumedSamples,
-                                    samples: bufferedSamples,
-                                    skipSilentTail: silentTail,
-                                    skipTailListenAgain: skipTailListenAgain,
-                                    hasSpeechAfter: hasSpeechAfter,
-                                    transcribe: transcribeSamples,
-                                    verifyPiece: verifyPiece, refusedPiece: refusedPiece,
-                                    streamedReturnVeto: streamedReturnVeto, readAs: stretchBox,
-                                    recorded: recorded, readsInOneGo: beginsAgain
-                                )
-                                if let joined, await stands(bufferedSamples, joined) {
-                                    return await settled(bufferedSamples, joined)
-                                }
-                            }
+                                : false
+                            let joined = try await Self.joinStreamed(
+                                texts: texts,
+                                segmentWords: streamed?.recognizedWords ?? [],
+                                segmentConditioned: streamed?.recognizedConditioned ?? [],
+                                segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
+                                segmentOverlaps: streamed?.submittedOverlaps ?? [],
+                                segmentEndedUnbroken: streamed?.submittedEndedUnbroken ?? [],
+                                consumedSamples: consumedSamples,
+                                samples: samples,
+                                decodingDuration: Double(decodingDuration.components.seconds)
+                                    + Double(decodingDuration.components.attoseconds) / 1e18,
+                                speculativeTail: speculative,
+                                skipSilentTail: silentTail,
+                                skipTailListenAgain: skipTailListenAgain,
+                                hasSpeechAfter: hasSpeechAfter,
+                                transcribe: transcribeSamples,
+                                verifyPiece: verifyPiece, refusedPiece: refusedPiece,
+                                streamedReturnVeto: streamedReturnVeto, readsInOneGo: beginsAgain
+                            )
+                            if let joined { return await settled(samples, joined) }
                         }
-                        // A take with no cuts is the ordinary path, not a
-                        // fallback; only a failed segment is worth reporting.
                         if case let .failed(error) = outcome {
                             fallbackBox.set((.segmentFailed, error))
                         }
-                        // No cuts were made, a segment failed, or the pieces left
-                        // speech out. Either way the
-                        // whole take is recognized here exactly as it always
-                        // was — a stream that could not finish costs latency,
-                        // never words.
-                        return try await settled(
-                            bufferedSamples,
-                            UsualVoice.Reading.$current.withValue(voiceReading) {
-                                let first = writing?.firstListen
-                                let listen = recorded?.listen(to: bufferedSamples, from: 0, beside: first ?? .unasked) ?? first
-                                return try await FirstListen.$current.withValue(listen) {
-                                    try await transcribeSamples(bufferedSamples)
-                                }
-                            }
-                        )
+                        // File-backed fallback never runs with Eyes hints.
+                        return try await transcribe(url)
                     }
-                    let readableStart = clockNow()
-                    stageBox.set((.readableFile, .now))
-                    let url = try await self.readableURL(for: recording)
-                    readableWaitBox.set(readableStart.duration(to: clockNow()))
-                    stageBox.set((.recognition, .now))
-                    // The five-minute PCM cap changes where audio lives, not
-                    // which words have already been recognized. Reopen the
-                    // complete local WAV and reuse the same prefix/tail join.
-                    let outcome = await streamed?.finish()
-                    if let transcribeSamples, let readSamples,
-                       case let .recognized(texts) = outcome, !texts.isEmpty {
-                        let decodingStarted = clockNow()
-                        let samples = try await readSamples(url)
-                        let decodingDuration = decodingStarted.duration(to: clockNow())
-                        try Task.checkCancellation()
-                        guard abs(Double(samples.count) - recording.duration * Double(Self.sampleRate)) < 1 else {
-                            throw ASREngineError.unsupportedAudioFormat("incomplete file-backed recording")
-                        }
-                        let speculative = await Self.validatedSpeculative(
-                            streamed?.finishedSpeculativeResult,
-                            samples: samples,
-                            consumedSamples: consumedSamples,
-                            hasSpeechAfter: hasSpeechAfter,
-                            session: session
-                        )
-                        if let speculative {
-                            speculativeEngineBox.set(speculative.result.processingDuration)
-                        }
-                        let silentTail = speculative == nil
-                            ? await Self.tailIsVerifiedSilent(
-                                samples: samples,
-                                consumedSamples: consumedSamples,
-                                hasSpeechAfter: hasSpeechAfter
-                            )
-                            : false
-                        let joined = try await Self.joinStreamed(
-                            texts: texts,
-                            segmentWords: streamed?.recognizedWords ?? [],
-                            segmentConditioned: streamed?.recognizedConditioned ?? [],
-                            segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
-                            segmentOverlaps: streamed?.submittedOverlaps ?? [],
-                            segmentEndedUnbroken: streamed?.submittedEndedUnbroken ?? [],
-                            consumedSamples: consumedSamples,
-                            samples: samples,
-                            decodingDuration: Double(decodingDuration.components.seconds)
-                                + Double(decodingDuration.components.attoseconds) / 1e18,
-                            speculativeTail: speculative,
-                            skipSilentTail: silentTail,
-                            skipTailListenAgain: skipTailListenAgain,
-                            hasSpeechAfter: hasSpeechAfter,
-                            transcribe: transcribeSamples,
-                            verifyPiece: verifyPiece, refusedPiece: refusedPiece,
-                            streamedReturnVeto: streamedReturnVeto, readsInOneGo: beginsAgain
-                        )
-                        if let joined { return await settled(samples, joined) }
-                    }
-                    if case let .failed(error) = outcome {
-                        fallbackBox.set((.segmentFailed, error))
-                    }
-                    // File-backed fallback never runs with Eyes hints.
-                    return try await transcribe(url)
                 }
+                recognized = try await framedRecognition()
+                // A first-pass callback may have started the helper before a name
+                // appeared. The final primary decides for both readers.
+                if let camera, !camera.allows(recognized.text) { camera.ruleOut() }
+                // Capture raw Eyes vectors BEFORE releasing Eyes buffers ONLY when
+                // lip learning is active (nil when off -> zero work).
+                if onTakeLandedForLearning != nil, camera?.isOff != true, let eyes = self.eyes(for: session) {
+                    eyesLearningCapture = await pictures(from: eyes)
+                }
+                dispatchBox.set(dispatchedAt.duration(to: monotonicNow()))
+            } catch let timeout as RecordingFinalizationTimeout where timeout.stage == .readableFile {
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                recordStageFailure(true)
+                leaveFailedCaptureForRecovery(session, file: recording.disposition)
+                let notice = DictationNotice(
+                    kind: .failure,
+                    message: L10n.tr("Couldn't record audio.") + " " + possibleRecovery,
+                    wordsDidNotLand: true,
+                    reason: .recordingFinishTimedOut
+                )
+                await report(notice, session: session)
+                await cleanup(session: session)
+                return nil
+            } catch is DictationPreparationTimeout {
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                recordStageFailure(true)
+                // A cold generation may still be loading normally. Free the
+                // foreground session and keep the take, but do not signal the
+                // inference-stall hook: the worker's preparation watchdog owns
+                // kill, fencing, and recovery if that load is genuinely wedged.
+                recording.disposition.keepInBackground()
+                currentDisposition?.keepInBackground()
+                let (saved, suffix) = await preserveWithinForegroundGrace(recording, session: session)
+                guard shouldContinue(session) else {
+                    await discard(saved ?? recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                let notice = DictationNotice(
+                    kind: .failure,
+                    message: (saved == nil ? L10n.tr("Preparing the speech model") + "."
+                        : L10n.tr("The speech model is still getting ready. This dictation was kept.")) + suffix,
+                    recoveryAudio: saved,
+                    reason: .modelNotReady
+                )
+                await report(notice, session: session)
+                await cleanup(session: session)
+                return nil
+            } catch is TranscriptionTimeout {
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                recordStageFailure(true)
+                // Signal containment at the moment the deadline is known. Recovery
+                // file I/O and user feedback must never postpone worker fencing.
+                onTranscriptionStall?()
+                recording.disposition.keepInBackground()
+                currentDisposition?.keepInBackground()
+                let (saved, suffix) = await preserveWithinForegroundGrace(recording, session: session)
+                guard shouldContinue(session) else {
+                    await discard(saved ?? recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                let notice = DictationNotice(
+                    kind: .failure,
+                    message: L10n.tr("Transcribing took too long and was stopped.") + suffix,
+                    recoveryAudio: saved,
+                    reason: .transcriptionStalled
+                )
+                await report(notice, session: session)
+                await cleanup(session: session)
+                return nil
+            } catch {
+                // A cancellation that came while the engine was running is more important than its failure. Otherwise
+                // Escape would leave exactly the trace it gets rid of:
+                // the voice and failure message saved for Retry are already on top of that one
+                // the session that the person started next.
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                onRecognitionFailure?(error)
+                recordStageFailure(false)
+                recording.disposition.keepInBackground()
+                currentDisposition?.keepInBackground()
+                let (saved, suffix) = await preserveWithinForegroundGrace(recording, session: session)
+                guard shouldContinue(session) else {
+                    await discard(saved ?? recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                let notice = DictationNotice(
+                    kind: .failure,
+                    message: DictationError.recognition(String(describing: error)).userMessage + suffix,
+                    recoveryAudio: saved,
+                    reason: .recognitionFailed
+                )
+                await report(notice, session: session)
+                await cleanup(session: session)
+                return nil
             }
-            recognized = try await framedRecognition()
-            // A first-pass callback may have started the helper before a name
-            // appeared. The final primary decides for both readers.
-            if let camera, !camera.allows(recognized.text) { camera.ruleOut() }
-            // Capture raw Eyes vectors BEFORE releasing Eyes buffers ONLY when
-            // lip learning is active (nil when off -> zero work).
-            if onTakeLandedForLearning != nil, camera?.isOff != true, let eyes = eyes(for: session) {
-                eyesLearningCapture = await pictures(from: eyes)
-            }
-            dispatchBox.set(dispatchedAt.duration(to: monotonicNow()))
-        } catch let timeout as RecordingFinalizationTimeout where timeout.stage == .readableFile {
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            recordStageFailure(true)
-            leaveFailedCaptureForRecovery(session, file: recording.disposition)
-            let notice = DictationNotice(
-                kind: .failure,
-                message: L10n.tr("Couldn't record audio.") + " " + possibleRecovery,
-                wordsDidNotLand: true,
-                reason: .recordingFinishTimedOut
-            )
-            await report(notice, session: session)
-            await cleanup(session: session)
-            return
-        } catch is DictationPreparationTimeout {
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            recordStageFailure(true)
-            // A cold generation may still be loading normally. Free the
-            // foreground session and keep the take, but do not signal the
-            // inference-stall hook: the worker's preparation watchdog owns
-            // kill, fencing, and recovery if that load is genuinely wedged.
-            recording.disposition.keepInBackground()
-            currentDisposition?.keepInBackground()
-            let (saved, suffix) = await preserveWithinForegroundGrace(recording, session: session)
-            guard shouldContinue(session) else {
-                await discard(saved ?? recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            let notice = DictationNotice(
-                kind: .failure,
-                message: (saved == nil ? L10n.tr("Preparing the speech model") + "."
-                    : L10n.tr("The speech model is still getting ready. This dictation was kept.")) + suffix,
-                recoveryAudio: saved,
-                reason: .modelNotReady
-            )
-            await report(notice, session: session)
-            await cleanup(session: session)
-            return
-        } catch is TranscriptionTimeout {
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            recordStageFailure(true)
-            // Signal containment at the moment the deadline is known. Recovery
-            // file I/O and user feedback must never postpone worker fencing.
-            onTranscriptionStall?()
-            recording.disposition.keepInBackground()
-            currentDisposition?.keepInBackground()
-            let (saved, suffix) = await preserveWithinForegroundGrace(recording, session: session)
-            guard shouldContinue(session) else {
-                await discard(saved ?? recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            let notice = DictationNotice(
-                kind: .failure,
-                message: L10n.tr("Transcribing took too long and was stopped.") + suffix,
-                recoveryAudio: saved,
-                reason: .transcriptionStalled
-            )
-            await report(notice, session: session)
-            await cleanup(session: session)
-            return
-        } catch {
-            // A cancellation that came while the engine was running is more important than its failure. Otherwise
-            // Escape would leave exactly the trace it gets rid of:
-            // the voice and failure message saved for Retry are already on top of that one
-            // the session that the person started next.
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            onRecognitionFailure?(error)
-            recordStageFailure(false)
-            recording.disposition.keepInBackground()
-            currentDisposition?.keepInBackground()
-            let (saved, suffix) = await preserveWithinForegroundGrace(recording, session: session)
-            guard shouldContinue(session) else {
-                await discard(saved ?? recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            let notice = DictationNotice(
-                kind: .failure,
-                message: DictationError.recognition(String(describing: error)).userMessage + suffix,
-                recoveryAudio: saved,
-                reason: .recognitionFailed
-            )
-            await report(notice, session: session)
-            await cleanup(session: session)
-            return
+            return recognized
         }
+        guard let recognized = await recognize() else { return }
 
         // Check after each wait: while recognition was in progress, the user
         //could press cancel.
@@ -3562,79 +3579,84 @@ public final class DictationController {
         // Words the filter took out must not come back through a second hearing.
         var filterTookWords = trimmedPiece.get() == true
         var wordsLeftOut = recognized.usedSpeakerConditioning || filterTookWords
-        let voiceLockFiltered: Bool
+        var voiceLockFiltered = false
         // The words were held against the sample, and it was heard in them.
         var filterHeardOwner = false
-        // When native TS-FastConformer in-encoder conditioning already ran on
-        // this take, bypass post-hoc Viterbi word deletion so real-room owner
-        // speech is preserved intact. Legacy v3/v4 models (and unenrolled v5
-        // takes) keep post-hoc Voice Lock / background enrollment verbatim.
-        if let filterVoiceLockWords,
-           !recognized.usedSpeakerConditioning,
-           !recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            voiceLockFiltered = true
-            let capturedSamples = bufferedSamples
-            let readSamples = self.readSamples
-            let readableDeadline = recordingReadableDeadline
-            let filterResult = (try? await withTranscriptionDeadline(transcriptionDeadline(recording.duration)) {
-                await filterVoiceLockWords(recognized.words) {
-                    if let capturedSamples, !capturedSamples.isEmpty {
-                        return capturedSamples
+        /// False when the take has ended here, as in every part below.
+        func filterWords() async -> Bool {
+            // When native TS-FastConformer in-encoder conditioning already ran on
+            // this take, bypass post-hoc Viterbi word deletion so real-room owner
+            // speech is preserved intact. Legacy v3/v4 models (and unenrolled v5
+            // takes) keep post-hoc Voice Lock / background enrollment verbatim.
+            if let filterVoiceLockWords,
+               !recognized.usedSpeakerConditioning,
+               !recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                voiceLockFiltered = true
+                let capturedSamples = bufferedSamples
+                let readSamples = self.readSamples
+                let readableDeadline = recordingReadableDeadline
+                let filterResult = (try? await withTranscriptionDeadline(transcriptionDeadline(recording.duration)) {
+                    await filterVoiceLockWords(recognized.words) {
+                        if let capturedSamples, !capturedSamples.isEmpty {
+                            return capturedSamples
+                        }
+                        guard let readSamples,
+                              let file = try? await withTranscriptionDeadline(readableDeadline, operation: {
+                                  try await recording.readableURL()
+                              }) else {
+                            return nil
+                        }
+                        return try? await withTranscriptionDeadline(readableDeadline) {
+                            try await readSamples(file)
+                        }
                     }
-                    guard let readSamples,
-                          let file = try? await withTranscriptionDeadline(readableDeadline, operation: {
-                              try await recording.readableURL()
-                          }) else {
-                        return nil
-                    }
-                    return try? await withTranscriptionDeadline(readableDeadline) {
-                        try await readSamples(file)
-                    }
+                }) ?? .unavailable
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return false
                 }
-            }) ?? .unavailable
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            switch filterResult {
-            case let .passThrough(reason):
-                filterHeardOwner = reason == .speakerMatched
-            case .suppressAll:
-                suppressedByVoiceLock = true
-            case .unavailable:
-                suppressedByVoiceLock = true
-                lockCouldNotCheck = true
-            case let .keepSubset(keptIndices):
-                filterHeardOwner = true
-                let keptSet = Set(keptIndices)
-                let keptWords = keptIndices.compactMap { idx in
-                    idx >= 0 && idx < recognized.words.count ? recognized.words[idx] : nil
-                }
-                for (idx, word) in recognized.words.enumerated() where !keptSet.contains(idx) {
-                    if word.start.isFinite, word.end.isFinite, word.end > word.start {
-                        let lo = max(0, Int((word.start * Double(Self.sampleRate)).rounded()))
-                        let hi = max(lo, Int((word.end * Double(Self.sampleRate)).rounded()))
-                        if hi > lo { filteredOutRanges.append(lo..<hi) }
-                    }
-                }
-                let keptText = keptWords
-                    .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    .filter { !$0.isEmpty }
-                    .joined(separator: " ")
-                if keptText.isEmpty {
+                switch filterResult {
+                case let .passThrough(reason):
+                    filterHeardOwner = reason == .speakerMatched
+                case .suppressAll:
                     suppressedByVoiceLock = true
-                } else {
-                    effectiveText = keptText
-                    effectiveWords = keptWords
-                    let dropped = keptWords.count < recognized.words.count
-                    wordsLeftOut = wordsLeftOut || dropped
-                    filterTookWords = filterTookWords || dropped || keptText != recognized.text
+                case .unavailable:
+                    suppressedByVoiceLock = true
+                    lockCouldNotCheck = true
+                case let .keepSubset(keptIndices):
+                    filterHeardOwner = true
+                    let keptSet = Set(keptIndices)
+                    let keptWords = keptIndices.compactMap { idx in
+                        idx >= 0 && idx < recognized.words.count ? recognized.words[idx] : nil
+                    }
+                    for (idx, word) in recognized.words.enumerated() where !keptSet.contains(idx) {
+                        if word.start.isFinite, word.end.isFinite, word.end > word.start {
+                            let lo = max(0, Int((word.start * Double(Self.sampleRate)).rounded()))
+                            let hi = max(lo, Int((word.end * Double(Self.sampleRate)).rounded()))
+                            if hi > lo { filteredOutRanges.append(lo..<hi) }
+                        }
+                    }
+                    let keptText = keptWords
+                        .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " ")
+                    if keptText.isEmpty {
+                        suppressedByVoiceLock = true
+                    } else {
+                        effectiveText = keptText
+                        effectiveWords = keptWords
+                        let dropped = keptWords.count < recognized.words.count
+                        wordsLeftOut = wordsLeftOut || dropped
+                        filterTookWords = filterTookWords || dropped || keptText != recognized.text
+                    }
                 }
+            } else {
+                voiceLockFiltered = false
             }
-        } else {
-            voiceLockFiltered = false
+            return true
         }
+        guard await filterWords() else { return }
 
         let refused = RefusedSound(refusedPiece.get())
         let door = SecondReadingDoor(refused)
@@ -3663,69 +3685,73 @@ public final class DictationController {
         // measure (`EmptyTakeFallback`), the ordinary spoken-mark reading stands.
         var recoveredText: String?
         var recoveredWhisper: EnglishEyesTake.Recovery?
-        if !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
-           !EmptyTakeFallback.hasSpokenContent(recognized.text),
-           let samples = bufferedSamples {
-            let helper = self.helper?.limitingEnglish(self.eyes?.english?.reads)
-            if helper?.whisperVoice != nil || whisperVoice != nil {
-                let recovered = await Self.whisperFromSilenceOrOrdinary(
-                    samples: samples,
-                    source: helper,
-                    whisperVoice: whisperVoice,
-                    scope: scope,
-                    transcribeOrdinary: transcribeOrdinarySamples,
-                    refused: refused
-                )
-                guard shouldContinue(session) else {
-                    endEyes(for: session)
-                    endLips(for: session)
-                    endCleaner(for: session)
-                    await discard(recording.url, session: session)
-                    await finishWithoutInsertion(session: session)
-                    return
-                }
-                if let recovered {
-                    switch recovered {
-                    case let .helper(text, language, waited):
-                        recoveredText = text
-                        if !filterTookWords, !lockCouldNotCheck, refused.isEmpty,
-                           trimmedPiece.get() != true, maySuppressEnglish(helper) {
-                            recoveredWhisper = eyes(for: session)?.english?.recovery(
-                                text, language: language, first: recognized, by: helper
-                            )
+        func recoverFromSilence() async -> Bool {
+            if !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
+               !EmptyTakeFallback.hasSpokenContent(recognized.text),
+               let samples = bufferedSamples {
+                let helper = self.helper?.limitingEnglish(self.eyes?.english?.reads)
+                if helper?.whisperVoice != nil || whisperVoice != nil {
+                    let recovered = await Self.whisperFromSilenceOrOrdinary(
+                        samples: samples,
+                        source: helper,
+                        whisperVoice: whisperVoice,
+                        scope: scope,
+                        transcribeOrdinary: transcribeOrdinarySamples,
+                        refused: refused
+                    )
+                    guard shouldContinue(session) else {
+                        endEyes(for: session)
+                        endLips(for: session)
+                        endCleaner(for: session)
+                        await discard(recording.url, session: session)
+                        await finishWithoutInsertion(session: session)
+                        return false
+                    }
+                    if let recovered {
+                        switch recovered {
+                        case let .helper(text, language, waited):
+                            recoveredText = text
+                            if !filterTookWords, !lockCouldNotCheck, refused.isEmpty,
+                               trimmedPiece.get() != true, maySuppressEnglish(helper) {
+                                recoveredWhisper = self.eyes(for: session)?.english?.recovery(
+                                    text, language: language, first: recognized, by: helper
+                                )
+                            }
+                            effectiveText = text
+                            effectiveWords = []
+                            onSecondEar?(SecondEarReport(
+                                language: language,
+                                audio: .seconds(Double(samples.count) / 16_000),
+                                waited: waited,
+                                answered: true,
+                                changes: 1,
+                                whisper: .second
+                            ))
+                        case let .ordinary(text, words):
+                            recoveredText = text
+                            effectiveText = text
+                            effectiveWords = words
                         }
-                        effectiveText = text
-                        effectiveWords = []
-                        onSecondEar?(SecondEarReport(
-                            language: language,
-                            audio: .seconds(Double(samples.count) / 16_000),
-                            waited: waited,
-                            answered: true,
-                            changes: 1,
-                            whisper: .second
-                        ))
-                    case let .ordinary(text, words):
-                        recoveredText = text
-                        effectiveText = text
-                        effectiveWords = words
                     }
                 }
             }
+            // Where others speak too, the first one gives the person up sooner than
+            // the second one does.
+            if !suppressedByVoiceLock, recoveredText == nil, recognized.usedSpeakerConditioning,
+               !EmptyTakeFallback.hasSpokenContent(effectiveText), let secondEar = helper,
+               let samples = bufferedSamples,
+               let cleaner = self.cleaner(for: session), cleaner.isOwnerValid,
+               let recovered = await Self.leadFromSilence(
+                   samples, by: secondEar, cleaner: cleaner, refused: refused
+               ),
+               cleaner.isOwnerValid {
+                recoveredText = recovered.text
+                (effectiveText, effectiveWords) = (recovered.text, recovered.words)
+                onSecondEar?(recovered.report)
+            }
+            return true
         }
-        // Where others speak too, the first one gives the person up sooner than
-        // the second one does.
-        if !suppressedByVoiceLock, recoveredText == nil, recognized.usedSpeakerConditioning,
-           !EmptyTakeFallback.hasSpokenContent(effectiveText), let secondEar = helper,
-           let samples = bufferedSamples,
-           let cleaner = self.cleaner(for: session), cleaner.isOwnerValid,
-           let recovered = await Self.leadFromSilence(
-               samples, by: secondEar, cleaner: cleaner, refused: refused
-           ),
-           cleaner.isOwnerValid {
-            recoveredText = recovered.text
-            (effectiveText, effectiveWords) = (recovered.text, recovered.words)
-            onSecondEar?(recovered.report)
-        }
+        guard await recoverFromSilence() else { return }
 
         func isEmpty(_ text: String) -> Bool { text.allSatisfy { $0.isWhitespace || $0.isNewline } }
         // Nobody was heard, but the person may have been too quiet beside others.
@@ -3746,23 +3772,26 @@ public final class DictationController {
         // decides that with the cleaned sound, and without one they read nothing.
         var seen: EncoderHints?
         let eyes = eyes(for: session)
-        if let eyes, !cameraOff, let samples = bufferedSamples, !samples.isEmpty,
-           cleaner(for: session)?.isKnownNotToClean != true,
-           recognized.usedSpeakerConditioning, recoveredText == nil, cleaner(for: session)?.isOwnerValid == true,
-           isEmpty(effectiveText) || eyes.source.reads(effectiveText) {
-            let limit = eyes.source.config.keyUpWaitLimit + .milliseconds(25)
-            let stretch = TakeHintsStretch(
-                map: .contiguous(0..<samples.count), waitLimit: eyes.source.config.keyUpWaitLimit, samples: samples
-            )
-            seen = await scope.inTime(upTo: limit) {
-                guard camera?.isRevoked == false else { return nil }
-                return await eyes.provider.hints(for: stretch)
-            }
-            if cameraOff || seen?.hasNonZeroValues != true { seen = nil }
-            if seen != nil, eyesLearningCapture == nil, shouldContinue(session) {
-                eyesLearningCapture = await pictures(from: eyes)
+        func lookAtTheMouth() async {
+            if let eyes, !cameraOff, let samples = bufferedSamples, !samples.isEmpty,
+               self.cleaner(for: session)?.isKnownNotToClean != true,
+               recognized.usedSpeakerConditioning, recoveredText == nil, self.cleaner(for: session)?.isOwnerValid == true,
+               isEmpty(effectiveText) || eyes.source.reads(effectiveText) {
+                let limit = eyes.source.config.keyUpWaitLimit + .milliseconds(25)
+                let stretch = TakeHintsStretch(
+                    map: .contiguous(0..<samples.count), waitLimit: eyes.source.config.keyUpWaitLimit, samples: samples
+                )
+                seen = await scope.inTime(upTo: limit) {
+                    guard camera?.isRevoked == false else { return nil }
+                    return await eyes.provider.hints(for: stretch)
+                }
+                if cameraOff || seen?.hasNonZeroValues != true { seen = nil }
+                if seen != nil, eyesLearningCapture == nil, shouldContinue(session) {
+                    eyesLearningCapture = await pictures(from: eyes)
+                }
             }
         }
+        await lookAtTheMouth()
         // The second one with the camera, for a take in which somebody else is heard.
         let cameraAnswer = cleaner(for: session)?.isOwnerValid == false ? nil : await writing?.seen()
         let choice = cameraAnswer?.choice
@@ -3779,17 +3808,20 @@ public final class DictationController {
         var whisperOffer: EnglishWhisperOffer?
         let recovery = recoveredWhisper
         let firstForWhisper = recovery == nil ? heard : recognized
-        if let english = eyes?.english, english.assistsWhispers, !cameraOff, cameraAnswer == nil,
-           let samples = bufferedSamples, let readers, let firstForWhisper, provenAtFreeze,
-           readers.whisperVoice != nil, door.allowsAll(of: samples.indices),
-           !lockCouldNotCheck, writing != nil, transformBeforeInsert == nil,
-           let whisperCleaner = cleaner(for: session), whisperCleaner.isOwnerValid, shouldContinue(session) {
-            whisperOffer = await scope.inTime(upTo: .milliseconds(25)) {
-                await english.whisperOffer(
-                    samples, first: firstForWhisper, by: readers, cleaner: whisperCleaner, recovery: recovery
-                )
+        func offerTheWhisper() async {
+            if let english = eyes?.english, english.assistsWhispers, !cameraOff, cameraAnswer == nil,
+               let samples = bufferedSamples, let readers, let firstForWhisper, provenAtFreeze,
+               readers.whisperVoice != nil, door.allowsAll(of: samples.indices),
+               !lockCouldNotCheck, writing != nil, transformBeforeInsert == nil,
+               let whisperCleaner = self.cleaner(for: session), whisperCleaner.isOwnerValid, shouldContinue(session) {
+                whisperOffer = await scope.inTime(upTo: .milliseconds(25)) {
+                    await english.whisperOffer(
+                        samples, first: firstForWhisper, by: readers, cleaner: whisperCleaner, recovery: recovery
+                    )
+                }
             }
         }
+        await offerTheWhisper()
         if cameraOff { seen = nil }
         // Detach only for this take, before the provider clears its camera buffers.
         let liveMouthSync = eyesLearningCapture != nil && (seen != nil || looked != nil)
@@ -3824,66 +3856,70 @@ public final class DictationController {
         var othersOnlyDetected = false
         var whisperModeDetected = (recovery != nil)
 
-        // The Lock lets quiet voices through. Whoever they are, it wasn't the person,
-        // unless a camera had something to say about their mouth.
-        if !suppressedByVoiceLock, recognized.usedSpeakerConditioning, seen == nil, looked == nil,
-           let samples = bufferedSamples, let voiceReading, let level = voiceReading.level,
-           let own = ownLoudness?(voiceReading.microphone, level),
-           await Self.holdsOnlyOthers(
-               samples, heard: effectiveText, own: own, by: helper, refused: refused
-           ) {
-            guard shouldContinue(session) else {
-                endLips(for: session)
-                endCleaner(for: session)
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
+        func listenForOthers() async -> Bool {
+            // The Lock lets quiet voices through. Whoever they are, it wasn't the person,
+            // unless a camera had something to say about their mouth.
+            if !suppressedByVoiceLock, recognized.usedSpeakerConditioning, seen == nil, looked == nil,
+               let samples = bufferedSamples, let voiceReading, let level = voiceReading.level,
+               let own = ownLoudness?(voiceReading.microphone, level),
+               await Self.holdsOnlyOthers(
+                   samples, heard: effectiveText, own: own, by: helper, refused: refused
+               ) {
+                guard shouldContinue(session) else {
+                    endLips(for: session)
+                    endCleaner(for: session)
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return false
+                }
+                writing?.cancel()
+                earlyReadings?.cancelUntimed()
+                if draftHold != nil, !isEmpty(effectiveText) {
+                    // Unified DraftHoldRule: never silently erase non-empty words;
+                    // hold them as a reviewable local draft instead.
+                    othersOnlyDetected = true
+                } else {
+                    suppressedByVoiceLock = true
+                }
+                onOthersOnly?(.seconds(Double(samples.count) / 16_000))
             }
-            writing?.cancel()
-            earlyReadings?.cancelUntimed()
-            if draftHold != nil, !isEmpty(effectiveText) {
-                // Unified DraftHoldRule: never silently erase non-empty words;
-                // hold them as a reviewable local draft instead.
-                othersOnlyDetected = true
-            } else {
-                suppressedByVoiceLock = true
-            }
-            onOthersOnly?(.seconds(Double(samples.count) / 16_000))
-        }
 
-        if findsLostWords, recoveredText == nil, !suppressedByVoiceLock, !lockCouldNotCheck,
-           recognized.usedSpeakerConditioning, isEmpty(effectiveText),
-           seen == nil, looked == nil, !mayBeQuiet,
-           let samples = bufferedSamples, !samples.isEmpty {
-            usedLostWordsExtraReading = true
-            let lostHelper = self.helper?.limitingEnglish(self.eyes?.english?.reads)
-            let recovered = await Self.recoverLostWords(LostWordsContext(
-                words: [],
-                samples: samples,
-                lockJudgement: .lockedOwnerAllowed,
-                refused: lostWordsRefused,
-                previousLanguage: previousTakeLanguage ?? (expectsEnglish ? .english : nil),
-                scope: scope,
-                deadlineCap: postKeyUpBudgetEnd,
-                helper: lostHelper,
-                cleaner: self.cleaner(for: session),
-                voiceMarks: voiceMarksForLostWords,
-                whisperVoice: whisperVoice,
-                transcribeSamples: transcribeSamples,
-                filling: lostWordsFilling
-            ))
-            guard shouldContinue(session) else {
-                endLips(for: session)
-                endCleaner(for: session)
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
+            if findsLostWords, recoveredText == nil, !suppressedByVoiceLock, !lockCouldNotCheck,
+               recognized.usedSpeakerConditioning, isEmpty(effectiveText),
+               seen == nil, looked == nil, !mayBeQuiet,
+               let samples = bufferedSamples, !samples.isEmpty {
+                usedLostWordsExtraReading = true
+                let lostHelper = self.helper?.limitingEnglish(self.eyes?.english?.reads)
+                let recovered = await Self.recoverLostWords(LostWordsContext(
+                    words: [],
+                    samples: samples,
+                    lockJudgement: .lockedOwnerAllowed,
+                    refused: lostWordsRefused,
+                    previousLanguage: previousTakeLanguage ?? (expectsEnglish ? .english : nil),
+                    scope: scope,
+                    deadlineCap: postKeyUpBudgetEnd,
+                    helper: lostHelper,
+                    cleaner: self.cleaner(for: session),
+                    voiceMarks: voiceMarksForLostWords,
+                    whisperVoice: whisperVoice,
+                    transcribeSamples: transcribeSamples,
+                    filling: lostWordsFilling
+                ))
+                guard shouldContinue(session) else {
+                    endLips(for: session)
+                    endCleaner(for: session)
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return false
+                }
+                if let recovered {
+                    recoveredText = recovered.text
+                    (effectiveText, effectiveWords) = (recovered.text, recovered.words)
+                }
             }
-            if let recovered {
-                recoveredText = recovered.text
-                (effectiveText, effectiveWords) = (recovered.text, recovered.words)
-            }
+            return true
         }
+        guard await listenForOthers() else { return }
 
         /// The last look at a take in which nobody was heard: the person's words
         /// beside somebody louder, or nothing.
@@ -3961,159 +3997,163 @@ public final class DictationController {
         defer { halfCleaner?.cancel() }
         var lostWordsCleaner: (any VoiceCleanerTakeRunning)? = findsLostWords ? cleaner : nil
         defer { lostWordsCleaner?.cancel() }
-        if let cleaner {
-            var isForCleaner = trimmedPiece.get() != true
-                && (!isEmpty(effectiveText) || seen != nil || mayBeQuiet)
-                && recoveredText == nil && cleaner.isOwnerValid && (answer == nil || seen != nil)
-            if isForCleaner, streamUnbroken, streamedSegmentCount > 0 {
-                // Streamed multi-piece takes cannot be re-decoded whole inside
-                // the bounded post-key-up budget.
-                isForCleaner = false
-            }
-            if isForCleaner, recognized.usedSpeakerConditioning, let samples = bufferedSamples, let helper {
-                // Where the second recognizer leads, only that one may read anything
-                // cleaned, and where the person whispers, nobody does: that was
-                // measured on recorded sound.
-                isForCleaner = !Self.mayLead(
-                    helper, text: marked, words: effectiveWords, samples: samples.count, isLocked: true,
-                    early: earlyReadings
-                )
-                if isForCleaner {
-                    let isWhisperedTake = await Self.isWhispered(samples, by: helper, refused: refused)
-                    if isWhisperedTake { whisperModeDetected = true }
-                    isForCleaner = !isWhisperedTake
-                } else { halfCleaner = cleaner }
-            }
-            if let writing {
-                halfCleaner = cleaner
-                if (bufferedSamples?.count ?? 0) > SecondEarSource.longestTake,
-                   secondEar?()?.language(of: effectiveText) == .english {
-                    // The first one isn't through with a long take a second time
-                    // while a person waits, and the second one is late beside it.
-                    // Most of the text is written already.
+        func readCleaned() async -> Bool {
+            if let cleaner {
+                var isForCleaner = trimmedPiece.get() != true
+                    && (!isEmpty(effectiveText) || seen != nil || mayBeQuiet)
+                    && recoveredText == nil && cleaner.isOwnerValid && (answer == nil || seen != nil)
+                if isForCleaner, streamUnbroken, streamedSegmentCount > 0 {
+                    // Streamed multi-piece takes cannot be re-decoded whole inside
+                    // the bounded post-key-up budget.
                     isForCleaner = false
-                } else if isForCleaner, seen == nil {
-                    // Written already: nothing the first one could still hear counts.
-                    isForCleaner = await !writing.isWrittenSoon()
                 }
-            }
-            guard shouldContinue(session) else {
-                cleaner.cancel()
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            if isForCleaner, cleaner.isOwnerValid, let plainSamples = bufferedSamples, !plainSamples.isEmpty {
-                let asked = monotonicNow()
-                let plainForCleaner = ASRResult(
-                    text: effectiveText,
-                    words: effectiveWords,
-                    audioDuration: recognized.audioDuration,
-                    processingDuration: recognized.processingDuration,
-                    engineDispatchDuration: recognized.engineDispatchDuration,
-                    queueingDuration: recognized.queueingDuration,
-                    decodingDuration: recognized.decodingDuration,
-                    melDuration: recognized.melDuration,
-                    encodeDuration: recognized.encodeDuration,
-                    decodeDuration: recognized.decodeDuration,
-                    usedSpeakerConditioning: recognized.usedSpeakerConditioning
-                )
-                // Keep an insertable fallback ready even if the second reading
-                // stalls or changes which sound the recognizer can score.
-                let preserveTimings = afterPause || (canScoreTake && scoreSpan != nil)
-                let fallback = Task.detached(priority: .userInitiated) { [marked] in
-                    Self.runPipeline(
-                        marked, words: plain.words, by: activePipeline, scorer: nil, displaced: preserveTimings
+                if isForCleaner, recognized.usedSpeakerConditioning, let samples = bufferedSamples, let helper {
+                    // Where the second recognizer leads, only that one may read anything
+                    // cleaned, and where the person whispers, nobody does: that was
+                    // measured on recorded sound.
+                    isForCleaner = !Self.mayLead(
+                        helper, text: marked, words: effectiveWords, samples: samples.count, isLocked: true,
+                        early: earlyReadings
                     )
+                    if isForCleaner {
+                        let isWhisperedTake = await Self.isWhispered(samples, by: helper, refused: refused)
+                        if isWhisperedTake { whisperModeDetected = true }
+                        isForCleaner = !isWhisperedTake
+                    } else { halfCleaner = cleaner }
                 }
-                plainRun = fallback
-                // The cleaned sound is as long as the recorded one, so what the
-                // camera saw stands in the same places. Nobody gives up what the
-                // lips read: the second one's text is held against it.
-                var isWritten: (@Sendable () async -> Bool)?
-                let isForLips = seen != nil && !cameraOff
-                if let writing { isWritten = { isForLips ? false : await writing.isWritten() } }
-                let choice = await RecognitionHints.$current.withValue(isForLips ? seen : nil) {
-                    await Self.finishCleaner(
-                        cleaner, after: releasedAt, plainSamples: plainSamples, plainResult: plainForCleaner,
-                        pipeline: activePipeline, unlessWritten: isWritten, controller: self, refused: refused
-                    )
-                }
-                cleanerTouchedRecognizer = cleaner.touchedRecognizer
-                guard shouldContinue(session) else {
-                    await discard(recording.url, session: session)
-                    await finishWithoutInsertion(session: session)
-                    return
-                }
-                let prepared: TextPipeline.Run
-                // Where nobody heard a word, only English ones are the person's. And
-                // where the lips leave out every one, the mouth may have made this
-                // very sound: then the first one's words stand.
-                var stands = true
-                if mayBeQuiet {
-                    stands = choice.cleaned.map { secondEar?()?.language(of: $0.reading.result.text) == .english } ?? false
-                } else if let (cleaned, run) = choice.cleaned, let eyes {
-                    if cleaned.lips != nil { lipsText = cleaned.result.text }
-                    if isEmpty(plain.text) {
-                        stands = eyes.source.reads(cleaned.result.text)
-                    } else if answer == nil, cleaned.lips != nil, let eyesLearningCapture,
-                              !CleanedTakeReading.hasContent(in: run, from: cleaned.result.text) {
-                        let spoke = await mouthSpoke(eyesLearningCapture)
-                        guard shouldContinue(session) else {
-                            await discard(recording.url, session: session)
-                            await finishWithoutInsertion(session: session)
-                            return
-                        }
-                        let decision = EmptyTakeFallback.decide(
-                            finalText: "",
-                            cause: .eyesLips,
-                            isVoiceLockOn: true,
-                            candidates: [
-                                .init(
-                                    kind: .plainVoice51,
-                                    text: plain.text,
-                                    words: plain.words,
-                                    usedSpeakerConditioning: recognized.usedSpeakerConditioning,
-                                    ownerEvidence: .mouthProvedOwner(spoke)
-                                ),
-                            ]
-                        )
-                        stands = scope.remaining() > .zero && decision.action != .useCandidate
+                if let writing {
+                    halfCleaner = cleaner
+                    if (bufferedSamples?.count ?? 0) > SecondEarSource.longestTake,
+                       secondEar?()?.language(of: effectiveText) == .english {
+                        // The first one isn't through with a long take a second time
+                        // while a person waits, and the second one is late beside it.
+                        // Most of the text is written already.
+                        isForCleaner = false
+                    } else if isForCleaner, seen == nil {
+                        // Written already: nothing the first one could still hear counts.
+                        isForCleaner = await !writing.isWrittenSoon()
                     }
                 }
-                if let (cleaned, run) = choice.cleaned, stands, !cameraOff || cleaned.lips == nil {
-                    earlyReadings?.cancel()
-                    prepared = run
-                    effectiveText = CleanedTakeReading.hasContent(in: run, from: cleaned.result.text) ? cleaned.result.text : ""
-                    effectiveWords = cleaned.result.words
-                    marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
-                    wordsLeftOut = wordsLeftOut || cleaned.result.usedSpeakerConditioning
-                    filterTookWords = false
-                    hearingSamples = cleaned.cleanedSamples
-                    engineRun = cleaned.result.engineRun
-                    usedCleanedReading = true
-                    if cleaned.lips != nil || mayBeQuiet { last = cleaned.result }
-                } else {
-                    prepared = await fallback.value
+                guard shouldContinue(session) else {
+                    cleaner.cancel()
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return false
+                }
+                if isForCleaner, cleaner.isOwnerValid, let plainSamples = bufferedSamples, !plainSamples.isEmpty {
+                    let asked = monotonicNow()
+                    let plainForCleaner = ASRResult(
+                        text: effectiveText,
+                        words: effectiveWords,
+                        audioDuration: recognized.audioDuration,
+                        processingDuration: recognized.processingDuration,
+                        engineDispatchDuration: recognized.engineDispatchDuration,
+                        queueingDuration: recognized.queueingDuration,
+                        decodingDuration: recognized.decodingDuration,
+                        melDuration: recognized.melDuration,
+                        encodeDuration: recognized.encodeDuration,
+                        decodeDuration: recognized.decodeDuration,
+                        usedSpeakerConditioning: recognized.usedSpeakerConditioning
+                    )
+                    // Keep an insertable fallback ready even if the second reading
+                    // stalls or changes which sound the recognizer can score.
+                    let preserveTimings = afterPause || (canScoreTake && scoreSpan != nil)
+                    let fallback = Task.detached(priority: .userInitiated) { [marked] in
+                        Self.runPipeline(
+                            marked, words: plain.words, by: activePipeline, scorer: nil, displaced: preserveTimings
+                        )
+                    }
+                    plainRun = fallback
+                    // The cleaned sound is as long as the recorded one, so what the
+                    // camera saw stands in the same places. Nobody gives up what the
+                    // lips read: the second one's text is held against it.
+                    var isWritten: (@Sendable () async -> Bool)?
+                    let isForLips = seen != nil && !cameraOff
+                    if let writing { isWritten = { isForLips ? false : await writing.isWritten() } }
+                    let choice = await RecognitionHints.$current.withValue(isForLips ? seen : nil) {
+                        await Self.finishCleaner(
+                            cleaner, after: releasedAt, plainSamples: plainSamples, plainResult: plainForCleaner,
+                            pipeline: activePipeline, unlessWritten: isWritten, controller: self, refused: refused
+                        )
+                    }
+                    cleanerTouchedRecognizer = cleaner.touchedRecognizer
                     guard shouldContinue(session) else {
                         await discard(recording.url, session: session)
                         await finishWithoutInsertion(session: session)
-                        return
+                        return false
                     }
-                    if cleanerTouchedRecognizer { engineRun = nil }
+                    let prepared: TextPipeline.Run
+                    // Where nobody heard a word, only English ones are the person's. And
+                    // where the lips leave out every one, the mouth may have made this
+                    // very sound: then the first one's words stand.
+                    var stands = true
+                    if mayBeQuiet {
+                        stands = choice.cleaned.map { secondEar?()?.language(of: $0.reading.result.text) == .english } ?? false
+                    } else if let (cleaned, run) = choice.cleaned, let eyes {
+                        if cleaned.lips != nil { lipsText = cleaned.result.text }
+                        if isEmpty(plain.text) {
+                            stands = eyes.source.reads(cleaned.result.text)
+                        } else if answer == nil, cleaned.lips != nil, let eyesLearningCapture,
+                                  !CleanedTakeReading.hasContent(in: run, from: cleaned.result.text) {
+                            let spoke = await mouthSpoke(eyesLearningCapture)
+                            guard shouldContinue(session) else {
+                                await discard(recording.url, session: session)
+                                await finishWithoutInsertion(session: session)
+                                return false
+                            }
+                            let decision = EmptyTakeFallback.decide(
+                                finalText: "",
+                                cause: .eyesLips,
+                                isVoiceLockOn: true,
+                                candidates: [
+                                    .init(
+                                        kind: .plainVoice51,
+                                        text: plain.text,
+                                        words: plain.words,
+                                        usedSpeakerConditioning: recognized.usedSpeakerConditioning,
+                                        ownerEvidence: .mouthProvedOwner(spoke)
+                                    ),
+                                ]
+                            )
+                            stands = scope.remaining() > .zero && decision.action != .useCandidate
+                        }
+                    }
+                    if let (cleaned, run) = choice.cleaned, stands, !cameraOff || cleaned.lips == nil {
+                        earlyReadings?.cancel()
+                        prepared = run
+                        effectiveText = CleanedTakeReading.hasContent(in: run, from: cleaned.result.text) ? cleaned.result.text : ""
+                        effectiveWords = cleaned.result.words
+                        marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
+                        wordsLeftOut = wordsLeftOut || cleaned.result.usedSpeakerConditioning
+                        filterTookWords = false
+                        hearingSamples = cleaned.cleanedSamples
+                        engineRun = cleaned.result.engineRun
+                        usedCleanedReading = true
+                        if cleaned.lips != nil || mayBeQuiet { last = cleaned.result }
+                    } else {
+                        prepared = await fallback.value
+                        guard shouldContinue(session) else {
+                            await discard(recording.url, session: session)
+                            await finishWithoutInsertion(session: session)
+                            return false
+                        }
+                        if cleanerTouchedRecognizer { engineRun = nil }
+                    }
+                    cleaning = CleanedHearing(
+                        scope: scope, prepared: prepared, isUsed: usedCleanedReading,
+                        lips: usedCleanedReading ? choice.cleaned?.reading.lips : nil
+                    )
+                    cleanerTiming = (
+                        .seconds(Double(plainSamples.count) / Double(Self.sampleRate)),
+                        asked.duration(to: monotonicNow()), choice.timedOut
+                    )
+                } else if halfCleaner == nil, !findsLostWords {
+                    cleaner.cancel()
                 }
-                cleaning = CleanedHearing(
-                    scope: scope, prepared: prepared, isUsed: usedCleanedReading,
-                    lips: usedCleanedReading ? choice.cleaned?.reading.lips : nil
-                )
-                cleanerTiming = (
-                    .seconds(Double(plainSamples.count) / Double(Self.sampleRate)),
-                    asked.duration(to: monotonicNow()), choice.timedOut
-                )
-            } else if halfCleaner == nil, !findsLostWords {
-                cleaner.cancel()
             }
+            return true
         }
+        guard await readCleaned() else { return }
         // What the lips have read is the first one's last word.
         if answer == nil, let last { writing?.settle(last, isFromLips: cleaning?.lips != nil) }
         var helperRun: TextPipeline.Run?
@@ -4133,20 +4173,23 @@ public final class DictationController {
             (effectiveText, effectiveWords, marked) = (text, [], text)
             (engineRun, cleaning, usedCleanedReading, wordsLeftOut) = (nil, nil, false, true)
         }
-        if let answer, cleaner?.isOwnerValid != false,
-           bufferedSamples.map({ door.allowsAll(of: $0.indices) }) ?? door.isOpen {
-            let text = await scope.inTime { [lipsText] in await answer.text(lips: lipsText) }
-            (effectiveText, effectiveWords, wordsLeftOut, filterTookWords) = plain
-            marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
-            (engineRun, cleaning, usedCleanedReading) = (nil, nil, false)
-            if let text, !cameraOff, cleaner?.isOwnerValid != false {
-                if text.isEmpty {
-                    if answer.decided(with: lipsText) == .silent || (provenAtFreeze && maySuppressEnglish(readers)) {
-                        (effectiveText, effectiveWords) = ("", [])
-                    }
-                } else { await write(text) }
+        func writeWhatTheCameraRead() async {
+            if let answer, cleaner?.isOwnerValid != false,
+               bufferedSamples.map({ door.allowsAll(of: $0.indices) }) ?? door.isOpen {
+                let text = await scope.inTime { [lipsText] in await answer.text(lips: lipsText) }
+                (effectiveText, effectiveWords, wordsLeftOut, filterTookWords) = plain
+                marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
+                (engineRun, cleaning, usedCleanedReading) = (nil, nil, false)
+                if let text, !cameraOff, cleaner?.isOwnerValid != false {
+                    if text.isEmpty {
+                        if answer.decided(with: lipsText) == .silent || (provenAtFreeze && maySuppressEnglish(readers)) {
+                            (effectiveText, effectiveWords) = ("", [])
+                        }
+                    } else { await write(text) }
+                }
             }
         }
+        await writeWhatTheCameraRead()
         // Something for a take of which nothing is left.
         func rescue() async {
             guard let looked, cleaner?.isOwnerValid != false,
@@ -4159,31 +4202,35 @@ public final class DictationController {
             }
             if let text { await write(text) }
         }
-        if isEmpty(effectiveText) { await rescue() }
-        if mayBeQuiet, let text = await fromSilence(cleaner) { await write(text) }
-        // Rescue can wait for mouth sync. Only two actual silent readings
-        // still count if the microphone or the enrolled sample changed.
-        if let cameraAnswer, choice != .today, isEmpty(effectiveText),
-           cameraOff || (cameraAnswer.decided(with: lipsText) != .silent && !maySuppressEnglish(readers)) {
-            (effectiveText, effectiveWords, wordsLeftOut, filterTookWords) = plain
-            marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
+        func endIfNobodySpoke() async -> Bool {
+            if isEmpty(effectiveText) { await rescue() }
+            if mayBeQuiet, let text = await fromSilence(cleaner) { await write(text) }
+            // Rescue can wait for mouth sync. Only two actual silent readings
+            // still count if the microphone or the enrolled sample changed.
+            if let cameraAnswer, choice != .today, isEmpty(effectiveText),
+               cameraOff || (cameraAnswer.decided(with: lipsText) != .silent && !maySuppressEnglish(readers)) {
+                (effectiveText, effectiveWords, wordsLeftOut, filterTookWords) = plain
+                marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
+            }
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return false
+            }
+            // These were the last to ask, and the person said nothing.
+            if seen != nil || looked != nil || mayBeQuiet, isEmpty(effectiveText) {
+                halfCleaner = nil
+                lostWordsCleaner = nil
+                await endWordlessTake(
+                    recording, samples: bufferedSamples, target: insertionTarget, session: session,
+                    leftOutByLock: true, hadWords: answer != nil || !isEmpty(plain.text),
+                    cleaner: cleaner
+                )
+                return false
+            }
+            return true
         }
-        guard shouldContinue(session) else {
-            await discard(recording.url, session: session)
-            await finishWithoutInsertion(session: session)
-            return
-        }
-        // These were the last to ask, and the person said nothing.
-        if seen != nil || looked != nil || mayBeQuiet, isEmpty(effectiveText) {
-            halfCleaner = nil
-            lostWordsCleaner = nil
-            await endWordlessTake(
-                recording, samples: bufferedSamples, target: insertionTarget, session: session,
-                leftOutByLock: true, hadWords: answer != nil || !isEmpty(plain.text),
-                cleaner: cleaner
-            )
-            return
-        }
+        guard await endIfNobodySpoke() else { return }
 
         // A complete cleaned decode owns the engine even after a plain pause.
         // A rejected decode can only displace a scorable plain take.
@@ -4199,7 +4246,6 @@ public final class DictationController {
         let lipsDue = lips.map { min(optionalEnd, min($0.released ?? releasedAt, releasedAt) + $0.source.config.deadline) }
 
         var baseMarked = marked
-        var run: TextPipeline.Run
         var whispered: (audio: TextPipeline.Run, withMouth: TextPipeline.Run)?
 
         // Overlap text-independent lip preparation (camera snapshot drain,
@@ -4210,227 +4256,239 @@ public final class DictationController {
 
         if cleaner != nil, cleaning == nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
         let finalHelper = recoveredText == nil ? helper?.limitingEnglish(eyes?.english?.reads) : nil
-        if let helperRun {
-            run = helperRun
-        } else if answer == nil, let secondEar = finalHelper,
-                  let samples = hearingSamples, !filterTookWords {
-            let whole = [TakeStretch(range: 0..<samples.count, text: effectiveText)]
-            // A long take keeps the cuts of the plain reading.
-            let stretches = usedCleanedReading && samples.count <= SecondEarSource.longestTake
-                ? whole : stretchBox.get() ?? whole
-            if let lips, let lipsDue, lips.source.deadlineClock.now < lipsDue,
-               let pictures = lips.pictures, transformBeforeInsert == nil, let recorded = bufferedSamples,
-               door.allowsAll(of: recorded.indices),
-               LipReadingPolicy.shouldCapture(lips.source.config) == .capture,
-               secondEar.language(
-                   of: marked, stretches: stretches, samples: samples, early: earlyReadings, cleaned: usedCleanedReading
-               ) != nil,
-               Double(samples.count) <= LipReadingPolicy.longestTakeSeconds * Double(Self.sampleRate),
-               engineRun != nil,
-               recognized.usedSpeakerConditioning || !lips.source.isVoiceLockOn(),
-               LipReadingPolicy.isEnglishSupported(
-                   todayText: effectiveText,
-                   keyboardLanguage: lips.source.keyboardLanguage,
-                   isEnglishDetector: lips.source.isEnglishDetector
-               ) {
-                let source = lips.source
-                let usedVoiceLock = recognized.usedSpeakerConditioning
-                let preparation = Task.detached(priority: .userInitiated) {
-                    await LipReadingCoordinator.prepare(
-                        samples: recorded,
-                        sampleRate: Self.sampleRate,
-                        usedVoiceLock: usedVoiceLock,
-                        pictures: { await pictures.value },
-                        source: source
-                    )
-                }
-                preFlightTask = preparation
-                scope.addOptionalWait { preparation.cancel() }
-            }
-
-            var halfCleaned: (@Sendable () async -> HalfCleanedTake?)?
-            if let halfCleaner { halfCleaned = { await halfCleaner.halfCleaned(samples) } }
-            let waiting = ContinuousClock.now
-            await writing?.hasBegun()
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            // Where the helper hasn't begun it has the whole take to read, as ever.
-            let helperBudgetEnd: ContinuousClock.Instant? = streamUnbroken && isReadAgain.get() != true
-                && (earlyReadings?.leading?.hasBegun == true || earlyReadings?.english?.hasBegun == true)
-                ? postKeyUpBudgetEnd
-                : nil
-            var hearing = await Self.hearAgain(
-                SecondHearing(
-                    text: marked, words: effectiveWords, samples: samples,
-                    stretches: stretches,
-                    early: earlyReadings, source: secondEar, isLocked: recognized.usedSpeakerConditioning,
-                    pipeline: activePipeline, scorer: scorer, displaced: displaced, cleaning: cleaning,
-                    halfCleaned: halfCleaned, writing: writing?.reading,
-                    since: samples.count > SecondEarSource.longestTake ? waiting : nil,
-                    postKeyUpDeadline: helperBudgetEnd, refused: refused
-                )
-            )
-            guard shouldContinue(session) else {
-                halfCleaner?.cancel()
-                halfCleaner = nil
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            // The owner may have changed during either the reading or text
-            // processing. Discard the whole decision, including suppression.
-            if let original = hearing.beforeMix, cleaner?.isOwnerValid != true {
-                hearing = .init(run: original)
-            }
-            if hearing.shouldWithhold, hearing.report?.language == .english,
-               !provenAtFreeze || !maySuppressEnglish(secondEar) {
-                hearing = .init(run: hearing.run)
-            }
-            run = hearing.run
-            if let written = hearing.written {
-                if let offer = whisperOffer, !cameraOff, hearing.report?.language == .english,
-                   hearing.report?.whisper == .second, secondEar.leadingEnglish?.followsVoices == true,
-                   !activePipeline.isWordForWord, !usedCleanedReading, samples == offer.samples, cleaner?.isOwnerValid == true,
-                   // A short answer must not grow into a longer one that skipped speaker review.
-                   whose == nil || OtherVoice.mayHold(spoken: written.text, isEnglish: isEnglish ?? secondEar.isEnglish),
-                   maySuppressEnglish(secondEar), transformBeforeInsert == nil,
-                   let proposal = await offer.improve(
-                       hearing.run, audio: written.text, hint: marked, door: door,
-                       pipeline: activePipeline, scope: scope
-                   ) {
-                    whispered = (hearing.run, proposal)
-                }
-                (effectiveText, effectiveWords) = written
-                baseMarked = written.text
-            }
-            if let report = hearing.report {
-                if report.whisper != nil { whisperModeDetected = true }
-                onSecondEar?(report)
-            }
-            isWrittenFromMix = hearing.beforeMix != nil && hearing.report?.language == .english
-            if let use = hearing.halfCleaned {
-                onVoiceCleaner?(VoiceCleanerReport(
-                    audio: .seconds(Double(samples.count) / Double(Self.sampleRate)),
-                    waited: use.waited, usedCleaned: use.isUsed, timedOut: use.isLate
-                ))
-            }
-            // Even an ordinary Lock decision can be followed by camera rescue.
-            if hearing.shouldWithhold { await rescue() }
-            if hearing.shouldWithhold, let helperRun {
-                halfCleaner?.cancel()
-                halfCleaner = nil
+        func hearAgain() async -> TextPipeline.Run? {
+            var run: TextPipeline.Run
+            if let helperRun {
                 run = helperRun
-                baseMarked = effectiveText
-            } else if hearing.shouldWithhold,
-                      cameraAnswer == nil || hearing.report?.language != .english || maySuppressEnglish(secondEar) {
-                halfCleaner?.cancel()
-                halfCleaner = nil
-                if draftHold != nil, hearing.isSomebodyElse, !hearing.isSteadyRoom, !isEmpty(effectiveText) {
-                    // Unified DraftHoldRule: keep recognized words reviewable instead of silently erasing.
-                    othersOnlyDetected = true
-                } else {
-                    lostWordsCleaner = nil
-                    await endWordlessTake(
-                        recording, samples: bufferedSamples ?? samples, target: insertionTarget, session: session,
-                        leftOutByLock: hearing.isSomebodyElse, hadWords: true, cleaner: cleaner
+            } else if answer == nil, let secondEar = finalHelper,
+                      let samples = hearingSamples, !filterTookWords {
+                let whole = [TakeStretch(range: 0..<samples.count, text: effectiveText)]
+                // A long take keeps the cuts of the plain reading.
+                let stretches = usedCleanedReading && samples.count <= SecondEarSource.longestTake
+                    ? whole : stretchBox.get() ?? whole
+                if let lips, let lipsDue, lips.source.deadlineClock.now < lipsDue,
+                   let pictures = lips.pictures, transformBeforeInsert == nil, let recorded = bufferedSamples,
+                   door.allowsAll(of: recorded.indices),
+                   LipReadingPolicy.shouldCapture(lips.source.config) == .capture,
+                   secondEar.language(
+                       of: marked, stretches: stretches, samples: samples, early: earlyReadings, cleaned: usedCleanedReading
+                   ) != nil,
+                   Double(samples.count) <= LipReadingPolicy.longestTakeSeconds * Double(Self.sampleRate),
+                   engineRun != nil,
+                   recognized.usedSpeakerConditioning || !lips.source.isVoiceLockOn(),
+                   LipReadingPolicy.isEnglishSupported(
+                       todayText: effectiveText,
+                       keyboardLanguage: lips.source.keyboardLanguage,
+                       isEnglishDetector: lips.source.isEnglishDetector
+                   ) {
+                    let source = lips.source
+                    let usedVoiceLock = recognized.usedSpeakerConditioning
+                    let preparation = Task.detached(priority: .userInitiated) {
+                        await LipReadingCoordinator.prepare(
+                            samples: recorded,
+                            sampleRate: Self.sampleRate,
+                            usedVoiceLock: usedVoiceLock,
+                            pictures: { await pictures.value },
+                            source: source
+                        )
+                    }
+                    preFlightTask = preparation
+                    scope.addOptionalWait { preparation.cancel() }
+                }
+
+                var halfCleaned: (@Sendable () async -> HalfCleanedTake?)?
+                if let halfCleaner { halfCleaned = { await halfCleaner.halfCleaned(samples) } }
+                let waiting = ContinuousClock.now
+                await writing?.hasBegun()
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                // Where the helper hasn't begun it has the whole take to read, as ever.
+                let helperBudgetEnd: ContinuousClock.Instant? = streamUnbroken && isReadAgain.get() != true
+                    && (earlyReadings?.leading?.hasBegun == true || earlyReadings?.english?.hasBegun == true)
+                    ? postKeyUpBudgetEnd
+                    : nil
+                var hearing = await Self.hearAgain(
+                    SecondHearing(
+                        text: marked, words: effectiveWords, samples: samples,
+                        stretches: stretches,
+                        early: earlyReadings, source: secondEar, isLocked: recognized.usedSpeakerConditioning,
+                        pipeline: activePipeline, scorer: scorer, displaced: displaced, cleaning: cleaning,
+                        halfCleaned: halfCleaned, writing: writing?.reading,
+                        since: samples.count > SecondEarSource.longestTake ? waiting : nil,
+                        postKeyUpDeadline: helperBudgetEnd, refused: refused
                     )
-                    return
+                )
+                guard shouldContinue(session) else {
+                    halfCleaner?.cancel()
+                    halfCleaner = nil
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
+                // The owner may have changed during either the reading or text
+                // processing. Discard the whole decision, including suppression.
+                if let original = hearing.beforeMix, cleaner?.isOwnerValid != true {
+                    hearing = .init(run: original)
+                }
+                if hearing.shouldWithhold, hearing.report?.language == .english,
+                   !provenAtFreeze || !maySuppressEnglish(secondEar) {
+                    hearing = .init(run: hearing.run)
+                }
+                run = hearing.run
+                if let written = hearing.written {
+                    if let offer = whisperOffer, !cameraOff, hearing.report?.language == .english,
+                       hearing.report?.whisper == .second, secondEar.leadingEnglish?.followsVoices == true,
+                       !activePipeline.isWordForWord, !usedCleanedReading, samples == offer.samples, cleaner?.isOwnerValid == true,
+                       // A short answer must not grow into a longer one that skipped speaker review.
+                       whose == nil || OtherVoice.mayHold(spoken: written.text, isEnglish: isEnglish ?? secondEar.isEnglish),
+                       maySuppressEnglish(secondEar), transformBeforeInsert == nil,
+                       let proposal = await offer.improve(
+                           hearing.run, audio: written.text, hint: marked, door: door,
+                           pipeline: activePipeline, scope: scope
+                       ) {
+                        whispered = (hearing.run, proposal)
+                    }
+                    (effectiveText, effectiveWords) = written
+                    baseMarked = written.text
+                }
+                if let report = hearing.report {
+                    if report.whisper != nil { whisperModeDetected = true }
+                    onSecondEar?(report)
+                }
+                isWrittenFromMix = hearing.beforeMix != nil && hearing.report?.language == .english
+                if let use = hearing.halfCleaned {
+                    onVoiceCleaner?(VoiceCleanerReport(
+                        audio: .seconds(Double(samples.count) / Double(Self.sampleRate)),
+                        waited: use.waited, usedCleaned: use.isUsed, timedOut: use.isLate
+                    ))
+                }
+                // Even an ordinary Lock decision can be followed by camera rescue.
+                if hearing.shouldWithhold { await rescue() }
+                if hearing.shouldWithhold, let helperRun {
+                    halfCleaner?.cancel()
+                    halfCleaner = nil
+                    run = helperRun
+                    baseMarked = effectiveText
+                } else if hearing.shouldWithhold,
+                          cameraAnswer == nil || hearing.report?.language != .english || maySuppressEnglish(secondEar) {
+                    halfCleaner?.cancel()
+                    halfCleaner = nil
+                    if draftHold != nil, hearing.isSomebodyElse, !hearing.isSteadyRoom, !isEmpty(effectiveText) {
+                        // Unified DraftHoldRule: keep recognized words reviewable instead of silently erasing.
+                        othersOnlyDetected = true
+                    } else {
+                        lostWordsCleaner = nil
+                        await endWordlessTake(
+                            recording, samples: bufferedSamples ?? samples, target: insertionTarget, session: session,
+                            leftOutByLock: hearing.isSomebodyElse, hadWords: true, cleaner: cleaner
+                        )
+                        return nil
+                    }
+                } else {
+                    halfCleaner?.cancel()
+                    halfCleaner = nil
                 }
             } else {
-                halfCleaner?.cancel()
-                halfCleaner = nil
-            }
-        } else {
-            run = await Self.processed(
-                marked, words: effectiveWords, by: activePipeline, scorer: scorer, displaced: displaced, cleaning: cleaning
-            )
-            // The audio helper already answered once. A camera may only refine
-            // that unchanged answer. Keep the original for the final speaker
-            // review and the last possible permission or microphone change.
-            if let recovery, let offer = whisperOffer, !cameraOff, offer.allowed(),
-               !usedCleanedReading, !suppressedByVoiceLock, !filterTookWords, !activePipeline.isWordForWord,
-               transformBeforeInsert == nil, marked == recovery.audio, effectiveText == recovery.audio,
-               let samples = bufferedSamples, samples == offer.samples, let cleaner, cleaner.isOwnerValid,
-               let current = helper, current.whisperVoice != nil, current.leadingEnglish?.followsVoices == true,
-               OtherVoice.mayHold(spoken: marked, isEnglish: isEnglish ?? current.isEnglish),
-               maySuppressEnglish(current), shouldContinue(session), !isRunningTakeDeleted {
-                let due = ContinuousClock.now + .milliseconds(350)
-                let check = otherVoiceWaits?() == true ? OtherVoice.Question { await cleaner.likeness(of: samples) } : nil
-                if let proposal = await offer.improve(
-                    run, audio: recovery.audio, hint: recognized.text, door: door,
-                    pipeline: activePipeline, scope: scope
-                ) {
-                    // Ordinary recoveries have no speaker question. If the user
-                    // asks for one, do not promote a camera answer without a
-                    // finite score. A refusal holds the original, never the edit.
-                    if let check {
-                        let left = max(.zero, min(.milliseconds(10), ContinuousClock.now.duration(to: due)))
-                        if let score = await check.answer(in: scope, upTo: left), score.isFinite {
-                            whose = check
-                            if score >= OtherVoice.leastLikeness, ContinuousClock.now < due { whispered = (run, proposal) }
+                run = await Self.processed(
+                    marked, words: effectiveWords, by: activePipeline, scorer: scorer, displaced: displaced, cleaning: cleaning
+                )
+                // The audio helper already answered once. A camera may only refine
+                // that unchanged answer. Keep the original for the final speaker
+                // review and the last possible permission or microphone change.
+                if let recovery, let offer = whisperOffer, !cameraOff, offer.allowed(),
+                   !usedCleanedReading, !suppressedByVoiceLock, !filterTookWords, !activePipeline.isWordForWord,
+                   transformBeforeInsert == nil, marked == recovery.audio, effectiveText == recovery.audio,
+                   let samples = bufferedSamples, samples == offer.samples, let cleaner, cleaner.isOwnerValid,
+                   let current = helper, current.whisperVoice != nil, current.leadingEnglish?.followsVoices == true,
+                   OtherVoice.mayHold(spoken: marked, isEnglish: isEnglish ?? current.isEnglish),
+                   maySuppressEnglish(current), shouldContinue(session), !isRunningTakeDeleted {
+                    let due = ContinuousClock.now + .milliseconds(350)
+                    let check = otherVoiceWaits?() == true ? OtherVoice.Question { await cleaner.likeness(of: samples) } : nil
+                    if let proposal = await offer.improve(
+                        run, audio: recovery.audio, hint: recognized.text, door: door,
+                        pipeline: activePipeline, scope: scope
+                    ) {
+                        // Ordinary recoveries have no speaker question. If the user
+                        // asks for one, do not promote a camera answer without a
+                        // finite score. A refusal holds the original, never the edit.
+                        if let check {
+                            let left = max(.zero, min(.milliseconds(10), ContinuousClock.now.duration(to: due)))
+                            if let score = await check.answer(in: scope, upTo: left), score.isFinite {
+                                whose = check
+                                if score >= OtherVoice.leastLikeness, ContinuousClock.now < due { whispered = (run, proposal) }
+                            }
+                        } else if ContinuousClock.now < due {
+                            whispered = (run, proposal)
                         }
-                    } else if ContinuousClock.now < due {
-                        whispered = (run, proposal)
                     }
                 }
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return nil
+                }
             }
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
+            return run
         }
-        if usedCleanedReading, let cleaner, let plainRun,
-           !cleaner.isOwnerValid
-               || (cleaning?.lips == nil && !CleanedTakeReading.hasContent(in: run, from: effectiveText)) {
-            (effectiveText, effectiveWords, wordsLeftOut, filterTookWords) = plain
-            baseMarked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
-            engineRun = nil
-            run = await plainRun.value
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
+        guard var run = await hearAgain() else { return }
+        func dropWhatMayNotStay() async -> Bool {
+            if usedCleanedReading, let cleaner, let plainRun,
+               !cleaner.isOwnerValid
+                   || (cleaning?.lips == nil && !CleanedTakeReading.hasContent(in: run, from: effectiveText)) {
+                (effectiveText, effectiveWords, wordsLeftOut, filterTookWords) = plain
+                baseMarked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
+                engineRun = nil
+                run = await plainRun.value
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return false
+                }
+                usedCleanedReading = false
             }
-            usedCleanedReading = false
-        }
-        if eyes?.english != nil, !cameraOff, let samples = bufferedSamples,
-           secondEar?()?.language(of: effectiveText) == .english,
-           EnglishEyesRule.runaway(effectiveText, seconds: Double(samples.count) / 16_000) {
-            if !TaughtEnglish.hasWords(plain.text) || EnglishEyesRule.runaway(plain.text, seconds: Double(samples.count) / 16_000) {
-                halfCleaner = nil
-                lostWordsCleaner = nil
-                await endWordlessTake(
-                    recording, samples: samples, target: insertionTarget, session: session,
-                    leftOutByLock: true, hadWords: true, cleaner: cleaner
-                )
-                return
+            if eyes?.english != nil, !cameraOff, let samples = bufferedSamples,
+               secondEar?()?.language(of: effectiveText) == .english,
+               EnglishEyesRule.runaway(effectiveText, seconds: Double(samples.count) / 16_000) {
+                if !TaughtEnglish.hasWords(plain.text) || EnglishEyesRule.runaway(plain.text, seconds: Double(samples.count) / 16_000) {
+                    halfCleaner = nil
+                    lostWordsCleaner = nil
+                    await endWordlessTake(
+                        recording, samples: samples, target: insertionTarget, session: session,
+                        leftOutByLock: true, hadWords: true, cleaner: cleaner
+                    )
+                    return false
+                }
+                (effectiveText, effectiveWords, wordsLeftOut, filterTookWords) = plain
+                baseMarked = ParagraphBreaks.mark(plain.text, words: plain.words)
+                run = await Self.processed(baseMarked, words: plain.words, by: activePipeline, scorer: nil, displaced: true)
+                usedCleanedReading = false
             }
-            (effectiveText, effectiveWords, wordsLeftOut, filterTookWords) = plain
-            baseMarked = ParagraphBreaks.mark(plain.text, words: plain.words)
-            run = await Self.processed(baseMarked, words: plain.words, by: activePipeline, scorer: nil, displaced: true)
-            usedCleanedReading = false
+            return true
         }
+        guard await dropWhatMayNotStay() else { return }
         // Unlike a first-pass camera choice, a recheck never cancels the
         // ordinary reading. Keep the original through speaker review.
         var rechecked: (original: TextPipeline.Run, improved: TextPipeline.Run, review: Bool)?
-        if let offer = looked?.offer, whisperOffer == nil, !cameraOff,
-           !lockCouldNotCheck, !suppressedByVoiceLock, !filterTookWords,
-           !activePipeline.isWordForWord, transformBeforeInsert == nil,
-           let samples = bufferedSamples, samples == offer.samples, let cleaner, cleaner.isOwnerValid,
-           provenAtFreeze, maySuppressEnglish(readers), readers?.language(of: effectiveText) == .english,
-           shouldContinue(session), !isRunningTakeDeleted {
-            let review = otherVoiceWaits?() == true
-            if let improved = await offer.improve(
-                run, spoken: effectiveText, door: door, pipeline: activePipeline, cleaner: cleaner,
-                review: review, scope: scope
-            ) {
-                rechecked = (run, improved, review)
+        func checkWithTheCamera() async {
+            if let offer = looked?.offer, whisperOffer == nil, !cameraOff,
+               !lockCouldNotCheck, !suppressedByVoiceLock, !filterTookWords,
+               !activePipeline.isWordForWord, transformBeforeInsert == nil,
+               let samples = bufferedSamples, samples == offer.samples, let cleaner, cleaner.isOwnerValid,
+               provenAtFreeze, maySuppressEnglish(readers), readers?.language(of: effectiveText) == .english,
+               shouldContinue(session), !isRunningTakeDeleted {
+                let review = otherVoiceWaits?() == true
+                if let improved = await offer.improve(
+                    run, spoken: effectiveText, door: door, pipeline: activePipeline, cleaner: cleaner,
+                    review: review, scope: scope
+                ) {
+                    rechecked = (run, improved, review)
+                }
             }
         }
+        await checkWithTheCamera()
         if let report = cleanerTiming {
             onVoiceCleaner?(VoiceCleanerReport(
                 audio: report.audio, waited: report.waited, usedCleaned: usedCleanedReading || isWrittenFromMix,
@@ -4454,97 +4512,109 @@ public final class DictationController {
             await finishWithoutInsertion(session: session)
             return
         }
-        if findsLostWords, !usedLostWordsExtraReading, !suppressedByVoiceLock, !lockCouldNotCheck,
-           let samples = bufferedSamples, !samples.isEmpty,
-           (isEmpty(effectiveText) || !effectiveWords.isEmpty) {
-            usedLostWordsExtraReading = true
-            let lockJudgement: LostWords.LockJudgement = recognized.usedSpeakerConditioning
-                ? .lockedOwnerAllowed
-                : (voiceLockFiltered ? .filteredWords(removedAny: filterTookWords) : .unlocked)
-            let recovered = await Self.recoverLostWords(LostWordsContext(
-                words: effectiveWords,
-                samples: samples,
-                lockJudgement: lockJudgement,
-                refused: lostWordsRefused,
-                previousLanguage: previousTakeLanguage ?? (expectsEnglish ? .english : nil),
-                scope: scope,
-                deadlineCap: postKeyUpBudgetEnd,
-                helper: finalHelper ?? helper,
-                cleaner: lostWordsCleaner,
-                voiceMarks: voiceMarksForLostWords,
-                whisperVoice: whisperVoice,
-                transcribeSamples: transcribeSamples,
-                filling: lostWordsFilling
-            ))
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            if let recovered {
-                (effectiveText, effectiveWords) = (recovered.text, recovered.words)
-                baseMarked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
-                run = await Self.processed(
-                    baseMarked, words: effectiveWords, by: activePipeline, scorer: nil, displaced: true
-                )
+        func findLostWords() async -> Bool {
+            if findsLostWords, !usedLostWordsExtraReading, !suppressedByVoiceLock, !lockCouldNotCheck,
+               let samples = bufferedSamples, !samples.isEmpty,
+               (isEmpty(effectiveText) || !effectiveWords.isEmpty) {
+                usedLostWordsExtraReading = true
+                let lockJudgement: LostWords.LockJudgement = recognized.usedSpeakerConditioning
+                    ? .lockedOwnerAllowed
+                    : (voiceLockFiltered ? .filteredWords(removedAny: filterTookWords) : .unlocked)
+                let recovered = await Self.recoverLostWords(LostWordsContext(
+                    words: effectiveWords,
+                    samples: samples,
+                    lockJudgement: lockJudgement,
+                    refused: lostWordsRefused,
+                    previousLanguage: previousTakeLanguage ?? (expectsEnglish ? .english : nil),
+                    scope: scope,
+                    deadlineCap: postKeyUpBudgetEnd,
+                    helper: finalHelper ?? helper,
+                    cleaner: lostWordsCleaner,
+                    voiceMarks: voiceMarksForLostWords,
+                    whisperVoice: whisperVoice,
+                    transcribeSamples: transcribeSamples,
+                    filling: lostWordsFilling
+                ))
                 guard shouldContinue(session) else {
                     await discard(recording.url, session: session)
                     await finishWithoutInsertion(session: session)
-                    return
+                    return false
+                }
+                if let recovered {
+                    (effectiveText, effectiveWords) = (recovered.text, recovered.words)
+                    baseMarked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
+                    run = await Self.processed(
+                        baseMarked, words: effectiveWords, by: activePipeline, scorer: nil, displaced: true
+                    )
+                    guard shouldContinue(session) else {
+                        await discard(recording.url, session: session)
+                        await finishWithoutInsertion(session: session)
+                        return false
+                    }
                 }
             }
+            return true
         }
+        guard await findLostWords() else { return }
         lostWordsCleaner?.cancel()
         lostWordsCleaner = nil
-        // Compare complete candidates before removing a Return. Otherwise a
-        // helper that invented a command could pass a command-mismatch veto.
-        // A camera revocation can still restore the alternate audio result.
-        if run.output.command == .pressReturn || withoutCamera?.output.command == .pressReturn {
-            let submitted = run.output.command == .pressReturn ? baseMarked : nil
-            let confirmed = primaryIntact
-                ? await Self.primaryConfirmsReturn(primary.text, words: primary.words, matching: submitted, by: activePipeline)
-                : false
-            if !confirmed {
-                let wordsOnly = activePipeline.withoutReturn
-                if submitted != nil {
-                    run = await Self.processed(baseMarked, words: effectiveWords, by: wordsOnly, scorer: nil, displaced: true)
+        func confirmReturn() async -> Bool {
+            // Compare complete candidates before removing a Return. Otherwise a
+            // helper that invented a command could pass a command-mismatch veto.
+            // A camera revocation can still restore the alternate audio result.
+            if run.output.command == .pressReturn || withoutCamera?.output.command == .pressReturn {
+                let submitted = run.output.command == .pressReturn ? baseMarked : nil
+                let confirmed = primaryIntact
+                    ? await Self.primaryConfirmsReturn(primary.text, words: primary.words, matching: submitted, by: activePipeline)
+                    : false
+                if !confirmed {
+                    let wordsOnly = activePipeline.withoutReturn
+                    if submitted != nil {
+                        run = await Self.processed(baseMarked, words: effectiveWords, by: wordsOnly, scorer: nil, displaced: true)
+                    }
+                    if withoutCamera?.output.command == .pressReturn {
+                        let audio = ParagraphBreaks.mark(plain.text, words: plain.words)
+                        withoutCamera = await Self.processed(audio, words: plain.words, by: wordsOnly, scorer: nil, displaced: true)
+                    }
                 }
-                if withoutCamera?.output.command == .pressReturn {
-                    let audio = ParagraphBreaks.mark(plain.text, words: plain.words)
-                    withoutCamera = await Self.processed(audio, words: plain.words, by: wordsOnly, scorer: nil, displaced: true)
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return false
                 }
             }
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
+            return true
         }
+        guard await confirmReturn() else { return }
         let processed = run.output
-        if processed.text.isEmpty, !effectiveText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            // Words were heard and cleanup left nothing: a take that was only a
-            // correction or only hesitation. That is not a failure, so no alarm
-            // — and the take stays in History with what was heard, so a
-            // take-back the person did not mean can be undone. When History
-            // could not keep it, only the sound still has those words.
-            endLips(for: session)
-            guard let archive = await archiveTake(
-                text: effectiveText, recording: recording, words: effectiveWords,
-                target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
-                keepForRecoveryOnLoss: true, trackRetryFile: false, session: session
-            ) else { return }
-            let notice = DictationNotice(
-                kind: .info,
-                message: L10n.tr("Nothing left to insert after cleanup."),
-                wordsDidNotLand: false
-            )
-            await end(session, saying: notice, audioNotSaved: archive == .textOnly)
-            return
+        func endIfNothingIsLeft() async -> Bool {
+            if processed.text.isEmpty, !effectiveText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                // Words were heard and cleanup left nothing: a take that was only a
+                // correction or only hesitation. That is not a failure, so no alarm
+                // — and the take stays in History with what was heard, so a
+                // take-back the person did not mean can be undone. When History
+                // could not keep it, only the sound still has those words.
+                endLips(for: session)
+                guard let archive = await archiveTake(
+                    text: effectiveText, recording: recording, words: effectiveWords,
+                    target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
+                    keepForRecoveryOnLoss: true, trackRetryFile: false, session: session
+                ) else { return false }
+                let notice = DictationNotice(
+                    kind: .info,
+                    message: L10n.tr("Nothing left to insert after cleanup."),
+                    wordsDidNotLand: false
+                )
+                await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+                return false
+            }
+            guard !processed.text.isEmpty else {
+                await endWordlessTake(recording, samples: bufferedSamples, target: insertionTarget, session: session)
+                return false
+            }
+            return true
         }
-        guard !processed.text.isEmpty else {
-            await endWordlessTake(recording, samples: bufferedSamples, target: insertionTarget, session: session)
-            return
-        }
+        guard await endIfNothingIsLeft() else { return }
 
         // The lips, where the hidden switch is on, check the text that came out
         // of the second ear (or Voice 5.1 if the second ear was late or absent)
@@ -4552,102 +4622,110 @@ public final class DictationController {
         // left out stay out, and a spoken instruction for a selection is the
         // ear's alone.
         var byLips: LipsVersion?
-        if let lips, let due = lipsDue {
-            let clock = lips.source.deadlineClock
-            var joined: String?
-            // Words that only the whispered mark let through stay as they are.
-            if let pictures = lips.pictures, let bufferedSamples, !filterTookWords,
-               door.allowsAll(of: bufferedSamples.indices),
-               transformBeforeInsert == nil,
-               recoveredText == nil, clock.now < due {
-                let lipInputText = effectiveText.replacingOccurrences(
-                    of: String(ParagraphBreaks.marker), with: " "
-                )
-                let preparedClosure: (@Sendable () async -> LipReadingCoordinator.PreparedTake)?
-                if let preFlightTask {
-                    preparedClosure = { await preFlightTask.value }
-                } else {
-                    preparedClosure = nil
+        func askTheLips() async -> Bool {
+            if let lips, let due = lipsDue {
+                let clock = lips.source.deadlineClock
+                var joined: String?
+                // Words that only the whispered mark let through stay as they are.
+                if let pictures = lips.pictures, let bufferedSamples, !filterTookWords,
+                   door.allowsAll(of: bufferedSamples.indices),
+                   transformBeforeInsert == nil,
+                   recoveredText == nil, clock.now < due {
+                    let lipInputText = effectiveText.replacingOccurrences(
+                        of: String(ParagraphBreaks.marker), with: " "
+                    )
+                    let preparedClosure: (@Sendable () async -> LipReadingCoordinator.PreparedTake)?
+                    if let preFlightTask {
+                        preparedClosure = { await preFlightTask.value }
+                    } else {
+                        preparedClosure = nil
+                    }
+                    let resolution = await LipReadingCoordinator.resolveTake(
+                        todayText: lipInputText,
+                        todayWords: effectiveWords,
+                        samples: bufferedSamples,
+                        sampleRate: Self.sampleRate,
+                        engineRun: engineRun,
+                        usedVoiceLock: recognized.usedSpeakerConditioning,
+                        needsVoiceLock: lips.source.isVoiceLockOn(),
+                        pictures: { await pictures.value },
+                        prepared: preparedClosure,
+                        source: lips.source,
+                        sessionID: session,
+                        takeNumber: lips.number,
+                        coordinator: lips.coordinator,
+                        until: due
+                    )
+                    preFlightTask?.cancel()
+                    guard shouldContinue(session) else {
+                        await discard(recording.url, session: session)
+                        await finishWithoutInsertion(session: session)
+                        return false
+                    }
+                    if resolution.source != .today {
+                        joined = door.admit(untimed: resolution.text, heard: bufferedSamples.indices)
+                    }
                 }
-                let resolution = await LipReadingCoordinator.resolveTake(
-                    todayText: lipInputText,
-                    todayWords: effectiveWords,
-                    samples: bufferedSamples,
-                    sampleRate: Self.sampleRate,
-                    engineRun: engineRun,
-                    usedVoiceLock: recognized.usedSpeakerConditioning,
-                    needsVoiceLock: lips.source.isVoiceLockOn(),
-                    pictures: { await pictures.value },
-                    prepared: preparedClosure,
-                    source: lips.source,
-                    sessionID: session,
-                    takeNumber: lips.number,
-                    coordinator: lips.coordinator,
-                    until: due
-                )
-                preFlightTask?.cancel()
-                guard shouldContinue(session) else {
-                    await discard(recording.url, session: session)
-                    await finishWithoutInsertion(session: session)
-                    return
+                let remaining = clock.now.duration(to: due)
+                if let joined, remaining > .zero {
+                    let heard = effectiveWords
+                    byLips = try? await withTranscriptionDeadline(remaining, sleep: {
+                        try await clock.sleep(until: due, tolerance: nil)
+                    }) {
+                        try Task.checkCancellation()
+                        let words = LipReadingCoordinator.realignWords(heard, to: joined)
+                        let marked = ParagraphBreaks.mark(joined, words: words)
+                        let run = Self.runPipeline(marked, words: words, by: activePipeline, scorer: scorer, displaced: displaced)
+                        return LipsVersion(words: words, run: run, due: due)
+                    }
+                    guard shouldContinue(session) else {
+                        await discard(recording.url, session: session)
+                        await finishWithoutInsertion(session: session)
+                        return false
+                    }
                 }
-                if resolution.source != .today {
-                    joined = door.admit(untimed: resolution.text, heard: bufferedSamples.indices)
-                }
+                if byLips == nil { endLips(for: session) }
             }
-            let remaining = clock.now.duration(to: due)
-            if let joined, remaining > .zero {
-                let heard = effectiveWords
-                byLips = try? await withTranscriptionDeadline(remaining, sleep: {
-                    try await clock.sleep(until: due, tolerance: nil)
-                }) {
-                    try Task.checkCancellation()
-                    let words = LipReadingCoordinator.realignWords(heard, to: joined)
-                    let marked = ParagraphBreaks.mark(joined, words: words)
-                    let run = Self.runPipeline(marked, words: words, by: activePipeline, scorer: scorer, displaced: displaced)
-                    return LipsVersion(words: words, run: run, due: due)
-                }
-                guard shouldContinue(session) else {
-                    await discard(recording.url, session: session)
-                    await finishWithoutInsertion(session: session)
-                    return
-                }
-            }
-            if byLips == nil { endLips(for: session) }
+            return true
         }
+        guard await askTheLips() else { return }
 
-        if !voiceLockFiltered, let evaluateVoiceLock {
-            let capturedSamples = bufferedSamples
-            let readSamples = self.readSamples
-            let readableDeadline = recordingReadableDeadline
-            let decision = await evaluateVoiceLock {
-                if let capturedSamples, !capturedSamples.isEmpty {
-                    return capturedSamples
+        func checkVoiceLock() async -> Bool {
+            if !voiceLockFiltered, let evaluateVoiceLock {
+                let capturedSamples = bufferedSamples
+                let readSamples = self.readSamples
+                let readableDeadline = recordingReadableDeadline
+                let decision = await evaluateVoiceLock {
+                    if let capturedSamples, !capturedSamples.isEmpty {
+                        return capturedSamples
+                    }
+                    guard let readSamples,
+                          let file = try? await withTranscriptionDeadline(readableDeadline, operation: {
+                              try await recording.readableURL()
+                          }) else {
+                        return nil
+                    }
+                    return try? await withTranscriptionDeadline(readableDeadline) {
+                        try await readSamples(file)
+                    }
                 }
-                guard let readSamples,
-                      let file = try? await withTranscriptionDeadline(readableDeadline, operation: {
-                          try await recording.readableURL()
-                      }) else {
-                    return nil
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return false
                 }
-                return try? await withTranscriptionDeadline(readableDeadline) {
-                    try await readSamples(file)
+                if case .suppressStranger = decision {
+                    halfCleaner = nil
+                    await endWordlessTake(
+                        recording, samples: bufferedSamples, target: insertionTarget, session: session,
+                        leftOutByLock: true, hadWords: true, cleaner: cleaner
+                    )
+                    return false
                 }
             }
-            guard shouldContinue(session) else {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
-                return
-            }
-            if case .suppressStranger = decision {
-                halfCleaner = nil
-                await endWordlessTake(
-                    recording, samples: bufferedSamples, target: insertionTarget, session: session,
-                    leftOutByLock: true, hadWords: true, cleaner: cleaner
-                )
-                return
-            }
+            return true
         }
+        guard await checkVoiceLock() else { return }
 
         func failedEdit(_ error: Error) async {
             guard shouldContinue(session), startHandover(recording, session: session) else {
@@ -4697,67 +4775,71 @@ public final class DictationController {
 
         var finalOutput = processed
         let transformed = transformBeforeInsert != nil
-        if let transform = transformBeforeInsert {
-            transformBeforeInsert = nil
-            let editAcceptedFromCamera = !cameraOff && ((usedCleanedReading && cleaning?.lips != nil) || helperRun != nil)
-            let editSpoken = audioFallback != nil ? plain.text : effectiveText
-            let editInstruction = audioFallback?.output.text ?? processed.text
-            if let holdReason = await evaluateHoldReason(
-                spoken: editSpoken,
-                acceptedFromCamera: editAcceptedFromCamera,
-                helper: finalHelper ?? helper,
-                whose: whose,
-                draftHold: draftHold,
-                draftRecorded: draftRecordedQuestion,
-                samples: allowedSamplesForHold,
-                rawSamples: bufferedSamples,
-                isVoiceLockActive: voiceLockActiveForHold,
-                isWhisperModeActive: whisperModeDetected,
-                othersOnlyDetected: othersOnlyDetected,
-                refused: lostWordsRefused,
-                in: scope
-            ) {
-                guard canHold(recording, session: session) else {
-                    recording.disposition.requestDelete()
-                    await finishWithoutInsertion(session: session)
-                    return
+        func editTheSelection() async -> Bool {
+            if let transform = transformBeforeInsert {
+                transformBeforeInsert = nil
+                let editAcceptedFromCamera = !cameraOff && ((usedCleanedReading && cleaning?.lips != nil) || helperRun != nil)
+                let editSpoken = audioFallback != nil ? plain.text : effectiveText
+                let editInstruction = audioFallback?.output.text ?? processed.text
+                if let holdReason = await evaluateHoldReason(
+                    spoken: editSpoken,
+                    acceptedFromCamera: editAcceptedFromCamera,
+                    helper: finalHelper ?? helper,
+                    whose: whose,
+                    draftHold: draftHold,
+                    draftRecorded: draftRecordedQuestion,
+                    samples: allowedSamplesForHold,
+                    rawSamples: bufferedSamples,
+                    isVoiceLockActive: voiceLockActiveForHold,
+                    isWhisperModeActive: whisperModeDetected,
+                    othersOnlyDetected: othersOnlyDetected,
+                    refused: lostWordsRefused,
+                    in: scope
+                ) {
+                    guard canHold(recording, session: session) else {
+                        recording.disposition.requestDelete()
+                        await finishWithoutInsertion(session: session)
+                        return false
+                    }
+                    endLips(for: session)
+                    if audioFallback != nil { (effectiveWords, wordsLeftOut) = (plain.words, plain.leftOut) }
+                    pendingEditInstruction = editInstruction
+                    guard let archive = await archiveTake(
+                        text: historyEndsWithApp?() == true ? "" : editInstruction,
+                        recording: recording, words: effectiveWords,
+                        target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
+                        keepForRecoveryOnLoss: true, trackRetryFile: true, session: session,
+                        isOtherVoice: true, holdReason: holdReason
+                    ) else {
+                        pendingEditInstruction = nil
+                        return false
+                    }
+                    let notice = otherVoiceEditNotice(saved: archive != .notKept, reason: holdReason)
+                    await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+                    return false
                 }
-                endLips(for: session)
-                if audioFallback != nil { (effectiveWords, wordsLeftOut) = (plain.words, plain.leftOut) }
-                pendingEditInstruction = editInstruction
-                guard let archive = await archiveTake(
-                    text: historyEndsWithApp?() == true ? "" : editInstruction,
-                    recording: recording, words: effectiveWords,
-                    target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
-                    keepForRecoveryOnLoss: true, trackRetryFile: true, session: session,
-                    isOtherVoice: true, holdReason: holdReason
-                ) else {
-                    pendingEditInstruction = nil
-                    return
+                do {
+                    guard audioFallback == nil else { throw CancellationError() }
+                    let rewritten = try await transform(processed.text, insertionTarget)
+                    guard shouldContinue(session), !isRunningTakeDeleted else {
+                        await discard(recording.url, session: session)
+                        await finishWithoutInsertion(session: session)
+                        return false
+                    }
+                    guard Self.isRevision(rewritten, of: processed.text) else { throw OnDeviceIntelligenceError.emptyOutput }
+                    finalOutput = TextPipeline.Output(text: rewritten, command: nil)
+                    run = TextPipeline.Run(output: finalOutput, provenance: PipelineProvenance(
+                        afterDictionary: rewritten, finalText: rewritten, spans: ProtectedSpanDetector.detect(in: rewritten)
+                    ))
+                    byLips = nil
+                } catch {
+                    await failedEdit(error)
+                    return false
                 }
-                let notice = otherVoiceEditNotice(saved: archive != .notKept, reason: holdReason)
-                await end(session, saying: notice, audioNotSaved: archive == .textOnly)
-                return
             }
-            do {
-                guard audioFallback == nil else { throw CancellationError() }
-                let rewritten = try await transform(processed.text, insertionTarget)
-                guard shouldContinue(session), !isRunningTakeDeleted else {
-                    await discard(recording.url, session: session)
-                    await finishWithoutInsertion(session: session)
-                    return
-                }
-                guard Self.isRevision(rewritten, of: processed.text) else { throw OnDeviceIntelligenceError.emptyOutput }
-                finalOutput = TextPipeline.Output(text: rewritten, command: nil)
-                run = TextPipeline.Run(output: finalOutput, provenance: PipelineProvenance(
-                    afterDictionary: rewritten, finalText: rewritten, spans: ProtectedSpanDetector.detect(in: rewritten)
-                ))
-                byLips = nil
-            } catch {
-                await failedEdit(error)
-                return
-            }
+            return true
         }
+        guard await editTheSelection() else { return }
 
         func holdOtherVoice(
             text: String, words: [ASRResult.Word], wordsLeftOut: Bool, reason: DraftHoldReason = .bystanderSuspect
@@ -4780,225 +4862,232 @@ public final class DictationController {
 
         let fromEyes = (usedCleanedReading && cleaning?.lips != nil) || helperRun != nil
         var checkedOtherVoice = false
-        if (whose != nil || draftHold != nil), transformed == false, byLips == nil, !fromEyes {
-            checkedOtherVoice = true
-            if let holdReason = await evaluateHoldReason(
-                spoken: effectiveText,
-                acceptedFromCamera: false,
-                helper: finalHelper ?? helper,
-                whose: whose,
-                draftHold: draftHold,
-                draftRecorded: draftRecordedQuestion,
-                samples: allowedSamplesForHold,
-                rawSamples: bufferedSamples,
-                isVoiceLockActive: voiceLockActiveForHold,
-                isWhisperModeActive: whisperModeDetected,
-                othersOnlyDetected: othersOnlyDetected,
-                refused: lostWordsRefused,
-                in: scope
-            ) {
+        func holdAnotherVoice() async -> Bool {
+            if (whose != nil || draftHold != nil), transformed == false, byLips == nil, !fromEyes {
+                checkedOtherVoice = true
+                if let holdReason = await evaluateHoldReason(
+                    spoken: effectiveText,
+                    acceptedFromCamera: false,
+                    helper: finalHelper ?? helper,
+                    whose: whose,
+                    draftHold: draftHold,
+                    draftRecorded: draftRecordedQuestion,
+                    samples: allowedSamplesForHold,
+                    rawSamples: bufferedSamples,
+                    isVoiceLockActive: voiceLockActiveForHold,
+                    isWhisperModeActive: whisperModeDetected,
+                    othersOnlyDetected: othersOnlyDetected,
+                    refused: lostWordsRefused,
+                    in: scope
+                ) {
+                    await holdOtherVoice(
+                        text: finalOutput.text, words: effectiveWords, wordsLeftOut: wordsLeftOut, reason: holdReason
+                    )
+                    return false
+                }
+            }
+            return true
+        }
+        guard await holdAnotherVoice() else { return }
+
+        func insertTheWords() async {
+            // While that wait lasts, a press begins the next take as in recognition,
+            // and these words then wait for its key to come up.
+            await inserter.waitOutAClick()
+            await handOverToTheNextTake()
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return
+            }
+            // Publishing the state can synchronously change the lock or end the take.
+            state = .inserting
+            dismissOverlay(session: session)
+
+            var acceptedFromCamera = fromEyes
+            var finalSpoken = effectiveText
+            // Decide after the last wait. A new take, a cancelled camera, a
+            // change to Voice Lock, dictionary/command rules, the half-word guard,
+            // or the deadline can still veto a ready answer.
+            if let byLips, let lips = self.lips(for: session),
+               !byLips.run.output.text.isEmpty,
+               byLips.run.output.command == finalOutput.command,
+               SecondEarSource.mayReplace(run, of: baseMarked, by: byLips.run),
+               LipWordCountGuard.default.allows(
+                   lipsText: byLips.run.output.text,
+                   withoutLipsText: finalOutput.text
+               ),
+               recognized.usedSpeakerConditioning || !lips.source.isVoiceLockOn(),
+               lips.coordinator.isCurrent(takeNumber: lips.number),
+               lips.source.deadlineClock.now < byLips.due {
+                run = byLips.run
+                finalOutput = run.output
+                effectiveWords = byLips.words
+                acceptedFromCamera = true
+            }
+            endLips(for: session)
+            if shouldContinue(session), !isRunningTakeDeleted, !transformed || audioFallback == nil {
+                let confirmedText = audioFallback?.output.text ?? finalOutput.text
+                if let language = finalHelper?.language(of: confirmedText) {
+                    expectsEnglish = language == .english
+                    previousTakeLanguage = language
+                    onConfirmedLanguage?(language)
+                } else if findsLostWords, let language = LostWords.dominantLanguage(of: effectiveWords) {
+                    previousTakeLanguage = language
+                }
+            }
+            // Even the language callback can turn the camera off.
+            if let fallback = audioFallback {
+                // Never paste the raw instruction in place of an edit.
+                if transformed { return await failedEdit(CancellationError()) }
+                guard !fallback.output.text.isEmpty else {
+                    halfCleaner = nil
+                    await endWordlessTake(
+                        recording, samples: bufferedSamples, target: insertionTarget, session: session,
+                        leftOutByLock: true, cleaner: cleaner
+                    )
+                    return
+                }
+                (run, finalOutput, effectiveWords, wordsLeftOut) = (fallback, fallback.output, plain.words, plain.leftOut)
+                finalSpoken = plain.text
+                acceptedFromCamera = false
+                checkedOtherVoice = false
+            }
+            if (whose != nil || draftHold != nil), !checkedOtherVoice, transformed == false,
+               let holdReason = await evaluateHoldReason(
+                   spoken: finalSpoken,
+                   acceptedFromCamera: acceptedFromCamera,
+                   helper: finalHelper ?? helper,
+                   whose: whose,
+                   draftHold: draftHold,
+                   draftRecorded: draftRecordedQuestion,
+                   samples: allowedSamplesForHold,
+                   rawSamples: bufferedSamples,
+                   isVoiceLockActive: voiceLockActiveForHold,
+                   isWhisperModeActive: whisperModeDetected,
+                   othersOnlyDetected: othersOnlyDetected,
+                   refused: lostWordsRefused,
+                   in: scope
+               ) {
                 await holdOtherVoice(
                     text: finalOutput.text, words: effectiveWords, wordsLeftOut: wordsLeftOut, reason: holdReason
                 )
                 return
             }
-        }
-
-        // While that wait lasts, a press begins the next take as in recognition,
-        // and these words then wait for its key to come up.
-        await inserter.waitOutAClick()
-        await handOverToTheNextTake()
-        guard shouldContinue(session) else {
-            await discard(recording.url, session: session)
-            await finishWithoutInsertion(session: session)
-            return
-        }
-        // Publishing the state can synchronously change the lock or end the take.
-        state = .inserting
-        dismissOverlay(session: session)
-
-        var acceptedFromCamera = fromEyes
-        var finalSpoken = effectiveText
-        // Decide after the last wait. A new take, a cancelled camera, a
-        // change to Voice Lock, dictionary/command rules, the half-word guard,
-        // or the deadline can still veto a ready answer.
-        if let byLips, let lips = self.lips(for: session),
-           !byLips.run.output.text.isEmpty,
-           byLips.run.output.command == finalOutput.command,
-           SecondEarSource.mayReplace(run, of: baseMarked, by: byLips.run),
-           LipWordCountGuard.default.allows(
-               lipsText: byLips.run.output.text,
-               withoutLipsText: finalOutput.text
-           ),
-           recognized.usedSpeakerConditioning || !lips.source.isVoiceLockOn(),
-           lips.coordinator.isCurrent(takeNumber: lips.number),
-           lips.source.deadlineClock.now < byLips.due {
-            run = byLips.run
-            finalOutput = run.output
-            effectiveWords = byLips.words
-            acceptedFromCamera = true
-        }
-        endLips(for: session)
-        if shouldContinue(session), !isRunningTakeDeleted, !transformed || audioFallback == nil {
-            let confirmedText = audioFallback?.output.text ?? finalOutput.text
-            if let language = finalHelper?.language(of: confirmedText) {
-                expectsEnglish = language == .english
-                previousTakeLanguage = language
-                onConfirmedLanguage?(language)
-            } else if findsLostWords, let language = LostWords.dominantLanguage(of: effectiveWords) {
-                previousTakeLanguage = language
-            }
-        }
-        // Even the language callback can turn the camera off.
-        if let fallback = audioFallback {
-            // Never paste the raw instruction in place of an edit.
-            if transformed { return await failedEdit(CancellationError()) }
-            guard !fallback.output.text.isEmpty else {
-                halfCleaner = nil
-                await endWordlessTake(
-                    recording, samples: bufferedSamples, target: insertionTarget, session: session,
-                    leftOutByLock: true, cleaner: cleaner
-                )
+            // A silent paired reader is a reason to check, never a reason to drop text.
+            // If the speaker check already held the sentence we never spend this wait.
+            if let check = looked?.checkSilence, whose != nil, !transformed, finalOutput.command == nil,
+               !lockCouldNotCheck, provenAtFreeze, maySuppressEnglish(readers),
+               cleaner?.isOwnerValid == true, otherVoiceWaits?() == true,
+               let samples = bufferedSamples, door.allowsAll(of: samples.indices),
+               let predicate = isEnglish ?? (finalHelper ?? helper)?.isEnglish,
+               OtherVoice.mayHold(spoken: finalSpoken, isEnglish: predicate),
+               OtherVoice.wordCount(finalSpoken) >= 8, OtherVoice.wordCount(finalOutput.text) >= 8,
+               canHold(recording, session: session),
+               await scope.inTime(upTo: .milliseconds(150), { await check() }) == true,
+               !cameraOff, cleaner?.isOwnerValid == true, let current = secondEar?(), maySuppressEnglish(current),
+               otherVoiceWaits?() == true, scope.remaining() > .zero, !Task.isCancelled {
+                await holdOtherVoice(text: finalOutput.text, words: effectiveWords, wordsLeftOut: wordsLeftOut)
                 return
             }
-            (run, finalOutput, effectiveWords, wordsLeftOut) = (fallback, fallback.output, plain.words, plain.leftOut)
-            finalSpoken = plain.text
-            acceptedFromCamera = false
-            checkedOtherVoice = false
-        }
-        if (whose != nil || draftHold != nil), !checkedOtherVoice, transformed == false,
-           let holdReason = await evaluateHoldReason(
-               spoken: finalSpoken,
-               acceptedFromCamera: acceptedFromCamera,
-               helper: finalHelper ?? helper,
-               whose: whose,
-               draftHold: draftHold,
-               draftRecorded: draftRecordedQuestion,
-               samples: allowedSamplesForHold,
-               rawSamples: bufferedSamples,
-               isVoiceLockActive: voiceLockActiveForHold,
-               isWhisperModeActive: whisperModeDetected,
-               othersOnlyDetected: othersOnlyDetected,
-               refused: lostWordsRefused,
-               in: scope
-           ) {
-            await holdOtherVoice(
-                text: finalOutput.text, words: effectiveWords, wordsLeftOut: wordsLeftOut, reason: holdReason
+            // A camera cannot defeat another-speaker review. Choose only after the
+            // last callback that can revoke consent or change the enrolled voice.
+            if let rechecked, let check = looked?.offer?.check, !transformed, byLips == nil, !cameraOff,
+               check.isCurrent(), check.allowed(), run == rechecked.original, finalOutput == rechecked.original.output,
+               rechecked.review == (otherVoiceWaits?() == true), cleaner?.isOwnerValid == true,
+               let current = secondEar?(), current.leadingEnglish?.followsVoices == true, maySuppressEnglish(current),
+               shouldContinue(session), !isRunningTakeDeleted, scope.remaining() > .zero {
+                run = rechecked.improved
+                finalOutput = run.output
+                effectiveWords = []
+                wordsLeftOut = true
+            }
+            if let whispered, !transformed, !acceptedFromCamera, byLips == nil, !cameraOff,
+               whisperOffer?.allowed() == true,
+               recovery == nil || otherVoiceWaits?() != true || whose != nil,
+               run == whispered.audio, finalOutput == whispered.audio.output,
+               cleaner?.isOwnerValid == true, let current = helper, current.whisperVoice != nil,
+               current.leadingEnglish?.followsVoices == true, maySuppressEnglish(current),
+               shouldContinue(session), !isRunningTakeDeleted, scope.remaining() > .zero {
+                run = whispered.withMouth
+                finalOutput = run.output
+            }
+            let outcome = await insert(
+                finalOutput,
+                provenance: run.provenance,
+                recognizedAt: recognizedAt,
+                microphoneStartup: microphoneStartup,
+                microphone: microphone,
+                phases: phases,
+                target: insertionTarget,
+                session: session
             )
-            return
-        }
-        // A silent paired reader is a reason to check, never a reason to drop text.
-        // If the speaker check already held the sentence we never spend this wait.
-        if let check = looked?.checkSilence, whose != nil, !transformed, finalOutput.command == nil,
-           !lockCouldNotCheck, provenAtFreeze, maySuppressEnglish(readers),
-           cleaner?.isOwnerValid == true, otherVoiceWaits?() == true,
-           let samples = bufferedSamples, door.allowsAll(of: samples.indices),
-           let predicate = isEnglish ?? (finalHelper ?? helper)?.isEnglish,
-           OtherVoice.mayHold(spoken: finalSpoken, isEnglish: predicate),
-           OtherVoice.wordCount(finalSpoken) >= 8, OtherVoice.wordCount(finalOutput.text) >= 8,
-           canHold(recording, session: session),
-           await scope.inTime(upTo: .milliseconds(150), { await check() }) == true,
-           !cameraOff, cleaner?.isOwnerValid == true, let current = secondEar?(), maySuppressEnglish(current),
-           otherVoiceWaits?() == true, scope.remaining() > .zero, !Task.isCancelled {
-            await holdOtherVoice(text: finalOutput.text, words: effectiveWords, wordsLeftOut: wordsLeftOut)
-            return
-        }
-        // A camera cannot defeat another-speaker review. Choose only after the
-        // last callback that can revoke consent or change the enrolled voice.
-        if let rechecked, let check = looked?.offer?.check, !transformed, byLips == nil, !cameraOff,
-           check.isCurrent(), check.allowed(), run == rechecked.original, finalOutput == rechecked.original.output,
-           rechecked.review == (otherVoiceWaits?() == true), cleaner?.isOwnerValid == true,
-           let current = secondEar?(), current.leadingEnglish?.followsVoices == true, maySuppressEnglish(current),
-           shouldContinue(session), !isRunningTakeDeleted, scope.remaining() > .zero {
-            run = rechecked.improved
-            finalOutput = run.output
-            effectiveWords = []
-            wordsLeftOut = true
-        }
-        if let whispered, !transformed, !acceptedFromCamera, byLips == nil, !cameraOff,
-           whisperOffer?.allowed() == true,
-           recovery == nil || otherVoiceWaits?() != true || whose != nil,
-           run == whispered.audio, finalOutput == whispered.audio.output,
-           cleaner?.isOwnerValid == true, let current = helper, current.whisperVoice != nil,
-           current.leadingEnglish?.followsVoices == true, maySuppressEnglish(current),
-           shouldContinue(session), !isRunningTakeDeleted, scope.remaining() > .zero {
-            run = whispered.withMouth
-            finalOutput = run.output
-        }
-        let outcome = await insert(
-            finalOutput,
-            provenance: run.provenance,
-            recognizedAt: recognizedAt,
-            microphoneStartup: microphoneStartup,
-            microphone: microphone,
-            phases: phases,
-            target: insertionTarget,
-            session: session
-        )
-        // Wait for a proven-readable whole WAV (or rebuild from owned RAM
-        // samples) before handing over to History; discard only after History confirms.
-        let wordsDidNotLand: Bool
-        if case let .ended(notice?) = outcome {
-            wordsDidNotLand = notice.wordsDidNotLand
-        } else {
-            wordsDidNotLand = false
-        }
-        if recognized.usedSpeakerConditioning, !finalOutput.text.isEmpty,
-           isCurrent(session), !isRunningTakeDeleted, let voiceReading {
-            onConditionedTake?(voiceReading)
-            // Whether anything was really left out. `wordsLeftOut` only says that
-            // the recognizer may have, and is true for every such take.
-            if primaryIntact, !suppressedByVoiceLock, !usedCleanedReading,
-               recording.microphone?.kind == .builtIn,
-               voiceReading.isVerifiedSoloOwner,
-               let enroller = recording.quietThreeMicDirection,
-               let onQuietBuiltInThreeMicTake {
-                handedOffQuietDirection = true
-                onQuietBuiltInThreeMicTake(enroller)
+            // Wait for a proven-readable whole WAV (or rebuild from owned RAM
+            // samples) before handing over to History; discard only after History confirms.
+            let wordsDidNotLand: Bool
+            if case let .ended(notice?) = outcome {
+                wordsDidNotLand = notice.wordsDidNotLand
+            } else {
+                wordsDidNotLand = false
+            }
+            if recognized.usedSpeakerConditioning, !finalOutput.text.isEmpty,
+               isCurrent(session), !isRunningTakeDeleted, let voiceReading {
+                onConditionedTake?(voiceReading)
+                // Whether anything was really left out. `wordsLeftOut` only says that
+                // the recognizer may have, and is true for every such take.
+                if primaryIntact, !suppressedByVoiceLock, !usedCleanedReading,
+                   recording.microphone?.kind == .builtIn,
+                   voiceReading.isVerifiedSoloOwner,
+                   let enroller = recording.quietThreeMicDirection,
+                   let onQuietBuiltInThreeMicTake {
+                    handedOffQuietDirection = true
+                    onQuietBuiltInThreeMicTake(enroller)
+                }
+            }
+            guard let archive = await archiveTake(
+                text: finalOutput.text, recording: recording, words: effectiveWords,
+                target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
+                keepForRecoveryOnLoss: wordsDidNotLand, trackRetryFile: true, session: session
+            ) else { return }
+            guard case let .ended(notice) = outcome else { return }
+            // Publish waiting words right before the final notice so a Delete all
+            // crossing the archive wait cannot suppress the memory-only block.
+            if let text = notice?.recoverableText {
+                pendingRecovery = RecoveredDictation(text: text)
+            }
+            // A press that only ended the wait for a paste nobody read is no take.
+            if notice?.insertionFailure == .pasteNotRead, let last = nextTakes.last, case .taken = last.microphone {
+                forgetNextTake(at: nextTakes.count - 1)
+            }
+            let finalNotice = await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+            if state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted,
+               let bufferedSamples, !bufferedSamples.isEmpty {
+                onTakeFinishedAudio?(session, bufferedSamples, finalNotice)
+            }
+            let textLanded = notice?.wordsDidNotLand != true
+            if textLanded,
+               state == .idle,
+               nextTakes.isEmpty,
+               // The engine's last run would be of another sound, and the words may
+               // be the lips' own.
+               camera?.isOff != true, !cleanerTouchedRecognizer, helperRun == nil,
+               let onTakeLandedForLearning,
+               mayLearnLips(from: session),
+               let eyesLearningCapture,
+               let bufferedSamples, !bufferedSamples.isEmpty {
+                onTakeLandedForLearning(TakeLearningPayload(
+                    sessionID: session,
+                    engineRun: recognized.engineRun,
+                    isSingleSegment: streamedSegmentCount == 0,
+                    usedSpeakerConditioning: recognized.usedSpeakerConditioning,
+                    samples: bufferedSamples,
+                    sampleRate: Self.sampleRate,
+                    words: recognized.words,
+                    eyesCapture: eyesLearningCapture
+                ))
             }
         }
-        guard let archive = await archiveTake(
-            text: finalOutput.text, recording: recording, words: effectiveWords,
-            target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
-            keepForRecoveryOnLoss: wordsDidNotLand, trackRetryFile: true, session: session
-        ) else { return }
-        guard case let .ended(notice) = outcome else { return }
-        // Publish waiting words right before the final notice so a Delete all
-        // crossing the archive wait cannot suppress the memory-only block.
-        if let text = notice?.recoverableText {
-            pendingRecovery = RecoveredDictation(text: text)
-        }
-        // A press that only ended the wait for a paste nobody read is no take.
-        if notice?.insertionFailure == .pasteNotRead, let last = nextTakes.last, case .taken = last.microphone {
-            forgetNextTake(at: nextTakes.count - 1)
-        }
-        let finalNotice = await end(session, saying: notice, audioNotSaved: archive == .textOnly)
-        if state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted,
-           let bufferedSamples, !bufferedSamples.isEmpty {
-            onTakeFinishedAudio?(session, bufferedSamples, finalNotice)
-        }
-        let textLanded = notice?.wordsDidNotLand != true
-        if textLanded,
-           state == .idle,
-           nextTakes.isEmpty,
-           // The engine's last run would be of another sound, and the words may
-           // be the lips' own.
-           camera?.isOff != true, !cleanerTouchedRecognizer, helperRun == nil,
-           let onTakeLandedForLearning,
-           mayLearnLips(from: session),
-           let eyesLearningCapture,
-           let bufferedSamples, !bufferedSamples.isEmpty {
-            onTakeLandedForLearning(TakeLearningPayload(
-                sessionID: session,
-                engineRun: recognized.engineRun,
-                isSingleSegment: streamedSegmentCount == 0,
-                usedSpeakerConditioning: recognized.usedSpeakerConditioning,
-                samples: bufferedSamples,
-                sampleRate: Self.sampleRate,
-                words: recognized.words,
-                eyesCapture: eyesLearningCapture
-            ))
-        }
+        await insertTheWords()
     }
 
     public static func isRevision(_ text: String, of instruction: String) -> Bool {
