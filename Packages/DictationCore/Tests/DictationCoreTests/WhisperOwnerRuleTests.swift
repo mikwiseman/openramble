@@ -1345,7 +1345,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         ear.sureEnglish = { _ in XCTFail("it was spoken aloud"); return nil }
         for review in [false, true] {
             for (nobody, kept, isOwn) in [
-                (0.9, -0.4, true), (0.989, -4, true), (0.9, -14, false), (1, -85, false), (0.995, -0.6, false)
+                (0.9, -0.4, true), (0.994, -4, true), (0.9, -14, false), (1, -85, false), (0.997, -0.6, false)
             ] {
                 let out = try await runTake(
                     samples: Self.normalTone, signs: AimSigns([0, 0, 0, 1 - nobody, nobody, kept]),

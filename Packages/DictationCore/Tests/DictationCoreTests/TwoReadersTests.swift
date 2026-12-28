@@ -32,8 +32,8 @@ final class TwoReadersTests: XCTestCase {
     func testWhereTheNetworkIsSureTheRestOfTheSoundIsNotThePersons() throws {
         let sure = AimSigns.surelyNobody
         XCTAssertTrue(try signs([0, 0, 0, 1 - sure, sure, -0.6]).isNobody(firstWords: 12))
-        XCTAssertFalse(try signs([0, 0, 0, 0.011, 0.989, -0.6]).isNobody(firstWords: 12))
-        XCTAssertEqual(try TwoReaders.route(signs([0, 0, 0, 0.005, 0.995, -0.6]), firstWords: 12), .nobody)
+        XCTAssertFalse(try signs([0, 0, 0, 0.006, 0.994, -0.6]).isNobody(firstWords: 12))
+        XCTAssertEqual(try TwoReaders.route(signs([0, 0, 0, 0.003, 0.997, -0.6]), firstWords: 12), .nobody)
     }
 
     func testABlankLockStaysBlankBesideOthersOnly() throws {
