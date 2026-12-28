@@ -5144,12 +5144,22 @@ public final class DictationController {
             let isWithoutFallback = audioFallback == nil
             if shouldContinue(session), !isRunningTakeDeleted, !transformed || isWithoutFallback {
                 let confirmedText = audioFallback?.output.text ?? finalOutput.text
-                if let language = finalHelper?.language(of: confirmedText) {
+                // Reading an aimed take twice rules out a third reading, not
+                // confirmation of the language for the next blank take.
+                let confirming = isReadTwice ? helper : finalHelper
+                if let language = confirming?.language(of: confirmedText) {
                     expectsEnglish = language == .english
                     previousTakeLanguage = language
                     onConfirmedLanguage?(language)
-                } else if findsLostWords, let language = LostWords.dominantLanguage(of: effectiveWords) {
-                    previousTakeLanguage = language
+                } else {
+                    // A long non-English reply or another script is evidence
+                    // even when that language has no installed reader.
+                    if confirming?.readers[.english] != nil, !SecondEar.mayBeShortEnglish(confirmedText) {
+                        expectsEnglish = false
+                    }
+                    if findsLostWords, let language = LostWords.dominantLanguage(of: effectiveWords) {
+                        previousTakeLanguage = language
+                    }
                 }
             }
             // Even the language callback can turn the camera off.
