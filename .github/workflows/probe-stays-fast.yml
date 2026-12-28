@@ -1,6 +1,6 @@
 name: Probe, what the iPhone's search draws again
 # Temporary. Counts the search test in a simulator that has just started, eight
-# times, with 10 seconds and with a minute for the system to learn.
+# times, and then the whole class three times.
 on:
   push:
     branches: [claude/project-thread-q9ynog]
@@ -16,9 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         mac: [macos-26-intel]
-        state: [ten, minute]
-        include:
-          - {mac: macos-26, state: minute}
+        state: [one, two]
     env:
       KEY: OpenRambleTests/StaysFastHomeTests/testAChangeElsewhereDoesNotDrawWhatWasFound
       DATA: ${{ github.workspace }}/apps/ios/.build/DerivedData
@@ -28,12 +26,6 @@ jobs:
       - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
         with:
           workspaces: ". -> target"
-      - name: The state to count
-        run: |
-          if [[ "${{ matrix.state }}" == ten ]]; then
-            sed -i '' 's/addingTimeInterval(60)/addingTimeInterval(10)/' apps/ios/OpenRambleTests/StaysFastHomeTests.swift
-          fi
-          git diff --stat HEAD
       - name: The shared core for the simulator of an Intel Mac
         if: endsWith(matrix.mac, 'intel')
         run: sed -i '' 's/aarch64-apple-ios-sim/x86_64-apple-ios/g' scripts/build-ffi.sh
@@ -65,8 +57,12 @@ jobs:
             xcodebuild test-without-building -xctestrun "$run" -destination "id=$phone" \
               -parallel-testing-enabled NO -only-testing:"$KEY" > "start-$n.log" 2>&1 || true
             grep -oE "' (passed|failed) \([0-9.]+ seconds\)" "start-$n.log" | tail -1
-            grep -oE "Could not learn.*" "start-$n.log" || true
+            grep -oE "Tests\.swift:[0-9]+: error.*" "start-$n.log" || true
           done | tee count.txt
+          xcodebuild test-without-building -xctestrun "$run" -destination "id=$phone" \
+            -parallel-testing-enabled NO -only-testing:OpenRambleTests/StaysFastHomeTests \
+            -test-iterations 3 -test-repetition-relaunch-enabled YES > whole-class.log 2>&1 || true
+          grep -oE "Test Case '.*' (passed|failed)" whole-class.log | sed -E "s/.* ([A-Za-z0-9]+)\]' /\1 /" | sort | uniq -c | tee -a count.txt
           { echo '```'; cat count.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
