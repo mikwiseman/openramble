@@ -399,6 +399,10 @@ class SharedCore(unittest.TestCase):
         self.assertIn("ramble-page", seen)
         self.assertFalse(seen & {"ramble-web", "ramble-engine", "ramble-audio"})
 
+    def test_the_bridge_goes_into_the_apps_without_its_generator(self):
+        manifest = (ROOT / "core/ramble-ffi/Cargo.toml").read_text()
+        self.assertRegex(manifest, r'(?m)^uniffi = \{ version = "[\d.]+", default-features = false \}$')
+
 
 class OnThisMac(unittest.TestCase):
     def test_models_and_compiler_are_part_of_it(self):

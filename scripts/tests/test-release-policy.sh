@@ -164,6 +164,10 @@ grep -Fq 'APP_NAME="OpenRamble"' "$RELEASE_SCRIPT" \
   || fail_test "release.sh still publishes the old product name"
 grep -Fq 'DMG_BASENAME="OpenRamble"' "$BUILD_SCRIPT" \
   || fail_test "production DMG still uses the old product name"
+grep -Fq 'grep -qa uniffi_bindgen "$binary"' "$BUILD_SCRIPT" \
+  || fail_test "build-dmg.sh no longer keeps the generator of the bridge out of the app"
+grep -Fq 'DEAD_CODE_STRIPPING: YES' "$PROJECT_YML" \
+  || fail_test "the app would carry the code that nothing calls again"
 grep -Fq './scripts/smoke-installed-artifact.sh "$DMG_PATH"' "$BUILD_SCRIPT" \
   || fail_test "build-dmg.sh does not mount and smoke the DMG it just created"
 grep -Fq 'A notarized build requires recognition with network denied.' "$BUILD_SCRIPT" \

@@ -390,6 +390,11 @@ while IFS= read -r binary; do
     echo "Invalid slices in $binary: $ARCHS" >&2
     exit 1
   fi
+  # 0.72 carried it four times: for both chips, in the app and in the command line.
+  if [[ -z "$FROM_APP" ]] && LC_ALL=C grep -qa uniffi_bindgen "$binary"; then
+    echo "$binary holds the generator of the bridge to Rust, which only the build needs (core/ramble-bindgen)." >&2
+    exit 1
+  fi
 done < <(find "$APP_PATH" -type f)
 
 step "Checking the minimum system version"
@@ -584,7 +589,8 @@ fi
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Contents/Info.plist")
 DMG_PATH="$DMG_DIR/$DMG_BASENAME-$VERSION.dmg"
 
-hdiutil create -volname "$APP_NAME" -srcfolder "$STAGING" -ov -format UDZO "$DMG_PATH" >/dev/null
+# LZMA takes a fifth less than UDZO, and every macOS that Ramble runs on opens it.
+hdiutil create -volname "$APP_NAME" -srcfolder "$STAGING" -ov -format ULMO "$DMG_PATH" >/dev/null
 rm -rf "$STAGING"
 
 if [[ -n "$DEVELOPER_ID" ]]; then
@@ -721,5 +727,8 @@ APPLE_SILICON_ONLY="$APPLE_SILICON_ONLY" \
 ./scripts/smoke-installed-artifact.sh "$DMG_PATH"
 
 shasum -a 256 "$DMG_PATH" | tee "$DMG_PATH.sha256"
+# 0.72 was twice as big as the version before, and nobody saw it.
+megabytes() { echo "$((($1 + 500000) / 1000000)) MB"; }
+LAST_SIZE=$(sed -n '/<enclosure .* length="/{s/.* length="\([0-9]*\)".*/\1/p;q;}' docs/appcast.xml)
 echo ""
-echo "Done: $DMG_PATH"
+echo "Done: $DMG_PATH, $(megabytes "$(stat -f%z "$DMG_PATH")"). The last one in the feed: $(megabytes "${LAST_SIZE:-0}")"
