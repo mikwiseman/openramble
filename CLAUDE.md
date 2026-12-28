@@ -136,6 +136,8 @@ the public privacy description in `README.md` if this boundary ever changes.
   `keep.js` holds every take on the device, `parcel.js` makes the file that a
   person sends, and `mac/voices.py` checks it and sorts it in.
   Texts, consent and questions of law are in `web/voices/README.md`.
+  `whisper/` is a second page with papers of its own: its recordings compare
+  dictation apps and may never teach.
   `./scripts/test-voices.sh` tests all of it.
 - `apps/voices-mac` is the recording app for a Mac, a small Swift package around
   those pages: `MacEar.swift` opens a MacBook's three microphones, `Pages.swift`

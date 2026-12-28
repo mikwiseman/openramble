@@ -62,8 +62,10 @@ export function agreement(words, values) {
   return filled([words.title, words.lead, ...parts, words.tick, words.signs].join("\n\n"), values);
 }
 
-function file(person, word, letter, sounds = []) {
-  const name = `ramble-voice-${person.slice(0, 4)}-${word}`;
+/** `round` is for a page whose recordings are for something else than teaching: they keep another name all the way. */
+function file(person, word, { round, ...rest }, sounds = []) {
+  const name = `ramble-${round ?? "voice"}-${person.slice(0, 4)}-${word}`;
+  const letter = round ? { round, ...rest } : rest;
   const written = new TextEncoder().encode(JSON.stringify({ version: 1, person, ...letter }, null, 1));
   const whole = zip([{ name: `${name}/voices.json`, body: new Blob([written]), crc: crc32([written]) }, ...sounds.map((sound) => ({ ...sound, name: `${name}/${sound.name}` }))]);
   return new File([whole], `${name}.zip`, { type: "application/zip" });
@@ -81,7 +83,7 @@ export function fitting(takes, most = MOST) {
  * so that the other side notices when a file before this one got lost. `signed`
  * are the papers of somebody who was invited, `agreed` the page of offer.js.
  */
-export async function pack({ person, number, signed, agreed, isTry, takes, before, soundOf }) {
+export async function pack({ person, number, signed, agreed, isTry, takes, before, soundOf, round }) {
   const sounds = [];
   const about = [];
   for (const { state, sent, ...take } of takes) {
@@ -91,11 +93,11 @@ export async function pack({ person, number, signed, agreed, isTry, takes, befor
     about.push({ ...take, bytes: body.size, crc });
   }
   const all = [...new Set([...before, ...takes.map(({ id }) => id)])];
-  return file(person, number, { time: new Date().toISOString(), ...(isTry ? { try: true } : {}), signed, agreed, takes: about, all }, sounds);
+  return file(person, number, { round, time: new Date().toISOString(), ...(isTry ? { try: true } : {}), signed, agreed, takes: about, all }, sounds);
 }
 
 /** The note that asks the other side to delete everything of this person. */
-export const farewell = (person) => file(person, "delete", { time: new Date().toISOString(), delete: true });
+export const farewell = (person, round) => file(person, "delete", { round, time: new Date().toISOString(), delete: true });
 
 /**
  * How a file leaves this device: "share" is the system's own sheet, with AirDrop

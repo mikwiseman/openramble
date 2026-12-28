@@ -1,7 +1,9 @@
 // What is kept on this device: who signed, and every take. IndexedDB, because it
 // holds sound and survives a closed page.
 
-const NAME = "ramble-voices";
+let NAME = "ramble-voices";
+/** Another page keeps its own things apart. Said before anything is asked of the store. */
+export const named = (name) => { NAME = name; };
 let opened = null;
 let hasOpened = false;
 let isLasting = true;

@@ -249,6 +249,31 @@ Mail carries it: 20 MB is what every large service takes, and a file grows by a
 third on its way, so `LETTER` is 14 MB, more than two minutes of reading. "Take it
 back" is on "My voice", as large as everything else there.
 
+## The whisper round
+
+`whisper/` is a small page beside the game: somebody reads 15 seconds aloud, whispers
+ten sentences to their MacBook, and sends one file. It takes about six minutes.
+
+It is for something else than the game. These recordings are played to dictation apps,
+Ramble among them, to count which one understands a whisper, and **they may teach
+nothing**. So everything of theirs is kept apart: one paper of their own (in
+`whisper/words.json`, with a second tick for publishing them that is free to leave
+out), a store of their own in the browser, files that are called `ramble-whisper-…`,
+and a folder of their own on the Mac. The tool takes neither kind in with the other:
+
+```bash
+python3 web/voices/mac/voices.py --whispers receive    # into ~/Ramble Whispers
+```
+
+- **Which sentences.** Four sets of ten. The link can say which (`#a` to `#d`), else
+  chance does. No model may be tried on them before the count.
+- **Only the MacBook's own microphone**, raw, because that is what the count is about.
+  A headset is passed over, and without a MacBook the page says so.
+- **Is it a whisper?** `whisper/pitch.js` looks for a pitch, never for words. A take
+  with a voice in it, an empty one, or one shorter than anybody can whisper is asked
+  for again, twice at most. Then it stays, with `trouble` in its letter: some people
+  keep a little voice in every whisper.
+
 ## Later
 
 Hebrew and Greek need two files each in `texts/` and a column in `words.json` and

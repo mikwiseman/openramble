@@ -5,6 +5,7 @@
                                    everything of the app that lies in Downloads
     voices.py list                 numbers, minutes, who took the consent back
     voices.py forget NUMBER        deletes a person's recordings, after a letter
+    voices.py --whispers ...       the same for the whisper round, in ~/Ramble Whispers
 
 One file for the Python that comes with Apple's developer tools (3.9), nothing
 to install, and it calls nobody. What lies in the folder, ~/Ramble Voices:
@@ -19,6 +20,9 @@ invited, has no name, and their recordings say "guest". A file is taken in
 as a whole and then removed from where it lay. If something in it is damaged,
 the rest is kept, the file stays, and you are told what to ask for. A note in
 which somebody takes the consent back is a file too, and is carried out here.
+
+The whisper round (web/voices/whisper) has other papers: its recordings compare
+dictation apps and may teach nothing. So neither kind is taken in with the other.
 """
 
 import argparse
@@ -36,6 +40,7 @@ import zlib
 from pathlib import Path
 
 HOME = Path.home() / "Ramble Voices"
+WHISPERS = Path.home() / "Ramble Whispers"
 UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 LARGEST_SOUND = 200 << 20
 """The app cuts a talk after five minutes: 29 MB, and 130 MB with three microphones."""
@@ -113,8 +118,9 @@ class Parcel:
 class Shelf:
     """The folder with everything that arrived."""
 
-    def __init__(self, folder):
-        self.folder = Path(folder)
+    def __init__(self, folder, of=None):
+        """`of` is the round whose files belong here: None, or "whisper"."""
+        self.folder, self.of = Path(folder), of
         for name in ("people", "signed", "recordings"):
             (self.folder / name).mkdir(mode=0o700, parents=True, exist_ok=True)
 
@@ -155,6 +161,8 @@ class Shelf:
         """Takes one file in. Gives what to say about it, and whose it was."""
         parcel = Parcel(path)
         letter = parcel.letter
+        if letter.get("round") != self.of:
+            raise Unreadable("it is from the whisper round, which has other papers: use --whispers" if letter.get("round") == "whisper" else "it is not from the whisper round")
         number = self.number(letter["person"])
         if letter.get("delete"):
             said = self.forget(number) if number else "Somebody took the consent back, and nothing of theirs is here."
@@ -226,19 +234,21 @@ class Shelf:
             papers[-1]["withdrawn"] = now()
             self.put(self.folder / "signed" / f"{number}.json", papers)
         return (f"{number}, {name}, took the consent back: {count} recordings were deleted here."
-                "\n   Please delete them in your chat with them, on your backup disk, and in every copy made for teaching too.")
+                "\n   Please delete them in your chat with them, on your backup disk, and in every copy made for {'the comparison, published ones too' if self.of else 'teaching too'}.")
 
 
-def arrived(downloads):
+def arrived(downloads, of=None):
     """What the app made and somebody saved, also when a messenger has a folder of its own there."""
-    found = {*downloads.glob("ramble-voice-*"), *downloads.glob("*/ramble-voice-*")} - {*downloads.glob("ramble-voice-*/*")}
+    name = f"ramble-{of or 'voice'}-*"
+    found = {*downloads.glob(name), *downloads.glob(f"*/{name}")} - {*downloads.glob(f"{name}/*")}
     # A download that still runs is a file, or in Safari a folder, with a longer ending.
     return sorted(one for one in found if (one.suffix == "" if one.is_dir() else one.suffix == ".zip"))
 
 
 def main(given=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--folder", type=Path, default=HOME, help="where everything lies (~/Ramble Voices)")
+    parser.add_argument("--folder", type=Path, help="where everything lies (~/Ramble Voices, ~/Ramble Whispers)")
+    parser.add_argument("--whispers", dest="of", action="store_const", const="whisper", help="the files of the whisper round")
     does = parser.add_subparsers(dest="does", required=True)
     one = does.add_parser("receive")
     one.add_argument("file", type=Path, nargs="*")
@@ -249,10 +259,10 @@ def main(given=None):
     one.add_argument("number")
     given = parser.parse_args(given)
     os.umask(0o077)
-    shelf = Shelf(given.folder)
+    shelf = Shelf(given.folder or (WHISPERS if given.of else HOME), given.of)
 
     if given.does == "receive":
-        files = given.file or arrived(given.downloads)
+        files = given.file or arrived(given.downloads, given.of)
         if not files:
             print(f"Nothing new in {given.downloads}.")
         well, whose = True, set()

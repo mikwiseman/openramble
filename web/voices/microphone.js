@@ -26,14 +26,25 @@ async function ear(context) {
   return new AudioWorkletNode(context, "voices-ear", { numberOfOutputs: 0 });
 }
 
+/** The microphone the browser gives, or the one whose name is like `own`, where a page needs that. */
+async function microphone(own) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: RAW });
+  if (!own || own.test(stream.getAudioTracks()[0].label)) return stream;
+  // The names are only told after a person allowed the first one.
+  const other = (await navigator.mediaDevices.enumerateDevices()).find(({ kind, label }) => kind === "audioinput" && own.test(label));
+  stream.getTracks().forEach((track) => track.stop());
+  if (!other) throw Object.assign(new Error("another microphone"), { name: "OtherMicrophone" });
+  return navigator.mediaDevices.getUserMedia({ audio: { ...RAW, deviceId: { exact: other.deviceId } } });
+}
+
 /** The browser's microphone: one channel of 16 bit samples. */
-async function browsers(hear, gone) {
+async function browsers(hear, gone, own) {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no microphone"), { name: "NotFoundError" });
   const context = new AudioContext({ latencyHint: "interactive" });
   let stream;
   let node;
   try {
-    [stream, node] = await Promise.all([navigator.mediaDevices.getUserMedia({ audio: RAW }), ear(context)]);
+    [stream, node] = await Promise.all([microphone(own), ear(context)]);
     // A browser without a sound device never starts it.
     await Promise.race([context.resume(), new Promise((_, gone) => setTimeout(gone, 8_000, new Error("no sound device")))]);
   } catch (error) {
@@ -52,7 +63,8 @@ async function browsers(hear, gone) {
   // An iPhone closes the microphone of a page that is not on the screen.
   document.addEventListener("visibilitychange", hidden);
   return {
-    shape: { rate: context.sampleRate, channels: 1, bits: 16 },
+    // A page that asks for one microphone also wants to know what it got, and what the browser changes in it.
+    shape: { rate: context.sampleRate, channels: 1, bits: 16, ...(own ? { microphone: track.label, changed: Object.keys(RAW).filter((name) => track.getSettings()[name] === true) } : {}) },
     close() {
       document.removeEventListener("visibilitychange", hidden);
       track.stop();
@@ -109,9 +121,9 @@ class Take {
 
 /**
  * Opens it. `lost()` is called when the microphone goes away by itself: a call, another
- * app, a locked screen, a cable.
+ * app, a locked screen, a cable. With `own` only a microphone with such a name will do.
  */
-export async function open({ lost }) {
+export async function open({ lost, own }) {
   const recent = []; // the loudness of the last three seconds
   const running = new Set();
   let isOpen = true;
@@ -148,7 +160,7 @@ export async function open({ lost }) {
     level = Math.max(now, level * Math.exp(-sound.length / rate / 0.08));
     for (const take of running) take.hear(sound, kept);
   };
-  const source = await (isMacApp ? listen : browsers)(hear, () => { if (isOpen) lost(); });
+  const source = await (isMacApp ? listen : browsers)(hear, () => { if (isOpen) lost(); }, own);
   rate = source.shape.rate;
   frame = Math.round(rate * FRAME);
   // A microphone gives nothing at all while it wakes up, a wireless one for a

@@ -34,13 +34,13 @@ class MacTests(unittest.TestCase):
         self.downloads.mkdir()
         self.box = Path(folder.name) / "box"
 
-    def file(self, name="1", person=ANNA, takes=1, before=(), spoil=(), folder=None, **letter):
+    def file(self, name="1", person=ANNA, takes=1, before=(), spoil=(), folder=None, kind="voice", **letter):
         """A file as the app makes it. Gives the names of the recordings in it."""
         ids = [str(uuid.uuid4()) for _ in range(takes)] if isinstance(takes, int) else takes
         sounds = {one: sound() for one in ids}
         about = [{"id": one, "kind": "read", "text": "Hello.", "rate": 48000, "channels": 1, "bits": 16, "seconds": 2, "bytes": len(sounds[one]), "crc": zlib.crc32(sounds[one])} for one in ids]
         whole = {"version": 1, "person": person, "signed": PAPERS, "takes": about, "all": [*before, *ids], **letter}
-        path = (folder or self.downloads) / f"ramble-voice-{person[:4]}-{name}.zip"
+        path = (folder or self.downloads) / f"ramble-{kind}-{person[:4]}-{name}.zip"
         with zipfile.ZipFile(path, "w") as made:
             made.writestr(f"{path.stem}/voices.json", json.dumps(whole))
             for one in ids:
@@ -184,6 +184,20 @@ class MacTests(unittest.TestCase):
         with unittest.mock.patch.object(voices, "LARGEST_FILE", 1000):
             self.assertIn("far larger", self.receive()[1])
         self.assertEqual(self.kept(), [])
+
+    def test_whispers_and_voices_never_lie_in_one_folder(self):
+        self.file()
+        self.file(kind="whisper", round="whisper", person=BORIS)
+        self.assertEqual(self.receive()[0], 0)
+        self.assertEqual(len(self.left()), 1)
+        whisper = self.downloads / self.left()[0]
+        self.assertIn("use --whispers", self.run_it("receive", str(whisper))[1])
+        self.assertEqual(len(self.kept()), 1)
+        self.box = self.box.with_name("whispers")
+        self.assertEqual(self.run_it("--whispers", "receive", "--downloads", str(self.downloads))[0], 0)
+        self.assertEqual((len(self.kept()), self.left()), (1, []))
+        self.file()
+        self.assertIn("not from the whisper round", self.run_it("--whispers", "receive", str(self.downloads / self.left()[0]))[1])
 
     def test_a_letter_is_as_good_as_the_note(self):
         self.file()
