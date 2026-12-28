@@ -171,6 +171,46 @@ class Release(unittest.TestCase):
             list(module.RELEASE_PROOFS.values()))
 
 
+class Weights(unittest.TestCase):
+    """Two files that are not public: another app is built with them, and none for people without."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(folder.name)
+        self.path, (_, self.reader) = next(iter(module.WEIGHTS.items()))
+        os.makedirs(os.path.dirname(self.path))
+
+    def test_only_code_that_reads_them_wants_them(self):
+        self.assertEqual(module.not_here(), [])
+        Path(self.reader).touch()
+        self.assertEqual(module.not_here(), [self.path])
+        self.assertEqual(module.main(["weights"]), 1)
+
+    def test_another_file_of_that_name_is_not_it(self):
+        Path(self.reader).touch()
+        Path(self.path).write_bytes(b"the one before")
+        self.assertEqual(module.not_here(), [self.path])
+        right = (module.checksum(self.path), self.reader)
+        with mock.patch.dict(module.WEIGHTS, {self.path: right}):
+            self.assertEqual(module.not_here(), [])
+            self.assertEqual(module.main(["weights"]), 0)
+
+    def test_what_ci_tested_without_them_is_another_app(self):
+        with mock.patch.object(module, "proven", return_value=True), mock.patch.object(module, "tree", return_value=TREE), \
+             mock.patch.object(module, "runs_of", return_value=[]):
+            self.assertEqual(module.state("packages", "abc"), "green")
+            Path(self.path).write_bytes(b"weights")
+            self.assertEqual(module.state("packages", "abc"), "no")
+            self.assertEqual(module.state("mac-core", "abc"), "green")
+
+    def test_git_never_takes_them(self):
+        ignored = (ROOT / ".gitignore").read_text().splitlines()
+        for path in module.WEIGHTS:
+            self.assertIn(path, ignored)
+
+
 class TheWorkflow(unittest.TestCase):
     """proof.py and ci.yml name the same jobs."""
 

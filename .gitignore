@@ -76,3 +76,7 @@ web/ramble/dist/
 /.build-cohere-ear/
 Packages/CohereEar/CohereEar.xcframework/
 Packages/CohereEar/Package@swift-*.swift
+
+# Read by the Mac app and not public; scripts/ci/proof.py knows what they have to be
+Packages/LocalASR/Sources/LocalASR/Resources/aim-at-me.bin
+Packages/LocalASR/Sources/LocalASR/Resources/whisper-owner.bin

@@ -315,6 +315,10 @@ def ready() -> tuple[str, str]:
     check_keys()
     if (ROOT / READS_WITH_TRANSCRIBE).exists() and not shutil.which("cmake"):
         raise Stop("This version compiles transcribe.cpp, and cmake is not installed (brew install cmake).")
+    lacks = subprocess.run([sys.executable, "scripts/ci/proof.py", "weights"], capture_output=True, text=True, cwd=ROOT)
+    if lacks.returncode:
+        raise Stop("These files are not public and not here, or not the ones this code was made with:\n"
+                   f"{lacks.stdout or lacks.stderr}".rstrip())
     return sha, said("git", "show", "origin/main:docs/appcast.xml")
 
 
