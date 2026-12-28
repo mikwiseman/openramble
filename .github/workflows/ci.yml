@@ -223,8 +223,8 @@ jobs:
           "$XCODEGEN" generate
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
             -destination 'platform=macOS,arch=arm64' \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
-            CODE_SIGNING_ALLOWED=NO test
+            CODE_SIGNING_ALLOWED=NO build-for-testing
+          ../../scripts/ci/mac-tests.py app
 
       # Before the image: a release needs the tests and builds its own image.
       - uses: ./.github/actions/proof

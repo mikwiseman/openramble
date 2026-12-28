@@ -33,9 +33,6 @@ red()   { printf '\033[31m%s\033[0m\n' "$1"; }
 
 fail() { red "$1"; exit 1; }
 
-# shellcheck source=lib/red-tests.sh
-source scripts/lib/red-tests.sh
-
 # --- Warming up the binary artifact cache ---------------------------------------
 
 warm_artifact_cache() {
@@ -100,6 +97,11 @@ once() {
 
 # --- Steps ------------------------------------------------------------------
 
+# What scripts/ci/mac-tests.py says at its end, and which tests needed a second try.
+said_side_by_side() {
+  grep -E "^  (red at first|green alone)|: Executed [0-9]+ tests, with|^Side by side" "$1"
+}
+
 run_packages() {
   local log package
   log=$(mktemp)
@@ -117,7 +119,7 @@ run_packages() {
   done
   echo "→ Tests of the packages, side by side"
   if ./scripts/ci/mac-tests.py DictationCore LocalASR VoiceLessons > "$log" 2>&1; then
-    grep -E "^  (red at first|green alone)|: Executed [0-9]+ tests, with|^Side by side" "$log"
+    said_side_by_side "$log"
     rm -f "$log"
   else
     grep -E "error:|^  red" "$log" | tail -40
@@ -209,16 +211,16 @@ run_app() {
   xcodegen=$(scripts/pinned-xcodegen.sh)
   (cd apps/macos && "$xcodegen" generate > /dev/null)
 
-  echo "→Application tests"
+  echo "→Application tests, side by side"
   local log
   log=$(mktemp)
   if (cd apps/macos && xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
         -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO \
-        -retry-tests-on-failure -test-iterations 2 test) > "$log" 2>&1 \
-     && name_red_tests "$log"; then
-    grep -E "Executed [0-9]+ tests, with" "$log" | tail -1
+        build-for-testing) > "$log" 2>&1 \
+     && ./scripts/ci/mac-tests.py app >> "$log" 2>&1; then
+    said_side_by_side "$log"
   else
-    grep -E "error:" "$log" | head -20
+    grep -E "error:|^  red" "$log" | tail -40
     rm -f "$log"
     fail "Application tests failed."
   fi
