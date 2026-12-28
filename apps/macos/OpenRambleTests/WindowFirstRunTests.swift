@@ -442,6 +442,17 @@ final class WindowFirstRunTests: XCTestCase {
         XCTAssertTrue(state.isPastTheFirstRun(), "it stays over when everything is deleted")
     }
 
+    func testRestoredWordsWithoutPreferencesOrHistorySkipWelcome() throws {
+        let words = [DictionaryReplacement(spoken: "red reed", written: "RedReed")]
+        try harness.makeState().write(words: words, snippets: nil)
+        let restored = harness.makeState()
+        XCTAssertFalse(restored.hasCompletedOnboarding)
+        XCTAssertTrue(restored.isPastTheFirstRun())
+        XCTAssertNil(harness.defaults.string(forKey: WhatsNew.key))
+        XCTAssertEqual(restored.replacements, words)
+        XCTAssertTrue(restored.hasCompletedOnboarding)
+    }
+
     func testARecordingIsSomethingSaidAsWell() throws {
         try MeetingStore(root: AppPaths(root: harness.root).recordings()).write(MeetingRecordingMetadata(
             startedAt: Date(), duration: 5, title: "Plans", systemAudio: SystemAudioSummary(wasRequested: false)

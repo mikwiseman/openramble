@@ -132,8 +132,8 @@ struct AroundPage: View {
                         ScrollView {
                             ZStack(alignment: .topLeading) {
                                 AroundWords(
-                                    state: state, window: window, ear: ear, cafe: cafe, localTrial: localTrial,
-                                    isCompact: height < 700 || shape.isNarrow, blow: gust.blow
+                                    state: state, window: window, isAgain: isAgain, ear: ear, cafe: cafe,
+                                    localTrial: localTrial, isCompact: height < 700 || shape.isNarrow, blow: gust.blow
                                 )
                                 .id(scene)
                                 .transition(.asymmetric(insertion: comes, removal: .identity))
@@ -233,6 +233,7 @@ private struct AroundDownload: View {
 private struct AroundWords: View {
     var state: AppState
     @Bindable var window: WindowModel
+    let isAgain: Bool
     var ear: AroundEar
     var cafe: WhatsNewCafeDemo
     var localTrial: WelcomeLocalTrial
@@ -312,7 +313,7 @@ private struct AroundWords: View {
                 : L10n.mac("Now change your mind."))
         }
         WelcomeTryItView(
-            state: state, window: window, isAgain: false, localTrial: localTrial,
+            state: state, window: window, isAgain: isAgain, localTrial: localTrial,
             dare: scene == .key ? .speak : .changeYourMind, isCompact: isCompact, blow: blow
         )
     }
