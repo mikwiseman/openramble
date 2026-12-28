@@ -570,6 +570,132 @@ final class VoiceOfferPolicyTests: XCTestCase {
         ))
     }
 
+    // MARK: - A whisper at a desk
+
+    private typealias Sign = VoiceOfferSignal.WhisperSign
+
+    /// Over a MacBook on a desk a whisper stands only a little over the hiss: too little
+    /// for a whisper at once, and enough to wait for the next one.
+    func testAWhisperAtADeskMayBeOne() {
+        func sign(over room: Double, voicing: Double, seconds: Double = 1.8, loudness: Double = -48) -> Sign {
+            VoiceOfferSignal.whisperSign(
+                stats: VoiceLockAudioStats(
+                    rmsDBFS: loudness, voicingRatio: 0.4, spectralFlatness: 0.35, voicedSeconds: seconds
+                ),
+                whenToLook: WhenToLook.decide(voiceOverRoomDB: room, voicing: voicing, hasSignal: true)
+            )
+        }
+        // As ever, and at once.
+        XCTAssertEqual(sign(over: 18, voicing: 0.28), .clear)
+        XCTAssertEqual(sign(over: 12, voicing: 0.40), .clear)
+        // At the desk.
+        XCTAssertEqual(sign(over: 7, voicing: 0.30), .possible)
+        XCTAssertEqual(sign(over: 5, voicing: 0.34), .possible)
+        // The room is as loud as the whisper, or there is half a voice in it.
+        XCTAssertEqual(sign(over: 4.9, voicing: 0.30), .unclear)
+        XCTAssertEqual(sign(over: 7, voicing: 0.35), .unclear)
+        XCTAssertEqual(sign(over: 7, voicing: 0.40), .unclear)
+        // Somebody speaks aloud, in a quiet room and in a loud one.
+        XCTAssertEqual(sign(over: 20, voicing: 0.47), .spoken)
+        XCTAssertEqual(sign(over: 6, voicing: 0.45), .spoken)
+        // Too short or too soft to say anything.
+        XCTAssertEqual(sign(over: 7, voicing: 0.30, seconds: 0.7), .unclear)
+        XCTAssertEqual(sign(over: 7, voicing: 0.30, loudness: -68), .unclear)
+        XCTAssertEqual(sign(over: 20, voicing: 0.80, seconds: 0.7), .unclear)
+    }
+
+    /// The same as sound: a whisper and an ordinary voice, both in the hiss of a desk.
+    func testTheHissOfADeskDoesNotHideAWhisperAndDoesNotMakeOne() {
+        let whisper = inHiss(makeWhisperSpeech(seconds: 3, amplitude: 0.08, sampleRate: 16_000))
+        XCTAssertFalse(VoiceOfferSignal.soundsWhispered(samples: whisper), "what 0.72 says")
+        XCTAssertEqual(VoiceOfferSignal.whisperSign(samples: whisper), .possible)
+        let voice = inHiss(makeVoicedSpeech(seconds: 3, amplitude: 0.25, f0Hz: 110, sampleRate: 16_000))
+        XCTAssertEqual(VoiceOfferSignal.whisperSign(samples: voice), .spoken)
+
+        XCTAssertEqual(
+            VoiceOfferSignal.whisperSign(samples: makeWhisperSpeech(seconds: 3, amplitude: 0.08, sampleRate: 16_000)),
+            .clear
+        )
+        XCTAssertEqual(VoiceOfferSignal.whisperSign(samples: []), .unclear)
+        XCTAssertEqual(VoiceOfferSignal.whisperSign(samples: [Float](repeating: 0, count: 48_000)), .unclear)
+    }
+
+    func testAPossibleWhisperCountsTheSecondTimeWithinAnHour() {
+        var heard = WhispersHeard()
+        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime), "once can be a fan")
+        XCTAssertTrue(heard.isWhisper(.possible, at: baseTime + 3_600))
+
+        heard = WhispersHeard()
+        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime))
+        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime + 3_660), "it was too long ago")
+        XCTAssertTrue(heard.isWhisper(.possible, at: baseTime + 3_720), "and that one counts for the next")
+
+        // The clock was put back.
+        heard = WhispersHeard()
+        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime))
+        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime - 60))
+    }
+
+    func testAClearWhisperCountsAtOnce() {
+        var heard = WhispersHeard()
+        XCTAssertTrue(heard.isWhisper(.clear, at: baseTime))
+        // The small window was busy then. A soft one after it is enough.
+        XCTAssertTrue(heard.isWhisper(.possible, at: baseTime + 60))
+    }
+
+    /// Beside a loud fan an ordinary voice passes for a possible whisper now and then. Whoever
+    /// dictates there all day would have two in an hour, but not without speaking aloud between.
+    func testSpeakingAloudTakesAPossibleWhisperBack() {
+        var heard = WhispersHeard()
+        for minute in stride(from: 0.0, to: 480, by: 6) {
+            XCTAssertFalse(heard.isWhisper(.possible, at: baseTime + minute * 60))
+            XCTAssertFalse(heard.isWhisper(.spoken, at: baseTime + (minute + 3) * 60))
+        }
+        // A cough or a word in between says nothing.
+        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime + 30_000))
+        XCTAssertFalse(heard.isWhisper(.unclear, at: baseTime + 30_060))
+        XCTAssertTrue(heard.isWhisper(.possible, at: baseTime + 30_120))
+    }
+
+    /// The worst that a mistake about an ordinary voice can do: the sentence is where it
+    /// belongs, letter for letter, before anybody looks for a whisper in it, and the small
+    /// window asks one question, once ever.
+    @MainActor
+    func testAnOrdinarySentenceTakenForAWhisperStaysAsItIs() async throws {
+        let capture = FakeCapture(), inserter = FakeInserter(), overlay = FakeOverlay()
+        let samples = inHiss(makeWhisperSpeech(seconds: 3, amplitude: 0.08, sampleRate: 16_000))
+        let sentence = "Please check the draft before Friday."
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: sentence, audioDuration: 3, processingDuration: 0.01) },
+            transcribeSamples: { _ in ASRResult(text: sentence, audioDuration: 3, processingDuration: 0.01) },
+            inserter: inserter, overlay: overlay, sounds: FakeSounds()
+        )
+        var heard = WhispersHeard(), offers = VoiceOfferState(), now = baseTime
+        var asked: [VoiceOfferPolicy.Decision] = [], finished = 0
+        controller.onTakeFinishedAudio = { _, sound, notice in
+            finished += 1
+            XCTAssertEqual(controller.state, .idle)
+            XCTAssertNil(notice)
+            guard heard.isWhisper(VoiceOfferSignal.whisperSign(samples: sound), at: now) else { return }
+            var context = self.whisperContext(hasTaughtVoice: false)
+            context.isFirstWhisper = true
+            asked.append(VoiceOfferPolicy.evaluateAndRecord(context: context, state: &offers, now: now))
+        }
+        // Every take of three days is mistaken, two a day.
+        for take in 1...6 {
+            await capture.setBufferedSamples(samples)
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+            controller.stop()
+            for _ in 0..<1000 where finished < take { try await Task.sleep(for: .milliseconds(5)) }
+            now += take.isMultiple(of: 2) ? 86_400 : 600
+        }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, Array(repeating: sentence, count: 6))
+        XCTAssertEqual(asked, [.offer(.firstWhisper), .suppress(.maxOffersReached), .suppress(.maxOffersReached)])
+    }
+
     // MARK: - Persistence & privacy
 
     func testStateRoundTripsJSONAndStoresNothingAboutSpeechOrSpeaker() throws {
@@ -737,6 +863,15 @@ final class VoiceOfferPolicyTests: XCTestCase {
             }
         }
         return out
+    }
+
+    /// `voice` eight decibels over a steady hiss, as at a desk.
+    private func inHiss(_ voice: [Float]) -> [Float] {
+        let loud = voice.filter { abs($0) > 0.002 }
+        let level = sqrt(loud.reduce(0) { $0 + $1 * $1 } / Float(max(1, loud.count)))
+        var rng = LCG(state: 7)
+        // White noise between -1 and 1 has a level of 0.577.
+        return voice.map { $0 + rng.next() * level / 0.577 * pow(10, -8 / 20) }
     }
 
     /// The lesson's own page has just asked for the whisper.

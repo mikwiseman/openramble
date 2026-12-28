@@ -66,18 +66,21 @@ extension AppState {
         }
 
         voiceOfferTask = Task(priority: .utility) { @MainActor [weak self] in
-            let (isWhisper, counts) = await Task.detached(priority: .utility) {
-                if mayWhisper, VoiceOfferSignal.soundsWhispered(samples: bounded) { return (true, nil) }
-                return (false, await countVoices(bounded))
-            }.value as (Bool, SpeakerVoiceCounts?)
+            // First and by itself: counting voices takes longer, and the next take may end it.
+            if mayWhisper {
+                let sign = await Task.detached(priority: .utility) { VoiceOfferSignal.whisperSign(samples: bounded) }.value
+                guard !Task.isCancelled, let self, self.voiceOfferRevision == revision else { return }
+                if self.whispersHeard.isWhisper(sign, at: self.voiceOfferClock()) {
+                    self.voiceOfferTask = nil
+                    self.presentVoiceOfferIfAllowed(
+                        anotherVoiceHeard: false, soundsWhispered: true, isFirstWhisper: true, notice: notice
+                    )
+                    return
+                }
+            }
+            let counts = await Task.detached(priority: .utility) { await countVoices(bounded) }.value
             guard !Task.isCancelled, let self, self.voiceOfferRevision == revision else { return }
             self.voiceOfferTask = nil
-            if isWhisper {
-                self.presentVoiceOfferIfAllowed(
-                    anotherVoiceHeard: false, soundsWhispered: true, isFirstWhisper: true, notice: notice
-                )
-                return
-            }
             guard let counts, VoiceOfferSignal.anotherVoiceClearlyHeard(counts) else { return }
             self.presentVoiceOfferIfAllowed(
                 anotherVoiceHeard: true,

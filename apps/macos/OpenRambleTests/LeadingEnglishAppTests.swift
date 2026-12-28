@@ -111,15 +111,65 @@ final class LeadingEnglishAppTests: XCTestCase {
         XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 1)
     }
 
-    /// Four seconds of syllables: breath alone, or a hum with overtones.
-    private static func sound(whispered: Bool) -> [Float] {
+    /// At a desk a whisper stands only a little over the hiss. One of those may be a fan,
+    /// two are a whisper. The worst a mistake can do is this one question: every sentence
+    /// is written as it was heard.
+    func testASoftWhisperOffersTheLessonTheSecondTimeAndChangesNoWord() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(60))
+        harness.overlayOverride = overlay
+        let state = try await started()
+        state.voiceLockEnabled = false
+        state.isOverFullScreenTalk = { false }
+        var now = Date(timeIntervalSince1970: 1_798_272_000)
+        state.voiceOfferClock = { now }
+        state.voiceOfferCountVoices = { _ in SpeakerVoiceCounts(voiced: 60, one: 60, mixed: 0) }
+        try harness.installDiarizationModelMarker()
+        await state.refreshModelState()
+        XCTAssertTrue(state.diarizationModelState.isReady)
+        let soft = Self.sound(whispered: true, hiss: 0.02), aloud = Self.sound(whispered: false, hiss: 0.02)
+        XCTAssertEqual(VoiceOfferSignal.whisperSign(samples: soft), .possible)
+        XCTAssertEqual(VoiceOfferSignal.whisperSign(samples: aloud), .spoken)
+
+        /// Dictates `sound` and says how often the lesson has been offered since the start.
+        func offers(after sound: [Float]) async throws -> Int {
+            await harness.capture.setBufferedSamples(sound)
+            let inserted = try await dictate(state)
+            XCTAssertEqual(inserted, clean)
+            XCTAssertEqual(state.history.first?.text, clean)
+            try await waitUntil { state.voiceOfferTask == nil }
+            now += 60
+            return state.voiceOfferState.firstWhisper.shownCount
+        }
+        for sound in [soft, aloud, soft, aloud] {
+            let shown = try await offers(after: sound)
+            XCTAssertEqual(shown, 0)
+        }
+        var shown = try await offers(after: soft)
+        XCTAssertEqual(shown, 0)
+        now += 3_600
+        shown = try await offers(after: soft)
+        XCTAssertEqual(shown, 0, "the last one was more than an hour ago")
+        shown = try await offers(after: soft)
+        XCTAssertEqual(shown, 1)
+        XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, .firstWhisper)
+        now += 30 * 86_400
+        for sound in [soft, soft, soft] {
+            shown = try await offers(after: sound)
+            XCTAssertEqual(shown, 1, "it is asked once, ever")
+        }
+        let written = await harness.inserter.insertedTexts
+        XCTAssertEqual(written, Array(repeating: clean, count: 10))
+    }
+
+    /// Four seconds of syllables: breath alone, or a hum with overtones, over a hiss.
+    private static func sound(whispered: Bool, hiss: Float = 0.0005) -> [Float] {
         var seed: UInt32 = 1, before: Float = 0
         return (0..<64_000).map { index in
             seed = seed &* 1_664_525 &+ 1_013_904_223
             let white = Float(seed >> 8) / Float(1 << 23) - 1
             defer { before = white }
             let time = Double(index) / 16_000, beat = time.truncatingRemainder(dividingBy: 0.4)
-            guard beat < 0.25 else { return 0.0005 * white }
+            guard beat < 0.25 else { return hiss * white }
             let swell = Float(sin(.pi * beat / 0.25))
             if whispered { return 0.08 * swell * (white - 0.65 * before) }
             return 0.2 * swell * Float((1...3).reduce(0) { $0 + sin(2 * .pi * 150 * Double($1) * time) / Double($1) })

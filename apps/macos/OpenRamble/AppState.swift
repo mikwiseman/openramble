@@ -901,6 +901,8 @@ public final class AppState {
     var pendingWhisperReadAgainSession: DictationSessionID?
     /// When an empty take last may have been a whisper that was never taught.
     @ObservationIgnored var mayHaveWhisperedAt: Date?
+    /// The same for dictations with words.
+    @ObservationIgnored var whispersHeard = WhispersHeard()
 
     /// The sound of the lesson that was just read, while its page or the first
     /// run is open. It is in memory only.
