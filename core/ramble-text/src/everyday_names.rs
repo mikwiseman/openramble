@@ -134,7 +134,8 @@ pub fn capitalize(text: &str, taught: &[&str]) -> String {
             name
         } else {
             let Some(after) = after.filter(|after| {
-                stands_alone(&chars, after)
+                !small.contains(after.text.as_str())
+                    && stands_alone(&chars, after)
                     && chars[after.start..after.end].iter().collect::<String>() == "hunt"
             }) else {
                 continue;
@@ -197,7 +198,8 @@ impl Word {
     }
 }
 
-/// Runs of letters and digits.
+/// Runs of letters and digits. The dots of a "ё" can come as a character of
+/// their own.
 fn words(chars: &[char]) -> Vec<Word> {
     let mut result = Vec::new();
     let mut index = 0;
@@ -207,7 +209,10 @@ fn words(chars: &[char]) -> Vec<Word> {
             continue;
         }
         let start = index;
-        while index < chars.len() && is_word_character(chars[index]) {
+        while index < chars.len()
+            && (is_word_character(chars[index])
+                || ('\u{0300}'..='\u{036F}').contains(&chars[index]))
+        {
             index += 1;
         }
         result.push(Word {

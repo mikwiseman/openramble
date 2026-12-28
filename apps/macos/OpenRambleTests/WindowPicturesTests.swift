@@ -70,6 +70,30 @@ final class WindowPicturesTests: XCTestCase {
         XCTAssertEqual(numbers.daysInARow, 12)
     }
 
+    func testSendItWithAndWithoutTerminals() async throws {
+        let world = try await makeWorld(.ordinary)
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            let name = "send-it-\(language.rawValue)"
+            world.state.sendItPolicy = SendItTargetPolicy()
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .german || language == .hebrew))
+            stage.change { $0.openSettings(.dictation, at: .sendIt) }
+            try await stage.settle(for: false)
+            // Exclude the 1.2 s location highlight from before/after comparisons.
+            try await Task.sleep(for: .milliseconds(1_250))
+            try await see("\(name)-terminals", on: stage)
+            let enabled = try stage.picture()
+            world.state.binding(\.sendItPolicy.allowAllTerminals).wrappedValue = false
+            try await see("\(name)-off", on: stage)
+            let off = try stage.picture()
+            XCTAssertFalse(off.isSame(as: enabled, in: stage.page), "\(name) still shows terminals")
+            world.state.setSendItEnabled(true, forBundleIdentifier: "com.openai.chat")
+            world.state.setSendItEnabled(true, forBundleIdentifier: "com.tinyspeck.slackmacgap")
+            try await see("\(name)-apps", on: stage)
+            XCTAssertFalse(try stage.picture().isSame(as: off, in: stage.page), "\(name) still shows Off")
+        }
+    }
+
     func testEveryPage() async throws {
         let world = try await makeWorld(.ordinary)
         for look in looks {

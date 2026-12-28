@@ -495,7 +495,7 @@
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Nepavyko atidaryti pasirinkto failo.";
-"Allow" = "Allow";
+"Allow" = "Leisti";
 "Clean-up and spoken commands work when you speak English or Russian." = "Valymas ir balso komandos veikia, kai kalbate angliškai arba rusiškai.";
 "“Scratch that”" = "„Scratch that“";
 "“New line”" = "„New line“";

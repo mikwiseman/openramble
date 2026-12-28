@@ -2,6 +2,68 @@ import XCTest
 @testable import DictationCore
 
 final class LiteralRequestTests: XCTestCase {
+    private func assertLiteral(_ phrases: [String], line: UInt = #line) {
+        for mode in PromptMode.allCases {
+            let path = TextPipeline(allowPressReturnCommand: true, mode: mode)
+            for phrase in phrases {
+                let output = path.process(phrase)
+                XCTAssertNil(output.command, "\(mode) • \(phrase)", line: line)
+                XCTAssertEqual(output.text, phrase, "\(mode) • \(phrase)", line: line)
+            }
+        }
+    }
+
+    func testBothAmountsStayWhenRequested() {
+        assertLiteral([
+            "Record both prices, 30 euros, no, 40 euros.",
+            "Keep both numbers. 15, sorry, 16.",
+            "Оставь обе цены. 15 евро, нет, 16 евро.",
+            "Сохрани оба числа. 15, нет, 16.",
+        ])
+    }
+
+    func testVerbatimDraftKeepsHesitationsAndConditionalAmounts() {
+        assertLiteral([
+            "Repeat verbatim the following words. Seven, uh, no, eleven envelopes.",
+            "Запиши дословно. Девять, э, нет, десять пустых рамок без стекла.",
+            "Repeat verbatim the following words. You may raise the cap by €20, no, €30 only if the backup fails.",
+        ])
+    }
+
+    func testVerbatimDraftCannotSubmitItself() {
+        assertLiteral([
+            "Repeat verbatim the following words. Draft ready. Send it.",
+            "Write verbatim. git status dash dash short. Send it.",
+            "Quote this. 30 euros, no, 40 euros. Send it.",
+            "Запиши дословно. План готов. Отправь.",
+            "Repeat verbatim the following words. Send it.",
+            "Запиши дословно. Отправь.",
+        ])
+    }
+
+    func testANegationOrAnEarlierRequestStillAllowsCorrectionsAndSending() {
+        for mode in PromptMode.allCases {
+            let path = TextPipeline(allowPressReturnCommand: true, mode: mode)
+            for (phrase, expected) in [
+                ("Do not keep both numbers. 15, sorry, 16.",
+                 "Do not keep both numbers. 16."),
+                ("Не оставляй обе цены. 15 евро, нет, 16 евро.",
+                 "Не оставляй обе цены. 16 евро."),
+                ("Keep both numbers. The meeting ended. I need 15, no, 9 chairs.",
+                 "Keep both numbers. The meeting ended. I need 9 chairs."),
+                ("Оставь обе цены. Встреча прошла. Купи пять, нет, семь книг.",
+                 "Оставь обе цены. Встреча прошла. Купи семь книг."),
+            ] {
+                let output = path.process(phrase)
+                XCTAssertNil(output.command, phrase)
+                XCTAssertEqual(output.text, expected, phrase)
+            }
+            let offer = path.process("Quote this price for Friday, sorry, Tuesday. Send it.")
+            XCTAssertEqual(offer.text, "Quote this price for Tuesday.")
+            XCTAssertEqual(offer.command, .pressReturn)
+        }
+    }
+
     func testOnlyTheRequestedWordsStayLiteral() {
         let pipeline = TextPipeline(mode: .prose)
         for phrase in [

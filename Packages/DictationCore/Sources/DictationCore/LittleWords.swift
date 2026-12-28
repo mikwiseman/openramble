@@ -51,7 +51,10 @@ enum LittleWords {
         let next2 = next2Range.map { fold(String(text[$0])) }
         // Do not strand punctuation. The cleanup pass handles pauses between commas.
         if written.isEmpty, hesitations.contains(key) {
-            guard next != nil, prev != nil || range.lowerBound == text.startIndex else { return false }
+            guard prev != nil || next != nil,
+                  prev != nil || range.lowerBound == text.startIndex,
+                  next != nil || range.upperBound == text.endIndex
+            else { return false }
             return key != "ну" || (prev != "да" && prev != "и" && (next != "и" || next2 != "ну"))
         }
         if prev == key { return false }
@@ -95,8 +98,23 @@ enum LittleWords {
         return false
     }
 
-    private static func touchesJoining(in text: String, range: Range<String.Index>) -> Bool {
-        if range.lowerBound > text.startIndex, "'’-/.".contains(text[text.index(before: range.lowerBound)]) { return true }
+    static func touchesJoining(in text: String, range: Range<String.Index>, deleting: Bool = false) -> Bool {
+        if range.lowerBound > text.startIndex {
+            var left = text.index(before: range.lowerBound)
+            if "'’-/".contains(text[left]) { return true }
+            if text[left] == "." {
+                // A deletion may follow a pause. Keep ".actually", "file..actually"
+                // and "/...actually" intact. Spelling rules keep their old boundaries.
+                guard deleting else { return true }
+                let last = left
+                while left > text.startIndex, text[text.index(before: left)] == "." {
+                    left = text.index(before: left)
+                }
+                if left == last || (left > text.startIndex && !text[text.index(before: left)].isWhitespace) {
+                    return true
+                }
+            }
+        }
         guard range.upperBound < text.endIndex else { return false }
         let after = text[range.upperBound]
         if "'’-/".contains(after) { return true }
@@ -169,7 +187,7 @@ enum LittleWords {
         return russianPoCaseSuffixes.contains { word.hasSuffix($0) }
     }
 
-    private static func isRussianNumberedNoun(_ word: String) -> Bool {
+    static func isRussianNumberedNoun(_ word: String) -> Bool {
         func has(_ stems: [String], _ endings: [String]) -> Bool {
             stems.contains { stem in
                 word.hasPrefix(stem) && endings.contains(String(word.dropFirst(stem.count)))

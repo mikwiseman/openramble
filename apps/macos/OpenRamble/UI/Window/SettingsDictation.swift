@@ -269,9 +269,9 @@ struct SendItRow: View {
     var body: some View {
         let enabled = state.sendItPolicy.enabledBundleIdentifiers
         SettingRow(title: Setting.sendIt.title) {
-            ChangeWord(value: SendItWords.value(on: enabled), name: Setting.sendIt.title) {
-                // Terminals are what it is made for. The others are added.
-                Toggle(L10n.mac("In terminals"), isOn: .constant(true)).disabled(true)
+            let value = SendItWords.value(on: enabled, terminals: state.sendItPolicy.allowAllTerminals)
+            ChangeWord(value: value, name: Setting.sendIt.title) {
+                Toggle(SendItWords.terminalsTitle(), isOn: state.binding(\.sendItPolicy.allowAllTerminals))
                 Divider()
                 ForEach(SendItWords.offered(on: enabled)) { offer in
                     Toggle(offer.app.displayName, isOn: Binding(

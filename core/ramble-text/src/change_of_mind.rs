@@ -1068,18 +1068,22 @@ fn is_safe(
     ) {
         return false;
     }
-    if matches!(old.kind, Kind::Weekday | Kind::RelativeDay | Kind::Month) {
-        if crate::literal::both_dates(before.iter().map(|t| t.word.as_str()), false) {
+    let number = old.kind == Kind::Number;
+    if number || matches!(old.kind, Kind::Weekday | Kind::RelativeDay | Kind::Month) {
+        if crate::literal::keep_both(before.iter().map(|t| t.word.as_str()), false, number) {
             return false;
         }
-        if sentence_start > 0 && matches!(tokens[sentence_start - 1].trail.as_str(), "." | "!") {
+        if (!number || before.is_empty())
+            && sentence_start > 0
+            && matches!(tokens[sentence_start - 1].trail.as_str(), "." | "!")
+        {
             let mut previous = sentence_start - 1;
             while previous > 0 && !tokens[previous - 1].ends_sentence() {
                 previous -= 1;
             }
             let request = &tokens[previous..sentence_start];
             if request.iter().all(|t| t.is_plain && !t.is_protected)
-                && crate::literal::both_dates(request.iter().map(|t| t.word.as_str()), true)
+                && crate::literal::keep_both(request.iter().map(|t| t.word.as_str()), true, number)
             {
                 return false;
             }

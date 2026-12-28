@@ -444,6 +444,11 @@ public struct TextPipeline: Sendable, TextProcessing {
         return copy
     }
 
+    /// Let the Mac leave a verbatim draft untouched when applying shell formatting.
+    public static func requestsLiteralDraft(_ recognized: String) -> Bool {
+        LiteralRequest.wholeDraft(recognized)
+    }
+
     public func process(_ recognized: String) -> Output {
         run(recognized).output
     }
@@ -484,13 +489,14 @@ public struct TextPipeline: Sendable, TextProcessing {
         // letters said one by one become an abbreviation, which the dictionary
         // can then read. A paragraph mark (`ParagraphBreaks`) is a blank line
         // where prose is going and a plain space everywhere else.
-        let joined = toneProfile == .literal ? recognized : SpelledLetters.join(FalseStops.join(recognized))
+        let literal = toneProfile == .literal || Self.requestsLiteralDraft(recognized)
+        let joined = literal ? recognized : SpelledLetters.join(FalseStops.join(recognized))
         let recognized = joined.replacingOccurrences(
             of: String(ParagraphBreaks.marker),
-            with: (toneProfile != .literal && mode == .prose) ? "\n\n" : " "
+            with: (!literal && mode == .prose) ? "\n\n" : " "
         )
-        // Literal profile bypasses every cleanup/formatting stage and command parser.
-        if toneProfile == .literal {
+        // A literal draft bypasses cleanup, formatting and command parsing together.
+        if literal {
             let output = Output(text: recognized, command: nil)
             return Run(
                 output: output,

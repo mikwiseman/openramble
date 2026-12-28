@@ -12,6 +12,8 @@ final class EverydayNamesTests: XCTestCase {
         XCTAssertEqual(pipeline.process("They sign in with their google account there.").text,
                        "They sign in with their Google account there.")
         XCTAssertEqual(pipeline.process("Это работает на mac и в telegram.").text, "Это работает на Mac и в Telegram.")
+        XCTAssertEqual(pipeline.process("Открой ещё telegram.").text, "Открой ещё Telegram.")
+        XCTAssertEqual(pipeline.process("Открой еще\u{0308} telegram.").text, "Открой еще\u{0308} Telegram.")
     }
 
     func testOrdinaryWordsAndExplicitSpelling() {
@@ -34,5 +36,8 @@ final class EverydayNamesTests: XCTestCase {
         XCTAssertEqual(TextPipeline(context: terminal).process(heard).text, heard)
         XCTAssertEqual(TextPipeline(context: context, toneProfile: .literal).process(heard).text, heard)
         XCTAssertEqual(TextPipeline().process(heard).text, heard)
+        let launch = "Наш проект на product hunt."
+        XCTAssertEqual(EverydayNames.capitalize(launch, taught: ["hunt"]), launch)
+        XCTAssertEqual(EverydayNames.capitalize(launch, taught: ["product"]), launch)
     }
 }
