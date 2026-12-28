@@ -17,7 +17,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - run: ./scripts/ci/xcode.sh
       - name: Machine
         run: sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; sw_vers
       - name: The published versions
