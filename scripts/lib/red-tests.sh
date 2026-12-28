@@ -19,24 +19,3 @@ name_red_tests() {
   sed 's/^/  red at first: /' <<< "$names"
   [[ "$count" -le 5 ]]
 }
-
-# red_tests_pass_alone <package> <log of the red run>
-red_tests_pass_alone() {
-  local package="$1" log="$2" names again name
-  grep -q "^Test Suite 'All tests' failed" "$log" || return 1
-  names=$(red_tests "$log")
-  [[ -n "$names" ]] && name_red_tests "$log" || return 1
-  again=$(mktemp)
-  if ! swift test --skip-build --package-path "Packages/$package" \
-       --filter "^($(paste -sd '|' - <<< "$names"))\$" > "$again" 2>&1; then
-    cat "$again" >> "$log"
-    rm -f "$again"
-    return 1
-  fi
-  while read -r name; do
-    grep -qF -- "-[${name%/*} ${name#*/}]' passed" "$again" || { rm -f "$again"; return 1; }
-  done <<< "$names"
-  rm -f "$again"
-  grep -E "Executed [0-9]+ tests, with" "$log" | tail -1
-  echo "  green alone, one more try"
-}

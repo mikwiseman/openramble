@@ -158,20 +158,14 @@ jobs:
       # starts and does not play. Tests are collected by the same gate: three
       # insulation violations were hidden precisely in them, and a test that reads from a different place
       # where it writes, it goes through green and doesn’t check anything.
-      - name: DictationCore
+      - name: Build
         run: |
-          swift build --package-path Packages/DictationCore --build-tests -Xswiftc -warnings-as-errors
-          ./scripts/ci/watch-tests.py 300 swift test --skip-build --package-path Packages/DictationCore
+          for package in DictationCore LocalASR VoiceLessons; do
+            swift build --package-path "Packages/$package" --build-tests -Xswiftc -warnings-as-errors
+          done
 
-      - name: LocalASR
-        run: |
-          swift build --package-path Packages/LocalASR --build-tests -Xswiftc -warnings-as-errors
-          ./scripts/ci/watch-tests.py 300 swift test --skip-build --package-path Packages/LocalASR
-
-      - name: VoiceLessons
-        run: |
-          swift build --package-path Packages/VoiceLessons --build-tests -Xswiftc -warnings-as-errors
-          ./scripts/ci/watch-tests.py 300 swift test --skip-build --package-path Packages/VoiceLessons
+      - name: Test, side by side
+        run: ./scripts/ci/package-tests.py DictationCore LocalASR VoiceLessons
 
       - name: Persistent benchmark protocol
         run: |
@@ -806,7 +800,7 @@ jobs:
         run: ./scripts/check-long-functions.py
 
       - name: Check what decides which tests run
-        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_early
+        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_package_tests scripts.tests.test_early
 
   # The Intel half of the universal app, built and run where it will run.
   #

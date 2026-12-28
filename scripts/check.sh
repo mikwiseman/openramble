@@ -101,31 +101,29 @@ once() {
 # --- Steps ------------------------------------------------------------------
 
 run_packages() {
+  local log package
+  log=$(mktemp)
   for package in DictationCore LocalASR VoiceLessons; do
     echo "→ $package"
-    local log
-    log=$(mktemp)
     # -warnings-as-errors because that is what CI does. Without it this script
     # said "everything is green" on code CI then rejected, which is worse than
     # no check at all: it spends the trust it was built to earn.
-    # --skip-build, or the tests, asked for without that flag, compile it all again.
-    if swift build --package-path "Packages/$package" --build-tests \
-         -Xswiftc -warnings-as-errors > "$log" 2>&1 \
-       && ./scripts/ci/watch-tests.py 300 swift test --skip-build --package-path "Packages/$package" >> "$log" 2>&1; then
-      # We look for the line with the counter in the entire output, not in the tail: after it
-      # swift-testing prints its lines, and tail does not catch it.
-      grep -E "Executed [0-9]+ tests, with|Test run with [0-9]+ tests" "$log" \
-        | grep -v "Test run with 0 tests" \
-        | tail -1
-    elif red_tests_pass_alone "$package" "$log"; then
-      :
-    else
-      grep -E "error:|failed" "$log" | head -20
+    if ! swift build --package-path "Packages/$package" --build-tests \
+         -Xswiftc -warnings-as-errors > "$log" 2>&1; then
+      grep "error:" "$log" | head -20
       rm -f "$log"
-      fail "$package tests failed."
+      fail "$package does not compile."
     fi
-    rm -f "$log"
   done
+  echo "→ Tests of the packages, side by side"
+  if ./scripts/ci/package-tests.py DictationCore LocalASR VoiceLessons > "$log" 2>&1; then
+    grep -E "^  (red at first|green alone)|: Executed [0-9]+ tests, with|^Side by side" "$log"
+    rm -f "$log"
+  else
+    grep -E "error:|^  red" "$log" | tail -40
+    rm -f "$log"
+    fail "The packages' tests failed."
+  fi
 }
 
 run_shared_core() {

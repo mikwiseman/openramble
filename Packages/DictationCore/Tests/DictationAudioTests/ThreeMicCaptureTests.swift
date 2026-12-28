@@ -740,9 +740,8 @@ final class ThreeMicCaptureTests: XCTestCase {
             for part in script {
                 for _ in 0..<part.tenths {
                     // The meter leaves out what comes faster than it draws.
-                    let drawn = levels.withLock(\.count)
                     emit(part.level)
-                    for _ in 0..<500 where levels.withLock(\.count) == drawn { try await Task.sleep(for: .milliseconds(1)) }
+                    await capture.meterHasDrawn()
                 }
             }
             let take = try await capture.freezeRecording()

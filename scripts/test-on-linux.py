@@ -16,16 +16,17 @@ longer fits stops with the name of the file.
 from __future__ import annotations
 
 import os
-import queue
 import re
 import shutil
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts/ci"))
+import side_by_side  # noqa: E402
+
 PACKAGE = ROOT / "Packages/DictationCore"
 # In a place like the repository's own, so tests find the files of other parts.
 COPY = ROOT / ".build-linux/Packages/DictationCore"
@@ -160,50 +161,21 @@ def build() -> None:
         raise SystemExit("DictationCore does not compile on Linux.")
 
 
-def listed() -> dict[str, list[str]]:
-    classes: dict[str, list[str]] = {}
-    for line in run(["swift", "test", "list", "--skip-build"]).stdout.splitlines():
-        found = re.fullmatch(r"DictationCoreTests\.(\w+)/(\w+)", line.strip())
-        if found:
-            classes.setdefault(found[1], []).append(f"{found[1]}.{found[2]}")
-    if not classes:
-        raise SystemExit("swift test list names no tests.")
-    return classes
-
-
 def test(classes: dict[str, list[str]]) -> tuple[dict[str, str], dict[str, str]]:
-    """Every class in a process of its own: a crash or a hang costs one class."""
     program = COPY / ".build/debug/DictationCoreTests-test-runner"
     if not program.exists():
         program = next((COPY / ".build/debug").glob("*.xctest"))
-    waiting: queue.Queue[str] = queue.Queue()
-    # The long ones first, so none of them is left for the end.
-    for name in sorted(classes, key=lambda name: -len(classes[name])):
-        waiting.put(name)
-    results: dict[str, str] = {}
     said: dict[str, str] = {}
 
-    def work() -> None:
-        while True:
-            try:
-                name = waiting.get_nowait()
-            except queue.Empty:
-                return
-            ran = run([
-                sys.executable, str(ROOT / "scripts/ci/watch-tests.py"), str(LIMIT),
-                str(program), f"DictationCoreTests.{name}",
-            ])
-            ended = dict(re.findall(r"Test Case '([\w.]+)' (passed|failed|skipped)", ran.stdout))
-            for one in classes[name]:
-                results[one] = ended.get(one, "never ended")
-            said[name] = (ran.stdout + ran.stderr).replace(f"{COPY}/", "Packages/DictationCore/")
+    def ended(group: side_by_side.Group, output: str, _: float) -> None:
+        said[group.tests[0].split("/")[0]] = output.replace(f"{COPY}/", "Packages/DictationCore/")
 
-    workers = [threading.Thread(target=work) for _ in range(os.cpu_count() or 2)]
-    for worker in workers:
-        worker.start()
-    for worker in workers:
-        worker.join()
-    return results, said
+    results = side_by_side.run([
+        side_by_side.Group("DictationCoreTests", tests, [str(program), f"DictationCoreTests.{name}"], COPY)
+        for name, tests in classes.items()
+    ], os.cpu_count() or 2, LIMIT, ended)
+    # In the names of KNOWN: Class.test.
+    return {one.split(".")[1].replace("/", "."): end for one, end in results.items()}, said
 
 
 def swift_testing() -> str:
@@ -224,10 +196,12 @@ def main(arguments: list[str]) -> int:
     lay()
     build()
     print(f"Built in {time.monotonic() - begun:.0f} s", flush=True)
-    classes = listed()
+    classes = side_by_side.listed(run(["swift", "test", "list", "--skip-build"]).stdout).get("DictationCoreTests", {})
+    if not classes:
+        raise SystemExit("swift test list names no tests.")
     pattern = arguments[0] if arguments else ""
     if pattern:
-        chosen = {name: [one for one in tests if re.search(pattern, one)] for name, tests in classes.items()}
+        chosen = {name: [one for one in tests if re.search(pattern, one.replace("/", "."))] for name, tests in classes.items()}
         classes = {name: classes[name] for name, tests in chosen.items() if tests}
         if not classes:
             raise SystemExit(f"No test fits {pattern}.")

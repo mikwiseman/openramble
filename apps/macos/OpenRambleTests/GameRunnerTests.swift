@@ -2594,6 +2594,10 @@ final class GameRunnerTests: XCTestCase {
         for _ in 0..<count {
             mic.emit(Self.frame(amplitude: amplitude))
         }
+        // A story waits here thousands of times, so it looks at once and sleeps
+        // only when a frame takes unusually long.
+        let soon = ContinuousClock.now.advanced(by: .milliseconds(50))
+        while runner.consumedFrameCount < target, ContinuousClock.now < soon { await Task.yield() }
         try await wait(file: file, line: line) { runner.consumedFrameCount >= target }
     }
 

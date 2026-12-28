@@ -2291,6 +2291,9 @@ final class CoalescingSampleObserver: @unchecked Sendable {
         queue.async { [self] in drain() }
     }
 
+    /// Returns once everything submitted so far has been consumed.
+    func settle() { queue.sync {} }
+
     private func drain() {
         while true {
             lock.lock()
@@ -4254,6 +4257,10 @@ public actor MicrophoneCapture: AudioCapturing {
         self.streamHealthPollInterval = streamHealthPollInterval
         self.reopenSchedule = reopenSchedule
     }
+
+    /// A test that sends sound faster than it is spoken waits here, so that the
+    /// meter leaves none of it out.
+    func meterHasDrawn() { sampleObserver.settle() }
 
     /// How long from actor acceptance of `startRecording` to the first
     /// nonempty 16 kHz frame committed to the lossless PCM session.

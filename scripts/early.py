@@ -175,7 +175,8 @@ def app_in(image: Path):
 def test_dictation(steps: Steps, sha: str) -> None:
     """Asks GitHub first, whose Linux machines had the time since the push."""
     steps.start("dictation tests", "bash", "-c", "python3 scripts/ci/proof.py wait dictation \"$1\" || "
-                "./scripts/ci/watch-tests.py 300 swift test --package-path Packages/DictationCore", "tests", sha)
+                "{ swift build --package-path Packages/DictationCore --build-tests && "
+                "./scripts/ci/package-tests.py DictationCore; }", "tests", sha)
 
 
 VERIFY = """
