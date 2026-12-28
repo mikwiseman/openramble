@@ -166,6 +166,12 @@ public enum SecondEar {
         return .english
     }
 
+    /// Too short to say which language it is in, and without a letter that English doesn't have.
+    static func mayBeShortEnglish(_ text: String) -> Bool {
+        plainWords(in: text).count < fewestEnglishWords
+            && text.unicodeScalars.allSatisfy { !$0.properties.isAlphabetic || $0.isASCII }
+    }
+
     static func isLatinText(_ text: String) -> Bool {
         text.unicodeScalars.allSatisfy { !$0.properties.isAlphabetic || isLatin($0) }
     }

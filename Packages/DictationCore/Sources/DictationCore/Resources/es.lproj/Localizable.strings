@@ -596,6 +596,7 @@
 "Show Ramble in" = "Mostrar Ramble en";
 "Show support folder" = "Mostrar carpeta de soporte";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "La voz se reconoce en este Mac. Ramble solo se conecta a internet para las actualizaciones y para descargar modelos de voz, modelos adicionales o archivos de lecciones que pidas. Si añades otro dispositivo, se sincroniza solo en tu red local.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "La voz se reconoce en este Mac. Ramble solo se conecta a internet para las actualizaciones y para descargar modelos de voz y modelos adicionales que pidas. Si añades otro dispositivo, se sincroniza solo en tu red local.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "La voz se reconoce en este Mac. Ramble solo se conecta a internet para las actualizaciones y para descargar modelos de voz que pidas. Si añades otro dispositivo, se sincroniza solo en tu red local.";
 "Speech model installation failed" = "No se pudo instalar el modelo de voz";
 "Speech model installation failed. %@" = "No se pudo instalar el modelo de voz. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Tu voz está guardada. Puedes añadir tu susurro más tarde en Ajustes.";
 "Your whisper isn’t taught yet." = "Tu susurro aún no está entrenado.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble aún no conoce tu susurro. Tu grabación está en Historial.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "¿Susurras? Ramble se equivoca menos cuando conoce tu susurro.";
 
 /* DraftHoldRule */
 "Held for review" = "Retenido para revisión";

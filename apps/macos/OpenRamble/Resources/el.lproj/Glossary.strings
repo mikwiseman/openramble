@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Λήψη · %@ MB";
+"%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Νέα δοκιμή · %@ MB";
 
 "The file is copied into your history. Nothing leaves this Mac." = "Το αρχείο αντιγράφεται στο Ιστορικό σας. Τίποτα δεν φεύγει από αυτό το Mac.";
@@ -389,6 +390,8 @@
 "More accurate English" = "Πιο ακριβή αγγλικά";
 "More accurate Russian and English" = "Πιο ακριβή ρωσικά και αγγλικά";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Ένα δεύτερο μοντέλο ομιλίας ελέγχει τις λέξεις για τις οποίες το Ramble αμφιβάλλει. Το κείμενο αργεί λίγο.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Ένα δεύτερο μοντέλο ομιλίας γράφει τα αγγλικά σας, με λιγότερα λάθη στον θόρυβο και στον ψίθυρο. Το κείμενο αργεί λίγο.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "Προαιρετικό. Λιγότερα λάθη, και το κείμενο αργεί λίγο.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Μπορείτε να συνεχίσετε την υπαγόρευση. Για επαναφορά των μοντέλων χρειάζεται νέα λήψη %@ MB.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Δεν ήταν δυνατή η διαγραφή όσων έμαθε το Ramble για τα χείλη σας. Το Ramble θα δοκιμάσει ξανά στην επόμενη εκκίνηση.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Δεν ήταν δυνατή η διαγραφή όλων όσων έμαθε το Ramble. Το Ramble θα δοκιμάσει ξανά στην επόμενη εκκίνηση.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Τα προαιρετικά επιπλέον μοντέλα χρησιμοποιούν WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) και βάρη ανάγνωσης χειλιών (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Ο προαιρετικός καθαρισμός ήχου είναι το WeSep της ομάδας WeNet, με άδεια Apache 2.0, με κωδικοποιητή φωνής WeSpeaker. Και τα δύο εκπαιδεύτηκαν στο VoxCeleb (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "Το προαιρετικό αγγλικό μοντέλο είναι το Cohere Transcribe 2.0 της Cohere Labs, με άδεια Apache 2.0. Του μάθαμε τον ψίθυρο και να ακολουθεί μία φωνή, και το κάναμε μικρότερο.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "Το προαιρετικό ρωσικό μοντέλο είναι το GigaAM Multilingual v2 © Giga, με άδεια MIT. Του μάθαμε να ακολουθεί μία φωνή και το κάναμε μικρότερο.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Οι ενσωματωμένες λίστες λέξεων χρησιμοποιούν FineWeb-2 (ODC-By 1.0), Habr Q&A και Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) και CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Οι ενσωματωμένοι ήχοι χρησιμοποιούν DEMAND και Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox και US Marine Band (κοινό κτήμα). Η εφαρμογή χρησιμοποιεί επίσης transcribe.cpp, ggml και MLX Swift (MIT), Swift Numerics (Apache 2.0) και UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Κάτι άλλαξε αφού ζητήσατε από το Ramble να το διαγράψει, γι’ αυτό δεν διαγράφηκε τίποτα. Διαγράψτε το ξανά.";

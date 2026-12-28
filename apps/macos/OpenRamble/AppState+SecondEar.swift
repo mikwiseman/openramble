@@ -4,9 +4,18 @@ import LocalASR
 
 /// What a dictation may ask of `SecondEars`.
 extension AppState {
-    /// Whether this copy can fetch or already has anything beside the speech
-    /// models: an extra model, or the lesson files of "Learn my voice".
-    var offersExtraFiles: Bool { voicePack.canHaveAny || lessons != nil }
+    /// What the top of Privacy says Ramble goes online for. It names the extra
+    /// models and the lesson files of "Learn my voice" only in a copy that can
+    /// fetch or already has them.
+    var privacyLead: String {
+        if lessons != nil {
+            L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only.")
+        } else if voicePack.canHaveAny {
+            L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only.")
+        } else {
+            L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only.")
+        }
+    }
 
     /// `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool YES`
     /// has dictations over 30 seconds read again as well, piece by piece while
@@ -100,30 +109,34 @@ extension AppState {
             let ready = secondEars.isAnyReady
             if checksWordsTwice && ready && !hadReadyModel { controller?.secondEarEnabled() }
             hadReadyModel = ready
+            for language in SecondEar.Language.allCases where secondEars.state(of: language).requiresRepair {
+                voicePack.doubt(language)
+            }
             voicePack.updatePlan()
             await transcriber?.setReportsCertainty((checksWordsTwice && ready) || (mayPersonalizeLips && lipLearningConfiguration().isActive))
         }
     }
 
-    /// Connects the unified helper pack store behind "Only my voice" and
-    /// "Also read my lips".
+    /// The person switched on the better model of a language.
+    func switchOnModel(for language: SecondEar.Language) {
+        // `defaults write` can keep all of them silent, and then the switch would lie.
+        checksWordsTwice = true
+        voicePack.switchOn(language)
+    }
+
+    /// Connects the store behind "Only my voice", "Also read my lips" and the
+    /// better models for a language.
     func connectVoicePack(modelsRoot: URL, downloader: any ModelDownloading) {
         voicePack.computePlan = { [weak self] in
-            guard let self else {
-                return VoiceBundlePlan(onlyMyVoice: false, readsMyLips: false, languages: [], canRunLanguageHelpers: false)
-            }
-            let keyboards = keyboardLanguages().enabled
-            let knownFromSystem = SecondEarOffer.known(from: MacLanguages.preferred + keyboards)
-            let languages = secondEars.known.union(secondEars.spoken).union(knownFromSystem)
+            guard let self else { return VoiceBundlePlan(onlyMyVoice: false, readsMyLips: false) }
             return VoiceBundlePlan(
                 onlyMyVoice: isVoiceLockActive,
                 readsMyLips: readsMyLips && lipReadingBuildEnabled,
-                languages: languages,
-                canRunLanguageHelpers: SecondEarModel.isPossible(memory: secondEars.memory),
-                cleansOtherVoicesAllowed: cleansOtherVoices,
-                languageHelpersAllowed: checksWordsTwice
+                cleansOtherVoicesAllowed: cleansOtherVoices
             )
         }
+        voicePack.wishes = defaults
+        voicePack.mayFetchModels = { [weak self] in self?.modelState.isReady == true }
         voicePack.onExtraModelsRemoved = { [weak self] in
             self?.clearVoiceCleanerOwner()
         }

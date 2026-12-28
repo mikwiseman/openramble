@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Scarica · %@ MB";
+"%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Riprova · %@ MB";
 
 "The file is copied into your history. Nothing leaves this Mac." = "Il file viene copiato nella cronologia. Nulla lascia questo Mac.";
@@ -389,6 +390,8 @@
 "More accurate English" = "Inglese più preciso";
 "More accurate Russian and English" = "Russo e inglese più precisi";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Un secondo modello vocale controlla le parole di cui Ramble non è sicuro. Il testo arriva un attimo dopo.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Un secondo modello vocale scrive il tuo inglese, con meno errori nel rumore e quando sussurri. Il testo arriva un attimo dopo.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "Facoltativo. Meno errori, e il testo arriva un attimo dopo.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Puoi continuare a dettare. Per ripristinare i modelli dovrai scaricare di nuovo %@ MB.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Impossibile dimenticare ciò che Ramble ha imparato sulle tue labbra. Ramble riproverà al prossimo avvio.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Impossibile eliminare tutto ciò che Ramble ha imparato. Ramble riproverà al prossimo avvio.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "I modelli aggiuntivi facoltativi usano WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) e pesi per la lettura labiale (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "La pulizia del suono facoltativa è WeSep del gruppo WeNet, con licenza Apache 2.0, con un codificatore vocale WeSpeaker. Entrambi sono stati addestrati su VoxCeleb (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "Il modello inglese facoltativo è Cohere Transcribe 2.0 di Cohere Labs, con licenza Apache 2.0. Gli abbiamo insegnato i sussurri e a seguire una sola voce, e lo abbiamo reso più piccolo.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "Il modello russo facoltativo è GigaAM Multilingual v2 © Giga, con licenza MIT. Gli abbiamo insegnato a seguire una sola voce e lo abbiamo reso più piccolo.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Gli elenchi di parole inclusi usano FineWeb-2 (ODC-By 1.0), Habr Q&A e Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) e CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "I suoni inclusi usano DEMAND e Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox e US Marine Band (pubblico dominio). L’app usa anche transcribe.cpp, ggml e MLX Swift (MIT), Swift Numerics (Apache 2.0) e UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Qualcosa è cambiato dopo che hai chiesto a Ramble di eliminarlo, quindi non è stato eliminato nulla. Eliminalo di nuovo.";

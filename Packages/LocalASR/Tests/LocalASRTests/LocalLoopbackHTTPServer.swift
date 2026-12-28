@@ -15,6 +15,9 @@ final class LocalLoopbackHTTPServer: @unchecked Sendable {
         /// body bytes after declaring the full `Content-Length`, then drops the
         /// TCP connection so the client must resume with `Range: bytes=<N>-`.
         var dropFirstAttemptAfterBytes: Int?
+        /// How many tries to go on after that are hung up on without a word, as by
+        /// a network that isn't back yet.
+        var silentResumes = 0
         /// When set, flips one byte at this index so size matches while SHA-256
         /// fails verification.
         var corruptByteIndex: Int?
@@ -206,6 +209,7 @@ final class LocalLoopbackHTTPServer: @unchecked Sendable {
         let shouldDropEarly = attempt == 1 && route.dropFirstAttemptAfterBytes != nil && rangeStart == nil
 
         if let start = rangeStart {
+            guard attempt > 1 + route.silentResumes else { return }
             let slice = payload.subdata(in: start..<payload.count)
             let headers = [
                 "HTTP/1.1 206 Partial Content",

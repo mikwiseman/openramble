@@ -708,6 +708,8 @@ public final class AppState {
         didSet {
             guard modelState.isReady else { return }
             prepareEngineIfIdleAndCold()
+            // What was switched on meanwhile has waited for this one.
+            voicePack.goOn()
         }
     }
     public private(set) var accessibilityGranted = false
@@ -3660,8 +3662,8 @@ public final class AppState {
                     targetProcessIdentifier: self.currentDictationTargetPID
                 )
             }
-            controller.onTakeFinishedAudio = { [weak self] _, samples, notice in
-                self?.evaluateVoiceOfferAfterTake(samples: samples, notice: notice)
+            controller.onTakeFinishedAudio = { [weak self] session, samples, notice in
+                self?.evaluateVoiceOfferAfterTake(samples: samples, notice: notice, of: session)
             }
             controller.isUntaughtWhisper = { [weak self] in await self?.isUntaughtWhisper($0, on: $1, level: $2) == true }
             controller.offerWhisperLesson = { [weak self] in self?.offerWhisperLesson(for: $0) == true }
@@ -5002,12 +5004,22 @@ public final class AppState {
         return text
     }
 
+    /// The last take of this run. After a restart it is the newest one History
+    /// has words for: an update must not empty the menu's Copy. What another
+    /// voice said is not the person's last dictation.
+    var lastWordsToCopy: String? {
+        if let lastTakeText { return lastTakeText }
+        return history.lazy.filter { $0.isOtherVoice != true }.map { self.activeText(for: $0) }.first {
+            !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+
     /// Put the last take on the clipboard.
     ///
     /// The text as it was inserted, not the raw words: this is the "I need that
     /// again" action, and what the person saw appear is what they mean.
     public func copyLastDictation() {
-        guard let text = lastTakeText else {
+        guard let text = lastWordsToCopy else {
             notify(DictationNotice(kind: .info, message: L10n.tr("Nothing dictated yet.")))
             return
         }

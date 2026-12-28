@@ -215,13 +215,23 @@ struct WhatsNewSheet: View {
                     Text(feature.summary(hasSystemAudio: state.systemAudioMode == .enabled))
                         .written(WindowType.small, Bauspiel.Palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let plan = feature.model.map({ state.modelPlan(for: $0) }), plan.isProblem {
+                        Text(plan.hint)
+                            .written(WindowType.small)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .saysAloud(plan.hint)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Button(isExpanded ? L10n.mac("Hide demo") : L10n.mac("Try it now")) {
-                    trigger(feature)
+                if let language = feature.model {
+                    LanguageModelSwitch(state: state, language: language)
+                } else {
+                    Button(isExpanded ? L10n.mac("Hide demo") : L10n.mac("Try it now")) {
+                        trigger(feature)
+                    }
+                    .buttonStyle(.pill(isExpanded ? .quiet : .soft))
+                    .disabled(isActionBusy(for: feature))
                 }
-                .buttonStyle(.pill(isExpanded ? .quiet : .soft))
-                .disabled(isActionBusy(for: feature))
             }
 
             if isExpanded {
@@ -275,7 +285,7 @@ struct WhatsNewSheet: View {
             state.dictationState != .idle || state.meetingState != .idle
         case .voiceControls:
             state.dictationState != .idle || state.meetingState != .idle
-        case .voiceNoteVsMeeting:
+        case .englishModel, .russianModel, .voiceNoteVsMeeting:
             false
         }
     }
@@ -292,6 +302,9 @@ struct WhatsNewSheet: View {
         }
 
         switch feature {
+        case .englishModel, .russianModel:
+            break
+
         case .cafeVoiceLock:
             if canRunInlineCafeMix {
                 withAnimation(still ? nil : Bauspiel.Motion.slide) {
@@ -348,7 +361,7 @@ struct WhatsNewSheet: View {
             cafeInlineDemo
         case .voiceNoteVsMeeting:
             recordDryRunPanel
-        case .sleepingGooseWhisper, .voiceControls:
+        case .englishModel, .russianModel, .sleepingGooseWhisper, .voiceControls:
             EmptyView()
         }
     }

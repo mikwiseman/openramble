@@ -4,7 +4,7 @@ import XCTest
 final class Review141PackTests: XCTestCase {
     func testOldDiskFailureDoesNotMaskANowCompletePlan() {
         let plan = VoiceBundlePlan(
-            onlyMyVoice: true, readsMyLips: false, languages: [], canRunLanguageHelpers: false
+            onlyMyVoice: true, readsMyLips: false
         )
         let summary = VoiceBundleSummary.evaluate(
             plan: plan, states: [.cleaner: .ready(isManagedDownload: true)],

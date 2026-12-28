@@ -179,6 +179,12 @@ final class VoiceOfferAppTests: XCTestCase {
         )
         XCTAssertEqual(ruWhisper.actionTitle, L10n.mac("Now whisper it…", language: .russian))
 
+        // The lesson begins with what Ramble doesn't know yet.
+        XCTAssertEqual(VoiceOffer(kind: .firstWhisper, language: .english).actionTitle, "Teach it my voice…")
+        XCTAssertEqual(
+            VoiceOffer(kind: .firstWhisper, knowsVoice: true, language: .english).actionTitle, "Now whisper it…"
+        )
+
         let heWhisper = VoiceOffer(kind: .whisper, language: .hebrew)
         XCTAssertEqual(heWhisper.message.unicodeScalars.first?.value, 0x200F)
     }

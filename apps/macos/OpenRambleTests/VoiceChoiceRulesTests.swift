@@ -12,67 +12,61 @@ final class VoiceChoiceRulesTests: XCTestCase {
     func testMissingPlaceholderShowsQuietRowWithoutDownloadButton() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [.english],
-            canRunLanguageHelpers: true
+            readsMyLips: false
         )
         let summary = VoiceBundleSummary.evaluate(
             plan: plan,
             states: [:],
             byteCounts: byteCounts,
-            canDownload: [.cleaner: false, .englishHelper: false]
+            canDownload: [.cleaner: false]
         )
         let row = VoicePackRowPlan(summary)
         XCTAssertTrue(summary.showsQuietRow)
         XCTAssertNil(row.action)
-        XCTAssertEqual(row.hint, "Missing: sound cleaner, English. Dictation keeps working without it.")
+        XCTAssertEqual(row.hint, "Missing: sound cleaner. Dictation keeps working without it.")
         XCTAssertFalse(row.canRemove)
     }
 
     func testMissingDownloadableShowsSingleClickButtonWithExactMegabytes() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: true,
-            languages: [.english],
-            canRunLanguageHelpers: true
+            readsMyLips: true
         )
         let summary = VoiceBundleSummary.evaluate(
             plan: plan,
             states: [:],
             byteCounts: byteCounts,
-            canDownload: [.cleaner: true, .englishHelper: true, .lips: true]
+            canDownload: [.cleaner: true, .lips: true]
         )
         let row = VoicePackRowPlan(summary)
-        XCTAssertEqual(row.action, .download(megabytes: 1037))
-        XCTAssertEqual(row.action?.title, "Download · 1037 MB")
-        XCTAssertEqual(row.hint, "Missing: sound cleaner, English, lip reading. Dictation keeps working without it.")
+        XCTAssertEqual(row.action, .download(megabytes: 43))
+        XCTAssertEqual(row.action?.title, "Download · 43 MB")
+        XCTAssertEqual(row.hint, "Missing: sound cleaner, lip reading. Dictation keeps working without it.")
     }
 
     func testDownloadingAndVerifyingAndDeletingAndReadyPlans() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,
-            readsMyLips: false,
-            languages: [.russian],
-            canRunLanguageHelpers: true
+            readsMyLips: false
         )
 
         let downloading = VoiceBundleSummary.evaluate(
             plan: plan,
             states: [:],
             byteCounts: byteCounts,
-            canDownload: [.cleaner: true, .russianHelper: true],
-            activeBatchProgress: (receivedBytes: 200_000_000, totalBytes: 886_000_000)
+            canDownload: [.cleaner: true],
+            activeBatchProgress: (receivedBytes: 20_000_000, totalBytes: 31_000_000)
         )
         let dlRow = VoicePackRowPlan(downloading)
         XCTAssertEqual(dlRow.action, .cancel)
-        XCTAssertEqual(dlRow.progressLabel, "200 of 886 MB")
+        XCTAssertEqual(dlRow.progressLabel, "20 of 31 MB")
         XCTAssertFalse(dlRow.canRemove)
 
         let verifying = VoiceBundleSummary.evaluate(
             plan: plan,
             states: [:],
             byteCounts: byteCounts,
-            canDownload: [.cleaner: true, .russianHelper: true],
+            canDownload: [.cleaner: true],
             isBatchVerifying: true
         )
         XCTAssertEqual(VoicePackRowPlan(verifying).hint, "Verifying download")
@@ -80,14 +74,14 @@ final class VoiceChoiceRulesTests: XCTestCase {
 
         let readyManaged = VoiceBundleSummary.evaluate(
             plan: plan,
-            states: [.cleaner: .ready(isManagedDownload: true), .russianHelper: .ready(isManagedDownload: true)],
+            states: [.cleaner: .ready(isManagedDownload: true)],
             byteCounts: byteCounts,
-            canDownload: [.cleaner: true, .russianHelper: true]
+            canDownload: [.cleaner: true]
         )
         let readyRow = VoicePackRowPlan(readyManaged)
         XCTAssertTrue(readyRow.isReady)
         XCTAssertTrue(readyRow.canRemove)
-        XCTAssertEqual(readyRow.removableMegabytes, 886)
+        XCTAssertEqual(readyRow.removableMegabytes, 31)
         XCTAssertFalse(readyManaged.showsQuietRow)
     }
 

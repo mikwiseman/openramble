@@ -15,6 +15,15 @@ public protocol ModelDownloading: Sendable {
         expectedBytes: Int64,
         onProgress: @escaping @Sendable (Int64) -> Void
     ) async throws -> URL
+
+    /// Deletes what earlier downloads left that ended with the app, up to 1 GB
+    /// each. Before the free space is counted: otherwise a download that was cut
+    /// off takes the space that its own next try needs.
+    func removeAbandoned()
+}
+
+extension ModelDownloading {
+    public func removeAbandoned() {}
 }
 
 public enum ModelDownloadError: Error, Sendable, Equatable {
@@ -121,6 +130,7 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
     private let configuration: URLSessionConfiguration
     private let policy: ModelDownloadPolicy
     private let temporaryDirectory: URL?
+    private let resumePauses: [Duration]
 
     public convenience init(
         configuration: URLSessionConfiguration? = nil,
@@ -132,10 +142,12 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
     init(
         configuration: URLSessionConfiguration? = nil,
         policy: ModelDownloadPolicy = ModelDownloadPolicy(),
-        temporaryDirectory: URL? = nil
+        temporaryDirectory: URL? = nil,
+        resumePauses: [Duration] = URLSessionModelDownloader.resumePauses
     ) {
         self.policy = policy
         self.temporaryDirectory = temporaryDirectory
+        self.resumePauses = resumePauses
         if let configuration {
             self.configuration = configuration
         } else {
@@ -219,12 +231,21 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
         return (start, end, total)
     }
 
-    /// How many times a dropped transfer is picked up again.
+    /// How long to wait each time before a dropped transfer is picked up again.
+    /// Together more than a minute: a Mac needs that to find its network after it
+    /// slept, or after the person carried it to another one. Up to 1 GB is at
+    /// stake, and without the pauses all tries were over in a moment.
     ///
     /// Only ever used when bytes were actually saved to disk so the next
     /// request can ask for `Range: bytes=<offset>-`. Blind re-dialling belongs
     /// to the layer above, which also knows about the mirror.
-    private static let resumeAttempts = 3
+    static let resumePauses: [Duration] = [
+        .zero, .seconds(2), .seconds(5), .seconds(10), .seconds(20), .seconds(30),
+    ]
+
+    /// A line that drops again and again still gets there: whoever brought this
+    /// much since the last drop has all the tries before him again.
+    private static let bytesThatCount: Int64 = 1_000_000
 
     public func download(
         from url: URL,
@@ -243,8 +264,9 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
             throw ModelDownloadError.localWriteFailed(error.localizedDescription)
         }
 
-        let partialURL = tempDir
-            .appending(path: "wai-model-\(UUID().uuidString)", directoryHint: .notDirectory)
+        let partialURL = tempDir.appending(
+            path: "\(Self.partialPrefix)\(getpid())-\(UUID().uuidString)", directoryHint: .notDirectory
+        )
 
         // The encoder is 445 MB and language helpers are ~900 MB. Measured on a
         // real flaky link: a transfer dropped near the end, and starting from
@@ -253,9 +275,9 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
         // the bytes stopped instead of from nothing.
         var bytesOnDisk: Int64 = 0
         var validator: String?
-        var lastError: any Error = ModelDownloadError.network("the download never started")
+        var pauses = resumePauses[...]
 
-        for _ in 1...Self.resumeAttempts {
+        while true {
             if Task.isCancelled {
                 try? FileManager.default.removeItem(at: partialURL)
                 throw ModelDownloadError.cancelled
@@ -270,7 +292,6 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
                     onProgress: onProgress
                 )
             } catch let error as ResumableFailure {
-                lastError = error.underlying
                 // No bytes on disk means nothing to continue from. Re-dialling
                 // here would duplicate the retry above without saving a single
                 // byte, so remove any empty file and hand the failure over.
@@ -278,16 +299,44 @@ public final class URLSessionModelDownloader: NSObject, ModelDownloading, @unche
                     try? FileManager.default.removeItem(at: partialURL)
                     throw error.underlying
                 }
+                if error.bytesOnDisk - bytesOnDisk >= Self.bytesThatCount { pauses = resumePauses[...] }
                 bytesOnDisk = error.bytesOnDisk
                 validator = error.validator
+                guard let pause = pauses.popFirst() else {
+                    try? FileManager.default.removeItem(at: partialURL)
+                    throw error.underlying
+                }
+                do {
+                    try await Task.sleep(for: pause)
+                } catch {
+                    try? FileManager.default.removeItem(at: partialURL)
+                    throw ModelDownloadError.cancelled
+                }
             } catch {
                 try? FileManager.default.removeItem(at: partialURL)
                 throw error
             }
         }
+    }
 
-        try? FileManager.default.removeItem(at: partialURL)
-        throw lastError
+    private static let partialPrefix = "wai-model-"
+
+    public func removeAbandoned() {
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: resolvedTemporaryDirectory(), includingPropertiesForKeys: [.contentModificationDateKey]
+        )) ?? []
+        for file in files where Self.isAbandoned(file) { try? FileManager.default.removeItem(at: file) }
+    }
+
+    /// Whether the program that wrote `file` is gone. Files of older versions don't
+    /// name it, and then ten minutes without a new byte say the same.
+    private static func isAbandoned(_ file: URL) -> Bool {
+        let name = file.lastPathComponent
+        guard name.hasPrefix(partialPrefix) else { return false }
+        let parts = name.dropFirst(partialPrefix.count).split(separator: "-")
+        if parts.count == 6, let program = pid_t(parts[0]), program > 0, kill(program, 0) != 0, errno == ESRCH { return true }
+        let changed = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        return changed.map { $0.timeIntervalSinceNow < -600 } ?? false
     }
 
     /// One transfer: either from scratch, or continuing a dropped one via HTTP Range.

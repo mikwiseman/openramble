@@ -596,6 +596,7 @@
 "Show Ramble in" = "Εμφάνιση του Ramble";
 "Show support folder" = "Εμφάνιση φακέλου υποστήριξης";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Η ομιλία αναγνωρίζεται σε αυτό το Mac. Το Ramble συνδέεται στο διαδίκτυο μόνο για ενημερώσεις και για τη λήψη μοντέλων ομιλίας, επιπλέον μοντέλων ή αρχείων μαθημάτων που ζητάτε. Αν προσθέσετε άλλη συσκευή, συγχρονίζεται μόνο στο τοπικό σας δίκτυο.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Η ομιλία αναγνωρίζεται σε αυτό το Mac. Το Ramble συνδέεται στο διαδίκτυο μόνο για ενημερώσεις και για τη λήψη μοντέλων ομιλίας και επιπλέον μοντέλων που ζητάτε. Αν προσθέσετε άλλη συσκευή, συγχρονίζεται μόνο στο τοπικό σας δίκτυο.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Η ομιλία αναγνωρίζεται σε αυτό το Mac. Το Ramble συνδέεται στο διαδίκτυο μόνο για ενημερώσεις και για τη λήψη μοντέλων ομιλίας που ζητάτε. Αν προσθέσετε άλλη συσκευή, συγχρονίζεται μόνο στο τοπικό σας δίκτυο.";
 "Speech model installation failed" = "Η εγκατάσταση του μοντέλου ομιλίας απέτυχε";
 "Speech model installation failed. %@" = "Η εγκατάσταση του μοντέλου ομιλίας απέτυχε. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Η φωνή σας αποθηκεύτηκε. Μπορείτε να προσθέσετε τον ψίθυρό σας αργότερα στις Ρυθμίσεις.";
 "Your whisper isn’t taught yet." = "Ο ψίθυρός σας δεν έχει διδαχθεί ακόμη.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Το Ramble δεν γνωρίζει ακόμη τον ψίθυρό σας. Η εγγραφή σας βρίσκεται στο Ιστορικό.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Ψιθυρίζετε; Το Ramble κάνει λιγότερα λάθη μόλις γνωρίσει τον ψίθυρό σας.";
 
 /* DraftHoldRule */
 "Held for review" = "Κρατήθηκε για έλεγχο";

@@ -1,6 +1,7 @@
 import Foundation
 
-/// One downloadable helper file set that backs "Only my voice" or "Also read my lips".
+/// One downloadable helper file set: for "Only my voice", for "Also read my lips",
+/// or a second model for a language the person speaks.
 ///
 /// Every item is optional and installed atomically: while any item is missing,
 /// dictation continues unchanged with the main speech model.
@@ -9,7 +10,7 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
     case cleaner
     /// English helper with its Voice Lock sidecar (~971 MB + ~23 MB = ~994 MB).
     case englishHelper
-    /// Russian helper (~855 MB).
+    /// Russian helper with its Voice Lock file (~855 MB + ~12 MB = ~867 MB).
     case russianHelper
     /// Camera lip-reading hints, adaptation form, and sync weights (~12 MB).
     case lips
@@ -25,9 +26,24 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
         }
     }
 
+    /// The model for `language`.
+    public init(_ language: SecondEar.Language) {
+        self = switch language {
+        case .english: .englishHelper
+        case .russian: .russianHelper
+        }
+    }
+
     /// Whether this item needs Apple silicon with at least 16 GB of memory.
     public var requiresLanguageHelperHardware: Bool {
         language != nil
+    }
+
+    /// Whether an Intel Mac is not offered this item. There the sound cleaner
+    /// runs on the processor, and nobody has timed it: a dictation could wait
+    /// for it and still be written without it.
+    public var requiresAppleSilicon: Bool {
+        self == .cleaner || requiresLanguageHelperHardware
     }
 
     /// Whether this item is only wanted when the person turns on the camera row.
@@ -70,33 +86,18 @@ public struct VoiceLegacySettings: Sendable, Equatable {
     }
 }
 
-/// Which helper items this Mac should have, given the person's plain choices
-/// and the languages they speak.
+/// Which files the person's choices "Only me" and "Also read my lips" ask for.
+///
+/// The models for a language are not among them: each has a switch of its own,
+/// and nobody is told that one is missing.
 public struct VoiceBundlePlan: Sendable, Equatable {
     /// Ordered list of items wanted right now (never duplicates).
     public let wanted: [VoiceBundleItem]
 
-    public init(
-        onlyMyVoice: Bool,
-        readsMyLips: Bool,
-        languages: Set<SecondEar.Language>,
-        canRunLanguageHelpers: Bool,
-        cleansOtherVoicesAllowed: Bool = true,
-        languageHelpersAllowed: Bool = true
-    ) {
+    public init(onlyMyVoice: Bool, readsMyLips: Bool, cleansOtherVoicesAllowed: Bool = true) {
         var items: [VoiceBundleItem] = []
-        if onlyMyVoice {
-            if cleansOtherVoicesAllowed {
-                items.append(.cleaner)
-            }
-            if languageHelpersAllowed, canRunLanguageHelpers {
-                if languages.contains(.english) {
-                    items.append(.englishHelper)
-                }
-                if languages.contains(.russian) {
-                    items.append(.russianHelper)
-                }
-            }
+        if onlyMyVoice, cleansOtherVoicesAllowed {
+            items.append(.cleaner)
         }
         if readsMyLips {
             items.append(.lips)
@@ -104,19 +105,11 @@ public struct VoiceBundlePlan: Sendable, Equatable {
         self.wanted = items
     }
 
-    public init(
-        settings: VoiceLegacySettings,
-        knowsVoice: Bool,
-        languages: Set<SecondEar.Language>,
-        canRunLanguageHelpers: Bool
-    ) {
+    public init(settings: VoiceLegacySettings, knowsVoice: Bool) {
         self.init(
             onlyMyVoice: settings.voiceLockEnabled && knowsVoice,
             readsMyLips: settings.readsMyLips,
-            languages: languages,
-            canRunLanguageHelpers: canRunLanguageHelpers,
-            cleansOtherVoicesAllowed: settings.cleansOtherVoices,
-            languageHelpersAllowed: settings.checksWordsTwice
+            cleansOtherVoicesAllowed: settings.cleansOtherVoices
         )
     }
 

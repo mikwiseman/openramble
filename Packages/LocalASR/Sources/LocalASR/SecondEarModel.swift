@@ -82,12 +82,15 @@ public struct SecondEarModel: Sendable, Equatable {
         OreSecondEar.file(inModels: models, published: files)
     }
 
+    /// 16 GB.
+    static let leastMemory: UInt64 = 16 << 30
+
     /// Whether this Mac can have one at all. The recognizer that writes, this
     /// one and the person's own apps have to fit side by side, and an Intel
     /// Mac would need longer than anybody waits.
     public static func isPossible(memory: UInt64 = ProcessInfo.processInfo.physicalMemory) -> Bool {
         #if arch(arm64)
-        memory >= 16 << 30
+        memory >= leastMemory
         #else
         false
         #endif

@@ -596,6 +596,7 @@
 "Show Ramble in" = "Näita Ramble'it";
 "Show support folder" = "Näita tugikausta";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Kõne tuvastatakse selles Macis. Ramble läheb internetti ainult värskenduste jaoks ning teie küsitud kõnemudelite, lisamudelite või tunnifailide allalaadimiseks. Kui lisate veel ühe seadme, sünkroonib see ainult teie kohtvõrgus.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Kõne tuvastatakse selles Macis. Ramble läheb internetti ainult värskenduste jaoks ning teie küsitud kõnemudelite ja lisamudelite allalaadimiseks. Kui lisate veel ühe seadme, sünkroonib see ainult teie kohtvõrgus.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Kõne tuvastatakse selles Macis. Ramble läheb internetti ainult värskenduste jaoks ning teie küsitud kõnemudelite allalaadimiseks. Kui lisate veel ühe seadme, sünkroonib see ainult teie kohtvõrgus.";
 "Speech model installation failed" = "Kõnemudeli paigaldamine nurjus";
 "Speech model installation failed. %@" = "Kõnemudeli paigaldamine nurjus. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Teie hääl on salvestatud. Saate oma sosina hiljem seadetes lisada.";
 "Your whisper isn’t taught yet." = "Teie sosinat pole veel õpetatud.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ei tunne veel teie sosinat. Teie salvestis on Ajaloos.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Sosistate? Ramble eksib vähem, kui ta tunneb teie sosinat.";
 
 /* DraftHoldRule */
 "Held for review" = "Hoitud ülevaatamiseks";

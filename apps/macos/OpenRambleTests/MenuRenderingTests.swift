@@ -104,6 +104,36 @@ final class MenuRenderingTests: XCTestCase {
         XCTAssertEqual(all.filter(\.isAlternate), [])
     }
 
+    /// Grey until there is something to copy. Under "Record the screen…",
+    /// without a key of its own, and a click puts the words on the clipboard.
+    func testTheLastDictationCanBeCopied() async throws {
+        guard #available(macOS 14.4, *) else { throw XCTSkip("needs a menu built from SwiftUI") }
+        // Without an application no menu item sends its action.
+        _ = NSApplication.shared
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        func menu() -> NSMenu {
+            let menu = NSHostingMenu(rootView: MenuContent(state: state) { _ in })
+            menu.update()
+            return menu
+        }
+
+        let before = menu()
+        let place = try XCTUnwrap(before.items.firstIndex { $0.title == "Copy last dictation" })
+        XCTAssertEqual(before.items[place - 1].title, "Record the screen…")
+        XCTAssertFalse(before.items[place].isEnabled)
+
+        try await dictate("Words worth having twice.", state)
+        let after = menu()
+        let row = after.indexOfItem(withTitle: "Copy last dictation")
+        XCTAssertTrue(try XCTUnwrap(after.item(at: row)).isEnabled)
+        XCTAssertEqual(shortcut(of: after.items[row]), "")
+        after.performActionForItem(at: row)
+        await settle()
+        XCTAssertEqual(harness.copied, ["Words worth having twice."])
+    }
+
     /// A chord the person cleared is not printed, and one they chose is.
     func testTheMenuFollowsTheChosenShortcuts() async throws {
         guard #available(macOS 14.4, *) else { throw XCTSkip("needs a menu built from SwiftUI") }

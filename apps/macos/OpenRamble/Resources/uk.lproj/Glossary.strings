@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Викачати · %@ МБ";
+"%@ MB" = "%@ МБ";
 "Retry · %@ MB" = "Повторити · %@ МБ";
 
 "The file is copied into your history. Nothing leaves this Mac." = "Файл копіюється в історію. Ніщо не залишає цей Mac.";
@@ -389,6 +390,8 @@
 "More accurate English" = "Точніша англійська";
 "More accurate Russian and English" = "Точніші російська й англійська";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Друга модель мовлення перевіряє слова, у яких Ramble не впевнений. Текст з’явиться на мить пізніше.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Англійську пише друга модель мовлення: менше помилок у шумі та коли ви говорите пошепки. Текст з’явиться на мить пізніше.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "Необов’язково. Менше помилок, а текст з’явиться на мить пізніше.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Можна й далі диктувати. Щоб відновити моделі, потрібно знову викачати %@ МБ.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Не вдалося забути те, що Ramble дізнався про ваші губи. Ramble спробує знову під час наступного запуску.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Не вдалося видалити все, чого навчився Ramble. Ramble спробує знову під час наступного запуску.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Додаткові моделі використовують WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) і ваги для читання по губах (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Додаткове очищення звуку — WeSep групи WeNet, ліцензія Apache 2.0, із кодувальником голосу WeSpeaker. Обидві моделі навчено на VoxCeleb (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "Необов’язкова англійська модель — Cohere Transcribe 2.0 від Cohere Labs, ліцензія Apache 2.0. Ми навчили її шепоту й іти за одним голосом і зробили меншою.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "Необов’язкова російська модель — GigaAM Multilingual v2 © Giga, ліцензія MIT. Ми навчили її йти за одним голосом і зробили меншою.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Вбудовані списки слів використовують FineWeb-2 (ODC-By 1.0), Habr Q&A та Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) і CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Вбудовані звуки використовують DEMAND і Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox та US Marine Band (суспільне надбання). Програма також використовує transcribe.cpp, ggml і MLX Swift (MIT), Swift Numerics (Apache 2.0) та UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "Після вашого прохання видалити щось змінилося, тому Ramble нічого не видалив. Видаліть ще раз.";

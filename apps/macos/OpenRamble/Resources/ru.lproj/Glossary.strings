@@ -12,6 +12,7 @@
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Загрузить · %@ МБ";
+"%@ MB" = "%@ МБ";
 "Retry · %@ MB" = "Повторить · %@ МБ";
 
 "The file is copied into your history. Nothing leaves this Mac." = "Файл копируется в историю. С этого Mac ничего не уходит.";
@@ -389,6 +390,8 @@
 "More accurate English" = "Английский точнее";
 "More accurate Russian and English" = "Русский и английский точнее";
 "A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Вторая речевая модель проверяет слова, в которых Ramble не уверен. Текст появится на мгновение позже.";
+"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Английский пишет вторая речевая модель: меньше ошибок в шуме и когда вы говорите шёпотом. Текст появится на мгновение позже.";
+"Optional. Fewer mistakes, and your text comes a moment later." = "Необязательно. Меньше ошибок, а текст появится на мгновение позже.";
 "Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Диктовка работает и без этих моделей. Чтобы вернуть их, нужно снова загрузить %@ МБ.";
 
 /* LearnLips */
@@ -407,6 +410,9 @@
 "Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Не удалось забыть то, что Ramble узнал о ваших губах. Ramble попробует снова при следующем запуске.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Не удалось удалить всё, чему научился Ramble. Ramble попробует снова при следующем запуске.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Дополнительные модели используют WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) и веса для чтения по губам (CC BY-SA 4.0).";
+"The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Необязательная очистка звука — WeSep группы WeNet, лицензия Apache 2.0, с кодировщиком голоса WeSpeaker. Обе модели обучены на VoxCeleb (CC BY 4.0).";
+"The optional English model is Cohere Transcribe 2.0 by Cohere Labs, licensed under Apache 2.0. We taught it whispers and to follow one voice, and made it smaller." = "Необязательная английская модель — Cohere Transcribe 2.0 от Cohere Labs, лицензия Apache 2.0. Мы научили её шёпоту и следовать за одним голосом и сделали меньше.";
+"The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller." = "Необязательная русская модель — GigaAM Multilingual v2 © Giga, лицензия MIT. Мы научили её следовать за одним голосом и сделали меньше.";
 "Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)." = "Встроенные списки слов используют FineWeb-2 (ODC-By 1.0), Habr Q&A и Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT) и CMUdict (BSD-2-Clause).";
 "Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)." = "Встроенные звуки используют DEMAND и Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox и US Marine Band (общественное достояние). Приложение также использует transcribe.cpp, ggml и MLX Swift (MIT), Swift Numerics (Apache 2.0) и UniFFI (MPL-2.0).";
 "Something changed after you asked Ramble to delete it, so nothing was deleted. Please delete it again." = "После вашей просьбы об удалении что-то изменилось, поэтому Ramble ничего не удалил. Удалите ещё раз.";

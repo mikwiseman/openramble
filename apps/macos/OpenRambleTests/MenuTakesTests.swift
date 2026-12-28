@@ -176,6 +176,43 @@ final class MenuTakesTests: XCTestCase {
         XCTAssertEqual(relaunched.menuTakes, [], "the menu's copies were in memory only")
     }
 
+    // MARK: Copy last dictation
+
+    private func offersACopy(_ state: AppState) -> Bool {
+        MenuSections.sections(for: state).joined().contains(.copyLast) && state.lastWordsToCopy != nil
+    }
+
+    func testTheLastDictationIsCopiedFromTheMenu() async throws {
+        let state = try await ready()
+        XCTAssertFalse(offersACopy(state), "nothing was dictated yet")
+
+        try await dictate("One.", state)
+        try await dictate("Two.", state)
+        XCTAssertTrue(offersACopy(state))
+        state.copyLastDictation()
+        XCTAssertEqual(harness.copied, ["Two."])
+
+        state.deleteHistoryEntry(try XCTUnwrap(state.history.first { $0.text == "Two." }))
+        state.copyLastDictation()
+        XCTAssertEqual(harness.copied, ["Two.", "One."], "deleted words are not a click away")
+
+        state.clearHistory()
+        XCTAssertFalse(offersACopy(state))
+        state.copyLastDictation()
+        XCTAssertEqual(harness.copied.count, 2)
+    }
+
+    /// Ramble restarts for every update, and the person does not notice.
+    func testTheLastDictationIsStillThereAfterARestart() async throws {
+        let state = try await ready()
+        try await dictate("Before the update.", state)
+
+        let relaunched = harness.makeState()
+        XCTAssertTrue(offersACopy(relaunched))
+        relaunched.copyLastDictation()
+        XCTAssertEqual(harness.copied, ["Before the update."])
+    }
+
     /// Words that could not land lead the menu, and the take before them is
     /// still offered. Pasting that earlier take says nothing about the
     /// waiting words: they keep waiting.

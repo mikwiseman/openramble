@@ -8,13 +8,14 @@ import XCTest
 /// - Background audio transcription remains gone. Failed-transcription and
 ///   crash recordings expose one Finder destination with a count, so retention
 ///   is discoverable and deletion stays explicit.
-/// - "Copy/Delete Saved Text" are gone, and so are "Insert Last Dictation",
-///   "Copy Last Dictation" and "Recent Dictations". Words that could not land
-///   are offered in one row until they do; every other one is in the window.
+/// - "Copy/Delete Saved Text" are gone, and so are "Insert Last Dictation" and
+///   "Recent Dictations". Words that could not land are offered in one row
+///   until they do; every other one is in the window. "Copy last dictation"
+///   went with them in 0.65 and is back since 0.72: Mik missed it.
 /// - Ghost Mode, Whisper Mode, pinning an app, the numbers and "Continue" were
 ///   five more rows for a day. Mik: "a lot of unnecessary here". With one
-///   window Settings went too, being a page of it. At rest the menu is six
-///   rows, and `testAtRestTheMenuIsSixRows` holds it to that.
+///   window Settings went too, being a page of it. At rest the menu is seven
+///   rows, and `testAtRestTheMenuIsSevenRows` holds it to that.
 final class MenuSectionsTests: XCTestCase {
     private func sections(
         state: DictationState = .idle,
@@ -40,11 +41,11 @@ final class MenuSectionsTests: XCTestCase {
         )
     }
 
-    private static let start: [MenuRow] = [.startRecording, .startScreenRecording]
+    private static let start: [MenuRow] = [.startRecording, .startScreenRecording, .copyLast]
     private static let heard: [MenuRow] = [.microphonePicker, .onlyMyVoice]
     private static let places: [MenuRow] = [.openRamble, .quit]
 
-    func testAtRestTheMenuIsSixRows() {
+    func testAtRestTheMenuIsSevenRows() {
         XCTAssertEqual(sections(), [Self.start, Self.heard, Self.places])
         XCTAssertEqual(sections(takes: 9), [Self.start, Self.heard, Self.places], "words that landed are in the window")
     }
@@ -216,7 +217,8 @@ final class MenuSectionsTests: XCTestCase {
         let allowed: Set<MenuRow> = [
             .statusLine, .stopAndInsert, .cancelDictation, .setupHints, .finishSetup,
             .take(0), .revealRecoveredRecordings,
-            .startRecording, .startScreenRecording, .microphonePicker, .onlyMyVoice, .openRamble, .settings, .quit,
+            .startRecording, .startScreenRecording, .copyLast, .microphonePicker, .onlyMyVoice, .openRamble,
+            .settings, .quit,
         ]
         XCTAssertTrue(everything.isSubset(of: allowed))
     }
