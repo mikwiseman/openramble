@@ -490,6 +490,15 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertEqual(harness.cameraRequests, 1, "it has been answered")
     }
 
+    func testTwoReasonsToAskAreOneQuestion() async throws {
+        harness.screenCameraPermission = .notDetermined
+        let state = try await stateForThePermission(switchOn: false)
+        state.readsMyLips = true
+        state.askForLipsCamera()
+        try await waitUntil { state.screenCameraPermission == .granted }
+        XCTAssertEqual(harness.cameraRequests, 1)
+    }
+
     func testARefusedCameraIsSaidAndNotAskedForAgain() async throws {
         harness.screenCameraPermission = .notDetermined
         harness.cameraAnswer = .denied
