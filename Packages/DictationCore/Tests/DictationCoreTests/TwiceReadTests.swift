@@ -67,7 +67,7 @@ final class TwiceReadTests: XCTestCase {
         let short = try await read(whisper, first, source(hears: "please ... ..."))
         XCTAssertEqual(short, .first)
         let enough = try await read(whisper, first, source(hears: "send ... blue folder"))
-        guard case .text("send ... blue folder", _) = enough else { return XCTFail("\(enough)") }
+        guard case .text("send ... blue folder", _, _, _) = enough else { return XCTFail("\(enough)") }
     }
 
     func testWhatFailsChangesNothing() async throws {
