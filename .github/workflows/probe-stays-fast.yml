@@ -1,7 +1,6 @@
 name: Probe, what the iPhone's search draws again
-# Temporary. Counts StaysFastHomeTests many times, each time in a fresh app, in
-# three states: as main has it, repaired, and repaired with rows that never
-# count as equal. The last one has to be red.
+# Temporary. Counts the search test in a simulator that has just started, eight
+# times, with 10 seconds and with a minute for the system to learn.
 on:
   push:
     branches: [claude/project-thread-q9ynog]
@@ -17,9 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         mac: [macos-26-intel]
-        state: [main, repaired, broken]
+        state: [ten, minute]
         include:
-          - {mac: macos-26, state: repaired}
+          - {mac: macos-26, state: minute}
     env:
       KEY: OpenRambleTests/StaysFastHomeTests/testAChangeElsewhereDoesNotDrawWhatWasFound
       DATA: ${{ github.workspace }}/apps/ios/.build/DerivedData
@@ -31,18 +30,8 @@ jobs:
           workspaces: ". -> target"
       - name: The state to count
         run: |
-          if [[ "${{ matrix.state }}" == main ]]; then
-            git checkout 559a4b81f -- apps/ios Packages/DictationCore
-          elif [[ "${{ matrix.state }}" == broken ]]; then
-            python3 - <<'P'
-          p = 'apps/ios/OpenRamble/UI/HomeView.swift'
-          s = open(p).read()
-          for old in ('one.caption == other.caption && one.passage == other.passage',
-                      'one.today == other.today && one.exact == other.exact && one.related == other.related'):
-              assert s.count(old) == 1, old
-              s = s.replace(old, 'false && ' + old)
-          open(p, 'w').write(s)
-          P
+          if [[ "${{ matrix.state }}" == ten ]]; then
+            sed -i '' 's/addingTimeInterval(60)/addingTimeInterval(10)/' apps/ios/OpenRambleTests/StaysFastHomeTests.swift
           fi
           git diff --stat HEAD
       - name: The shared core for the simulator of an Intel Mac
@@ -67,19 +56,17 @@ jobs:
           r = sorted((r for r in d if "iOS-" in r and any(x["name"].startswith("iPhone") for x in d[r])), key=lambda r: [int(p) for p in r.split("iOS-")[1].split("-")])[-1]
           p = [x for x in d[r] if x["name"].startswith("iPhone")]
           print(([x for x in p if x["name"].endswith("Pro")] or p)[0]["udid"])')
-          xcrun simctl boot "$phone" || true
-          xcrun simctl bootstatus "$phone" -b > /dev/null
           run=$(find "$DATA/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)
-          count() {
+          for n in 1 2 3 4 5 6 7 8; do
+            xcrun simctl shutdown "$phone" 2> /dev/null || true
+            xcrun simctl erase "$phone"
+            xcrun simctl boot "$phone"
+            xcrun simctl bootstatus "$phone" -b > /dev/null
             xcodebuild test-without-building -xctestrun "$run" -destination "id=$phone" \
-              -parallel-testing-enabled NO -only-testing:"$2" \
-              -test-iterations "$1" -test-repetition-relaunch-enabled YES > "$3.log" 2>&1 || true
-            echo "== $3, $1 times each"
-            grep -oE "Test Case '.*' (passed|failed)" "$3.log" | sed -E "s/.* ([A-Za-z0-9]+)\]' /\1 /" | sort | uniq -c
-            grep -E "error:" "$3.log" | sed -E 's/^.*StaysFast/StaysFast/' | sort | uniq -c | sort -rn | head -12
-          }
-          { count 20 "$KEY" search
-            count 5 OpenRambleTests/StaysFastHomeTests whole-class; } | tee count.txt
+              -parallel-testing-enabled NO -only-testing:"$KEY" > "start-$n.log" 2>&1 || true
+            grep -oE "' (passed|failed) \([0-9.]+ seconds\)" "start-$n.log" | tail -1
+            grep -oE "Could not learn.*" "start-$n.log" || true
+          done | tee count.txt
           { echo '```'; cat count.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
