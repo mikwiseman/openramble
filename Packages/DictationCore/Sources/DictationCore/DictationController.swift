@@ -3800,7 +3800,7 @@ public final class DictationController {
             return true
         }
         // An English whisper aimed by the small network is read by the second one, too.
-        var isReadTwice = false, heardNobody = false, staysBlank = false
+        var isReadTwice = false, heardNobody = false, staysBlank = false, byMouth = false
         if let signs = recording.aimSigns, primaryIntact, !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
@@ -3823,7 +3823,8 @@ public final class DictationController {
             case .notAsked, .first: break
             case .nobody: heardNobody = true
             case .blank: staysBlank = true
-            case let .text(text, waited):
+            case let .text(text, waited, mouth):
+                byMouth = mouth
                 (recoveredText, effectiveText, effectiveWords) = (text, text, [])
                 onSecondEar?(SecondEarReport(
                     language: .english, audio: .seconds(Double(samples.count) / 16_000),
@@ -3946,7 +3947,7 @@ public final class DictationController {
             || draftHold?.microphoneChanged == true
         var whisperOwnerAudioSummary: DraftHoldAudioSummary?
         var hearingSamples = bufferedSamples
-        if whisperOwnerState != nil, !suppressedByVoiceLock, seen == nil, answer == nil {
+        if whisperOwnerState != nil, !suppressedByVoiceLock, seen == nil, answer == nil, !byMouth {
             guard let resolved = await resolveWhisperOwnerBeforeHold(
                 &whisperOwnerState, recording: recording, session: session, releasedAt: releasedAt,
                 scope: scope, bufferedSamples: bufferedSamples, allowedSamples: allowedSamplesForHold,
@@ -3996,7 +3997,7 @@ public final class DictationController {
             }
         }
         let whisperOutcomeAtHold = whisperOwnerOutcome(
-            whisperOwnerState, acceptedFromCamera: seen != nil || answer != nil,
+            whisperOwnerState, acceptedFromCamera: seen != nil || answer != nil || byMouth,
             isVoiceLockActive: voiceLockActiveForHold,
             cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false,
             draftHold: draftHold, scope: scope
@@ -4986,7 +4987,7 @@ public final class DictationController {
         func editTheSelection() async -> Bool {
             if let transform = transformBeforeInsert {
                 transformBeforeInsert = nil
-                let editAcceptedFromCamera = !cameraOff && ((usedCleanedReading && cleaning?.lips != nil) || helperRun != nil)
+                let editAcceptedFromCamera = !cameraOff && ((usedCleanedReading && cleaning?.lips != nil) || helperRun != nil || byMouth)
                 let editSpoken = audioFallback != nil ? plain.text : effectiveText
                 let editInstruction = audioFallback?.output.text ?? processed.text
                 if let holdReason = await evaluateHoldReason(
@@ -5071,7 +5072,7 @@ public final class DictationController {
             await end(session, saying: notice, audioNotSaved: archive == .textOnly)
         }
 
-        let fromEyes = (usedCleanedReading && cleaning?.lips != nil) || helperRun != nil
+        let fromEyes = (usedCleanedReading && cleaning?.lips != nil) || helperRun != nil || byMouth
         var checkedOtherVoice = false
         func holdAnotherVoice() async -> Bool {
             if (whose != nil || draftHold != nil || whisperOwnerState?.answer != nil),

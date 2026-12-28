@@ -6,7 +6,8 @@ enum TwiceRead: Sendable, Equatable {
     case notAsked
     /// The first recognizer's words stand.
     case first
-    case text(String, waited: Duration)
+    /// `byMouth`: the camera saw the person say it, so nobody has to ask whose whisper it is.
+    case text(String, waited: Duration, byMouth: Bool = false)
     /// The network heard nobody speak to this Mac.
     case nobody
     /// Voice Lock heard none of the person's words beside somebody else. Nothing is
@@ -53,7 +54,7 @@ extension DictationController {
                     first: recognized.text, second: second.map(\.text).joined(separator: " "), look: seen, in: samples
                 )
             }
-            if let sentence { return .text(sentence, waited: asked.duration(to: .now)) }
+            if let sentence { return .text(sentence, waited: asked.duration(to: .now), byMouth: true) }
         }
         if route == .blank { return .blank }
         guard let text = TwoReaders.text(firstWords: firstWords, second: second), EmptyTakeFallback.hasSpokenContent(text),
