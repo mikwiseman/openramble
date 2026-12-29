@@ -186,11 +186,12 @@ enum WholeWords {
     private static let font = OnestCascade.ctFont(Bauspiel.Typography.textFace, size: WindowType.row.size)
 
     static func of(_ line: String, in width: CGFloat) -> String {
-        let words = laid(line)
+        // No row holds as many letters as these.
+        let head = String(line.prefix(90)), words = laid(head)
         guard self.width(of: words) > width else { return line }
         let room = Double(width - self.width(of: laid("…")))
         let count = CTTypesetterSuggestLineBreak(CTTypesetterCreateWithAttributedString(words as CFAttributedString), 0, room)
-        let start = (line as NSString).substring(to: count)
+        let start = (head as NSString).substring(to: count)
             .trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: ",.;:–—-")))
         return start.isEmpty ? line : start + "…"
     }
