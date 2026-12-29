@@ -1043,9 +1043,8 @@ public final class AppState {
         }
     }
 
-    /// Words that could not land while the next take was said, kept until that
-    /// one is over.
-    private var unseenWaitingWords: (waiting: WaitingWords, file: RecordingDisposition?, take: TakeSaveNotice?)?
+    /// Words hidden by another take, kept in memory until the block is free.
+    private var unseenWaitingWords = UnseenWaitingWords()
     private var restoredTake: TakeSaveNotice?
     /// Each of these blocks is the only copy of its words. Newest first on screen.
     private var unsavedHolds: [(waiting: WaitingWords, file: RecordingDisposition?)] = []
@@ -1491,11 +1490,13 @@ public final class AppState {
             if let kept = lastDictation?.historyEntryID, !history.contains(where: { $0.id == kept }) {
                 lastDictation = nil
             }
-            if let kept = unseenWaitingWords?.take?.entryID, !history.contains(where: { $0.id == kept }) {
-                unseenWaitingWords = nil
+            unseenWaitingWords.takes.removeAll { unseen in
+                guard let kept = unseen.take?.entryID else { return false }
+                return !history.contains { $0.id == kept }
             }
             if let kept = recoveredEntryID, !history.contains(where: { $0.id == kept }) {
                 recoveredText = nil
+                showUnseenWaitingWords()
             }
             if !isDeletingHistoryWithUndo {
                 retireRemovedRecoveryFiles()
@@ -3433,12 +3434,11 @@ public final class AppState {
                 // A take that ended without saying anything leaves nothing
                 // for the next one to say.
                 if state == .preparing {
-                    // Keep a block the next take hid before anyone saw it.
-                    // Unsaved holds have their own place.
-                    if !followed {
-                        self?.unseenWaitingWords = nil
-                    } else if let waiting = self?.waitingWords, !waiting.isUnsavedHold {
-                        self?.unseenWaitingWords = (waiting, self?.recoveredFile, self?.takeSaveNotice)
+                    // A hold can interrupt a block that still needs an answer.
+                    if let self, let waiting = self.waitingWords {
+                        self.unseenWaitingWords.keep(
+                            (waiting, self.recoveredFile, self.restoredTake ?? self.takeSaveNotice), interrupted: !followed
+                        )
                     }
                     self?.waitingWords = nil
                     if let requestID = self?.activeListenRequestID,
@@ -3540,14 +3540,16 @@ public final class AppState {
                 if let self, let instruction = self.controller?.pendingEditInstruction {
                     self.recoveredText = nil
                     self.recoveredEntryID = self.takeSaveNotice?.entryID
-                    self.waitingWords = WaitingWords(
+                    let waiting = WaitingWords(
                         words: instruction,
                         cause: notice.isOtherVoice ? .otherVoice : .notPasted,
                         isKeptNowhereElse: notice.reason == .storage,
+                        omittedFromHistory: self.historyRetention == .never,
                         editFailure: notice.message,
                         heldSession: notice.isOtherVoice ? self.controller?.currentSessionID : nil,
                         holdReason: notice.holdReason
                     )
+                    if !self.queueIfNeeded(waiting) { self.waitingWords = waiting }
                 } else if let text = notice.recoverableText {
                     self?.recoveredText = text
                     self?.recoveredEntryID = self?.takeSaveNotice?.entryID
@@ -4148,7 +4150,7 @@ public final class AppState {
     // row still owns it or a deleted entry can still come back.
     private func isWaitingForPaste(_ recording: URL) -> Bool {
         controller?.isProcessingRecording(recording) == true || recoveredFile?.owns(recording) == true
-            || unseenWaitingWords?.file?.owns(recording) == true
+            || unseenWaitingWords.takes.contains { $0.file?.owns(recording) == true }
             || unsavedHolds.contains { $0.file?.owns(recording) == true }
             || recoveryFilesByEntryID.values.contains { $0.owns(recording) }
             || justDeleted?.recoveryFiles.values.contains { $0.owns(recording) } == true
@@ -4403,7 +4405,9 @@ public final class AppState {
     /// A run that ends otherwise leaves it to the next launch.
     func forgetWhatStaysUntilQuit() {
         forgetDeleted()
-        guard historyRetention == .never, !history.isEmpty else { return }
+        guard historyRetention == .never else { return }
+        forgetPasteHistory()
+        guard !history.isEmpty else { return }
         if spotlightIndexingEnabled {
             SpotlightIndexer.remove(identifiers: history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) })
         }
@@ -4936,8 +4940,8 @@ public final class AppState {
 
     private func retireRecoveryFile(_ file: RecordingDisposition) {
         if recoveredFile === file { recoveredFile = nil }
-        if let unseen = unseenWaitingWords, unseen.file === file {
-            unseenWaitingWords = (unseen.waiting, nil, unseen.take)
+        for index in unseenWaitingWords.takes.indices where unseenWaitingWords.takes[index].file === file {
+            unseenWaitingWords.takes[index].file = nil
         }
         controller?.retryLanded(file)
         if file.state != .deleteRequested { file.requestDelete() }
@@ -4967,7 +4971,7 @@ public final class AppState {
     /// while words wait in a copy of a damaged one, or in a take cut short.
     public var canClearHistory: Bool {
         historyClearFailed || !history.isEmpty || !pendingRecoveryDrafts.isEmpty
-            || lastTakeText != nil || unseenWaitingWords != nil || waitingWords != nil || !unsavedHolds.isEmpty
+            || lastTakeText != nil || !unseenWaitingWords.takes.isEmpty || waitingWords != nil || !unsavedHolds.isEmpty
             || justDeleted != nil || isRecoveryOperationActive
             || recoveredRecordingCount > 0 || controller?.hasStoppedTakes == true
             || historyStore?.holdsMoreThanItsList == true
@@ -5140,7 +5144,7 @@ public final class AppState {
         pasteTask = nil
         pastingEntryID = nil
         dictationState = .idle
-        showUnsavedHold()
+        showUnseenWaitingWords()
         // Every other ending says what happened, and the press goes
         // with it, as it does after a dictation.
         if landed, let press, hotkeyMonitor.isKeyDown {
@@ -5151,9 +5155,9 @@ public final class AppState {
 
     private func forgetPasteHistory() {
         unsavedHolds = []
+        unseenWaitingWords = UnseenWaitingWords()
         invalidatePendingPaste()
         controller?.releaseDeliveredWords()
-        unseenWaitingWords = nil
         lastDictation = nil
         recoveredText = nil
         wordsKeptOnlyHere = nil
@@ -5237,6 +5241,15 @@ public final class AppState {
             notify(DictationNotice(kind: .info, message: L10n.tr("Nothing dictated yet.")))
             return
         }
+        copyMenuTake(text)
+    }
+
+    private func copyMenuTake(_ text: String) {
+        if let waiting = waitingWords, !waiting.hasHistoryCopy, !waiting.isUnsavedHold,
+           waiting.action != .retry, waiting.words == text {
+            copyWaitingWords()
+            return
+        }
         do {
             try copyText(text)
             if text == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
@@ -5312,14 +5325,7 @@ public final class AppState {
     func copyTake(at index: Int) {
         let takes = menuTakes
         guard takes.indices.contains(index) else { return }
-        do {
-            try copyText(takes[index])
-            if takes[index] == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
-            if recoveredFromDeletedTake, takes[index] == recoveredText { recoveredText = nil }
-            notify(DictationNotice(kind: .info, message: L10n.tr("Copied to this Mac only.")))
-        } catch {
-            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the dictation."), reason: .clipboard))
-        }
+        copyMenuTake(takes[index])
     }
 
     /// A take that stops being the last one stays on the menu, while History
@@ -5363,22 +5369,24 @@ public final class AppState {
             return
         }
         if waiting.words == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+        if unseenWaitingWords.hasUnsaved {
+            waitingWords = nil
+            showUnseenWaitingWords()
+            return
+        }
+        var copied = waiting
+        copied.isCopied = true
+        copied.copiedByUser = true
         if waiting.fromDeletedTake {
             // Taken once: leave no second copy behind Paste Last or the menu.
-            var copied = waiting
-            copied.isCopied = true
             recoveredText = nil
-            waitingWords = copied
-        } else {
-            waitingWords?.isCopied = true
         }
+        waitingWords = copied
         scheduleCopiedDismissal(after: copiedDismissDelay)
     }
 
-    /// The words did not land: copy them straight to this Mac's clipboard so
-    /// ⌘V works anywhere, and show a calm preview on the take block. When the
-    /// clipboard itself cannot be written, keep the words waiting with their
-    /// retry action so nothing is ever lost.
+    /// A single failed paste can go straight to this Mac's clipboard.
+    /// When several unsaved takes wait, let the person take each in turn.
     private func wordsWait(
         _ words: String,
         failure: TextInsertionError?,
@@ -5402,26 +5410,15 @@ public final class AppState {
             recoveredEntryID = pastingEntryID
         }
         recoveredFromDeletedTake = fromDeletedTake
-        var isCopied = false
-        // What the person copied last is worth more than somebody else's words.
-        if !isHeld, failure != .clipboardWriteFailed, !fromDeletedTake {
-            do {
-                try copyText(words)
-                isCopied = true
-            } catch {
-                isCopied = false
-            }
-        }
         // A retry after dismissal can outlive this take's deletion flag.
         // A fresh failure still knows whether we skipped the archive.
         let omitted = keptNowhereElse == nil
             ? waitingWords?.omittedFromHistory ?? (recoveredEntryID == nil)
             : fromDeletedTake || historyRetention == .never
         isWaitingHovered = false
-        let waiting = WaitingWords(
+        var waiting = WaitingWords(
             words: words,
             cause: cause,
-            isCopied: isCopied,
             // A paste tried again changes the reason, not where the words are.
             isKeptNowhereElse: keptNowhereElse ?? waitingWords?.isKeptNowhereElse ?? false,
             omittedFromHistory: omitted,
@@ -5429,26 +5426,44 @@ public final class AppState {
             holdReason: holdReason,
             fromDeletedTake: fromDeletedTake
         )
-        if isCopied, words == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
         if waiting.isUnsavedHold {
             recoveredEntryID = nil
             unsavedHolds.append((waiting, recoveredFile))
+            if unseenWaitingWords.hasUnsaved { return }
+        } else if keptNowhereElse != nil, queueIfNeeded(waiting) {
+            return
+        }
+        // A failed retry must not replace the words the person just copied.
+        if !isHeld, failure != .clipboardWriteFailed, !fromDeletedTake,
+           waiting.hasHistoryCopy || restoredTake == nil {
+            do {
+                try copyText(words)
+                waiting.isCopied = true
+                if words == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+            } catch {
+                // The block still offers the words.
+            }
         }
         showWaiting(waiting)
     }
 
+    private func queueIfNeeded(_ waiting: WaitingWords) -> Bool {
+        guard unseenWaitingWords.hasUnsaved || (isTakeWaiting && !waiting.hasHistoryCopy) else { return false }
+        unseenWaitingWords.keep((waiting, recoveredFile, takeSaveNotice))
+        return true
+    }
+
     private func showWaiting(_ waiting: WaitingWords) {
-        heldForClick = waiting.cause == .otherVoice ? waiting : nil
+        heldForClick = waiting.cause == .otherVoice && waiting.action != .retry ? waiting : nil
         waitingWords = waiting
         if waiting.leavesByItself { scheduleCopiedDismissal(after: copiedDismissDelay) }
     }
 
-    /// Nobody speaks any more: show what could not land meanwhile. Words of the
-    /// take after it that wait too are the news, and these are in History.
+    /// Once the microphone is free, offer the oldest words that have no other home.
     private func showUnseenWaitingWords() {
+        guard dictationState == .idle, !isTakeWaiting else { return }
         defer { showUnsavedHold() }
-        guard let unseen = unseenWaitingWords, waitingWords == nil, !isTakeWaiting else { return }
-        unseenWaitingWords = nil
+        guard let unseen = unseenWaitingWords.next(blockIsFree: waitingWords == nil) else { return }
         recoveredText = unseen.waiting.action == .retry ? nil : unseen.waiting.words
         restoredTake = unseen.take
         recoveredEntryID = unseen.take?.entryID
@@ -5499,7 +5514,7 @@ public final class AppState {
                   self.waitingWords?.leavesByItself == true
             else { return }
             self.waitingWords = nil
-            self.showUnsavedHold()
+            self.showUnseenWaitingWords()
         }
     }
 
@@ -5537,17 +5552,18 @@ public final class AppState {
     /// Delete All can leave a failed paste waiting without a History entry.
     public func keepWaitingWordsForLater() {
         guard let waiting = waitingWords, !waiting.isUnsavedHold else { return }
-        defer { showUnsavedHold() }
+        defer { showUnseenWaitingWords() }
         copiedDismissal?.cancel()
         copiedDismissal = nil
         isWaitingHovered = false
         waitingWords = nil
         if waiting.action == .retry { return }
         guard !waiting.isCopied else { return }
-        let saved = !waiting.omittedFromHistory && !waiting.isKeptNowhereElse
+        let saved = waiting.hasHistoryCopy
         if !saved {
             wordsKeptOnlyHere = waiting.words
             wordsKeptOnlyHereFromDeletedTake = waiting.fromDeletedTake
+            guard !unseenWaitingWords.hasUnsaved else { return }
             // Without the menu's icon only the shortcut is left. It pastes them then, not the newer take.
             if !presence.showsMenuBarIcon, recoveredText == waiting.words { restoredTake = nil }
         }
@@ -5585,7 +5601,6 @@ public final class AppState {
     private func keyWentDownOverWaitingWords() {
         // Nothing left to press here: the key dictates again.
         guard waitingWords?.keyActs != false else {
-            if waitingWords?.isUnsavedHold != true { waitingWords = nil }
             beginKeyTake()
             return
         }
@@ -5600,8 +5615,7 @@ public final class AppState {
             // A physical release may still be on its way to the tap action.
             guard self.hotkeyMonitor.isKeyDown else { return }
             self.waitingKeyHold = nil
-            // A hold is a new take. The waiting words are already in History.
-            self.waitingWords = nil
+            // Preparing the new take puts aside any words that still need the block.
             self.beginKeyTake { target }
         }
     }
@@ -5694,6 +5708,7 @@ public final class AppState {
             let text = ParagraphBreaks.fit(words, to: PromptModePolicy().mode(for: target))
             @MainActor func waitAgain(_ failure: TextInsertionError?) {
                 if unsaved { return }
+                if !isLastTake, self.waitingWords?.hasHistoryCopy == false { return }
                 if let click { self.showWaiting(click) } else { self.wordsWait(words, failure: failure) }
             }
             do {
@@ -6548,10 +6563,7 @@ public final class AppState {
                 self.keyCameUpOverWaitingWords()
                 return
             }
-            if self.waitingWords?.keyActs == false, self.waitingWords?.isUnsavedHold != true {
-                self.waitingWords = nil
-            }
-            guard self.waitingWords == nil || self.waitingWords?.isUnsavedHold == true else { return }
+            guard self.waitingWords?.keyActs != true else { return }
 
             switch self.dictationState {
             case .preparing, .listening:

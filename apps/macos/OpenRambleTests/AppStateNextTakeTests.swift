@@ -419,6 +419,147 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertEqual(Set(state.history.map(\.text)), ["Ping test", "Second take"])
     }
 
+    private func twoTakesThatCannotLand(_ failure: TextInsertionError = .clipboardWriteFailed) async throws -> AppState {
+        await harness.inserter.setError(failure)
+        let state = try await firstTakeIsBeingWritten()
+        try await pressAgain()
+        harness.monitor.onRelease?()
+        try await until("the first to fail") { state.recoveredText != nil }
+        harness.transcription.text = "Second take"
+        try await until("both takes") { state.dictationState == .idle && state.waitingWords != nil }
+        return state
+    }
+
+    func testWithoutHistoryBothTakesWaitInOrder() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        let block = RecordingWaitingOverlay()
+        harness.overlayOverride = block
+        let state = try await twoTakesThatCannotLand()
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        XCTAssertEqual(state.recoveredText, "Ping test")
+        XCTAssertEqual(block.shown.compactMap { $0?.words }, ["Ping test"])
+
+        block.onWaitingLater?()
+        XCTAssertEqual(state.waitingWords?.words, "Second take")
+        XCTAssertEqual(state.recoveredText, "Second take")
+        XCTAssertEqual(block.shown.last, state.waitingWords)
+        harness.monitor.onEscape?()
+        XCTAssertNil(state.waitingWords)
+    }
+
+    func testWithoutHistoryPastingTheFirstTakeRevealsTheSecond() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        let state = try await twoTakesThatCannotLand(.pasteNotRead)
+        state.performWaitingAction()
+        try await until("the failed retry") { state.dictationState == .idle }
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        XCTAssertTrue(harness.copied.isEmpty)
+
+        await harness.inserter.setError(nil)
+        state.performWaitingAction()
+        try await until("the first paste") { state.dictationState == .idle }
+        XCTAssertEqual(state.waitingWords?.words, "Second take")
+        state.performWaitingAction()
+        try await until("the second paste") { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ping test", "Second take"])
+        XCTAssertNil(state.waitingWords)
+    }
+
+    func testWithoutHistoryCopyingTheFirstTakeLeavesTheSecondForMe() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        let state = try await twoTakesThatCannotLand(.pasteNotRead)
+        XCTAssertTrue(harness.copied.isEmpty)
+        harness.copyFailure = TextInsertionError.clipboardWriteFailed
+        state.copyWaitingWords()
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        XCTAssertEqual(state.waitingWords?.isCopied, false)
+        harness.copyFailure = nil
+        state.copyWaitingWords()
+        XCTAssertEqual(harness.copied.last, "Ping test")
+        XCTAssertEqual(state.waitingWords?.words, "Second take")
+        XCTAssertEqual(state.waitingWords?.isCopied, false)
+        state.copyWaitingWords()
+        XCTAssertEqual(harness.copied.last, "Second take")
+    }
+
+    func testANewTakeLeavesTheOldestUnsavedWordsFirst() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        harness.waitingTapLimit = .milliseconds(50)
+        let state = try await twoTakesThatCannotLand()
+        harness.transcription.text = "Third take"
+        harness.monitor.onPress?()
+        try await until("the third microphone") { state.dictationState == .listening }
+        harness.monitor.onRelease?()
+        try await until("the third take") { state.dictationState == .idle }
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        state.copyTake(at: try XCTUnwrap(state.menuTake))
+        XCTAssertEqual(harness.copied.last, "Ping test")
+        XCTAssertEqual(state.waitingWords?.words, "Second take")
+        state.keepWaitingWordsForLater()
+        XCTAssertEqual(state.waitingWords?.words, "Third take")
+        state.keepWaitingWordsForLater()
+        XCTAssertNil(state.waitingWords)
+    }
+
+    func testAnotherTakeWhileTheAutomaticCopyIsShowingCannotReplaceIt() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        await harness.inserter.setError(.pasteNotRead)
+        let state = try await firstTakeIsBeingWritten()
+        try await until("the first copy") { state.dictationState == .idle && state.waitingWords?.isCopied == true }
+        harness.transcription.text = "Second take"
+        try await pressAgain()
+        harness.monitor.onRelease?()
+        try await until("the second take") { state.dictationState == .idle }
+        XCTAssertEqual(harness.copied, ["Ping test"])
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        XCTAssertEqual(state.waitingWords?.isCopied, false)
+        state.keepWaitingWordsForLater()
+        XCTAssertEqual(state.waitingWords?.words, "Second take")
+    }
+
+    func testDeleteAllForgetsBothWaitingTakesWithoutHistory() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        let state = try await twoTakesThatCannotLand()
+        state.clearHistory()
+        try await until("deletion") { !state.isClearingHistory }
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.recoveredText)
+        XCTAssertNil(state.lastNotice?.recoverableText)
+        XCTAssertTrue(state.menuTakes.isEmpty)
+        XCTAssertFalse(state.canClearHistory)
+    }
+
+    func testQuittingForgetsBothWaitingTakesWithoutHistory() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        let state = try await twoTakesThatCannotLand()
+        state.forgetWhatStaysUntilQuit()
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.recoveredText)
+        XCTAssertTrue(state.menuTakes.isEmpty)
+        XCTAssertFalse(state.canClearHistory)
+    }
+
+    func testWithHistoryOnlyTheSecondTakeWaits() async throws {
+        let state = try await twoTakesThatCannotLand(.pasteNotRead)
+        XCTAssertEqual(Set(state.history.map(\.text)), ["Ping test", "Second take"])
+        XCTAssertEqual(harness.copied, ["Ping test", "Second take"])
+        XCTAssertEqual(state.waitingWords?.words, "Second take")
+        state.keepWaitingWordsForLater()
+        XCTAssertNil(state.waitingWords)
+    }
+
+    func testAFailedPasteLastCannotReplaceAnOlderUnsavedCard() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        let state = try await earlierCardWaits()
+        await harness.inserter.setError(.pasteNotRead)
+        state.pasteLastTake()
+        try await until("the failed paste") { state.dictationState == .idle }
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        XCTAssertEqual(state.lastTakeText, "Second take")
+    }
+
     /// The card that comes back shows the first words; its button and the menu's row give
     /// those. The shortcut stays on the newest, and nothing promises more.
     func testTheCardThatComesBackActsOnItsOwnWords() async throws {
