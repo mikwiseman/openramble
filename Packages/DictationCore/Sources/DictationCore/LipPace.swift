@@ -12,7 +12,7 @@ struct LipPace: Sendable, Equatable {
 
     /// - Parameter isDone: the lips answered. If not, they would have needed at least as long.
     mutating func took(_ time: Duration, for film: Double, isDone: Bool) {
-        let now = time / .seconds(1) / max(film, Self.shortest)
+        let seconds: Double = time / .seconds(1), now = seconds / max(film, Self.shortest)
         guard now.isFinite, now >= 0 else { return }
         perSecond = isDone ? now : max(perSecond ?? 0, now)
     }
@@ -20,6 +20,6 @@ struct LipPace: Sendable, Equatable {
     /// Whether a film would be read in that time. Yes, as long as nobody knows.
     func isRead(_ film: Double, within time: Duration) -> Bool {
         guard let perSecond else { return true }
-        return .seconds(perSecond * max(film, Self.shortest)) <= time
+        return Duration.seconds(perSecond * max(film, Self.shortest)) <= time
     }
 }
