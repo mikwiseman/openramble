@@ -589,10 +589,11 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertNil(state.lipReadingSource(), "off until somebody switches it on")
 
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        state.early.choices[Experiment.aimAtMe.id] = false
         XCTAssertNil(state.lipReadingSource(), "nor while the MacBook doesn't aim")
-        state.early = Self.aiming
-        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, file.path)
-        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")), "the lips need a taught voice")
+        state.early = EarlyAccess()
+        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, EarlyAccess.isOffered ? file.path : nil)
+        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()), "the lips need a taught voice")
         XCTAssertTrue(state.lipsNeedVoiceLock)
         XCTAssertTrue(state.writeOnlyMe(true), "the press beside it leads into the lesson")
         state.voiceLockEnabled = true
@@ -609,7 +610,8 @@ final class LipReadingAppTests: XCTestCase {
         let camera = FakeLipCamera(mode: .normal(delay: 0, duration: 2.0))
         let joiner = FakeJoiner { LipPieceJoinResult(joinedText: $0.todayText.replacingOccurrences(of: "bat", with: "cat")) }
         let state = try await configureReadyApp(text: "the bat sat", camera: camera, joiner: joiner, clock: clock)
-        for early in [EarlyAccess(isOn: true), EarlyAccess(isOn: false, choices: Self.aiming.choices)] {
+        let without = EarlyAccess(isOn: true, choices: [Experiment.aimAtMe.id: false])
+        for early in [without, EarlyAccess(isOn: false, choices: without.choices)] {
             state.early = early
             XCTAssertNil(state.lipReadingSource())
             let pasted = try await dictate(state, clock: clock)
@@ -617,7 +619,7 @@ final class LipReadingAppTests: XCTestCase {
             XCTAssertEqual(camera.starts, 0)
             XCTAssertEqual(joiner.calls, 0)
         }
-        state.early.isOn = true
+        state.early = Self.aiming
         let withLips = try await dictate(state, clock: clock)
         XCTAssertEqual(withLips, "The cat sat")
         XCTAssertEqual(camera.starts, 1)
@@ -667,6 +669,7 @@ final class LipReadingAppTests: XCTestCase {
 
         XCTAssertNil(state.lipReadingSource())
         harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
         let pasted = try await dictate(state, clock: clock)
         XCTAssertEqual(pasted, "The bat sat")
         XCTAssertEqual(cameraFactoryCalls.entries, [])
@@ -884,8 +887,8 @@ final class LipReadingAppTests: XCTestCase {
         let beforeLock = camera.cancelAlls
         harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
         try await waitUntil { camera.cancelAlls > beforeLock && !camera.isActive }
-        state.controller?.cancel()
         try await waitUntil { state.dictationState == .idle }
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
 
         // 2. Display sleep (`screensDidSleepNotification`)
         harness.monitor.onPress?()
@@ -912,8 +915,8 @@ final class LipReadingAppTests: XCTestCase {
         let beforeSwitch = camera.cancelAlls
         harness.workspaceNotifications.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
         try await waitUntil { camera.cancelAlls > beforeSwitch && !camera.isActive }
-        state.controller?.cancel()
         try await waitUntil { state.dictationState == .idle }
+        harness.workspaceNotifications.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
 
         // 5. Audio recording starts (`startRecording`)
         harness.monitor.onPress?()
@@ -1265,6 +1268,16 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertEqual(
             VisionFaceFinder.selectPrimaryFace(from: [largeForeground, smallBackground]),
             largeForeground
+        )
+        // The other one is measured as the first one is, also where it has no landmarks.
+        XCTAssertNil(VisionFaceFinder.nextSize(beside: largeForeground, widths: [120]))
+        XCTAssertEqual(
+            try XCTUnwrap(VisionFaceFinder.nextSize(beside: largeForeground, widths: [40, 120, 60])),
+            largeForeground.faceWidth / 2, accuracy: 1e-9
+        )
+        XCTAssertEqual(
+            try XCTUnwrap(VisionFaceFinder.nextSize(beside: largeForeground, widths: [120, 120])),
+            largeForeground.faceWidth, accuracy: 1e-9
         )
     }
 

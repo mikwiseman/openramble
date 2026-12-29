@@ -142,7 +142,7 @@ extension AppState {
         voicePack.switchOn(language)
     }
 
-    /// Connects the store behind "Only my voice", "Also read my lips" and the
+    /// Connects the store behind "Only my voice", "Read my lips" and the
     /// better models for a language.
     func connectVoicePack(modelsRoot: URL, downloader: any ModelDownloading) {
         voicePack.computePlan = { [weak self] in
@@ -158,7 +158,6 @@ extension AppState {
         voicePack.onExtraModelsRemoved = { [weak self] in
             self?.clearVoiceCleanerOwner()
         }
-        voicePack.offersLipReader = { [weak self] in self?.early.isOn == true }
         voicePack.onLipReader = { [weak self] isHere in
             if isHere { self?.switchOnWhatTheLipsNeed() } else { self?.restLipJoiner() }
         }

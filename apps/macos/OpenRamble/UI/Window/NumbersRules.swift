@@ -199,8 +199,8 @@ enum NumbersAnswers {
             return NumbersAnswer(
                 sentence: L10n.mac("My lips have said nothing yet."),
                 lines: [
-                    isOn ? L10n.mac("Ramble reads them when it is loud or when I whisper, and counts from now on.")
-                        : L10n.mac("Ramble can read them when it is loud or when I whisper."),
+                    isOn ? L10n.mac("Ramble reads them when I whisper in English, and counts from now on.")
+                        : L10n.mac("Ramble can read them when I whisper in English."),
                 ]
             )
         }

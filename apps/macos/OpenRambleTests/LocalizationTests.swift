@@ -117,7 +117,7 @@ final class LocalizationTests: XCTestCase {
     func testTheQuestionForTheCameraNamesTheLips() throws {
         for language in AppLanguage.allCases {
             let question = try XCTUnwrap(strings("InfoPlist", in: language)["NSCameraUsageDescription"], "\(language)")
-            XCTAssertTrue(question.contains(L10n.tr("Also read my lips", language: language)), "\(language): \(question)")
+            XCTAssertTrue(question.contains(L10n.tr("Read my lips", language: language)), "\(language): \(question)")
         }
         var app = URL(fileURLWithPath: #filePath)
         for _ in 0..<2 { app.deleteLastPathComponent() }
@@ -216,6 +216,15 @@ final class LocalizationTests: XCTestCase {
 
     /// Two lines with one key are one string: the app reads either of them and
     /// says nothing about the other. A merge of two branches leaves such a pair.
+    /// The switch is called "Only me". Its old name is only for those who look for it.
+    func testNothingOnTheScreenUsesTheOldNameOfOnlyMe() throws {
+        for language in AppLanguage.allCases where language != .english {
+            for (key, text) in try strings("Glossary", in: language) {
+                XCTAssertFalse((key + text).contains("Voice Lock"), "\(language): \(text)")
+            }
+        }
+    }
+
     func testNoTableNamesAStringTwice() throws {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }

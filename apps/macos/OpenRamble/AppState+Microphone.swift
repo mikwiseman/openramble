@@ -46,12 +46,19 @@ extension AppState {
         }
     }
 
-    /// Nobody was heard, and the microphone stood low: that is what the person can change.
-    /// - Parameter isDeadSilent: it gave no sound at all, which only a muted one explains.
-    func explainSilence(_ usual: DictationNotice?, isDeadSilent: Bool) -> DictationNotice? {
-        guard let takeLevel, isLow(takeLevel), !isDeadSilent || takeLevel.position <= 0 else { return nil }
+    /// Nobody was heard, and the microphone stood low, or only the lips moved: that is what
+    /// the person can change.
+    func explainSilence(_ usual: DictationNotice?, _ unheard: Unheard) -> DictationNotice? {
         // Without History the first message also says how long the sound stays.
         let saysMore = historyRetention == .never ? usual?.message : nil
+        guard let takeLevel, isLow(takeLevel), unheard != .deadSilent || takeLevel.position <= 0 else {
+            guard unheard == .onlyLips else { return nil }
+            return DictationNotice(
+                kind: usual?.kind ?? .info,
+                message: [saysMore, ReadsMyLipsCopy.louder()].compactMap(\.self).joined(separator: " "),
+                wordsDidNotLand: true
+            )
+        }
         return DictationNotice(
             kind: usual?.kind ?? .info,
             message: saysMore.map { $0 + " " + takeLevel.advice }

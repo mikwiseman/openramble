@@ -119,6 +119,7 @@ private actor HeldRecognizer {
 private final class QueueInserter: TextInserting, @unchecked Sendable {
     private let lock = NSLock()
     private var held = false
+    private var waitingForRelease = false
     private var front = "Letter"
     private var landed: [String] = []
     private var refused: Set<String> = []
@@ -127,6 +128,7 @@ private final class QueueInserter: TextInserting, @unchecked Sendable {
     private var waits = 0
 
     var pasted: [String] { lock.withLock { landed } }
+    var isWaitingForRelease: Bool { lock.withLock { waitingForRelease } }
     func setHeld(_ value: Bool) { lock.withLock { held = value } }
     func setFront(_ app: String) { lock.withLock { front = app } }
     func refuse(_ text: String) { lock.withLock { _ = refused.insert(text) } }
@@ -142,11 +144,14 @@ private final class QueueInserter: TextInserting, @unchecked Sendable {
     }
 
     func insert(_ text: String, into target: TargetApplication?) async throws {
+        defer { lock.withLock { waitingForRelease = false } }
         for turn in 0... {
             if !lock.withLock({ held }) { break }
+            lock.withLock { waitingForRelease = true }
             if turn == 50 { throw TextInsertionError.modifiersStillHeld }
             try await Task.sleep(for: .milliseconds(10))
         }
+        try Task.checkCancellation()
         if lock.withLock({ refused.contains(text) }) { throw TextInsertionError.targetChanged }
         lock.withLock { landed.append("\(text) > \(target?.localizedName ?? "nowhere")") }
         while lock.withLock({ isHoldingOn }) { try await Task.sleep(for: .milliseconds(2)) }
@@ -231,6 +236,46 @@ final class NextTakeTests: XCTestCase {
     }
 
     // MARK: - Nothing is lost
+
+    func testScreenLockKeepsBothTakesWaitingButTheNextOneLands() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        press(controller, in: "Chat")
+        try await until("the second microphone") { await capture.opened.count == 2 }
+
+        controller.stopForSessionLock()
+        try await until("both microphones to close") { await capture.closed.count == 2 }
+
+        // Back at the keyboard before either take has its words.
+        press(controller, in: "Notes")
+        try await until("the third microphone") { await capture.opened.count == 3 }
+        release(controller)
+        for number in 1...3 { await recognizer.letWrite(number) }
+        try await until("all words") { controller.state == .idle }
+        XCTAssertEqual(notices.compactMap(\.recoverableText), ["First.", "Second."])
+        XCTAssertEqual(notices.compactMap(\.insertionFailure), [.pasteNotRead, .pasteNotRead])
+        XCTAssertEqual(inserter.pasted, ["Third. > Notes"])
+    }
+
+    func testScreenLockWhilePasteWaitsForAModifierKeepsTheWords() async throws {
+        let controller = makeController()
+        await recognizer.letWrite(1)
+        press(controller)
+        try await until("the microphone") { controller.state == .listening }
+        controller.stop()
+        try await until("the paste to wait for the modifier") { inserter.isWaitingForRelease }
+
+        // A press that has no microphone yet must not open it behind the lock.
+        press(controller)
+        XCTAssertTrue(controller.isNextTakeOpen)
+        controller.stopForSessionLock()
+        XCTAssertFalse(controller.isTakeWaiting)
+        inserter.setHeld(false)
+        try await until("the words") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, [])
+        XCTAssertEqual(controller.pendingRecovery?.text, "First.")
+        XCTAssertEqual(notices.first?.insertionFailure, .pasteNotRead)
+    }
 
     func testTheNextTakeIsHeardAtOnceAndBothLandInOrderAndInTheirOwnWindows() async throws {
         let controller = makeController()
@@ -701,7 +746,30 @@ final class NextTakeTests: XCTestCase {
         try await until("all words") { controller.state == .idle }
         XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Letter"])
         XCTAssertFalse(controller.isHandsFreeActive)
-        XCTAssertEqual(isHandsFree.last, false)
+        XCTAssertEqual(isHandsFree, [true, false], "Handover did not start a new recording")
+    }
+
+    func testHandsFreeStaysOnWhileTwoEarlierTakesAreWritten() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        press(controller)
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        release(controller)
+        try await until("the second microphone to close") { await capture.closed.count == 2 }
+
+        press(controller)
+        inserter.setHeld(false)
+        controller.promoteToHandsFree()
+        try await until("the third microphone") { await capture.opened.count == 3 }
+        await recognizer.letWrite(1)
+        try await until("the second take") { await recognizer.asked == [1, 2] }
+        XCTAssertTrue(controller.isHandsFreeActive)
+        controller.stopHandsFree()
+        try await until("the third microphone to close") { await capture.closed.count == 3 }
+        await recognizer.letWrite(2)
+        await recognizer.letWrite(3)
+        try await until("all three takes") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted.count, 3)
     }
 
     func testAHandsFreeTakeEndsWhileTheLastOneIsWritten() async throws {

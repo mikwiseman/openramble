@@ -97,6 +97,22 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertFalse(off.tries(bold))
     }
 
+    /// The microphones ask the saved settings, everything else asks the app: both have to
+    /// say the same, or whispers stay unaimed while everything looks switched on.
+    func testWhisperingBesideOthersIsForEverybody() {
+        let defaults = harness.defaults
+        XCTAssertFalse(EarlyAccess(in: defaults).isOn)
+        XCTAssertTrue(EarlyAccess().tries(.aimAtMe, isOffered: true))
+        XCTAssertEqual(EarlyAccess(in: defaults).tries(.aimAtMe), EarlyAccess.isOffered)
+        XCTAssertFalse(EarlyAccess().tries(.aimAtMe, isOffered: false), "nobody has timed it on an Intel Mac")
+        for early in [Experiment.whisperOwner, .otherRussian, .otherWhispers] {
+            XCTAssertFalse(EarlyAccess().tries(early, isOffered: true), early.id)
+        }
+
+        EarlyAccess(choices: [Experiment.aimAtMe.id: false]).save(in: defaults)
+        XCTAssertFalse(EarlyAccess(in: defaults).tries(.aimAtMe, isOffered: true), "a person's own no stays")
+    }
+
     func testEachExperimentHasItsOwnSwitch() {
         var early = EarlyAccess(isOn: true)
         XCTAssertTrue(early.tries(calm), "it starts on")
@@ -151,13 +167,51 @@ final class EarlyAccessTests: XCTestCase {
     // MARK: - What the row says
 
     func testTheLineUnderTheSwitchSaysWhereYouAre() {
-        let off = EarlyAccess().hint(experiments: [calm], language: .english)
-        let empty = EarlyAccess(isOn: true).hint(experiments: [], language: .english)
-        let full = EarlyAccess(isOn: true).hint(experiments: [calm], language: .english)
+        let off = EarlyAccess().hint(rows: [calm], language: .english)
+        let empty = EarlyAccess(isOn: true).hint(rows: [], language: .english)
+        let full = EarlyAccess(isOn: true).hint(rows: [calm], language: .english)
 
         XCTAssertTrue(off.contains("faults"), "said before anybody turns it on")
-        XCTAssertTrue(empty.contains("nothing to try"))
+        XCTAssertEqual(empty, off, "nothing stands below")
         XCTAssertTrue(full.contains("everything below stops"))
+    }
+
+    /// What is new simply works. What somebody once chose otherwise stays theirs, and can be
+    /// found again.
+    func testARowStandsOnlyWhereThePersonChoseOtherwise() {
+        let question = Experiment(
+            id: "question", title: { _ in "Tea or coffee" }, sentence: { _ in "Nobody else can say" }, startsOn: false,
+            asksThePerson: true
+        )
+        func rows(_ choices: [String: Bool]) -> [String] {
+            EarlyAccess(isOn: true, choices: choices).rows(of: [calm, bold, question]).map(\.id)
+        }
+        XCTAssertEqual(rows([:]), ["question"])
+        XCTAssertEqual(rows(["calm": true, "bold": false]), ["question"], "that is what Ramble does anyway")
+        XCTAssertEqual(rows(["calm": false]), ["calm", "question"])
+        XCTAssertEqual(rows(["bold": true]), ["bold", "question"])
+        XCTAssertTrue(EarlyAccess(isOn: true, choices: ["bold": true]).tries(bold))
+
+        // What everybody has but waits for the person can be found before it was ever used.
+        let waiting = Experiment(
+            id: "waiting", title: { _ in "For everybody" }, sentence: { _ in "Off until you say so" }, startsOn: false,
+            isForEverybody: true
+        )
+        for choices in [[:], ["waiting": true], ["waiting": false]] {
+            XCTAssertEqual(EarlyAccess(choices: choices).rows(of: [calm, waiting]).map(\.id), ["waiting"])
+        }
+        XCTAssertFalse(EarlyAccess().tries(waiting, isOffered: true))
+        XCTAssertTrue(EarlyAccess(choices: ["waiting": true]).tries(waiting, isOffered: true))
+    }
+
+    /// Nobody has to find a switch to whisper.
+    func testWhisperingHasNoSwitch() {
+        let whispers: [Experiment] = [.aimAtMe, .whisperOwner, .otherWhispers]
+        let early = EarlyAccess(isOn: true)
+        XCTAssertTrue(early.tries(.aimAtMe))
+        XCTAssertTrue(early.tries(.otherWhispers))
+        XCTAssertFalse(early.tries(.whisperOwner), "in a new chair it lets whispers wait for a click")
+        XCTAssertTrue(early.rows(of: whispers).isEmpty)
     }
 
     // MARK: - What worked
@@ -203,7 +257,8 @@ final class EarlyAccessTests: XCTestCase {
 
     // MARK: - The row
 
-    /// Off it is one row. On, every experiment has a row, and one more asks how it went.
+    /// Off it is one row. On, one more asks how it went, and what the person chose
+    /// otherwise has a row.
     func testTheRowOpensWithTheSwitch() throws {
         try XCTSkipUnless(EarlyAccess.isOffered)
         let state = harness.makeState()
@@ -217,6 +272,17 @@ final class EarlyAccessTests: XCTestCase {
         state.early.isOn = true
         let empty = height([])
         XCTAssertGreaterThan(empty, off * 1.5)
+        XCTAssertEqual(height([calm, bold]), empty)
+        state.early.choices = ["calm": false, "bold": true]
         XCTAssertGreaterThan(height([calm, bold]), empty + off)
+
+        // Off again, there is only what everybody has and this person turned off.
+        state.early.isOn = false
+        XCTAssertEqual(height([calm, bold]), off)
+        var proven = calm
+        proven.isForEverybody = true
+        XCTAssertGreaterThan(height([proven, bold]), off * 1.5)
+        state.early.choices = [:]
+        XCTAssertEqual(height([proven, bold]), off)
     }
 }

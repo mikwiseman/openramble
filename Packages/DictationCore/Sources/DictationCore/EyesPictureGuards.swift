@@ -12,12 +12,16 @@ public struct EyesFaceObservation: Sendable, Equatable {
     public let centerY: Double
     /// Characteristic face/mouth box size in upright source pixels (`> 0`).
     public let size: Double
+    /// The size of the largest other face in the picture, measured like `size`. Nil where
+    /// nobody measured one.
+    public let nextSize: Double?
 
-    public init(faceCount: Int, centerX: Double, centerY: Double, size: Double) {
+    public init(faceCount: Int, centerX: Double, centerY: Double, size: Double, nextSize: Double? = nil) {
         self.faceCount = max(0, faceCount)
         self.centerX = centerX.isFinite ? centerX : 0
         self.centerY = centerY.isFinite ? centerY : 0
         self.size = size.isFinite && size > 0 ? size : 0
+        self.nextSize = nextSize
     }
 
     public var isSingleValidFace: Bool {

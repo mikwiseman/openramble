@@ -28,6 +28,28 @@ final class AimedPiecesTests: XCTestCase {
         XCTAssertEqual(aimed.pieces.map(\.range), [0..<18 * second, 18 * second..<40 * second, 40 * second..<43 * second])
     }
 
+    /// While the MacBook goes over to its three microphones, one alone hears the first word.
+    func testWhatOneMicrophoneHeardFirstStaysAndIsNoGap() {
+        var aimed = AimedPieces(from: second), windows: [Range<Int>] = []
+        var whole: [Float] = []
+        for (from, to) in [(0, 5), (5, 14), (14, 40)] {
+            whole += aimed.sound(heard(to - from), from: from * second, stays: true) { windows.append($0); return ([Float](repeating: 2, count: $0.count), self.nobody) }
+        }
+        XCTAssertEqual(windows, [second..<5 * second, second..<14 * second, 6 * second..<36 * second, 28 * second..<40 * second])
+        XCTAssertEqual(Array(whole[..<second]), heard(1))
+        XCTAssertEqual(Array(whole[second...]), [Float](repeating: 2, count: 39 * second))
+        XCTAssertEqual(aimed.pieces.first?.range, second..<5 * second)
+        XCTAssertEqual(aimed.signs.map(\.range), [0..<5 * second, 5 * second..<14 * second, 14 * second..<36 * second, 36 * second..<40 * second])
+        XCTAssertTrue(AimSigns.isNobody(aimed.signs, of: 40 * second, firstWords: 0), "nobody has spoken in it")
+    }
+
+    /// Nothing can be aimed before the three have begun.
+    func testATakeThatEndsBeforeTheThreeIsLeftAlone() {
+        var aimed = AimedPieces(from: 2 * second)
+        XCTAssertEqual(aimed.sound(heard(1), from: 0, stays: true) { _ in XCTFail(); return nil }, heard(1))
+        XCTAssertTrue(aimed.signs.isEmpty)
+    }
+
     /// A pause is read before anybody knows whether the take ends there.
     func testAPauseLeavesNothingBehind() {
         var aimed = AimedPieces()

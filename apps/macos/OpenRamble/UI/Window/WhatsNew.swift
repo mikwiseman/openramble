@@ -13,9 +13,6 @@ import Observation
 enum WhatsNew {
     static let key = "lastSeenReleaseMilestone"
     static let currentMilestone = "0.75"
-    /// The last one whose news are in the sheet. Whoever saw them has only the
-    /// whisper left to find.
-    static let sheetMilestone = "0.72"
 
     /// Hardware and language capabilities used to filter which release cards
     /// apply to this Mac.
@@ -36,7 +33,7 @@ enum WhatsNew {
         case englishModel
         case russianModel
         case cafeVoiceLock
-        case sleepingGooseWhisper
+        case whisper
         case voiceControls
         case voiceNoteVsMeeting
 
@@ -54,7 +51,7 @@ enum WhatsNew {
             switch self {
             case .englishModel: .english
             case .russianModel: .russian
-            case .cafeVoiceLock, .sleepingGooseWhisper, .voiceControls, .voiceNoteVsMeeting: nil
+            case .cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting: nil
             }
         }
 
@@ -62,7 +59,7 @@ enum WhatsNew {
             switch self {
             case .englishModel, .russianModel: "text.badge.checkmark"
             case .cafeVoiceLock: "person.wave.2"
-            case .sleepingGooseWhisper: "waveform"
+            case .whisper: "waveform"
             case .voiceControls: "command"
             case .voiceNoteVsMeeting: "record.circle"
             }
@@ -72,8 +69,8 @@ enum WhatsNew {
             switch self {
             case .englishModel: SecondEarWords.title(for: [.english])
             case .russianModel: SecondEarWords.title(for: [.russian])
-            case .cafeVoiceLock: L10n.mac("Café Voice Lock", language: language)
-            case .sleepingGooseWhisper: L10n.mac("Sleeping Goose whisper check", language: language)
+            case .cafeVoiceLock: HearsChoice.onlyMe.title(language: language)
+            case .whisper: L10n.mac("Whisper", language: language)
             case .voiceControls: L10n.mac("Voice controls", language: language)
             case .voiceNoteVsMeeting where !hasSystemAudio: L10n.tr("Voice note", language: language)
             case .voiceNoteVsMeeting: L10n.mac("Voice note or meeting", language: language)
@@ -90,10 +87,10 @@ enum WhatsNew {
                 SecondEarWords.whatItDoes
             case .cafeVoiceLock:
                 L10n.mac("Hear how Ramble keeps your voice and filters out a stranger talking beside you.", language: language)
-            case .sleepingGooseWhisper:
-                L10n.mac("Read one line aloud, then whisper it, and compare what Ramble hears.", language: language)
+            case .whisper:
+                L10n.mac("Whisper, and Ramble writes it.", language: language)
             case .voiceControls:
-                L10n.mac("Open a local command sheet to jump to settings or switch who Ramble hears.", language: language)
+                L10n.mac("Ask Ramble to open a setting or to hear only you.", language: language)
             case .voiceNoteVsMeeting where !hasSystemAudio:
                 L10n.mac(
                     "Press %@ or click Record. Starts right away.",
@@ -113,7 +110,7 @@ enum WhatsNew {
             switch self {
             case .voiceControls: "⇧⌘K"
             case .voiceNoteVsMeeting: "⌘N"
-            case .englishModel, .russianModel, .cafeVoiceLock, .sleepingGooseWhisper: nil
+            case .englishModel, .russianModel, .cafeVoiceLock, .whisper: nil
             }
         }
 
@@ -159,9 +156,7 @@ enum WhatsNew {
         if context.canTellVoices, context.language != .hebrew {
             list.append(.cafeVoiceLock)
         }
-        if GameRules.supports(context.language) {
-            list.append(.sleepingGooseWhisper)
-        }
+        list.append(.whisper)
         if VoiceControlSheet.menuTitle(for: context.language) != nil {
             list.append(.voiceControls)
         }
@@ -178,21 +173,6 @@ enum WhatsNew {
         returning && !features.isEmpty && isOlder(lastSeen, than: current)
     }
 
-    /// What the card on Home leads to.
-    enum Offer: Equatable, Sendable {
-        /// The whisper on the walk around Ramble, and the lips after it.
-        case tryWhisper
-        case sheet
-    }
-
-    /// One press into the thing itself, where this Mac can do it. The sheet is only for
-    /// whoever hasn't seen it, and it stays in the Help menu.
-    static func offer(lastSeen: String?, canWhisper: Bool, features: [Feature]) -> Offer? {
-        guard isOlder(lastSeen) else { return nil }
-        if canWhisper { return .tryWhisper }
-        return isOlder(lastSeen, than: sheetMilestone) && !features.isEmpty ? .sheet : nil
-    }
-
     /// The calm Home card steps aside while dictating, recording, or when a
     /// critical recovery card needs attention.
     static func cardVisible(
@@ -202,14 +182,6 @@ enum WhatsNew {
         needsHelp: Bool
     ) -> Bool {
         isOffered && !isTaking && !isRecording && !needsHelp
-    }
-
-    static func cardSummary(for features: [Feature], language: AppLanguage = L10n.shared.language) -> String {
-        if let first = features.first(where: { $0.model != nil }) { return first.summary(language: language) }
-        if features.contains(.cafeVoiceLock), features.contains(.voiceControls) {
-            return L10n.mac("Hear Voice Lock in a café, check a whisper, and try voice controls.", language: language)
-        }
-        return L10n.mac("Try what’s new in Ramble, right on this Mac.", language: language)
     }
 }
 
@@ -232,14 +204,11 @@ extension AppState {
         WhatsNew.features(for: whatsNewContext)
     }
 
-    /// What the card on Home offers now, and nil where there is none.
-    var whatsNewOffer: WhatsNew.Offer? {
-        guard showsWhatsNewCard else { return nil }
-        let facts = aroundFacts
-        return WhatsNew.offer(
-            lastSeen: defaults.string(forKey: WhatsNew.key), canWhisper: facts.isReady && facts.canWhisper,
-            features: whatsNewFeatures
-        )
+    /// Whether the card on Home leads to a whisper now. It comes once a whisper can be tried,
+    /// and nothing else stands in its place before: a card that turns into another one, or
+    /// goes while the speech model starts, is only noise. All that is new stays in the Help menu.
+    var offersWhatsNew: Bool {
+        showsWhatsNewCard && aroundFacts.isReady && (isEngineReady || hasEngineBeenReady)
     }
 
     /// Called once on launch from `isPastTheFirstRun()`.

@@ -268,6 +268,9 @@ class TheWay(unittest.TestCase):
         self.origin, self.root = self.place / "origin.git", self.place / "work"
         self.git("init", "--quiet", "--bare", "--initial-branch=main", str(self.origin), cwd=self.place)
         self.git("clone", "--quiet", str(self.origin), str(self.root), cwd=self.place)
+        # git tidies up in the background after a push and a commit, and would still write while the folder goes away.
+        self.git("config", "receive.autogc", "false", cwd=self.origin)
+        self.git("config", "maintenance.auto", "false")
         for name in ("scripts/update-appcast.py", "scripts/ci/dictation.py"):
             self.write(name, (ROOT / name).read_text())
         self.write("apps/macos/project.yml", '    MARKETING_VERSION: "0.73.0"\n    CURRENT_PROJECT_VERSION: "154"\n')
@@ -403,6 +406,60 @@ class TheWay(unittest.TestCase):
         self.run_it("--try")
         self.assertEqual(self.offered(), [("153", None)])
         self.assertFalse([line for line in self.ran() if line.startswith("gh release")])
+
+    def built(self):
+        return len([line for line in self.ran() if line.startswith("build-dmg.sh")])
+
+    def test_what_was_tried_goes_out_as_it_is(self):
+        self.run_it("--try")
+        self.run_it("--rest-elsewhere")
+        self.assertEqual(self.built(), 1)
+        self.assertEqual(self.offered(), [("153", None), ("153.1", "early")])
+        self.assertTrue(any(re.match(r"gh release upload early-153.1 \S+/symbols.zip ", line) for line in self.ran()))
+        # The version that people have was asked again: another one may be out by now.
+        self.assertEqual(self.stood_in["accepts"].call_count, 2)
+        # Nothing of it is left for the next number.
+        self.run_it("--rest-elsewhere")
+        self.assertEqual(self.built(), 2)
+
+    def test_another_commit_or_another_image_is_built(self):
+        self.run_it("--try")
+        self.write("new.txt", "x")
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "-m", "one more")
+        self.git("push", "--quiet", "origin", "feature")
+        self.run_it("--try")
+        self.assertEqual(self.built(), 2)
+        # Somebody built something else there since.
+        (self.root / "artifacts/dmg/OpenRamble-0.73.0.dmg").write_text("another one")
+        self.run_it("--rest-elsewhere")
+        self.assertEqual(self.built(), 3)
+
+    def test_a_trial_that_was_red_leaves_nothing_to_publish(self):
+        self.stood_in["accepts"].side_effect = early.Stop("another signer")
+        with self.assertRaises(early.Stop):
+            self.run_it("--try")
+        self.stood_in["accepts"].side_effect = None
+        self.run_it("--rest-elsewhere")
+        self.assertEqual(self.built(), 2)
+
+    def test_the_branch_that_was_only_for_its_test_goes(self):
+        sha = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "HEAD:refs/heads/early/lips", "main:refs/heads/early/other")
+        self.git("commit", "--quiet", "--allow-empty", "-m", "the next one")
+        self.git("push", "--quiet", "origin", "HEAD:refs/heads/early/next")
+        self.git("checkout", "--quiet", "--detach", sha)
+        self.git("commit", "--quiet", "--allow-empty", "-m", "the one")
+        self.git("push", "--quiet", "origin", "HEAD:refs/heads/early/one")
+
+        def left():
+            return self.git("for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads/early", cwd=self.origin).split()
+        # GitHub hasn't made the tag, so nothing else would hold the commit.
+        self.run_it("--rest-elsewhere")
+        self.assertEqual(left(), ["early/lips", "early/next", "early/one", "early/other"])
+        self.program(self.place / "bin/gh", f"[[ $2 != create ]] || git -C {self.origin} tag $3 {self.git('rev-parse', 'HEAD')}")
+        self.run_it("--rest-elsewhere")
+        self.assertEqual(left(), ["early/lips", "early/next", "early/other"])
 
     def test_nothing_goes_out_when_one_of_the_three_is_red(self):
         for red in (["proof.py", "swift"], ["build-dmg.sh"], ["open-in-an-empty-home.sh"], ["check-network-surface.sh"]):
@@ -608,6 +665,38 @@ class TheWay(unittest.TestCase):
             self.run_it()
         self.assertEqual(self.offered(), [("153", None), ("153.1", "early")])
         self.assertEqual(self.git("show", "main:theirs.txt", cwd=self.origin), "x")
+
+
+class Signing(unittest.TestCase):
+    """The function of build-dmg.sh that asks Apple's clock."""
+
+    def sealed(self, silent):
+        script = (ROOT / "scripts/build-dmg.sh").read_text()
+        begin = script.index("  sealed() {\n")
+        function = script[begin:script.index("\n  }\n", begin) + 5]
+        with tempfile.TemporaryDirectory() as folder:
+            place = Path(folder)
+            (place / "codesign").write_text(
+                f'#!/bin/bash\necho "$*" >> {place}/asked\n[[ $(wc -l < {place}/asked) -gt {silent} ]]\n')
+            (place / "sleep").write_text("#!/bin/bash\n")
+            for name in ("codesign", "sleep"):
+                (place / name).chmod(0o755)
+            run = subprocess.run(
+                ["bash", "-c", f"set -euo pipefail\nCODESIGN_ARGS=(--force)\nDEVELOPER_ID='Mik (1)'\n{function}"
+                 "\nsealed --options runtime 'the app'\necho goes on"],
+                capture_output=True, text=True, env={"PATH": f"{place}:{os.environ['PATH']}"})
+            return run, (place / "asked").read_text().splitlines()
+
+    def test_a_moment_without_network_is_waited_for(self):
+        run, asked = self.sealed(silent=2)
+        self.assertIn("goes on", run.stdout)
+        self.assertEqual(asked, ["--force --timestamp --sign Mik (1) --options runtime the app"] * 3)
+
+    def test_a_signature_that_never_comes_stops_the_version(self):
+        run, asked = self.sealed(silent=99)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertNotIn("goes on", run.stdout)
+        self.assertEqual(len(asked), 5)
 
 
 if __name__ == "__main__":

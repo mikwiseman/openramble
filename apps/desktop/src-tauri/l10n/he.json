@@ -349,6 +349,7 @@
   "take.sample": "ככה",
   "take.showAll": "הצגת הכול",
   "take.starting": "מפעיל את המיקרופון",
+  "take.tooShort": "קצר מדי. החזיקו את המקש לחוץ עוד קצת.",
   "take.truncated": "נעצר אחרי 10 דקות. מה שנאמר הוקלד.",
   "take.voiceLocked": "קול אחר. לא הוקלד דבר.",
   "take.voiceLockedHeld": "קול אחר. השמע נמצא בהיסטוריה עד ליציאה מ-Ramble.",

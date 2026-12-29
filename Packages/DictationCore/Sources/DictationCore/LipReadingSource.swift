@@ -399,6 +399,9 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
     private let lock = NSLock()
     private var phase: Phase = .active
     private var wasFilmRead = false
+    private var seen = LipsReport.Sight()
+
+    var sight: LipsReport.Sight { lock.withLock { seen } }
 
     public init(
         sessionID: DictationSessionID,
@@ -441,9 +444,19 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         }
         guard isFirst else { return .empty }
         sound.close()
-        guard let take = await camera.value, lock.withLock({ phase == .finishing }) else { return .empty }
+        guard let take = await camera.value, lock.withLock({
+            seen.isOpen = true
+            return phase == .finishing
+        }) else { return .empty }
         let snapshot = await take.finish(audioEndTimestamp: audioEndTimestamp)
-        lock.withLock { if phase == .finishing { phase = .finished } }
+        let faces = snapshot.cuts.count { $0.faceSeen }
+        let times = snapshot.cuts.map(\.timestampSeconds)
+        let seconds = (times.max() ?? 0) - (times.min() ?? 0)
+        lock.withLock {
+            seen.face = Double(faces) / Double(max(1, snapshot.cuts.count))
+            seen.pictures = seconds > 0 ? Int((Double(times.count - 1) / seconds).rounded()) : nil
+            if phase == .finishing { phase = .finished }
+        }
         await forwarder.value
         return snapshot
     }
@@ -457,6 +470,9 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
             return true
         }
     }
+
+    /// The reader was asked and had nothing to say, and this is why.
+    func lipsGaveNothing(_ why: LipsReport.Outcome) { lock.withLock { seen.problem = why } }
 
     /// The take is over: stops the camera if it still runs, and frees what the reader has
     /// of it. It may be through with a film that nobody asks about any more: nothing else
@@ -576,18 +592,9 @@ public enum LipReadingCoordinator {
         pictures: @Sendable () async -> LipCutTakeSnapshot,
         source: LipReadingSource
     ) async -> PreparedTake {
-        let snapshot = await pictures()
-        guard snapshot.seenCount > 0 else { return .skip(.noValidCrops) }
+        let film = LipFilm(await pictures()), snapshot = film.snapshot
+        guard film.problem == nil else { return .skip(.noValidCrops) }
         guard !Task.isCancelled else { return .skip(.cancelled) }
-        // A single ambiguous frame invalidates the film, even if it would fall
-        // between grid slots. Keep the last face across ordinary gaps.
-        var track = EyesSteadyFaceGuard(parameters: .asCounted)
-        for cut in snapshot.cuts {
-            guard let face = cut.faceObservation, face.faceCount > 0 else { continue }
-            guard track.ingest(timestamp: cut.timestampSeconds, faceSeen: true, observation: face) else {
-                return .skip(.noValidCrops)
-            }
-        }
         let soundAcoustics = isWhisper ? .whisper : source.acoustics.classify(samples: samples, sampleRate: sampleRate)
         guard !Task.isCancelled else { return .skip(.cancelled) }
 
@@ -650,8 +657,8 @@ public enum LipReadingCoordinator {
         return .ready(acoustics: acoustics, crops: crops, syncSignal: signal)
     }
 
-    /// What the lips of a whisper say by themselves (`LipTeam`). Nil where the person
-    /// wasn't seen for at least half of the take, or nothing came before `end`.
+    /// What the lips of a whisper say by themselves (`LipTeam`), or why they say nothing:
+    /// the person wasn't seen for at least half of the take, or no word came before `end`.
     static func look(
         at pictures: @Sendable () async -> LipCutTakeSnapshot,
         whispered samples: [Float],
@@ -659,17 +666,29 @@ public enum LipReadingCoordinator {
         source: LipReadingSource,
         sessionID: DictationSessionID,
         until end: ContinuousClock.Instant
-    ) async -> LipReading? {
-        guard LipReadingPolicy.shouldCapture(source.config) == .capture,
-              Double(samples.count) <= LipReadingPolicy.longestTakeSeconds * Double(defaultSampleRate),
-              case let .ready(_, crops, _) = await prepare(
-                  samples: samples, sampleRate: defaultSampleRate, usedVoiceLock: usedVoiceLock, isWhisper: true,
-                  pictures: pictures, source: source
-              ),
-              crops.seenFraction >= 0.5, !Task.isCancelled else { return nil }
+    ) async -> Result<LipReading, LipsReport.Outcome> {
+        guard LipReadingPolicy.shouldCapture(source.config) == .capture else { return .failure(.notAsked) }
+        let seconds = Double(samples.count) / Double(defaultSampleRate)
+        guard seconds <= LipReadingPolicy.longestTakeSeconds else { return .failure(.tooLong) }
+        let film = LipFilm(await pictures())
+        let start = startOfSound(in: film.snapshot, lasting: seconds)
+        let crops: LipCropSequence
+        switch film.crops(ofSoundFrom: start, lasting: seconds) {
+        case let .success(found): crops = found
+        case let .failure(why): return .failure(why)
+        }
+        if source.voiceMatcher?.isAvailable == true {
+            guard case .ready = await prepare(
+                samples: samples, sampleRate: defaultSampleRate, usedVoiceLock: usedVoiceLock, isWhisper: true,
+                pictures: { film.snapshot }, source: source
+            ) else { return .failure(.noSay) }
+        }
         let left = source.deadlineClock.now.duration(to: end)
-        guard left > .zero else { return nil }
-        return await source.joiner.look(LipLookRequest(crops: crops, sessionID: sessionID, deadline: left))
+        guard left > .zero, !Task.isCancelled else { return .failure(.noAnswer) }
+        if let reading = await source.joiner.look(LipLookRequest(crops: crops, sessionID: sessionID, deadline: left)) {
+            return .success(reading)
+        }
+        return .failure(await source.joiner.isOpen || Task.isCancelled ? .noAnswer : .notOpen)
     }
 
     /// - Parameters:

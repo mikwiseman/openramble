@@ -346,7 +346,7 @@ struct SpeechModelRow: View {
                 }
             }
             ForEach(state.secondEars.shown, id: \.self) { LanguageModelRow(state: state, language: $0) }
-            // One row for the files behind "Only me" and "Also read my lips".
+            // One row for the files behind "Only me" and "Read my lips".
             if state.voicePack.summary.showsInModelsList {
                 VoicePackRow(controller: state.voicePack)
             }
@@ -605,20 +605,22 @@ struct UpdatesRow: View {
 struct EarlyRow: View {
     var state: AppState
     var experiments = Experiment.all
+    /// As it was when the page opened: no row goes away under the pointer.
+    @State private var opened: [Experiment]?
 
     var body: some View {
-        let title = Setting.tryEarly.title
+        let title = Setting.tryEarly.title, rows = opened ?? state.early.rows(of: experiments)
         if EarlyAccess.isOffered {
             VStack(alignment: .leading, spacing: 0) {
                 SwitchRow(
-                    title: title, hint: state.early.hint(experiments: experiments), isOn: state.binding(\.early.isOn)
+                    title: title, hint: state.early.hint(rows: rows), isOn: state.binding(\.early.isOn)
                 )
+                ForEach(rows.filter { state.early.isOn || $0.isForEverybody }) { experiment in
+                    SwitchRow(
+                        title: experiment.title(nil), hint: experiment.sentence(nil), isOn: isTrying(experiment)
+                    )
+                }
                 if state.early.isOn {
-                    ForEach(experiments) { experiment in
-                        SwitchRow(
-                            title: experiment.title(nil), hint: experiment.sentence(nil), isOn: isTrying(experiment)
-                        )
-                    }
                     SettingRow(
                         title: L10n.mac("What worked, what didn’t?"),
                         hint: L10n.mac("You write it and send it yourself. Ramble sends nothing")
@@ -629,6 +631,7 @@ struct EarlyRow: View {
                     }
                 }
             }
+            .onAppear { opened = state.early.rows(of: experiments) }
         } else {
             SettingRow(title: title) { RowFact(L10n.tr("Unavailable on this Mac")) }
         }

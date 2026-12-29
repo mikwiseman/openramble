@@ -124,6 +124,25 @@ final class ModelUpgradeTests: XCTestCase {
         }
     }
 
+    /// "Tell the voices apart" sent people to Settings to look for a model that has another
+    /// name there. Its menu names the download now, so the click brings it.
+    func testTellingVoicesApartFetchesWhatItTakes() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        let recording = UUID()
+        state.diarizeRecording(recording)
+        XCTAssertEqual(state.recordingWaitingForVoices, recording)
+        for _ in 0..<500 where !harness.downloader.hasStarted { try await Task.sleep(for: .milliseconds(2)) }
+        XCTAssertTrue(harness.downloader.hasStarted)
+        XCTAssertNil(state.lastNotice, "nobody has to look for anything")
+
+        harness.downloader.release(throwing: .httpStatus(404))
+        for _ in 0..<500 where state.recordingWaitingForVoices != nil { try await Task.sleep(for: .milliseconds(2)) }
+        XCTAssertNil(state.recordingWaitingForVoices)
+        XCTAssertEqual(state.lastNotice?.message, L10n.mac("The download for telling voices apart failed"))
+    }
+
     /// The menu's line about a failed update opens Settings, and the
     /// look at the disk there used to erase the reason.
     func testAFailedUpdateKeepsItsReasonInSettings() async throws {

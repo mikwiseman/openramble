@@ -2,7 +2,7 @@ import DictationCore
 import Foundation
 
 /// Plain copy and visibility rules for the unified Voice page choice, the
-/// "Also read my lips" camera row, and the one quiet missing-files row.
+/// "Read my lips" camera row, and the one quiet missing-files row.
 ///
 /// Pure value types with no SwiftUI or `AppState` dependency so every rule is
 /// directly unit-testable.
@@ -10,7 +10,7 @@ enum ReadsMyLipsCopy {
     static var title: String { title(language: nil) }
 
     static func title(language: AppLanguage?) -> String {
-        L10n.mac("Also read my lips", language: language)
+        L10n.mac("Read my lips", language: language)
     }
 
     static var privacyNote: String { privacyNote(language: nil) }
@@ -19,12 +19,34 @@ enum ReadsMyLipsCopy {
         L10n.mac("Camera pictures stay in memory on this Mac and are never saved.", language: language)
     }
 
-    /// The camera knows no faces, so another person in front of the Mac is watched, too.
-    static func whoseMouth(language: AppLanguage? = nil) -> String {
-        L10n.mac("Ramble watches the mouth in front of the Mac, whoever it belongs to.", language: language)
+    // What the person does for them. Lips without any sound bring nothing yet, and nothing
+    // here may sound as if they did: the day they work, these four sentences change.
+
+    /// On Home's card and in Settings. What it is comes first, then what to do.
+    static func how(language: AppLanguage? = nil) -> String {
+        let what = L10n.mac("An experiment.", language: language)
+        let how = L10n.mac("Whisper softly in English and look at the camera.", language: language)
+        return "\(what) \(how)"
     }
 
-    static var hint: String { "\(privacyNote)\n\(whoseMouth())" }
+    /// Before they are turned on.
+    static func whatFor(language: AppLanguage? = nil) -> String {
+        L10n.mac("Your lips can help Ramble hear your whisper while others talk.", language: language)
+    }
+
+    /// Where they are tried.
+    static func howToTry(language: AppLanguage? = nil) -> String {
+        L10n.mac(
+            "Softly, but not silently. Look at the camera. This Mac plays two people talking.", language: language
+        )
+    }
+
+    /// Nothing was heard.
+    static func louder(language: AppLanguage? = nil) -> String {
+        L10n.mac("Lips alone aren’t enough yet. Whisper a little louder.", language: language)
+    }
+
+    static var hint: String { "\(how())\n\(privacyNote)" }
 
     /// Nothing is lost then, only nobody would know why a whisper was heard worse.
     static func tooBusy(language: AppLanguage? = nil) -> String {
@@ -33,10 +55,6 @@ enum ReadsMyLipsCopy {
 
     static func missing(_ name: String) -> String {
         "\(L10n.mac("Missing: %@", name)). \(L10n.tr("Dictation keeps working without it."))"
-    }
-
-    static func alsoNeeds(_ name: String, megabytes: Int, language: AppLanguage? = nil) -> String {
-        L10n.mac("Also needed: “%@”, another %@ MB.", name, String(megabytes), language: language)
     }
 }
 

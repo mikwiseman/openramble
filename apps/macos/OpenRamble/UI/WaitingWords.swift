@@ -65,6 +65,8 @@ struct WaitingWords: Equatable {
     var cause: Cause
     /// The words are on the clipboard and wait for the person's own ⌘V.
     var isCopied = false
+    /// An automatic copy can be interrupted before the person sees it.
+    var copiedByUser = false
     /// History could not keep this take, so the block is the only place the
     /// words are. Said on the block, and Later does not claim otherwise.
     var isKeptNowhereElse = false
@@ -79,7 +81,9 @@ struct WaitingWords: Equatable {
     /// only, never auto-copy, and drop every reference once delivered.
     var fromDeletedTake = false
 
-    var isUnsavedHold: Bool { cause == .otherVoice && editFailure == nil && (omittedFromHistory || isKeptNowhereElse) }
+    var hasHistoryCopy: Bool { !omittedFromHistory && !isKeptNowhereElse }
+
+    var isUnsavedHold: Bool { cause == .otherVoice && editFailure == nil && !hasHistoryCopy }
 
     /// An actual storage failure needs attention. Dismiss is separate after Copy.
     var canKeepForLater: Bool { !isCopied && !isKeptNowhereElse && !isUnsavedHold }
@@ -205,6 +209,37 @@ struct WaitingWords: Equatable {
     }
 }
 
+/// A saved take only needs a reminder if nothing newer waits. The others
+/// must each get a turn, even when two takes have exactly the same words.
+struct UnseenWaitingWords {
+    typealias Take = (waiting: WaitingWords, file: RecordingDisposition?, take: TakeSaveNotice?)
+    var takes: [Take] = []
+    var hasUnsaved: Bool { takes.first?.waiting.hasHistoryCopy == false }
+
+    mutating func keep(_ take: Take, interrupted: Bool = false) {
+        guard !take.waiting.isUnsavedHold, !take.waiting.copiedByUser else { return }
+        if take.waiting.hasHistoryCopy {
+            if !interrupted, !hasUnsaved { takes = [take] }
+            return
+        }
+        if !hasUnsaved { takes.removeAll() }
+        // A new recording can interrupt the front card. The clipboard
+        // may have changed by the time the person sees it again.
+        var pending = take
+        pending.waiting.isCopied = false
+        takes.insert(pending, at: interrupted ? 0 : takes.endIndex)
+        if takes.count > 10 { takes.removeFirst() }
+    }
+
+    mutating func next(blockIsFree: Bool) -> Take? {
+        guard blockIsFree else {
+            if !hasUnsaved { takes.removeAll() }
+            return nil
+        }
+        return takes.isEmpty ? nil : takes.removeFirst()
+    }
+}
+
 /// How a waiting take ended, said once on the block before it leaves.
 enum TakeOutcome: Equatable {
     /// The words landed after waiting. `app` is where, when known.
@@ -215,13 +250,15 @@ enum TakeOutcome: Equatable {
     case kept(inHistory: Bool = true, chord: String?)
     /// The person let Ramble learn their whisper from the words they had just put in.
     case knowsWhisper
+    /// The person wanted a better model, and it is on its way.
+    case modelComes
 
     /// Pasted and kept share the done sign. A take History could not keep needs the
     /// person before they quit, so it wears the needs-you sign.
     var glyph: StateGlyph {
         switch self {
         case .pasted: return .pasted
-        case .kept(true, _), .knowsWhisper: return .kept
+        case .kept(true, _), .knowsWhisper, .modelComes: return .kept
         case .kept(false, _): return .attention
         }
     }
@@ -233,7 +270,7 @@ enum TakeOutcome: Equatable {
         switch self {
         case .pasted: return LabelCase.text(L10n.mac("Pasted"))
         case .kept(true, _): return LabelCase.text(L10n.tr("Saved"))
-        case .kept(false, _), .knowsWhisper: return message
+        case .kept(false, _), .knowsWhisper, .modelComes: return message
         }
     }
 
@@ -247,6 +284,7 @@ enum TakeOutcome: Equatable {
         case let .kept(false, chord?): return L10n.tr("%@ pastes it until you quit.", chord)
         case .kept(false, nil): return L10n.tr("The menu pastes it until you quit.")
         case .knowsWhisper: return L10n.tr("Ramble knows your whisper too.")
+        case .modelComes: return L10n.tr("Dictation keeps working while it downloads.")
         }
     }
 
@@ -254,7 +292,7 @@ enum TakeOutcome: Equatable {
     var duration: Duration {
         switch self {
         case .pasted: return .milliseconds(700)
-        case .kept, .knowsWhisper: return .seconds(3)
+        case .kept, .knowsWhisper, .modelComes: return .seconds(3)
         }
     }
 }

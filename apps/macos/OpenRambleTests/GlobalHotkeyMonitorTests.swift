@@ -28,6 +28,15 @@ final class GlobalHotkeyMonitorTests: XCTestCase {
         )
     }
 
+    private func sendRightCommand(down: Bool, after seconds: TimeInterval) {
+        let press = pressedRightCommand
+        source.sendFlags(HotkeyEvent(
+            keyCode: press.keyCode,
+            rawFlags: down ? press.rawFlags : 0,
+            at: press.at.addingTimeInterval(seconds)
+        ))
+    }
+
     // MARK: - Launch
 
     /// Ctrl+C over the selected modifier: keyDown must reach the machine
@@ -262,16 +271,79 @@ final class GlobalHotkeyMonitorTests: XCTestCase {
         XCTAssertEqual(releases, 0)
     }
 
-    func testScenario015() {
+    func testStoppingHandsFreeDoesNotReleaseTheNextHold() async throws {
         var log: [String] = []
         monitor.onPress = { log.append("press") }
-        monitor.onSingleTapWhileHandsFree = { log.append("stop") }
+        monitor.onRelease = { log.append("release") }
+        monitor.onDoubleTap = { log.append("double") }
+        monitor.onSingleTapWhileHandsFree = { [weak monitor] in
+            log.append("stop")
+            monitor?.isHandsFreeActive = false
+        }
         monitor.start()
         monitor.isHandsFreeActive = true
 
         source.sendFlags(pressedRightCommand)
-
         XCTAssertEqual(log, ["stop"])
+        sendRightCommand(down: false, after: 0.02)
+        XCTAssertNil(monitor.releasedAt)
+        sendRightCommand(down: true, after: 0.15)
+        XCTAssertEqual(log, ["stop", "press"])
+        try await Task.sleep(for: .milliseconds(380))
+        XCTAssertEqual(log, ["stop", "press"])
+        source.sendFlags(releasedRightCommand)
+        XCTAssertEqual(log, ["stop", "press", "release"])
+    }
+
+    func testNewPressFinishesAnOverdueReleaseFirst() async throws {
+        var log: [String] = []
+        var hold: Duration?
+        monitor.onPress = { log.append("press") }
+        monitor.onRelease = { [weak monitor] in
+            log.append("release")
+            if let pressed = monitor?.pressedAt, let released = monitor?.releasedAt {
+                hold = pressed.duration(to: released)
+            }
+        }
+        monitor.start()
+
+        source.sendFlags(pressedRightCommand)
+        sendRightCommand(down: false, after: 0.05)
+        // The next press is outside the window, but both events arrived together.
+        sendRightCommand(down: true, after: 0.5)
+        XCTAssertEqual(log, ["press", "release", "press"])
+        let tap = try XCTUnwrap(hold)
+        XCTAssertGreaterThan(tap, .zero, "the release belongs to the first press")
+        XCTAssertLessThan(tap, .milliseconds(350))
+        try await Task.sleep(for: .milliseconds(380))
+        XCTAssertEqual(log, ["press", "release", "press"])
+        source.sendFlags(releasedRightCommand)
+        XCTAssertEqual(log, ["press", "release", "press", "release"])
+    }
+
+    func testDoubleTapRightAfterStoppingHandsFree() async throws {
+        var log: [String] = []
+        monitor.onSingleTapWhileHandsFree = { [weak monitor] in
+            log.append("stop")
+            monitor?.isHandsFreeActive = false
+        }
+        monitor.onPress = { log.append("press") }
+        monitor.onRelease = { log.append("release") }
+        monitor.onDoubleTap = { [weak monitor] in
+            log.append("double")
+            monitor?.isHandsFreeActive = true
+        }
+        monitor.start()
+        monitor.isHandsFreeActive = true
+
+        source.sendFlags(pressedRightCommand)
+        sendRightCommand(down: false, after: 0.02)
+        sendRightCommand(down: true, after: 0.05)
+        sendRightCommand(down: false, after: 0.1)
+        sendRightCommand(down: true, after: 0.2)
+        sendRightCommand(down: false, after: 0.25)
+        try await Task.sleep(for: .milliseconds(380))
+        XCTAssertEqual(log, ["stop", "press", "double"])
     }
 
     /// Changing a key mid-hold is required to end the dictation.

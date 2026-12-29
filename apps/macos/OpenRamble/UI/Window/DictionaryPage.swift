@@ -343,7 +343,7 @@ private struct DictionaryRow: View {
                     Text(L10n.tr("text only"))
                         .written(WindowType.small, Bauspiel.Palette.caption)
                         .fixedSize()
-                        .help(L10n.tr("Text only — replaces exact matches without guiding speech recognition"))
+                        .help(L10n.tr("Changes only how it is written, not what Ramble hears"))
                 }
             }
             .padding(.leading, 14)

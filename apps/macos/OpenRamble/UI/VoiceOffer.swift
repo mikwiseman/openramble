@@ -2,8 +2,8 @@ import DictationCore
 import Foundation
 
 /// One quiet offer shown in the small dictation window after a finished take,
-/// leading straight to `VoicePage` (spoken voice or whisper lesson), or learning the
-/// whisper from the take that was just put in.
+/// leading straight to `VoicePage` (spoken voice or whisper lesson), learning the
+/// whisper from the take that was just put in, or fetching the better English.
 struct VoiceOffer: Equatable, Sendable {
     let id: UUID
     let kind: VoiceOfferKind
@@ -16,6 +16,7 @@ struct VoiceOffer: Equatable, Sendable {
         kind: VoiceOfferKind,
         knowsVoice: Bool = false,
         learnsFromTake: Bool = false,
+        megabytes: Int = 0,
         language: AppLanguage = L10n.shared.language
     ) {
         self.id = id
@@ -24,7 +25,10 @@ struct VoiceOffer: Equatable, Sendable {
             message = L10n.tr("Ramble can learn your whisper from this one. It stays on this Mac.", language: language)
             actionTitle = L10n.tr("Learn it from this one", language: language)
         } else {
-            message = VoiceOfferCopy.message(for: kind, language: language)
+            // What it costs stands beside the button, not behind it.
+            message = VoiceOfferCopy.message(for: kind, language: language) + (
+                kind == .betterEnglish ? " " + L10n.mac("One download, %@.", "\(megabytes) MB", language: language) : ""
+            )
             actionTitle = Self.actionTitle(for: kind, knowsVoice: knowsVoice, language: language)
         }
         dismissTitle = L10n.tr("Not now", language: language)
@@ -35,6 +39,7 @@ struct VoiceOffer: Equatable, Sendable {
         knowsVoice: Bool = false,
         language: AppLanguage = L10n.shared.language
     ) -> String {
+        if kind == .betterEnglish { return L10n.mac("Get it", language: language) }
         // The lesson begins with the voice and asks for the whisper behind it.
         if kind == .voice || kind == .firstWhisper && !knowsVoice {
             return L10n.mac("Teach it my voice…", language: language)

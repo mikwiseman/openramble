@@ -352,7 +352,6 @@ private struct SettingsRow: View {
         case .handsFreeEnd: HandsFreeEndRow(state: state)
         case .quieterSound: turn(\.quieterSound, L10n.mac("Only on built-in speakers, unless Ramble detects a call"))
         case .pauseMusic: turn(\.autoPauseMedia, L10n.mac("Sound in a browser keeps playing"))
-        case .startingApp: turn(\.targetAppLockEnabled, L10n.mac("Even if you look at another window"))
         case .spaceAfter: turn(\.appendsTrailingSpace)
         case .soundWhenNotLanded: turn(\.soundsEnabled)
         case .sendIt: SendItRow(state: state)

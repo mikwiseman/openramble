@@ -42,6 +42,20 @@ final class RawChannelsTests: XCTestCase {
         XCTAssertFalse(raw.hear([[1, 2, 3]]), "a microphone is missing")
     }
 
+    /// One microphone alone heard the first moments of the take.
+    func testATakeOlderThanTheChannelsKeepsItsMoments() {
+        var raw = RawChannels(channels: 2, step: 3, limit: 20)
+        raw.begin(at: 5)
+        XCTAssertTrue(raw.hear(buffer(0..<30)))
+        raw.begin(at: 9)
+        XCTAssertEqual(raw.start, 5)
+        XCTAssertEqual(raw.end, 15)
+        XCTAssertNil(raw.sound(in: 4..<6))
+        XCTAssertEqual(raw.sound(in: 5..<6), [[0, 1, 2], [1_000, 1_001, 1_002]])
+        raw.forget(before: 7)
+        XCTAssertEqual(raw.sound(in: 7..<8), [[6, 7, 8], [1_006, 1_007, 1_008]])
+    }
+
     /// The take ends with a few samples more than the microphones had.
     func testALittleSilenceStandsForWhatIsMissingAtTheEnd() {
         var raw = RawChannels(channels: 2, step: 3, limit: 10_000)

@@ -1,0 +1,368 @@
+import CryptoKit
+@testable import DictationCore
+@testable import LocalASR
+import XCTest
+
+/// The two cards on Home: what one click on "Read my lips" brings, what its card says
+/// while something is missing, and when the pictures move.
+@MainActor
+final class HomeFacesTests: XCTestCase {
+    private var harness: AppHarness!
+
+    override func setUp() async throws {
+        harness = try AppHarness()
+        harness.lipReadingBuildEnabled = true
+        try harness.installModelMarker()
+        try harness.installDiarizationModelMarker()
+    }
+
+    override func tearDown() async throws {
+        harness.downloader.release()
+        harness.tearDown()
+    }
+
+    // MARK: What the cards say
+
+    /// Whatever is missing, there is one thing to do about it.
+    func testTheCardOfTheLipsNamesOneThingAtATime() {
+        var facts = LipsHelp.Facts(isOn: false, isCameraRefused: true, needsOnlyMe: true, isReady: true, missing: "a file")
+        XCTAssertEqual(LipsHelp(facts), .nothing, "switched off, nothing is asked of anybody")
+        facts.isOn = true
+        XCTAssertEqual(LipsHelp(facts), .camera, "no file helps a camera that may not look")
+        facts.isCameraRefused = false
+        facts.download = OneDownload(received: 1, total: 3_000_000, missing: 1_000_000, isOnItsWay: true, problem: "No internet")
+        XCTAssertEqual(LipsHelp(facts), .fetching(facts.download))
+        facts.download.isOnItsWay = false
+        XCTAssertEqual(LipsHelp(facts), .failed("No internet"))
+        facts.download.problem = nil
+        XCTAssertEqual(LipsHelp(facts), .download(megabytes: 1))
+        facts.download.missing = 0
+        XCTAssertEqual(LipsHelp(facts), .onlyMe)
+        facts.needsOnlyMe = false
+        facts.wasLate = true
+        XCTAssertEqual(LipsHelp(facts), .tooBusy)
+        facts.wasLate = false
+        XCTAssertEqual(LipsHelp(facts), .ready)
+        facts.isReady = false
+        XCTAssertEqual(LipsHelp(facts), .other("a file"))
+        facts.missing = nil
+        XCTAssertEqual(LipsHelp(facts), .nothing)
+    }
+
+    /// Without the lip reader the camera stays shut, so the picture doesn't move either.
+    func testThePictureOfTheLipsOnlyMovesWhenTheyAreRead() {
+        for help in [LipsHelp.ready, .tooBusy, .nothing] { XCTAssertTrue(help.letsThemBeRead) }
+        for help in [LipsHelp.camera, .fetching(OneDownload()), .failed("No internet"), .download(megabytes: 1), .onlyMe, .other("a file")] {
+            XCTAssertFalse(help.letsThemBeRead, "\(help)")
+        }
+    }
+
+    /// Settings named a missing file and had no button for it, while Home had one.
+    func testWhateverTheLipsWaitForIsSaidOrHasItsButton() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        L10n.shared.language = .english
+        let camera = ScreenRecordingSetupIssue.cameraPermission
+        XCTAssertEqual(LipsHelp.camera.words(refusal: camera), camera.title)
+        XCTAssertEqual(LipsHelp.failed("No internet").words(refusal: nil), "No internet")
+        XCTAssertEqual(LipsHelp.onlyMe.words(refusal: nil), "Works together with “Only me”.")
+        XCTAssertEqual(LipsHelp.tooBusy.words(refusal: nil), ReadsMyLipsCopy.tooBusy())
+        for speaksByItsButton in [LipsHelp.download(megabytes: 994), .fetching(OneDownload()), .ready, .nothing] {
+            XCTAssertNil(speaksByItsButton.words(refusal: nil), "\(speaksByItsButton)")
+        }
+        XCTAssertEqual(OneDownload(received: 4_000_000, total: 8_000_000).label, "4 of 8 MB")
+    }
+
+    /// The camera and the download are said before the first of them, and nobody is
+    /// asked twice about what they have.
+    func testTheQuestionSaysOnlyWhatIsNew() throws {
+        XCTAssertNil(LipsQuestion(bytes: 0, asksForCamera: false, isOnlyMe: true, knowsVoice: true, language: .english))
+        let all = try XCTUnwrap(LipsQuestion(
+            bytes: 1_424_000_000, asksForCamera: true, isOnlyMe: false, knowsVoice: false, language: .english
+        )).words
+        XCTAssertTrue(all.hasPrefix("Your lips can help Ramble hear your whisper while others talk. The camera is on only while you hold the key, and no picture is saved. One download, 1.42"), all)
+        XCTAssertTrue(all.hasSuffix("First read a few lines aloud, so that Ramble knows you."), all)
+        let known = try XCTUnwrap(LipsQuestion(
+            bytes: 0, asksForCamera: false, isOnlyMe: false, knowsVoice: true, language: .english
+        )).words
+        XCTAssertEqual(
+            known,
+            "Your lips can help Ramble hear your whisper while others talk. The camera is on only while you hold the key, "
+                + "and no picture is saved. “Only me” goes on, too."
+        )
+    }
+
+    func testThePicturesGiveWayInALowWindow() {
+        XCTAssertEqual(HomeFaces.picture(in: 800, hasCard: false), 124)
+        XCTAssertEqual(HomeFaces.picture(in: 600, hasCard: false), 88)
+        XCTAssertNil(HomeFaces.picture(in: 500, hasCard: false))
+        XCTAssertEqual(HomeFaces.picture(in: 800, hasCard: true), 88)
+        XCTAssertNil(HomeFaces.picture(in: 700, hasCard: true))
+        // The smallest window, and one that is 760 by 640.
+        XCTAssertNil(HomeFaces.picture(in: 596, hasCard: false, hasMore: true), "the button is seen instead")
+        XCTAssertEqual(HomeFaces.picture(in: 624, hasCard: false, hasMore: true), 88)
+        XCTAssertEqual(HomeFaces.picture(in: 784, hasCard: false, hasMore: true), 124)
+    }
+
+    /// In a low window the question about the camera ended behind the numbers.
+    func testTheDaysWaitWhereAQuestionNeedsTheirPlace() {
+        XCTAssertTrue(HomeLayout.hasRoom(for: 440, in: 784))
+        XCTAssertFalse(HomeLayout.hasRoom(for: 469, in: 624))
+        XCTAssertFalse(HomeLayout.hasRoom(for: 390, in: 596))
+    }
+
+    // MARK: One click
+
+    func testOneClickOnTheLipsBringsEverythingTheyNeed() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root))
+        XCTAssertNotNil(state.lipsQuestion)
+        XCTAssertEqual(state.lipsHelp, .nothing)
+
+        XCTAssertFalse(state.turnOnLips(), "the voice is known, so nothing has to be read first")
+        XCTAssertTrue(state.readsMyLips)
+        XCTAssertTrue(state.isVoiceLockActive, "they count only beside the person's own voice")
+        guard case let .fetching(download) = state.lipsHelp else { return XCTFail("\(state.lipsHelp)") }
+        XCTAssertEqual(download.total, 8, "two files, one bar")
+
+        try await waitUntil { state.voicePack.readyFiles[.englishHelper] != nil }
+        XCTAssertNotNil(state.voicePack.readyFiles[.lipReader])
+        XCTAssertNil(state.voicePack.readyFiles[.cleaner], "the question didn't name it")
+        XCTAssertTrue(state.checksWordsTwice)
+        XCTAssertTrue(state.isTrying(.aimAtMe))
+        XCTAssertNil(state.lipsQuestion, "all of it is here")
+
+        state.turnOffLips()
+        XCTAssertFalse(state.readsMyLips)
+        XCTAssertTrue(state.isVoiceLockActive, "that is a switch of its own")
+        XCTAssertNotNil(state.voicePack.readyFiles[.englishHelper], "what is here stays")
+        XCTAssertEqual(state.lipsHelp, .nothing)
+    }
+
+    /// In the version for everybody, with "Try new things early" off: the MacBook aims, a
+    /// whisper is read twice, and the lips have a say in it.
+    func testWithoutEarlyVersionsAWhisperIsReadTwiceAndTheLipsAreReady() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root))
+        XCTAssertFalse(state.turnOnLips())
+        try await waitUntil { state.voicePack.readyFiles[.englishHelper] != nil && state.voicePack.asked.isEmpty }
+
+        // The English model as it lies on a Mac, here with a stand-in for the engine.
+        let folder = CohereSecondEar.folder(inModels: try AppPaths(root: harness.root).models())
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = CohereSecondEar.published[0], big = folder.appending(path: file.path)
+        XCTAssertTrue(FileManager.default.createFile(atPath: big.path, contents: nil))
+        let handle = try FileHandle(forWritingTo: big)
+        try handle.truncate(atOffset: UInt64(file.byteCount))
+        try handle.close()
+        let small = harness.root.appending(path: "english.gguf")
+        try OneFile.bytes.write(to: small)
+        try OneFile.bytes.write(to: small.deletingPathExtension().appendingPathExtension("orearlk"))
+        let entry = ModelManifest.File(
+            path: "english.gguf", byteCount: Int64(OneFile.bytes.count),
+            sha256: SHA256.hash(data: OneFile.bytes).map { String(format: "%02x", $0) }.joined()
+        )
+        state.secondEars.memory = 24 << 30
+        state.secondEars.makeEar = { _, _ in CohereSecondEar(file: small, published: [entry]) { _ in EnglishStandIn() } }
+        await state.secondEars.refresh()
+
+        XCTAssertFalse(state.early.isOn, "nobody has to find that switch")
+        XCTAssertTrue(state.lipsAreReady)
+        XCTAssertNil(state.missingLips)
+        let source = try XCTUnwrap(state.secondEarSource())
+        let sure = try XCTUnwrap(source.sureEnglish)
+        let words = await sure([Float](repeating: 0.01, count: 32_000))
+        XCTAssertEqual(words?.map(\.text), ["hello"])
+        XCTAssertNotNil(source.followingEnglish, "and once more, following the person's voice")
+        XCTAssertNotNil(source.lipListeners)
+        XCTAssertTrue(EarlyAccess(in: harness.defaults).tries(.aimAtMe), "the microphones ask the saved settings")
+
+        // Somebody turned it off once.
+        state.early.choices[Experiment.aimAtMe.id] = false
+        XCTAssertFalse(state.lipsAreReady)
+        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(Experiment.aimAtMe.title(nil)))
+        XCTAssertNil(state.secondEarSource()?.sureEnglish)
+        XCTAssertFalse(EarlyAccess(in: harness.defaults).tries(.aimAtMe))
+        XCTAssertFalse(harness.makeState().isTrying(.aimAtMe), "it stays off")
+    }
+
+    func testAVoiceThatNobodyTaughtIsTaughtFirst() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root), knowsVoice: false)
+        XCTAssertTrue(state.turnOnLips())
+        XCTAssertTrue(state.readsMyLips)
+        XCTAssertFalse(state.voiceLockEnabled, "a lock without a voice holds every dictation back")
+        try await waitUntil { state.voicePack.asked.isEmpty }
+        XCTAssertEqual(state.lipsHelp, .onlyMe)
+    }
+
+    /// Nobody waits for more than a gigabyte that they don't want any more, and what
+    /// somebody asked for elsewhere still comes.
+    func testTurningTheLipsOffStopsWhatCameForThem() async throws {
+        let state = try await makeState(downloader: harness.downloader)
+        _ = state.turnOnLips()
+        XCTAssertEqual(state.voicePack.asked, [[.lipReader], [.englishHelper]])
+        state.turnOffLips()
+        XCTAssertEqual(state.voicePack.asked, [])
+
+        state.switchOnModel(for: .english)
+        _ = state.turnOnLips()
+        XCTAssertEqual(state.voicePack.asked, [[.englishHelper], [.lipReader]])
+        state.turnOffLips()
+        XCTAssertEqual(state.voicePack.asked, [[.englishHelper]], "it was wanted before the lips")
+    }
+
+    func testADownloadThatFailsSaysSoAndCanBeTriedAgain() async throws {
+        let state = try await makeState(downloader: harness.downloader)
+        harness.downloader.release(throwing: .httpStatus(404))
+        _ = state.turnOnLips()
+        try await waitUntil { state.voicePack.asked.isEmpty }
+        guard case let .failed(problem) = state.lipsHelp else { return XCTFail("\(state.lipsHelp)") }
+        XCTAssertFalse(problem.isEmpty)
+        state.fetchLipsModels()
+        guard case .fetching = state.lipsHelp else { return XCTFail("\(state.lipsHelp)") }
+    }
+
+    // MARK: The pictures
+
+    /// Everything in the window stands still unless something happens.
+    func testAPictureMovesOnlyForAMoment() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        var clock = PictureClock(isOn: false)
+        XCTAssertEqual(clock.moment(at: start), .init(), "at rest from the first moment on")
+        clock.wake(at: start)
+        XCTAssertEqual(clock.moment(at: start.addingTimeInterval(1)), .init(time: 1, on: 0, life: 1))
+        XCTAssertTrue(clock.isAwake(at: start.addingTimeInterval(2.9)))
+        XCTAssertFalse(clock.isAwake(at: start.addingTimeInterval(3)), "no page pays for it longer")
+        XCTAssertEqual(clock.moment(at: start.addingTimeInterval(20)), .init())
+
+        let click = start.addingTimeInterval(30)
+        clock.turn(true, at: click)
+        XCTAssertEqual(clock.moment(at: click).on, 0, "it doesn't jump")
+        XCTAssertEqual(clock.moment(at: click.addingTimeInterval(1)).on, 1)
+        XCTAssertEqual(clock.moment(at: click.addingTimeInterval(20)), .init(on: 1))
+    }
+
+    /// It begins to move out of the picture that stood there.
+    func testAPictureDoesNotJumpWhenItComesAlive() {
+        let size = CGSize(width: 308, height: 124)
+        for picture in [ReedPicture.voices, .mouth] {
+            for on in [0.0, 1] {
+                XCTAssertEqual(
+                    picture.rows(in: size, .init(on: on)), picture.rows(in: size, .init(on: on, life: 1)), "\(picture)"
+                )
+            }
+        }
+    }
+
+    func testOnlyMeLeavesOneVoiceStanding() {
+        let size = CGSize(width: 308, height: 124)
+        func tallest(_ row: ReedPicture.Row) -> CGFloat { row.strokes.map { $0.from.y - $0.to.y }.max() ?? 0 }
+        let all = ReedPicture.voices.rows(in: size, .init())
+        XCTAssertEqual(all.count, 3)
+        XCTAssertTrue(all.allSatisfy { tallest($0) > 9 && $0.ink == 0.75 }, "nobody stands out")
+        let me = ReedPicture.voices.rows(in: size, .init(on: 1))
+        XCTAssertGreaterThan(tallest(me[1]), tallest(all[1]))
+        XCTAssertEqual(me[1].ink, 1)
+        for other in [me[0], me[2]] {
+            XCTAssertLessThan(tallest(other), 5)
+            XCTAssertLessThan(other.ink, 0.3)
+        }
+    }
+
+    /// The words under the mouth need the last 20 points.
+    func testNothingIsDrawnOutsideOfAPicture() {
+        for size in [CGSize(width: 308, height: 124), CGSize(width: 308, height: 88), CGSize(width: 240, height: 88)] {
+            for time in stride(from: 0.0, to: 30, by: 0.1) {
+                for on in [0.0, 0.5, 1] {
+                    let moment = ReedPicture.Moment(time: time, on: on, life: 1)
+                    let drawn = [ReedPicture.voices, .mouth].map { picture in
+                        picture.rows(in: size, moment).flatMap(\.strokes).flatMap { [$0.from, $0.to] }
+                    }
+                    let edge = CGRect(origin: .zero, size: size)
+                    XCTAssertTrue(drawn.joined().allSatisfy(edge.contains), "\(size) \(moment)")
+                    if on == 1 { XCTAssertLessThan(drawn[1].map(\.y).max() ?? 0, size.height - 17, "\(size) \(moment)") }
+                }
+            }
+        }
+    }
+
+    func testTheWordsOfTheLipsComeOneByOne() {
+        func inks(_ time: Double, on: Double = 1, life: Double = 1) -> [Double] {
+            ReedPicture.words.indices.map { ReedPicture.ink(ofWord: $0, .init(time: time, on: on, life: life)) }
+        }
+        XCTAssertEqual(inks(0), [0, 0, 0, 0])
+        XCTAssertEqual(inks(0.6), [1, 0, 0, 0])
+        XCTAssertEqual(inks(2.5), [1, 1, 1, 1], "all of it is said before the picture rests")
+        XCTAssertEqual(inks(0, life: 0), [1, 1, 1, 1], "at rest the whole sentence stands there")
+        XCTAssertEqual(inks(2.5, on: 0), [0, 0, 0, 0])
+    }
+
+    // MARK: Helpers
+
+    /// A MacBook that tries new things early, with small files in place of the real ones.
+    private func makeState(downloader: any ModelDownloading, knowsVoice: Bool = true) async throws -> AppState {
+        #if !arch(arm64)
+        throw XCTSkip("The lips need Apple silicon")
+        #endif
+        harness.defaults.set(false, forKey: "checksWordsTwice")
+        let state = harness.makeState()
+        await state.refreshModelState()
+        let sum = SHA256.hash(data: OneFile.bytes).map { String(format: "%02x", $0) }.joined()
+        func manifest(_ name: String) -> ModelManifest {
+            ModelManifest(
+                modelID: "test-\(name)", repository: "example/\(name)", revision: String(repeating: "a", count: 40),
+                runtimeVersion: "test", quantization: "test", license: "MIT",
+                files: [.init(path: "\(name).gguf", byteCount: Int64(OneFile.bytes.count), sha256: sum)]
+            )
+        }
+        state.voicePack.isMacBook = true
+        state.voicePack.open(VoicePackStore(
+            modelsRoot: try AppPaths(root: harness.root).models(),
+            manifests: [
+                .lipReader: manifest("lips"), .englishHelper: manifest("english"), .cleaner: manifest("cleaner"),
+            ],
+            downloader: downloader, retryDelay: .zero, memory: 16 << 30
+        ))
+        await state.voicePack.refresh()
+        if knowsVoice {
+            state.voiceLockProfiles = ["mic": VoiceLockProfile(
+                embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+                enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+            )]
+        }
+        return state
+    }
+
+    /// Hears one word in everything.
+    private final class EnglishStandIn: CohereReader {
+        var hearsVoices: Bool { true }
+        func read(_: [Float], knowing _: String, until _: CohereSecondEar.Stop) -> CohereReading { .text("hello") }
+        func readWithCertainty(
+            _: [Float], until _: CohereSecondEar.Stop
+        ) -> (CohereReading, [TwoReaders.Word]) {
+            (.text("hello"), [TwoReaders.Word(text: "hello", certainty: 0.9, start: 0, end: 1)])
+        }
+        func warmUp() -> CohereReading { .text("") }
+    }
+
+    private struct OneFile: ModelDownloading {
+        static let bytes = Data("lips".utf8)
+        let folder: URL
+
+        func download(
+            from _: URL, expectedBytes _: Int64, onProgress _: @escaping @Sendable (Int64) -> Void
+        ) async throws -> URL {
+            let file = folder.appending(path: "download-\(UUID().uuidString)")
+            try Self.bytes.write(to: file)
+            return file
+        }
+    }
+
+    private func waitUntil(
+        _ condition: @MainActor () -> Bool, file: StaticString = #filePath, line: UInt = #line
+    ) async throws {
+        for _ in 0..<2000 {
+            if condition() { return }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTFail("timed out", file: file, line: line)
+    }
+}

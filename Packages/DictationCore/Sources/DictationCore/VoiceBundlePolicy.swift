@@ -1,6 +1,6 @@
 import Foundation
 
-/// One downloadable helper file set: for "Only my voice", for "Also read my lips",
+/// One downloadable helper file set: for "Only my voice", for "Read my lips",
 /// or a second model for a language the person speaks.
 ///
 /// Every item is optional and installed atomically: while any item is missing,
@@ -17,7 +17,7 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
     case otherRussianHelper
     /// Camera lip-reading hints, adaptation form, and sync weights (~12 MB).
     case lips
-    /// What "Also read my lips" reads a whisper with: FLARE (`lips.gguf`, ~430 MB).
+    /// What "Read my lips" reads a whisper with: FLARE (`lips.gguf`, ~430 MB).
     case lipReader
 
     public var id: Self { self }
@@ -87,7 +87,7 @@ public struct VoiceLegacySettings: Sendable, Equatable {
     }
 }
 
-/// Which files the person's choices "Only me" and "Also read my lips" ask for.
+/// Which files the person's choices "Only me" and "Read my lips" ask for.
 ///
 /// The models for a language are not among them: each has a switch of its own,
 /// and nobody is told that one is missing.

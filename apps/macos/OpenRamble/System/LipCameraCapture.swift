@@ -38,14 +38,21 @@ extension VisionFaceFinder: LipPixelBufferCutting {
         in image: CVPixelBuffer, at time: Double, cut: (GrayImage, FaceDetection, Double) -> LipCutFrame
     ) -> LipCutFrame {
         guard let found = try? faces(in: image, orientation: .up) else { return .unseen(at: time) }
-        if found.count > 1 {
-            let crowd = EyesFaceObservation(faceCount: found.count, centerX: 0, centerY: 0, size: 0)
-            return .unseen(at: time, faceObservation: crowd)
+        let count = found.widths.count
+        guard let face = Self.selectPrimaryFace(from: found.detections),
+              let gray = GrayImage.fromPixelBuffer(image, orientation: .up) else {
+            return .unseen(at: time, faceObservation: count > 1 ? .init(faceCount: count, centerX: 0, centerY: 0, size: 0) : nil)
         }
-        guard let face = found.detections.first, let gray = GrayImage.fromPixelBuffer(image, orientation: .up) else {
-            return .unseen(at: time)
-        }
-        return cut(gray, face, time)
+        let seen = cut(gray, face, time)
+        guard count > 1 else { return seen }
+        // Whether the largest one is the person's, the whole film decides (`LipFilm`).
+        return LipCutFrame(
+            timestampSeconds: seen.timestampSeconds, lip: seen.lip, face: seen.face, faceSeen: seen.faceSeen,
+            mouthPoints: seen.mouthPoints, faceObservation: EyesFaceObservation(
+                faceCount: count, centerX: face.mouthCenter.x, centerY: face.mouthCenter.y, size: face.faceWidth,
+                nextSize: Self.nextSize(beside: face, widths: found.widths)
+            )
+        )
     }
 }
 

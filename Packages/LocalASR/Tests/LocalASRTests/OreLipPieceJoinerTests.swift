@@ -532,7 +532,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         let (joiner, reader, _) = makeJoiner()
         let take = DictationSessionID()
         // A camera that wakes up late, sends two pictures into one slot, leaves
-        // one out and loses the face for one.
+        // one out, for which the last one stands in, and loses the face for one.
         let cuts = [
             makeCut(at: 10.02, seen: false), makeCut(at: 10.05, seen: false),
             makeCut(at: 10.53, pixel: 1), makeCut(at: 10.545, pixel: 2), makeCut(at: 10.565, pixel: 3),
@@ -546,7 +546,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         XCTAssertEqual(reader.begins, [take])
         XCTAssertEqual(reader.finishCalls, 0)
         let whileHeld = reader.fedPictures
-        XCTAssertEqual(whileHeld, [1, 3, 4, 0, 5, 0, 6])
+        XCTAssertEqual(whileHeld, [1, 3, 4, 4, 5, 0, 6])
 
         let whole = try XCTUnwrap(LipCropAligner.align(cuts: cuts, windowStart: 10, windowEnd: 11, gridStart: 10))
         let first = try XCTUnwrap(whole.faceSeen.firstIndex(of: true))

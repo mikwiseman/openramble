@@ -125,9 +125,14 @@ struct VoicePage: View {
                 VoicePackQuietRow(controller: state.voicePack)
                     .padding(.top, 18)
             }
-            if state.showsReadsMyLipsSetting || state.showsForgetLearnedLipsSetting {
-                VoiceCameraChoiceRow(state: state)
-                    .padding(.top, 14)
+            let learnsLips = state.showsLearnMyLipsSetting || state.showsForgetLearnedLipsSetting
+            if state.showsReadsMyLipsSetting || learnsLips {
+                VStack(spacing: 0) {
+                    if state.showsReadsMyLipsSetting { ReadsMyLipsRow(state: state, window: window) }
+                    if learnsLips { LearnMyLipsRow(state: state) }
+                }
+                .frame(maxWidth: 620)
+                .padding(.top, 14)
             }
         }
         if let note {
@@ -171,7 +176,7 @@ struct VoicePage: View {
         // reading or an extra whispered sample keeps the current mode.
         if step == .spoken, !state.knowsVoice {
             return L10n.mac(
-                "Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile.",
+                "Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile.",
                 HearsChoice.onlyMe.title(), HearsChoice.everyone.title()
             )
         }
@@ -568,87 +573,7 @@ private struct VoiceModelBlock: View {
     }
 }
 
-// MARK: - The camera choice and quiet missing-files row
-
-/// One camera choice of its own, because macOS asks for the camera, plus the
-/// separate "Learn my lips" row directly under it where there is one.
-struct VoiceCameraChoiceRow: View {
-    var state: AppState
-    /// To the lesson of the voice, from a page that isn't the lesson itself.
-    var teach: (() -> Void)?
-    @State private var asksToForget = false
-
-    var body: some View {
-        let summary = state.learnsYourLipsSummary
-        let refusal = state.lipsCameraRefusal
-        let problem = state.problem(of: .forgetLips)
-        // Where the learned sums have their button in a row of their own, this one is only the mouth's.
-        let forgetsSums = summary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
-        VStack(alignment: .leading, spacing: 12) {
-            if state.showsReadsMyLipsSetting {
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(ReadsMyLipsCopy.title)
-                            .written(WindowType.textStrong)
-                        Text((!state.showsLearnMyLipsSetting ? problem : nil) ?? refusal?.title ?? state.missingLips ?? ReadsMyLipsCopy.hint)
-                            .written(WindowType.small, Bauspiel.Palette.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 12)
-                    if let settings = refusal?.settingsTitle {
-                        Button(settings) { state.openCameraSettings() }
-                            .buttonStyle(.pill)
-                    }
-                    if let teach { VoiceForTheLips(state: state, teach: teach) }
-                    if forgetsSums || state.knowsYourMouth {
-                        // A mouth is known again after the next clear whisper, so nobody is asked twice.
-                        Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
-                            .buttonStyle(.pill)
-                    }
-                    Toggle(ReadsMyLipsCopy.title, isOn: state.binding(\.readsMyLips))
-                        .toggleStyle(BlockSwitchStyle())
-                        .labelsHidden()
-                }
-            }
-
-            if state.showsLearnMyLipsSetting || state.showsForgetLearnedLipsSetting {
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(LearnMyLipsCopy.title)
-                            .written(WindowType.textStrong)
-                        Text(problem ?? LearnMyLipsCopy.settingsHint(for: summary))
-                            .written(WindowType.small, Bauspiel.Palette.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 12)
-                    if summary.hasAnyStoredSums {
-                        Button(L10n.tr("Forget")) { asksToForget = true }
-                            .buttonStyle(.pill)
-                    }
-                    if state.showsLearnMyLipsSetting {
-                        Toggle(LearnMyLipsCopy.title, isOn: state.binding(\.learnsYourLipsEnabled))
-                            .toggleStyle(BlockSwitchStyle())
-                            .labelsHidden()
-                    }
-                }
-                .padding(.leading, state.showsReadsMyLipsSetting ? 16 : 0)
-            }
-        }
-        .saysAloud(problem)
-        .frame(maxWidth: 620, alignment: .leading)
-        .accessibilityElement(children: .contain)
-        .confirmationDialog(
-            L10n.mac("Forget what Ramble learned about your lips?"),
-            isPresented: $asksToForget,
-            titleVisibility: .visible
-        ) {
-            Button(L10n.tr("Forget"), role: .destructive) { state.forgetLearnedLips() }
-            Button(L10n.tr("Cancel"), role: .cancel) {}
-        } message: {
-            Text(L10n.mac("The saved lip sums are removed from this Mac."))
-        }
-    }
-}
+// MARK: - What goes with a voice that is known
 
 /// The lips are switched on and have no voice to go by: one press puts that right.
 struct VoiceForTheLips: View {

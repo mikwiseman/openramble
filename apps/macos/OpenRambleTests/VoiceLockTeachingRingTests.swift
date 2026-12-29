@@ -50,4 +50,22 @@ final class VoiceLockTeachingRingTests: XCTestCase {
         XCTAssertFalse(resumed.silent)
         XCTAssertEqual(ring.takeIfAtLeast(1)?.count, 960)
     }
+
+    /// An unplugged microphone sends nothing, a quiet one sends silence. Only
+    /// the first ends the lesson.
+    func testOnlyAMicrophoneThatSendsNothingIsGone() {
+        let ring = VoiceLockTeachingRing()
+        var last = start
+        func poll(_ seconds: TimeInterval) -> (level: Float, active: Bool, silent: Bool, gone: Bool) {
+            ring.poll(at: start.addingTimeInterval(seconds), lastActivity: &last, minimumDBFS: floor)
+        }
+        XCTAssertFalse(poll(0).gone, "it is still opening")
+        for second in 1...10 {
+            ring.append([Float](repeating: 0, count: 960))
+            XCTAssertFalse(poll(TimeInterval(second)).gone)
+        }
+        XCTAssertTrue(poll(10).silent)
+        XCTAssertFalse(poll(15.9).gone)
+        XCTAssertTrue(poll(16).gone)
+    }
 }

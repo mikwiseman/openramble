@@ -98,30 +98,20 @@ final class VoiceChoiceRulesTests: XCTestCase {
         XCTAssertFalse(leftBehind.comesBack)
     }
 
-    func testWhatTheLipsAlsoNeedIsSaidWithItsSizeInEveryLanguage() {
-        XCTAssertEqual(
-            ReadsMyLipsCopy.alsoNeeds("More accurate English", megabytes: 994, language: .english),
-            "Also needed: “More accurate English”, another 994 MB."
-        )
-        for language in AppLanguage.allCases {
-            let words = ReadsMyLipsCopy.alsoNeeds("NAME", megabytes: 994, language: language)
-            XCTAssertTrue(words.contains("NAME") && words.contains("994"), "\(language): \(words)")
-            if language != .english {
-                XCTAssertFalse(words.hasPrefix("Also needed"), "\(language)")
-            }
-        }
-    }
-
     func testReadsMyLipsAndLearnMyLipsCopyHavePlainSentencesAndNoDashes() {
-        XCTAssertEqual(ReadsMyLipsCopy.title, "Also read my lips")
+        XCTAssertEqual(ReadsMyLipsCopy.title, "Read my lips")
         XCTAssertEqual(
             ReadsMyLipsCopy.privacyNote,
             "Camera pictures stay in memory on this Mac and are never saved."
         )
         XCTAssertEqual(
             ReadsMyLipsCopy.hint,
-            "Camera pictures stay in memory on this Mac and are never saved.\nRamble watches the mouth in front of the Mac, whoever it belongs to."
+            "An experiment. Whisper softly in English and look at the camera.\nCamera pictures stay in memory on this Mac and are never saved."
         )
+        // Whoever only moves the lips gets no words yet, and has to know it before and after.
+        XCTAssertTrue(ReadsMyLipsCopy.whatFor().contains("hear your whisper"))
+        XCTAssertTrue(ReadsMyLipsCopy.howToTry().hasPrefix("Softly, but not silently. Look at the camera."))
+        XCTAssertTrue(ReadsMyLipsCopy.louder().hasPrefix("Lips alone aren’t enough yet."))
         XCTAssertEqual(LearnMyLipsCopy.title, "Learn my lips")
         XCTAssertEqual(
             LearnMyLipsCopy.whatIsKept,

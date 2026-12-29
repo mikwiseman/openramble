@@ -419,13 +419,11 @@ final class WindowPicturesTests: XCTestCase {
     /// `scripts/window-pictures.sh <folder> testAround`.
     func testAround() async throws {
         let known = try await makeWorld(.ordinary), new = try await makeWorld(.firstRun)
-        let day = try await makeWorld(.firstDay)
-        for world in [known, day] { world.state.makeGameOutput = { NextTable() } }
+        known.state.makeGameOutput = { NextTable() }
         let mic = TalkingMicrophone()
         known.state.makeGameMicrophone = { _ in mic }
-        // The lips have a scene only where Ramble can read them.
         known.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
-        XCTAssertTrue(known.state.aroundFacts.readsLips)
+        known.state.lipsAreReadyForTests = true
         let words = WelcomeTrialRules.samplePrompt.trimmingCharacters(in: Self.quotes)
         for look in looks {
             var stage = try await show(new, look)
@@ -445,25 +443,14 @@ final class WindowPicturesTests: XCTestCase {
             try await see("around-key", on: stage) { $0.walk(to: .key) }
             try await wait("the microphone is closed again") { !mic.isOpen }
             try await see("around-key-done", on: stage) { $0.welcomeTrialText = words }
-            try await see("around-mind", on: stage) {
-                $0.welcomeTrialText = ""
-                $0.walk(to: .mind)
-            }
-            try await see("around-everyone", on: stage) { $0.walk(to: .onlyYou) }
-            let everyone = try stage.picture()
-            try await see("around-only-you", on: stage) { $0.around.isOnlyMe = true }
-            XCTAssertFalse(try stage.picture().isSame(as: everyone, in: stage.page), "the wind took nothing")
-            try await see("around-cafe", on: stage) { $0.walk(to: .cafe) }
             try await see("around-whisper", on: stage) { $0.walk(to: .whisper) }
             try await see("around-whisper-done", on: stage) {
                 $0.welcomeTrialText = WelcomeTrialRules.samplePrompt(for: .whisper).trimmingCharacters(in: Self.quotes)
             }
             try await see("around-lips", on: stage) {
                 $0.welcomeTrialText = ""
-                $0.walk(to: .lips)
+                $0.around = AroundWalk(trying: .lips)
             }
-            known.state.lipsAreReadyForTests = true
-            try await see("around-lips-ready", on: stage)
             try await see("around-lips-brought", on: stage) {
                 $0.welcomeTrialText = "Meet me by the river after seven."
                 known.state.controller?.onTakeSigns?(TakeSigns(
@@ -474,33 +461,16 @@ final class WindowPicturesTests: XCTestCase {
             // First the wind takes the others.
             if folder != nil { try await Task.sleep(for: .seconds(2.5)) }
             try await see("around-lips-brought", on: stage)
-            known.state.lipsAreReadyForTests = nil
-            try await see("around-done", on: stage) {
-                $0.welcomeTrialText = ""
-                $0.walk(to: .done)
-            }
-
-            // A new voice is asked for its lesson here.
-            stage = try await show(day, look)
-            try await see("around-new-voice", on: stage) {
-                $0.walk(to: .onlyYou)
-                $0.around.isOnlyMe = true
-            }
         }
         // The longest words, the smallest window and the other direction.
-        day.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
-        day.state.lipsAreReadyForTests = true
         for language in [AppLanguage.german, .russian, .hebrew] {
             L10n.shared.language = language
             for size in [Look.wide, Look.smallest] {
-                let stage = try await show(day, Look(size: size, isDark: language == .hebrew))
+                let stage = try await show(known, Look(size: size, isDark: language == .hebrew))
                 try await see("around-hello-\(language.rawValue)", on: stage) { $0.walk(to: .hello) }
                 try await see("around-key-\(language.rawValue)", on: stage) { $0.walk(to: .key) }
                 try await see("around-whisper-\(language.rawValue)", on: stage) { $0.walk(to: .whisper) }
-                try await see("around-lips-ready-\(language.rawValue)", on: stage) { $0.walk(to: .lips) }
-                try await see("around-everyone-\(language.rawValue)", on: stage) { $0.walk(to: .onlyYou) }
-                try await see("around-only-you-\(language.rawValue)", on: stage) { $0.around.isOnlyMe = true }
-                try await see("around-done-\(language.rawValue)", on: stage) { $0.walk(to: .done) }
+                try await see("around-lips-\(language.rawValue)", on: stage) { $0.around = AroundWalk(trying: .lips) }
             }
         }
     }
@@ -633,6 +603,41 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    /// The two cards on Home: switched off, asking, bringing what the lips need, and
+    /// with a camera that may not look.
+    func testTheTwoCardsOnHome() async throws {
+        let looks = [
+            (AppLanguage.english, Look(size: Look.wide, isDark: false)), (.english, Look(size: Look.wide, isDark: true)),
+            (.english, Look(size: Look.narrow, isDark: true)), (.english, Look(size: Look.smallest, isDark: false)),
+            (.russian, Look(size: Look.narrow, isDark: false)), (.german, Look(size: Look.narrow, isDark: false)),
+            (.russian, Look(size: Look.smallest, isDark: true)), (.german, Look(size: Look.smallest, isDark: false)),
+            (.hebrew, Look(size: Look.wide, isDark: true)),
+        ]
+        for (language, look) in looks {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let state = world.state
+            state.voicePack.isMacBook = true
+            await state.voicePack.refresh()
+            state.dismissWhatsNewCard()
+            let stage = try await show(world, look)
+            let name = "home-cards-\(language.rawValue)"
+            state.voiceLockEnabled = false
+            try await see("\(name)-off", on: stage) { $0.go(to: .home) }
+            #if arch(arm64)
+            XCTAssertTrue(state.showsReadsMyLipsSetting)
+            try await see("\(name)-asks", on: stage) { $0.asksAboutLips = true }
+            stage.change { $0.asksAboutLips = false }
+            XCTAssertFalse(state.turnOnLips())
+            try await wait("half of it is here") { state.voicePack.download(of: state.fetchedForLips).received > 0 }
+            try await see("\(name)-comes", on: stage)
+            world.harness.screenCameraPermission = .denied
+            state.refreshScreenRecordingPermissions()
+            try await see("\(name)-no-camera", on: stage)
+            #endif
+        }
+    }
+
     /// A microphone at 25%: its control in Settings, what Home says after a take in which
     /// nobody was heard, and the same beside the whisper lesson.
     func testALowMicrophone() async throws {
@@ -656,7 +661,7 @@ final class WindowPicturesTests: XCTestCase {
             stage.change { $0.go(to: .home) }
             try await stage.settle(for: false)
             world.state.takeLevel = level
-            let notice = try XCTUnwrap(world.state.explainSilence(nil, isDeadSilent: false))
+            let notice = try XCTUnwrap(world.state.explainSilence(nil, .other))
             world.state.notify(notice)
             try await see("\(name)-home", on: stage)
         }

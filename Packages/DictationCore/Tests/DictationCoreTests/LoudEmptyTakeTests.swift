@@ -326,9 +326,10 @@ final class LoudEmptyTakeTests: XCTestCase {
         kept: Bool = true,
         historyOff: Bool = false,
         filterSuppresses: Bool = false,
+        samples: [Float] = speech,
         mixVoice: @escaping @Sendable () async -> LeadingEarSource.Voice?
     ) async throws -> RunOutcome {
-        let capture = TimedCapture(duration: duration, samples: Self.speech)
+        let capture = TimedCapture(duration: duration, samples: samples)
         let inserter = FakeInserter()
         let overlay = FakeOverlay()
         let sounds = FakeSounds()
@@ -385,13 +386,27 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(result.cleanerCancels, 1)
     }
 
-    func testLoudEmptyTakeStaysSilentWhenNumbersSayNo() async throws {
+    /// No card with a button then, only what every take without words says.
+    func testLoudEmptyTakeOffersNothingWhenNumbersSayNo() async throws {
         let voice = Self.uniformVoice(short: 0.05, long: 0.08)
         let result = try await runWordlessLockedTake { voice }
 
         XCTAssertEqual(result.archived, [""])
-        XCTAssertTrue(result.notices.isEmpty)
-        XCTAssertEqual(result.attentionPlays, 0)
+        XCTAssertEqual(result.notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertNil(result.notices.first?.readAgainSession)
+    }
+
+    /// The two numbers of a room without a voice are made of noise and can say yes, too.
+    func testARoomWithoutAVoiceWasNotTooLoud() async throws {
+        let voice = Self.uniformVoice(short: 0.20, long: 0.25)
+        let room = BlankWhisperTests.sound(breath: 0, voice: 0, room: 0.05)
+        XCTAssertFalse(SilentTakePolicy.isQuiet(room))
+        for refusesWords in [false, true] {
+            let result = try await runWordlessLockedTake(filterSuppresses: refusesWords, samples: room) { voice }
+            XCTAssertEqual(result.archived, [""])
+            XCTAssertEqual(result.notices.map(\.message), ["Too quiet to hear. The recording is in Ramble."])
+            XCTAssertNil(result.notices.first?.readAgainSession)
+        }
     }
 
     func testLoudEmptyTakeShowsNoCardWhenHistoryRefuses() async throws {
@@ -409,8 +424,10 @@ final class LoudEmptyTakeTests: XCTestCase {
         let result = try await runWordlessLockedTake(historyOff: true) { voice }
 
         XCTAssertEqual(result.archived, [""])
-        XCTAssertTrue(result.notices.isEmpty)
-        XCTAssertEqual(result.attentionPlays, 0)
+        XCTAssertEqual(
+            result.notices.map(\.message), ["Nothing was recognized. The recording stays only until you quit Ramble."]
+        )
+        XCTAssertNil(result.notices.first?.readAgainSession)
     }
 
     func testAccidentalTapNeverShowsLoudEmptyCard() async throws {
@@ -429,8 +446,8 @@ final class LoudEmptyTakeTests: XCTestCase {
         }
         XCTAssertLessThan(started.duration(to: .now), .seconds(5))
         XCTAssertEqual(result.archived, [""])
-        XCTAssertTrue(result.notices.isEmpty)
-        XCTAssertEqual(result.attentionPlays, 0)
+        XCTAssertEqual(result.notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertNil(result.notices.first?.readAgainSession)
     }
 
     /// Nothing was written, so he says it again at once. The question whether it was too

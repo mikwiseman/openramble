@@ -96,7 +96,7 @@ extension AppState {
             at: now,
             audioURL: nil,
             partialTranscript: lastLivePreviewText,
-            targetBundleIdentifier: lockedOriginTarget?.bundleIdentifier ?? targetApplicationSnapshot()?.bundleIdentifier
+            targetBundleIdentifier: targetApplicationSnapshot()?.bundleIdentifier
         )
         isRamblePaused = false
         (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
@@ -150,7 +150,7 @@ extension AppState {
             pauseSpans: ramblePauseState.pauseSpans,
             audioRelativePath: nil,
             partialTranscript: lastLivePreviewText ?? "",
-            targetBundleIdentifier: lockedOriginTarget?.bundleIdentifier ?? targetApplicationSnapshot()?.bundleIdentifier,
+            targetBundleIdentifier: targetApplicationSnapshot()?.bundleIdentifier,
             status: .inProgress
         )
         try? store.saveCheckpoint(draft)
@@ -450,34 +450,10 @@ extension AppState {
         return entries.isEmpty ? nil : MarkdownExport.file(entries)
     }
 
-    // MARK: - #12 Target-App Lock
-
-    public func lockOriginTargetIfNeeded(_ target: TargetApplication?) {
-        guard targetAppLockEnabled, let target else { return }
-        // Strip the per-field focus closure when explicitly locking onto an origin app
-        // so reading another window mid-ramble still lands safely back in the locked app.
-        lockedOriginTarget = TargetApplication(
-            bundleIdentifier: target.bundleIdentifier,
-            processIdentifier: target.processIdentifier,
-            localizedName: target.localizedName
-        )
-    }
-
-    public func clearLockedOriginTarget() {
-        lockedOriginTarget = nil
-    }
-
     public func setSendItEnabled(_ enabled: Bool, forBundleIdentifier bundleID: String) {
         var next = sendItPolicy
         next.setEnabled(enabled, forBundleIdentifier: bundleID)
         sendItPolicy = next
-    }
-
-    /// The app a take goes to: the one it started in, while Target-App Lock
-    /// holds it, and otherwise the one in front.
-    public func resolvedDestinationTarget(frontmost: TargetApplication?) -> TargetApplication? {
-        if targetAppLockEnabled, let lockedOriginTarget { return lockedOriginTarget }
-        return frontmost
     }
 
     // MARK: - Notes an earlier version kept next to a recording
@@ -706,7 +682,6 @@ enum RoadmapKeys {
     static let quieterSound = "quieterSound"
     static let checksWordsTwice = "checksWordsTwice"
     static let autoPauseMedia = "autoPauseMedia"
-    static let targetAppLockEnabled = "targetAppLockEnabled"
     static let translateTargetLanguage = "translateTargetLanguage"
     static let sendItPolicy = "sendItPolicy"
     static let momentFlagShortcut = "momentFlagShortcut"

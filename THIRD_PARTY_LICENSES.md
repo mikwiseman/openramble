@@ -316,7 +316,7 @@ OpenRamble's own engine (`engine/include/ore_ear.h`).
   SOFTWARE.
 ```
 
-### Two small files for whispers beside people (Mac, "Try new things early")
+### Two small files for whispers beside people (Mac)
 
 `aim-at-me.bin` aims a MacBook's three microphones at the person in front of it.
 `whisper-owner.bin` tells whose whisper it is. Both are inside the application,
@@ -984,7 +984,7 @@ reads an English whisper from the camera (`OreLipsReader.swift`).
   The makers of FLARE don't endorse OpenRamble.
 - `lips.gguf` (`429905088` bytes, SHA-256
   `5f5d13986d2175a6d869bb90d6fe9ac8bd08a7ddcbdb2fd598feb9f208aa61c2`):
-  downloaded only when somebody switches on "Also read my lips" and presses
+  downloaded only when somebody switches on "Read my lips" and presses
   Download, from <https://huggingface.co/mikwiseman/openramble-lip-reader> or
   the GitHub release `models-5f5d1398`.
 

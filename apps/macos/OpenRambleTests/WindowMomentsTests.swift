@@ -538,17 +538,17 @@ final class WindowMomentsTests: XCTestCase {
         let welcomeTodo = try XCTUnwrap(
             WelcomeVoice(isAvailable: true, isKnown: false, isFiltering: true, voiceModel: here, speechModel: here)
         ).hint
-        let hiddenHint = L10n.mac("They stay hidden while Voice Lock is on.", language: .english)
+        let hiddenHint = L10n.tr("Words stay hidden while “%@” is on.", HearsChoice.onlyMe.title())
 
         for sentence in [taught, welcomeDone, welcomeTodo, hiddenHint] {
             XCTAssertFalse(sentence.localizedCaseInsensitiveContains("hears only you"), sentence)
         }
         XCTAssertEqual(taught, welcomeDone)
         XCTAssertTrue(taught.contains("filter out other speakers"), taught)
-        XCTAssertTrue(hiddenHint.contains("Voice Lock"), hiddenHint)
+        XCTAssertEqual(hiddenHint, "Words stay hidden while “Only me” is on.")
 
         for language in AppLanguage.allCases where language != .english {
-            for key in [taught, welcomeTodo, hiddenHint] {
+            for key in [taught, welcomeTodo] {
                 let translated = L10n.mac(key, language: language)
                 XCTAssertNotEqual(translated, key, "\(language): \(key)")
                 XCTAssertFalse(translated.isEmpty, "\(language): \(key)")

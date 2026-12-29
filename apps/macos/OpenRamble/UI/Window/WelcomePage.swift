@@ -106,7 +106,7 @@ struct WelcomePage: View {
         let title = compact ? WindowType.sentenceNarrow : WindowType.welcome
         return VStack(alignment: .leading, spacing: compact ? 8 : 14) {
             VStack(alignment: .leading, spacing: compact ? 6 : 10) {
-                Text(L10n.mac("Think out loud in a loud room."))
+                Text(L10n.mac("Think out loud."))
                     .written(title)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -189,9 +189,7 @@ struct WelcomeTryItView: View {
     /// The title, the buttons and the field belong to the scene.
     var dare: WelcomeDare?
     var isCompact = false
-    /// Somebody whispered too loud.
-    var isGooseAwake = false
-    /// The wind takes back what the person took back.
+    /// The wind takes what the lips sent away.
     var blow: () -> Void = {}
     var back: () -> Void = {}
     var finish: () -> Void = {}
@@ -202,9 +200,10 @@ struct WelcomeTryItView: View {
     @State private var liveTail = LiveTail()
     @State private var trialTake = WelcomeTrialTake()
     @State private var hasUsedVoice = false
-    /// What was said before Ramble followed the change of mind. It is gone with
-    /// the page.
-    @State private var heard = ""
+    /// What was said about the last try, where nothing came of it.
+    @State private var missed: DictationNotice?
+    /// A try is over, and by now its words would be here.
+    @State private var hasTried = false
     @State private var isTakenBack = false
     /// On the walk only this sentence is uncovered, and History stays covered.
     @State private var revealedSentence: String?
@@ -232,14 +231,10 @@ struct WelcomeTryItView: View {
         state.coverHistoryText && hasSentence && revealedSentence != window.welcomeTrialText
     }
 
-    /// The pad shows what was taken back only for a sentence that did, and what
-    /// the lips changed only where they changed something.
+    /// What the lips changed, only where they changed something.
     private var windy: WindLine? {
-        guard hasSentence else { return nil }
-        if dare == .lips { return signs?.line.flatMap { $0.isCalm ? nil : $0 } }
-        let heard = mode == .dictation ? self.heard : localTrial.heard
-        guard dare == .changeYourMind, !heard.isEmpty else { return nil }
-        return WindLine(heard: heard, written: window.welcomeTrialText)
+        guard hasSentence, dare == .lips, let line = signs?.line, !line.isCalm else { return nil }
+        return line
     }
 
     /// What Ramble told of the sentence in this pad, and not of one that went
@@ -249,11 +244,9 @@ struct WelcomeTryItView: View {
         return signs
     }
 
-    /// What was inserted waits until it is known what was taken back, or the
-    /// end of it would be seen first.
-    private var showsEditor: Bool {
-        hasSentence && windy == nil && !((dare == .changeYourMind || dare == .lips) && isBusy)
-    }
+    /// What was inserted waits until it is known what the lips did, or the end of
+    /// it would be seen first.
+    private var showsEditor: Bool { hasSentence && windy == nil && !(dare == .lips && isBusy) }
 
     @ViewBuilder
     private var page: some View {
@@ -262,6 +255,7 @@ struct WelcomeTryItView: View {
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 leadLine
+                otherMicrophone
                 scratchpad(compact: isCompact)
             }
         }
@@ -276,6 +270,7 @@ struct WelcomeTryItView: View {
                     VStack(alignment: .leading, spacing: compact ? 14 : 18) {
                         headline(compact: compact)
                         leadLine
+                        otherMicrophone
                         scratchpad(compact: compact)
                         actions
                     }
@@ -334,6 +329,12 @@ struct WelcomeTryItView: View {
         .onChange(of: isTrialDictating) { _, active in
             if !active { liveTail = LiveTail() }
         }
+        .task(id: isTrialDictating) {
+            guard !isTrialDictating, trialTake.session != nil else { return }
+            try? await Task.sleep(for: .seconds(0.4))
+            guard !Task.isCancelled else { return }
+            hasTried = true
+        }
         .onChange(of: window.welcomeTrialText) { _, _ in revealedSentence = nil }
         .onChange(of: state.coverHistoryText) { _, covered in
             revealedSentence = nil
@@ -347,15 +348,18 @@ struct WelcomeTryItView: View {
         .onChange(of: isListening) { _, listening in
             guard listening else { return }
             hasUsedVoice = true
+            missed = nil
+            hasTried = false
             // A second try stands there alone.
-            if let dare, dare != .speak {
-                window.welcomeTrialText = ""
-                heard = ""
-            }
+            if dare != nil { window.welcomeTrialText = "" }
+        }
+        .onChange(of: state.lastNotice) { _, notice in
+            guard let notice, notice.wordsDidNotLand, trialTake.session != nil else { return }
+            missed = notice
         }
         .task(id: windy) {
             isTakenBack = false
-            guard let windy, !windy.isCalm else { return }
+            guard windy != nil else { return }
             try? await Task.sleep(for: .seconds(0.9))
             guard !Task.isCancelled else { return }
             isTakenBack = true
@@ -370,7 +374,6 @@ struct WelcomeTryItView: View {
             else { return }
             let text = latest.insertedText.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { return }
-            heard = latest.provenance.afterDictionary
             if !window.welcomeTrialText.contains(text) {
                 window.welcomeTrialText = window.welcomeTrialText.isEmpty ? text : "\(window.welcomeTrialText) \(text)"
             }
@@ -388,6 +391,27 @@ struct WelcomeTryItView: View {
         HoldAndSpeak(state: state, role: compact ? WindowType.sentenceNarrow : WindowType.welcome)
     }
 
+    @ViewBuilder
+    private var otherMicrophone: some View {
+        let isWrongForTheLips = hasSentence && dare == .lips && signs?.lips == .without(.notAimed)
+        if !isBusy, isWrongForTheLips || !hasSentence && (isDeaf || localTrial.miss == .deaf) {
+            ListeningMicrophone(state: state)
+        }
+    }
+
+    /// The microphone brought no sound, so another one may help.
+    private var isDeaf: Bool { missed?.reason == .silentInput }
+
+    /// Why the last try brought no words.
+    private var whyNothingCame: String? {
+        guard !isBusy, !hasSentence else { return nil }
+        let empty = state.emptyTake
+        return WelcomeTrialRules.whyNothingCame(
+            dare, notice: missed, hasTried: hasTried,
+            why: empty.flatMap { $0.session == trialTake.session ? $0.why : nil }, obstacle: state.lipsObstacle
+        ) ?? localTrial.miss?.text
+    }
+
     private var leadLine: some View {
         let dictationState = isTrialDictating ? state.dictationState : .idle
         let text = if let dare {
@@ -395,9 +419,8 @@ struct WelcomeTryItView: View {
                 dare,
                 mode: mode,
                 hasSentence: hasSentence,
-                isFollowed: windy?.letsGo == true,
-                isGooseAwake: isGooseAwake,
                 lips: signs?.lips,
+                missed: whyNothingCame,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
@@ -407,6 +430,7 @@ struct WelcomeTryItView: View {
             WelcomeTrialRules.lead(
                 mode: mode,
                 hasSentence: hasSentence,
+                missed: whyNothingCame,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
@@ -414,7 +438,7 @@ struct WelcomeTryItView: View {
             )
         }
         let isDone = hasSentence && !isBusy
-            && WelcomeTrialRules.isDone(dare, isGooseAwake: isGooseAwake, lips: signs?.lips)
+            && WelcomeTrialRules.isDone(dare, lips: signs?.lips)
         // Who can't see the line under the words of the lips hears them here.
         let underlined = dare == .lips && hasSentence && signs?.lips == .brought ? signs?.line?.arrivals : nil
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -429,6 +453,8 @@ struct WelcomeTryItView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [text, underlined].compactMap(\.self).joined(separator: " ")))
+        // Of a first sentence that isn't only a try, the message tells the same.
+        .saysAloud(isAgain ? whyNothingCame : nil)
     }
 
     private func scratchpad(compact: Bool) -> some View {
@@ -474,11 +500,12 @@ struct WelcomeTryItView: View {
                 Text(dare == nil || dare == .speak ? L10n.mac("Your first sentence") : L10n.tr("Your words"))
                     .written(WindowType.smallStrong)
             } else {
-                Text(L10n.mac("Try saying"))
+                Text(WelcomeTrialRules.askFor(dare ?? .speak))
                     .written(WindowType.smallStrong, Bauspiel.Palette.caption)
             }
             Spacer(minLength: 8)
-            if hasSentence, !isBusy {
+            // On the walk the next try clears it.
+            if dare == nil, hasSentence, !isBusy {
                 Button(L10n.mac("Clear")) {
                     window.welcomeTrialText = ""
                     liveTail = LiveTail()
@@ -637,7 +664,7 @@ struct WelcomeTryItView: View {
                     Button(L10n.mac("Allow typing")) { state.requestAccessibility() }
                         .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
                 } else {
-                    Button(L10n.mac("Speak a test sentence")) { startLocalVoiceNote() }
+                    Button(localTrial.startTitle) { startLocalVoiceNote() }
                         .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
                         .keyboardShortcut(.defaultAction)
                     Button(L10n.mac("Back"), action: back)
@@ -751,8 +778,10 @@ final class WelcomeLocalTrial {
     }
 
     private(set) var phase = Phase.idle
-    /// The words of the last take before a change of mind was followed.
-    private(set) var heard = ""
+    /// Why nothing came of the last try.
+    private(set) var miss: WelcomeMiss?
+    /// What stands on the button that starts one.
+    var startTitle: String { miss == nil ? L10n.mac("Speak a test sentence") : L10n.tr("Try again") }
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -765,30 +794,32 @@ final class WelcomeLocalTrial {
 
     func start(with state: AppState, onResult: @escaping @MainActor (String) -> Void) {
         cancel()
-        let source = MicrophoneAudioSource(preferredInputDeviceID: state.preferredInputDeviceID)
-        let mic = LocalDemoAudioCapture(source: source, maxSeconds: 10)
+        let device = state.preferredInputDeviceID
+        let given = state.makeGameMicrophone?(device)
+        let mic = LocalDemoAudioCapture(
+            source: given ?? MicrophoneAudioSource(preferredInputDeviceID: device), maxSeconds: 10
+        )
+        let isGiven = given != nil
         capture = mic
         phase = .listening
         task = Task { @MainActor [weak self, weak state] in
-            let samples = await mic.listen { Permissions.microphoneCaptureState.isGranted }
+            let samples = await mic.listen { isGiven || Permissions.microphoneCaptureState.isGranted }
             guard let self, let state, !Task.isCancelled else { return }
             self.capture = nil
-            guard !samples.isEmpty else {
+            guard !WelcomeMiss.isDeaf(samples) else {
                 self.phase = .idle
+                self.miss = .deaf
                 return
             }
             self.phase = .transcribing
             let raw = await state.recognizeGamePage(samples: samples, withVoice: false, deviceUID: nil)
             guard !Task.isCancelled else { return }
             self.phase = .idle
-            if let raw {
-                let cleaned = state.makePipeline(for: nil).run(raw).output.text
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                if !cleaned.isEmpty {
-                    self.heard = raw
-                    onResult(cleaned)
-                }
+            let words = raw.map {
+                state.makePipeline(for: nil).run($0).output.text.trimmingCharacters(in: .whitespacesAndNewlines)
             }
+            self.miss = WelcomeMiss(words: words)
+            if let words, !words.isEmpty { onResult(words) }
         }
     }
 
@@ -802,6 +833,7 @@ final class WelcomeLocalTrial {
         capture?.cancel()
         capture = nil
         phase = .idle
+        miss = nil
     }
 }
 
@@ -983,10 +1015,10 @@ private struct VoiceStep: View {
     let open: () -> Void
 
     var body: some View {
-        let title = L10n.tr("Voice Lock")
+        let title = HearsChoice.onlyMe.title()
         let act = switch action {
         case .cafe: L10n.mac("Try it in a café")
-        case .onlyMe: HearsChoice.onlyMe.title()
+        case .onlyMe: L10n.tr("Turn on")
         case .teach, .finished: L10n.tr("Teach")
         }
         StepRow(title: title, hint: step.hint, isDone: step.isFiltering, keepsControl: action == .cafe) {

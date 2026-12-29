@@ -355,6 +355,7 @@
   "take.sample": "Štai taip",
   "take.showAll": "Rodyti viską",
   "take.starting": "Įjungiamas mikrofonas",
+  "take.tooShort": "Per trumpai. Palaikykite klavišą nuspaustą kiek ilgiau.",
   "take.truncated": "Sustabdyta po 10 minučių. Parašyta, ką pasakėte.",
   "take.voiceLocked": "Kitas balsas. Nieko neparašyta.",
   "take.voiceLockedHeld": "Kitas balsas. Garsas yra istorijoje, kol išeisite iš Ramble.",

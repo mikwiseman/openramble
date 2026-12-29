@@ -31,6 +31,11 @@ public struct RawChannels: Sendable {
     /// How far the take is kept.
     public var end: Int { start + (planar.first?.count ?? 0) / step }
 
+    /// The take is older than these channels: one microphone alone heard its beginning.
+    public mutating func begin(at moment: Int) {
+        if planar.first?.isEmpty == true { start = moment }
+    }
+
     /// Keeps a buffer, or says that there is no room for it.
     public mutating func hear(_ buffer: [[Float]]) -> Bool {
         guard buffer.count == planar.count, let first = buffer.first, let held = planar.first,

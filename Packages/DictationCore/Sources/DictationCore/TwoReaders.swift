@@ -94,6 +94,29 @@ public enum TwoReaders {
         return signs.isAlone ? .today : .blank
     }
 
+    /// The first one's words don't say which language they are in: there are none, or three at
+    /// most. Then the last dictation tells it, and where that was in another language, English
+    /// is only a guess.
+    static func isUnclear(_ first: String) -> Bool {
+        wordCount(first) == 0 || SecondEar.mayBeShortEnglish(first)
+    }
+
+    static func isGuess(_ first: String, expectsEnglish: Bool) -> Bool { !expectsEnglish && isUnclear(first) }
+
+    /// So sure the second one is of the middle word of an English whisper. Told to write
+    /// English it writes some for a Russian one, too, but it doesn't believe in it: 3 of 155
+    /// computed Russian whispers pass this line and 114 of 121 English ones, and of real
+    /// English ones 97 of 100 alone in a room and 83 beside loud colleagues.
+    static let sureOfEnglish = 0.8
+
+    /// Whether the second one heard English, and not a language that it was asked to take for it.
+    /// An Italian whisper comes back in Italian, so the caller looks at the language as well.
+    static func isSureOfEnglish(_ second: [Word]) -> Bool {
+        let sorted = second.map(\.certainty).sorted()
+        return SecondEar.saysItsLanguage(second.map(\.text).joined(separator: " "))
+            && sorted[sorted.count / 2] >= sureOfEnglish
+    }
+
     /// Without marks that stand alone: three dots are no word.
     static func wordCount(_ text: String) -> Int {
         text.split(whereSeparator: \.isWhitespace).count { EmptyTakeFallback.hasSpokenContent(String($0)) }

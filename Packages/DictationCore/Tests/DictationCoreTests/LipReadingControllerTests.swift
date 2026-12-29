@@ -1017,7 +1017,7 @@ final class LipReadingControllerTests: XCTestCase {
 
     func testShortTakeOf03SecondsIsHandledSafelyWithoutCrashOrLeak() async {
         // 1. Through DictationController: 0.30 s < DictationDurationPolicy.minimum (0.35 s)
-        //    drops silently, stops the camera, never calls reader, pastes nothing.
+        //    stops the camera, never calls the reader, pastes nothing.
         let duration = 0.3
         let samples = makeAudio(seconds: duration, loudRoom: true)
         let capture = ScriptedAudioCapture(duration: duration, samples: samples)
@@ -1072,8 +1072,8 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(res.text, "cat")
         XCTAssertEqual(res.source, .joined)
         XCTAssertEqual(joiner.requests.count, 1)
-        // The seven pictures, and the blank one the sound ends in.
-        XCTAssertEqual(joiner.requests[0].crops.faceSeen, [Bool](repeating: true, count: 7) + [false])
+        // The seven pictures, and the last one again where the sound ends.
+        XCTAssertEqual(joiner.requests[0].crops.faceSeen, [Bool](repeating: true, count: 8))
         XCTAssertNil(joiner.requests[0].seconds, "all of the sound")
     }
 

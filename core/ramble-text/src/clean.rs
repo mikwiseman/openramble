@@ -183,11 +183,20 @@ const INTERJECTION_TAILS: &[&str] = &["huh", "oh", "hmm", "hm"];
 const NO_HEADS: &[&str] = &["uh", "nuh"];
 
 /// Words that mark a take as German or Portuguese, where "um" is a word.
+/// "hat", "will", "war" and "die" would, too, but they are English words.
 const UM_IS_A_WORD_MARKERS: &[&str] = &[
     "der", "das", "und", "ist", "nicht", "ich", "wir", "sich", "auch", "ein", "eine", "mit", "es",
     "geht", "dann", "dich", "oder", "aber", "nein", "bitte", "danke", "não", "você", "uma", "eu",
     "quero", "também", "são", "dois", "três", "quatro", "por", "favor", "obrigado", "obrigada",
-    "muito", "isso", "está", "para",
+    "muito", "isso", "está", "para", "kommt", "kommst", "ruft", "sagt", "sagte", "macht", "wird",
+    "wurde", "kann", "muss", "soll", "steht", "liegt", "bleibt", "braucht", "arbeitet", "wartet",
+    "habe", "haben", "sind", "dem", "zum", "zur", "vom", "auf", "aus", "bei", "beim", "nach",
+    "noch", "nur", "schon", "wie", "wo", "wann", "warum", "heute", "morgen", "gestern", "abend",
+    "uhr", "eins", "zwei", "drei", "vier", "sechs", "sieben", "acht", "neun", "zehn", "halb",
+    "sie", "ihn", "ihm", "ihr", "mich", "meine", "einen", "einem", "einer", "kein", "keine",
+    "hier", "jetzt", "wenn", "weil", "dass", "immer", "wieder", "alles", "gerade", "treffen",
+    "termin", "tenho", "temos", "tem", "quer", "preciso", "vou", "vai", "foi", "ele", "ela", "meu",
+    "minha", "hoje", "agora", "aqui", "mais", "bom", "depois",
 ];
 
 /// Letters that only German or Portuguese write, among the languages here.
@@ -4984,6 +4993,29 @@ mod tests {
 
     fn plain(text: &str) -> String {
         clean(text, true, &HashSet::new(), PromptMode::Verbatim)
+    }
+
+    /// "Thank you" made the whole take English, and the German "he" and "at" were gone.
+    #[test]
+    fn german_and_portuguese_words_stay_beside_an_english_sentence() {
+        for text in [
+            "Er kommt um acht. Thank you.",
+            "Er ruft um acht an. See you tomorrow.",
+            "Um acht kommt er. Okay, thank you.",
+            "Kommt er um neun? You can call me.",
+            "Thank you. Er kommt um zwei.",
+            "Tenho um carro. Thank you.",
+            "Preciso de um café. See you tomorrow.",
+        ] {
+            assert_eq!(plain(text), text);
+        }
+        for (said, written) in [
+            ("Um, yes. Thank you.", "Yes. Thank you."),
+            ("Thank you. I, er, think so.", "Thank you. I think so."),
+            ("Er, can you send me the file?", "Can you send me the file?"),
+        ] {
+            assert_eq!(plain(said), written);
+        }
     }
 
     /// "i" is a word in Polish and a numeral after "part".

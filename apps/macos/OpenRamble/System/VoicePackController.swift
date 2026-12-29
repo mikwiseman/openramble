@@ -25,7 +25,7 @@ final class VoicePackController {
     /// Why a language's model did not come, for its row.
     private(set) var problems: [VoiceBundleItem: String] = [:]
 
-    /// The files that follow "Only me" and "Also read my lips", as one row.
+    /// The files that follow "Only me" and "Read my lips", as one row.
     private static let helpers: [VoiceBundleItem] = [.cleaner, .lips, .lipReader]
 
     /// Of the helpers alone. A language's model has its own row and its own switch.
@@ -72,6 +72,44 @@ final class VoicePackController {
         VoiceBundleSummary.megabytes(snapshot.byteCounts[item(for: language)] ?? 0)
     }
 
+    func isOnItsWay(_ item: VoiceBundleItem) -> Bool {
+        asked.contains { $0.contains(item) } || snapshot.states[item]?.isBusy == true
+    }
+
+    /// Several files that somebody wanted with one click, as one download.
+    func download(of items: [VoiceBundleItem]) -> OneDownload {
+        var all = OneDownload()
+        for item in items {
+            let bytes = snapshot.byteCounts[item] ?? 0
+            all.total += bytes
+            switch snapshot.states[item] ?? .notInstalled {
+            case .ready: all.received += bytes
+            case let .downloading(received, _):
+                all.received += received
+                all.isOnItsWay = true
+            case .verifying:
+                all.received += bytes
+                all.isOnItsWay = true
+                all.isChecking = true
+            case .notInstalled, .repairRequired, .failed, .deleting:
+                if isOnItsWay(item) {
+                    all.isOnItsWay = true
+                } else {
+                    all.missing += bytes
+                    all.problem = all.problem ?? problem(of: item)
+                }
+            }
+        }
+        return all
+    }
+
+    /// Why it isn't here, in words.
+    private func problem(of item: VoiceBundleItem) -> String? {
+        if item.language != nil { return problems[item] }
+        guard case let .failed(reason, _) = summary.phase else { return nil }
+        return reason
+    }
+
     /// The plan without the files that nobody can get yet.
     private var obtainable: VoiceBundlePlan {
         plan.obtainable(states: offered.states, canDownload: offered.canDownload)
@@ -86,14 +124,13 @@ final class VoicePackController {
     /// can be repaired anywhere.
     private var offered: VoicePackSnapshot {
         let isHere = (snapshot.states[.lipReader] ?? .notInstalled) != .notInstalled
-        return isHere || isMacBook && offersLipReader() ? snapshot : snapshot.withoutOffering(.lipReader)
+        return isHere || isMacBook ? snapshot : snapshot.withoutOffering(.lipReader)
     }
 
-    /// An experiment: only for who tries new things early.
-    @ObservationIgnored var offersLipReader: @MainActor () -> Bool = { true }
-
-    /// The lips only take part in a whisper that the MacBook's own three microphones heard.
+    /// The lips only take part in a whisper that the MacBook's own three microphones heard,
+    /// aimed at the person, which no Intel Mac does.
     @ObservationIgnored var isMacBook: Bool = {
+        guard EarlyAccess.isOffered else { return false }
         let battery = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         defer { if battery != 0 { IOObjectRelease(battery) } }
         return battery != 0
@@ -196,11 +233,12 @@ final class VoicePackController {
 
     /// Starts one combined download for every missing item in the current plan.
     /// Must only be invoked from an explicit button press.
-    func installMissing() {
+    /// - Parameter only: What the button named, where it isn't all of them.
+    func installMissing(only named: Set<VoiceBundleItem>? = nil) {
         updatePlan()
-        let wanted = obtainable.wanted
-        guard store != nil, removing == nil, !wanted.isEmpty,
-              !asked.contains(where: { !Set($0).isDisjoint(with: Self.helpers) }) else { return }
+        let wanted = obtainable.wanted.filter { named?.contains($0) ?? true }
+        guard store != nil, leaving.isDisjoint(with: wanted), !wanted.isEmpty,
+              !asked.contains(where: { !Set($0).isDisjoint(with: wanted) }) else { return }
         asked.append(wanted)
         goOn()
     }

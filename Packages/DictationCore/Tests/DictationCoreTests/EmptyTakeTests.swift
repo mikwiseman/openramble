@@ -141,17 +141,63 @@ final class EmptyTakeTests: XCTestCase {
     }
 
     /// The lock can miss its own person, so the sound is never thrown away.
-    /// Nothing is said, typed or offered: most often it was somebody else.
-    func testATakeTheLockLeftEmptyKeepsItsSoundInHistoryAndNoWords() async throws {
-        await capture.setBufferedSamples(quiet + [0.1] + quiet)
-        controller = lockedController()
-        try await dictate(expectsNotice: false)
-        let inserted = await inserter.insertedTexts
+    /// Nothing is typed or offered: most often it was somebody else. The person
+    /// is told, and "Your voice wasn't heard" only where there was a voice.
+    func testATakeTheLockLeftEmptyKeepsItsSoundInHistoryAndSaysWhy() async throws {
+        let room = BlankWhisperTests.sound(breath: 0, voice: 0)
+        let takes: [(sound: [Float], refused: Bool, says: String)] = [
+            (quiet + [0.1] + quiet, false, "Nothing was recognized. The recording is in Ramble."),
+            (room, false, "Too quiet to hear. The recording is in Ramble."),
+            (BlankWhisperTests.sound(breath: 0.01, voice: 0.05), true, "Your voice wasn’t heard. The recording is in Ramble."),
+        ]
+        for take in takes {
+            await capture.setBufferedSamples(take.sound)
+            controller = lockedController()
+            var kept: [FinishedTake] = []
+            controller.onFinishedTake = { kept.append($0); return true }
+            let before = await overlay.notices.count
+            try await dictate(expectsNotice: false)
+            try await waitUntil { [overlay] in await overlay!.notices.count > before }
+            let inserted = await inserter.insertedTexts
+            let notices = await overlay.notices
+            XCTAssertTrue(inserted.isEmpty)
+            XCTAssertEqual(kept.map(\.text), [""], "the sound, without a word")
+            XCTAssertEqual(kept.map(\.leftOutByLock), [true])
+            XCTAssertEqual(kept.map(\.voiceWasRefused), [take.refused], take.says)
+            XCTAssertEqual(notices.count, before + 1)
+            XCTAssertEqual(notices.last?.message, take.says)
+            XCTAssertEqual(notices.last?.kind, .info)
+            XCTAssertEqual(notices.last?.wordsDidNotLand, !take.refused, "somebody else's voice makes no sound")
+        }
+    }
+
+    /// Said into a page of the app that keeps nothing: it says by itself how it went, and a
+    /// message would send the person to a recording that isn't there.
+    func testATakeThatIsOnlyTriedOutSaysNothingOfARecording() async throws {
+        let takes: [(sound: [Float], isLocked: Bool, refused: Bool, quiet: Bool)] = [
+            (quiet + [0.1] + quiet, false, false, false), (quiet + [0.1] + quiet, true, false, false),
+            (BlankWhisperTests.sound(breath: 0, voice: 0), true, false, true),
+            (BlankWhisperTests.sound(breath: 0.01, voice: 0.05), true, true, false),
+        ]
+        for (index, take) in takes.enumerated() {
+            await capture.setBufferedSamples(take.sound)
+            controller = take.isLocked ? lockedController() : makeController(capture: capture)
+            var ended: [FinishedTake] = [], asked = 0
+            controller.isOnlyTried = { _ in true }
+            controller.onFinishedTake = { ended.append($0); return true }
+            controller.explainSilence = { usual, _ in
+                XCTAssertNil(usual, "nothing is said about it")
+                asked += 1
+                return nil
+            }
+            try await dictate(expectsNotice: false)
+            try await waitUntil { [controller] in controller!.state == .idle && !ended.isEmpty }
+            XCTAssertEqual(ended.map(\.voiceWasRefused), [take.refused], "\(index)")
+            XCTAssertEqual(ended.map(\.wasTooQuiet), [take.quiet], "\(index)")
+            XCTAssertEqual(asked, 1, "a microphone that is turned down is still named")
+        }
         let notices = await overlay.notices
-        XCTAssertTrue(inserted.isEmpty)
-        XCTAssertEqual(archived.map(\.text), [""], "the sound, without a word")
-        XCTAssertEqual(archived.map(\.url.lastPathComponent), ["fake-take.wav"])
-        XCTAssertTrue(notices.isEmpty)
+        XCTAssertEqual(notices.map(\.message), [])
     }
 
     /// Words were recognized and the lock took them all out, so the take was
@@ -171,12 +217,16 @@ final class EmptyTakeTests: XCTestCase {
             } else {
                 controller.evaluateVoiceLock = { _ in .suppressStranger(score: 0.08) }
             }
+            let before = await overlay.notices.count
             try await dictate(expectsNotice: false)
+            try await waitUntil { [overlay] in await overlay!.notices.count > before }
             let inserted = await inserter.insertedTexts
             let notices = await overlay.notices
             XCTAssertTrue(inserted.isEmpty)
             XCTAssertEqual(archived.map(\.text), [""], "the sound, without a word")
-            XCTAssertEqual(notices.map(\.message), [], "word filter: \(wordFilter)")
+            XCTAssertEqual(
+                notices.last?.message, "Your voice wasn’t heard. The recording is in Ramble.", "word filter: \(wordFilter)"
+            )
         }
     }
 

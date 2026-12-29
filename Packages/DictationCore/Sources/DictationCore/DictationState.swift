@@ -164,4 +164,25 @@ public enum SilentTakePolicy {
         guard let samples, !samples.isEmpty else { return false }
         return !samples.contains { abs($0) >= floor }
     }
+
+    /// Something in the take stands out from the rest of it for as long as a short word, however
+    /// quiet it is. A room goes on evenly, and a key that is pressed clicks for a moment only.
+    static func standsOut(_ samples: [Float]?) -> Bool {
+        let step = 320
+        guard let samples, samples.count >= step * 10 else { return false }
+        // From one sample to the next, so that a hum and rumble weigh little.
+        let loudness = (0..<samples.count / step).map { block -> Float in
+            var sum: Float = 0
+            for i in max(1, block * step)..<(block + 1) * step {
+                let change = samples[i] - samples[i - 1]
+                sum += change * change
+            }
+            return 10 * log10(sum / Float(step) + 1e-12)
+        }
+        let evenly = loudness.sorted()[(loudness.count - 1) / 5]
+        return loudness.filter { $0 >= evenly + leastRiseDB }.count >= leastSteps
+    }
+
+    /// So far over the evenest fifth of the take, for so many steps of 20 ms.
+    private static let leastRiseDB: Float = 4, leastSteps = 5
 }

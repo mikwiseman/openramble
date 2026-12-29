@@ -42,9 +42,20 @@ public struct AimedPieces: Sendable {
     /// What was aimed so far, in its order.
     public private(set) var pieces: [Piece] = []
     /// Up to here everything has left, aimed or not.
-    public private(set) var end = 0
+    public private(set) var end: Int
+    /// The first moment that can be aimed. What one microphone heard before the
+    /// others began stays as it is.
+    private let begin: Int
 
-    public init() {}
+    public init(from begin: Int = 0) { (self.begin, end) = (begin, begin) }
+
+    /// What the network thinks of every piece. As in a take that is aimed as a whole, the
+    /// first one stands for the moment before it, too, in which one microphone listened.
+    public var signs: [(range: Range<Int>, signs: AimSigns)] {
+        pieces.compactMap { piece in
+            piece.signs.map { ((piece.range.lowerBound == begin ? 0 : piece.range.lowerBound)..<piece.range.upperBound, $0) }
+        }
+    }
 
     /// Aims what was heard since the last piece, and keeps it.
     public mutating func aim(until goal: Int, by aim: Aim) {
@@ -80,7 +91,8 @@ public struct AimedPieces: Sendable {
     private func aimed(from start: Int, until goal: Int, by aim: Aim) -> [Piece] {
         var all = pieces, at = start
         while at < goal {
-            let window = max(0, at - Self.before)..<min(goal, max(0, at - Self.before) + Self.longest)
+            let from = max(begin, at - Self.before)
+            let window = from..<min(goal, from + Self.longest)
             let range = at..<window.upperBound
             if let new = aim(window), new.sound.count == window.count {
                 let gain = Self.gain(of: new.sound, at: window, beside: all)

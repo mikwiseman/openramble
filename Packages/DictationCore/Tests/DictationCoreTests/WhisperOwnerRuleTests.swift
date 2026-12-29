@@ -546,7 +546,9 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(typed, ["Send the new file"])
     }
 
-    func testOneAmbiguousFrameDiscardsOnlyTheFilmEvenAcrossAGap() async throws {
+    /// One picture in which the finder saw a second face, or took something else for one, used to
+    /// cost the whole film. Now it costs that picture, and only a change that stays costs the film.
+    func testOnePictureOfSomethingElseLeavesTheFilmAndAChangeThatStaysDoesNot() async throws {
         let steady = EyesFaceObservation(faceCount: 1, centerX: 100, centerY: 100, size: 100)
         let away = EyesFaceObservation(faceCount: 0, centerX: 0, centerY: 0, size: 0)
         let crowd = EyesFaceObservation(faceCount: 2, centerX: 100, centerY: 100, size: 100)
@@ -554,18 +556,21 @@ final class WhisperOwnerRuleTests: XCTestCase {
         let larger = EyesFaceObservation(faceCount: 1, centerX: 100, centerY: 100, size: 150)
         let slight = EyesFaceObservation(faceCount: 1, centerX: 105, centerY: 103, size: 102)
         for change in [crowd, jump, larger, slight] {
-            let film = WhisperFilm(observation: { i in
-                if (18..<25).contains(i) { return away }
-                return i == 25 ? change : steady
-            })
-            let coordinator = LipTakeCoordinator()
-            let typed = try await whisperWithFilm(film, coordinator)
-            XCTAssertEqual(typed, [change == slight ? "Send the blue file" : "Send the new file"], "\(change)")
-            XCTAssertEqual(coordinator.mouth.isKnown(), change == slight)
+            for stays in [false, true] {
+                let film = WhisperFilm(observation: { i in
+                    if (18..<25).contains(i) { return away }
+                    return i == 25 || stays && i > 25 ? change : steady
+                })
+                let coordinator = LipTakeCoordinator()
+                let typed = try await whisperWithFilm(film, coordinator)
+                let isRead = change == slight || !stays
+                XCTAssertEqual(typed, [isRead ? "Send the blue file" : "Send the new file"], "\(change) \(stays)")
+                XCTAssertEqual(coordinator.mouth.isKnown(), isRead)
+            }
         }
 
         // The English reader following the owner's voice can still rescue the sentence.
-        let two = WhisperFilm(observation: { $0 == 25 ? crowd : steady })
+        let two = WhisperFilm(observation: { $0 >= 25 ? crowd : steady })
         let owner = try await whisperWithFilm(two, LipTakeCoordinator(), following: "move these notes home")
         XCTAssertEqual(owner, ["Move these notes home"])
     }
@@ -938,6 +943,39 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(out.waiting, "Call him in march")
     }
 
+    /// The network can be wrong about a clear whisper. Whatever it said of a take that Voice Lock
+    /// left blank, a whisper's words wait for a click, and a voice's are never shown.
+    func testABlankWhisperWaitsForAClickWhateverTheNetworkSaid() async throws {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in nil }
+        for signs in [[0.4, 0, 0, 0, 0.6, -0.5], [0, 0, 0, 0, 1, -30], [1, 0, 0, 0, 0, -0.5], [0, 1, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0]] {
+            for isWhisper in [true, false] {
+                let sound = BlankWhisperTests.sound(breath: 0.01, voice: isWhisper ? 0 : 0.05)
+                var notes: [WhisperNumbers] = []
+                let out = try await runTake(
+                    samples: sound, signs: AimSigns(signs),
+                    transcribeSamples: { _ in
+                        ASRResult(text: "", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
+                    },
+                    secondEar: ear,
+                    configure: {
+                        $0.expectsEnglish = true
+                        $0.readWithoutVoiceLock = { _ in "call me at noon" }
+                        $0.onBlankTake = { notes.append($0) }
+                    }
+                )
+                let note = try XCTUnwrap(notes.first)
+                XCTAssertEqual(notes.count, 1)
+                XCTAssertEqual(note.outcome, isWhisper ? .offered : .blank)
+                XCTAssertEqual(note.route, signs[4] > 0.5 ? .nobody : signs[0] == 1 ? .blank : .notAsked)
+                XCTAssertEqual(note.nobodyPercent, Int(signs[4] * 100))
+                XCTAssertEqual(try XCTUnwrap(note.pitchPercent) < 45, isWhisper)
+                XCTAssertEqual(out.typed, [], "\(signs)")
+                XCTAssertEqual(out.waiting?.hasPrefix("Call me at"), isWhisper ? true : nil, "\(signs)")
+            }
+        }
+    }
+
     /// The key is up: the lips are read beside the first recognizer, not after it. Where they
     /// weren't needed after all, nobody asks the busy reader a second time.
     func testTheLipsBeginBeforeTheFirstWordsAreThere() async throws {
@@ -1059,6 +1097,113 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 }
             )
             XCTAssertEqual(out.typed, [typed], "\(after)")
+        }
+    }
+
+    /// The last dictation was in Russian, or Ramble has just been opened. The first one misses
+    /// a soft English whisper: the lips are asked all the same, and what nobody vouches for waits.
+    func testAfterAnotherLanguageASoftEnglishWhisperIsReadAgain() async throws {
+        let said = "send the blue file", clock = ContinuousClock()
+        for (what, first, lips, certainty, typed, waits, result) in [
+            ("lips", "", said, 0.9, ["Send the blue file"], nil, .hadASay),
+            ("lips after two words", "mend it", said, 0.9, ["Send the blue file"], nil, .hadASay),
+            ("no answer", "", nil, 0.9, [], "Send the blue folder", .noAnswer),
+            ("no answer after two words", "mend it", nil, 0.9, [], "Send the blue folder", .noAnswer),
+            ("a Russian whisper", "", said, 0.3, [], nil, .anotherLanguage),
+            ("a Russian word", "mend it", said, 0.3, ["Mend it"], nil, .anotherLanguage),
+        ] as [(String, String, String?, Double, [String], String?, LipsReport.Outcome)] {
+            var ear = Self.withLips(second: "send the new file", own: "send the blue folder"), told: [LipsReport] = []
+            ear.followingEnglish = { _, _ in "send the blue folder" }
+            ear.sureEnglish = { _ in
+                "send the new file".split(separator: " ").map { .init(text: String($0), certainty: certainty, start: 0, end: 0.1) }
+            }
+            let out = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear,
+                configure: { controller in
+                    Self.lookAtOneFace(controller, says: said, joiner: OneSentence(says: lips), clock: clock)
+                    controller.expectsEnglish = false
+                    // For any other take it goes on as ever.
+                    if certainty > 0.5 { controller.voiceCleaner = { VoiceCleanerSource { UnusedCleaner() } } }
+                    controller.onLipsReport = { told.append($0) }
+                }
+            )
+            XCTAssertEqual(out.typed, typed, what)
+            XCTAssertEqual(out.waiting, waits, what)
+            XCTAssertEqual(told, [LipsReport(.init(isOpen: true, face: 1, pictures: 25), result)], what)
+        }
+    }
+
+    /// The reading that was only a guess has the time of an English whisper. Where it was
+    /// none, the ways back from silence end when they always did, 1.3 s after the key.
+    func testAGuessTakesNoTimeFromAnotherLanguage() async throws {
+        for (certainty, isCutOff) in [(0.9, false), (0.3, true)] {
+            let clock = HandClock(), released = MeasurementBox<ContinuousClock.Instant>(), cutOff = MeasurementBox<Bool>()
+            @Sendable func isCutOffLater() async -> Bool {
+                if let released = released.get() { clock.advance(to: released + .milliseconds(1_600)) }
+                try? await Task.sleep(for: .milliseconds(50))
+                return Task.isCancelled
+            }
+            var ear = Self.withLips(second: "", own: nil)
+            ear.sureEnglish = { _ in
+                "send the new file".split(separator: " ").map { .init(text: String($0), certainty: certainty, start: 0, end: 0.1) }
+            }
+            ear.followingEnglish = { _, _ in
+                cutOff.set(await isCutOffLater())
+                return "send the blue folder"
+            }
+            _ = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true) },
+                secondEar: ear,
+                whisperVoice: { _ in
+                    if cutOff.get() == nil { cutOff.set(await isCutOffLater()) }
+                    return nil
+                },
+                configure: { controller in
+                    controller.takeClock = clock
+                    controller.voiceCleaner = { VoiceCleanerSource { UnusedCleaner() } }
+                    controller.onStateChange = { if $0 == .transcribing { released.set(.now) } }
+                }
+            )
+            XCTAssertEqual(cutOff.get(), isCutOff, "\(certainty)")
+        }
+    }
+
+    /// One line for every dictation with the camera, also where nobody asked for the lips.
+    func testTheJournalSaysWhyTheLipsWereNotAsked() async throws {
+        struct NoCamera: LipCameraCapturing {
+            func startCapture(session: DictationSessionID, audioStartTimestamp: Double) async -> (any LipCameraTake)? { nil }
+            func cancelAll() {}
+        }
+        for (signs, hasCamera, hasEnglish, result) in [
+            ([0, 0, 1, 0, 0, -0.5], true, true, .spokenAloud), ([0, 0, 0.2, 0, 0.8, -20], true, true, .nobodySpoke),
+            ([1, 0, 0, 0, 0, 0], true, false, .noEnglishModel), ([1, 0, 0, 0, 0, 0], false, true, .noPictures), (nil, true, true, .notAimed),
+        ] as [([Double]?, Bool, Bool, LipsReport.Outcome)] {
+            var ear = Self.withLips(second: "send the new file", own: nil), told: [LipsReport] = []
+            if !hasEnglish { ear.sureEnglish = nil }
+            _ = try await runTake(
+                samples: Self.whisperNoise, signs: signs.flatMap { AimSigns($0) },
+                transcribeSamples: { _ in
+                    ASRResult(text: "send the blue file", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear,
+                configure: { controller in
+                    Self.lookAtOneFace(controller, says: "send the blue file")
+                    if !hasCamera {
+                        let withCamera = controller.lipReading
+                        controller.lipReading = {
+                            withCamera?().map { LipReadingSource(config: $0.config, camera: NoCamera(), joiner: $0.joiner, isVoiceLockOn: { true }) }
+                        }
+                    }
+                    controller.onLipsReport = { told.append($0) }
+                }
+            )
+            XCTAssertEqual(told.map(\.outcome), [result])
+            XCTAssertEqual(told.first?.isCameraOpen, hasCamera, "\(result)")
         }
     }
 

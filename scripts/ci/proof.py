@@ -21,6 +21,7 @@ a commit is still green after it.
     proof.py state JOB SHA               green, running or no, on any branch of ours
     proof.py here JOB                    the file that says JOB was green on this Mac
     proof.py weights                     which unpublished files are missing; 1 if any
+    proof.py weights normal              the same for a version for everybody, which has fewer of them
 """
 
 from __future__ import annotations
@@ -83,7 +84,9 @@ WITHOUT_IT = ("dictation", "mac-core")
 
 # Read by the Mac app and not public, so git ignores them: the file, its SHA-256,
 # and the code that reads it. Without them everything builds and is green, because
-# the app does without and their tests are skipped. CI never has them.
+# the app does without and their tests are skipped. CI never has them. Its proofs hold
+# beside the right files nevertheless: the only tests that read them are in LocalASR, and
+# scripts/release.sh runs those at every release.
 RESOURCES = "Packages/LocalASR/Sources/LocalASR/Resources/"
 WEIGHTS = {
     RESOURCES + "aim-at-me.bin": (
@@ -95,10 +98,16 @@ WEIGHTS = {
 }
 
 
-def not_here() -> list[str]:
-    """The weights that this code reads and this folder lacks, or has in another version."""
+# Only for whoever tries new things early. Without the file its switch isn't there.
+EARLY_ONLY = {RESOURCES + "whisper-owner.bin"}
+
+
+def not_here(normal: bool = False) -> list[str]:
+    """The weights that this code reads and this folder lacks, or has in another version.
+    In the folder of a normal version one that is only for early ones is wrong, too."""
     return [path for path, (fingerprint, reader) in WEIGHTS.items()
-            if os.path.exists(reader) and checksum(path) != fingerprint]
+            if (os.path.exists(path) if normal and path in EARLY_ONLY
+                else os.path.exists(reader) and checksum(path) != fingerprint)]
 
 
 def checksum(path: str) -> str:
@@ -107,7 +116,9 @@ def checksum(path: str) -> str:
 
 def same_app() -> bool:
     """Whether what is built here is what CI built and tested."""
-    return not any(map(os.path.exists, (SECOND_RECOGNIZER, *WEIGHTS)))
+    return not os.path.exists(SECOND_RECOGNIZER) and all(
+        checksum(path) in ("", fingerprint) and not (path in EARLY_ONLY and os.path.exists(path))
+        for path, (fingerprint, _) in WEIGHTS.items())
 
 
 def tree(revision: str = "HEAD") -> list[tuple[str, str]]:
@@ -284,8 +295,8 @@ def main(arguments: list[str]) -> int:
     if command == "here" and len(rest) == 1 and rest[0] in JOBS:
         print(here(rest[0]))
         return 0
-    if command == "weights" and not rest:
-        for path in (lacks := not_here()):
+    if command == "weights" and rest in ([], ["normal"]):
+        for path in (lacks := not_here(normal=bool(rest))):
             print(path)
         return 1 if lacks else 0
     print(__doc__, file=sys.stderr)

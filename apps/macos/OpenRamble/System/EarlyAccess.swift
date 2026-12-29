@@ -18,6 +18,12 @@ struct Experiment: Identifiable, Sendable {
     /// Whether it is on for whoever tries new things early, until they say
     /// otherwise. Only for what can lose nobody's words.
     let startsOn: Bool
+    /// Whether only the person can say which of two they want. Everything else Ramble
+    /// decides by itself, and nobody has to find a switch for it.
+    var asksThePerson = false
+    /// Whether everybody has it, in every version, and not only who tries new things
+    /// early. Whoever once turned it off keeps it off, and finds its row in Settings.
+    var isForEverybody = false
 
     /// The small network aims the MacBook's three microphones at the person
     /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`).
@@ -25,7 +31,8 @@ struct Experiment: Identifiable, Sendable {
         id: "aimAtMe",
         title: { L10n.mac("Whisper beside people", language: $0) },
         sentence: { L10n.mac("The MacBook aims its three microphones at you. Helps most when you whisper and others talk", language: $0) },
-        startsOn: false
+        startsOn: true,
+        isForEverybody: true
     )
 
     /// Whose whisper it is, heard from where it comes (`WhisperOwnerRule`).
@@ -42,7 +49,8 @@ struct Experiment: Identifiable, Sendable {
         id: "otherRussian",
         title: { L10n.mac("Another model for Russian", language: $0) },
         sentence: { L10n.mac("“More accurate Russian” then uses TheWhisper instead of GigaAM", language: $0) },
-        startsOn: false
+        startsOn: false,
+        asksThePerson: true
     )
 
     /// "More accurate English" writes a whisper in Italian, German, French or Spanish,
@@ -56,7 +64,7 @@ struct Experiment: Identifiable, Sendable {
                 language: $0
             )
         },
-        startsOn: false
+        startsOn: true
     )
 
     /// What this version has, in the order of the page.
@@ -71,8 +79,8 @@ struct Experiment: Identifiable, Sendable {
 ///
 /// On, two things change. Sparkle may also offer the early versions, which stand
 /// in the same feed under a channel of their own, and the experiments of this
-/// version work. Off, no experiment does anything, in no version, and the next
-/// normal version replaces the early one. So the same code makes both.
+/// version work. Off, only those do anything that are for everybody by now, and the
+/// next normal version replaces the early one. So the same code makes both.
 struct EarlyAccess: Equatable, Sendable {
     static let key = "triesNewThingsEarly"
     static let choicesKey = "experimentChoices"
@@ -135,17 +143,26 @@ struct EarlyAccess: Equatable, Sendable {
     /// Where Sparkle may look besides the normal versions, which always count.
     var channels: Set<String> { isOn ? [Self.channel] : [] }
 
-    func tries(_ experiment: Experiment) -> Bool {
-        isOn && (choices[experiment.id] ?? experiment.startsOn)
+    /// The microphones ask the same from the saved settings, so it is decided only here.
+    /// Intel Macs get none of it: nobody has timed it there.
+    func tries(_ experiment: Experiment, isOffered: Bool = Self.isOffered) -> Bool {
+        (isOn || experiment.isForEverybody && isOffered) && (choices[experiment.id] ?? experiment.startsOn)
     }
 
-    /// The line under the switch.
-    func hint(experiments: [Experiment] = Experiment.all, language: AppLanguage? = nil) -> String {
-        guard isOn else {
-            return L10n.mac("New features reach you first. They can still have faults", language: language)
+    /// Which of them have a row under the switch: what the person once chose otherwise, so
+    /// that it can be found again, what only they can choose, and what everybody has but
+    /// waits until somebody switches it on. While the switch is off, Settings shows only
+    /// those for everybody.
+    func rows(of experiments: [Experiment] = Experiment.all) -> [Experiment] {
+        experiments.filter {
+            $0.asksThePerson || $0.isForEverybody && !$0.startsOn || (choices[$0.id] ?? $0.startsOn) != $0.startsOn
         }
-        return experiments.isEmpty
-            ? L10n.mac("Early versions come as updates. There is nothing to try in this one yet", language: language)
+    }
+
+    /// The line under the switch, with these rows below it.
+    func hint(rows: [Experiment], language: AppLanguage? = nil) -> String {
+        !isOn || rows.allSatisfy(\.isForEverybody)
+            ? L10n.mac("New features reach you first. They can still have faults", language: language)
             : L10n.mac("Early versions come as updates. Turn this off, and everything below stops", language: language)
     }
 }

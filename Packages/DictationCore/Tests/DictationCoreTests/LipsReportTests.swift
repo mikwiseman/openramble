@@ -1,0 +1,74 @@
+@testable import DictationCore
+import XCTest
+
+/// The line in the Mac's own journal about the camera and the lips.
+final class LipsReportTests: XCTestCase {
+    func testTheLineSaysWhatBecameOfThem() {
+        XCTAssertEqual(
+            LipsReport(.init(isOpen: true, face: 0.824), .hadASay).line, "lips camera=open face=82% result=had-a-say"
+        )
+        XCTAssertEqual(LipsReport(.init(), .noSay).line, "lips camera=no face=no result=asked-no-say")
+        XCTAssertEqual(LipsReport(.init(isOpen: true), .tooLate).line, "lips camera=open face=unknown result=too-late")
+        XCTAssertEqual(
+            LipsReport(.init(isOpen: true, face: 1, pictures: 15), .noSay).line,
+            "lips camera=open face=100% pictures=15/s result=asked-no-say"
+        )
+    }
+
+    /// Who asks the lips only learns that they said nothing. Why, the film knows.
+    func testLipsThatWereAskedAndGaveNothingSayWhy() {
+        func outcome(_ outcome: LipsReport.Outcome, _ problem: LipsReport.Outcome?) -> LipsReport.Outcome {
+            LipsReport(.init(isOpen: true, problem: problem), outcome).outcome
+        }
+        for problem in [LipsReport.Outcome.noPictures, .noFace, .severalFaces, .faceJumped, .tooLong, .notOpen] {
+            XCTAssertEqual(outcome(.noSay, problem), problem)
+            XCTAssertEqual(outcome(.tooLate, problem), problem)
+            XCTAssertEqual(outcome(.spokenAloud, problem), .spokenAloud)
+            XCTAssertEqual(outcome(.hadASay, problem), .hadASay)
+        }
+        XCTAssertEqual(outcome(.noSay, .noAnswer), .noAnswer)
+        XCTAssertEqual(outcome(.tooLate, .noAnswer), .tooLate)
+        XCTAssertEqual(outcome(.noSay, nil), .noSay)
+    }
+
+    func testThePageHearsWhatThePersonCanChange() {
+        func obstacle(_ outcome: LipsReport.Outcome, camera: Bool = true) -> LipsReport.Obstacle? {
+            LipsReport(isCameraOpen: camera, face: nil, outcome: outcome).obstacle
+        }
+        XCTAssertNil(obstacle(.hadASay))
+        XCTAssertNil(obstacle(.noSay), "they were read, and the ears had it already")
+        XCTAssertEqual(obstacle(.noSay, camera: false), .noCamera)
+        XCTAssertEqual(obstacle(.nobodySpoke), .noSound)
+        XCTAssertEqual(obstacle(.nobodySpoke, camera: false), .noSound, "the camera wouldn't have helped")
+        XCTAssertEqual(obstacle(.severalFaces), .severalFaces)
+        XCTAssertEqual(obstacle(.faceJumped), .moved)
+        XCTAssertEqual(obstacle(.tooLong), .tooLong)
+        let told = Set(LipsReport.Outcome.allCases.compactMap { obstacle($0) } + [.noReader])
+        XCTAssertEqual(told, Set(LipsReport.Obstacle.allCases), "each of them can come")
+    }
+
+    func testWhoCannotBeAskedIsKnownWhenTheKeyIsUp() throws {
+        func reason(_ signs: [Double], hasEnglishModel: Bool = true) throws -> LipsReport.Outcome? {
+            try LipsReport.reason(XCTUnwrap(AimSigns(signs)), hasEnglishModel: hasEnglishModel)
+        }
+        XCTAssertEqual(LipsReport.reason(nil, hasEnglishModel: true), .notAimed)
+        XCTAssertEqual(try reason([0, 0, 0.2, 0, 0.8, -20]), .nobodySpoke)
+        XCTAssertEqual(try reason([0, 0, 1, 0, 0, -0.5]), .spokenAloud)
+        XCTAssertEqual(try reason([1, 0, 0, 0, 0, -0.5], hasEnglishModel: false), .noEnglishModel)
+        XCTAssertNil(try reason([1, 0, 0, 0, 0, -0.5]))
+    }
+
+    func testWhatBecameOfAWhisper() {
+        func outcome(_ read: TwiceRead, asked: Bool = true, late: Bool = false, other: Bool = false) -> LipsReport.Outcome {
+            LipsReport.outcome(of: read, wereAsked: asked, areLate: late, isAnotherLanguage: other)
+        }
+        XCTAssertEqual(outcome(.text("so I told him", waited: .zero, lips: LipsSaid())), .hadASay)
+        XCTAssertEqual(outcome(.text("so I told him", waited: .zero)), .noSay)
+        XCTAssertEqual(outcome(.text("so I told him", waited: .zero), late: true), .tooLate)
+        XCTAssertEqual(outcome(.first), .noSay)
+        XCTAssertEqual(outcome(.nobody, asked: false), .nobodySpoke)
+        XCTAssertEqual(outcome(.notAsked, asked: false, other: true), .anotherLanguage)
+        XCTAssertEqual(outcome(.notAsked, other: true), .anotherLanguage)
+        XCTAssertEqual(outcome(.notAsked, asked: false), .notAsked)
+    }
+}

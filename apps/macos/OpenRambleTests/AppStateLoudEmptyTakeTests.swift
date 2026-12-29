@@ -4,7 +4,7 @@ import LocalASR
 import XCTest
 
 /// Loud wordless-take card, cleaned-mix voice lookup, and unlocked helper
-/// fallback on "Read again without the Lock" (`AppState.retranscribeHistoryEntry`).
+/// fallback on "Transcribe anyway" (`AppState.retranscribeHistoryEntry`).
 @MainActor
 final class AppStateLoudEmptyTakeTests: XCTestCase {
     private var harness: AppHarness!
@@ -602,7 +602,7 @@ final class AppStateLoudEmptyTakeTests: XCTestCase {
         let unlockedSpoken = HistoryEntry(date: Date(), text: "Call Vera", audioFileName: "d.wav", voiceLockDeviceKey: nil)
 
         XCTAssertTrue(DictationPage.retranscribesWithoutLock(lockedEmpty))
-        XCTAssertEqual(DictationPage.retryActionTitle(for: lockedEmpty), "Read again without the Lock")
+        XCTAssertEqual(DictationPage.retryActionTitle(for: lockedEmpty), "Transcribe anyway")
         XCTAssertFalse(DictationPage.retranscribesWithoutLock(unlockedEmpty))
         XCTAssertEqual(DictationPage.retryActionTitle(for: unlockedEmpty), "Transcribe again")
         XCTAssertFalse(DictationPage.retranscribesWithoutLock(lockedSpoken))

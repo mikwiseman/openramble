@@ -223,6 +223,20 @@ public enum WhisperMode {
         )
     }
 
+    /// The marks a take is read with, once it is known whether the owner whispers in it.
+    ///
+    /// Spoken aloud, it is read by the other marks alone. In a whisper the whispered mark counts
+    /// as much as the spoken one: its handicap keeps strangers out as long as nobody knows who is
+    /// there, and behind this door it only took the owner's own words.
+    public static func marks(_ marks: [VoiceLockPrototype], isActive: Bool) -> [VoiceLockPrototype] {
+        guard isActive else { return marks.filter { $0.slot != .whispered } }
+        return marks.map {
+            var mark = $0
+            if mark.slot == .whispered { mark.handicap = 0 }
+            return mark
+        }
+    }
+
     /// Whether a take that is known to be a whisper is like neither mark of the person. Without
     /// a voice in it there is nobody to tell anything about.
     public static func isUnlikeThePerson(_ steps: [Step]) -> Bool {

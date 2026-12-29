@@ -352,6 +352,7 @@
   "take.sample": "Așa",
   "take.showAll": "Afișați tot",
   "take.starting": "Se pornește microfonul",
+  "take.tooShort": "Prea scurt. Ține tasta apăsată puțin mai mult.",
   "take.truncated": "Oprit la 10 minute. S-a scris ce ați spus.",
   "take.voiceLocked": "Altă voce. Nu s-a scris nimic.",
   "take.voiceLockedHeld": "Altă voce. Sunetul este în Istoric până când ieșiți din Ramble.",

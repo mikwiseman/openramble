@@ -88,8 +88,11 @@ fi
 
 # What is signed is for people, and then nothing may be missing in it unsaid.
 if [[ -n "$DEVELOPER_ID" && -z "$FROM_APP" ]]; then
-  python3 scripts/ci/proof.py weights || {
-    echo "These files are not public and not here, or not the ones this code was made with." >&2
+  KIND=normal
+  [[ "$APPLE_SILICON_ONLY" != "1" ]] || KIND=""
+  python3 scripts/ci/proof.py weights $KIND || {
+    echo "These files are not public and not here, or not the ones this code was made with," >&2
+    echo "or they belong into early versions only." >&2
     exit 1
   }
 fi
@@ -248,7 +251,11 @@ compile_app() {
     -scheme "$SCHEME" \
     -clonedSourcePackagesDirPath "$PACKAGE_CACHE" >/dev/null
 
-  if [[ -n "$DEVELOPER_ID" ]]; then
+  if [[ -n "$DEVELOPER_ID" && "$APPLE_SILICON_ONLY" == "1" ]]; then
+    # Every part is signed below, from the inside out. Xcode's own signatures would be
+    # replaced there, and each asks Apple's clock: one that got no answer stopped 155.2.
+    SIGN_ARGS=(CODE_SIGNING_ALLOWED=NO)
+  elif [[ -n "$DEVELOPER_ID" ]]; then
     SIGN_ARGS=(CODE_SIGN_IDENTITY="$DEVELOPER_ID" CODE_SIGN_STYLE=Manual)
     if [[ "$RELEASE_KEYCHAIN_ACTIVE" == "1" ]]; then
       SIGN_ARGS+=("${XCODE_KEYCHAIN_SIGN_ARGS[@]}")
@@ -289,6 +296,8 @@ compile_app() {
   ARCHIVE_STATUS=${PIPESTATUS[0]}
   set -e
   if [[ $ARCHIVE_STATUS -ne 0 ]]; then
+    # What failed without the word "error:", as a signature does, stands at the end.
+    tail -40 "$ARCHIVE_LOG" >&2
     echo "Archive failed with exit code $ARCHIVE_STATUS" >&2
     exit "$ARCHIVE_STATUS"
   fi
@@ -523,8 +532,19 @@ if [[ -n "$DEVELOPER_ID" ]]; then
   # Downloader.xpc must preserve its own entitlements, while the other binaries
   # must not inherit them.
   sign() {
-    codesign "${CODESIGN_ARGS[@]}" \
-      --options runtime --timestamp --sign "$DEVELOPER_ID" "$@"
+    sealed --options runtime "$@"
+  }
+
+  # Apple's clock is asked over the network for every signature. A moment without
+  # one is no reason to compile everything again.
+  sealed() {
+    local pause
+    for pause in 2 5 15 45; do
+      codesign "${CODESIGN_ARGS[@]}" --timestamp --sign "$DEVELOPER_ID" "$@" && return
+      echo "codesign: trying again in $pause s"
+      sleep "$pause"
+    done
+    codesign "${CODESIGN_ARGS[@]}" --timestamp --sign "$DEVELOPER_ID" "$@"
   }
 
   # A bare executable has no Info.plist, so without an explicit identifier
@@ -627,8 +647,7 @@ rm -rf "$STAGING"
 
 if [[ -n "$DEVELOPER_ID" ]]; then
   step "Signing DMG"
-  codesign "${CODESIGN_ARGS[@]}" \
-    --timestamp --sign "$DEVELOPER_ID" "$DMG_PATH"
+  sealed "$DMG_PATH"
   codesign --verify --verbose=2 "$DMG_PATH"
 fi
 hdiutil verify "$DMG_PATH" >/dev/null
@@ -727,7 +746,8 @@ PY
     echo "Notarization rejected." >&2
     exit 1
   fi
-  xcrun stapler staple "$DMG_PATH"
+  # It fetches Apple's answer, too.
+  xcrun stapler staple "$DMG_PATH" || { sleep 10; xcrun stapler staple "$DMG_PATH"; }
   xcrun stapler validate "$DMG_PATH"
   spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG_PATH"
   step "Notarized"

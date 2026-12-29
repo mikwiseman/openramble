@@ -19,6 +19,22 @@ final class DraftHoldRuleTests: XCTestCase {
 
     // MARK: - Pure rule boundary tests
 
+    /// Whoever reads the card knows nothing of likeness and thresholds: it says that Ramble
+    /// doubts, and that nothing was pasted.
+    func testWhateverRambleDoubtsItSaysOnePlainSentence() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        for language in AppLanguage.allCases {
+            L10n.shared.language = language
+            let doubts = DraftHoldReason.allCases.filter { $0 != .bystanderSuspect }.map(DraftHoldRule.noticeMessage)
+            XCTAssertEqual(Set(doubts).count, 1, language.rawValue)
+            XCTAssertTrue(doubts[0].hasSuffix(L10n.tr("Not pasted.")), "\(language): \(doubts[0])")
+            XCTAssertNotEqual(doubts[0], DraftHoldRule.noticeMessage(for: .bystanderSuspect), language.rawValue)
+        }
+        L10n.shared.language = .english
+        XCTAssertEqual(DraftHoldRule.noticeMessage(for: .unverifiedWhisper), "Ramble isn’t sure that was you. Not pasted.")
+    }
+
     func testEmptyAndConfirmedSilenceReturnSilent() {
         XCTAssertEqual(DraftHoldRule.decide(DraftHoldInput(spokenText: "")), .silent)
         XCTAssertEqual(DraftHoldRule.decide(DraftHoldInput(spokenText: "   ... — ! ")), .silent)

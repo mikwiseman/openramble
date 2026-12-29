@@ -274,9 +274,8 @@ public struct CapturedRecording: Sendable {
     /// post-ASR actor hop from delaying insertion or accidentally reading the
     /// next session's metric.
     public let startupLatency: Duration?
-    /// Audio the device produced and the capture never received: cycles it
-    /// skipped because the thread reading it was late. `nil` from a capture
-    /// that cannot tell; zero is a measurement.
+    /// Total audio lost to skipped cycles and gaps while reopening the input.
+    /// A capture that cannot measure this reports `nil`.
     public let lostAudio: Duration?
     /// Which kind of microphone recorded this take, and at what rate. `nil`
     /// from a capture that does not know its device.
@@ -1057,6 +1056,17 @@ public struct DictationNotice: Sendable, Equatable {
         self.holdReason = holdReason
         self.readAgainSession = readAgainSession
         self.offersLouderMicrophone = offersLouderMicrophone
+    }
+
+    static func microphoneGap(_ lostAudio: Duration?) -> DictationNotice? {
+        guard let lostAudio else { return nil }
+        let seconds = (lostAudio + .milliseconds(500)).components.seconds
+        guard seconds > 0 else { return nil }
+        return DictationNotice(
+            kind: .info,
+            message: L10n.tr("The microphone cut out for %@ s. Check the text.", String(seconds)),
+            wordsDidNotLand: false
+        )
     }
 }
 

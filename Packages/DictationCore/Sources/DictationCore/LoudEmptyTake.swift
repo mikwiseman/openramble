@@ -19,17 +19,19 @@ public enum LoudEmptyTake {
     ///
     /// Returns `true` only when Voice Lock left the take empty, could check
     /// voices, the recording was kept in History (not temporary-until-quit),
-    /// it was not an accidental short tap, and both cleaned-mix numbers say the
-    /// owner probably spoke.
+    /// it was not an accidental short tap, something stood out from the room, and
+    /// both cleaned-mix numbers say the owner probably spoke. In a room without a
+    /// voice those two are made of noise, and can say so, too.
     public static func shouldShowCard(
         kept: Bool,
         leftOutByLock: Bool,
         lockCouldNotCheck: Bool,
         isTap: Bool,
         historyEndsWithApp: Bool = false,
+        isOnlyTheRoom: Bool = false,
         cleanedMixVoice: LeadingEarSource.Voice?
     ) -> Bool {
-        guard kept, leftOutByLock, !lockCouldNotCheck, !isTap, !historyEndsWithApp,
+        guard kept, leftOutByLock, !lockCouldNotCheck, !isTap, !historyEndsWithApp, !isOnlyTheRoom,
               let voice = cleanedMixVoice else {
             return false
         }
@@ -50,7 +52,7 @@ public enum LoudEmptyTake {
     }
 
     /// Order in which installed unlocked helpers should be asked when Voice 5.1
-    /// returned no words on an explicit "Read again without the Lock" retry.
+    /// returned no words on an explicit "Transcribe anyway" retry.
     public static func helperOrder(
         entryLanguage: String?,
         lastConfirmed: SecondEar.Language?,
@@ -115,7 +117,7 @@ public enum LoudEmptyTake {
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    /// Generous per-helper deadline for an explicit "Read again without the Lock"
+    /// Generous per-helper deadline for an explicit "Transcribe anyway"
     /// retry: 10 seconds plus 1 second per 2 seconds of 16 kHz audio.
     public static func helperRetryDeadline(forSamples sampleCount: Int) -> Duration {
         .seconds(10) + .seconds(Double(max(0, sampleCount)) / 32_000)

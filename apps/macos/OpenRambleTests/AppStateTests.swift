@@ -483,6 +483,8 @@ final class AppStateTests: XCTestCase {
 
     func testStorageCapacityStopKeepsTextAndExplainsWhyWithoutSound() async throws {
         try installModelMarker()
+        // The reason recording stopped takes precedence over a microphone gap.
+        await capture.setLostAudio(.seconds(1))
         let state = makeState()
         await state.refreshModelState()
         monitor.onPress?()
@@ -2088,13 +2090,13 @@ final class AppStateTests: XCTestCase {
         // passes on a fast machine and fails on a loaded one.
         var notices = await overlay.notices
         for _ in 0..<500
-        where !notices.contains(where: { $0.message.contains("recovered 1 unfinished recording") }) {
+        where !notices.contains(where: { $0.message.contains("under Recovered Recordings") }) {
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(2))
             notices = await overlay.notices
         }
         XCTAssertTrue(
-            notices.contains { $0.message.contains("recovered 1 unfinished recording") },
+            notices.contains { $0.message.contains("under Recovered Recordings") },
             "new crash recovery must be disclosed: \(notices.map(\.message))"
         )
     }
@@ -2933,6 +2935,23 @@ final class RecoveredFileTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(5))
         }
         try await Task.sleep(for: .milliseconds(400))
+    }
+
+    func testAMicrophoneGapIsShownOnceWithoutSound() async throws {
+        try harness.installModelMarker()
+        await harness.capture.setLostAudio(.milliseconds(2_600))
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        await dictate(state)
+        try await waitForTheTakeToEnd(state)
+
+        let inserted = await harness.inserter.insertedTexts
+        let shown = await harness.overlay.notices.map(\.message)
+        XCTAssertEqual(inserted, ["Ping test"])
+        XCTAssertEqual(state.history.first?.text, "Ping test")
+        XCTAssertEqual(shown, ["The microphone cut out for 3 s. Check the text."])
+        XCTAssertEqual(harness.sounds.playCount, 0)
     }
 
     /// One notice per take. When History cannot keep a take that has its own

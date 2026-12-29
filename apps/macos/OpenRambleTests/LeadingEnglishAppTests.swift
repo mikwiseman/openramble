@@ -50,6 +50,12 @@ final class LeadingEnglishAppTests: XCTestCase {
         XCTFail("timed out", line: line)
     }
 
+    /// The sound is looked at in the background, behind everything else the Mac does. On a busy one that takes seconds.
+    private func theOfferIsDecided(_ state: AppState) async {
+        await state.voiceOfferTask?.value
+        XCTAssertNil(state.voiceOfferTask)
+    }
+
     private func dictate(_ state: AppState) async throws -> String? {
         harness.monitor.onPress?()
         try await waitUntil { state.dictationState == .listening }
@@ -85,13 +91,13 @@ final class LeadingEnglishAppTests: XCTestCase {
         // An ordinary voice says nothing.
         await harness.capture.setBufferedSamples(Self.sound(whispered: false))
         _ = try await dictate(state)
-        try await waitUntil { state.voiceOfferTask == nil }
+        await theOfferIsDecided(state)
         XCTAssertNil(overlay.shownTake.voiceOffer)
 
         // Without the speaker model the lesson can't begin, and the one offer waits.
         await harness.capture.setBufferedSamples(Self.sound(whispered: true))
         _ = try await dictate(state)
-        try await waitUntil { state.voiceOfferTask == nil }
+        await theOfferIsDecided(state)
         XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 0)
         try harness.installDiarizationModelMarker()
         await state.refreshModelState()
@@ -106,7 +112,7 @@ final class LeadingEnglishAppTests: XCTestCase {
 
         now += 30 * 86_400
         _ = try await dictate(state)
-        try await waitUntil { state.voiceOfferTask == nil }
+        await theOfferIsDecided(state)
         XCTAssertNil(overlay.shownTake.voiceOffer)
         XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 1)
     }
@@ -136,7 +142,7 @@ final class LeadingEnglishAppTests: XCTestCase {
             let inserted = try await dictate(state)
             XCTAssertEqual(inserted, clean)
             XCTAssertEqual(state.history.first?.text, clean)
-            try await waitUntil { state.voiceOfferTask == nil }
+            await theOfferIsDecided(state)
             now += 60
             return state.voiceOfferState.firstWhisper.shownCount
         }
@@ -162,7 +168,7 @@ final class LeadingEnglishAppTests: XCTestCase {
     }
 
     /// Four seconds of syllables: breath alone, or a hum with overtones, over a hiss.
-    private static func sound(whispered: Bool, hiss: Float = 0.0005) -> [Float] {
+    static func sound(whispered: Bool, hiss: Float = 0.0005) -> [Float] {
         var seed: UInt32 = 1, before: Float = 0
         return (0..<64_000).map { index in
             seed = seed &* 1_664_525 &+ 1_013_904_223
@@ -254,8 +260,8 @@ final class LeadingEnglishAppTests: XCTestCase {
         XCTAssertNil(voices["headset"])
     }
 
-    /// Only for whoever tries it, and only for a whisper that was taught.
-    func testItWritesAWhisperInAnotherLanguageForWhoeverTriesIt() async throws {
+    /// Only in early versions, and only for a whisper that was taught.
+    func testItWritesAWhisperInAnotherLanguageInEarlyVersions() async throws {
         let state = try await started()
         harness.keyboardLanguages = KeyboardLanguages(current: "it", enabled: ["en", "it"], preferred: ["it-IT"])
         ear.hearsVoices = true
@@ -273,7 +279,7 @@ final class LeadingEnglishAppTests: XCTestCase {
         teach(whispered)
         XCTAssertTrue(state.hasWhisperedVoiceMark)
         XCTAssertNil(state.secondEarSource()?.tongue)
-        state.early = EarlyAccess(isOn: true, choices: [Experiment.otherWhispers.id: true])
+        state.early = EarlyAccess(isOn: true)
         let tongue = try XCTUnwrap(state.secondEarSource()?.tongue)
         XCTAssertEqual(tongue.personal, ["en", "it"])
         let samples = [Float](repeating: 0.1, count: 32_000)

@@ -34,11 +34,13 @@ extension AppState {
     /// already suppress the offer.
     func evaluateVoiceOfferAfterTake(samples: [Float], notice: DictationNotice?, of session: DictationSessionID? = nil) {
         cancelVoiceOfferCheck()
-        guard !samples.isEmpty else { return }
-        guard isDiarizationModelAvailable else { return }
+        // Whoever only tries something isn't asked for something else on top.
+        guard !samples.isEmpty, !isPractice(session) else { return }
+        let mayGetEnglish = mayOfferBetterEnglish(for: session)
+        guard isDiarizationModelAvailable || mayGetEnglish else { return }
         guard !isRecordingForVoiceOffer, !isOverFullScreenTalk() else { return }
         guard !isOverlayBusyForVoiceOffer(notice: notice) else { return }
-        let mayWhisper = mayOfferFirstWhisper(for: session)
+        let mayWhisper = mayGetEnglish || mayOfferFirstWhisper(for: session)
         let mayTeachVoice = VoiceOfferPolicy.eligibleKind(
             canTellVoices: isDiarizationModelAvailable,
             hasTaughtVoice: knowsVoice,
@@ -62,7 +64,9 @@ extension AppState {
                 await diarizer.countVoices(samples: audio, modelDirectory: modelDir)
             }
         } else {
-            return
+            // Nobody can count voices yet. A whisper is still one.
+            guard mayWhisper else { return }
+            countVoices = { _ in nil }
         }
 
         voiceOfferTask = Task(priority: .utility) { @MainActor [weak self] in
@@ -73,7 +77,8 @@ extension AppState {
                 if self.whispersHeard.isWhisper(sign, at: self.voiceOfferClock()) {
                     self.voiceOfferTask = nil
                     self.presentVoiceOfferIfAllowed(
-                        anotherVoiceHeard: false, soundsWhispered: true, isFirstWhisper: true, notice: notice
+                        anotherVoiceHeard: false, soundsWhispered: true, isFirstWhisper: !mayGetEnglish,
+                        lacksBetterEnglish: mayGetEnglish, notice: notice
                     )
                     return
                 }
@@ -88,6 +93,16 @@ extension AppState {
                 notice: notice
             )
         }
+    }
+
+    /// Whether `session` wrote English, the better model for it could be here and isn't,
+    /// and the person may be asked about it.
+    private func mayOfferBetterEnglish(for session: DictationSessionID?) -> Bool {
+        guard !writesEnglish, voicePack.canHave(.englishHelper), voicePack.model(for: .english) == .off,
+              let session, let last = lastDictation, last.session == session,
+              SecondEar.language(of: last.insertedText, isEnglish: SecondEars.isEnglish) == .english
+        else { return false }
+        return VoiceOfferPolicy.canOffer(.betterEnglish, state: voiceOfferState, now: voiceOfferClock()) == nil
     }
 
     /// Whether `session` wrote English with the second model for somebody whose whisper
@@ -127,7 +142,9 @@ extension AppState {
     /// Offers the whisper lesson for the empty take `session`, whose recording is read
     /// again after it. `false` where the small window has something else to say.
     func offerWhisperLesson(for session: DictationSessionID) -> Bool {
-        guard voiceLockEnabled, presentVoiceOfferIfAllowed(anotherVoiceHeard: false, soundsWhispered: true, notice: nil)
+        // The offer speaks of a recording in History, where nothing of a try is.
+        guard voiceLockEnabled, !isPractice(session),
+              presentVoiceOfferIfAllowed(anotherVoiceHeard: false, soundsWhispered: true, notice: nil)
         else { return false }
         whisperOfferReadAgainSession = session
         return true
@@ -208,6 +225,7 @@ extension AppState {
         anotherVoiceHeard: Bool,
         soundsWhispered: Bool,
         isFirstWhisper: Bool = false,
+        lacksBetterEnglish: Bool = false,
         fromTake: Bool = false,
         notice: DictationNotice?
     ) -> Bool {
@@ -221,7 +239,8 @@ extension AppState {
             isOverFullScreenTalk: isOverFullScreenTalk(),
             isRecording: isRecordingForVoiceOffer,
             isOverlayBusy: isOverlayBusyForVoiceOffer(notice: notice),
-            isFirstWhisper: isFirstWhisper
+            isFirstWhisper: isFirstWhisper,
+            lacksBetterEnglish: lacksBetterEnglish
         )
         guard case let .offer(kind) = VoiceOfferPolicy.decide(
             context: context,
@@ -230,14 +249,16 @@ extension AppState {
         ) else {
             return false
         }
-        let offer = VoiceOffer(kind: kind, knowsVoice: knowsVoice, learnsFromTake: fromTake)
+        let offer = VoiceOffer(
+            kind: kind, knowsVoice: knowsVoice, learnsFromTake: fromTake, megabytes: voicePack.megabytes(for: .english)
+        )
         guard voiceOfferPresenter?.showVoiceOffer(offer) == true else { return false }
         offersWhisperOfTake = fromTake
         voiceOfferState.recordShown(kind, at: now)
         return true
     }
 
-    /// Learns the whisper from the take it was offered with, or leads straight to
+    /// Fetches the better English, learns the whisper from the take it was offered with, or leads straight to
     /// `VoicePage` (spoken lesson or whisper lesson).
     func openVoiceOffer(_ kind: VoiceOfferKind) {
         cancelVoiceOfferCheck()
@@ -251,6 +272,10 @@ extension AppState {
             pendingVoiceLockExtraMark = .whispered
             pendingWhisperReadAgainSession = whisperOfferReadAgainSession
             whisperOfferReadAgainSession = nil
+        case .betterEnglish:
+            switchOnModel(for: .english)
+            waitingPresenter?.showOutcome(.modelComes)
+            return
         }
         requestedPlace = .page(.teachVoice)
     }

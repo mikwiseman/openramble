@@ -349,6 +349,7 @@
   "take.sample": "Niimoodi",
   "take.showAll": "Näita kõike",
   "take.starting": "Mikrofoni sisselülitamine",
+  "take.tooShort": "Liiga lühike. Hoia klahvi veidi kauem all.",
   "take.truncated": "Peatus 10 minuti juures. Öeldu pandi kirja.",
   "take.voiceLocked": "Teine hääl. Midagi ei kirjutatud.",
   "take.voiceLockedHeld": "Teine hääl. Heli on ajaloos, kuni sulgete Ramble’i.",
