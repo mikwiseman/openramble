@@ -86,29 +86,30 @@ final class PressInput: ThreeMicTaggedCaptureInput, @unchecked Sendable {
             onFormatChanged: { slot.reportLost(.formatChanged) }
         )
         Self.opening.async { [self] in
-            guard lock.withLock({ isWaiting }), let three = Self.started(open?()) else { return settle(on: nil) }
-            if !take(three) { three.stop() }
+            guard isStillWanted, let three = open?() else { return settle(on: nil) }
+            // The key may be up again by now: then they aren't even started.
+            guard isStillWanted, Self.start(three), take(three) else {
+                three.stop()
+                return settle(on: nil)
+            }
         }
         Self.settling.asyncAfter(deadline: .now() + limit) { [weak self] in self?.settle(on: nil) }
     }
 
-    private static func started(_ three: (any ThreeMicTaggedCaptureInput)?) -> (any ThreeMicTaggedCaptureInput)? {
-        do {
-            try three?.start()
-            return three
-        } catch {
-            three?.stop()
-            return nil
-        }
+    private var isStillWanted: Bool { lock.withLock { isWaiting && !isOver } }
+
+    private static func start(_ three: any ThreeMicTaggedCaptureInput) -> Bool {
+        do { try three.start() } catch { return false }
+        return true
     }
 
     private func settle(on three: (any ThreeMicTaggedCaptureInput)?) { _ = take(three) }
 
-    /// `false`: it was settled before.
+    /// `false`: it was settled before, or the key is up and the three come too late.
     @discardableResult
     private func take(_ three: (any ThreeMicTaggedCaptureInput)?) -> Bool {
         let (prepare, onFailed): (Prepare?, (@Sendable () -> Void)?) = lock.withLock {
-            guard isWaiting else { return (nil, nil) }
+            guard isWaiting, three == nil || !isOver else { return (nil, nil) }
             isWaiting = false
             self.three = three
             if let three { preRoll = beginning(before: three) }
@@ -142,7 +143,8 @@ final class PressInput: ThreeMicTaggedCaptureInput, @unchecked Sendable {
     var format: AVAudioFormat { taken?.format ?? ordinary.format }
     var kind: MicrophoneKind { ordinary.kind }
     var threeMicDeviceUID: String? { taken?.threeMicDeviceUID }
-    var hasRingOverflowed: Bool { taken?.hasRingOverflowed ?? ordinary.hasOverflowed }
+    /// Sound that either of them lost is missing in the take.
+    var hasRingOverflowed: Bool { ordinary.hasOverflowed || taken?.hasRingOverflowed == true }
     var coldStartPreRoll: ThreeMicColdStartPreRoll? { lock.withLock { preRoll } }
     var handlerMayFollowStart: Bool { true }
 
@@ -204,27 +206,32 @@ final class PressInput: ThreeMicTaggedCaptureInput, @unchecked Sendable {
     /// The key is up: from here on nothing more is heard, also while the three
     /// are still being opened. What was heard goes into the take first.
     func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool)? {
-        let ordinary = ordinary.sealForFreeze()
-        let isSettled = lock.withLock { () -> Bool in
+        // From here on nobody takes over any more, and who took over a moment ago may
+        // still be without its handler: it takes nothing more either.
+        let last = lock.withLock {
             isOver = true
-            return !isWaiting
-        } && settled.wait(timeout: .now()) == .success
-        if isSettled { return taken.map { $0.sealForFreeze() } ?? ordinary }
-        let three = taken?.sealForFreeze()
+            return self.three
+        }
+        let three = last?.sealForFreeze()
+        if three == nil { last?.closeWrites() }
+        let ordinary = ordinary.sealForFreeze(), hasLost = hasRingOverflowed
+        if settled.wait(timeout: .now()) == .success {
+            guard let last else { return ordinary }
+            return ((three ?? last.sealForFreeze())?.drain, hasLost)
+        }
         let (stream, end) = AsyncStream<Void>.makeStream()
         Task.detached(priority: .userInitiated) { [self] in
             if let drain = ordinary?.drain { for await _ in drain {} }
             settle(on: nil)
             settled.notify(queue: Self.settling) {
-                // The three took over in this very moment.
-                guard let last = three?.drain ?? self.taken?.sealForFreeze()?.drain else { return end.finish() }
+                guard let drain = three?.drain ?? last?.sealForFreeze()?.drain else { return end.finish() }
                 Task.detached(priority: .userInitiated) {
-                    for await _ in last {}
+                    for await _ in drain {}
                     end.finish()
                 }
             }
         }
-        return (stream, ordinary?.overflowed == true || three?.overflowed == true)
+        return (stream, hasLost)
     }
 
     func start() throws { try ordinary.start() }

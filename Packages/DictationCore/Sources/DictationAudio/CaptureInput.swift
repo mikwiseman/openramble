@@ -409,6 +409,7 @@ final class CaptureRing: @unchecked Sendable {
     private var finishing = false
     // One producer owns the current slot between reservation and publication.
     private var writing = false
+    private var isClosed = false
     private var sealed = false
     private var didDrain = false
     private var drainWaiters: [AsyncStream<Void>.Continuation] = []
@@ -489,7 +490,7 @@ final class CaptureRing: @unchecked Sendable {
     /// The I/O proc's whole job. Real-time thread: no allocation, no waiting.
     func write(_ input: UnsafePointer<AudioBufferList>, at time: UnsafePointer<AudioTimeStamp>) {
         os_unfair_lock_lock(lock)
-        guard !sealed else {
+        guard !sealed, !isClosed else {
             os_unfair_lock_unlock(lock)
             return
         }
@@ -628,6 +629,13 @@ final class CaptureRing: @unchecked Sendable {
         os_unfair_lock_unlock(lock)
         for waiter in waiters { waiter.finish() }
         finished.signal()
+    }
+
+    /// Takes nothing more. The worker stays for the handler that is still to come.
+    func closeWrites() {
+        os_unfair_lock_lock(lock)
+        isClosed = true
+        os_unfair_lock_unlock(lock)
     }
 
     /// Only for a running take with its handler installed. Close the producer

@@ -18,13 +18,25 @@ final class PressMicrophoneTests: XCTestCase {
         private var cycle = 0
         private var thread: Thread?
         private var isRunning = true
+        /// The first cycle that somebody heard. On a slow machine one can be over before
+        /// the first microphone is on.
+        private var firstHeard = 0
         /// Cycles that come to nobody.
         var skipped: Range<Int> = 0..<0
         let start = LipMonotonicClock.hostTimeSeconds(for: mach_absolute_time())
 
         static func tone(_ time: Double) -> Float { 0.5 * Float(sin(2 * .pi * 3 * time)) }
 
-        func add(_ ring: CaptureRing, channels: Int) { lock.withLock { rings.append((ring, channels)) } }
+        func add(_ ring: CaptureRing, channels: Int) {
+            lock.withLock {
+                if rings.isEmpty { firstHeard = cycle }
+                rings.append((ring, channels))
+            }
+        }
+        /// The moment at which the take begins, in this device's time.
+        var began: Double { Double(lock.withLock { firstHeard } * Self.frames) / Self.rate }
+        /// How long somebody has heard it.
+        var heard: Double { Double(lock.withLock { cycle - firstHeard } * Self.frames) / Self.rate }
         func goOverToThree() { lock.withLock { channels = 3 } }
         func goBackToOne() { lock.withLock { channels = 1 } }
         var cycles: Int { lock.withLock { cycle } }
@@ -152,6 +164,7 @@ final class PressMicrophoneTests: XCTestCase {
         func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool)? {
             slot.hasHandler ? ring.sealForFreeze() : nil
         }
+        func closeWrites() { ring.closeWrites() }
     }
 
     /// The aim is on, and the take is what the first of the three hears.
@@ -176,14 +189,17 @@ final class PressMicrophoneTests: XCTestCase {
     }
 
     /// Every sample against what the room said in that moment: a missing or a doubled
-    /// cycle moves all that follows.
-    private func assertIsTheRoom(_ samples: [Float], file: StaticString = #filePath, line: UInt = #line) {
-        var worst: (Float, Int) = (0, 0)
+    /// cycle moves all that follows. Where the three take over, the sound is converted
+    /// anew, and that bends a few samples (under 3 ms).
+    private func assertIsTheRoom(_ samples: [Float], of device: FakeDevice, file: StaticString = #filePath, line: UInt = #line) {
+        var worst: (Float, Int) = (0, 0), bent = 0
         for i in 32..<max(33, samples.count - 32) {
-            let apart = abs(samples[i] - FakeDevice.tone(Double(i) / 16_000))
+            let apart = abs(samples[i] - FakeDevice.tone(device.began + Double(i) / 16_000))
             if apart > worst.0 { worst = (apart, i) }
+            if apart > 0.001 { bent += 1 }
         }
-        XCTAssertLessThan(worst.0, 0.02, "at sample \(worst.1) of \(samples.count)", file: file, line: line)
+        XCTAssertLessThan(worst.0, 0.08, "at sample \(worst.1) of \(samples.count)", file: file, line: line)
+        XCTAssertLessThan(bent, 80, "the worst at sample \(worst.1) of \(samples.count)", file: file, line: line)
     }
 
     private func length(_ samples: [Float]) -> Double { Double(samples.count) / 16_000 }
@@ -218,14 +234,14 @@ final class PressMicrophoneTests: XCTestCase {
 
         let samples = try XCTUnwrap(recording.samples)
         XCTAssertGreaterThan(try XCTUnwrap(opened.withLock { $0 }), 70, "the ordinary one was alone for so long")
-        XCTAssertEqual(length(samples), Double(device.cycles) * 512 / 48_000, accuracy: 0.012)
-        assertIsTheRoom(samples)
+        XCTAssertEqual(length(samples), device.heard, accuracy: 0.012)
+        assertIsTheRoom(samples, of: device)
         XCTAssertLessThan(try XCTUnwrap(recording.startupLatency), .milliseconds(120), "it is heard from the press")
         let latency = await capture.startupLatency()
         XCTAssertLessThan(try XCTUnwrap(latency), .milliseconds(120))
         let first = await capture.firstFrameHostTimeSeconds()
         XCTAssertEqual(
-            try XCTUnwrap(first), LipMonotonicClock.seconds(forHostClockSeconds: device.start), accuracy: 0.005
+            try XCTUnwrap(first), LipMonotonicClock.seconds(forHostClockSeconds: device.start + device.began), accuracy: 0.005
         )
         _ = try? await recording.durableURL()
         try await Task.sleep(for: .milliseconds(200))
@@ -251,8 +267,8 @@ final class PressMicrophoneTests: XCTestCase {
             let recording = try await capture.freezeRecording()
 
             let samples = try XCTUnwrap(recording.samples)
-            XCTAssertEqual(length(samples), Double(device.cycles) * 512 / 48_000, accuracy: 0.012)
-            assertIsTheRoom(samples)
+            XCTAssertEqual(length(samples), device.heard, accuracy: 0.012)
+            assertIsTheRoom(samples, of: device)
             XCTAssertLessThan(try XCTUnwrap(recording.startupLatency), .milliseconds(120))
             XCTAssertEqual(late.stops.withLock { $0 }, isTooLate ? 1 : 0, "those that came too late are closed again")
             _ = try? await recording.durableURL()
@@ -274,18 +290,80 @@ final class PressMicrophoneTests: XCTestCase {
         }
         _ = try await capture.startRecording()
         try await Task.sleep(for: .milliseconds(300))
-        let released = device.cycles, letGo = ContinuousClock.now
+        let released = device.heard, letGo = ContinuousClock.now
         let recording = try await capture.freezeRecording()
         XCTAssertLessThan(ContinuousClock.now - letGo, .milliseconds(150), "nobody waits for the three")
 
         let samples = try XCTUnwrap(recording.samples)
-        XCTAssertEqual(length(samples), Double(released) * 512 / 48_000, accuracy: 0.035)
-        assertIsTheRoom(samples)
+        XCTAssertEqual(length(samples), released, accuracy: 0.035)
+        assertIsTheRoom(samples, of: device)
         _ = try? await recording.durableURL()
         try await Task.sleep(for: .milliseconds(900))
         device.stop()
         XCTAssertEqual(three.stops.withLock { $0 }, 1, "they came for nobody")
         XCTAssertEqual(ordinary.stops.withLock { $0 }, 1)
+    }
+
+    /// The three are ready in the very moment in which the key goes up: they come too
+    /// late, also while the last sound of the ordinary one is still on its way.
+    func testThreeThatComeRightAfterTheReleaseDontTakeOver() async throws {
+        let device = FakeDevice(), ordinary = Ordinary(device), three = Three(device)
+        let mayCome = DispatchSemaphore(value: 0), heard = OSAllocatedUnfairLock(initialState: 0)
+        try ordinary.start()
+        device.run()
+        let input = PressInput(ordinary: ordinary) {
+            mayCome.wait()
+            return three
+        }
+        input.begin(prepare: { input in
+            XCTAssertEqual(input.format.channelCount, 1, "the ordinary one goes on")
+            input.install({ buffer, _ in
+                let frames = Int(buffer.frameLength)
+                heard.withLock { $0 += frames }
+            }, onLost: {})
+        }, hears: { _, _ in Thread.sleep(forTimeInterval: 0.02) }, onFailed: { XCTFail("it failed") })
+        try await Task.sleep(for: .milliseconds(200))
+        let released = device.heard, seal = try XCTUnwrap(input.sealForFreeze())
+        mayCome.signal()
+        for await _ in try XCTUnwrap(seal.drain) {}
+        device.stop()
+        XCTAssertEqual(Double(heard.withLock { $0 }) / FakeDevice.rate, released, accuracy: 0.022)
+        input.stop()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(three.starts.withLock { $0 }, 0, "the key is up: they aren't even started")
+        XCTAssertEqual(three.stops.withLock { $0 }, 1)
+    }
+
+    /// The three have just taken over, and the take's converter isn't made yet: what
+    /// they hear after the release isn't in the take either.
+    func testNothingAfterTheReleaseComesInWhileTheThreeAreSettling() async throws {
+        let device = FakeDevice(), ordinary = Ordinary(device), three = Three(device)
+        let heard = OSAllocatedUnfairLock(initialState: 0), isSettling = DispatchSemaphore(value: 0)
+        try ordinary.start()
+        device.run()
+        let input = PressInput(ordinary: ordinary) {
+            device.goOverToThree()
+            return three
+        }
+        input.begin(prepare: { input in
+            isSettling.signal()
+            Thread.sleep(forTimeInterval: 0.4)
+            input.install({ buffer, _ in
+                let frames = Int(buffer.frameLength)
+                heard.withLock { $0 += frames }
+            }, onLost: {})
+        }, hears: { _, _ in }, onFailed: { XCTFail("it failed") })
+        await withCheckedContinuation { done in
+            DispatchQueue.global().async { isSettling.wait(); done.resume() }
+        }
+        let began = device.cycles
+        try await Task.sleep(for: .milliseconds(100))
+        let released = Double((device.cycles - began) * FakeDevice.frames) / FakeDevice.rate
+        let seal = try XCTUnwrap(input.sealForFreeze())
+        for await _ in try XCTUnwrap(seal.drain) {}
+        device.stop()
+        XCTAssertEqual(Double(heard.withLock { $0 }) / FakeDevice.rate, released, accuracy: 0.03)
+        input.stop()
     }
 
     /// Thrown away while the three are still opening: both are closed.
@@ -322,14 +400,14 @@ final class PressMicrophoneTests: XCTestCase {
         _ = try await capture.startRecording()
         try await Task.sleep(for: .milliseconds(250))
         XCTAssertTrue(capture.setPaused(true))
-        let before = Double(device.cycles) * 512 / 48_000
+        let before = device.heard
         try await Task.sleep(for: .milliseconds(1_000))
         device.stop()
         let recording = try await capture.freezeRecording()
 
         let samples = try XCTUnwrap(recording.samples), seam = Double(capture.pauseSeamSamples) / 16_000
         XCTAssertEqual(length(samples), before + seam, accuracy: 0.05)
-        assertIsTheRoom(Array(samples.prefix(Int((before - 0.05) * 16_000))))
+        assertIsTheRoom(Array(samples.prefix(Int((before - 0.05) * 16_000))), of: device)
         _ = try? await recording.durableURL()
         XCTAssertEqual(three.stops.withLock { $0 }, 1)
     }
@@ -351,8 +429,8 @@ final class PressMicrophoneTests: XCTestCase {
         let recording = try await capture.freezeRecording()
 
         let samples = try XCTUnwrap(recording.samples)
-        XCTAssertEqual(length(samples), Double(device.cycles) * 512 / 48_000, accuracy: 0.012)
-        assertIsTheRoom(samples)
+        XCTAssertEqual(length(samples), device.heard, accuracy: 0.012)
+        assertIsTheRoom(samples, of: device)
         _ = try? await recording.durableURL()
     }
 

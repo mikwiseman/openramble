@@ -25,9 +25,12 @@ protocol ThreeMicTaggedCaptureInput: CaptureInput {
     var hasRingOverflowed: Bool { get }
     var coldStartPreRoll: ThreeMicColdStartPreRoll? { get }
     func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool)?
+    /// Takes nothing more, also without a handler yet. What it has stays for `sealForFreeze`.
+    func closeWrites()
 }
 
 extension ThreeMicTaggedCaptureInput {
+    func closeWrites() {}
     var hasRingOverflowed: Bool { false }
     var coldStartPreRoll: ThreeMicColdStartPreRoll? { nil }
 }
@@ -327,6 +330,8 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
     }
 
     var hasRingOverflowed: Bool { ring.hasOverflowed }
+
+    func closeWrites() { ring.closeWrites() }
 
     var coldStartPreRoll: ThreeMicColdStartPreRoll? { preRoll }
 
