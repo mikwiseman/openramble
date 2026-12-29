@@ -21,6 +21,7 @@ DictationControllerStallTests
 DictationControllerTests
 DictationHistoryStoreTests
 EmptyTakeTests
+ForRambleControllerTests
 FullDiskCopyTests
 FullDiskRecordingTests
 FullDiskTakeTests
@@ -28,6 +29,7 @@ HistoryAudioSafetyMacTests
 HistoryAudioSafetyTests
 KeptAfterADeletionTests
 LandedPasteRestoreFailureTests
+LateFilmTests
 LockedTailTests
 LongDictationReliabilityTests
 LongTakeAndCrashRecoveryTests
@@ -52,6 +54,8 @@ WordlessTakeOnDiskTests
 [Microphone and camera]
 # They open, they close when the key is released, and a missing one is said.
 AppStateMicrophoneHealthTests
+CalledOffStartsTests
+CalledOffTakeTests
 CaptureHealthTests
 CaptureRingTests
 CaptureStreamHealthTests
@@ -63,6 +67,7 @@ LipsSessionTests
 MicrophoneCaptureFormatTests
 MicrophoneCaptureInputTests
 MicrophoneHogStateTests
+MicrophoneOwnerTests
 MicrophoneWakeTests
 SharedMicrophoneFeedTests
 ThreeMicCaptureTests
@@ -82,6 +87,7 @@ HotkeyGestureMachineTests
 LearnLipsAppTests
 LocalizationResourceTests
 LocalizationTests
+MainSwitchesTests
 PasteKeyTests
 RuntimeBindingTests
 SettingsDefaultsTests
