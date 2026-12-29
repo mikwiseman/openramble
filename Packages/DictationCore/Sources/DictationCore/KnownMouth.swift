@@ -23,11 +23,20 @@ import Foundation
 /// Ramble can't tell faces apart, and nothing is learned about them. Two takes in a row in
 /// which the ears are sure of the person and the lips say something else take it back.
 ///
+/// Beside loud colleagues the ears are hardly ever that sure. There another sign tells whose lips they are: what a
+/// stranger's say resembles no word that was heard. The person's do that now and then, too, where all ears heard only
+/// the colleague, and there the lips help most. So nothing changes before the second time in a row. After that they
+/// count only where they resemble what an ear heard, until they say the same.
+///
 /// Where Ramble knows which line is being read (`OneReading`), one line that the lips say, too,
 /// shows as much.
 final class KnownMouth: @unchecked Sendable {
     /// How many letters of a sentence have to be the same.
     static let agrees = 0.5, earsAgree = 0.6
+    /// From here on it is no chance that the lips and an ear say something like it.
+    static let resembles = 0.3
+    /// So often in a row sure lips may resemble nothing.
+    static let mostMisses = 2
     /// How much the voice has to be the person's before it speaks against the lips.
     static let isOwner = 0.25
     /// Two short words can be alike by chance.
@@ -63,6 +72,8 @@ final class KnownMouth: @unchecked Sendable {
     private var accepted: ContinuousClock.Instant?
     private var isKnownForGood: Bool
     private var doubts = 0
+    /// Takes in a row in which the lips were sure and said nothing like what was heard.
+    private var misses = 0
     /// Forgotten while a take still had its hands on it: what that one proves comes too late.
     private var isForgotten = false
     /// Told whenever that changes, under the lock.
@@ -76,7 +87,7 @@ final class KnownMouth: @unchecked Sendable {
     func forPractice() -> KnownMouth {
         lock.withLock {
             let copy = KnownMouth(isKnownForGood: isKnownForGood)
-            (copy.proven, copy.accepted, copy.doubts) = (proven, accepted, doubts)
+            (copy.proven, copy.accepted, copy.doubts, copy.misses) = (proven, accepted, doubts, misses)
             return copy
         }
     }
@@ -95,7 +106,7 @@ final class KnownMouth: @unchecked Sendable {
     /// The next one, which has everything to prove. This one learns nothing any more.
     func forgotten() -> KnownMouth {
         lock.withLock {
-            (proven, accepted, doubts, isForgotten) = (nil, nil, 0, true)
+            (proven, accepted, doubts, misses, isForgotten) = (nil, nil, 0, 0, true)
             know(false)
         }
         return KnownMouth(remember: remember)
@@ -111,9 +122,10 @@ final class KnownMouth: @unchecked Sendable {
     /// - Parameters:
     ///   - following: what the English model heard of the person's voice alone.
     ///   - likeness: how much the voice is the person's; see `LipTeam.choose`.
+    ///   - sureness: how sure the lips are of what they say; see `LipReading`.
     func mayCount(
         lips: String, locked: String, english: String, following: String? = nil, likeness: Double,
-        now: ContinuousClock.Instant = .now
+        sureness: Double = -.infinity, now: ContinuousClock.Instant = .now
     ) -> Bool {
         let isTheirs = saysTheirs(lips, locked: locked, following: following)
         let isLong = LipTeam.letters(lips).count >= Self.fewestLetters
@@ -127,8 +139,14 @@ final class KnownMouth: @unchecked Sendable {
         // colleague says, and the camera may be looking at them. Where the voice is the
         // person's and too soft to be followed, those are their own words.
         let isTheColleagues = following.map { !isOwner || !LipTeam.letters($0).isEmpty } == true && saysWhatIsHeard
+        let isLike = [locked, english, following ?? ""].contains { LipTeam.agreement(lips, $0) >= Self.resembles }
+        // Where nobody listening for the person heard a word, there is nothing to resemble.
+        let isMiss = isLong && !isLike && sureness >= SeenSpeaking.leastSureness
+            && !(LipTeam.letters(locked).isEmpty && LipTeam.letters(following ?? "").isEmpty)
         return lock.withLock {
             guard !isForgotten else { return false }
+            let isDoubted = !isLike && misses >= Self.mostMisses
+            if isMiss { misses += 1 } else if isLong, isTheirs || saysWhatIsHeard && !isTheColleagues { misses = 0 }
             if isTheirs {
                 doubts = 0
                 if isLong { proven = now }
@@ -140,7 +158,7 @@ final class KnownMouth: @unchecked Sendable {
                 if doubts > 1 { know(false) }
                 return false
             }
-            return !isTheColleagues && (isKnownForGood || isKnown(at: now))
+            return !isTheColleagues && !isDoubted && (isKnownForGood || isKnown(at: now))
         }
     }
 
@@ -158,7 +176,7 @@ final class KnownMouth: @unchecked Sendable {
     func meet(now: ContinuousClock.Instant = .now) {
         lock.withLock {
             guard !isForgotten else { return }
-            (proven, accepted, doubts) = (now, now, 0)
+            (proven, accepted, doubts, misses) = (now, now, 0, 0)
             know(true)
         }
     }

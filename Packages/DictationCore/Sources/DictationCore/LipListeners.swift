@@ -149,7 +149,7 @@ public struct LipListeners: Sendable {
         if let withoutLips { look.hasHeard(withoutLips) }
         guard let near = await likeness(samples).flatMap(Self.middle), let seen = await look.read() else { return withoutLips }
         let mayCount = look.mouth.mayCount(
-            lips: seen.sentence, locked: first, english: second, following: own, likeness: near
+            lips: seen.sentence, locked: first, english: second, following: own, likeness: near, sureness: seen.sureness
         )
         // Asked again, because the person may have had the mouth forgotten meanwhile.
         let vouches = {
