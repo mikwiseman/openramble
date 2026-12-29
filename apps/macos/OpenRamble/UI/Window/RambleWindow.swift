@@ -255,34 +255,32 @@ private struct WindowBar: ViewModifier {
     let window: WindowModel
 
     func body(content: Content) -> some View {
-        content
-            .navigationTitle("Ramble")
-            .toolbar {
-                ToolbarItem(placement: .navigation) {
-                    if window.page.isAlone {
-                        // An empty strip is lower, and the window's three buttons would jump up.
-                        Color.clear.frame(width: 28, height: 28)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    } else {
-                        ListButton(window: window)
-                    }
-                }
-                .ground(isShown: !window.page.isAlone)
-            }
+        strip(over: content.navigationTitle("Ramble"))
             .toolbarBackground(.hidden, for: .windowToolbar)
             .background(WindowFrameStyle())
     }
-}
 
-private extension ToolbarContent {
-    /// The glass that macOS 26 lays under whatever stands in the strip.
-    @ToolbarContentBuilder
-    func ground(isShown: Bool) -> some ToolbarContent {
+    /// macOS 26 lays glass under whatever stands in the strip, also under nothing.
+    @ViewBuilder
+    private func strip(over page: some View) -> some View {
         if #available(macOS 26.0, *) {
-            sharedBackgroundVisibility(isShown ? .automatic : .hidden)
+            page.toolbar { item.sharedBackgroundVisibility(window.page.isAlone ? .hidden : .automatic) }
         } else {
-            self
+            page.toolbar { item }
+        }
+    }
+
+    private var item: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            if window.page.isAlone {
+                // An empty strip is lower, and the window's three buttons would jump when the
+                // first run ends.
+                Color.clear.frame(width: 28, height: 28)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            } else {
+                ListButton(window: window)
+            }
         }
     }
 }
