@@ -96,6 +96,8 @@ struct OverlayContent: Equatable {
     /// Nobody speaks: the window shows itself, because its size or its place
     /// was just changed.
     var isSample = false
+    /// What is switched on, beside "Listening". A click turns it.
+    var switches: [SwitchMark] = []
     /// Button title on an actionable notice card (e.g. "Read it again"), or `nil`.
     var noticeActionTitle: String? = nil
     /// Quiet post-dictation offer to teach the person's voice or whisper, or `nil`.
@@ -149,6 +151,8 @@ struct OverlayContent: Equatable {
     /// wrap, a live preview expands calmly to show rolling words, and waiting
     /// words need room to be read in full.
     var panelWidth: Double? {
+        // One short sentence, about a switch: the capsule is as wide as it.
+        if case .switched(_, hint: nil) = outcome { return nil }
         if let waiting { return waiting.isCopied ? 356 : 384 }
         if voiceOffer != nil { return 356 }
         if let livePreview, !livePreview.isEmpty { return 360 }
@@ -201,6 +205,7 @@ struct OverlayContent: Equatable {
     ///   - livePreview: live rolling words while speaking, or `nil`.
     ///   - key: the dictation key, as drawn and as spoken.
     ///   - size: how large the window is while somebody speaks.
+    ///   - switches: what is switched on, for who has set it up.
     static func make(
         state: DictationState,
         notice: DictationNotice?,
@@ -214,7 +219,8 @@ struct OverlayContent: Equatable {
         key: DictationHotkey = SettingsDefaults.hotkey,
         isPaused: Bool = false,
         size: DictationOverlaySize = .normal,
-        voiceOffer: VoiceOffer? = nil
+        voiceOffer: VoiceOffer? = nil,
+        switches: [SwitchMark] = []
     ) -> OverlayContent {
         // How the waiting ended is the last word on it.
         if let outcome {
@@ -265,10 +271,13 @@ struct OverlayContent: Equatable {
             )
         }
 
-        return take(
+        var content = take(
             state: state, elapsed: elapsed, isWaitingForEngine: isWaitingForEngine, hasLingered: hasLingered,
             handsFreeFinishKey: handsFreeFinishKey, livePreview: livePreview, isPaused: isPaused
-        ).inSize(size)
+        )
+        // They count while somebody speaks. Once the microphone has closed there is nothing to turn.
+        if state == .listening { content.switches = switches }
+        return content.inSize(size)
     }
 
     /// The window with nobody speaking: the reeds in ink, because red says that
@@ -288,6 +297,7 @@ struct OverlayContent: Equatable {
         if !size.saysWhatHappens {
             content.title = nil
             content.elapsedTimer = nil
+            content.switches = []
         }
         return content
     }

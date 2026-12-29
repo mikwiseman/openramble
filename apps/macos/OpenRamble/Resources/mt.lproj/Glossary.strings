@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Dan m’għadux f’Ramble.";
 
 /* MenuContent */
-"Only my voice" = "Leħni biss";
 "Mark this moment" = "Immarka dan il-mument";
 "Quit" = "Oħroġ";
 
@@ -550,10 +549,8 @@
 "Turn it up" = "Għollih";
 "Too quiet to hear. Your microphone is at %@." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@.";
 "Hold %@ and speak, or whisper." = "Żomm %@ u tkellem, jew pespes.";
-"Helps keep other voices out." = "Jgħin biex iżomm vuċijiet oħra barra.";
 "The camera is on only while you hold the key, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li żżomm it-tasta, u l-ebda stampa ma tiġi ssejvjata.";
 "One download, %@." = "Tniżżila waħda, %@.";
-"“%@” goes on, too." = "Tinxtegħel ukoll “%@”.";
 "First read a few lines aloud, so that Ramble knows you." = "L-ewwel aqra ftit linji b’leħen għoli, biex Ramble isir jafek.";
 "Works together with “%@”." = "Jaħdem flimkien ma’ “%@”.";
 "Get it" = "Niżżel";
@@ -606,3 +603,13 @@
 "Your MacBook hears more of you and less of the room" = "Il-MacBook jisma’ aktar lilek u inqas lill-kamra";
 "Without a sound it works only sometimes." = "Mingħajr ħoss jaħdem biss xi drabi.";
 "This Mac plays two people talking." = "Dan il-Mac idoqq żewġ persuni jitkellmu.";
+"“%@” is on." = "“%@” huwa mixgħul.";
+"“%@” is off." = "“%@” huwa mitfi.";
+"You can also say “%@”." = "Tista’ tgħid ukoll “%@”.";
+"Ramble, only me" = "Ramble, jien biss";
+"Ramble, everyone" = "Ramble, kulħadd";
+"Ramble, read my lips" = "Ramble, aqra xufftejja";
+"Ramble, lips off" = "Ramble, itfi x-xufftejn";
+"Leaves out most of what others say." = "Iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn.";
+"This also turns on “%@”." = "Dan jixgħel ukoll “%@”.";
+"Whispering works. With this download it gets better." = "Diġà tista’ tpespes. B’dan it-tniżżil jaħdem aħjar.";

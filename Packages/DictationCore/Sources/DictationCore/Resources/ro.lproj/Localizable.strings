@@ -864,3 +864,5 @@
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nu este sigur că ați fost dvs. Nu s-a lipit.";
 "Read from your lips alone. Not pasted." = "Citit doar de pe buzele dvs. Nu s-a lipit.";
+"Someone else was talking. Ramble can leave out most of that." = "Vorbea și altcineva. Ramble poate omite cea mai mare parte din ce a spus.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Vorbea și altcineva. Adăugați-vă vocea, iar Ramble va omite cea mai mare parte din ce spun alții.";

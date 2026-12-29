@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Nu mai este în Ramble.";
 
 /* MenuContent */
-"Only my voice" = "Doar vocea mea";
 "Mark this moment" = "Marcați acest moment";
 "Quit" = "Ieșiți";
 
@@ -550,10 +549,8 @@
 "Turn it up" = "Mărește nivelul";
 "Too quiet to hear. Your microphone is at %@." = "Prea încet, nu se aude. Microfonul este la %@.";
 "Hold %@ and speak, or whisper." = "Țineți apăsat %@ și vorbiți sau șoptiți.";
-"Helps keep other voices out." = "Ajută la păstrarea altor voci în afara textului.";
 "The camera is on only while you hold the key, and no picture is saved." = "Camera este pornită doar cât țineți tasta apăsată și nicio imagine nu este salvată.";
 "One download, %@." = "O singură descărcare, %@.";
-"“%@” goes on, too." = "Se activează și „%@”.";
 "First read a few lines aloud, so that Ramble knows you." = "Citiți mai întâi câteva rânduri cu voce tare, ca Ramble să vă cunoască.";
 "Works together with “%@”." = "Funcționează împreună cu „%@”.";
 "Get it" = "Descarcă";
@@ -606,3 +603,13 @@
 "Your MacBook hears more of you and less of the room" = "MacBook vă aude mai bine pe dvs. și mai puțin încăperea";
 "Without a sound it works only sometimes." = "Fără sunet, merge doar uneori.";
 "This Mac plays two people talking." = "Acest Mac redă doi oameni care vorbesc.";
+"“%@” is on." = "„%@” este activat.";
+"“%@” is off." = "„%@” este dezactivat.";
+"You can also say “%@”." = "Puteți spune și „%@”.";
+"Ramble, only me" = "Ramble, doar eu";
+"Ramble, everyone" = "Ramble, toată lumea";
+"Ramble, read my lips" = "Ramble, citește pe buze";
+"Ramble, lips off" = "Ramble, fără buze";
+"Leaves out most of what others say." = "Omite cea mai mare parte din ce spun alții.";
+"This also turns on “%@”." = "Astfel se activează și „%@”.";
+"Whispering works. With this download it gets better." = "Puteți șopti deja. Cu această descărcare, va merge și mai bine.";

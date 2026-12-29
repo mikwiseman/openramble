@@ -109,7 +109,7 @@ extension AppState {
     /// What the card of the lips says under its name.
     var lipsHelp: LipsHelp {
         var facts = LipsHelp.Facts()
-        facts.isOn = isLipReadingSwitchActive
+        facts.isOn = isLipReadingSwitchActive && !lipsRest
         guard facts.isOn else { return .nothing }
         facts.isCameraRefused = lacksLipsCamera
         // Both files are one bar, also when the first of them is here already.
@@ -534,7 +534,7 @@ extension AppState {
         // the row says so, and then the camera stays shut, too.
         // A line that is read from the screen only shows whose mouth it is (`ReadingLesson`).
         let isRead = isReadingForLips
-        guard isLipReadingSwitchActive, isRead || !isReadingLines && isTrying(.aimAtMe) else { return nil }
+        guard isLipReadingSwitchActive, isRead || !isReadingLines && !lipsRest && isTrying(.aimAtMe) else { return nil }
         // Never run the legacy post-hoc lip reader when Eyes is active for the take.
         if EyesHintsPolicy.shouldOpenCamera(eyesHintsConfiguration()) == .capture { return nil }
         let config = lipReadingConfiguration()

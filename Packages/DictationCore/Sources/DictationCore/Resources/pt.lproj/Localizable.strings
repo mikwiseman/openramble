@@ -864,3 +864,5 @@
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "O Ramble não tem certeza de que era você. Não colado.";
 "Read from your lips alone. Not pasted." = "Lido só dos seus lábios. Não colado.";
+"Someone else was talking. Ramble can leave out most of that." = "Outra pessoa estava falando. O Ramble pode deixar de fora a maior parte do que ela disse.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Outra pessoa estava falando. Adicione sua voz, e o Ramble deixa de fora a maior parte do que os outros dizem.";

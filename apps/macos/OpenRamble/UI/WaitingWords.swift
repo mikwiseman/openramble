@@ -256,13 +256,16 @@ enum TakeOutcome: Equatable {
     case knowsWhisper
     /// The person wanted a better model, and it is on its way.
     case modelComes
+    /// One of the two switches was turned from somewhere else than its own place, by voice or in
+    /// the menu. `hint` is worth a second line, once.
+    case switched(SwitchMark, hint: String?)
 
     /// Pasted and kept share the done sign. A take History could not keep needs the
     /// person before they quit, so it wears the needs-you sign.
     var glyph: StateGlyph {
         switch self {
         case .pasted: return .pasted
-        case .kept(true, _), .knowsWhisper, .modelComes: return .kept
+        case .kept(true, _), .knowsWhisper, .modelComes, .switched: return .kept
         case .kept(false, _): return .attention
         }
     }
@@ -275,6 +278,7 @@ enum TakeOutcome: Equatable {
         case .pasted: return LabelCase.text(L10n.mac("Pasted"))
         case .kept(true, _): return LabelCase.text(L10n.tr("Saved"))
         case .kept(false, _), .knowsWhisper, .modelComes: return message
+        case let .switched(mark, _): return mark.sentence
         }
     }
 
@@ -289,6 +293,7 @@ enum TakeOutcome: Equatable {
         case .kept(false, nil): return L10n.tr("The menu pastes it until you quit.")
         case .knowsWhisper: return L10n.tr("Ramble knows your whisper too.")
         case .modelComes: return L10n.tr("Dictation keeps working while it downloads.")
+        case let .switched(mark, hint): return [mark.sentence, hint].compactMap(\.self).joined(separator: " ")
         }
     }
 
@@ -297,6 +302,8 @@ enum TakeOutcome: Equatable {
         switch self {
         case .pasted: return .milliseconds(700)
         case .kept, .knowsWhisper, .modelComes: return .seconds(3)
+        case .switched(_, hint: nil): return .seconds(2)
+        case .switched: return .seconds(5)
         }
     }
 }

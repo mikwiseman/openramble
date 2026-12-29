@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "זה כבר לא נמצא ב-Ramble.";
 
 /* MenuContent */
-"Only my voice" = "רק הקול שלי";
 "Mark this moment" = "סימון הרגע הזה";
 "Quit" = "יציאה";
 
@@ -550,10 +549,8 @@
 "Turn it up" = "להגביר";
 "Too quiet to hear. Your microphone is at %@." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@.";
 "Hold %@ and speak, or whisper." = "מחזיקים את %@ ומדברים, או לוחשים.";
-"Helps keep other voices out." = "עוזר להשאיר קולות אחרים בחוץ.";
 "The camera is on only while you hold the key, and no picture is saved." = "המצלמה פועלת רק כל עוד המקש לחוץ, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
-"“%@” goes on, too." = "גם ״%@״ נדלק.";
 "First read a few lines aloud, so that Ramble knows you." = "קודם קוראים כמה שורות בקול, כדי ש-Ramble יכיר אתכם.";
 "Works together with “%@”." = "עובד יחד עם ״%@״.";
 "Get it" = "להורדה";
@@ -606,3 +603,13 @@
 "Your MacBook hears more of you and less of the room" = "ה-MacBook שומע יותר אתכם ופחות את החדר";
 "Without a sound it works only sometimes." = "בלי קול זה מצליח רק לפעמים.";
 "This Mac plays two people talking." = "ה-Mac הזה משמיע שני אנשים מדברים.";
+"“%@” is on." = "האפשרות ״%@״ פועלת.";
+"“%@” is off." = "האפשרות ״%@״ כבויה.";
+"You can also say “%@”." = "אפשר גם לומר ״%@״.";
+"Ramble, only me" = "Ramble, רק אני";
+"Ramble, everyone" = "Ramble, כולם";
+"Ramble, read my lips" = "Ramble, קריאת שפתיים";
+"Ramble, lips off" = "Ramble, בלי שפתיים";
+"Leaves out most of what others say." = "מסנן את רוב מה שאחרים אומרים.";
+"This also turns on “%@”." = "זה מפעיל גם את ״%@״.";
+"Whispering works. With this download it gets better." = "אפשר כבר ללחוש. עם ההורדה הזאת זה יעבוד טוב יותר.";

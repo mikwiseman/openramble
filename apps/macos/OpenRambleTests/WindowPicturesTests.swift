@@ -447,6 +447,7 @@ final class WindowPicturesTests: XCTestCase {
             try await see("around-whisper-done", on: stage) {
                 $0.welcomeTrialText = WelcomeTrialRules.samplePrompt(for: .whisper).trimmingCharacters(in: Self.quotes)
             }
+            try await see("around-better", on: stage) { $0.walk(to: .better) }
             try await see("around-lips", on: stage) {
                 $0.welcomeTrialText = ""
                 $0.around = AroundWalk(trying: .lips)
@@ -470,6 +471,7 @@ final class WindowPicturesTests: XCTestCase {
                 try await see("around-hello-\(language.rawValue)", on: stage) { $0.walk(to: .hello) }
                 try await see("around-key-\(language.rawValue)", on: stage) { $0.walk(to: .key) }
                 try await see("around-whisper-\(language.rawValue)", on: stage) { $0.walk(to: .whisper) }
+                try await see("around-better-\(language.rawValue)", on: stage) { $0.walk(to: .better) }
                 try await see("around-lips-\(language.rawValue)", on: stage) { $0.around = AroundWalk(trying: .lips) }
             }
         }
@@ -629,6 +631,9 @@ final class WindowPicturesTests: XCTestCase {
             let name = "home-cards-\(language.rawValue)"
             state.voiceLockEnabled = false
             try await see("\(name)-off", on: stage) { $0.go(to: .home) }
+            state.voiceLockEnabled = true
+            try await see("\(name)-only-me", on: stage)
+            state.voiceLockEnabled = false
             #if arch(arm64)
             XCTAssertTrue(state.showsReadsMyLipsSetting)
             try await see("\(name)-asks", on: stage) { $0.asksAboutLips = true }
@@ -796,10 +801,11 @@ final class WindowPicturesTests: XCTestCase {
         for language in [AppLanguage.english, .russian] {
             L10n.shared.language = language
             let said = language == .russian ? "Встретимся у входа в семь." : "Let’s meet at the door at seven."
-            for name in ["voice", "whisper", "russian", "lips", "unsure", "loud"] {
+            for name in ["voice", "only-me", "whisper", "russian", "lips", "unsure", "loud"] {
                 let model = OverlayModel(announcer: FakeAnnouncer())
                 switch name {
                 case "voice": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .voice)))
+                case "only-me": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .onlyMe, knowsVoice: true)))
                 case "whisper": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .whisper)))
                 case "russian": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .betterRussian, megabytes: 867)))
                 case "lips": model.setWaiting(WaitingWords(words: said, cause: .otherVoice, holdReason: .onlyLips))
@@ -822,6 +828,42 @@ final class WindowPicturesTests: XCTestCase {
                     card.cacheDisplay(in: card.bounds, to: picture)
                     try picture.representation(using: .png, properties: [:])?.write(to: folder.appending(
                         path: "card-\(name)-\(language.rawValue)-\(isDark ? "dark" : "light").png"
+                    ))
+                }
+            }
+        }
+    }
+
+    /// The two marks beside "Listening", off, on and under the pointer, and what the small
+    /// window says once one of them was turned.
+    func testTheTwoMarksInTheSmallWindow() async throws {
+        let off = MainSwitch.allCases.map { SwitchMark(one: $0, isOn: false) }
+        let on = MainSwitch.allCases.map { SwitchMark(one: $0, isOn: true) }
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            for name in ["off", "on", "one", "pointed", "said", "told"] {
+                let model = OverlayModel(announcer: FakeAnnouncer())
+                switch name {
+                case "said": model.showOutcome(.switched(off[0], hint: nil))
+                case "told": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.alsoSay(turnsOn: true)))
+                default:
+                    model.show(.listening, elapsed: 3)
+                    model.showSwitches(name == "off" ? off : name == "one" ? [on[0]] : on)
+                    if name == "pointed" { model.pointedSwitch = .lips }
+                }
+                for isDark in [false, true] {
+                    let card = NSHostingView(rootView: OverlayView(model: model).padding(24)
+                        .background(Color(nsColor: NSColor(white: isDark ? 0.12 : 0.94, alpha: 1))))
+                    card.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
+                    card.frame.size = card.fittingSize
+                    card.layoutSubtreeIfNeeded()
+                    try await Task.sleep(for: .milliseconds(60))
+                    XCTAssertLessThan(card.frame.width, 48 + 460, "\(name) \(language)")
+                    guard let folder else { continue }
+                    let picture = try XCTUnwrap(card.bitmapImageRepForCachingDisplay(in: card.bounds))
+                    card.cacheDisplay(in: card.bounds, to: picture)
+                    try picture.representation(using: .png, properties: [:])?.write(to: folder.appending(
+                        path: "marks-\(name)-\(language.rawValue)-\(isDark ? "dark" : "light").png"
                     ))
                 }
             }

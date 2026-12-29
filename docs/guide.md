@@ -91,7 +91,7 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 ## Voice Lock
 
-Use **Only my voice** in the menu when you want to dictate alone in a noisy room. Choose **Everyone here** on the Mac when you want to include other people. Voice Lock helps filter the words that appear in the text. It can miss your words or include someone else’s, especially during a pause. Saved audio can include other voices even when their words are missing from the text.
+Turn on **Only me** when you want to dictate alone in a noisy room, and turn it off when you want to include other people. On a Mac you find it on Home, in the menu bar and beside "Listening" while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". Voice Lock helps filter the words that appear in the text. It can miss your words or include someone else’s, especially during a pause. Saved audio can include other voices even when their words are missing from the text.
 
 ### Teach your voice on a Mac
 
