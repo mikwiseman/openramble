@@ -495,6 +495,8 @@ struct SwitchRow: View {
             Toggle(title, isOn: $isOn).toggleStyle(BlockSwitchStyle())
         }
         .accessibilityElement(children: .combine)
+        // The row and its switch have the same name, which would be read twice.
+        .accessibilityLabel([title, hint].compactMap(\.self).joined(separator: ", "))
     }
 }
 

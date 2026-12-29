@@ -6,7 +6,6 @@ import SwiftUI
 struct SettingsPage: View {
     var state: AppState
     let window: WindowModel
-    @Environment(\.windowShape) private var shape
 
     var body: some View {
         let group = window.settingsGroup
@@ -26,19 +25,14 @@ struct SettingsPage: View {
         }
     }
 
-    /// Command [ and Escape lead back from wherever the page was scrolled to. One button has one
-    /// shortcut.
+    /// Command [ leads back from wherever the page was scrolled to. Escape is the window's.
     private var keysBack: some View {
-        ZStack {
-            Button(L10n.mac("Back"), action: window.leaveSettingsGroup).keyboardShortcut("[", modifiers: .command)
-            // Escape puts the list away first.
-            Button(L10n.mac("Back"), action: window.leaveSettingsGroup)
-                .keyboardShortcut(shape.isNarrow && shape.showsList ? nil : window.key(.cancelAction))
-        }
-        .opacity(0)
-        .allowsHitTesting(false)
-        .focusable(false)
-        .accessibilityHidden(true)
+        Button(L10n.mac("Back"), action: window.leaveSettingsGroup)
+            .keyboardShortcut("[", modifiers: .command)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .focusable(false)
+            .accessibilityHidden(true)
     }
 }
 
