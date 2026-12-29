@@ -915,6 +915,7 @@ public final class AppState {
             }
             tellMicrophonesOfTheVoice()
             if oldValue != voiceLockProfiles, readsMyLips, learnsYourLipsEnabled { lipLearningConsentChanged() }
+            switchesMayDiffer()
         }
     }
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
@@ -1728,6 +1729,8 @@ public final class AppState {
             if readsMyLips && learnsYourLipsEnabled { lipLearningConsentChanged() }
             if voiceLockEnabled {
                 warmVoiceLockModelIfNeeded()
+                // The lips come back with it.
+                if readsMyLips { askForLipsCamera() }
             } else {
                 gameRunner?.leave()
                 invalidateVoiceLockEnrollment()
@@ -1740,6 +1743,7 @@ public final class AppState {
             tellMicrophonesOfTheVoice()
             voicePack.updatePlan()
             // Turned from Settings or the menu, too, while somebody speaks hands-free.
+            switchesMayDiffer()
             showSwitchMarks()
         }
     }
@@ -1908,6 +1912,7 @@ public final class AppState {
             switchOnWhatTheLipsNeed()
             voicePack.updatePlan()
             askForLipsCamera()
+            switchesMayDiffer()
             showSwitchMarks()
         }
     }
@@ -1922,6 +1927,11 @@ public final class AppState {
     var lastLips: LipsReport?
     /// A test has no model that could read lips.
     var lipsAreReadyForTests: Bool?
+    /// Nor a voice that it follows in every dictation (`lipsMaySee`).
+    var lipsMaySeeForTests: Bool?
+    /// Which switches stand in the listening window (`lookAtSwitchesSoon`).
+    @ObservationIgnored var switchesInTheWindow: [MainSwitch]?
+    @ObservationIgnored var lookAtSwitches: Task<Void, Never>?
 
     /// Whether the mouth in front of the camera has proven to be the person's, so that it
     /// may say words nobody heard (`KnownMouth`). This yes or no is all that is kept of it.

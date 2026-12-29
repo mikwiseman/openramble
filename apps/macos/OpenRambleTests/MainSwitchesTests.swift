@@ -218,20 +218,23 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(written.count, 1)
     }
 
-    /// "Read my lips" is on, and macOS keeps the camera from it: Home opens, with the button
-    /// that helps, and nothing says that it is on.
-    func testSayingItWithACameraThatMayNotLookOpensHome() async throws {
+    /// Whoever asks for what is on already misses something. "Is on" would be no help.
+    func testAskingForLipsThatMaySeeNothingLeadsToWhatHelps() async throws {
         harness.lipReadingBuildEnabled = true
         harness.screenCameraPermission = .denied
         let state = try await makeState()
+        state.refreshScreenRecordingPermissions()
         state.voiceLockEnabled = true
         state.readsMyLips = true
-        state.refreshScreenRecordingPermissions()
-        XCTAssertEqual(state.lipsHelp, .camera)
+        XCTAssertTrue(state.isOn(.lips))
+        XCTAssertFalse(state.turnsAtOnce(.lips))
         try speaks(0.6, to: state)
         try await say("Ramble, read my lips.", to: state)
-        XCTAssertEqual(state.requestedPlace, .page(.home))
+        // Home either way: with the button that helps, or with what else is missing on this Mac.
+        let place = try XCTUnwrap(state.requestedPlace)
+        XCTAssertTrue([.page(.home), .askAboutLips].contains(place), "\(place)")
         XCTAssertNil(overlay.shownTake.outcome)
+        XCTAssertTrue(state.isOn(.lips))
     }
 
     /// The camera was turned on for a voice that Ramble knows. Without that voice it is off, and

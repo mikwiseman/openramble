@@ -95,6 +95,8 @@ final class OnlyLipsTests: XCTestCase {
         var reports: [LipsReport.Outcome] = []
         var lessons = 0
         var unheard: [Unheard] = []
+        /// What Rewrite was asked, and what waits for a click after the take.
+        var rewritten: [String] = [], instruction: String?, recovery: String?
     }
 
     private nonisolated static let room: [Float] = (0..<64_000).map { 0.0004 * sin(Float($0) * 1.7) }
@@ -102,7 +104,7 @@ final class OnlyLipsTests: XCTestCase {
     private func dictate(
         _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
         signs: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = ContinuousClock(),
-        whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
+        rewrites: Bool = false, whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
         let controller = DictationController(
@@ -140,6 +142,12 @@ final class OnlyLipsTests: XCTestCase {
             controller.secondEar = { ear }
             (controller.expectsEnglish, controller.takeClock) = (expectsEnglish, clock)
         }
+        if rewrites {
+            controller.transformBeforeInsert = { text, _ in
+                out.rewritten.append(text)
+                return "Blue."
+            }
+        }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         for _ in 0..<1_600 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
         let released = ContinuousClock.now
@@ -148,6 +156,7 @@ final class OnlyLipsTests: XCTestCase {
         for _ in 0..<1_600 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
         XCTAssertEqual(controller.state, .idle)
         out.typed = await inserter.insertedTexts
+        (out.instruction, out.recovery) = (controller.pendingEditInstruction, controller.pendingRecovery?.text)
         return out
     }
 
@@ -191,8 +200,24 @@ final class OnlyLipsTests: XCTestCase {
         let others = try await dictate(film, signs: [1, 0, 0, 0, 0, 0], matcher: AnotherMouth())
         XCTAssertEqual(others.finished.map(\.holdReason), [.onlyLips])
         XCTAssertEqual(film.asked.count, 1)
-        let unseen = try await dictate(Film(hidden: 60), signs: [1, 0, 0, 0, 0, 0])
-        XCTAssertEqual(unseen.finished.map(\.holdReason), [nil])
+        // Beside the ears half a face is enough. For a guess of the lips alone it isn't.
+        for hidden in [60, 30] {
+            let unseen = try await dictate(Film(hidden: hidden), signs: [1, 0, 0, 0, 0, 0])
+            XCTAssertEqual(unseen.finished.map(\.holdReason), [nil], "\(hidden)")
+            XCTAssertEqual(unseen.reports.last, .noFace, "\(hidden)")
+        }
+    }
+
+    /// With Rewrite it would be an instruction. That never goes into the text itself.
+    func testAGuessedInstructionIsNoTextToPaste() async throws {
+        let out = try await dictate(Film(), rewrites: true)
+        XCTAssertEqual(out.typed, [])
+        XCTAssertEqual(out.rewritten, [])
+        XCTAssertEqual(out.instruction?.lowercased(), Self.guess)
+        XCTAssertNil(out.recovery)
+        XCTAssertEqual(out.notices.map(\.holdReason), [.onlyLips])
+        XCTAssertEqual(out.notices.map(\.recoverableText), [nil])
+        XCTAssertEqual(out.finished.map(\.holdReason), [.onlyLips])
     }
 
     func testWithoutASureGuessTheTakeEndsAsBefore() async throws {
@@ -244,6 +269,29 @@ final class OnlyLipsTests: XCTestCase {
         let colleague = try await dictate(Film(), isOn: false, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05))
         XCTAssertEqual(colleague.unheard, [.other])
         XCTAssertEqual(colleague.finished.map(\.voiceWasRefused), [true])
+    }
+
+    /// Voice Lock refused a voice, and it may have been the person's. "Transcribe again" helps then, no guess does.
+    func testAVoiceThatWasRefusedKeepsItsOwnNotice() async throws {
+        let film = Film()
+        let out = try await dictate(film, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05))
+        XCTAssertEqual(out.finished.map(\.voiceWasRefused), [true])
+        XCTAssertEqual(out.finished.map(\.holdReason), [nil])
+        XCTAssertEqual(out.unheard, [.other])
+        XCTAssertEqual(film.asked.count, 0)
+    }
+
+    /// The screen was locked while the lips were still read.
+    func testACameraThatWasCalledOffBringsNoGuess() async throws {
+        for signs in [nil, [1.0, 0, 0, 0, 0, 0]] {
+            let film = Film(reading: { try? await Task.sleep(for: .milliseconds(200)) })
+            let out = try await dictate(film, signs: signs) { controller in
+                for _ in 0..<1_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
+                controller.cancelLipReadingCamera()
+            }
+            XCTAssertEqual(out.typed, [])
+            XCTAssertEqual(out.finished.map(\.holdReason), [nil], "\(signs ?? [])")
+        }
     }
 
     func testTheNextDictationEndsTheirReading() async throws {

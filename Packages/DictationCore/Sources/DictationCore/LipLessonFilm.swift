@@ -62,9 +62,11 @@ public struct LipLessonFilm: Sendable, Equatable {
               case let .success(crops) = film.crops(ofSoundFrom: start, lasting: seconds) else { return nil }
         let from = words.map(\.start).min() ?? 0, to = min(words.map(\.end).max() ?? seconds, seconds)
         func picture(_ time: Double) -> Int { Int(((start + time - crops.firstFrameTimestamp) * fps).rounded()) }
-        let said = max(0, picture(from))..<max(0, picture(from), min(crops.frameCount, picture(to)))
-        let seen = crops.faceSeen[said].count { $0 }
-        guard !said.isEmpty, Double(seen) >= Self.mostlySeen * (to - from) * fps else { return nil }
+        // A camera that stopped before the sound did shows nothing of a word that came later.
+        let first = max(0, picture(from)), last = min(crops.frameCount, picture(to))
+        guard first < last else { return nil }
+        let said = first..<last, seen = crops.faceSeen[said].count { $0 }
+        guard Double(seen) >= Self.mostlySeen * (to - from) * fps else { return nil }
         (self.crops, self.said) = (crops, said)
     }
 }

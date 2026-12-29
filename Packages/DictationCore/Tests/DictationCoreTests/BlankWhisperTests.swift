@@ -179,6 +179,25 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertEqual(other.finished.map(\.isOtherVoice), [true])
     }
 
+    /// With Rewrite it is an instruction, and one click must not paste it over the selection.
+    @MainActor
+    func testAWhisperedInstructionIsNoTextToPaste() async throws {
+        let rewritten = MeasurementBox<String>()
+        let take = try await take(Self.sound(breath: 0.01, voice: 0)) {
+            $0.transformBeforeInsert = { text, _ in
+                rewritten.set(text)
+                return "Blue."
+            }
+        }
+        XCTAssertNil(rewritten.get())
+        XCTAssertEqual(take.pasted, [])
+        XCTAssertEqual(take.controller.pendingEditInstruction?.lowercased().hasPrefix("meet me at"), true)
+        XCTAssertNil(take.controller.pendingRecovery)
+        XCTAssertEqual(take.notices.map(\.holdReason), [.unverifiedWhisper])
+        XCTAssertEqual(take.notices.map(\.recoverableText), [nil])
+        XCTAssertEqual(take.finished.map(\.holdReason), [.unverifiedWhisper])
+    }
+
     /// The same beside people, whose voices are in the sound as well.
     @MainActor
     func testAWhisperBesidePeopleWaitsWhereTheMicrophonesHeardIt() async throws {

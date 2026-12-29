@@ -625,6 +625,7 @@ final class LearnLipsAppTests: XCTestCase {
         harness.defaults.set(shared, forKey: AppState.eyesModelPathKey)
         if personal { harness.defaults.set(true, forKey: AppState.learnsYourLipsKey) }
         let state = harness.makeState()
+        state.lipsMaySeeForTests = true
         if personal { allowOnlyMyVoice(in: state) }
         return state
     }

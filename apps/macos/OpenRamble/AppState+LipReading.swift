@@ -156,7 +156,8 @@ extension AppState {
     /// somebody dictates. It is asked here, once the engine is there.
     func askForLipsCamera() {
         lipsCameraWaits = false
-        guard isLipReadingSwitchActive else { return }
+        // While they rest they need no camera. They ask when "Only me" brings them back.
+        guard isLipReadingSwitchActive, !lipsRest else { return }
         switch LipsCamera(refreshScreenRecordingPermissions(), isDictating: dictationState != .idle) {
         case .ask: requestScreenCameraAccessForPreview()
         case .askLater: lipsCameraWaits = true
@@ -334,7 +335,7 @@ extension AppState {
                 isPlatformSupported: false
             )
         }
-        guard defaults.bool(forKey: Self.lipReadingEnabledKey) else {
+        guard defaults.bool(forKey: Self.lipReadingEnabledKey), lipsMaySee else {
             return EyesHintsPolicy.Configuration(
                 isSwitchOn: false,
                 isPlatformSupported: true
@@ -534,7 +535,7 @@ extension AppState {
         // the row says so, and then the camera stays shut, too.
         // A line that is read from the screen only shows whose mouth it is (`ReadingLesson`).
         let isRead = isReadingForLips
-        guard isLipReadingSwitchActive, isRead || !isReadingLines && !lipsRest && isTrying(.aimAtMe) else { return nil }
+        guard isLipReadingSwitchActive, isRead || !isReadingLines && lipsMaySee && isTrying(.aimAtMe) else { return nil }
         // Never run the legacy post-hoc lip reader when Eyes is active for the take.
         if EyesHintsPolicy.shouldOpenCamera(eyesHintsConfiguration()) == .capture { return nil }
         let config = lipReadingConfiguration()
