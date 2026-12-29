@@ -250,7 +250,7 @@ class TheWay(unittest.TestCase):
             self.program(self.place / "bin" / name)
 
         here = mock.patch.multiple(early, ROOT=self.root, IMAGE=self.root / "artifacts/dmg",
-                                   ARCHIVE=self.root / "artifacts/build/OpenRamble.xcarchive", HOME=self.place / "home",
+                                   ARCHIVE=self.root / "artifacts/build/OpenRamble.xcarchive", HOME=self.place / "home", FOLDER=self.root,
                                    accepts=mock.DEFAULT, signed=mock.DEFAULT, app_in=self.app_in, check_keys=mock.DEFAULT,
                                    version_people_have=mock.DEFAULT, wait_until=mock.DEFAULT)
         self.stood_in = here.start()
@@ -314,6 +314,9 @@ class TheWay(unittest.TestCase):
         for before in ("build-dmg.sh", "proof.py state dictation", "open-in-an-empty-home.sh", "check-network-surface.sh"):
             self.assertTrue(any(line.startswith(before) for line in ran[:published]), before)
         self.stood_in["accepts"].assert_called_once()
+        # The symbols are for us alone, and larger than the image: nobody waits for them.
+        self.assertNotIn("symbols.zip", ran[published])
+        self.assertIn(f"gh release upload early-153.1 symbols.zip --clobber --repo {early.REPOSITORY}", ran[published:])
         self.assertEqual(ran[-1], "check.sh packages mac-core mac-app")
         feed = self.git("show", "main:docs/appcast.xml", cwd=self.origin)
         self.assertIn("Lips in Russian", feed)
@@ -421,6 +424,81 @@ class TheWay(unittest.TestCase):
         self.assertEqual(sum(line.startswith("build-ffi.sh") for line in self.ran()), 1)
         self.assertEqual(sum(line.startswith("check.sh") for line in self.ran()), 1)
         self.assertIn("early version 153.1 again", self.git("show", "main:docs/appcast.xml", cwd=self.origin))
+
+    def test_all_are_made_in_one_folder_that_keeps_what_was_compiled(self):
+        folder, weights = self.place / "home/folder", self.root / early.NOT_PUBLIC
+        reader = "Packages/LocalASR/Sources/LocalASR/TheWhisperEar.swift"
+
+        def made_there(*words):
+            with mock.patch.object(early, "FOLDER", folder), mock.patch.object(early.os, "chdir"), \
+                 mock.patch.object(early.os, "execv", side_effect=InterruptedError) as goes_on:
+                with self.assertRaises(InterruptedError):
+                    self.run_it(*words)
+            self.assertEqual(self.git("rev-parse", "HEAD", cwd=folder), self.git("rev-parse", "HEAD"))
+            self.assertEqual(self.git("status", "--porcelain", cwd=folder), "")
+            return goes_on.call_args.args[1][1:]
+
+        self.write(".gitignore", "artifacts/\n*.bin\n*.xcframework\n")
+        self.write(f"{early.NOT_PUBLIC}/list.json", "{}")
+        self.write(reader, "")
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "-m", "one")
+        self.git("push", "--quiet", "origin", "feature")
+        self.program(self.place / "bin/cmake")
+        (weights / "aim-at-me.bin").write_text("1")
+        self.assertEqual(made_there("--say", "Lips"), [str(folder / "scripts/early.py"), "--say", "Lips"])
+        self.assertEqual((folder / early.NOT_PUBLIC / "aim-at-me.bin").read_text(), "1")
+
+        # What a build leaves there, and when the sources were written.
+        compiled, recognizer = folder / "artifacts/early/derived/app.o", folder / early.WITH_TRANSCRIBE[1] / "stamp"
+        for left in (compiled, recognizer):
+            left.parent.mkdir(parents=True)
+            left.write_text("x")
+        (folder / "docs/appcast.xml").write_text("half a change of a build that broke off")
+        same, changed = folder / "apps/macos/project.yml", folder / "scripts/build-dmg.sh"
+        written = [file.stat().st_mtime_ns for file in (same, changed)]
+        made_there()
+        self.assertTrue(recognizer.exists())
+        self.write("scripts/build-dmg.sh", "#!/bin/bash\n")
+        self.git("rm", "--quiet", reader)
+        self.git("commit", "--quiet", "--all", "-m", "two")
+        self.git("push", "--quiet", "origin", "feature")
+        (weights / "aim-at-me.bin").unlink()
+        (weights / "whisper-owner.bin").write_text("2")
+        made_there()
+        self.assertTrue(compiled.exists())
+        self.assertEqual([file.stat().st_mtime_ns == then for file, then in zip((same, changed), written)], [True, False])
+        self.assertEqual([file.name for file in (folder / early.NOT_PUBLIC).glob("*.bin")], ["whisper-owner.bin"])
+        self.assertFalse(recognizer.exists())
+
+        self.assertEqual(made_there("--from-nothing", "--try"), [str(folder / "scripts/early.py"), "--try"])
+        self.assertFalse(compiled.exists())
+
+    def test_the_second_waits_for_the_first_also_when_that_goes_on_in_the_folder(self):
+        load = ("import importlib.util, os, sys, pathlib\n"
+                f"spec = importlib.util.spec_from_file_location('early', {str(ROOT / 'scripts/early.py')!r})\n"
+                "early = importlib.util.module_from_spec(spec); spec.loader.exec_module(early)\n"
+                f"early.HOME = pathlib.Path({str(self.place / 'home')!r})\n"
+                "early.one_at_a_time()\nprint('mine', flush=True)\n")
+        first = subprocess.Popen([sys.executable, "-c", load + "os.execv('/bin/cat', ['cat'])"],
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.assertEqual(first.stdout.readline(), "mine\n")
+        first.stdin.write("goes on\n")
+        first.stdin.flush()
+        self.assertEqual(first.stdout.readline(), "goes on\n")
+        second = subprocess.Popen([sys.executable, "-c", load], stdout=subprocess.PIPE, text=True)
+        self.assertIn("begins when it is done", second.stdout.readline())
+        self.assertIsNone(second.poll())
+        first.communicate()
+        self.assertEqual(second.communicate(timeout=30)[0], "mine\n")
+
+    def test_symbols_that_do_not_go_up_stop_nothing(self):
+        symbols = self.place / "symbols.zip"
+        symbols.write_text("x")
+        self.red("gh")
+        with mock.patch("sys.stdout"):
+            early.add_symbols("153.1", symbols)
+        self.assertEqual((self.place / "home/symbols.zip").read_text(), "x")
 
     def test_only_a_commit_that_is_on_github(self):
         self.write("new.txt", "x")

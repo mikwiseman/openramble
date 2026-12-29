@@ -336,7 +336,8 @@ if [[ -n "$FROM_APP" ]]; then
   : # It has what it had.
 elif [[ "$LESSON_HELPER" == "1" ]]; then
   # A signed image gets a helper made from nothing, as it gets a fresh archive.
-  if [[ -n "$DEVELOPER_ID" ]]; then
+  # An early version keeps what it has: MLX is minutes of compiling and seldom changes.
+  if [[ -n "$DEVELOPER_ID" && "$APPLE_SILICON_ONLY" != "1" ]]; then
     export LESSON_HELPER_FRESH=1
   fi
   ./scripts/build-lesson-helper.sh "$BUILD_DIR/lesson-helper"

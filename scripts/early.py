@@ -3,11 +3,14 @@
 
     early.py                    build, check and publish the commit that is checked out here
     early.py --try              everything but publishing
+    early.py --from-nothing     first forget what was compiled for the versions before
     early.py back early-153.1   put an older version out again, or v0.72.0
     early.py take-out 153.2     stop offering one
 
 It runs on the Mac that holds the signing keys. The commit has to be on GitHub, on any
-branch of ours. Three things are asked before anybody gets it, because nothing else can
+branch of ours, and is built in a folder of its own, always the same: what was compiled
+there for the last version stays, so a new one costs what has changed, and the folder it
+was asked from is free again at once. Three things are asked before anybody gets it, because nothing else can
 repair them afterwards:
 
 - the tests of dictation, which run beside the build: no words get lost;
@@ -23,6 +26,7 @@ more under a higher number. It compiles nothing.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import plistlib
@@ -47,9 +51,13 @@ IMAGE = ROOT / "artifacts/dmg"
 ARCHIVE = ROOT / "artifacts/build/OpenRamble.xcarchive"
 SIGN_UPDATE = ROOT / "artifacts/early/packages/artifacts/sparkle/Sparkle/bin/sign_update"
 HOME = Path.home() / ".openramble/early"
+FOLDER = HOME / "folder"
+# Two weights that git ignores; scripts/ci/proof.py has their names.
+NOT_PUBLIC = "Packages/LocalASR/Sources/LocalASR/Resources"
 # An experiment of early versions: with this file in it, the app reads another model for
 # Russian, with transcribe.cpp. A normal version has only the stub (Packages/CohereEar).
 READS_WITH_TRANSCRIBE = "Packages/LocalASR/Sources/LocalASR/TheWhisperEar.swift"
+WITH_TRANSCRIBE = ("Packages/CohereEar/Package@swift-6.swift", "Packages/CohereEar/CohereEar.xcframework")
 SETTINGS = {
     "SPARKLE_KEY_PATH": str(Path.home() / ".openramble/sparkle-key"),
     "DEVELOPER_ID": "Developer ID Application: WaiWai, LLC (R4A779QVVY)",
@@ -283,6 +291,18 @@ def publish(number: str, version: str, image: Path, signature: str, notes: str, 
     wait_until(number, offered=True)
 
 
+def add_symbols(number: str, symbols: Path) -> None:
+    for again in (1, 2, 3):
+        try:
+            said("gh", "release", "upload", f"early-{number}", str(symbols), "--clobber", "--repo", REPOSITORY)
+            return
+        except Stop as trouble:
+            if again == 3:
+                HOME.mkdir(parents=True, exist_ok=True)
+                kept = shutil.copy(symbols, HOME / symbols.name)
+                print(f"{number} is out, but its symbols are not at GitHub: {trouble}\nThey are here: {kept}", flush=True)
+
+
 def take_out(number: str) -> None:
     change_feed(f"early version {number} is no longer offered", TAKE_OUT=number)
     wait_until(number, offered=False)
@@ -321,6 +341,57 @@ def ready() -> tuple[str, str]:
         raise Stop("These files are not public and not here, or not the ones this code was made with:\n"
                    f"{lacks.stdout or lacks.stderr}".rstrip())
     return sha, said("git", "show", "origin/main:docs/appcast.xml")
+
+
+def one_at_a_time() -> None:
+    """Waits for another early version on this Mac. The lock lasts as long as this process, also through execv."""
+    HOME.mkdir(parents=True, exist_ok=True)
+    lock = os.open(HOME / "lock", os.O_RDWR | os.O_CREAT)
+    os.set_inheritable(lock, True)
+    try:
+        fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("Another early version is being made here. This one begins when it is done.", flush=True)
+        fcntl.lockf(lock, fcntl.LOCK_EX)
+
+
+def lay_out(sha: str, from_nothing: bool) -> None:
+    """Puts the commit into the folder of early versions. git writes only the files that differ, so
+    whatever was compiled from the others stays good."""
+    kept = subprocess.run(["git", "-C", str(FOLDER), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if from_nothing or kept.returncode or Path(kept.stdout.strip()).resolve() != FOLDER.resolve():
+        shutil.rmtree(FOLDER, ignore_errors=True)
+        said("git", "worktree", "prune")
+        said("git", "worktree", "add", "--quiet", "--detach", str(FOLDER), sha)
+    said("git", "fetch", "--quiet", "origin", cwd=FOLDER)
+    said("git", "checkout", "--quiet", "--force", "--detach", sha, cwd=FOLDER)
+    said("git", "clean", "-qfd", cwd=FOLDER)
+    # What git ignores is not from this commit: the weights are taken from where it was asked,
+    # and the other recognizer goes if this version doesn't read with it.
+    here, there = ROOT / NOT_PUBLIC, FOLDER / NOT_PUBLIC
+    names = said("git", "ls-files", "--others", "--ignored", "--exclude-standard", "--", "*.bin", cwd=here) if here.is_dir() else ""
+    if there.is_dir():
+        for old in said("git", "ls-files", "--others", "--ignored", "--exclude-standard", "--", "*.bin", cwd=there).splitlines():
+            if old not in names.splitlines():
+                (there / old).unlink()
+    for name in names.splitlines():
+        if not (there / name).exists() or (there / name).read_bytes() != (here / name).read_bytes():
+            shutil.copy2(here / name, there / name)
+    if not (FOLDER / READS_WITH_TRANSCRIBE).exists():
+        for left in WITH_TRANSCRIBE:
+            shutil.rmtree(FOLDER / left) if (FOLDER / left).is_dir() else (FOLDER / left).unlink(missing_ok=True)
+
+
+def go_on_in_the_folder(words: list[str], from_nothing: bool) -> None:
+    """In a fresh checkout everything is compiled, for ten minutes. In this one, what has changed."""
+    if ROOT.resolve() == FOLDER.resolve():
+        return
+    sha, _ = ready()
+    lay_out(sha, from_nothing)
+    print(f"→ In {FOLDER}, where the last one was made", flush=True)
+    os.chdir(FOLDER)
+    os.execv(sys.executable, [sys.executable, str(FOLDER / "scripts/early.py"),
+                              *(word for word in words if word != "--from-nothing")])
 
 
 def check_keys() -> None:
@@ -392,8 +463,11 @@ def forward(trying: bool, say: str) -> None:
                             folder, "--commit", sha).splitlines()[-1])
         if not trying:
             with steps.timed("publishing"):
-                publish(number, version, image, signature, notes, sha, [symbols])
-    report(steps, number, sha, time.monotonic() - begun, trying)
+                publish(number, version, image, signature, notes, sha, [])
+        report(steps, number, sha, time.monotonic() - begun, trying)
+        # Twice as large as the image, and nobody who updates waits for them.
+        if not trying:
+            add_symbols(number, symbols)
     if not trying:
         test_the_rest(number, sha)
         print("Everything else is green too.")
@@ -456,8 +530,11 @@ def main(words: list[str]) -> int:
     else:
         parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
         parser.add_argument("--try", dest="trying", action="store_true", help="build and check, publish nothing")
+        parser.add_argument("--from-nothing", action="store_true", help="compile everything again")
         parser.add_argument("--say", default="", help="what is new in this one, before the notes of the version")
         asked = parser.parse_args(words)
+        one_at_a_time()
+        go_on_in_the_folder(words, asked.from_nothing)
         forward(asked.trying, asked.say)
     return 0
 
