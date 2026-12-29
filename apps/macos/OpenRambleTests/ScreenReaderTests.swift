@@ -473,8 +473,8 @@ final class ScreenReaderTests: XCTestCase {
                 try await click(name, in: window)
                 try await wait("\(next) after \(name) in \(size)") { model.around.scene == next }
             }
-            // Everything is set up already, so nothing is skipped.
-            try await click(L10n.tr("Done"), in: window)
+            // Everything is set up already, so nothing is skipped. The last step has no × beside its button.
+            try await click(model.around.isLast(state.aroundFacts) ? L10n.tr("Skip") : L10n.mac("Close"), in: window)
             try await wait("back where it was asked for, in \(size)") { model.page == .dictionary }
             XCTAssertEqual(kept(), before, "nothing of the person's is changed")
             XCTAssertEqual(state.history.map(\.id), [said])
@@ -654,7 +654,7 @@ final class ScreenReaderTests: XCTestCase {
         let (state, model, host) = try await tryOut(.whisper, saying: "Nobody else has to hear this.")
         let counted = state.rambleStats.totalTakes, kept = state.history.map(\.id)
         try await wait("one line about the key") {
-            self.axStrings().contains { $0.contains("the same key as always") }
+            self.axStrings().contains { $0.contains(L10n.mac("Ramble notices that you whisper.")) }
         }
         XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone, "Home needn't offer it")
 

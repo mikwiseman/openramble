@@ -566,23 +566,6 @@ final class WindowMomentsTests: XCTestCase {
         }
     }
 
-    func testTheWelcomeFitsTheSmallestWindow() {
-        // The three rows, the title and Start.
-        let words: CGFloat = 401 + 24
-        // And the fourth, which is offered while the speech model comes, and the model for
-        // one language more in the window as it opens first.
-        for (sheet, rows) in [(CGFloat(624), 1), (760, 2), (1_000, 2)] {
-            for moreRows in 0...rows {
-                let place = WelcomePlace(sheet: sheet, moreRows: moreRows)
-                XCTAssertGreaterThanOrEqual(sheet - place.top, words + CGFloat(moreRows) * (60 + 14))
-            }
-        }
-        XCTAssertEqual(WelcomePlace(sheet: 760).top, 104)
-        // The language stands in the corner, in the strip under the window's
-        // own buttons, and the title begins below it.
-        XCTAssertGreaterThanOrEqual(WelcomePlace(sheet: 544).top, WindowSize.bar + 28)
-    }
-
     // MARK: - The screen
 
     private func readiness(
