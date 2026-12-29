@@ -108,7 +108,7 @@ def picture(name, title, height, parts):
 
 
 def pair(name, test):
-    """Ramble and the best of the others, and between them the one model that can learn a voice, too."""
+    """Ramble and the best of the others, and between them the one model that can follow a voice, too."""
     minute = test.get("unit") == "words a minute"
     figures = [("Ramble", test["ramble"]), (f"Best of {COUNT[test['others']]} others", test["other"])]
     if "cocktail" in test:

@@ -5,7 +5,7 @@
   "in the README and in docs/benchmarks.md. `row` is the first cell of the line in `from` that holds both.",
   "Ramble's numbers are the ones of 0.76.0, except for the meeting room and the music, which only the engine of 19 December has read.",
   "`others` is how many other makers' models read that test, Apple's among them: our own older versions stand in the same tables and don't count.",
-  "`cocktail` is CocktailASR-1, the one other model that can learn a voice. Where a test asks whose voice to follow it has a row of its own, and `other` and `others` are the rest."
+  "`cocktail` is CocktailASR-1, the one other model that can follow a voice. Where a test asks whose voice to follow it has a row of its own, and `other` and `others` are the rest."
  ],
  "one-word": "Each stroke is one word. Red means wrong.",
  "cocktail": {

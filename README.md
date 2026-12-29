@@ -17,7 +17,7 @@ We gave Ramble and eleven other speech models the same recordings, two of Apple'
   <img alt="Somebody talks over you. Ramble, a model of 0.9 GB, gets 12 of 100 words wrong. CocktailASR-1, 17.8 GB, gets 6 wrong. The best of ten others gets 54 wrong." src="docs/images/numbers/talk-over.svg" width="100%">
 </picture>
 
-**Two of the twelve can learn your voice.** For Ramble, turn on **Only me** and read a few lines aloud, once. It makes all the difference: without it, Ramble gets 75 words of 100 wrong here. CocktailASR-1, by Xiaomi, gets even fewer wrong. It is 20 times as large: 17.8 GB, and Ramble's model has 0.9 GB. The other ten can't know which of the two people is you.
+**Two of the twelve can follow your voice.** For Ramble, turn on **Only me** and read a few lines aloud, once. It makes all the difference: without it, Ramble gets 75 words of 100 wrong here. CocktailASR-1, by Xiaomi, gets even fewer wrong. It is 20 times as large: 17.8 GB, and Ramble's model has 0.9 GB. The other ten can't know which of the two people is you.
 
 | Wrong words of 100 | Ramble | Cocktail<br>ASR-1 | Best of<br>the others |
 |:---|---:|---:|---:|

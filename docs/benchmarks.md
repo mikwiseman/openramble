@@ -6,12 +6,12 @@ We gave Ramble 0.76.0 and eleven other speech models the same recordings, two of
 
 ## When others talk near you
 
-Here a model has to know whose words to write. Two of the twelve can learn that:
+Here a model has to know whose words to write. Two of the twelve can follow one voice:
 
 - **Ramble.** You turn on **Only me** and read a few lines aloud, once. Its speech model is 0.9 GB large.
 - **CocktailASR-1,** by Xiaomi. It takes a sample of your voice, too, and is 17.8 GB large.
 
-The other ten have no way to learn your voice. So they show what it is worth.
+The other ten have no way to do that. So they show what it is worth.
 
 ### Somebody talks over you
 
@@ -37,7 +37,7 @@ You say a sentence, stop for a few seconds and go on. Other people don't stop.
   <img alt="Ramble gets 6 of 100 words wrong, CocktailASR-1 gets 7 wrong, the best of ten others gets 16 wrong." src="images/numbers/pause.svg" width="100%">
 </picture>
 
-Ramble and CocktailASR-1 are level: 6.0 and 6.6 are so close that it could be chance. The best of the ten others, GigaAM Multilingual v2, gets almost three times as many words wrong. In Russian Ramble is level with GigaAM v4, 19.7 and 21.5.
+Ramble and CocktailASR-1 are level: 6.0 and 6.6 are so close that it could be chance. The best of the ten others, GigaAM Multilingual v2, gets 2.6 times as many words wrong. In Russian Ramble is level with GigaAM v4, 19.7 and 21.5.
 
 ### You say nothing, and somebody near you talks
 
@@ -59,7 +59,7 @@ Now four people talk behind you, and nobody close to you.
   <img alt="Ramble writes 4 words a minute of the café, CocktailASR-1 writes 112, the best of ten others writes 10." src="images/numbers/silent-cafe.svg" width="100%">
 </picture>
 
-**Ramble is ahead of all eleven here.** CocktailASR-1 writes down the café when you say nothing. The best of the ten others is Apple's DictationTranscriber. In Russian it is level with Ramble, both at 4 words a minute. Without **Only me** Ramble writes about 40 here.
+**Ramble is ahead of all eleven here.** CocktailASR-1 writes down the café when you say nothing. The best of the ten others, Apple's DictationTranscriber, writes more than twice as many of their words as Ramble. In Russian it is level with Ramble, both at 4 words a minute. Without **Only me** Ramble writes about 40 here.
 
 ## Where Ramble is ahead
 
