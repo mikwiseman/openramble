@@ -4836,6 +4836,8 @@ public actor MicrophoneCapture: AudioCapturing {
                             )
                         }
                         guard !heard.isEmpty else { return [] }
+                        // The beginning waited for the three: it was heard when it was said.
+                        let heardAt = isReady ? Self.arrival(ofSoundFrom: bufferHostSeconds, until: at) : at
                         // Observe real device audio on stream health & wake before seam alignment
                         // so synthetic silence across a switch gap never triggers false stall recovery.
                         streamHealth.observe(samples: heard, at: at)
@@ -4868,7 +4870,7 @@ public actor MicrophoneCapture: AudioCapturing {
                             let combined = admittedGap + admittedSpeech
                             guard !combined.isEmpty else { return [] }
                             return commitConverted(
-                                combined, frame, at, at, bufferHostSeconds, nil, false, nil, false, nil, false
+                                combined, frame, at, heardAt, bufferHostSeconds, nil, false, nil, false, nil, false
                             )
                         }
                         if alignment.trimLeadingSamples > 0 {
@@ -4878,11 +4880,11 @@ public actor MicrophoneCapture: AudioCapturing {
                                 $0 + Double(alignment.trimLeadingSamples) / 16_000.0
                             }
                             return commitConverted(
-                                trimmed, frame, at, at, bufferHostSeconds, trimmedHost, true, pauseStamp, true, nil, false
+                                trimmed, frame, at, heardAt, bufferHostSeconds, trimmedHost, true, pauseStamp, true, nil, false
                             )
                         }
                         return commitConverted(
-                            heard, frame, at, at, bufferHostSeconds, bufferRawHostSeconds, true, pauseStamp, true, nil, false
+                            heard, frame, at, heardAt, bufferHostSeconds, bufferRawHostSeconds, true, pauseStamp, true, nil, false
                         )
                     }
                     guard !samples.isEmpty else { return }
@@ -4974,7 +4976,7 @@ public actor MicrophoneCapture: AudioCapturing {
                         }
 
                         let arrival = liveThreeMic.noteRawArrival(
-                            at: now,
+                            at: preRollHostMono.map { Self.arrival(ofSoundFrom: $0, until: now) } ?? now,
                             hostSeconds: preRollHostMono ?? bufferHostSeconds
                         )
                         if arrival.isFirst {
@@ -5266,6 +5268,7 @@ public actor MicrophoneCapture: AudioCapturing {
                    inputFormat.channelCount >= 2 {
                     let rate = Int(inputFormat.sampleRate.rounded())
                     let channels = Int(inputFormat.channelCount)
+                    tagged.coldStartPreRoll?.setOnMissing { continuity.recordGap(.seconds($0)) }
                     let rawThreeMic: RecordingRawThreeMicState?
                     if wantsWhisperOwnerRaw,
                        rate == WhisperOwnerRawAudio.sampleRate,
@@ -6625,6 +6628,15 @@ public actor MicrophoneCapture: AudioCapturing {
             throw AudioCaptureError.unsupportedAudioFormat("the converter didn't return Float32 PCM")
         }
         return Array(UnsafeBufferPointer(start: channel, count: Int(output.frameLength)))
+    }
+
+    /// When a sound arrived that waited here before it went into the take: one
+    /// cycle after it was said.
+    nonisolated static func arrival(
+        ofSoundFrom start: Double?, until now: ContinuousClock.Instant
+    ) -> ContinuousClock.Instant {
+        guard let start else { return now }
+        return now - .seconds(max(0, LipMonotonicClock.seconds(for: now) - start - 0.011))
     }
 
     /// Pure seam to check critical fork: `nil` is only allowed
