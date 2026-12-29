@@ -126,7 +126,7 @@ private struct RecordPress: View {
             tap()
             return .handled
         }
-        .help(phase == .idle ? KeyHint.text(L10n.tr("Start recording"), "⌘N") : isPaused ? L10n.tr("Resume recording") : "")
+        .help(phase == .idle ? ShortcutHint.text(L10n.tr("Start recording"), "⌘N") : isPaused ? L10n.tr("Resume recording") : "")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name(of: phase))
         .accessibilityValue(phase == .recording || isPaused ? RecordingTime.spoken(state.liveDuration) : "")
@@ -226,7 +226,7 @@ private struct SignAndWord<Drawing: View>: View {
 }
 
 /// A name with the keys that do the same, for a hint.
-enum KeyHint {
+enum ShortcutHint {
     static func text(_ name: String, _ keys: String) -> String {
         // Keys read from left to right in Hebrew too.
         L10n.shared.language.isRightToLeft ? "\(name) (\u{2066}\(keys)\u{2069})" : "\(name) (\(keys))"
@@ -238,7 +238,7 @@ enum FlagHint {
     static func text(_ shortcut: KeyCombination?) -> String {
         let name = L10n.mac("Bookmark this moment")
         guard let keys = shortcut?.displayString else { return name }
-        return KeyHint.text(name, keys)
+        return ShortcutHint.text(name, keys)
     }
 }
 
