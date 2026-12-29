@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Podcrtane riječi pročitane su s vaših usana.";
 "Your lips sent some words away." = "Vaše su usne otjerale neke riječi.";
 "Your lips changed nothing this time." = "Ovaj put vaše usne nisu ništa promijenile.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Zapisano bez vaših usana. Okrenite se prema zaslonu, pojačajte zvuk i još jednom.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble je čuo glas, a ne šapat. Još jednom, tiše.";
 "Teach my whisper" = "Nauči moj šapat";
 "Whisper, and Ramble writes it." = "Šapćite, a Ramble zapisuje.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Radi zajedno s opcijom „%@”.";
 "Get it" = "Preuzmi";
 "Ramble couldn’t write that down. Say it once more." = "Ramble to nije uspio zapisati. Reci još jednom.";
+"Written without your lips this time. Once more." = "Ovaj put zapisano bez vaših usana. Još jednom.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Same usne još nisu dovoljne. Šapćite s malo daha.";
+"The camera wasn’t ready. Once more." = "Kamera nije bila spremna. Još jednom.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble nije vidio vaše lice. Pogledajte u kameru i još jednom.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Netko je kameri blizu koliko i vi. Približite se i još jednom.";
+"Ramble lost your face. Hold still, and once more." = "Ramble je izgubio vaše lice. Mirujte i još jednom.";
+"That was too long for your lips. Once more, shorter." = "To je bilo predugo za vaše usne. Još jednom, kraće.";
+"Lips are read in English only. Once more, in English." = "S usana se čita samo na engleskom. Još jednom, na engleskom.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Za usne koristite mikrofon samog MacBooka i govorite kratko.";

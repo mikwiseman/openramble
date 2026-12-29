@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Il-kliem bil-linja taħtu nqara minn xufftejk.";
 "Your lips sent some words away." = "Xufftejk keċċew xi kliem.";
 "Your lips changed nothing this time." = "Din id-darba xufftejk ma biddlu xejn.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Miktub mingħajr xufftejk. Ħares lejn l-iskrin, għolli l-ħoss u erġa’ pprova.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble sema’ leħen, mhux tpespis. Darb’oħra, iktar baxx.";
 "Teach my whisper" = "Għallem it-tpespis tiegħi";
 "Whisper, and Ramble writes it." = "Pespes, u Ramble jiktbu.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Jaħdem flimkien ma’ “%@”.";
 "Get it" = "Niżżel";
 "Ramble couldn’t write that down. Say it once more." = "Ramble ma setax jiktibha. Erġa’ għidha darb’oħra.";
+"Written without your lips this time. Once more." = "Din id-darba miktub mingħajr xufftejk. Darb’oħra.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Ix-xufftejn waħidhom għadhom mhumiex biżżejjed. Fesfes b’daqsxejn nifs.";
+"The camera wasn’t ready. Once more." = "Il-kamera ma kinitx lesta. Darb’oħra.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble ma rax wiċċek. Ħares lejn il-kamera u erġa’ pprova.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Xi ħadd qiegħed qrib il-kamera daqsek. Ersaq eqreb u erġa’ pprova.";
+"Ramble lost your face. Hold still, and once more." = "Ramble tilef wiċċek. Oqgħod kwiet u erġa’ pprova.";
+"That was too long for your lips. Once more, shorter." = "Kien twil wisq għal xufftejk. Darb’oħra, iqsar.";
+"Lips are read in English only. Once more, in English." = "Ix-xufftejn jinqraw bl-Ingliż biss. Darb’oħra, bl-Ingliż.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Għal xufftejk, uża l-mikrofonu tal-MacBook stess u żommha qasira.";

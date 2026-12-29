@@ -491,8 +491,11 @@ struct ReadsMyLipsRow: View {
                 RowProgress(name: Setting.readsMyLips.title, fraction: progress, label: download?.progressLabel)
             }
             if let action = download?.action {
-                Button(action.title) { state.voicePack.perform(action) }
-                    .buttonStyle(.pill)
+                Button(action.title) {
+                    // As on Home: everything that the lips need comes with one click.
+                    if case .download = action { state.fetchLipsModels() } else { state.voicePack.perform(action) }
+                }
+                .buttonStyle(.pill)
             }
             if let settings = refusal?.settingsTitle {
                 Button(settings) { state.openCameraSettings() }

@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Cuvintele subliniate au fost citite de pe buzele dvs.";
 "Your lips sent some words away." = "Buzele dvs. au alungat câteva cuvinte.";
 "Your lips changed nothing this time." = "De data aceasta, buzele dvs. nu au schimbat nimic.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Scris fără buzele dvs. Priviți spre ecran, dați sunetul mai tare și încă o dată.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble a auzit o voce, nu o șoaptă. Încă o dată, mai încet.";
 "Teach my whisper" = "Învață șoapta mea";
 "Whisper, and Ramble writes it." = "Șoptiți, iar Ramble scrie.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Funcționează împreună cu „%@”.";
 "Get it" = "Descarcă";
 "Ramble couldn’t write that down. Say it once more." = "Ramble nu a putut scrie asta. Mai spune o dată.";
+"Written without your lips this time. Once more." = "De data aceasta, scris fără buzele dvs. Încă o dată.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Doar buzele nu ajung încă. Șoptiți cu puțin aer.";
+"The camera wasn’t ready. Once more." = "Camera nu era pregătită. Încă o dată.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble nu v-a văzut fața. Priviți spre cameră și încă o dată.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Cineva este la fel de aproape de cameră ca dvs. Apropiați-vă și încă o dată.";
+"Ramble lost your face. Hold still, and once more." = "Ramble v-a pierdut fața. Nu vă mișcați și încă o dată.";
+"That was too long for your lips. Once more, shorter." = "A fost prea lung pentru buzele dvs. Încă o dată, mai scurt.";
+"Lips are read in English only. Once more, in English." = "Buzele se citesc doar în engleză. Încă o dată, în engleză.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Pentru buze, folosiți microfonul propriu al MacBook-ului și vorbiți scurt.";

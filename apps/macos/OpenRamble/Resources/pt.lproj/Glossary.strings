@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "As palavras sublinhadas vieram dos seus lábios.";
 "Your lips sent some words away." = "Seus lábios mandaram algumas palavras embora.";
 "Your lips changed nothing this time." = "Desta vez, seus lábios não mudaram nada.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Escrito sem os seus lábios. Olhe para a tela, aumente o som e tente de novo.";
 "Ramble heard a voice and no whisper. Once more, softer." = "O Ramble ouviu uma voz, não um sussurro. Mais uma vez, mais baixo.";
 "Teach my whisper" = "Ensinar meu sussurro";
 "Whisper, and Ramble writes it." = "Sussurre, e o Ramble escreve.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Funciona junto com «%@».";
 "Get it" = "Baixar";
 "Ramble couldn’t write that down. Say it once more." = "O Ramble não conseguiu escrever isso. Diga mais uma vez.";
+"Written without your lips this time. Once more." = "Desta vez escrito sem os seus lábios. Mais uma vez.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Só os lábios ainda não bastam. Sussurre com um pouco de ar.";
+"The camera wasn’t ready. Once more." = "A câmera não estava pronta. Mais uma vez.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "O Ramble não viu o seu rosto. Olhe para a câmera e tente de novo.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Alguém está tão perto da câmera quanto você. Chegue mais perto e tente de novo.";
+"Ramble lost your face. Hold still, and once more." = "O Ramble perdeu o seu rosto. Não se mexa e tente de novo.";
+"That was too long for your lips. Once more, shorter." = "Foi longo demais para os seus lábios. Mais uma vez, mais curto.";
+"Lips are read in English only. Once more, in English." = "Os lábios só são lidos em inglês. Mais uma vez, em inglês.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Para os seus lábios, use o microfone do próprio MacBook e fale pouco.";

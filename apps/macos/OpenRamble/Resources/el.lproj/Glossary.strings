@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Οι υπογραμμισμένες λέξεις διαβάστηκαν από τα χείλη σας.";
 "Your lips sent some words away." = "Τα χείλη σας έδιωξαν μερικές λέξεις.";
 "Your lips changed nothing this time." = "Αυτή τη φορά τα χείλη σας δεν άλλαξαν τίποτα.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Γράφτηκε χωρίς τα χείλη σας. Κοιτάξτε την οθόνη, δυναμώστε τον ήχο και ξανά.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Το Ramble άκουσε φωνή, όχι ψίθυρο. Άλλη μία φορά, πιο σιγά.";
 "Teach my whisper" = "Μάθε τον ψίθυρό μου";
 "Whisper, and Ramble writes it." = "Ψιθυρίστε, και το Ramble το γράφει.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Λειτουργεί μαζί με το «%@».";
 "Get it" = "Λήψη";
 "Ramble couldn’t write that down. Say it once more." = "Το Ramble δεν μπόρεσε να το γράψει. Πείτε το άλλη μία φορά.";
+"Written without your lips this time. Once more." = "Αυτή τη φορά γράφτηκε χωρίς τα χείλη σας. Άλλη μία φορά.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Τα χείλη μόνα τους δεν αρκούν ακόμη. Ψιθυρίστε με λίγη ανάσα.";
+"The camera wasn’t ready. Once more." = "Η κάμερα δεν ήταν έτοιμη. Άλλη μία φορά.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Το Ramble δεν είδε το πρόσωπό σας. Κοιτάξτε την κάμερα και ξανά.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Κάποιος είναι τόσο κοντά στην κάμερα όσο εσείς. Ελάτε πιο κοντά και ξανά.";
+"Ramble lost your face. Hold still, and once more." = "Το Ramble έχασε το πρόσωπό σας. Μείνετε ακίνητοι και ξανά.";
+"That was too long for your lips. Once more, shorter." = "Ήταν πολύ μεγάλο για τα χείλη σας. Άλλη μία φορά, πιο σύντομα.";
+"Lips are read in English only. Once more, in English." = "Τα χείλη διαβάζονται μόνο στα αγγλικά. Άλλη μία φορά, στα αγγλικά.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Για τα χείλη σας, χρησιμοποιήστε το μικρόφωνο του ίδιου του MacBook και μιλήστε σύντομα.";

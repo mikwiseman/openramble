@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Les mots soulignés ont été lus sur vos lèvres.";
 "Your lips sent some words away." = "Vos lèvres ont chassé quelques mots.";
 "Your lips changed nothing this time." = "Cette fois, vos lèvres n’ont rien changé.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Écrit sans vos lèvres. Regardez l’écran, montez le son et recommencez.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble a entendu une voix, pas un chuchotement. Encore une fois, plus bas.";
 "Teach my whisper" = "Apprendre mon chuchotement";
 "Whisper, and Ramble writes it." = "Chuchotez, et Ramble l’écrit.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Fonctionne avec « %@ ».";
 "Get it" = "Télécharger";
 "Ramble couldn’t write that down. Say it once more." = "Ramble n’a pas pu l’écrire. Redites-le une fois.";
+"Written without your lips this time. Once more." = "Écrit sans vos lèvres cette fois. Encore une fois.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Les lèvres seules ne suffisent pas encore. Chuchotez avec un peu de souffle.";
+"The camera wasn’t ready. Once more." = "La caméra n’était pas prête. Encore une fois.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble n’a pas vu votre visage. Regardez la caméra et recommencez.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Quelqu’un est aussi près de la caméra que vous. Approchez-vous et recommencez.";
+"Ramble lost your face. Hold still, and once more." = "Ramble a perdu votre visage. Ne bougez pas et recommencez.";
+"That was too long for your lips. Once more, shorter." = "C’était trop long pour vos lèvres. Encore une fois, plus court.";
+"Lips are read in English only. Once more, in English." = "Les lèvres ne se lisent qu’en anglais. Encore une fois, en anglais.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Pour vos lèvres, utilisez le micro du MacBook et faites court.";

@@ -328,8 +328,7 @@ enum WelcomeTrialRules {
             case .brought: return L10n.mac("The underlined words came from your lips.")
             case .tookAway: return L10n.mac("Your lips sent some words away.")
             case .nothing: return L10n.mac("Your lips changed nothing this time.")
-            case .notRead: return L10n.mac("Written without your lips. Face the screen, turn the sound up, and once more.")
-            case .notWhispered: return L10n.mac("Ramble heard a voice and no whisper. Once more, softer.")
+            case let .without(obstacle): return withoutLips(obstacle)
             case nil: return L10n.mac("While you whisper, this Mac plays two people talking.")
             }
         case .speak:
@@ -343,6 +342,25 @@ enum WelcomeTrialRules {
         }
     }
 
+    /// What to do another way, so that the lips help the next time.
+    static func withoutLips(_ obstacle: LipsReport.Obstacle?) -> String {
+        switch obstacle {
+        case nil: L10n.mac("Written without your lips this time. Once more.")
+        case .aloud: L10n.mac("Ramble heard a voice and no whisper. Once more, softer.")
+        case .noSound: L10n.mac("Lips alone aren’t enough yet. Whisper with a little breath.")
+        case .noCamera: L10n.mac("The camera wasn’t ready. Once more.")
+        case .noFace: L10n.mac("Ramble couldn’t see your face. Look at the camera, and once more.")
+        case .severalFaces: L10n.mac("Somebody is as close to the camera as you. Come nearer, and once more.")
+        case .moved: L10n.mac("Ramble lost your face. Hold still, and once more.")
+        case .tooLong: L10n.mac("That was too long for your lips. Once more, shorter.")
+        case .notEnglish: L10n.mac("Lips are read in English only. Once more, in English.")
+        case .notAimed: L10n.mac("For your lips, use the MacBook’s own microphone, and keep it short.")
+        case .tooBusy: ReadsMyLipsCopy.tooBusy()
+        case .noReader: ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.lipReader))
+        case .noEnglishModel: ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper))
+        }
+    }
+
     /// Why nothing stands in the pad. Where the recording of an ordinary take went is
     /// no matter here: what is only tried out isn't kept.
     static func missed(_ notice: DictationNotice) -> String {
@@ -353,7 +371,7 @@ enum WelcomeTrialRules {
     /// The sentence did what the scene is about, and gets its check mark.
     static func isDone(_ dare: WelcomeDare?, lips: LipsTold?) -> Bool {
         switch dare {
-        case .lips: lips == .brought || lips == .tookAway || lips == .nothing
+        case .lips: lips?.isDone == true
         case .speak, .whisper, nil: true
         }
     }

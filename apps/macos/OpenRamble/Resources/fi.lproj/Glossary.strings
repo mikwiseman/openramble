@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Alleviivatut sanat luettiin huuliltasi.";
 "Your lips sent some words away." = "Huulesi karkottivat muutaman sanan.";
 "Your lips changed nothing this time." = "Tällä kertaa huulesi eivät muuttaneet mitään.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Kirjoitettu ilman huuliasi. Katso näyttöön, lisää ääntä ja yritä uudelleen.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble kuuli äänen eikä kuiskausta. Vielä kerran, hiljempaa.";
 "Teach my whisper" = "Opeta kuiskaukseni";
 "Whisper, and Ramble writes it." = "Kuiskaa, niin Ramble kirjoittaa.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Toimii yhdessä valinnan ”%@” kanssa.";
 "Get it" = "Lataa";
 "Ramble couldn’t write that down. Say it once more." = "Ramble ei saanut sitä kirjoitettua. Sano se vielä kerran.";
+"Written without your lips this time. Once more." = "Tällä kertaa kirjoitettu ilman huuliasi. Vielä kerran.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Pelkät huulet eivät vielä riitä. Kuiskaa niin, että hengitys kuuluu.";
+"The camera wasn’t ready. Once more." = "Kamera ei ollut valmis. Vielä kerran.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble ei nähnyt kasvojasi. Katso kameraan ja vielä kerran.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Joku on yhtä lähellä kameraa kuin sinä. Tule lähemmäs ja vielä kerran.";
+"Ramble lost your face. Hold still, and once more." = "Ramble kadotti kasvosi. Pysy paikallasi ja vielä kerran.";
+"That was too long for your lips. Once more, shorter." = "Se oli liian pitkä huulillesi. Vielä kerran, lyhyemmin.";
+"Lips are read in English only. Once more, in English." = "Huulilta luetaan vain englantia. Vielä kerran, englanniksi.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Käytä huulia varten MacBookin omaa mikrofonia ja puhu lyhyesti.";

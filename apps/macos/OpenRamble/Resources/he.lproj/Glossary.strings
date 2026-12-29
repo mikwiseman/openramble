@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "המילים עם הקו התחתון נקראו מהשפתיים שלכם.";
 "Your lips sent some words away." = "השפתיים שלכם סילקו כמה מילים.";
 "Your lips changed nothing this time." = "הפעם השפתיים שלכם לא שינו כלום.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "נכתב בלי השפתיים שלכם. הסתכלו אל המסך, הגבירו את הקול ונסו שוב.";
 "Ramble heard a voice and no whisper. Once more, softer." = "‏Ramble שמע קול ולא לחישה. עוד פעם, בשקט יותר.";
 "Teach my whisper" = "ללמד את הלחישה שלי";
 "Whisper, and Ramble writes it." = "לוחשים, ו‑Ramble כותב.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "עובד יחד עם ״%@״.";
 "Get it" = "להורדה";
 "Ramble couldn’t write that down. Say it once more." = "Ramble לא הצליח לכתוב את זה. נסו לומר שוב.";
+"Written without your lips this time. Once more." = "הפעם נכתב בלי השפתיים שלכם. עוד פעם.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "שפתיים לבד עדיין לא מספיקות. לחשו עם קצת אוויר.";
+"The camera wasn’t ready. Once more." = "המצלמה לא הייתה מוכנה. עוד פעם.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble לא ראה את הפנים שלכם. הסתכלו למצלמה ונסו שוב.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "מישהו קרוב למצלמה כמוכם. התקרבו ונסו שוב.";
+"Ramble lost your face. Hold still, and once more." = "Ramble איבד את הפנים שלכם. אל תזוזו ונסו שוב.";
+"That was too long for your lips. Once more, shorter." = "זה היה ארוך מדי לשפתיים שלכם. עוד פעם, קצר יותר.";
+"Lips are read in English only. Once more, in English." = "קריאת שפתיים עובדת רק באנגלית. עוד פעם, באנגלית.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "בשביל השפתיים, השתמשו במיקרופון של ה-MacBook עצמו ודברו בקצרה.";

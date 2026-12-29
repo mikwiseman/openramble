@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Die unterstrichenen Wörter kamen von deinen Lippen.";
 "Your lips sent some words away." = "Deine Lippen haben ein paar Wörter weggeschickt.";
 "Your lips changed nothing this time." = "Diesmal haben deine Lippen nichts geändert.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Ohne deine Lippen geschrieben. Schau zum Bildschirm, mach den Ton lauter und noch einmal.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble hat eine Stimme gehört, kein Flüstern. Noch einmal, leiser.";
 "Teach my whisper" = "Mein Flüstern lernen";
 "Whisper, and Ramble writes it." = "Flüstere, und Ramble schreibt es auf.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Arbeitet zusammen mit „%@“.";
 "Get it" = "Laden";
 "Ramble couldn’t write that down. Say it once more." = "Ramble konnte das nicht aufschreiben. Sag es noch einmal.";
+"Written without your lips this time. Once more." = "Diesmal ohne deine Lippen geschrieben. Noch einmal.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Lippen allein reichen noch nicht. Flüstere mit etwas Atem.";
+"The camera wasn’t ready. Once more." = "Die Kamera war nicht bereit. Noch einmal.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble konnte dein Gesicht nicht sehen. Schau in die Kamera, und noch einmal.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Jemand ist so nah an der Kamera wie du. Komm näher, und noch einmal.";
+"Ramble lost your face. Hold still, and once more." = "Ramble hat dein Gesicht verloren. Halt still, und noch einmal.";
+"That was too long for your lips. Once more, shorter." = "Das war zu lang für deine Lippen. Noch einmal, kürzer.";
+"Lips are read in English only. Once more, in English." = "Lippen werden nur auf Englisch gelesen. Noch einmal, auf Englisch.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Nimm für deine Lippen das Mikrofon des MacBook, und fass dich kurz.";

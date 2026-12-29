@@ -388,7 +388,16 @@ struct WelcomeTryItView: View {
 
     @ViewBuilder
     private var otherMicrophone: some View {
-        if !hasSentence, !isBusy, isDeaf || localTrial.miss == .deaf { ListeningMicrophone(state: state) }
+        let isWrongForTheLips = hasSentence && dare == .lips && signs?.lips == .without(.notAimed)
+        if !isBusy, isWrongForTheLips || !hasSentence && (isDeaf || localTrial.miss == .deaf) {
+            ListeningMicrophone(state: state)
+        }
+    }
+
+    /// Who only moves the lips gets no words, and nothing else here would say why.
+    private var missedBeforeTheCamera: String? {
+        guard dare == .lips, missed != nil, !isDeaf, state.lipsObstacle == .noSound else { return nil }
+        return WelcomeTrialRules.withoutLips(.noSound)
     }
 
     private var leadLine: some View {
@@ -399,7 +408,7 @@ struct WelcomeTryItView: View {
                 mode: mode,
                 hasSentence: hasSentence,
                 lips: signs?.lips,
-                missed: missed ?? localTrial.miss?.text,
+                missed: missedBeforeTheCamera ?? missed ?? localTrial.miss?.text,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,

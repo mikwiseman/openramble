@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Подчёркнутые слова прочитаны по губам.";
 "Your lips sent some words away." = "Губы подсказали, какие слова лишние.";
 "Your lips changed nothing this time." = "В этот раз губы ничего не изменили.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Записано без губ. Повернитесь к экрану, сделайте звук громче и ещё раз.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble услышал голос, а не шёпот. Ещё раз, потише.";
 "Teach my whisper" = "Научить моему шёпоту";
 "Whisper, and Ramble writes it." = "Шепчите, а Ramble запишет.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Работает вместе с «%@».";
 "Get it" = "Скачать";
 "Ramble couldn’t write that down. Say it once more." = "Ramble не смог это записать. Скажите ещё раз.";
+"Written without your lips this time. Once more." = "В этот раз записано без губ. Ещё раз.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Одних губ пока мало. Шепчите с лёгким выдохом.";
+"The camera wasn’t ready. Once more." = "Камера не была готова. Ещё раз.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble не видит вашего лица. Посмотрите в камеру, и ещё раз.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Кто-то так же близко к камере, как вы. Подвиньтесь ближе, и ещё раз.";
+"Ramble lost your face. Hold still, and once more." = "Ramble потерял ваше лицо. Не двигайтесь, и ещё раз.";
+"That was too long for your lips. Once more, shorter." = "Для губ это слишком длинно. Ещё раз, короче.";
+"Lips are read in English only. Once more, in English." = "По губам читается только английский. Ещё раз, по-английски.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Для губ нужен микрофон самого MacBook и короткая фраза.";

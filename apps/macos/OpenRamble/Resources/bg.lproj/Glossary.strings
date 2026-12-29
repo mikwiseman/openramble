@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Подчертаните думи са прочетени по устните ви.";
 "Your lips sent some words away." = "Устните ви отпратиха някои думи.";
 "Your lips changed nothing this time." = "Този път устните ви не промениха нищо.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Записано без устните ви. Застанете с лице към екрана, усилете звука и пак.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble чу глас, а не шепот. Още веднъж, по-тихо.";
 "Teach my whisper" = "Научете моя шепот";
 "Whisper, and Ramble writes it." = "Шепнете, а Ramble записва.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Работи заедно с „%@“.";
 "Get it" = "Изтегляне";
 "Ramble couldn’t write that down. Say it once more." = "Ramble не успя да го запише. Кажете го още веднъж.";
+"Written without your lips this time. Once more." = "Този път е записано без устните ви. Още веднъж.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Само устните още не стигат. Шепнете с малко дъх.";
+"The camera wasn’t ready. Once more." = "Камерата не беше готова. Още веднъж.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble не видя лицето ви. Погледнете към камерата и пак.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Някой е толкова близо до камерата, колкото и вие. Приближете се и пак.";
+"Ramble lost your face. Hold still, and once more." = "Ramble изгуби лицето ви. Стойте неподвижно и пак.";
+"That was too long for your lips. Once more, shorter." = "Това беше твърде дълго за устните ви. Още веднъж, по-кратко.";
+"Lips are read in English only. Once more, in English." = "По устните се чете само на английски. Още веднъж, на английски.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "За устните използвайте микрофона на самия MacBook и говорете кратко.";

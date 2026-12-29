@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Podtržená slova přečetl Ramble z vašich rtů.";
 "Your lips sent some words away." = "Vaše rty některá slova odehnaly.";
 "Your lips changed nothing this time." = "Tentokrát vaše rty nic nezměnily.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Zapsáno bez vašich rtů. Otočte se k obrazovce, zesilte zvuk a zkuste to znovu.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble slyšel hlas, ne šepot. Ještě jednou, tišeji.";
 "Teach my whisper" = "Naučit můj šepot";
 "Whisper, and Ramble writes it." = "Šeptejte a Ramble to zapíše.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Funguje společně s „%@“.";
 "Get it" = "Stáhnout";
 "Ramble couldn’t write that down. Say it once more." = "Ramble to nedokázal zapsat. Řekněte to ještě jednou.";
+"Written without your lips this time. Once more." = "Tentokrát zapsáno bez vašich rtů. Ještě jednou.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Samotné rty zatím nestačí. Šeptejte s trochou dechu.";
+"The camera wasn’t ready. Once more." = "Kamera nebyla připravená. Ještě jednou.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble neviděl váš obličej. Podívejte se do kamery a ještě jednou.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Někdo je ke kameře stejně blízko jako vy. Přibližte se a ještě jednou.";
+"Ramble lost your face. Hold still, and once more." = "Ramble ztratil váš obličej. Nehýbejte se a ještě jednou.";
+"That was too long for your lips. Once more, shorter." = "Na vaše rty to bylo moc dlouhé. Ještě jednou, kratší.";
+"Lips are read in English only. Once more, in English." = "Ze rtů se čte jen anglicky. Ještě jednou, anglicky.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Pro rty použijte vlastní mikrofon MacBooku a mluvte krátce.";

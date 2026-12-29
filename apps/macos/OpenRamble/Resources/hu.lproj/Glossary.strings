@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Az aláhúzott szavak az ajkáról származnak.";
 "Your lips sent some words away." = "Az ajkai elküldtek néhány szót.";
 "Your lips changed nothing this time." = "Ezúttal az ajkai semmin sem változtattak.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Az ajkai nélkül íródott. Nézzen a képernyőre, hangosítsa fel a hangot, és még egyszer.";
 "Ramble heard a voice and no whisper. Once more, softer." = "A Ramble hangot hallott, nem suttogást. Még egyszer, halkabban.";
 "Teach my whisper" = "A suttogásom megtanítása";
 "Whisper, and Ramble writes it." = "Suttogjon, és a Ramble leírja.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "A „%@” beállítással együtt működik.";
 "Get it" = "Letöltés";
 "Ramble couldn’t write that down. Say it once more." = "A Ramble ezt nem tudta leírni. Mondd el még egyszer.";
+"Written without your lips this time. Once more." = "Most az ajkai nélkül íródott. Még egyszer.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Az ajkak egyedül még nem elegek. Suttogjon egy kis levegővel.";
+"The camera wasn’t ready. Once more." = "A kamera nem volt kész. Még egyszer.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "A Ramble nem látta az arcát. Nézzen a kamerába, és még egyszer.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Valaki olyan közel van a kamerához, mint Ön. Jöjjön közelebb, és még egyszer.";
+"Ramble lost your face. Hold still, and once more." = "A Ramble elvesztette az arcát. Maradjon mozdulatlan, és még egyszer.";
+"That was too long for your lips. Once more, shorter." = "Ez túl hosszú volt az ajkainak. Még egyszer, rövidebben.";
+"Lips are read in English only. Once more, in English." = "Az ajkakról csak angolul olvas. Még egyszer, angolul.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Az ajkaihoz a MacBook saját mikrofonját használja, és beszéljen röviden.";

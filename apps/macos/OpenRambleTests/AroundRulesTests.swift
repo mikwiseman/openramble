@@ -1,3 +1,4 @@
+import DictationCore
 import XCTest
 
 /// The walk around Ramble: what comes next, and what the wind does to a line.
@@ -124,8 +125,26 @@ final class AroundRulesTests: XCTestCase {
         let same = WindLine(heard: "meet me by the river", written: "Meet me by the river.")
         XCTAssertEqual(LipsTold(isWhispered: true, sawLips: true, line: same), .nothing)
         XCTAssertEqual(LipsTold(isWhispered: true, sawLips: true, line: nil), .nothing)
-        XCTAssertEqual(LipsTold(isWhispered: true, sawLips: false, line: nil), .notRead)
-        XCTAssertEqual(LipsTold(isWhispered: false, sawLips: false, line: nil), .notWhispered)
+        XCTAssertEqual(LipsTold(isWhispered: true, sawLips: false, line: nil), .without(nil))
+        XCTAssertEqual(LipsTold(isWhispered: false, sawLips: false, line: nil), .without(.aloud))
+    }
+
+    func testWhyTheLipsHadNoSayIsSaid() {
+        func told(_ outcome: LipsReport.Outcome, isCameraOpen: Bool = true, sawLips: Bool = false) -> LipsTold {
+            LipsTold(
+                isWhispered: true, sawLips: sawLips, line: nil,
+                report: LipsReport(isCameraOpen: isCameraOpen, face: nil, outcome: outcome)
+            )
+        }
+        XCTAssertEqual(told(.noSay), .nothing, "they were read, and the ears had it already")
+        XCTAssertEqual(told(.noSay, isCameraOpen: false), .without(.noCamera))
+        XCTAssertEqual(told(.severalFaces), .without(.severalFaces))
+        XCTAssertEqual(told(.spokenAloud), .without(.aloud))
+        XCTAssertEqual(told(.noAnswer), .without(nil))
+        for outcome in LipsReport.Outcome.allCases {
+            XCTAssertEqual(told(outcome, sawLips: true), .nothing, "what they did comes first")
+            XCTAssertEqual(told(outcome).isDone, outcome == .noSay)
+        }
     }
 
     // MARK: The wind

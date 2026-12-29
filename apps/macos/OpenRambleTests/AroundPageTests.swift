@@ -73,14 +73,15 @@ final class AroundPageTests: XCTestCase {
             )
         }
         XCTAssertTrue(lead(.whisper, false).contains("no button of its own"))
-        let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing, .notRead, .notWhispered]
+        let why = [LipsTold.without(nil)] + LipsReport.Obstacle.allCases.map { .without($0) }
+        let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing] + why
         XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count)
         XCTAssertTrue(lead(.lips, false).contains("two people"), "nobody wonders who talks there")
         XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
 
         XCTAssertTrue(WelcomeTrialRules.isDone(.whisper, lips: nil))
         XCTAssertTrue(WelcomeTrialRules.isDone(.lips, lips: .nothing))
-        for lips in [nil, LipsTold.notRead, .notWhispered] {
+        for lips in [nil] + why.map(Optional.some) {
             XCTAssertFalse(WelcomeTrialRules.isDone(.lips, lips: lips))
         }
     }
@@ -142,6 +143,10 @@ final class AroundPageTests: XCTestCase {
         ))
         XCTAssertNotNil(state.padSigns)
         XCTAssertNil(state.padSigns?.lips, "nobody knows what it would have been without them")
+        let report = try XCTUnwrap(state.controller?.onLipsReport)
+        report(LipsReport(isCameraOpen: true, face: 1, outcome: .tooLong))
+        tell(TakeSigns(session: signs.session, text: "Meet me.", isWhispered: true))
+        XCTAssertEqual(state.padSigns?.lips, .without(.tooLong), "why they had no say")
         state.isPadAsking = false
         XCTAssertNil(state.padSigns)
     }

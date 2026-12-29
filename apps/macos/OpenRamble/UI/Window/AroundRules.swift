@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 // The first minutes with Ramble are played, not read: every scene asks for one
@@ -185,22 +186,26 @@ struct WindLine: Hashable, Sendable {
 
 /// What the lips did in a whisper that was said to the pad. Only what is known
 /// is said: which words are other ones because of them, and not which are right.
-enum LipsTold: Equatable, Sendable {
+enum LipsTold: Hashable, Sendable {
     /// Some words stand there only because of them.
     case brought
     /// None came, and some are gone.
     case tookAway
     case nothing
-    /// They were not read, or too late.
-    case notRead
-    /// It was no whisper, and lips are read in no other take.
-    case notWhispered
+    /// They had no say. Nil where nobody can tell the person what to change.
+    case without(LipsReport.Obstacle?)
 
-    init(isWhispered: Bool, sawLips: Bool, line: WindLine?) {
-        if sawLips {
-            self = line?.brings == true ? .brought : line?.letsGo == true ? .tookAway : .nothing
+    /// `report` is what became of the camera in the same take.
+    init(isWhispered: Bool, sawLips: Bool, line: WindLine?, report: LipsReport? = nil) {
+        self = if sawLips {
+            line?.brings == true ? .brought : line?.letsGo == true ? .tookAway : .nothing
+        } else if let report {
+            // They were read, and the ears had it already.
+            report.outcome == .noSay && report.isCameraOpen ? .nothing : .without(report.obstacle)
         } else {
-            self = isWhispered ? .notRead : .notWhispered
+            .without(isWhispered ? nil : .aloud)
         }
     }
+
+    var isDone: Bool { if case .without = self { false } else { true } }
 }

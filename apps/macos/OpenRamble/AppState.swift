@@ -1178,14 +1178,15 @@ public final class AppState {
         /// The sentence without the lips, and with them.
         let line: WindLine?
 
-        init(_ signs: TakeSigns) {
+        init(_ signs: TakeSigns, _ report: LipsReport?) {
             session = signs.session
             line = signs.sawLips
                 ? signs.withoutLips.map { WindLine(heard: $0, written: signs.withLips ?? signs.text) }
                 : nil
             let isUnknown = signs.sawLips && signs.withLips != nil && signs.withoutLips == nil
             lips = isUnknown
-                ? nil : LipsTold(isWhispered: signs.isWhispered, sawLips: signs.sawLips, line: line)
+                ? nil
+                : LipsTold(isWhispered: signs.isWhispered, sawLips: signs.sawLips, line: line, report: report)
         }
     }
     private(set) var padSigns: PadSigns?
@@ -3798,7 +3799,8 @@ public final class AppState {
             }
             controller.onTakeSigns = { [weak self] signs in
                 guard let self else { return }
-                if isPadAsking { padSigns = PadSigns(signs) }
+                // The camera is done with a take before its signs come.
+                if isPadAsking { padSigns = PadSigns(signs, lastLips) }
                 guard !isPractice(signs.session) else { return }
                 countSigns(signs, id: takeSaveNotice?.entryID(for: signs.session))
             }

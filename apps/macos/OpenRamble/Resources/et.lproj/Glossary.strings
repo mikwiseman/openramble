@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Allajoonitud sõnad tulid teie huultelt.";
 "Your lips sent some words away." = "Teie huuled saatsid mõne sõna minema.";
 "Your lips changed nothing this time." = "Seekord teie huuled midagi ei muutnud.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Kirjutatud ilma teie huulteta. Vaadake ekraani poole, keerake heli valjemaks ja proovige uuesti.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble kuulis häält, mitte sosinat. Veel kord, vaiksemalt.";
 "Teach my whisper" = "Õpeta minu sosin";
 "Whisper, and Ramble writes it." = "Sosistage ja Ramble kirjutab üles.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Töötab koos valikuga „%@“.";
 "Get it" = "Laadi alla";
 "Ramble couldn’t write that down. Say it once more." = "Ramble ei saanud seda kirja panna. Ütle veel kord.";
+"Written without your lips this time. Once more." = "Seekord kirjutatud ilma teie huulteta. Veel kord.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Ainult huultest veel ei piisa. Sosistage väikese hingeõhuga.";
+"The camera wasn’t ready. Once more." = "Kaamera polnud valmis. Veel kord.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble ei näinud teie nägu. Vaadake kaamerasse ja veel kord.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Keegi on kaamerale sama lähedal kui teie. Tulge lähemale ja veel kord.";
+"Ramble lost your face. Hold still, and once more." = "Ramble kaotas teie näo. Püsige paigal ja veel kord.";
+"That was too long for your lips. Once more, shorter." = "See oli huulte jaoks liiga pikk. Veel kord, lühemalt.";
+"Lips are read in English only. Once more, in English." = "Huultelt loetakse ainult inglise keeles. Veel kord, inglise keeles.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Huulte jaoks kasutage MacBooki enda mikrofoni ja rääkige lühidalt.";

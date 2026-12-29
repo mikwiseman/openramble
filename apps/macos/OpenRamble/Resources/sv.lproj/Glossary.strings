@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "De understrukna orden kom från dina läppar.";
 "Your lips sent some words away." = "Dina läppar skickade iväg några ord.";
 "Your lips changed nothing this time." = "Den här gången ändrade dina läppar ingenting.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Skrivet utan dina läppar. Titta mot skärmen, höj ljudet och försök igen.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble hörde en röst och ingen viskning. En gång till, tystare.";
 "Teach my whisper" = "Lär min viskning";
 "Whisper, and Ramble writes it." = "Viska, så skriver Ramble det.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Fungerar tillsammans med ”%@”.";
 "Get it" = "Hämta";
 "Ramble couldn’t write that down. Say it once more." = "Ramble kunde inte skriva ner det. Säg det en gång till.";
+"Written without your lips this time. Once more." = "Den här gången skrivet utan dina läppar. En gång till.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Bara läppar räcker inte än. Viska med lite luft.";
+"The camera wasn’t ready. Once more." = "Kameran var inte redo. En gång till.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble kunde inte se ditt ansikte. Titta in i kameran och försök igen.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Någon är lika nära kameran som du. Kom närmare och försök igen.";
+"Ramble lost your face. Hold still, and once more." = "Ramble tappade ditt ansikte. Sitt still och försök igen.";
+"That was too long for your lips. Once more, shorter." = "Det var för långt för dina läppar. En gång till, kortare.";
+"Lips are read in English only. Once more, in English." = "Läppar läses bara på engelska. En gång till, på engelska.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Använd MacBooks egen mikrofon för dina läppar och säg något kort.";

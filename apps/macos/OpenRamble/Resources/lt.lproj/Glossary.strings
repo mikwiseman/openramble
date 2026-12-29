@@ -552,7 +552,6 @@
 "The underlined words came from your lips." = "Pabraukti žodžiai perskaityti iš jūsų lūpų.";
 "Your lips sent some words away." = "Jūsų lūpos išvijo kelis žodžius.";
 "Your lips changed nothing this time." = "Šį kartą jūsų lūpos nieko nepakeitė.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Parašyta be jūsų lūpų. Pasisukite į ekraną, pagarsinkite garsą ir dar kartą.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble išgirdo balsą, o ne šnabždesį. Dar kartą, tyliau.";
 "Teach my whisper" = "Išmokyti mano šnabždesio";
 "Whisper, and Ramble writes it." = "Šnabždėkite, o Ramble užrašys.";
@@ -570,3 +569,12 @@
 "Works together with “%@”." = "Veikia kartu su „%@“.";
 "Get it" = "Atsisiųsti";
 "Ramble couldn’t write that down. Say it once more." = "Ramble nepavyko to užrašyti. Pasakyk dar kartą.";
+"Written without your lips this time. Once more." = "Šįkart parašyta be jūsų lūpų. Dar kartą.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Vien lūpų dar nepakanka. Šnabždėkite su trupučiu oro.";
+"The camera wasn’t ready. Once more." = "Kamera nebuvo pasiruošusi. Dar kartą.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble nematė jūsų veido. Pažiūrėkite į kamerą ir dar kartą.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Kažkas yra taip pat arti kameros kaip jūs. Prisiartinkite ir dar kartą.";
+"Ramble lost your face. Hold still, and once more." = "Ramble pametė jūsų veidą. Nejudėkite ir dar kartą.";
+"That was too long for your lips. Once more, shorter." = "Jūsų lūpoms tai buvo per ilgu. Dar kartą, trumpiau.";
+"Lips are read in English only. Once more, in English." = "Iš lūpų skaitoma tik angliškai. Dar kartą, angliškai.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Lūpoms naudokite paties „MacBook“ mikrofoną ir kalbėkite trumpai.";
