@@ -53,6 +53,7 @@ private struct LiveHeader: View {
             ForEach(troubles) { TroubleBlock(state: state, trouble: $0) }
         }
         .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, shape.side)
         // The first line stands where every page has it.
         .padding(.top, shape.top - (WindowSize.pill - WindowType.small.lineHeight) / 2)
@@ -116,9 +117,10 @@ private struct LiveWordsColumn: View {
             // The words are still written and kept. Only the sight of them is
             // put away.
             HiddenWords(state: state)
+                .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
                 .padding(.horizontal, shape.side)
                 .padding(.top, LiveField.start)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         } else {
             GeometryReader { place in
                 ScrollViewReader { reader in
@@ -141,7 +143,7 @@ private struct LiveWordsColumn: View {
                 Color.clear.frame(height: LiveField.end - Self.gap + foot).id(Self.end)
             }
             .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, shape.side)
             .padding(.top, LiveField.start)
             .background { HeightWatch { showNewest(reader) } }

@@ -168,7 +168,7 @@ final class WindowHomeTests: XCTestCase {
     /// little above the middle.
     func testHomeStandsClearOfTheRecordButton() {
         let shapes = [WindowShape(width: 700, isListHidden: true), WindowShape(width: 1_200, isListHidden: false)]
-        XCTAssertEqual(shapes.map(\.lift), [72, 0])
+        XCTAssertEqual(shapes.map(\.lift), [76, 0])
         for shape in shapes {
             let under = HomeLayout.under(lift: shape.lift)
             XCTAssertGreaterThan(under, shape.lift)

@@ -391,7 +391,8 @@ struct LineMeasure: Equatable {
     static let height: CGFloat = 20
     /// How thick a bar is.
     static let bar: CGFloat = 2
-    /// How many parts of a sound are measured: as many as the widest dock has room for.
+    /// How many parts of a sound are measured: twice as many as a dock has bars, so that each bar
+    /// speaks of as much of it as the next.
     static let across = 100
     /// From one bar to the next, at the least.
     private static let closest: CGFloat = 5

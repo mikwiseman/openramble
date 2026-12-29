@@ -207,10 +207,10 @@ enum LiveDelay: Equatable {
 enum LiveField {
     /// From one line of the words to the next.
     static let line: CGFloat = 43.5
-    /// Over the first line that is whole. Its capitals begin ten points lower,
-    /// where the fade ends.
+    /// Over the first line that is whole. Its tallest letters begin five points lower, and the
+    /// fade ends before them.
     static let start: CGFloat = 18
-    static let fade: CGFloat = start + 10
+    static let fade: CGFloat = start + 4
     /// Under the newest line.
     static let end: CGFloat = 15
 

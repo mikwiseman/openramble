@@ -42,7 +42,7 @@ struct DockVoice: View {
     var body: some View {
         // Until this sound is asked for, the player still speaks of the one before.
         let why = voice == nil ? nil : trouble
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             if why != .gone { PlayButton(player: player) }
             if let why {
                 Text(why.title)
@@ -57,7 +57,7 @@ struct DockVoice: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(.trailing, 8)
+        .padding(.trailing, 10)
         .onReceive(player.$failedToLoad.combineLatest(player.$duration, player.$videoPlayer)) { hasFailed, length, film in
             let next = VoiceTrouble.of(hasFailed: hasFailed, length: length, hasFilm: film != nil)
             if next != trouble { trouble = next }
@@ -101,13 +101,20 @@ private struct VoiceTime: View {
 
     var body: some View {
         let time = shown.map(TimeInterval.init) ?? seconds
-        Text(RecordingTime.clock(time))
-            .written(Self.role, Bauspiel.Palette.secondary)
+        // The widest that it gets, so that the line before it keeps its length while it counts.
+        let widest = String(RecordingTime.clock(max(time, seconds)).map { $0.isNumber ? "0" : $0 })
+        Text(verbatim: widest)
+            .written(Self.role)
             .lineLimit(1)
             .fixedSize()
-            // The figures before the last stay where they are while it counts.
-            .frame(minWidth: 32, alignment: .leading)
-            .accessibilityLabel(RecordingTime.spoken(time))
+            .hidden()
+            .overlay(alignment: .leading) {
+                Text(RecordingTime.clock(time))
+                    .written(Self.role, Bauspiel.Palette.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityLabel(RecordingTime.spoken(time))
+            }
             .onReceive(player.$currentTime.combineLatest(player.$duration, player.$isPlaying)) { position, length, isPlaying in
                 guard length > 0 else { return }
                 let next = Int(VoicePlace.clock(position, of: length, isPlaying: isPlaying))
@@ -405,8 +412,8 @@ extension ReedLine {
             // It comes from its first bar to its last.
             let share = min(1, max(0, (grown * 1.25 - turn) * 5))
             guard share > 0 else { continue }
-            // Silence is a dot. The loudest are taller than the line.
-            let half = max(0.05, (min(height, reed.length * 0.82) * share - thick) / 2)
+            // Silence is a dot, and the loudest are as tall as the sign for Play beside them.
+            let half = max(0.05, (min(height, reed.length * 0.7) * share - thick) / 2)
             let path = turn <= played ?? 0 ? heard : rest
             path.move(to: CGPoint(x: reed.x, y: middle - half))
             path.addLine(to: CGPoint(x: reed.x, y: middle + half))

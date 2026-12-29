@@ -35,7 +35,11 @@ struct RambleWindow: View {
             }
             .environment(\.dockRoom, record.withDock.room)
             .overlayPreferenceValue(PageHasDock.self, alignment: .bottomLeading) { hasDock in
-                if record.isThere { pill(at: hasDock ? record.withDock : record.withoutDock) }
+                if record.isThere {
+                    // Under a dock the page does this itself.
+                    if !hasDock, record.withoutDock.spot == .page { DockFade().transition(.opacity) }
+                    pill(at: hasDock ? record.withDock : record.withoutDock)
+                }
             }
             .environment(\.windowShape, shape)
             .animation(still ? nil : Bauspiel.Motion.move, value: shape)
@@ -255,11 +259,31 @@ private struct WindowBar: ViewModifier {
             .navigationTitle("Ramble")
             .toolbar {
                 ToolbarItem(placement: .navigation) {
-                    if !window.page.isAlone { ListButton(window: window) }
+                    if window.page.isAlone {
+                        // An empty strip is lower, and the window's three buttons would jump up.
+                        Color.clear.frame(width: 28, height: 28)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    } else {
+                        ListButton(window: window)
+                    }
                 }
+                .ground(isShown: !window.page.isAlone)
             }
             .toolbarBackground(.hidden, for: .windowToolbar)
             .background(WindowFrameStyle())
+    }
+}
+
+private extension ToolbarContent {
+    /// The glass that macOS 26 lays under whatever stands in the strip.
+    @ToolbarContentBuilder
+    func ground(isShown: Bool) -> some ToolbarContent {
+        if #available(macOS 26.0, *) {
+            sharedBackgroundVisibility(isShown ? .automatic : .hidden)
+        } else {
+            self
+        }
     }
 }
 

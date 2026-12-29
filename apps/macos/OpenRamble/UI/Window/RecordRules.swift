@@ -16,9 +16,6 @@ struct RecordPlace: Equatable {
         case dock
     }
 
-    /// Wide enough for a word on each of its three buttons.
-    static let dockWidth: CGFloat = 480
-
     let spot: Spot
     let size: CGSize
     /// From the leading edge of the window, and from its lower one.
@@ -30,13 +27,15 @@ struct RecordPlace: Equatable {
     /// `width` is the window's, and `short` how wide the dot and the word are.
     init(in width: CGFloat, shape: WindowShape, short: CGFloat, hasDock: Bool, isRunning: Bool, isItsPage: Bool) {
         let start = shape.isListBeside ? WindowShape.listWidth : 0
-        let words = min(WindowSize.page, width - start) - shape.side * 2
-        let whole = CGSize(width: WindowSize.recordWidth, height: WindowSize.recordHeight)
+        let page = width - start
+        let whole = CGSize(width: WindowSize.recordWidth, height: DockSize.height)
+        /// The dock of the page, where something as wide as this lies at its end.
+        func dock(with end: CGFloat) -> CGFloat { min(DockSize.width, page - shape.side * 2 - end) }
 
         if isItsPage, shape.isListBeside || !shape.showsList {
             spot = .dock
-            size = CGSize(width: min(Self.dockWidth, words), height: DockSize.height)
-            leading = start + (width - start - size.width) / 2
+            size = CGSize(width: dock(with: 0), height: DockSize.height)
+            leading = start + (page - size.width) / 2
             foot = DockSize.foot
         } else if shape.showsList {
             // A list that lies over the page is a pane with an edge of its own.
@@ -44,17 +43,19 @@ struct RecordPlace: Equatable {
             spot = .list
             size = whole
             leading = inset + (WindowShape.listWidth - whole.width) / 2
-            foot = inset + 16
+            foot = inset + DockSize.foot
         } else if hasDock, !isRunning {
             spot = .besideDock
             size = CGSize(width: short, height: DockSize.height)
-            leading = shape.side + min(words, width - shape.side * 2 - short - DockSize.gap) + DockSize.gap
+            // Both together stand in the middle of the page.
+            let end = DockSize.gap + short
+            leading = start + (page + dock(with: end) + end) / 2 - short
             foot = DockSize.foot
         } else {
             spot = hasDock ? .overDock : .page
             size = whole
             leading = (width - whole.width) / 2
-            foot = hasDock ? DockSize.foot + DockSize.height + DockSize.gap : 24
+            foot = hasDock ? DockSize.foot + DockSize.height + DockSize.gap : DockSize.foot
         }
 
         room = switch spot {

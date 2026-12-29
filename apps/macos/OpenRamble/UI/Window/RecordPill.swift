@@ -36,7 +36,7 @@ struct RecordPill: View {
             }
             .frame(width: WindowSize.recordWidth)
             .fixedSize(horizontal: false, vertical: true)
-            .alignmentGuide(.top) { $0[.bottom] + 12 }
+            .alignmentGuide(.top) { $0[.bottom] + DockSize.gap }
         }
         .popover(isPresented: Binding(
             get: { state.isSystemAudioIntroPresented },

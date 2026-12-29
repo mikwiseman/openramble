@@ -67,9 +67,12 @@ final class WindowPlaceTests: XCTestCase {
                     XCTAssertGreaterThanOrEqual(place.leading, 0, what)
                     XCTAssertLessThanOrEqual(place.leading + place.size.width, width, what)
                     guard hasDock, !shape.showsList else { continue }
-                    let end = shape.side + min(WindowSize.page - shape.side * 2, width - shape.side * 2 - place.room.end)
+                    let dock = min(DockSize.width, width - shape.side * 2 - place.room.end)
+                    let start = (width - dock - place.room.end) / 2
                     let isOver = place.foot >= DockSize.foot + DockSize.height
-                    XCTAssertTrue(isOver || place.leading >= end, what)
+                    if isOver { continue }
+                    XCTAssertGreaterThanOrEqual(place.leading, start + dock, what)
+                    XCTAssertEqual(width - place.leading - place.size.width, start, accuracy: 0.01, "\(what): one middle")
                 }
             }
         }

@@ -310,14 +310,14 @@ private struct HeardWords: View {
 
 // MARK: - What both pages of the voice are made of
 
-/// The column of words. Its dock keeps the room under it.
+/// The column of words, in the middle of the page. Its dock keeps the room under it.
 struct SaidColumnShape: ViewModifier {
     let shape: WindowShape
 
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, shape.side)
             .padding(.top, shape.top)
             .padding(.bottom, 12)
