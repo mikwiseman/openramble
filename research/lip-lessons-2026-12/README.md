@@ -133,6 +133,26 @@ No harm and no help: 2 minutes against today's reader 0.3 fewer (1.7 more to 2.0
 the last word the taught reader broke 1. Strangers' words in 7 of 40 silent takes with every reader and without a camera. So the lesson may be worn for
 everything, and what it's good for is lips without a sound. A stranger's lesson costs 0.9 of 100 (0.1 to 2.3), so whose lips teach has to be sure.
 
+## Do somebody's own whispers teach?
+
+The lesson of [How to teach](#how-to-teach) once more, this time from whispered film: five minutes at most out of the minutes 2 to 9 of a film, words
+by the app's own English model, the film's second minute as the test. 28 people, 92 whispers, lips alone. These people had helped to choose things
+before, so this is practice. The line was written before anybody was taught: 20% fewer wrong words over all 92, and the range over people above zero.
+Four people had too little usable film for a lesson and count with today's reader.
+
+| | wrong words of 100, the 24 people with a lesson | fewer, range over people | over all 28 |
+|---|---:|---:|---:|
+| own film, 5 minutes | 47.5 to 42.0 | 5.5 (-0.4 to 10.9) | 45.7 to 40.6, 11% fewer |
+| own film, 2 minutes | 47.5 to 44.8 | 2.7 (-1.5 to 6.9) | 45.7 to 43.2, 5% fewer |
+| a stranger's film, 5 minutes | 43.9 to 47.5 | 3.6 more (0.9 to 6.8 more) | |
+
+**Missed.** A part that fails its exam isn't worn here, as in the app. 17 of 24 people got better and 3 worse, and a stranger's film harms, so it is
+the person's own mouth that teaches. But it is half of what was asked, and that under kinder conditions than at a desk: lesson and test come from one
+film. So Ramble offers no lip lesson from whispers, and ear and lips together weren't counted.
+
+Seen afterwards, so only a hint: the taught reader knows better when it is right. Of the words it is surest of (chance over -0.25 a piece) it shows 48
+of 100 with 12.2 wrong, today's reader 42 with 16.3. (The stranger's row has other people in it, because everybody wears the next one's lesson.)
+
 ## Not known
 
 Whether a lesson from ordinary speech helps the same person's whispers. A shared one didn't. A laptop's camera from below: these films were made
