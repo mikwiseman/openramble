@@ -84,13 +84,13 @@ private struct TakesTheKeyboard: ViewModifier {
 
 // MARK: - Search
 
-/// The search field shared by the sidebar and the Settings page.
+/// The search field over the list.
 struct SearchWell<Focus: Hashable>: View {
     @Binding var text: String
     let focus: FocusState<Focus>.Binding
     let focusedValue: Focus
-    /// Which half of the list is shown. A field without one says which keys lead to it.
-    var filter: Binding<LibraryScope>?
+    /// Which half of the list is shown.
+    let filter: Binding<LibraryScope>
     /// Return.
     var onSubmit: (() -> Void)?
     /// Down arrow while the caret is in the field.
@@ -122,13 +122,8 @@ struct SearchWell<Focus: Hashable>: View {
                         text = ""
                         focus.wrappedValue = focusedValue
                     }
-                } else if filter == nil {
-                    Text(verbatim: "⌘F")
-                        .written(WindowType.tiny, Bauspiel.Palette.secondary)
-                        .padding(.trailing, 8)
-                        .accessibilityHidden(true)
                 }
-                if let filter { FilterMenu(scope: filter) }
+                FilterMenu(scope: filter)
             }
         }
         .padding(.leading, 12)
@@ -136,6 +131,9 @@ struct SearchWell<Focus: Hashable>: View {
         .padding(.trailing, (WindowSize.row - SearchSign.size) / 2)
         .frame(height: WindowSize.row)
         .background(Bauspiel.Palette.well, in: shape)
+        // The grey of the field comes on top of a dark desk that shines through the list. With this
+        // much more paper under it "Search" keeps 4.5:1 there, and on every other desk nobody sees it.
+        .background(Bauspiel.Palette.ground.opacity(0.6), in: shape)
         .modifier(ContrastEdge(shape: shape))
         .modifier(FocusRing(shape: shape, isShown: focus.wrappedValue == focusedValue))
         .contentShape(.rect)
@@ -232,7 +230,8 @@ private struct FilterPill: View {
 }
 
 extension EnvironmentValues {
-    /// As in the Mac's own lists, the names in it step back while the window is not in front.
+    /// As in the Mac's own lists, the names in it step back while the window is not in front. Only the
+    /// chosen one stays, since the block under it takes some of the light behind it already.
     var inkOfTheList: Color { controlActiveState == .inactive ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink }
 }
 
@@ -307,7 +306,8 @@ private struct PlaceRow<Icon: View>: View {
     @ViewBuilder let icon: () -> Icon
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
-    @Environment(\.inkOfTheList) private var ink
+    @Environment(\.inkOfTheList) private var inkOfTheList
+    private var ink: Color { isChosen ? Bauspiel.Palette.ink : inkOfTheList }
 
     var body: some View {
         Button(action: act) {
