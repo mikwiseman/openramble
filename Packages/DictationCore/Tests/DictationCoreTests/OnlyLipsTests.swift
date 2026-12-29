@@ -106,14 +106,16 @@ final class OnlyLipsTests: XCTestCase {
     private func dictate(
         _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
         signs: [Double]? = nil, ofOne: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = ContinuousClock(),
-        rewrites: Bool = false, knowsMouth: Bool = false, whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
+        rewrites: Bool = false, knowsMouth: Bool = false, timed: Bool = false, whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
         let controller = DictationController(
             capture: Microphone(samples: samples, seconds: seconds, signs: signs.flatMap { AimSigns($0) }),
             transcribe: { _ in ASRResult(text: heard, audioDuration: seconds, processingDuration: 0) },
             transcribeSamples: { _ in
-                ASRResult(text: heard, audioDuration: seconds, processingDuration: 0, usedSpeakerConditioning: isLocked)
+                ASRResult(text: heard, words: timed ? heard.split(separator: " ").enumerated().map {
+                    .init(text: String($0.element), start: 0.4 * Double($0.offset), end: 0.4 * Double($0.offset + 1))
+                } : [], audioDuration: seconds, processingDuration: 0, usedSpeakerConditioning: isLocked)
             },
             inserter: inserter, overlay: overlay, sounds: FakeSounds(),
             disposer: RecordingFileDisposer(remove: { _ in }, exists: { _ in false }, intentPersistence: { $0 })
@@ -231,6 +233,25 @@ final class OnlyLipsTests: XCTestCase {
         let film = Film()
         _ = try await dictate(film, heard: heard, isOn: false, withCamera: false, ofOne: whisper)
         XCTAssertEqual(film.asked.count, 0)
+    }
+
+    /// "Learn my lips" gets a whole dictation, as it comes out of here with "Only me" on. Every such take says that the
+    /// Lock may have left words out, and for that reason none ever taught.
+    func testAnOrdinaryDictationMayTeachTheLips() async throws {
+        let heard = "Send the blue folder to the printer."
+        // In a quiet room the small network takes a lone voice for one beside others, so that alone refuses
+        // nothing. Whether a colleague's words stand in the text, the lips themselves are asked (`LipWitness`).
+        for signs in [[0, 0, 0.05, 0.95, 0, 0], [0, 0, 0.95, 0.05, 0, 0], nil] {
+            let taught = try await dictate(Film(), heard: heard, isOn: false, ofOne: signs, timed: true)
+            XCTAssertEqual(taught.typed, [heard])
+            XCTAssertEqual(taught.finished.map(\.leftOutByLock), [true])
+            XCTAssertEqual(taught.finished.map(\.mayTeachLips), [true])
+        }
+        // Written by the lips, which would learn their own mistakes; nothing at all; and nobody knows when it was said.
+        for (heard, timed) in [("We went to the beach with all of them.", true), ("", true), (heard, false)] {
+            let not = try await dictate(Film(), heard: heard, isOn: false, ofOne: [0, 0, 0.95, 0.05, 0, 0], knowsMouth: true, timed: timed)
+            XCTAssertEqual(not.finished.map(\.mayTeachLips).filter { $0 }, [], heard)
+        }
     }
 
     /// The network hears a colleague's voice and no whisper, and Voice Lock leaves nothing or the colleague's
