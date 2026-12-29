@@ -246,12 +246,10 @@ private struct HomeStage: View {
 
 extension AppState {
     /// The sun asks the person to speak, as the red picture in the menu bar does. So it comes up when the
-    /// microphone hears, and not with the press.
+    /// microphone hears, and not with the press. It can hear the next dictation while the last one is written.
     var reedPhase: ReedField.Phase {
-        switch dictationState {
-        case .preparing, .listening: microphoneHears && !isRamblePaused ? .listening : .paused
-        case .transcribing, .inserting, .idle: .writing
-        }
+        if microphoneHears { return isRamblePaused ? .paused : .listening }
+        return dictationState == .preparing || dictationState == .listening ? .paused : .writing
     }
 }
 

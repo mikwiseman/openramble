@@ -32,7 +32,7 @@ struct MenuContent: View {
         case .statusLine:
             Text(
                 MenuBarStatus.statusLine(
-                    state: state.dictationState,
+                    state: state.isRamblePaused ? .listening : state.menuBarState,
                     isDictationReady: state.isDictationReady,
                     isHandsFreeActive: state.isHandsFreeActive,
                     isPaused: state.isRamblePaused,

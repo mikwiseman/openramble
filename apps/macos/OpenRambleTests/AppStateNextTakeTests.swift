@@ -471,6 +471,24 @@ final class AppStateNextTakeTests: XCTestCase {
         try await until("both takes") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
     }
 
+    /// The second one listens while the paused one is written. No window may say "Paused" or "Writing" then.
+    func testTheNextTakeLooksLikeListeningAfterAPausedOne() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer())
+        harness.overlayOverride = overlay
+        let state = try await startHandsFree(on: TestSpeakers())
+        XCTAssertTrue(state.handleHandsFreeSpacebar())
+        XCTAssertTrue(overlay.shownTake.isRamblePaused)
+        harness.monitor.onSingleTapWhileHandsFree?()
+        try await until("the first microphone to close") { await harness.capture.stopCount == 1 }
+        try await pressAgain()
+        try await until("the second microphone to hear") { state.microphoneHears }
+        XCTAssertEqual(state.dictationState, .transcribing)
+        XCTAssertFalse(overlay.shownTake.isRamblePaused)
+        XCTAssertEqual(state.reedPhase, .listening, "the sun on Home")
+        harness.monitor.onRelease?()
+        try await until("both takes") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+    }
+
     func testTheQuietBeforeHandoverCountsTowardsTheSamePause() async throws {
         await harness.inserter.holdInsertions()
         let state = try await firstTakeIsBeingWritten()

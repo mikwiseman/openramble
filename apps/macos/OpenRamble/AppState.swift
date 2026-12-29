@@ -3688,6 +3688,7 @@ public final class AppState {
                 } else {
                     // The next microphone can open while the paused take is being written.
                     self?.isRamblePaused = false
+                    (self?.overlay as? any OverlayModePresenting)?.setRamblePaused(false)
                 }
                 self?.isHandsFreeActive = active
                 self?.spacebarPauseInterceptor.setActive(active)
