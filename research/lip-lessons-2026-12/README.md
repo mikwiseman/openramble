@@ -66,6 +66,16 @@ minutes, 37 sentences of three other films: trust in the right words 64.7 to 67.
 lesson with every sentence's words beside another sentence's lips, so that only words can teach: 64.7 down to 58.1, others 3.3 to 4.6. Its own
 exam had called that lesson better.
 
+The finished program with the real reader, 2.1 minutes of one person that teach, 0.7 that test. How unlikely the right words are, less is better:
+
+| | right lips | other lips | |
+|---|---:|---:|---|
+| a real person | 0.534 to 0.520 | 3.596 to 3.545 | kept |
+| the same person as a photo that never moves | 3.511 to 3.175 | 3.563 to 3.192 | refused |
+
+The old exam would have kept both, and the photo with the bigger gain. The first line also says why certainty is compared and not these numbers: 0.014
+less is a bigger step where the reader is nearly sure (58.6 to 59.4 of 100) than 0.051 less where it only guesses (2.7 to 2.9).
+
 Every lesson with more passes was no better, every lesson with more film was: people who choose, all numbers learning, 24 times through 5 minutes 22.1
 (8 times 22.3), 15 minutes 25.1 to 20.2, 11 of 11 better.
 
