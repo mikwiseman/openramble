@@ -628,6 +628,22 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// What the person said, heard through their own voice: that is every dictation with "Only me" on.
+    /// Their lips may be learned from it, and from none of which Voice Lock took words away.
+    func testAnOrdinaryDictationInTheOwnersVoiceTeachesTheLips() async throws {
+        let said = "send the blue file to anna".split(separator: " ").enumerated().map {
+            ASRResult.Word(text: String($1), start: Double($0) * 0.3, end: Double($0) * 0.3 + 0.2)
+        }
+        let out = try await runTake(samples: Self.normalTone, transcribeSamples: { _ in
+            ASRResult(
+                text: "Send the blue file to Anna", words: said, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true
+            )
+        })
+        XCTAssertEqual(out.typed, ["Send the blue file to Anna"])
+        XCTAssertEqual(out.finished.map(\.leftOutByLock), [true], "History still offers it without the Lock")
+        XCTAssertEqual(out.finished.map(\.mayTeachLips), [true])
+    }
+
     func testCancelDuringWhisperScoringReleasesTheWordsEvenIfTheReaderIgnoresIt() async throws {
         let coordinator = LipTakeCoordinator(), gate = Gate()
         let old = WhisperFilm(scoring: {

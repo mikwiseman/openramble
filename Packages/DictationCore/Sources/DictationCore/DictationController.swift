@@ -433,6 +433,8 @@ public struct FinishedTake: Sendable {
     public let hasWholeAudio: Bool
     public let target: TargetApplication?
     public let leftOutByLock: Bool
+    /// Voice Lock took words out of the text. `leftOutByLock` is already so where it only listened along.
+    public let lockTookWords: Bool
     public let lockCouldNotCheck: Bool
     /// Voice Lock compared a voice in this take, and it wasn't the person's. Everything else
     /// that leaves no word (noise, breath, lips without a sound) is only not recognized.
@@ -462,6 +464,7 @@ public struct FinishedTake: Sendable {
         hasWholeAudio: Bool = true,
         target: TargetApplication?,
         leftOutByLock: Bool,
+        lockTookWords: Bool? = nil,
         lockCouldNotCheck: Bool = false,
         voiceWasRefused: Bool = false,
         wasTooQuiet: Bool = false,
@@ -480,6 +483,7 @@ public struct FinishedTake: Sendable {
         self.hasWholeAudio = hasWholeAudio
         self.target = target
         self.leftOutByLock = leftOutByLock
+        self.lockTookWords = lockTookWords ?? leftOutByLock
         self.lockCouldNotCheck = lockCouldNotCheck
         self.voiceWasRefused = voiceWasRefused
         self.wasTooQuiet = wasTooQuiet
@@ -5915,7 +5919,8 @@ public final class DictationController {
             guard let archive = await archiveTake(
                 text: finalOutput.text, recording: recording, words: effectiveWords,
                 target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
-                keepForRecoveryOnLoss: wordsDidNotLand, trackRetryFile: true, session: session
+                keepForRecoveryOnLoss: wordsDidNotLand, trackRetryFile: true, session: session,
+                lockTookWords: filterTookWords || wordsLeftOut && !recognized.usedSpeakerConditioning
             ) else { return }
             // An instruction that changed a text is no dictation.
             if !transformed, !finalOutput.text.isEmpty, !isRunningTakeDeleted {
@@ -6116,7 +6121,7 @@ public final class DictationController {
         text: String, recording: CapturedRecording, words: [ASRResult.Word],
         target: TargetApplication?, wordsLeftOut: Bool, lockCouldNotCheck: Bool,
         keepForRecoveryOnLoss: Bool, trackRetryFile: Bool, session: DictationSessionID,
-        isOtherVoice: Bool = false, holdReason: DraftHoldReason? = nil, blankWhisper: [Float]? = nil
+        isOtherVoice: Bool = false, holdReason: DraftHoldReason? = nil, blankWhisper: [Float]? = nil, lockTookWords: Bool? = nil
     ) async -> ArchiveResult? {
         let microphone = currentTake?.microphone
         let wantsHistory = (onFinishedTake != nil || onTakeFinished != nil) && !isRunningTakeDeleted && historyEndsWithApp?() != true
@@ -6137,6 +6142,7 @@ public final class DictationController {
                 hasWholeAudio: !wantsHistory || isRunningTakeDeleted || source != nil,
                 target: target,
                 leftOutByLock: wordsLeftOut,
+                lockTookWords: lockTookWords,
                 lockCouldNotCheck: lockCouldNotCheck,
                 microphone: microphone,
                 words: words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },

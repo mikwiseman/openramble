@@ -79,7 +79,7 @@ extension FinishedTake {
     ///
     /// Nor what the ear didn't hear like that: words that the lips brought would teach them their own mistakes.
     public var mayTeachLips: Bool {
-        !isOtherVoice && holdReason == nil && !voiceWasRefused && !leftOutByLock && !lockCouldNotCheck && !isLate && hasWholeAudio
+        !isOtherVoice && holdReason == nil && !voiceWasRefused && !lockTookWords && !lockCouldNotCheck && !isLate && hasWholeAudio
             && (duration ?? .infinity) <= LipReadingPolicy.longestTakeSeconds
             && LipTeam.agreement(text, words.map(\.text).joined(separator: " ")) >= Self.heardLikeThat
     }
