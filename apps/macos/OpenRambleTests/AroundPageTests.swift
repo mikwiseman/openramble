@@ -101,7 +101,7 @@ final class AroundPageTests: XCTestCase {
                 "while the microphone is open, every page says the same"
             )
         }
-        XCTAssertTrue(lead(.whisper, false).contains("the same key as always"))
+        XCTAssertEqual(lead(.whisper, false), L10n.mac("Ramble notices that you whisper."))
         let why = [LipsTold.without(nil)] + LipsReport.Obstacle.allCases.map { .without($0) }
         let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing] + why
         XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count)

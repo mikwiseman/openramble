@@ -83,6 +83,8 @@ final class OnboardingScreenshotsTests: XCTestCase {
                     state: returningWorld.state,
                     window: sheetModel
                 )
+                // Over a window the system gives a sheet its ground.
+                .background(Bauspiel.Palette.sheet)
                 .environment(\.colorScheme, isDark ? .dark : .light)
                 .transaction { $0.animation = nil; $0.disablesAnimations = true }
 
@@ -97,6 +99,7 @@ final class OnboardingScreenshotsTests: XCTestCase {
                     initialExpandedDemo: .voiceNoteVsMeeting,
                     initialDryRunMode: .voiceNote
                 )
+                .background(Bauspiel.Palette.sheet)
                 .environment(\.colorScheme, isDark ? .dark : .light)
                 .transaction { $0.animation = nil; $0.disablesAnimations = true }
 
