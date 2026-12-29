@@ -3,11 +3,19 @@ import { grow, still } from "./field.js";
 
 const el = (id) => document.getElementById(id);
 
-/** The words of a version. The list keeps them as HTML; only what the notes are made of is taken over. */
+/** One line of the notes: its words, and the strong ones among them. Nothing else gets onto the page. */
+function copy(from, name) {
+  const line = document.createElement(name);
+  for (const part of from.childNodes) {
+    if (part.nodeName === "STRONG") line.append(Object.assign(document.createElement("b"), { textContent: part.textContent }));
+    else line.append(part.textContent);
+  }
+  return line;
+}
+
+/** What is new in a version. The list keeps it as HTML that scripts/update-appcast.py made. */
 function lay(notes) {
-  const parts = new DOMParser().parseFromString(notes, "text/html").body.children;
-  const copy = (from, name) => Object.assign(document.createElement(name), { textContent: from.textContent });
-  for (const part of parts) {
+  for (const part of new DOMParser().parseFromString(notes, "text/html").body.children) {
     if (part.tagName === "P") el("notes").append(copy(part, "p"));
     if (part.tagName === "UL") {
       const list = document.createElement("ul");
