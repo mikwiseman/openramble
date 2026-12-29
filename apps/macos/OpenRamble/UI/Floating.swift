@@ -20,18 +20,19 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Floats over the page. `tint` is for the one thing that a page is for, and `answersPress`
-    /// for what is itself a button.
+    /// Floats over the page. `paper` is a sheet that lies on the glass, for what floats over
+    /// something else than Ramble's own page and is read. `answersPress` is for what is itself a
+    /// button.
     func floats<Outline: InsettableShape>(
-        in outline: Outline = Capsule(style: .circular), tint: Color? = nil, answersPress: Bool = false
+        in outline: Outline = Capsule(style: .circular), paper: Color? = nil, answersPress: Bool = false
     ) -> some View {
-        modifier(Floats(outline: outline, tint: tint, answersPress: answersPress))
+        modifier(Floats(outline: outline, paper: paper, answersPress: answersPress))
     }
 }
 
 private struct Floats<Outline: InsettableShape>: ViewModifier {
     let outline: Outline
-    let tint: Color?
+    let paper: Color?
     let answersPress: Bool
     @Environment(\.accessibilityReduceTransparency) private var isOpaque
     @Environment(\.colorSchemeContrast) private var contrast
@@ -40,7 +41,11 @@ private struct Floats<Outline: InsettableShape>: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *), Floating.isGlass(isOpaque: isOpaque, contrast: contrast) {
-            content.glassEffect(Glass.regular.tint(tint).interactive(answersPress), in: outline)
+            // A tint would not do for the paper: it only colours the glass, and in the dark that
+            // turns light over something white.
+            content
+                .background { outline.fill(paper ?? .clear) }
+                .glassEffect(Glass.regular.interactive(answersPress), in: outline)
         } else {
             let shade = scheme == .light ? 1.0 : 0
             content.background {
@@ -48,7 +53,6 @@ private struct Floats<Outline: InsettableShape>: ViewModifier {
                     .fill(Bauspiel.Palette.raised)
                     .shadow(color: .black.opacity(0.05 * shade), radius: 1, y: 1)
                     .shadow(color: .black.opacity(0.06 * shade), radius: 10, y: 6)
-                    .overlay { outline.fill(tint ?? .clear) }
                     .overlay {
                         outline.strokeBorder(
                             contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.hairline,
@@ -56,21 +60,6 @@ private struct Floats<Outline: InsettableShape>: ViewModifier {
                         )
                     }
             }
-        }
-    }
-}
-
-/// Things that float beside each other. In one group the Mac draws them at once, and lets them
-/// run into each other when they come close.
-struct FloatingGroup<Content: View>: View {
-    var spacing: CGFloat = 8
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        if #available(macOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing, content: content)
-        } else {
-            content()
         }
     }
 }
@@ -175,23 +164,21 @@ struct DockFade: View {
 
 // MARK: - The ground under the list
 
-/// What the list and the first run stand on: glass that shows what lies behind the window, dense
-/// enough to read on. Before macOS 26, and for whoever asked for less to see through, it is the
+/// What the list and the first run stand on: glass that shows what lies behind the window, with
+/// enough paper on it to read. Before macOS 26, and for whoever asked for less to see through, it is the
 /// Mac's own ground for a sidebar, which turns solid by itself.
 struct SidebarGround: View {
-    /// How much of the window's own colour is in the glass. With less, the small grey lines are
+    /// How much of the window's own colour lies on the glass. With less, the small grey lines are
     /// under 4.5:1 where a dark or a glaring part of the desk lies behind them.
-    static let paper = 0.65
+    static let paper = Bauspiel.Palette.ground.opacity(0.65)
 
     @Environment(\.accessibilityReduceTransparency) private var isOpaque
     @Environment(\.colorSchemeContrast) private var contrast
-    /// The first run has no small grey lines, so more of the desk may show.
-    var paper = SidebarGround.paper
 
     var body: some View {
         if #available(macOS 26.0, *), Floating.isGlass(isOpaque: isOpaque, contrast: contrast) {
-            Color.clear
-                .glassEffect(Glass.regular.tint(Bauspiel.Palette.ground.opacity(paper)), in: .rect)
+            Self.paper
+                .glassEffect(.regular, in: .rect)
                 .accessibilityHidden(true)
         } else {
             SystemGround().accessibilityHidden(true)

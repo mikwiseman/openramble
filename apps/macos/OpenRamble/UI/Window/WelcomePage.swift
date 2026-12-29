@@ -34,9 +34,8 @@ struct WelcomePage: View {
             }
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: window.welcomeStage)
-        // No list is beside it, so the whole window is glass, clearer than under a list: what is
-        // small here is written in the darker grey. Words of the person lie on paper.
-        .background { SidebarGround(paper: 0.35).ignoresSafeArea() }
+        // No list is beside it, so the whole window is glass. Words of the person lie on paper.
+        .background { SidebarGround().ignoresSafeArea() }
         .onAppear {
             if state.hasCompletedOnboarding { isAgain = true }
         }

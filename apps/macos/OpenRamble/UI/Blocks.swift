@@ -310,11 +310,6 @@ extension View {
         modifier(GlassBlock(shape: shape))
     }
 
-    /// A soft block inside a window, for an object or a group.
-    func contentBlock(padding: CGFloat = 4 * Bauspiel.grid) -> some View {
-        modifier(SoftBlock(radius: Bauspiel.Radius.pane, padding: padding))
-    }
-
     /// A group of rows: one soft block.
     func groupedCardSurface(cornerRadius: CGFloat = Bauspiel.Radius.pane) -> some View {
         modifier(SoftBlock(radius: cornerRadius, padding: 0))
@@ -324,19 +319,10 @@ extension View {
 private struct GlassBlock: ViewModifier {
     let shape: GlassShape
 
-    @Environment(\.accessibilityReduceTransparency) private var isOpaque
-    @Environment(\.colorSchemeContrast) private var contrast
-
     func body(content: Content) -> some View {
         content
             .environment(\.pillsLieFlat, true)
-            .background {
-                // Without glass the paper is whole already.
-                if Floating.isGlass(isOpaque: isOpaque, contrast: contrast) {
-                    shape.outline.fill(Bauspiel.Palette.page.opacity(PaperOnGlass.share))
-                }
-            }
-            .floats(in: shape.outline)
+            .floats(in: shape.outline, paper: Bauspiel.Palette.page.opacity(PaperOnGlass.share))
     }
 }
 

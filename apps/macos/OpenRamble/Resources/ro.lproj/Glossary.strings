@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Cine se aude";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "„%@” omite cea mai mare parte din ce spun alții. Vocile lor se pot auzi totuși în sunetul salvat.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "După ce citiți rândurile, se activează „%@”. Din Configurări puteți trece la „%@” sau vă puteți șterge vocea. Ea rămâne pe acest Mac.";
 "My voice" = "Vocea mea";
 "Where the dictation window appears" = "Unde apare fereastra de dictare";
@@ -287,6 +286,7 @@
 "On the screen" = "Pe ecran";
 "Languages" = "Limbi";
 "Other apps" = "Alte aplicații";
+"Search your dictations, and turn sound files into text" = "Căutați în dictările dvs. și transformați fișiere audio în text";
 "About Ramble" = "Despre Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Dictați ceva și cifrele dvs. vor apărea aici.";
 "Numbers" = "Cifre";
+"Only dictations still saved in Ramble count." = "Contează doar dictările încă salvate în Ramble.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Țineți apăsat %@ și vorbiți.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Rusă și engleză mai precise";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Verifică încă o dată cuvintele de care Ramble nu este sigur. Textul apare o clipă mai târziu.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Mai puține greșeli, și în zgomot, și când șoptiți. Textul apare o clipă mai târziu.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Opțional. Mai puține greșeli, iar textul apare o clipă mai târziu.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Dictarea funcționează și fără asta. Ca să o aveți din nou, descărcați iar %@ MB.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Modelul opțional pentru citirea pe buze este FLARE © Jing-Xuan Zhang și alții, sub licența MIT. L-am făcut mai mic.";
 "Leave out other people’s whispers" = "Omiteți șoaptele altora";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Mai întâi, adăugați-vă vocea și șoapta. Ramble învață și unde stați";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Opțional. Mai puține greșeli, și când șoptești. Textul apare o clipă mai târziu.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Zile";
@@ -509,7 +508,6 @@
 "Year" = "An";
 "%@ spoken, not typed." = "%@ rostite, nu tastate.";
 "I talk most around %@." = "Cel mai mult vorbesc în jur de %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Fiecare linie este o oră din zi. Contează doar dictările încă salvate în Ramble.";
 "My fastest dictation: %@." = "Cea mai rapidă dictare a mea: %@.";
 "%@ words a minute" = "%@ de cuvinte pe minut";
 "Usually %@. People type about %@." = "De obicei %@. Oamenii tastează cam %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, citește pe buze";
 "Ramble, lips off" = "Ramble, fără buze";
 "Leaves out most of what others say." = "Omite cea mai mare parte din ce spun alții.";
+"The saved sound can still have other voices in it." = "În sunetul păstrat se pot auzi totuși și alte voci.";
 "Uses the camera to understand your whisper in English." = "Folosește camera ca să vă înțeleagă când șoptiți în engleză.";
 "To turn it off, say “%@”." = "Pentru dezactivare, spuneți „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nu este sigur că ați fost dvs. Faceți clic pe „%@” în Ramble.";

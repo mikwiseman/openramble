@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kuka puhuu Ramblelle";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "”%@” jättää pois suurimman osan muiden puheesta. Heidän äänensä voivat silti kuulua tallenteessa.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kun olet lukenut rivit, ”%@” menee päälle. Asetuksissa voit valita ”%@” tai poistaa äänesi. Äänesi pysyy tällä Macilla.";
 "My voice" = "Oma ääni";
 "Where the dictation window appears" = "Missä saneluikkuna näkyy";
@@ -287,6 +286,7 @@
 "On the screen" = "Näytöllä";
 "Languages" = "Kielet";
 "Other apps" = "Muut apit";
+"Search your dictations, and turn sound files into text" = "Etsi saneluistasi ja muuta äänitiedostot tekstiksi";
 "About Ramble" = "Tietoja Ramblesta";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Sanele jotain, niin lukusi ilmestyvät tähän.";
 "Numbers" = "Luvut";
+"Only dictations still saved in Ramble count." = "Mukana ovat vain sanelut, jotka ovat vielä tallessa Ramblessa.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Pidä %@ painettuna ja puhu.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Tarkempi venäjä ja englanti";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Tarkistaa vielä kerran sanat, joista Ramble ei ole varma. Teksti tulee hetken myöhemmin.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Vähemmän virheitä, myös melussa ja kuiskatessa. Teksti tulee hetken myöhemmin.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Valinnainen. Vähemmän virheitä, ja teksti tulee hetken myöhemmin.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Sanelu toimii ilman sitäkin. Jos haluat sen takaisin, lataat %@ Mt uudelleen.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valinnainen huuliltalukija on FLARE © Jing-Xuan Zhang ja muut, lisenssi MIT. Pienensimme sitä.";
 "Leave out other people’s whispers" = "Jätä muiden kuiskaukset pois";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Lisää ensin äänesi ja kuiskauksesi. Ramble oppii myös, missä istut";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valinnainen. Vähemmän virheitä, myös kuiskatessa. Teksti tulee hetken myöhemmin.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Päivät";
@@ -509,7 +508,6 @@
 "Year" = "Vuosi";
 "%@ spoken, not typed." = "%@ puhuttu, ei kirjoitettu.";
 "I talk most around %@." = "Puhun eniten noin kello %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Jokainen viiva on yksi vuorokauden tunti. Mukana ovat vain sanelut, jotka ovat vielä tallessa Ramblessa.";
 "My fastest dictation: %@." = "Nopein saneluni: %@.";
 "%@ words a minute" = "%@ sanaa minuutissa";
 "Usually %@. People type about %@." = "Yleensä %@. Ihmiset kirjoittavat noin %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, lue huuliltani";
 "Ramble, lips off" = "Ramble, huulet pois";
 "Leaves out most of what others say." = "Jättää pois suurimman osan muiden puheesta.";
+"The saved sound can still have other voices in it." = "Tallennetussa äänessä voi silti kuulua muita ääniä.";
 "Uses the camera to understand your whisper in English." = "Ymmärtää englanninkielistä kuiskaustasi kameran avulla.";
 "To turn it off, say “%@”." = "Laita se pois päältä sanomalla ”%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble ei ole varma, olitko se sinä. Napsauta sen sijaan Ramblessa ”%@”.";

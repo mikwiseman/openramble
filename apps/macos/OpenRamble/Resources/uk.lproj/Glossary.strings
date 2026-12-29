@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Хто диктує";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "«%@» відсіює більшість того, що кажуть інші. У збереженому звуку їхні голоси можуть залишитися.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Коли ви прочитаєте текст, увімкнеться «%@». У Параметрах можна вибрати «%@» або видалити свій голос. Він залишається на цьому Mac.";
 "My voice" = "Мій голос";
 "Where the dictation window appears" = "Де показувати вікно диктування";
@@ -287,6 +286,7 @@
 "On the screen" = "На екрані";
 "Languages" = "Мови";
 "Other apps" = "Інші програми";
+"Search your dictations, and turn sound files into text" = "Шукайте у своїх диктуваннях і перетворюйте звукові файли на текст";
 "About Ramble" = "Про Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Продиктуйте щось, і тут з’явиться ваша статистика.";
 "Numbers" = "Статистика";
+"Only dictations still saved in Ramble count." = "Рахуються лише диктування, які ще збережені в Ramble.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Утримуйте %@ і говоріть.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Точніші російська й англійська";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Ще раз перевіряє слова, у яких Ramble не впевнений. Текст з’явиться на мить пізніше.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Менше помилок, також у шумі й коли ви шепочете. Текст з’явиться на мить пізніше.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Необов’язково. Менше помилок, а текст з’явиться на мить пізніше.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Диктування працює й без цього. Щоб це повернути, доведеться знову викачати %@ МБ.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Необов’язкова модель читання по губах — FLARE © Jing-Xuan Zhang та інші, ліцензія MIT. Ми зробили її меншою.";
 "Leave out other people’s whispers" = "Відсіювати чужий шепіт";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Спершу додайте свій голос і свій шепіт. Ramble також запам’ятає, де ви сидите";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Необов’язково. Менше помилок, і в шепоті теж. Текст з’явиться на мить пізніше.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Дні";
@@ -509,7 +508,6 @@
 "Year" = "Рік";
 "%@ spoken, not typed." = "%@ сказано, а не надруковано.";
 "I talk most around %@." = "Найбільше я говорю близько %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Кожна лінія — це одна година доби. Рахуються лише диктування, які ще збережені в Ramble.";
 "My fastest dictation: %@." = "Найшвидше диктування: %@.";
 "%@ words a minute" = "%@ слів/хв";
 "Usually %@. People type about %@." = "Зазвичай %@. Друкують люди приблизно зі швидкістю %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, читай по губах";
 "Ramble, lips off" = "Ramble, вимкни читання по губах";
 "Leaves out most of what others say." = "Відсіює більшість того, що кажуть інші.";
+"The saved sound can still have other voices in it." = "У збереженому звуці можуть залишитися інші голоси.";
 "Uses the camera to understand your whisper in English." = "Використовує камеру, щоб розуміти ваш шепіт англійською.";
 "To turn it off, say “%@”." = "Щоб вимкнути, скажіть «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не впевнений, що це були ви. Натисніть «%@» у Ramble.";

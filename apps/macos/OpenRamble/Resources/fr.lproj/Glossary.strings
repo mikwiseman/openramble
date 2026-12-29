@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Qui Ramble doit écouter";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "« %@ » ignore la majeure partie de ce que disent les autres. Leurs voix peuvent quand même s’entendre dans l’audio enregistré.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Quand vous aurez lu les phrases, « %@ » s’activera. Dans Réglages, vous pouvez passer à « %@ » ou supprimer votre voix. Elle reste sur ce Mac.";
 "My voice" = "Ma voix";
 "Where the dictation window appears" = "Emplacement de la fenêtre de dictée";
@@ -287,6 +286,7 @@
 "On the screen" = "À l’écran";
 "Languages" = "Langues";
 "Other apps" = "Autres apps";
+"Search your dictations, and turn sound files into text" = "Cherchez dans vos dictées et transformez des fichiers audio en texte";
 "About Ramble" = "À propos de Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Dictez quelque chose, et vos chiffres apparaîtront ici.";
 "Numbers" = "Chiffres";
+"Only dictations still saved in Ramble count." = "Seules les dictées encore gardées dans Ramble comptent.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Maintenez %@ et parlez.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Russe et anglais plus précis";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Revérifie les mots dont Ramble n’est pas sûr. Votre texte arrive un instant plus tard.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Moins d’erreurs, même dans le bruit et quand vous chuchotez. Votre texte arrive un instant plus tard.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Facultatif. Moins d’erreurs, et le texte arrive un instant plus tard.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Vous pouvez continuer à dicter. Pour tout récupérer, il faudra retélécharger %@ Mo.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Le modèle facultatif de lecture sur les lèvres est FLARE © Jing-Xuan Zhang et d’autres, sous licence MIT. Nous l’avons réduit.";
 "Leave out other people’s whispers" = "Ignorer les chuchotements des autres";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Ajoutez d’abord votre voix et votre chuchotement. Ramble apprend aussi où vous vous installez";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Facultatif. Moins d’erreurs, même en chuchotant. Le texte arrive un instant plus tard.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Jours";
@@ -509,7 +508,6 @@
 "Year" = "Année";
 "%@ spoken, not typed." = "%@ à voix haute, sans clavier.";
 "I talk most around %@." = "C’est vers %@ que je parle le plus.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Chaque trait est une heure de la journée. Seules les dictées encore gardées dans Ramble comptent.";
 "My fastest dictation: %@." = "Ma dictée la plus rapide : %@.";
 "%@ words a minute" = "%@ mots par minute";
 "Usually %@. People type about %@." = "D’habitude %@. Au clavier, on en écrit environ %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, lis sur mes lèvres";
 "Ramble, lips off" = "Ramble, arrête les lèvres";
 "Leaves out most of what others say." = "Ignore la majeure partie de ce que disent les autres.";
+"The saved sound can still have other voices in it." = "Le son enregistré peut quand même contenir d’autres voix.";
 "Uses the camera to understand your whisper in English." = "Utilise la caméra pour vous comprendre quand vous chuchotez en anglais.";
 "To turn it off, say “%@”." = "Pour désactiver, dites « %@ ».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble n’est pas sûr que c’était vous. Cliquez plutôt sur « %@ » dans Ramble.";

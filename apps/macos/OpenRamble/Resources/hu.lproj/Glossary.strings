@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Ki diktálhat";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "A „%@” kihagyja mások szavainak nagy részét. A mentett hangfelvételen ettől még hallatszhat a hangjuk.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Ha felolvasta a sorokat, bekapcsol a „%@”. A Beállításokban átválthat erre: „%@”, vagy törölheti a hangját. A hangja ezen a Macen marad.";
 "My voice" = "A hangom";
 "Where the dictation window appears" = "Hol jelenjen meg a diktálóablak";
@@ -287,6 +286,7 @@
 "On the screen" = "A képernyőn";
 "Languages" = "Nyelvek";
 "Other apps" = "Más alkalmazások";
+"Search your dictations, and turn sound files into text" = "Keressen a diktálásaiban, és alakítson hangfájlokat szöveggé";
 "About Ramble" = "A Ramble névjegye";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Diktáljon valamit, és itt megjelennek a számai.";
 "Numbers" = "Számok";
+"Only dictations still saved in Ramble count." = "Csak a Ramble-ben még meglévő diktálások számítanak.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Tartsa nyomva: %@, és beszéljen.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Pontosabb orosz és angol";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Még egyszer ellenőrzi azokat a szavakat, amelyekben a Ramble nem biztos. A szöveg egy pillanattal később jelenik meg.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Kevesebb hiba, zajban és suttogásnál is. A szöveg egy pillanattal később jelenik meg.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Nem kötelező. Kevesebb hiba, a szöveg kicsit később jelenik meg.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "A diktálás enélkül is működik. Ha vissza szeretné kapni, újra le kell töltenie %@ MB-ot.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "A választható szájról olvasó modell a FLARE © Jing-Xuan Zhang és mások, MIT licenc alatt. Kisebbre vettük.";
 "Leave out other people’s whispers" = "Mások suttogásának kihagyása";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Előbb adja hozzá a hangját és a suttogását. A Ramble azt is megtanulja, hol ül";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Nem kötelező. Kevesebb hiba, suttogáskor is. A szöveg kicsit később jelenik meg.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Napok";
@@ -509,7 +508,6 @@
 "Year" = "Év";
 "%@ spoken, not typed." = "%@ kimondva, nem begépelve.";
 "I talk most around %@." = "A legtöbbet %@ körül beszélek.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Minden vonal a nap egy órája. Csak a Ramble-ben még meglévő diktálások számítanak.";
 "My fastest dictation: %@." = "A leggyorsabb diktálásom: %@.";
 "%@ words a minute" = "%@ szó percenként";
 "Usually %@. People type about %@." = "Általában %@. Gépelve ez körülbelül %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, olvass a számról";
 "Ramble, lips off" = "Ramble, szájról olvasás ki";
 "Leaves out most of what others say." = "Kihagyja mások szavainak nagy részét.";
+"The saved sound can still have other voices in it." = "A mentett hangban ettől még lehetnek más hangok is.";
 "Uses the camera to understand your whisper in English." = "A kamera segítségével érti meg az angol suttogását.";
 "To turn it off, say “%@”." = "Kikapcsoláshoz mondja ezt: „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "A Ramble nem biztos benne, hogy Ön volt az. Kattintson inkább a Ramble-ben erre: „%@”.";

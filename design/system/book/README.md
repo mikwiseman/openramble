@@ -24,14 +24,14 @@ The reeds, or the grass, are the one picture that moves. They show how loud the 
 **What is read lies on paper. What is pressed floats over it.** This says of every part where it stands and what it is made of.
 
 - **Paper.** A page is `sheet`: solid, still, and from edge to edge. Nothing shows through it.
-- **Glass.** What floats is the system's own Liquid Glass. Ramble draws none of its own. Only the one main button has a colour, and that is `ink`.
+- **Glass.** What floats is the system's own Liquid Glass. Ramble draws none of its own. Only the one main button has a colour, and that is `ink`. Glass is never tinted to make words readable: in the dark a tint turns light over a white page. A sheet of paper on the glass does it.
 - **One dock for each page.** What can be done with a page stands in one bar at its foot: its sound first, then the main button, then the rest behind three dots. The words scroll away under it. A page on which there is nothing to do has no dock.
 - **Never glass on glass.** What stands inside something that floats lies flat: the buttons in a dock, the tabs in a sheet. A button in a row lies flat too.
-- **No page of words stands on glass.** The list and the first run do, because there is little to read there, and half of their ground is paper. The dictation window lies over other people's words, so enough paper lies on its glass (`PaperOnGlass`) that nobody can read what is behind it and everybody can read what is on it.
+- **No page of words stands on glass.** The list and the first run do, because there is little to read there, and about two thirds of their ground is paper. The dictation window lies over other people's words, so enough paper lies on its glass (`PaperOnGlass`) that nobody can read what is behind it and everybody can read what is on it.
 - **A sheet and a popover have no ground of their own.** The system gives them one.
 - **Everything works without glass.** On an older system, with Reduce Transparency and with more contrast, the same things are paper with a fine edge.
 
-On the Mac all of it is in `Floating.swift`: `floats` gives a thing its glass or its paper, `FloatingGroup` holds things that float beside each other, `.dock` lays the bar, and `SidebarGround` is the ground of the list. Nothing else asks for glass.
+On the Mac all of it is in `Floating.swift`: `floats` gives a thing its glass, with a sheet of paper on it where it is read over other people's pages, `.dock` lays the bar, and `SidebarGround` is the ground of the list. Nothing else asks for glass.
 
 These rules, and every line below that says "on the Mac", are the Mac's for now. Windows, Linux, the phones and the browser follow when each is next worked on, each with the material that it has. Until then their window is a `ground` with one `sheet` on it, `window-margin` from the edge, with corners of `sheet-round`.
 

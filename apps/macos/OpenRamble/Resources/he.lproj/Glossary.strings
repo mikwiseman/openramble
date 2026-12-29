@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "מי מכתיב";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "״%@״ מסנן את רוב מה שאחרים אומרים. עדיין ייתכן שהקולות שלהם יישמעו בהקלטה שנשמרה.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "אחרי שקוראים את השורות, ״%@״ מופעל. בהגדרות אפשר לעבור ל״%@״ או למחוק את הקול שלך. הקול שלך נשאר ב-Mac הזה.";
 "My voice" = "הקול שלי";
 "Where the dictation window appears" = "איפה מופיע חלון ההכתבה";
@@ -287,6 +286,7 @@
 "On the screen" = "על המסך";
 "Languages" = "שפות";
 "Other apps" = "יישומים אחרים";
+"Search your dictations, and turn sound files into text" = "חיפוש בהכתבות שלך והפיכת קובצי קול לטקסט";
 "About Ramble" = "אודות Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "מכתיבים משהו, והמספרים שלך מופיעים כאן.";
 "Numbers" = "מספרים";
+"Only dictations still saved in Ramble count." = "נספרות רק הכתבות שעדיין נמצאות ב-Ramble.";
 
 /* SentenceView */
 "Hold %@ and speak." = "מחזיקים את %@ ומדברים.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "רוסית ואנגלית מדויקות יותר";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "בודק שוב את המילים ש-Ramble לא בטוח בהן. הטקסט מגיע רגע מאוחר יותר.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "פחות טעויות, גם ברעש וגם בלחישה. הטקסט מגיע רגע מאוחר יותר.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "לא חובה. פחות טעויות, והטקסט מגיע רגע מאוחר יותר.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "ההכתבה ממשיכה לעבוד גם בלעדיו. כדי להחזיר אותו צריך להוריד שוב %@ מ״ב.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "מודל קריאת השפתיים האופציונלי הוא FLARE © Jing-Xuan Zhang ואחרים, ברישיון MIT. הקטנו אותו.";
 "Leave out other people’s whispers" = "סינון לחישות של אחרים";
 "First add your voice and your whisper. Ramble also learns where you sit" = "קודם יש להוסיף את הקול ואת הלחישה שלך. Ramble לומד גם איפה יושבים";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "לא חובה. פחות טעויות, גם בלחישה. הטקסט מגיע רגע מאוחר יותר.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "ימים";
@@ -509,7 +508,6 @@
 "Year" = "שנה";
 "%@ spoken, not typed." = "%@ בקול, בלי להקליד.";
 "I talk most around %@." = "הכי הרבה דיבורים אצלי סביב %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "כל קו הוא שעה אחת ביום. נספרות רק הכתבות שעדיין נמצאות ב-Ramble.";
 "My fastest dictation: %@." = "ההכתבה הכי מהירה שלי: %@.";
 "%@ words a minute" = "%@ מילים בדקה";
 "Usually %@. People type about %@." = "בדרך כלל %@. בהקלדה מגיעים לכ-%@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, קריאת שפתיים";
 "Ramble, lips off" = "Ramble, בלי שפתיים";
 "Leaves out most of what others say." = "מסנן את רוב מה שאחרים אומרים.";
+"The saved sound can still have other voices in it." = "בקול שנשמר עדיין יכולים להישמע קולות אחרים.";
 "Uses the camera to understand your whisper in English." = "נעזר במצלמה כדי להבין את הלחישה שלך באנגלית.";
 "To turn it off, say “%@”." = "לכיבוי אומרים ״%@״.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble לא בטוח שזה היה הקול שלכם. אפשר ללחוץ על ״%@״ ב־Ramble.";

@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kas kalba su Ramble";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "Kai įjungta „%@“, didžioji dalis to, ką sako kiti, neužrašoma. Išsaugotame garse jų balsai vis tiek gali girdėtis.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kai perskaitysite eilutes, įsijungs „%@“. Nustatymuose galite pasirinkti „%@“ arba ištrinti savo balsą. Jūsų balsas lieka šiame Mac.";
 "My voice" = "Mano balsas";
 "Where the dictation window appears" = "Kur atsiranda diktavimo langas";
@@ -287,6 +286,7 @@
 "On the screen" = "Ekrane";
 "Languages" = "Kalbos";
 "Other apps" = "Kitos programos";
+"Search your dictations, and turn sound files into text" = "Ieškokite savo diktavimuose ir paverskite garso failus tekstu";
 "About Ramble" = "Apie Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Ką nors padiktuokite, ir čia atsiras jūsų skaičiai.";
 "Numbers" = "Skaičiai";
+"Only dictations still saved in Ramble count." = "Skaičiuojami tik diktavimai, kurie dar išsaugoti programoje Ramble.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Laikykite klavišą %@ ir kalbėkite.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Tikslesnės rusų ir anglų kalbos";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Dar kartą patikrina žodžius, dėl kurių Ramble nėra tikras. Tekstas pasirodo akimirką vėliau.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Mažiau klaidų, taip pat triukšme ir šnabždant. Tekstas pasirodo akimirką vėliau.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Neprivaloma. Mažiau klaidų, o tekstas pasirodo akimirką vėliau.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Diktavimas veikia ir be to. Norint tai susigrąžinti, reikės iš naujo atsisiųsti %@ MB.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Pasirenkamas skaitymo iš lūpų modelis yra FLARE © Jing-Xuan Zhang ir kiti, licencija MIT. Mes jį sumažinome.";
 "Leave out other people’s whispers" = "Neužrašyti kitų žmonių šnabždesio";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Pirmiausia pridėkite savo balsą ir šnabždesį. Ramble išmoksta ir tai, kur sėdite";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Neprivaloma. Mažiau klaidų, ir kai šnabždate. Tekstas pasirodo akimirką vėliau.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dienos";
@@ -509,7 +508,6 @@
 "Year" = "Metai";
 "%@ spoken, not typed." = "%@ ištarta, ne surinkta.";
 "I talk most around %@." = "Daugiausia kalbu apie %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Kiekviena linija – viena paros valanda. Skaičiuojami tik diktavimai, kurie dar išsaugoti programoje Ramble.";
 "My fastest dictation: %@." = "Greičiausias mano diktavimas: %@.";
 "%@ words a minute" = "%@ žodžių per minutę";
 "Usually %@. People type about %@." = "Paprastai %@. Žmonės renka apie %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, skaityk iš lūpų";
 "Ramble, lips off" = "Ramble, be lūpų";
 "Leaves out most of what others say." = "Neužrašo didžiosios dalies to, ką sako kiti.";
+"The saved sound can still have other voices in it." = "Išsaugotame garse vis tiek gali būti kitų balsų.";
 "Uses the camera to understand your whisper in English." = "Naudoja kamerą, kad suprastų jūsų šnabždesį angliškai.";
 "To turn it off, say “%@”." = "Kad išjungtumėte, pasakykite „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nėra tikras, kad tai buvote jūs. Spustelėkite „%@“ Ramble programoje.";

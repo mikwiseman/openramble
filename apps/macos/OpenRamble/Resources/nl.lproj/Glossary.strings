@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Wie dicteert";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "“%@” laat het meeste weg van wat anderen zeggen. In het bewaarde geluid kunnen hun stemmen nog te horen zijn.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Als je de regels hebt voorgelezen, gaat “%@” aan. In Instellingen kun je overschakelen naar “%@” of je stem verwijderen. Je stem blijft op deze Mac.";
 "My voice" = "Mijn stem";
 "Where the dictation window appears" = "Waar het dicteervenster verschijnt";
@@ -287,6 +286,7 @@
 "On the screen" = "Op het scherm";
 "Languages" = "Talen";
 "Other apps" = "Andere apps";
+"Search your dictations, and turn sound files into text" = "Zoek in je dictaten en maak tekst van geluidsbestanden";
 "About Ramble" = "Over Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Dicteer iets, en je cijfers verschijnen hier.";
 "Numbers" = "Cijfers";
+"Only dictations still saved in Ramble count." = "Alleen dictaten die nog in Ramble staan, tellen mee.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Houd %@ ingedrukt en praat.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Nauwkeuriger Russisch en Engels";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Controleert de woorden waar Ramble niet zeker van is nog een keer. Je tekst komt een moment later.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Minder fouten, ook bij lawaai en als je fluistert. Je tekst komt een moment later.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Optioneel. Minder fouten, en je tekst komt een moment later.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Ook zonder kun je blijven dicteren. Om het terug te krijgen, download je opnieuw %@ MB.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "De optionele liplezer is FLARE © Jing-Xuan Zhang en anderen, met licentie MIT. We maakten hem kleiner.";
 "Leave out other people’s whispers" = "Laat gefluister van anderen weg";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Voeg eerst je stem en je gefluister toe. Ramble leert ook waar je zit";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Optioneel. Minder fouten, ook als je fluistert. Je tekst komt een moment later.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dagen";
@@ -509,7 +508,6 @@
 "Year" = "Jaar";
 "%@ spoken, not typed." = "%@ gesproken, niet getypt.";
 "I talk most around %@." = "Ik praat het meest rond %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Elke lijn is één uur van de dag. Alleen dictaten die nog in Ramble staan, tellen mee.";
 "My fastest dictation: %@." = "Mijn snelste dictaat: %@.";
 "%@ words a minute" = "%@ woorden per minuut";
 "Usually %@. People type about %@." = "Meestal %@. Mensen typen er ongeveer %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, lees mijn lippen";
 "Ramble, lips off" = "Ramble, liplezen uit";
 "Leaves out most of what others say." = "Laat het meeste weg van wat anderen zeggen.";
+"The saved sound can still have other voices in it." = "In het bewaarde geluid kunnen nog andere stemmen zitten.";
 "Uses the camera to understand your whisper in English." = "Gebruikt de camera om je gefluister in het Engels te verstaan.";
 "To turn it off, say “%@”." = "Uitzetten? Zeg “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble weet niet zeker of jij het was. Klik in Ramble op “%@”.";

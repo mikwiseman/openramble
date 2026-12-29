@@ -20,6 +20,6 @@ One window: everything that was said on the left, one page beside it, and Record
 | Mac | `RambleWindow` | `apps/macos/OpenRamble/UI/Window/RambleWindow.swift` |
 | Mac, where it is | `WindowPage` | `apps/macos/OpenRamble/UI/Window/WindowPage.swift` |
 | Mac, a page | `PageScroll`, `PageWithFoot`, `PageTitle` | `apps/macos/OpenRamble/UI/Window/WindowControls.swift` |
-| Mac, what floats | `floats`, `FloatingGroup`, `Dock`, `SidebarGround` | `apps/macos/OpenRamble/UI/Floating.swift` |
+| Mac, what floats | `floats`, `Dock`, `SidebarGround` | `apps/macos/OpenRamble/UI/Floating.swift` |
 | Mac, one thing at a time | `CalmStage`, `StageFoot`, `StageButton` | `apps/macos/OpenRamble/UI/Window/CalmStage.swift` |
 | iPhone | `RootView` | `apps/ios/OpenRamble/UI/RootView.swift` |

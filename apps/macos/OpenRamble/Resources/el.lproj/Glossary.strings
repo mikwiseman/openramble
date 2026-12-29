@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Ποιος υπαγορεύει";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "Το «%@» αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι. Οι φωνές τους μπορεί να ακούγονται στον αποθηκευμένο ήχο.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Μόλις διαβάσετε τις γραμμές, ενεργοποιείται το «%@». Στις Ρυθμίσεις μπορείτε να επιλέξετε «%@» ή να διαγράψετε τη φωνή σας. Η φωνή σας μένει σε αυτό το Mac.";
 "My voice" = "Η φωνή μου";
 "Where the dictation window appears" = "Πού εμφανίζεται το παράθυρο υπαγόρευσης";
@@ -287,6 +286,7 @@
 "On the screen" = "Στην οθόνη";
 "Languages" = "Γλώσσες";
 "Other apps" = "Άλλες εφαρμογές";
+"Search your dictations, and turn sound files into text" = "Αναζητήστε στις υπαγορεύσεις σας και μετατρέψτε αρχεία ήχου σε κείμενο";
 "About Ramble" = "Σχετικά με το Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Υπαγορεύστε κάτι και οι αριθμοί σας θα εμφανιστούν εδώ.";
 "Numbers" = "Αριθμοί";
+"Only dictations still saved in Ramble count." = "Μετρούν μόνο οι υπαγορεύσεις που υπάρχουν ακόμη στο Ramble.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Κρατήστε το %@ και μιλήστε.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Πιο ακριβή ρωσικά και αγγλικά";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Ελέγχει ξανά τις λέξεις για τις οποίες το Ramble δεν είναι σίγουρο. Το κείμενο έρχεται λίγο αργότερα.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Λιγότερα λάθη, ακόμη και με θόρυβο ή όταν ψιθυρίζετε. Το κείμενο έρχεται λίγο αργότερα.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Προαιρετικό. Λιγότερα λάθη, και το κείμενο αργεί λίγο.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Η υπαγόρευση λειτουργεί και χωρίς αυτό. Για να το έχετε ξανά, θα κατεβάσετε πάλι %@ MB.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Το προαιρετικό μοντέλο ανάγνωσης χειλιών είναι το FLARE © Jing-Xuan Zhang και άλλοι, με άδεια MIT. Το κάναμε μικρότερο.";
 "Leave out other people’s whispers" = "Χωρίς τους ψιθύρους άλλων";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Προσθέστε πρώτα τη φωνή και τον ψίθυρό σας. Το Ramble μαθαίνει και πού κάθεστε";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Προαιρετικό. Λιγότερα λάθη, και στον ψίθυρο. Το κείμενο αργεί λίγο.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Ημέρες";
@@ -509,7 +508,6 @@
 "Year" = "Έτος";
 "%@ spoken, not typed." = "%@ με τη φωνή, όχι με το πληκτρολόγιο.";
 "I talk most around %@." = "Μιλάω περισσότερο γύρω στις %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Κάθε γραμμή είναι μία ώρα της ημέρας. Μετρούν μόνο οι υπαγορεύσεις που υπάρχουν ακόμη στο Ramble.";
 "My fastest dictation: %@." = "Η πιο γρήγορη υπαγόρευσή μου: %@.";
 "%@ words a minute" = "%@ λέξεις το λεπτό";
 "Usually %@. People type about %@." = "Συνήθως %@. Στο πληκτρολόγιο είναι περίπου %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, διάβασε τα χείλη μου";
 "Ramble, lips off" = "Ramble, χωρίς χείλη";
 "Leaves out most of what others say." = "Αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι.";
+"The saved sound can still have other voices in it." = "Στον αποθηκευμένο ήχο μπορεί να υπάρχουν και άλλες φωνές.";
 "Uses the camera to understand your whisper in English." = "Χρησιμοποιεί την κάμερα για να καταλαβαίνει τον ψίθυρό σας στα αγγλικά.";
 "To turn it off, say “%@”." = "Για απενεργοποίηση πείτε «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Κάντε κλικ στο «%@» στο Ramble.";

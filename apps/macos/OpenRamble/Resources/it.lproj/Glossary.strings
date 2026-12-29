@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Chi viene ascoltato da Ramble";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "“%@” esclude la maggior parte di quello che dicono gli altri. Nell’audio salvato le loro voci possono comunque sentirsi.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Quando avrai letto le frasi, si attiverà “%@”. In Impostazioni puoi passare a “%@” o eliminare la tua voce, che resta su questo Mac.";
 "My voice" = "La mia voce";
 "Where the dictation window appears" = "Posizione della finestra di dettatura";
@@ -287,6 +286,7 @@
 "On the screen" = "Sullo schermo";
 "Languages" = "Lingue";
 "Other apps" = "Altre app";
+"Search your dictations, and turn sound files into text" = "Cerca nelle tue dettature e trasforma i file audio in testo";
 "About Ramble" = "Informazioni su Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Detta qualcosa e qui appariranno i tuoi numeri.";
 "Numbers" = "Numeri";
+"Only dictations still saved in Ramble count." = "Contano solo le dettature ancora salvate in Ramble.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Tieni premuto %@ e parla.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Russo e inglese più precisi";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Ricontrolla le parole di cui Ramble non è sicuro. Il testo arriva un attimo dopo.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Meno errori, anche in mezzo al rumore e quando sussurri. Il testo arriva un attimo dopo.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Facoltativo. Meno errori, e il testo arriva un attimo dopo.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Puoi continuare a dettare. Per riavere tutto dovrai scaricare di nuovo %@ MB.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Il modello facoltativo di lettura labiale è FLARE © Jing-Xuan Zhang e altri, con licenza MIT. Lo abbiamo reso più piccolo.";
 "Leave out other people’s whispers" = "Escludi i sussurri degli altri";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Prima aggiungi la tua voce e il tuo sussurro. Ramble impara anche dove siedi";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Facoltativo. Meno errori, anche quando sussurri. Il testo arriva un attimo dopo.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Giorni";
@@ -509,7 +508,6 @@
 "Year" = "Anno";
 "%@ spoken, not typed." = "%@ a voce, non alla tastiera.";
 "I talk most around %@." = "Parlo di più verso le %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Ogni linea è un’ora della giornata. Contano solo le dettature ancora salvate in Ramble.";
 "My fastest dictation: %@." = "La mia dettatura più veloce: %@.";
 "%@ words a minute" = "%@ parole al minuto";
 "Usually %@. People type about %@." = "Di solito %@. Alla tastiera se ne scrivono circa %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, leggi le mie labbra";
 "Ramble, lips off" = "Ramble, basta labbra";
 "Leaves out most of what others say." = "Esclude la maggior parte di quello che dicono gli altri.";
+"The saved sound can still have other voices in it." = "Nell’audio salvato possono esserci comunque altre voci.";
 "Uses the camera to understand your whisper in English." = "Usa la fotocamera per capirti quando sussurri in inglese.";
 "To turn it off, say “%@”." = "Per disattivarlo, di’ “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble non è sicuro che fossi tu. Fai clic su “%@” in Ramble.";

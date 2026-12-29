@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Vem som dikterar";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "”%@” utelämnar det mesta som andra säger. Deras röster kan ändå finnas i det sparade ljudet.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "När du har läst raderna slås ”%@” på. I Inställningar kan du byta till ”%@” eller radera din röst. Den stannar på den här Macen.";
 "My voice" = "Min röst";
 "Where the dictation window appears" = "Var dikteringsfönstret visas";
@@ -287,6 +286,7 @@
 "On the screen" = "På skärmen";
 "Languages" = "Språk";
 "Other apps" = "Andra appar";
+"Search your dictations, and turn sound files into text" = "Sök i dina dikteringar och gör ljudfiler till text";
 "About Ramble" = "Om Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Diktera något, så visas dina siffror här.";
 "Numbers" = "Siffror";
+"Only dictations still saved in Ramble count." = "Bara dikteringar som fortfarande finns i Ramble räknas.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Håll ned %@ och prata.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Mer exakt ryska och engelska";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Dubbelkollar de ord som Ramble är osäker på. Texten kommer ett ögonblick senare.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Färre fel, även i buller och när du viskar. Texten kommer ett ögonblick senare.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Valfritt. Färre fel, och texten kommer ett ögonblick senare.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Diktering fungerar även utan. För att få tillbaka det hämtar du %@ MB igen.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valfria läppläsaren är FLARE © Jing-Xuan Zhang m.fl., licensierad under MIT. Vi har gjort den mindre.";
 "Leave out other people’s whispers" = "Utelämna andras viskningar";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Lägg först till din röst och din viskning. Ramble lär sig också var du sitter";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valfritt. Färre fel, även när du viskar. Texten kommer ett ögonblick senare.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dagar";
@@ -509,7 +508,6 @@
 "Year" = "År";
 "%@ spoken, not typed." = "%@ talade, inte skrivna.";
 "I talk most around %@." = "Jag pratar mest runt %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Varje linje är en timme på dagen. Bara dikteringar som fortfarande finns i Ramble räknas.";
 "My fastest dictation: %@." = "Min snabbaste diktering: %@.";
 "%@ words a minute" = "%@ ord i minuten";
 "Usually %@. People type about %@." = "Vanligtvis %@. Folk skriver ungefär %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, läs mina läppar";
 "Ramble, lips off" = "Ramble, läppar av";
 "Leaves out most of what others say." = "Utelämnar det mesta som andra säger.";
+"The saved sound can still have other voices in it." = "Det kan ändå finnas andra röster i det sparade ljudet.";
 "Uses the camera to understand your whisper in English." = "Använder kameran för att förstå när du viskar på engelska.";
 "To turn it off, say “%@”." = "Stäng av genom att säga ”%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble är inte säker på att det var du. Klicka på ”%@” i Ramble i stället.";

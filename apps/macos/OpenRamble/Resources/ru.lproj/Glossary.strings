@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Кто диктует";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "«%@» не записывает большую часть того, что говорят другие. В сохранённом звуке их голоса могут остаться.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Когда вы прочитаете строки, включится «%@». В Настройках можно выбрать «%@» или удалить свой голос. Он остаётся на этом Mac.";
 "My voice" = "Мой голос";
 "Where the dictation window appears" = "Где появляется окно диктовки";
@@ -287,6 +286,7 @@
 "On the screen" = "На экране";
 "Languages" = "Языки";
 "Other apps" = "Другие приложения";
+"Search your dictations, and turn sound files into text" = "Ищите в своих диктовках и превращайте звуковые файлы в текст";
 "About Ramble" = "О Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Продиктуйте что-нибудь, и здесь появится ваша статистика.";
 "Numbers" = "Статистика";
+"Only dictations still saved in Ramble count." = "Считаются только диктовки, которые ещё хранятся в Ramble.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Держите %@ и говорите.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Русский и английский точнее";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Перепроверяет слова, в которых Ramble не уверен. Текст появится на мгновение позже.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Меньше ошибок, в том числе в шуме и когда вы шепчете. Текст появится на мгновение позже.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Необязательно. Меньше ошибок, а текст появится на мгновение позже.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Диктовка работает и без этого. Чтобы вернуть, нужно снова загрузить %@ МБ.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Необязательная модель чтения по губам — FLARE © Jing-Xuan Zhang и другие, лицензия MIT. Мы сделали её меньше.";
 "Leave out other people’s whispers" = "Не записывать чужой шёпот";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Сначала добавьте свой голос и шёпот. Ramble запомнит и то, где вы сидите";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Необязательно. Меньше ошибок, и в шёпоте тоже. Текст появится на мгновение позже.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Дни";
@@ -509,7 +508,6 @@
 "Year" = "Год";
 "%@ spoken, not typed." = "%@ сказано, а не напечатано.";
 "I talk most around %@." = "Больше всего я говорю около %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Каждая линия — это один час дня. Считаются только диктовки, которые ещё хранятся в Ramble.";
 "My fastest dictation: %@." = "Самая быстрая диктовка: %@.";
 "%@ words a minute" = "%@ слов/мин";
 "Usually %@. People type about %@." = "Обычно %@. Печатают люди примерно со скоростью %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, читай по губам";
 "Ramble, lips off" = "Ramble, выключи губы";
 "Leaves out most of what others say." = "Убирает большую часть чужих слов.";
+"The saved sound can still have other voices in it." = "В сохранённом звуке могут остаться другие голоса.";
 "Uses the camera to understand your whisper in English." = "Использует камеру, чтобы понимать ваш шёпот на английском.";
 "To turn it off, say “%@”." = "Чтобы выключить, скажите «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не уверен, что это были вы. Нажмите «%@» в Ramble.";

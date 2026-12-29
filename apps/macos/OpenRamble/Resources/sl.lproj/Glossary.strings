@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kdo se sliši";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "»%@« izpusti večino tega, kar govorijo drugi. V shranjenem posnetku so njihovi glasovi lahko še vedno slišni.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Ko preberete vrstice, se vklopi »%@«. V Nastavitvah lahko preklopite na »%@« ali izbrišete svoj glas. Ta ostane v tem Macu.";
 "My voice" = "Moj glas";
 "Where the dictation window appears" = "Kje se prikaže okno za narekovanje";
@@ -287,6 +286,7 @@
 "On the screen" = "Na zaslonu";
 "Languages" = "Jeziki";
 "Other apps" = "Druge aplikacije";
+"Search your dictations, and turn sound files into text" = "Iščite po svojih narekih in pretvorite zvočne datoteke v besedilo";
 "About Ramble" = "O aplikaciji Ramble";
 
 /* SaidRules */
@@ -299,6 +299,7 @@
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Narekujte nekaj in tu se bodo prikazale vaše številke.";
 "Numbers" = "Številke";
+"Only dictations still saved in Ramble count." = "Štejejo samo nareki, ki so še shranjeni v Ramblu.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Držite %@ in govorite.";
@@ -401,7 +402,6 @@
 "More accurate Russian and English" = "Natančnejši ruščina in angleščina";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Še enkrat preveri besede, o katerih Ramble ni prepričan. Besedilo pride trenutek pozneje.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Manj napak, tudi v hrupu in ko šepetate. Besedilo pride trenutek pozneje.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Neobvezno. Manj napak, besedilo pride trenutek pozneje.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Narekovanje deluje tudi brez tega. Za vrnitev bo treba znova prenesti %@ MB.";
 
 /* LearnLips */
@@ -497,7 +497,6 @@
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Neobvezni model za branje z ustnic je FLARE © Jing-Xuan Zhang in drugi, z licenco MIT. Pomanjšali smo ga.";
 "Leave out other people’s whispers" = "Izpusti tuj šepet";
 "First add your voice and your whisper. Ramble also learns where you sit" = "Najprej dodajte svoj glas in šepet. Ramble se nauči tudi, kje sedite";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Neobvezno. Manj napak, tudi pri šepetanju. Besedilo pride trenutek pozneje.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dnevi";
@@ -509,7 +508,6 @@
 "Year" = "Leto";
 "%@ spoken, not typed." = "%@ izgovorjenih, ne natipkanih.";
 "I talk most around %@." = "Največ govorim okoli %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Vsaka črta je ena ura dneva. Štejejo samo nareki, ki so še shranjeni v Ramblu.";
 "My fastest dictation: %@." = "Moj najhitrejši narek: %@.";
 "%@ words a minute" = "%@ besed na minuto";
 "Usually %@. People type about %@." = "Običajno %@. Ljudje tipkajo s hitrostjo okoli %@.";
@@ -619,6 +617,7 @@
 "Ramble, read my lips" = "Ramble, beri z ustnic";
 "Ramble, lips off" = "Ramble, izklopi ustnice";
 "Leaves out most of what others say." = "Izpusti večino tega, kar govorijo drugi.";
+"The saved sound can still have other voices in it." = "V shranjenem zvoku so lahko še vedno drugi glasovi.";
 "Uses the camera to understand your whisper in English." = "S kamero razume vaš šepet v angleščini.";
 "To turn it off, say “%@”." = "Za izklop recite »%@«.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble ni prepričan, da ste bili to vi. Raje kliknite »%@« v Ramblu.";

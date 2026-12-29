@@ -183,8 +183,7 @@ struct RambleWindow: View {
                 // The same glass as beside the page. With the white of the page in it, it was a
                 // white card: over something light the Mac makes its glass white by itself.
                 .floats(
-                    in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous),
-                    tint: Bauspiel.Palette.ground.opacity(SidebarGround.paper)
+                    in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous), paper: SidebarGround.paper
                 )
                 .padding(WindowSize.paneInset)
                 .transition(.move(edge: .leading))

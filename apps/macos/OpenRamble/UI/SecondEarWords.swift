@@ -15,16 +15,6 @@ enum SecondEarWords {
         L10n.mac("Double-checks the words Ramble isn’t sure of. Your text comes a moment later.")
     }
 
-    /// On the first start, where a language is one line like every other row.
-    static var inOneLine: String {
-        L10n.mac("Optional. Fewer mistakes, and your text comes a moment later.")
-    }
-
-    /// The same for the English one, which was taught whispers.
-    static var englishInOneLine: String {
-        L10n.mac("Optional. Fewer mistakes, also when you whisper. Your text comes a moment later.")
-    }
-
     /// The English one doesn't only check words, it writes.
     static var writesEnglish: String {
         L10n.mac("Fewer mistakes, also in noise and when you whisper. Your text comes a moment later.")
