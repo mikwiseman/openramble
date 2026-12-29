@@ -7,6 +7,8 @@ import SwiftUI
 enum StageSize {
     /// Nothing in the middle is wider.
     static let width: CGFloat = 620
+    /// Two sentences that explain, so that no word or two are left alone in the second line.
+    static let lead: CGFloat = 440
     /// What is read aloud, in the lesson of the voice.
     static let lesson: CGFloat = 560
     static let main: CGFloat = 48

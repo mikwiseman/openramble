@@ -423,7 +423,8 @@ final class WindowPicturesTests: XCTestCase {
         let ready = try await makeWorld(.firstDay)
         for language in [AppLanguage.english, .russian, .hebrew] {
             L10n.shared.language = language
-            for size in [Look.wide, Look.narrow, Look.smallest] {
+            // The second is the window as it first opens.
+            for size in [Look.wide, NSSize(width: 1_180, height: 760), Look.narrow, Look.smallest] {
                 let stage = try await show(ready, Look(size: size, isDark: language == .hebrew))
                 try await see("welcome-ready-\(language.rawValue)", on: stage) { $0.go(to: .welcome) }
             }
@@ -435,7 +436,10 @@ final class WindowPicturesTests: XCTestCase {
     /// The walk around Ramble, scene by scene. For these pictures alone:
     /// `scripts/window-pictures.sh <folder> testAround`.
     func testAround() async throws {
-        let known = try await makeWorld(.ordinary), new = try await makeWorld(.firstRun)
+        // With a reader, because only then does somebody tell what the lips brought.
+        let known = try await WindowWorld(.ordinary, recognizer: ReadinessControlledRecognizer())
+        worlds.append(known)
+        let new = try await makeWorld(.firstRun)
         known.state.makeGameOutput = { NextTable() }
         let mic = TalkingMicrophone()
         known.state.makeGameMicrophone = { _ in mic }

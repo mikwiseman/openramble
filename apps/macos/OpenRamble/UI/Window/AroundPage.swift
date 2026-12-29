@@ -148,13 +148,29 @@ struct AroundPage: View {
     }
 
     private func words(isCompact: Bool) -> some View {
-        ZStack(alignment: .top) {
-            AroundWords(
-                state: state, window: window, isAgain: isAgain, ear: ear,
-                localTrial: localTrial, isCompact: isCompact, isWhispering: isListening
-            )
-            .id(scene)
-            .transition(.asymmetric(insertion: comes, removal: .identity))
+        VStack(spacing: 14) {
+            // It stays while the words under it change, and answers who says hello to it.
+            if hasMouth(isCompact: isCompact) {
+                SpeakingMouth(isMoving: scene == .say ? ear.isHeard : scene == .lips && isListening)
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
+            }
+            ZStack(alignment: .top) {
+                AroundWords(
+                    state: state, window: window, isAgain: isAgain, ear: ear,
+                    localTrial: localTrial, isCompact: isCompact
+                )
+                .id(scene)
+                .transition(.asymmetric(insertion: comes, removal: .identity))
+            }
+        }
+    }
+
+    /// The other scenes have the key, or lines to read.
+    private func hasMouth(isCompact: Bool) -> Bool {
+        switch scene {
+        case .hello, .say, .typing, .wait, .better: true
+        case .lips: !isCompact
+        case .key, .whisper, .reading, .teachLips, .over: false
         }
     }
 
@@ -174,15 +190,8 @@ struct AroundPage: View {
                     if scene != .wait { AroundDownload(state: state).fixedSize().offset(y: 18) }
                 }
             if mayBeLeft {
-                if isAgain {
-                    // Where a sentence is spoken, Escape takes it back.
-                    StageClose(key: scene.hasPad(state) ? nil : .cancelAction, act: leave)
-                } else {
-                    Button(L10n.mac("Skip setup"), action: leave)
-                        .buttonStyle(.pill(.quiet))
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.trailing, 16)
-                }
+                // Where a sentence is spoken, Escape takes it back.
+                StageClose(key: scene.hasPad(state) || !isAgain ? nil : .cancelAction, act: leave)
             }
         }
     }
@@ -237,8 +246,6 @@ private struct AroundWords: View {
     var ear: AroundEar
     var localTrial: WelcomeLocalTrial
     let isCompact: Bool
-    /// The microphone is open, and the mouth moves with whoever whispers.
-    let isWhispering: Bool
 
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -265,38 +272,35 @@ private struct AroundWords: View {
 
     // MARK: The scenes
 
-    /// The picture has air of its own over the lips and under them, so what is under it comes closer.
-    private func mouth(isMoving: Bool) -> some View {
-        ReedPictureView(.mouthAlone, isOn: true, isHovered: isMoving, zoom: AroundStage.mouthZoom)
-            .frame(width: AroundStage.mouth.width, height: AroundStage.mouth.height)
-            .padding(.vertical, -20)
-    }
-
-    /// Somebody talks. It says it once and then rests.
     @ViewBuilder
     private var hello: some View {
-        mouth(isMoving: false)
-        Text(L10n.mac("Talk instead of typing."))
-            .written(isCompact ? WindowType.sentence : WindowType.welcome)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
+        FittingTitle(
+            words: L10n.mac("Talk instead of typing."),
+            sizes: isCompact ? [WindowType.sentence, WindowType.sentenceNarrow] : FittingTitle.welcome
+        )
         lead(L10n.mac("Ramble writes what you say. It all happens on this Mac."))
+        underTheLead {}
+    }
+
+    /// One place under the words, on every page with the mouth and as high with nothing in it: so
+    /// the mouth and the title stand still from page to page.
+    private func underTheLead(@ViewBuilder _ thing: () -> some View) -> some View {
+        ZStack(content: thing)
+            .frame(maxWidth: .infinity, minHeight: AroundStage.sign, alignment: .top)
+            .padding(.top, 10)
     }
 
     @ViewBuilder
     private var say: some View {
         title(ear.isHeard ? L10n.mac("Ramble hears you.") : L10n.mac("Say hello."))
         lead(sayLead)
-        if ear.isDeaf {
-            ListeningMicrophone(state: state)
-        } else {
-            // The sign of an open microphone, as in the small window: it moves with the voice.
-            ZStack {
-                if ear.isOpen { ListeningSign(isHearing: true) { [ear] in ear.wind } }
+        underTheLead {
+            if ear.isDeaf {
+                ListeningMicrophone(state: state)
+            } else if ear.isOpen {
+                // The sign of an open microphone, as in the small window: it moves with the voice.
+                ListeningSign(isHearing: true) { [ear] in ear.wind }
             }
-            .frame(minHeight: AroundStage.sign)
-            .padding(.top, 10)
         }
     }
 
@@ -312,6 +316,7 @@ private struct AroundWords: View {
     private var typing: some View {
         title(L10n.mac("Let Ramble type for you."))
         lead(state.typingStep.hint)
+        underTheLead {}
     }
 
     /// Nobody has to stay for it: the download goes on without this page.
@@ -320,7 +325,7 @@ private struct AroundWords: View {
         let model = WelcomeModel(state.modelState, status: state.speechModelStatus)
         title(L10n.mac("One download, then you can talk."))
         lead(model.hint).monospacedDigit()
-        ZStack {
+        underTheLead {
             if let share = model.progress {
                 ProgressView(value: min(max(share, 0), 1))
                     .progressViewStyle(.linear)
@@ -329,7 +334,6 @@ private struct AroundWords: View {
                     .accessibilityHidden(true)
             }
         }
-        .frame(minHeight: 24)
         .onChange(of: state.speechModelStatus.announcement) { _, now in
             SystemAccessibilityAnnouncer().announce(now, urgent: state.speechModelStatus.tone == .failure)
         }
@@ -351,13 +355,13 @@ private struct AroundWords: View {
     /// The same words as in the small window after somebody's first whisper.
     @ViewBuilder
     private var better: some View {
-        title(VoiceOfferCopy.message(for: .betterEnglish))
+        // A long question, so it is a size smaller at every width.
+        title(VoiceOfferCopy.message(for: .betterEnglish), WindowType.sentenceNarrow)
         lead(VoiceOffer.size(state.voicePack.megabytes(for: .english)))
     }
 
     @ViewBuilder
     private var lips: some View {
-        if !isCompact { mouth(isMoving: isWhispering) }
         hold(.whisper)
         if AroundScene.lips.hasPad(state) {
             pad(.lips)
@@ -433,9 +437,9 @@ private struct AroundWords: View {
         )
     }
 
-    private func title(_ text: String) -> some View {
+    private func title(_ text: String, _ size: WindowType.Role? = nil) -> some View {
         Text(text)
-            .written(role)
+            .written(size ?? role)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .contentTransition(.opacity)
@@ -690,6 +694,42 @@ enum AroundStage {
     static let mouth = CGSize(width: 340, height: 160)
     /// The mouth of Home's card, seen from closer.
     static let mouthZoom: CGFloat = 1.5
+}
+
+/// Somebody talks. It says it once and then rests, and once more each time `isMoving` begins.
+struct SpeakingMouth: View {
+    var isMoving = false
+    var zoom = AroundStage.mouthZoom
+
+    var body: some View {
+        let size = zoom / AroundStage.mouthZoom
+        ReedPictureView(.mouthAlone, isOn: true, isHovered: isMoving, zoom: zoom)
+            .frame(width: AroundStage.mouth.width * size, height: AroundStage.mouth.height * size)
+            // The picture has air of its own over the lips and under them, so the words come closer.
+            .padding(.vertical, -20 * size)
+    }
+}
+
+/// As large as one line allows: the first words of Ramble are short in one language and long in
+/// another.
+struct FittingTitle: View {
+    static let welcome = [WindowType.welcome, WindowType.sentence, WindowType.sentenceNarrow]
+
+    let words: String
+    /// The largest first.
+    let sizes: [WindowType.Role]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(sizes.indices, id: \.self) { at in
+                Text(words)
+                    .written(sizes[at])
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+    }
 }
 
 /// How far the walk or a lesson is: a dot for every step, dark once it is done, and the one that

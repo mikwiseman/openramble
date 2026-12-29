@@ -79,11 +79,15 @@ struct WelcomePage: View {
 
     @ViewBuilder
     private func setupWords(isCompact: Bool) -> some View {
+        if !isCompact {
+            // It speaks once, and once more as soon as Ramble may listen.
+            SpeakingMouth(isMoving: state.microphoneGranted, zoom: 1)
+        }
         VStack(spacing: isCompact ? 6 : 10) {
-            Text(L10n.mac("Talk instead of typing."))
-                .written(isCompact ? WindowType.sentenceNarrow : WindowType.welcome)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            FittingTitle(
+                words: L10n.mac("Talk instead of typing."),
+                sizes: isCompact ? [WindowType.sentenceNarrow] : FittingTitle.welcome
+            )
             Text(L10n.mac("Ramble writes what you say. It all happens on this Mac."))
                 .written(WindowType.lead, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -457,11 +461,7 @@ struct WelcomeTryItView: View {
         // Who can't see the line under the words of the lips hears them here.
         let underlined = dare == .lips && hasSentence && signs?.lips == .brought ? signs?.line?.arrivals : nil
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            if isDone {
-                ToolIcon(symbol: "checkmark", size: 16)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .accessibilityHidden(true)
-            } else if told != nil || isProblem {
+            if isDone || told != nil || isProblem {
                 SignView(sign: isProblem ? .need : .done, size: 16)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
                     .accessibilityHidden(true)
@@ -471,7 +471,7 @@ struct WelcomeTryItView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(minHeight: WindowType.lead.lineHeight)
+        .frame(maxWidth: dare == .lips ? StageSize.lead : .infinity, minHeight: WindowType.lead.lineHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [told ?? text, underlined].compactMap(\.self).joined(separator: " ")))
         // Of a first sentence that isn't only a try, the message tells the same.
@@ -938,6 +938,8 @@ private struct StepRow<Control: View>: View {
                     .monospacedDigit()
             }
             .fixedSize(horizontal: false, vertical: true)
+            // Two lines have as much air to the lines between the rows as one.
+            .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
             .accessibilityValue(isDone ? L10n.tr("Done") : "")
             HStack(spacing: 8) {
