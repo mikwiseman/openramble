@@ -221,6 +221,8 @@ struct WelcomeTryItView: View {
         (isTrialDictating && (state.dictationState == .preparing || state.dictationState == .listening))
             || localTrial.phase == .listening
     }
+    /// The red dot asks the person to speak, so it waits for the microphone, as the panel does.
+    private var saysListening: Bool { isListening && (state.microphoneHears || localTrial.phase == .listening) }
     private var isWriting: Bool {
         (isTrialDictating && (state.dictationState == .transcribing || state.dictationState == .inserting))
             || localTrial.phase == .transcribing
@@ -467,7 +469,7 @@ struct WelcomeTryItView: View {
 
     private func scratchpad(compact: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        let borderColor: Color = if isListening {
+        let borderColor: Color = if saysListening {
             Bauspiel.Palette.live.opacity(0.55)
         } else if contrast == .increased {
             Bauspiel.Palette.edge
@@ -483,14 +485,14 @@ struct WelcomeTryItView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Bauspiel.Palette.well, in: shape)
         .overlay {
-            shape.strokeBorder(borderColor, lineWidth: isListening ? 1.5 : 1)
+            shape.strokeBorder(borderColor, lineWidth: saysListening ? 1.5 : 1)
         }
-        .animation(still ? nil : Bauspiel.Motion.quick, value: isListening)
+        .animation(still ? nil : Bauspiel.Motion.quick, value: saysListening)
     }
 
     private var scratchpadHeader: some View {
         HStack(spacing: 8) {
-            if isListening {
+            if saysListening {
                 Circle()
                     .fill(Bauspiel.Palette.live)
                     .frame(width: 8, height: 8)

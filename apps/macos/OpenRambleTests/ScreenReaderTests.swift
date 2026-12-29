@@ -266,6 +266,43 @@ final class ScreenReaderTests: XCTestCase {
         }
     }
 
+    /// macOS may need most of a second for the microphone. "Listening" asks the person to
+    /// speak, so the page waits for the microphone, as the panel and the menu bar do.
+    func testWelcomeSaysListeningOnceTheMicrophoneHears() async throws {
+        try harness.installModelMarker()
+        harness.targetOverride = TargetApplication(
+            bundleIdentifier: Bundle.main.bundleIdentifier,
+            processIdentifier: ProcessInfo.processInfo.processIdentifier,
+            localizedName: "Ramble"
+        )
+        let state = harness.makeState()
+        await state.refreshModelState()
+        let model = WindowModel()
+        model.go(to: .welcome)
+        model.welcomeStage = .tryIt
+        let host = showFront(WelcomePage(state: state, window: model))
+        try await wait("scratchpad editor focused") { host.firstResponder is NSTextView }
+        let listening = L10n.tr("Listening"), hint = L10n.mac("Let go when you are done. Escape cancels it.")
+
+        await harness.capture.holdStarts()
+        await harness.capture.holdWake()
+        harness.monitor.onPress?()
+        try await wait("the page knows of the press") { self.axStrings().contains(hint) }
+        XCTAssertEqual(state.dictationState, .preparing)
+        XCTAssertFalse(axStrings().contains(listening), "the microphone isn't even open")
+
+        await harness.capture.releaseStarts()
+        try await wait("the microphone is open") { state.dictationState == .listening }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(axStrings().contains(listening), "it is open and hears nothing yet")
+
+        await harness.capture.releaseWake()
+        try await wait("the page says it") { self.axStrings().contains(listening) }
+        XCTAssertEqual(state.menuBarState, .listening)
+        harness.monitor.onRelease?()
+        try await wait("the take is over") { state.dictationState == .idle }
+    }
+
     /// A late activation notification correcting the destination to Notes within
     /// 250 ms must stop live preview words from appearing in Welcome.
     func testWelcomeScratchpadHidesLivePreviewAfterLateActivationToOtherApp() async throws {
