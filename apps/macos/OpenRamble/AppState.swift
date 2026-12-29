@@ -5953,6 +5953,9 @@ public final class AppState {
 
     @ObservationIgnored private var macIsAsleep = false
     @ObservationIgnored private var screenIsLocked = false
+    private static var screenIsLockedNow: Bool {
+        (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    }
 
     private var sessionIsAvailable: Bool {
         !macIsAsleep && !screenIsLocked && !audience.anotherPersonIsLoggedIn
@@ -8719,6 +8722,11 @@ public final class AppState {
     )
 
     func pollPermissions() {
+        // The news that the screen is open again can get lost. The key must not stay dead for it.
+        if screenIsLocked, !Self.screenIsLockedNow {
+            screenIsLocked = false
+            applyDictationKeys()
+        }
         let reader = permissions
         Self.permissionQueue.async { [weak self, awaitingGameGrant = gamePermissionTask != nil && !microphoneGranted] in
             let accessibility = reader.accessibilityGranted
