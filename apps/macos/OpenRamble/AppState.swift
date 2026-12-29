@@ -1178,14 +1178,15 @@ public final class AppState {
         /// The sentence without the lips, and with them.
         let line: WindLine?
 
-        init(_ signs: TakeSigns) {
+        init(_ signs: TakeSigns, _ report: LipsReport?) {
             session = signs.session
             line = signs.sawLips
                 ? signs.withoutLips.map { WindLine(heard: $0, written: signs.withLips ?? signs.text) }
                 : nil
             let isUnknown = signs.sawLips && signs.withLips != nil && signs.withoutLips == nil
             lips = isUnknown
-                ? nil : LipsTold(isWhispered: signs.isWhispered, sawLips: signs.sawLips, line: line)
+                ? nil
+                : LipsTold(isWhispered: signs.isWhispered, sawLips: signs.sawLips, line: line, report: report)
         }
     }
     private(set) var padSigns: PadSigns?
@@ -1936,15 +1937,6 @@ public final class AppState {
     @ObservationIgnored private var cancelledContinuingSessions: Set<DictationSessionID> = []
     public var shapedRambles: [UUID: ShapedRamble] = [:]
     public var shapingEntryID: UUID?
-
-    public var targetAppLockEnabled: Bool {
-        didSet {
-            guard oldValue != targetAppLockEnabled else { return }
-            defaults.set(targetAppLockEnabled, forKey: RoadmapKeys.targetAppLockEnabled)
-            if !targetAppLockEnabled { lockedOriginTarget = nil }
-        }
-    }
-    public var lockedOriginTarget: TargetApplication?
 
     /// Notes written by hand next to a recording, by an earlier version. They
     /// are shown and never written again.
@@ -2737,8 +2729,6 @@ public final class AppState {
         )
         quieterSoundController.appLaunched()
         self.quieterSoundController = quieterSoundController
-        targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
-            ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
             ?? SettingsDefaults.translateTargetLanguage
         sendItPolicy = SendItTargetPolicy.saved(in: environment.defaults)
@@ -3424,7 +3414,6 @@ public final class AppState {
                         self?.transcriber?.resetLiveAudioImmediately()
                     }
                     self?.prepareSecondEars()
-                    self?.lockOriginTargetIfNeeded(self?.controller?.takeTarget)
                     self?.mediaPlaybackController.handleDictationStarted()
                 }
                 self?.currentDictationSession = state == .idle ? nil : self?.controller?.currentSessionID
@@ -3471,7 +3460,6 @@ public final class AppState {
                     }
                     self?.clearFieldContext()
                     self?.clearRepoContext()
-                    self?.clearLockedOriginTarget()
                     self?.mediaPlaybackController.handleDictationEnded()
                     self?.spacebarPauseInterceptor.setActive(false)
                     self?.continuingHistoryEntryID = nil
@@ -3509,7 +3497,7 @@ public final class AppState {
                     )
                     self?.noteTakeLevel()
                     self?.captureFieldContextIfEnabled()
-                    self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.controller?.takeTarget)
+                    self?.refreshRepoContext(for: self?.controller?.takeTarget)
                     self?.warmEngineUnderVoice()
                 }
                 // The moment the person stopped speaking, before any of the
@@ -3813,7 +3801,8 @@ public final class AppState {
             }
             controller.onTakeSigns = { [weak self] signs in
                 guard let self else { return }
-                if isPadAsking { padSigns = PadSigns(signs) }
+                // The camera is done with a take before its signs come.
+                if isPadAsking { padSigns = PadSigns(signs, lastLips) }
                 guard !isPractice(signs.session) else { return }
                 countSigns(signs, id: takeSaveNotice?.entryID(for: signs.session))
             }
@@ -6224,7 +6213,6 @@ public final class AppState {
     /// Versioned What's New home card state for updating users.
     @ObservationIgnored var checkedWhatsNew = false
     var showsWhatsNewCard = false
-    @ObservationIgnored private var allowsWhisperOnlyGame = false
 
     /// Whether the person has finished setting the app up. The Welcome page
     /// says so.
@@ -9792,37 +9780,17 @@ public final class AppState {
             && (language == .english || language == .russian)
     }
 
-    /// Ungated Sleeping Goose 1-line whisper check: needs only the speech model
-    /// and a supported language, never Voice Lock enrollment.
-    var canTryWhisperOneLine: Bool {
-        modelState.isReady && GameRules.supports(L10n.shared.language)
-    }
-
-    /// Prepares the Sleeping Goose 1-line whisper check, ungated so updating
-    /// users can test whispering even before enrolling Voice Lock.
-    @discardableResult
-    func prepareWhisperOneLineCheck() -> GameRunner? {
-        guard canTryWhisperOneLine else { return nil }
-        allowsWhisperOnlyGame = !canPlayGame
-        guard let runner = game else { return nil }
-        runner.chooseRound(.whisper)
-        return runner
-    }
-
-    /// The runner for "Reed aloud" (or ungated Sleeping Goose whisper check).
+    /// The runner for "Reed aloud".
     var game: GameRunner? {
         let language = L10n.shared.language
-        let whisperOnly = !canPlayGame && allowsWhisperOnlyGame && canTryWhisperOneLine
-        guard canPlayGame || whisperOnly else {
+        guard canPlayGame else {
             if let existing = gameRunner {
                 existing.leave()
                 gameRunner = nil
             }
             return nil
         }
-        if let existing = gameRunner, existing.language == language, existing.usesVoiceLock == !whisperOnly {
-            return existing
-        }
+        if let existing = gameRunner, existing.language == language { return existing }
         gameRunner?.leave()
         nonisolated(unsafe) let defaults = self.defaults
         let inputDevice = self.inputDevice
@@ -9832,8 +9800,6 @@ public final class AppState {
         let runner = GameRunner(
             language: language,
             dictationLanguages: dictationLanguages,
-            whisperOnly: whisperOnly,
-            usesVoiceLock: !whisperOnly,
             defaults: defaults,
             resolveInput: {
                 let explicitUID = defaults.string(forKey: Keys.inputDevice)
@@ -9867,10 +9833,7 @@ public final class AppState {
             },
             streamStallTimeout: gameStreamStallTimeout
         )
-        runner.onLeave = { [weak self, gameDiarizer] in
-            self?.allowsWhisperOnlyGame = false
-            Task { await gameDiarizer.unload() }
-        }
+        runner.onLeave = { [gameDiarizer] in Task { await gameDiarizer.unload() } }
         gameRunner = runner
         return runner
     }

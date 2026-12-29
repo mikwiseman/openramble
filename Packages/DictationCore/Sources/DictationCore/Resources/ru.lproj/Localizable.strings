@@ -862,6 +862,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble может выучить ваш шёпот по этой записи. Всё останется на этом Mac.";
 "Learn it from this one" = "Выучить по этой записи";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепчете? Ramble ошибается реже, когда знает ваш шёпот.";
+"Whispering? Ramble can make fewer mistakes in English." = "Шепчете? По-английски Ramble может ошибаться реже.";
 
 /* DraftHoldRule */
 "Held for review" = "Отложено на проверку";

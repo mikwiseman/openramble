@@ -236,9 +236,9 @@ The installer is not signed yet, so Windows warns when you start it the first ti
 New features for the Mac can reach you before they are proven. In **Settings → General**, turn on **Try new things early**. It is off until you do.
 
 - Early versions then come as updates, and each one waits for your click. They need a Mac with Apple silicon.
-- Under the switch stands what there is to try in your version, each with a switch of its own.
+- What is new in it simply works. There is nothing to choose.
 - **What worked, what didn’t?** opens a form on GitHub, which is public, or a letter in your mail app. You write it and send it yourself. Ramble sends nothing.
-- Turn it off, and all of the experiments stop at once. The next normal version takes the place of the early one.
+- Turn it off, and everything that is new stops at once. The next normal version takes the place of the early one.
 
 If your Ramble doesn't have the switch yet, get your first early version [here](https://mikwiseman.github.io/openramble/early/).
 

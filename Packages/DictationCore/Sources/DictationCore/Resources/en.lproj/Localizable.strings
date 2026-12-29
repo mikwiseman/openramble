@@ -862,6 +862,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble can learn your whisper from this one. It stays on this Mac.";
 "Learn it from this one" = "Learn it from this one";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Whispering? Ramble makes fewer mistakes once it knows your whisper.";
+"Whispering? Ramble can make fewer mistakes in English." = "Whispering? Ramble can make fewer mistakes in English.";
 
 /* DraftHoldRule */
 "Held for review" = "Held for review";

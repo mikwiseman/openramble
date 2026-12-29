@@ -862,6 +862,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "A Ramble ebből a felvételből megtanulhatja a suttogását. Minden ezen a Macen marad.";
 "Learn it from this one" = "Tanulja meg ebből";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Suttog? A Ramble kevesebbet hibázik, ha már ismeri a suttogását.";
+"Whispering? Ramble can make fewer mistakes in English." = "Suttog? Angolul a Ramble kevesebbet is hibázhat.";
 
 /* DraftHoldRule */
 "Held for review" = "Ellenőrzésre félretéve";

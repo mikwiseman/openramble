@@ -862,6 +862,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble kan lära sig din viskning från den här inspelningen. Allt stannar på den här Macen.";
 "Learn it from this one" = "Lär från den här";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Viskar du? Ramble gör färre fel när den känner din viskning.";
+"Whispering? Ramble can make fewer mistakes in English." = "Viskar du? På engelska kan Ramble göra färre fel.";
 
 /* DraftHoldRule */
 "Held for review" = "Hållen för granskning";

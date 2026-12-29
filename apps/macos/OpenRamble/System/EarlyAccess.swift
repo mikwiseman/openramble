@@ -18,6 +18,9 @@ struct Experiment: Identifiable, Sendable {
     /// Whether it is on for whoever tries new things early, until they say
     /// otherwise. Only for what can lose nobody's words.
     let startsOn: Bool
+    /// Whether only the person can say which of two they want. Everything else Ramble
+    /// decides by itself, and nobody has to find a switch for it.
+    var asksThePerson = false
 
     /// The small network aims the MacBook's three microphones at the person
     /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`).
@@ -25,7 +28,7 @@ struct Experiment: Identifiable, Sendable {
         id: "aimAtMe",
         title: { L10n.mac("Whisper beside people", language: $0) },
         sentence: { L10n.mac("The MacBook aims its three microphones at you. Helps most when you whisper and others talk", language: $0) },
-        startsOn: false
+        startsOn: true
     )
 
     /// Whose whisper it is, heard from where it comes (`WhisperOwnerRule`).
@@ -42,7 +45,8 @@ struct Experiment: Identifiable, Sendable {
         id: "otherRussian",
         title: { L10n.mac("Another model for Russian", language: $0) },
         sentence: { L10n.mac("“More accurate Russian” then uses TheWhisper instead of GigaAM", language: $0) },
-        startsOn: false
+        startsOn: false,
+        asksThePerson: true
     )
 
     /// "More accurate English" writes a whisper in Italian, German, French or Spanish,
@@ -56,7 +60,7 @@ struct Experiment: Identifiable, Sendable {
                 language: $0
             )
         },
-        startsOn: false
+        startsOn: true
     )
 
     /// What this version has, in the order of the page.
@@ -139,13 +143,16 @@ struct EarlyAccess: Equatable, Sendable {
         isOn && (choices[experiment.id] ?? experiment.startsOn)
     }
 
-    /// The line under the switch.
-    func hint(experiments: [Experiment] = Experiment.all, language: AppLanguage? = nil) -> String {
-        guard isOn else {
-            return L10n.mac("New features reach you first. They can still have faults", language: language)
-        }
-        return experiments.isEmpty
-            ? L10n.mac("Early versions come as updates. There is nothing to try in this one yet", language: language)
+    /// Which of them have a row under the switch: what the person once chose otherwise, so
+    /// that it can be found again, and what only they can choose.
+    func rows(of experiments: [Experiment] = Experiment.all) -> [Experiment] {
+        experiments.filter { $0.asksThePerson || (choices[$0.id] ?? $0.startsOn) != $0.startsOn }
+    }
+
+    /// The line under the switch, with these rows below it.
+    func hint(rows: [Experiment], language: AppLanguage? = nil) -> String {
+        !isOn || rows.isEmpty
+            ? L10n.mac("New features reach you first. They can still have faults", language: language)
             : L10n.mac("Early versions come as updates. Turn this off, and everything below stops", language: language)
     }
 }

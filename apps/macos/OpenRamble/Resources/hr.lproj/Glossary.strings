@@ -22,7 +22,7 @@
 "Audio unavailable" = "Zvuk nije dostupan";
 "Download again · %@ MB" = "Preuzmi ponovno · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Učenje vašeg glasa: %@ od %@ sekundi.";
-"Think out loud in a loud room." = "Razmišljajte naglas u bučnoj prostoriji.";
+"Think out loud." = "Razmišljajte naglas.";
 "Only me" = "Samo ja";
 "Everyone here" = "Svi ovdje";
 "Appearance" = "Izgled";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kad završite, pritisnite %@. Escape otkazuje diktat.";
 "Let go when you are done. Escape cancels it." = "Kad završite, pustite tipku. Escape otkazuje diktat.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Riječi stižu na mjesto kursora, u svakoj aplikaciji. Pritisnite dvaput za govor bez držanja.";
+"Your words land at the cursor, in any app." = "Riječi stižu na mjesto kursora, u svakoj aplikaciji.";
 
 /* WindowSidebar */
 "Clear search" = "Očisti pretragu";
@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Pritisnite dvaput za diktiranje bez držanja tipke. Za završetak pritisnite još jednom.";
 "Only with your hands free" = "Samo u načinu bez držanja";
 "Sound in a browser keeps playing" = "Zvuk u pregledniku i dalje svira";
-"Even if you look at another window" = "Čak i ako gledate drugi prozor";
 "Nothing is recorded until you press Record" = "Ništa se ne snima dok ne pritisnete „Snimi”";
 "Only on this Mac" = "Samo na ovom Macu";
 "Never your words" = "Bez vaših riječi";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Pauziraj glazbu dok govorim";
 "Turn sound down while I talk" = "Stišaj zvuk dok govorim";
 "Only on built-in speakers, unless Ramble detects a call" = "Samo na ugrađenim zvučnicima, osim ako Ramble otkrije poziv";
-"Write in the app I started in" = "Piši u aplikaciju u kojoj počnem";
 "Space after each dictation" = "Razmak nakon svakog diktata";
 "Sound when words did not land" = "Zvuk kad riječi ne stignu na mjesto";
 "“Send it” presses Return" = "„Send it” pritišće Return";
@@ -464,8 +462,6 @@
 "Mixing with the café…" = "Miješanje s kafićem…";
 "Speak for about 4 seconds so the café mix can run." = "Govorite oko 4 sekunde kako bi se mogao napraviti miks iz kafića.";
 "Open Voice Lock" = "Otvori Voice Lock";
-"Sleeping Goose whisper check" = "Provjera šapta";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Pročitajte jedan redak naglas, zatim šapatom i usporedite što Ramble čuje.";
 "Voice controls" = "Glasovne naredbe";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Otvorite lokalni prozor naredbi za postavke ili odabir koga Ramble sluša.";
 "Voice note or meeting" = "Glasovna bilješka ili sastanak";
@@ -482,7 +478,6 @@
 "For a group, first choose “%@”." = "Za grupu najprije odaberite „%@”.";
 "Try new things early" = "Isprobaj novosti ranije";
 "New features reach you first. They can still have faults" = "Nove značajke prvo stižu vama. Još mogu imati pogreške";
-"Early versions come as updates. There is nothing to try in this one yet" = "Rane verzije stižu kao ažuriranja. U ovoj još nema ničega za isprobati";
 "Early versions come as updates. Turn this off, and everything below stops" = "Rane verzije stižu kao ažuriranja. Isključite li ovo, sve ispod prestaje";
 "What worked, what didn’t?" = "Što je uspjelo, a što nije?";
 "You write it and send it yourself. Ramble sends nothing" = "Sami pišete i šaljete. Ramble ne šalje ništa";
@@ -534,7 +529,6 @@
 "War and Peace" = "Rat i mir";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Krenimo";
 "Starts one download, %@ MB. No account." = "Pokreće se jedno preuzimanje, %@ MB. Bez računa.";
 "Say hello." = "Recite bok.";
 "The reeds bend when Ramble hears you." = "Trska se savija kad vas Ramble čuje.";
@@ -543,23 +537,8 @@
 "Next" = "Dalje";
 "Finish" = "Završi";
 "Let Ramble type for you." = "Neka Ramble tipka umjesto vas.";
-"Now change your mind." = "Sada se predomislite.";
-"Say it just like this, in one go." = "Recite točno ovako, u jednom dahu.";
-"Ramble keeps what you meant." = "Ramble čuva ono što ste mislili.";
-"Almost. Once more, in one go." = "Skoro. Još jednom, u jednom dahu.";
-"The next table talks too." = "I za susjednim stolom se priča.";
-"Whose words do you want?" = "Čije riječi želite?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Krenimo u utorak [jesi li nahranio mačku] i pokažimo svima [dva cappuccina, molim] novu stranicu.";
-"Only your words stay." = "Ostaju samo vaše riječi.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "To je Voice Lock. Vaš glas nauči za 15 sekundi.";
-"That is Voice Lock. Ramble knows your voice already." = "To je Voice Lock. Ramble već poznaje vaš glas.";
-"Teach it my voice" = "Nauči Ramble moj glas";
-"Your voice, in a loud café." = "Vaš glas u bučnom kafiću.";
-"Ramble writes only you." = "Ramble zapisuje samo vas.";
 "It can read your lips too." = "Zna i čitati s usana.";
 "The words are on their way." = "Riječi su na putu.";
-"Go and ramble." = "Sad samo pričajte.";
-"Play it again any time: Help menu, “%@”." = "Ponovno kad god želite: izbornik Pomoć, „%@”.";
 "Show me around" = "Provedi me";
 "Also needed: “%@”, another %@ MB." = "Potrebno je i: „%@”, još %@ MB.";
 
@@ -568,13 +547,11 @@
 "Whisper a sentence." = "Šapnite rečenicu.";
 "Whispering needs no button of its own. You dictate as always." = "Za šapat nema posebne tipke. Diktirate kao i uvijek.";
 "“Nobody else has to hear this.”" = "„Nitko drugi ovo ne mora čuti.“";
-"The goose sleeps on. Whisper like this in any app." = "Guska i dalje spava. Ovako možete šaptati u svakoj aplikaciji.";
-"That woke the goose. Once more, softer." = "To je probudilo gusku. Još jednom, tiše.";
-"Hold %@ and whisper. The next table talks along." = "Držite %@ i šapćite. Susjedni stol priča uz vas.";
+"Whisper like this in any app." = "Ovako možete šaptati u svakoj aplikaciji.";
+"While you whisper, this Mac plays two people talking." = "Dok šapćete, ovaj Mac pušta razgovor dvoje ljudi.";
 "The underlined words came from your lips." = "Podcrtane riječi pročitane su s vaših usana.";
 "Your lips sent some words away." = "Vaše su usne otjerale neke riječi.";
 "Your lips changed nothing this time." = "Ovaj put vaše usne nisu ništa promijenile.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Zapisano bez vaših usana. Okrenite se prema zaslonu, pojačajte zvuk i još jednom.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble je čuo glas, a ne šapat. Još jednom, tiše.";
 "Teach my whisper" = "Nauči moj šapat";
 "Whisper, and Ramble writes it." = "Šapćite, a Ramble zapisuje.";
@@ -590,3 +567,14 @@
 "“%@” goes on, too." = "Uključuje se i „%@”.";
 "First read a few lines aloud, so that Ramble knows you." = "Najprije naglas pročitajte nekoliko redaka da vas Ramble upozna.";
 "Works together with “%@”." = "Radi zajedno s opcijom „%@”.";
+"Get it" = "Preuzmi";
+"Ramble couldn’t write that down. Say it once more." = "Ramble to nije uspio zapisati. Reci još jednom.";
+"Written without your lips this time. Once more." = "Ovaj put zapisano bez vaših usana. Još jednom.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Same usne još nisu dovoljne. Šapćite s malo daha.";
+"The camera wasn’t ready. Once more." = "Kamera nije bila spremna. Još jednom.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble nije vidio vaše lice. Pogledajte u kameru i još jednom.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Netko je kameri blizu koliko i vi. Približite se i još jednom.";
+"Ramble lost your face. Hold still, and once more." = "Ramble je izgubio vaše lice. Mirujte i još jednom.";
+"That was too long for your lips. Once more, shorter." = "To je bilo predugo za vaše usne. Još jednom, kraće.";
+"Lips are read in English only. Once more, in English." = "S usana se čita samo na engleskom. Još jednom, na engleskom.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Za usne koristite mikrofon samog MacBooka i govorite kratko.";

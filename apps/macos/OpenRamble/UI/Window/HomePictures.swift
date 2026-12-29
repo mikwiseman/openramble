@@ -6,7 +6,9 @@ import SwiftUI
 /// three voices, of which only one stays, and a mouth that says something.
 enum ReedPicture: Equatable {
     case voices
+    /// With the words under it.
     case mouth
+    case mouthAlone
 
     struct Stroke: Equatable {
         let from: CGPoint
@@ -40,7 +42,7 @@ enum ReedPicture: Equatable {
 
     func rows(in size: CGSize, _ moment: Moment) -> [Row] {
         guard size.width > 60, size.height > 20 else { return [] }
-        return self == .voices ? Self.voices(in: size, moment) : [Self.mouth(in: size, moment)]
+        return self == .voices ? Self.voices(in: size, moment) : [Self.mouth(in: size, moment, hasWords: self == .mouth)]
     }
 
     // MARK: Three voices
@@ -79,15 +81,16 @@ enum ReedPicture: Equatable {
 
     // MARK: A mouth
 
-    private static func mouth(in size: CGSize, _ moment: Moment) -> Row {
+    private static func mouth(in size: CGSize, _ moment: Moment, hasWords: Bool) -> Row {
         let still = shape(at: rest.mouth), moving = shape(at: rest.mouth + moment.time)
         let open = mix(0.02, mix(still.open, moving.open, moment.life), moment.on)
         let round = mix(0.2, mix(still.round, moving.round, moment.life), moment.on)
         let half = min(size.width * 0.27, size.height * 0.62)
         let wide = half * CGFloat(mix(1, 0.8, round))
         // It makes room for its words.
-        let tall = half * CGFloat(mix(1, 0.84, moment.on))
-        let middle = size.height * CGFloat(mix(0.5, 0.355, moment.on))
+        let gives = hasWords ? moment.on : 0
+        let tall = half * CGFloat(mix(1, 0.84, gives))
+        let middle = size.height * CGFloat(mix(0.5, 0.355, gives))
         let count = Int((wide * 2 / 7).rounded())
         var row = Row(ink: mix(0.75, 1, moment.on))
         for index in 1..<max(2, count) {

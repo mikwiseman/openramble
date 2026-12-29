@@ -22,7 +22,7 @@
 "Audio unavailable" = "Heli pole saadaval";
 "Download again · %@ MB" = "Laadi uuesti alla · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Hääle õppimine: %@ / %@ sekundit.";
-"Think out loud in a loud room." = "Mõelge valjusti lärmakas ruumis.";
+"Think out loud." = "Mõelge valjusti.";
 "Only me" = "Ainult mina";
 "Everyone here" = "Kõik siin";
 "Appearance" = "Välimus";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Lõpetamiseks vajutage klahvi %@. Escape tühistab dikteerimise.";
 "Let go when you are done. Escape cancels it." = "Lõpetamiseks laske klahv lahti. Escape tühistab dikteerimise.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Teie sõnad ilmuvad kursori kohale, igas rakenduses. Vabakäerežiimiks vajutage kaks korda.";
+"Your words land at the cursor, in any app." = "Teie sõnad ilmuvad kursori kohale, igas rakenduses.";
 
 /* WindowSidebar */
 "Clear search" = "Tühjenda otsing";
@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Käed-vabad dikteerimise alustamiseks vajuta kaks korda. Lõpetamiseks vajuta veel kord.";
 "Only with your hands free" = "Ainult vabakäerežiimis";
 "Sound in a browser keeps playing" = "Brauseri heli mängib edasi";
-"Even if you look at another window" = "Isegi kui vaatate vahepeal teist akent";
 "Nothing is recorded until you press Record" = "Midagi ei salvestata enne, kui vajutate nuppu Salvesta";
 "Only on this Mac" = "Ainult selles Macis";
 "Never your words" = "Teie sõnu logis pole";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Peata muusika minu rääkimise ajaks";
 "Turn sound down while I talk" = "Keera heli vaiksemaks minu rääkimise ajaks";
 "Only on built-in speakers, unless Ramble detects a call" = "Ainult sisseehitatud kõlarites, kui Ramble ei tuvasta kõnet";
-"Write in the app I started in" = "Kirjuta rakendusse, kus alustasin";
 "Space after each dictation" = "Tühik iga dikteerimise järel";
 "Sound when words did not land" = "Heli, kui sõnad ei jõudnud kohale";
 "“Send it” presses Return" = "„Send it“ vajutab klahvi Return";
@@ -464,8 +462,6 @@
 "Mixing with the café…" = "Sega kohviku heliga…";
 "Speak for about 4 seconds so the café mix can run." = "Räägi umbes 4 sekundit, et kohvikumiksi saaks luua.";
 "Open Voice Lock" = "Ava Voice Lock";
-"Sleeping Goose whisper check" = "Sosina test";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Loe üks rida valjusti, seejärel sosista ja võrdle, mida Ramble kuuleb.";
 "Voice controls" = "Häälkäsklused";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Ava kohalik käsuaken seadete avamiseks või kuulamisrežiimi vahetamiseks.";
 "Voice note or meeting" = "Häälmärge või koosolek";
@@ -482,7 +478,6 @@
 "For a group, first choose “%@”." = "Mitme kõneleja korral vali esmalt „%@“.";
 "Try new things early" = "Proovi uut varem";
 "New features reach you first. They can still have faults" = "Uued funktsioonid jõuavad teieni esimesena. Neis võib veel vigu olla";
-"Early versions come as updates. There is nothing to try in this one yet" = "Varased versioonid tulevad värskendustena. Selles pole veel midagi proovida";
 "Early versions come as updates. Turn this off, and everything below stops" = "Varased versioonid tulevad värskendustena. Lülitage see välja ja kõik allpool peatub";
 "What worked, what didn’t?" = "Mis toimis ja mis mitte?";
 "You write it and send it yourself. Ramble sends nothing" = "Kirjutate ja saadate ise. Ramble ei saada midagi";
@@ -534,7 +529,6 @@
 "War and Peace" = "Sõda ja rahu";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Alustame";
 "Starts one download, %@ MB. No account." = "Algab üks allalaadimine, %@ MB. Kontot pole vaja.";
 "Say hello." = "Öelge tere.";
 "The reeds bend when Ramble hears you." = "Pilliroog paindub, kui Ramble teid kuuleb.";
@@ -543,23 +537,8 @@
 "Next" = "Edasi";
 "Finish" = "Lõpeta";
 "Let Ramble type for you." = "Laske Ramble'il enda eest kirjutada.";
-"Now change your mind." = "Nüüd mõelge ümber.";
-"Say it just like this, in one go." = "Öelge see täpselt nii, ühe hingetõmbega.";
-"Ramble keeps what you meant." = "Ramble jättis alles selle, mida mõtlesite.";
-"Almost. Once more, in one go." = "Peaaegu. Veel kord, ühe hingetõmbega.";
-"The next table talks too." = "Kõrvallauas räägitakse ka.";
-"Whose words do you want?" = "Kelle sõnu te soovite?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Teeme avamise teisipäeval [kas sa kassi söötsid] ja näitame kõigile [kaks cappuccinot, palun] uut lehte.";
-"Only your words stay." = "Alles jäävad ainult teie sõnad.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "See on Voice Lock. Teie hääle õppimiseks kulub 15 sekundit.";
-"That is Voice Lock. Ramble knows your voice already." = "See on Voice Lock. Ramble juba tunneb teie häält.";
-"Teach it my voice" = "Õpeta Ramble'ile minu häält";
-"Your voice, in a loud café." = "Teie hääl lärmakas kohvikus.";
-"Ramble writes only you." = "Ramble kirjutab ainult teid.";
 "It can read your lips too." = "See oskab ka huultelt lugeda.";
 "The words are on their way." = "Sõnad on teel.";
-"Go and ramble." = "Rääkige julgelt.";
-"Play it again any time: Help menu, “%@”." = "Uuesti igal ajal: menüü Abi, „%@“.";
 "Show me around" = "Näita mulle kõike";
 "Also needed: “%@”, another %@ MB." = "Vaja on ka: „%@“, veel %@ MB.";
 
@@ -568,13 +547,11 @@
 "Whisper a sentence." = "Sosistage üks lause.";
 "Whispering needs no button of its own. You dictate as always." = "Sosistamiseks pole eraldi nuppu. Dikteerige nagu ikka.";
 "“Nobody else has to hear this.”" = "„Keegi teine ei pea seda kuulma.“";
-"The goose sleeps on. Whisper like this in any app." = "Hani magab edasi. Nii võite sosistada igas rakenduses.";
-"That woke the goose. Once more, softer." = "See äratas hane. Veel kord, vaiksemalt.";
-"Hold %@ and whisper. The next table talks along." = "Hoidke klahvi %@ all ja sosistage. Kõrvallaud räägib kaasa.";
+"Whisper like this in any app." = "Nii võite sosistada igas rakenduses.";
+"While you whisper, this Mac plays two people talking." = "Kui te sosistate, mängib see Mac kahe inimese juttu.";
 "The underlined words came from your lips." = "Allajoonitud sõnad tulid teie huultelt.";
 "Your lips sent some words away." = "Teie huuled saatsid mõne sõna minema.";
 "Your lips changed nothing this time." = "Seekord teie huuled midagi ei muutnud.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Kirjutatud ilma teie huulteta. Vaadake ekraani poole, keerake heli valjemaks ja proovige uuesti.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble kuulis häält, mitte sosinat. Veel kord, vaiksemalt.";
 "Teach my whisper" = "Õpeta minu sosin";
 "Whisper, and Ramble writes it." = "Sosistage ja Ramble kirjutab üles.";
@@ -590,3 +567,14 @@
 "“%@” goes on, too." = "Ka „%@“ lülitub sisse.";
 "First read a few lines aloud, so that Ramble knows you." = "Lugege esmalt mõni rida ette, et Ramble teid tunneks.";
 "Works together with “%@”." = "Töötab koos valikuga „%@“.";
+"Get it" = "Laadi alla";
+"Ramble couldn’t write that down. Say it once more." = "Ramble ei saanud seda kirja panna. Ütle veel kord.";
+"Written without your lips this time. Once more." = "Seekord kirjutatud ilma teie huulteta. Veel kord.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Ainult huultest veel ei piisa. Sosistage väikese hingeõhuga.";
+"The camera wasn’t ready. Once more." = "Kaamera polnud valmis. Veel kord.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble ei näinud teie nägu. Vaadake kaamerasse ja veel kord.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Keegi on kaamerale sama lähedal kui teie. Tulge lähemale ja veel kord.";
+"Ramble lost your face. Hold still, and once more." = "Ramble kaotas teie näo. Püsige paigal ja veel kord.";
+"That was too long for your lips. Once more, shorter." = "See oli huulte jaoks liiga pikk. Veel kord, lühemalt.";
+"Lips are read in English only. Once more, in English." = "Huultelt loetakse ainult inglise keeles. Veel kord, inglise keeles.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Huulte jaoks kasutage MacBooki enda mikrofoni ja rääkige lühidalt.";

@@ -19,7 +19,7 @@ struct WhatsNewCard: View {
             case .tryWhisper:
                 words([
                     L10n.mac("Whisper, and Ramble writes it."),
-                    state.aroundFacts.readsLips ? L10n.mac("It can read your lips too.") : nil,
+                    state.showsReadsMyLipsSetting ? L10n.mac("It can read your lips too.") : nil,
                 ].compactMap(\.self).joined(separator: " "))
                 Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
                     .buttonStyle(.pill(.ink))
@@ -288,7 +288,7 @@ struct WhatsNewSheet: View {
 
     private func isActionBusy(for feature: WhatsNew.Feature) -> Bool {
         switch feature {
-        case .cafeVoiceLock, .sleepingGooseWhisper:
+        case .cafeVoiceLock, .whisper:
             state.dictationState != .idle || state.meetingState != .idle
         case .voiceControls:
             state.dictationState != .idle || state.meetingState != .idle
@@ -326,13 +326,8 @@ struct WhatsNewSheet: View {
                 close(then: .page(.teachVoice))
             }
 
-        case .sleepingGooseWhisper:
-            if state.canTryWhisperOneLine {
-                state.prepareWhisperOneLineCheck()
-                close(then: .page(.game))
-            } else {
-                close(then: .setting(.speechModel))
-            }
+        case .whisper:
+            close(then: state.aroundFacts.isReady ? .tryIt(.whisper) : .setting(.speechModel))
 
         case .voiceControls:
             close(then: .voiceControl)
@@ -368,7 +363,7 @@ struct WhatsNewSheet: View {
             cafeInlineDemo
         case .voiceNoteVsMeeting:
             recordDryRunPanel
-        case .englishModel, .russianModel, .sleepingGooseWhisper, .voiceControls:
+        case .englishModel, .russianModel, .whisper, .voiceControls:
             EmptyView()
         }
     }

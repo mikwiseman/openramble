@@ -574,8 +574,6 @@ private struct VoiceModelBlock: View {
 /// separate "Learn my lips" row directly under it where there is one.
 struct VoiceCameraChoiceRow: View {
     var state: AppState
-    /// To the lesson of the voice, from a page that isn't the lesson itself.
-    var teach: (() -> Void)?
     @State private var asksToForget = false
 
     var body: some View {
@@ -599,7 +597,6 @@ struct VoiceCameraChoiceRow: View {
                         Button(settings) { state.openCameraSettings() }
                             .buttonStyle(.pill)
                     }
-                    if let teach { VoiceForTheLips(state: state, teach: teach) }
                     if forgetsSums || state.knowsYourMouth {
                         // A mouth is known again after the next clear whisper, so nobody is asked twice.
                         Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }

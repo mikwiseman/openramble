@@ -57,9 +57,6 @@ final class GameRunner: GameRunning {
     let availableRounds: [GameRound]
     let whisperSets: [FfiWhisperSet]
     let twoSets: [FfiTwoLanguageSet]
-    /// Whether the Whisper round passes Voice Lock speaker conditioning.
-    /// `false` when launched ungated (before Voice Lock is enrolled).
-    let usesVoiceLock: Bool
     private(set) var round: GameRound = .noise
     private(set) var story: Int
     private(set) var whisperSet = 0
@@ -122,8 +119,6 @@ final class GameRunner: GameRunning {
         stories: [FfiStory]? = nil,
         whisperSets: [FfiWhisperSet]? = nil,
         twoSets: [FfiTwoLanguageSet]? = nil,
-        whisperOnly: Bool = false,
-        usesVoiceLock: Bool = true,
         defaults: UserDefaults = .standard,
         storyKey: String = GameRunner.nextStoryPreferenceKey,
         resolveInput: @escaping @Sendable () -> GameInputSelection = { GameInputSelection(deviceID: nil, deviceUID: nil) },
@@ -135,21 +130,17 @@ final class GameRunner: GameRunning {
         streamStallTimeout: Duration? = GameRunner.defaultStreamStallTimeout
     ) {
         self.language = language
-        self.usesVoiceLock = usesVoiceLock
-        let loadedStories = whisperOnly ? [] : (stories ?? gameStories(language: language.rawValue))
+        let loadedStories = stories ?? gameStories(language: language.rawValue)
         self.stories = loadedStories
         let loadedWhisper = whisperSets ?? gameWhisperSets(language: language.rawValue)
         self.whisperSets = loadedWhisper
-        let pair = whisperOnly ? nil : GameRules.twoLanguagePair(dictationLanguages: dictationLanguages)
-        let loadedTwo = whisperOnly ? [] : (twoSets ?? pair.map { gameTwoLanguageSets(from: $0.from, to: $0.to) } ?? [])
+        let pair = GameRules.twoLanguagePair(dictationLanguages: dictationLanguages)
+        let loadedTwo = twoSets ?? pair.map { gameTwoLanguageSets(from: $0.from, to: $0.to) } ?? []
         self.twoSets = loadedTwo
-        var rounds: [GameRound] = whisperOnly ? [] : [.noise]
+        var rounds: [GameRound] = [.noise]
         if !loadedWhisper.isEmpty { rounds.append(.whisper) }
         if !loadedTwo.isEmpty { rounds.append(.twoLanguages) }
         self.availableRounds = rounds
-        if whisperOnly, !loadedWhisper.isEmpty {
-            self.round = .whisper
-        }
         self.defaults = defaults
         self.storyKey = storyKey
         self.story = Self.savedStoryIndex(in: defaults, key: storyKey, count: loadedStories.count)
@@ -738,8 +729,7 @@ final class GameRunner: GameRunning {
 
     private func drainWrites(for run: UInt64) async {
         while runID == run, let page = pendingWrites.first?.page {
-            let withVoice = round == .whisper ? usesVoiceLock : true
-            let words = await write(run: run, withVoice: withVoice)
+            let words = await write(run: run, withVoice: true)
             guard runID == run else { return }
             switch round {
             case .noise:

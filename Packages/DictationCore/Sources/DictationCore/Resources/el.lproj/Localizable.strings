@@ -862,6 +862,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Το Ramble μπορεί να μάθει τον ψίθυρό σας από αυτή την εγγραφή. Όλα μένουν σε αυτό το Mac.";
 "Learn it from this one" = "Μάθε τον από αυτήν";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Ψιθυρίζετε; Το Ramble κάνει λιγότερα λάθη μόλις γνωρίσει τον ψίθυρό σας.";
+"Whispering? Ramble can make fewer mistakes in English." = "Ψιθυρίζετε; Το Ramble μπορεί να κάνει λιγότερα λάθη στα αγγλικά.";
 
 /* DraftHoldRule */
 "Held for review" = "Κρατήθηκε για έλεγχο";

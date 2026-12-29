@@ -463,7 +463,7 @@ struct TryItButton: View {
     let scene: AroundScene
 
     var body: some View {
-        if state.aroundFacts.isReady {
+        if scene == .lips ? state.mayTryLips : state.aroundFacts.isReady {
             Button(L10n.mac("Try it")) { window.carryOut(.tryIt(scene)) }
                 .buttonStyle(.pill)
                 .accessibilityHint(scene == .lips ? Setting.readsMyLips.title : L10n.mac("Whisper a sentence."))
@@ -491,8 +491,11 @@ struct ReadsMyLipsRow: View {
                 RowProgress(name: Setting.readsMyLips.title, fraction: progress, label: download?.progressLabel)
             }
             if let action = download?.action {
-                Button(action.title) { state.voicePack.perform(action) }
-                    .buttonStyle(.pill)
+                Button(action.title) {
+                    // As on Home: everything that the lips need comes with one click.
+                    if case .download = action { state.fetchLipsModels() } else { state.voicePack.perform(action) }
+                }
+                .buttonStyle(.pill)
             }
             if let settings = refusal?.settingsTitle {
                 Button(settings) { state.openCameraSettings() }

@@ -710,6 +710,52 @@ final class VoiceOfferPolicyTests: XCTestCase {
         XCTAssertEqual(asked, [.offer(.firstWhisper), .suppress(.maxOffersReached), .suppress(.maxOffersReached)])
     }
 
+    // MARK: - The better English
+
+    /// Asked once, and once more on another day where nobody answered.
+    func testABetterEnglishIsOfferedToWhoeverWhispersWithoutIt() {
+        var state = VoiceOfferState(), context = whisperContext(hasTaughtVoice: false)
+        context.lacksBetterEnglish = true
+        context.canTellVoices = false
+        func ask(_ day: Double) -> VoiceOfferPolicy.Decision {
+            VoiceOfferPolicy.evaluateAndRecord(context: context, state: &state, now: baseTime + day * 86_400)
+        }
+        XCTAssertEqual(ask(0), .offer(.betterEnglish), "it needs no taught voice and no model for voices")
+        XCTAssertEqual(ask(0.5), .suppress(.rateLimitedToday))
+        XCTAssertEqual(ask(1), .offer(.betterEnglish))
+        XCTAssertEqual(ask(30), .suppress(.maxOffersReached))
+
+        state = VoiceOfferState()
+        XCTAssertEqual(ask(0), .offer(.betterEnglish))
+        state.recordNotNow(.betterEnglish)
+        XCTAssertEqual(ask(30), .suppress(.dismissedTwice), "one no is an answer")
+
+        state = VoiceOfferState()
+        context.isRecording = true
+        XCTAssertEqual(ask(0), .suppress(.recording))
+        context.isRecording = false
+        context.soundsWhispered = false
+        XCTAssertEqual(ask(0), .suppress(.cannotTellVoices), "an ordinary voice is asked nothing")
+    }
+
+    /// First the model that hears whispers better, and then the lesson that it learns from.
+    func testTheDownloadComesBeforeTheLesson() {
+        var context = whisperContext(hasTaughtVoice: true)
+        context.lacksBetterEnglish = true
+        XCTAssertEqual(VoiceOfferPolicy.decide(context: context, state: .init(), now: baseTime), .offer(.betterEnglish))
+        context.lacksBetterEnglish = false
+        XCTAssertEqual(VoiceOfferPolicy.decide(context: context, state: .init(), now: baseTime), .offer(.whisper))
+    }
+
+    /// What an older version saved is still read.
+    func testOffersSavedBeforeTheBetterEnglishStay() throws {
+        let old = Data(#"{"voice":{"shownCount":2,"notNowCount":1},"whisper":{},"firstWhisper":{"shownCount":1}}"#.utf8)
+        let state = try JSONDecoder().decode(VoiceOfferState.self, from: old)
+        XCTAssertEqual(state.voice.shownCount, 2)
+        XCTAssertEqual(state.firstWhisper.shownCount, 1)
+        XCTAssertEqual(state.betterEnglish, .init())
+    }
+
     // MARK: - Persistence & privacy
 
     func testStateRoundTripsJSONAndStoresNothingAboutSpeechOrSpeaker() throws {
@@ -718,6 +764,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
         state.recordNotNow(.voice)
         state.recordShown(.whisper, at: baseTime.addingTimeInterval(86_400))
         state.recordShown(.firstWhisper, at: baseTime.addingTimeInterval(2 * 86_400))
+        state.recordShown(.betterEnglish, at: baseTime.addingTimeInterval(3 * 86_400))
 
         let data = try JSONEncoder().encode(state)
         let decoded = try JSONDecoder().decode(VoiceOfferState.self, from: data)
@@ -726,7 +773,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
         let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         // For each offer: how often it was shown, how often it was turned down,
         // and when it was shown last. README's privacy part says the same.
-        XCTAssertEqual(Set(raw.keys), ["voice", "whisper", "firstWhisper"])
+        XCTAssertEqual(Set(raw.keys), ["voice", "whisper", "firstWhisper", "betterEnglish"])
         for (offer, said) in raw {
             let counted = try XCTUnwrap(said as? [String: Any], offer)
             XCTAssertEqual(Set(counted.keys), ["shownCount", "notNowCount", "lastShownAt"], offer)

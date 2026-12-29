@@ -35,7 +35,6 @@ public enum SettingsDefaults {
     public static let otherVoiceWaits = false
     public static let findsLostWords = true
     public static let autoPauseMedia = false
-    public static let targetAppLockEnabled = false
     public static let translateTargetLanguage = "en"
     public static let momentFlagShortcut: KeyCombination? = .controlCommandM
 }

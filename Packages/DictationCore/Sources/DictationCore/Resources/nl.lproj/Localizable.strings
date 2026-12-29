@@ -862,6 +862,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble kan je fluisterstem uit deze opname leren. Alles blijft op deze Mac.";
 "Learn it from this one" = "Uit deze leren";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Fluister je? Ramble maakt minder fouten zodra het je fluisterstem kent.";
+"Whispering? Ramble can make fewer mistakes in English." = "Fluister je? In het Engels kan Ramble minder fouten maken.";
 
 /* DraftHoldRule */
 "Held for review" = "Vastgehouden voor controle";

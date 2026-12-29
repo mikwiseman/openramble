@@ -230,7 +230,7 @@ private struct FaceCard<Foot: View>: View {
 }
 
 /// What the lips wait for, with the button that helps.
-private struct LipsFoot: View {
+struct LipsFoot: View {
     var state: AppState
     let window: WindowModel
     let help: LipsHelp

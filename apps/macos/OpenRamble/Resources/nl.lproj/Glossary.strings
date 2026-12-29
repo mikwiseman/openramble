@@ -22,7 +22,7 @@
 "Audio unavailable" = "Audio niet beschikbaar";
 "Download again · %@ MB" = "Download opnieuw · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Je stem leren: %@ van %@ seconden.";
-"Think out loud in a loud room." = "Denk hardop in een rumoerige ruimte.";
+"Think out loud." = "Denk hardop.";
 "Only me" = "Alleen ik";
 "Everyone here" = "Iedereen hier";
 "Appearance" = "Weergave";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Druk op %@ als je klaar bent. Escape annuleert het dictaat.";
 "Let go when you are done. Escape cancels it." = "Laat los als je klaar bent. Escape annuleert het dictaat.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Je woorden komen bij de cursor, in elke app. Druk tweemaal om handsfree te praten.";
+"Your words land at the cursor, in any app." = "Je woorden komen bij de cursor, in elke app.";
 
 /* WindowSidebar */
 "Clear search" = "Wis zoekopdracht";
@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Druk twee keer om te dicteren zonder de toets vast te houden. Druk nog een keer om te stoppen.";
 "Only with your hands free" = "Alleen als je handsfree dicteert";
 "Sound in a browser keeps playing" = "Geluid in een browser speelt door";
-"Even if you look at another window" = "Ook als je naar een ander venster kijkt";
 "Nothing is recorded until you press Record" = "Er wordt niets opgenomen tot je op “Neem op” klikt";
 "Only on this Mac" = "Alleen op deze Mac";
 "Never your words" = "Nooit je woorden";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Pauzeer muziek terwijl ik praat";
 "Turn sound down while I talk" = "Geluid zachter zetten terwijl ik praat";
 "Only on built-in speakers, unless Ramble detects a call" = "Alleen via ingebouwde speakers, tenzij Ramble een gesprek herkent";
-"Write in the app I started in" = "Schrijf in de app waarin ik begon";
 "Space after each dictation" = "Spatie na elk dictaat";
 "Sound when words did not land" = "Geluid als mijn woorden niet aankomen";
 "“Send it” presses Return" = "“Send it” drukt op Return";
@@ -464,8 +462,6 @@
 "Mixing with the café…" = "Mixen met het café…";
 "Speak for about 4 seconds so the café mix can run." = "Spreek ongeveer 4 seconden zodat de cafémix gemaakt kan worden.";
 "Open Voice Lock" = "Voice Lock openen";
-"Sleeping Goose whisper check" = "Fluistertest";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Lees één regel hardop, fluister hem daarna en vergelijk wat Ramble hoort.";
 "Voice controls" = "Spraakbediening";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Open een lokaal opdrachtenpaneel om naar instellingen te gaan of te wisselen wie Ramble hoort.";
 "Voice note or meeting" = "Spraaknotitie of vergadering";
@@ -482,7 +478,6 @@
 "For a group, first choose “%@”." = "Kies voor een groep eerst ‘%@’.";
 "Try new things early" = "Probeer nieuwe dingen vroeg";
 "New features reach you first. They can still have faults" = "Nieuwe functies komen eerst bij jou. Er kunnen nog fouten in zitten";
-"Early versions come as updates. There is nothing to try in this one yet" = "Vroege versies komen als updates. In deze valt nog niets te proberen";
 "Early versions come as updates. Turn this off, and everything below stops" = "Vroege versies komen als updates. Zet dit uit en alles hieronder stopt";
 "What worked, what didn’t?" = "Wat werkte wel en wat niet?";
 "You write it and send it yourself. Ramble sends nothing" = "Je schrijft en verstuurt het zelf. Ramble verstuurt niets";
@@ -534,7 +529,6 @@
 "War and Peace" = "Oorlog en vrede";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Daar gaan we";
 "Starts one download, %@ MB. No account." = "Start één download, %@ MB. Geen account.";
 "Say hello." = "Zeg hallo.";
 "The reeds bend when Ramble hears you." = "Het riet buigt als Ramble je hoort.";
@@ -543,23 +537,8 @@
 "Next" = "Volgende";
 "Finish" = "Stoppen";
 "Let Ramble type for you." = "Laat Ramble voor je typen.";
-"Now change your mind." = "Bedenk je nu.";
-"Say it just like this, in one go." = "Zeg het precies zo, in één adem.";
-"Ramble keeps what you meant." = "Ramble houdt wat je bedoelde.";
-"Almost. Once more, in one go." = "Bijna. Nog een keer, in één adem.";
-"The next table talks too." = "De tafel naast je praat ook.";
-"Whose words do you want?" = "Wiens woorden wil je?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Laten we dinsdag lanceren [heb je de kat gevoerd] en iedereen [twee cappuccino’s, alsjeblieft] de nieuwe pagina laten zien.";
-"Only your words stay." = "Alleen jouw woorden blijven.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Dat is Voice Lock. Het leert je stem in 15 seconden.";
-"That is Voice Lock. Ramble knows your voice already." = "Dat is Voice Lock. Ramble kent je stem al.";
-"Teach it my voice" = "Leer Ramble mijn stem";
-"Your voice, in a loud café." = "Jouw stem in een druk café.";
-"Ramble writes only you." = "Ramble schrijft alleen jou.";
 "It can read your lips too." = "Het kan ook je lippen lezen.";
 "The words are on their way." = "De woorden zijn onderweg.";
-"Go and ramble." = "Praat er maar op los.";
-"Play it again any time: Help menu, “%@”." = "Nog eens, wanneer je wilt: menu Help, ‘%@’.";
 "Show me around" = "Leid me rond";
 "Also needed: “%@”, another %@ MB." = "Ook nodig: “%@”, nog eens %@ MB.";
 
@@ -568,13 +547,11 @@
 "Whisper a sentence." = "Fluister een zin.";
 "Whispering needs no button of its own. You dictate as always." = "Fluisteren heeft geen eigen knop. Je dicteert zoals altijd.";
 "“Nobody else has to hear this.”" = "“Niemand anders hoeft dit te horen.”";
-"The goose sleeps on. Whisper like this in any app." = "De gans slaapt door. Zo fluister je in elke app.";
-"That woke the goose. Once more, softer." = "Daar werd de gans wakker van. Nog een keer, zachter.";
-"Hold %@ and whisper. The next table talks along." = "Houd %@ ingedrukt en fluister. De tafel naast je praat mee.";
+"Whisper like this in any app." = "Zo fluister je in elke app.";
+"While you whisper, this Mac plays two people talking." = "Terwijl je fluistert, speelt deze Mac twee pratende mensen af.";
 "The underlined words came from your lips." = "De onderstreepte woorden kwamen van je lippen.";
 "Your lips sent some words away." = "Je lippen stuurden een paar woorden weg.";
 "Your lips changed nothing this time." = "Deze keer veranderden je lippen niets.";
-"Written without your lips. Face the screen, turn the sound up, and once more." = "Geschreven zonder je lippen. Kijk naar het scherm, zet het geluid harder en probeer het nog eens.";
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble hoorde een stem en geen gefluister. Nog een keer, zachter.";
 "Teach my whisper" = "Leer mijn gefluister";
 "Whisper, and Ramble writes it." = "Fluister, en Ramble schrijft het op.";
@@ -590,3 +567,14 @@
 "“%@” goes on, too." = "‘%@’ gaat ook aan.";
 "First read a few lines aloud, so that Ramble knows you." = "Lees eerst een paar regels hardop, zodat Ramble je kent.";
 "Works together with “%@”." = "Werkt samen met ‘%@’.";
+"Get it" = "Downloaden";
+"Ramble couldn’t write that down. Say it once more." = "Ramble kon dat niet opschrijven. Zeg het nog een keer.";
+"Written without your lips this time. Once more." = "Deze keer zonder je lippen geschreven. Nog een keer.";
+"Lips alone aren’t enough yet. Whisper with a little breath." = "Alleen lippen is nog niet genoeg. Fluister met wat adem.";
+"The camera wasn’t ready. Once more." = "De camera was niet klaar. Nog een keer.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble kon je gezicht niet zien. Kijk in de camera en nog een keer.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Iemand is even dicht bij de camera als jij. Kom dichterbij en nog een keer.";
+"Ramble lost your face. Hold still, and once more." = "Ramble raakte je gezicht kwijt. Zit stil en nog een keer.";
+"That was too long for your lips. Once more, shorter." = "Dat was te lang voor je lippen. Nog een keer, korter.";
+"Lips are read in English only. Once more, in English." = "Liplezen gaat alleen in het Engels. Nog een keer, in het Engels.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Gebruik voor je lippen de microfoon van de MacBook zelf en houd het kort.";

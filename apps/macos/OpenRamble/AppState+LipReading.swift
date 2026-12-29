@@ -159,7 +159,7 @@ extension AppState {
     func switchOnWhatTheLipsNeed() {
         guard isLipReadingSwitchActive, installedLipReader != nil else { return }
         checksWordsTwice = true
-        if early.isOn { early.choices[Experiment.aimAtMe.id] = true }
+        if early.isOn, !isTrying(.aimAtMe) { early.choices[Experiment.aimAtMe.id] = true }
     }
 
     /// The lips' own camera never asks macOS, so that no question comes up while
