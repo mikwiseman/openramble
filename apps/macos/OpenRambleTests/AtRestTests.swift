@@ -35,6 +35,16 @@ final class AtRestTests: XCTestCase {
         harness.tearDown()
     }
 
+    /// The microphones hold no hole any more, so whoever had them on has them again, and Home
+    /// has both switches.
+    func testNothingRestsNow() async throws {
+        XCTAssertEqual(Experiment.atRest, [])
+        XCTAssertTrue(AppEnvironment.defaultLipReadingBuildEnabled)
+        let state = harness.makeState()
+        for experiment in Self.resting { XCTAssertEqual(state.isTrying(experiment), EarlyAccess.isOffered, experiment.id) }
+        XCTAssertTrue(state.has(.lips))
+    }
+
     /// The recording gets nothing that could open them, so a take goes the way it went
     /// before there were three.
     func testNoTakeGetsTheThreeMicrophones() async throws {

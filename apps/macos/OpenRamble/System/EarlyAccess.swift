@@ -92,11 +92,11 @@ struct Experiment: Identifiable, Sendable {
         needsMacBook: true
     )
 
-    /// What this version leaves at rest. Nobody has it and no page shows it, and what somebody
-    /// chose before stays on the disk, so it is back by itself with the version that takes it
-    /// out of here. The three microphones tore holes into what was said, and without them the
-    /// lips are never asked, so "Read my lips" rests, too (`AppEnvironment.readsLips`).
-    static let atRest: Set<String> = [aimAtMe.id, whisperOwner.id, onlyLips.id]
+    /// What this version leaves at rest: nothing. Nobody has what stands here and no page shows it,
+    /// and what somebody chose before stays on the disk, so it is back by itself with the version
+    /// that takes it out. Without the three microphones the lips are never asked, so "Read my lips"
+    /// rests with them (`AppEnvironment.readsLips`).
+    static let atRest: Set<String> = []
 
     /// What this version has, in the order of the page.
     /// Nobody sees a switch whose file this copy doesn't have.
