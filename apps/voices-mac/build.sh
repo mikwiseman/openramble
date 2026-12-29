@@ -16,13 +16,13 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 OUT="${1:?where to}"
 if [[ "${ROUND:-}" == whisper ]]; then
-  NAME="Whisper Round" KIND=Whisper PLIST="$HERE/Whisper.plist"
+  NAME="Whisper Round" KIND=Whisper PLIST="$HERE/Whisper.plist" SOUND=colleagues
 else
-  NAME="Voices for Ramble" KIND=Voices PLIST="$HERE/Info.plist"
+  NAME="Voices for Ramble" KIND=Voices PLIST="$HERE/Info.plist" SOUND=goose
 fi
 APP="$OUT/$NAME.app"
 
-[[ -f "$ROOT/web/voices/sounds/goose.mp3" && -f "$ROOT/web/voices/sounds/colleagues.mp3" ]] || "$ROOT/scripts/voices-sounds.sh"
+[[ -f "$ROOT/web/voices/sounds/$SOUND.mp3" ]] || "$ROOT/scripts/voices-sounds.sh"
 swift build --package-path "$HERE" -c release --arch arm64 --arch x86_64 --product Voices
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

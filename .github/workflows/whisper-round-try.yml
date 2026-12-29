@@ -1,0 +1,29 @@
+# For one push only: packs the whisper round on one Mac and opens it. Gone with the next commit.
+name: Whisper round try
+on:
+  push:
+    branches: [claude/project-thread-vsv37o]
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: |
+          touch web/voices/sounds/colleagues.mp3
+          ROUND=whisper ./apps/voices-mac/build.sh "$RUNNER_TEMP"
+          codesign --verify --strict "$RUNNER_TEMP/Whisper Round.app"
+          codesign -d --entitlements - "$RUNNER_TEMP/Whisper Round.app"
+          ls -R "$RUNNER_TEMP/Whisper Round.app/Contents" | head -60
+          open "$RUNNER_TEMP/Whisper Round.app"
+          sleep 20
+          pgrep -x Voices
+          screencapture -x "$RUNNER_TEMP/whisper-round-mac.png"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: whisper-round-mac
+          path: ${{ runner.temp }}/*-mac.png
+          retention-days: 7
