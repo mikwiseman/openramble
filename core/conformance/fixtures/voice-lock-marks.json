@@ -440,6 +440,409 @@
     {
       "chunks" : [
         {
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 9,
+            "voiceBandDBFS" : -42,
+            "voicingRatio" : 163
+          },
+          "stats" : {
+            "rmsDBFS" : -41,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 163
+          }
+        }
+      ],
+      "expectedOutcome" : "reject",
+      "expectedRejection" : "notAWhisper",
+      "mode" : "whispered",
+      "name" : "whisper_beside_music_is_refused_the_first_time",
+      "spokenVoicingRatio" : 246
+    },
+    {
+      "chunks" : [
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 9,
+            "voiceBandDBFS" : -42,
+            "voicingRatio" : 163
+          },
+          "stats" : {
+            "rmsDBFS" : -41,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 163
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 9,
+            "voiceBandDBFS" : -42,
+            "voicingRatio" : 163
+          },
+          "stats" : {
+            "rmsDBFS" : -41,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 163
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 9,
+            "voiceBandDBFS" : -42,
+            "voicingRatio" : 163
+          },
+          "stats" : {
+            "rmsDBFS" : -41,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 163
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 9,
+            "voiceBandDBFS" : -42,
+            "voicingRatio" : 163
+          },
+          "stats" : {
+            "rmsDBFS" : -41,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 163
+          }
+        }
+      ],
+      "expectedHandicap" : 0.15000000596046448,
+      "expectedKind" : "whispered",
+      "expectedOutcome" : "completed",
+      "expectedProtoCount" : 2,
+      "expectedSlot" : "whispered",
+      "mode" : "whispered",
+      "name" : "whisper_beside_music_counts_the_second_time",
+      "spokenVoicingRatio" : 246
+    },
+    {
+      "chunks" : [
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 12,
+            "voiceBandDBFS" : -26,
+            "voicingRatio" : 60
+          },
+          "stats" : {
+            "rmsDBFS" : -28,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 60
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 12,
+            "voiceBandDBFS" : -26,
+            "voicingRatio" : 60
+          },
+          "stats" : {
+            "rmsDBFS" : -28,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 60
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 12,
+            "voiceBandDBFS" : -26,
+            "voicingRatio" : 60
+          },
+          "stats" : {
+            "rmsDBFS" : -28,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 60
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 12,
+            "voiceBandDBFS" : -26,
+            "voicingRatio" : 60
+          },
+          "stats" : {
+            "rmsDBFS" : -28,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 60
+          }
+        }
+      ],
+      "expectedHandicap" : 0.15000000596046448,
+      "expectedKind" : "whispered",
+      "expectedOutcome" : "completed",
+      "expectedProtoCount" : 2,
+      "expectedSlot" : "whispered",
+      "mode" : "whispered",
+      "name" : "breathy_whisper_near_a_softly_taught_voice_counts_the_second_time",
+      "spokenVoicingRatio" : 246
+    },
+    {
+      "chunks" : [
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.85,
+          "signs" : {
+            "breathRiseDB" : 14,
+            "voiceBandDBFS" : -25,
+            "voicingRatio" : 164
+          },
+          "stats" : {
+            "rmsDBFS" : -24,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 164
+          }
+        }
+      ],
+      "expectedOutcome" : "reject",
+      "expectedRejection" : "notAWhisper",
+      "mode" : "whispered",
+      "name" : "voice_as_usual_is_refused_the_second_time_too",
+      "spokenVoicingRatio" : 246
+    },
+    {
+      "chunks" : [
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 3.2,
+            "voiceBandDBFS" : -60,
+            "voicingRatio" : 22
+          },
+          "stats" : {
+            "rmsDBFS" : -62.4,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 22
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 3.2,
+            "voiceBandDBFS" : -60,
+            "voicingRatio" : 22
+          },
+          "stats" : {
+            "rmsDBFS" : -62.4,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 22
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 3.2,
+            "voiceBandDBFS" : -60,
+            "voicingRatio" : 22
+          },
+          "stats" : {
+            "rmsDBFS" : -62.4,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 22
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 3.2,
+            "voiceBandDBFS" : -60,
+            "voicingRatio" : 22
+          },
+          "stats" : {
+            "rmsDBFS" : -62.4,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 22
+          }
+        }
+      ],
+      "expectedHandicap" : 0.15000000596046448,
+      "expectedKind" : "whispered",
+      "expectedOutcome" : "completed",
+      "expectedProtoCount" : 2,
+      "expectedSlot" : "whispered",
+      "mode" : "whispered",
+      "name" : "whisper_barely_over_the_room_counts_the_second_time",
+      "spokenVoicingRatio" : 246
+    },
+    {
+      "chunks" : [
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.35,
+          "signs" : {
+            "breathRiseDB" : 2.9,
+            "voiceBandDBFS" : -52.5,
+            "voicingRatio" : 36.1
+          },
+          "stats" : {
+            "rmsDBFS" : -50.4,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 36.1
+          }
+        }
+      ],
+      "expectedOutcome" : "reject",
+      "expectedRejection" : "tooQuiet",
+      "mode" : "whispered",
+      "name" : "silent_lips_ask_to_come_closer_the_second_time_too",
+      "spokenVoicingRatio" : 246
+    },
+    {
+      "chunks" : [
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.22,
+          "signs" : {
+            "breathRiseDB" : 7.4,
+            "voiceBandDBFS" : -52.4,
+            "voicingRatio" : 22.7
+          },
+          "stats" : {
+            "rmsDBFS" : -50.1,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 22.7
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.22,
+          "signs" : {
+            "breathRiseDB" : 7.4,
+            "voiceBandDBFS" : -52.4,
+            "voicingRatio" : 22.7
+          },
+          "stats" : {
+            "rmsDBFS" : -50.1,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 22.7
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.22,
+          "signs" : {
+            "breathRiseDB" : 7.4,
+            "voiceBandDBFS" : -52.4,
+            "voicingRatio" : 22.7
+          },
+          "stats" : {
+            "rmsDBFS" : -50.1,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 22.7
+          }
+        },
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.22,
+          "signs" : {
+            "breathRiseDB" : 7.4,
+            "voiceBandDBFS" : -52.4,
+            "voicingRatio" : 22.7
+          },
+          "stats" : {
+            "rmsDBFS" : -50.1,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 22.7
+          }
+        }
+      ],
+      "expectedHandicap" : 0.15000000596046448,
+      "expectedKind" : "whispered",
+      "expectedOutcome" : "completed",
+      "expectedProtoCount" : 2,
+      "expectedSlot" : "whispered",
+      "mode" : "whispered",
+      "name" : "soft_whisper_a_little_less_like_the_voice_counts_the_second_time",
+      "spokenVoicingRatio" : 246
+    },
+    {
+      "chunks" : [
+        {
+          "again" : true,
+          "axis" : 1,
+          "cosAnchor" : 0.18,
+          "signs" : {
+            "breathRiseDB" : 7.4,
+            "voiceBandDBFS" : -52.4,
+            "voicingRatio" : 22.7
+          },
+          "stats" : {
+            "rmsDBFS" : -50.1,
+            "spectralFlatness" : 0.09,
+            "voicedSeconds" : 3.5,
+            "voicingRatio" : 22.7
+          }
+        }
+      ],
+      "expectedOutcome" : "reject",
+      "expectedRejection" : "anotherVoice",
+      "mode" : "whispered",
+      "name" : "stranger_is_refused_the_second_time_too",
+      "spokenVoicingRatio" : 246
+    },
+    {
+      "chunks" : [
+        {
           "axis" : 3,
           "cosAnchor" : 0.45,
           "stats" : {
