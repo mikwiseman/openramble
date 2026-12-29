@@ -917,6 +917,46 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// The keyboard keeps the end of a tap back until no second one can follow, so a tap
+    /// always arrives late. Only how long the key itself was down says that it was one.
+    func testATapThatIsReportedLateLeavesTheWhisperItsLips() async throws {
+        for knowsThePress in [true, false] {
+            for (first, likeness) in [("send the blue file", 0.42), ("", 0.65)] as [(String, Float)] {
+                let isBusy = ReadyLatch<Bool>(), released = ReadyLatch<Bool>()
+                let film = WhisperFilm(reading: {
+                    isBusy.resolve(true)
+                    _ = await released.wait(upTo: .seconds(2))
+                })
+                let out = try await runTake(
+                    samples: Self.normalTone, signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                    transcribeSamples: { _ in
+                        ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                    },
+                    secondEar: Self.withLips(second: "so I told him that", own: "send the blue file"),
+                    draftHold: DraftHoldSource(recordedLikeness: { _ in likeness }, spokenLikeness: { _ in likeness }),
+                    configure: { controller in
+                        Self.lookAtOneFace(controller, says: "", mouth: LipTakeCoordinator(knowsMouth: true), joiner: film)
+                        Task { @MainActor [weak controller] in
+                            _ = await isBusy.wait(upTo: .seconds(2))
+                            // Without a camera the tap itself can't write what only the lips know.
+                            controller?.lipReading = nil
+                            let pressed = ContinuousClock.now
+                            controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
+                            try? await Task.sleep(for: .milliseconds(400))
+                            controller?.stop(
+                                releasedAt: pressed + .milliseconds(80), pressedAt: knowsThePress ? pressed : nil
+                            )
+                            released.resolve(true)
+                        }
+                    }
+                )
+                let what = "press known \(knowsThePress), first \(first), waiting \(out.waiting ?? "-")"
+                XCTAssertEqual(released.currentValue, true, what)
+                XCTAssertEqual(out.typed.first, "Send the blue file", what)
+            }
+        }
+    }
+
     /// The command guard puts back a completely different sentence. A rejected
     /// lip reading cannot authorize the next speaker.
     func testTheRejectedSentenceCannotTeachAMouth() async throws {
