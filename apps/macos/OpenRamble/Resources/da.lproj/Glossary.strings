@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Kun i hukommelsen. Indsæt eller slet ordene, før du afslutter.";
 "Saved in Ramble." = "Gemt i Ramble.";
 "It is no longer in Ramble." = "Det er ikke længere i Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "Ramble skal først bruge sin talemodel. Du finder den i Indstillinger.";
 
 /* MenuContent */
 "Only my voice" = "Kun min stemme";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "På engelsk kan den også læse på læberne.";
 "The words are on their way." = "Ordene er på vej.";
 "Show me around" = "Vis mig rundt";
-"Also needed: “%@”, another %@ MB." = "Du skal også bruge »%@«, yderligere %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Hold %@ nede, og hvisk.";

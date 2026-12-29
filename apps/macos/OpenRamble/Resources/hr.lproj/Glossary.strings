@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Samo u memoriji. Zalijepite ili izbrišite ove riječi prije izlaska.";
 "Saved in Ramble." = "Spremljeno u Ramble.";
 "It is no longer in Ramble." = "Toga više nema u Rambleu.";
-"Ramble needs its speech model first. It is in Settings." = "Rambleu prvo treba govorni model. Naći ćete ga u Postavkama.";
 
 /* MenuContent */
 "Only my voice" = "Samo moj glas";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "Na engleskom zna čitati i s usana.";
 "The words are on their way." = "Riječi su na putu.";
 "Show me around" = "Provedi me";
-"Also needed: “%@”, another %@ MB." = "Potrebno je i: „%@”, još %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Držite %@ i šapćite.";

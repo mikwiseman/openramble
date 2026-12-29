@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Слова лише в пам’яті. Перед виходом вставте або видаліть їх.";
 "Saved in Ramble." = "Збережено в Ramble.";
 "It is no longer in Ramble." = "Цього вже немає в Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "Спершу Ramble потрібна модель мовлення. Вона в Параметрах.";
 
 /* MenuContent */
 "Only my voice" = "Лише мій голос";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "Англійською він читає і по губах.";
 "The words are on their way." = "Слова вже в дорозі.";
 "Show me around" = "Показати, що до чого";
-"Also needed: “%@”, another %@ MB." = "Потрібно також: «%@», ще %@ МБ.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Утримуйте %@ і шепочіть.";

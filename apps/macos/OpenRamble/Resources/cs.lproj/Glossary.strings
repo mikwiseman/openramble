@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Jen v paměti. Před ukončením aplikace tato slova vložte nebo smažte.";
 "Saved in Ramble." = "Uloženo v Ramble.";
 "It is no longer in Ramble." = "Tohle už v Ramble není.";
-"Ramble needs its speech model first. It is in Settings." = "Ramble nejdřív potřebuje řečový model. Najdete ho v Nastavení.";
 
 /* MenuContent */
 "Only my voice" = "Jen můj hlas";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "V angličtině umí číst i ze rtů.";
 "The words are on their way." = "Slova už jsou na cestě.";
 "Show me around" = "Provést mě";
-"Also needed: “%@”, another %@ MB." = "Potřeba je také „%@“, dalších %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Podržte %@ a šeptejte.";

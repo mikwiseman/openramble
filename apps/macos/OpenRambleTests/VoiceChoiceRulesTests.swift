@@ -98,20 +98,6 @@ final class VoiceChoiceRulesTests: XCTestCase {
         XCTAssertFalse(leftBehind.comesBack)
     }
 
-    func testWhatTheLipsAlsoNeedIsSaidWithItsSizeInEveryLanguage() {
-        XCTAssertEqual(
-            ReadsMyLipsCopy.alsoNeeds("More accurate English", megabytes: 994, language: .english),
-            "Also needed: “More accurate English”, another 994 MB."
-        )
-        for language in AppLanguage.allCases {
-            let words = ReadsMyLipsCopy.alsoNeeds("NAME", megabytes: 994, language: language)
-            XCTAssertTrue(words.contains("NAME") && words.contains("994"), "\(language): \(words)")
-            if language != .english {
-                XCTAssertFalse(words.hasPrefix("Also needed"), "\(language)")
-            }
-        }
-    }
-
     func testReadsMyLipsAndLearnMyLipsCopyHavePlainSentencesAndNoDashes() {
         XCTAssertEqual(ReadsMyLipsCopy.title, "Read my lips")
         XCTAssertEqual(

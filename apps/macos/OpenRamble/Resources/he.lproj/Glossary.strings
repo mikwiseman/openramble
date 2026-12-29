@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "המילים נשמרות בזיכרון בלבד. יש להדביק או למחוק אותן לפני היציאה.";
 "Saved in Ramble." = "נשמר ב-Ramble.";
 "It is no longer in Ramble." = "זה כבר לא נמצא ב-Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "קודם Ramble צריך את מודל הדיבור שלו. הוא נמצא בהגדרות.";
 
 /* MenuContent */
 "Only my voice" = "רק הקול שלי";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "באנגלית הוא יודע גם לקרוא שפתיים.";
 "The words are on their way." = "המילים בדרך.";
 "Show me around" = "סיור קצר";
-"Also needed: “%@”, another %@ MB." = "נדרש גם: ״%@״, עוד %@ מ״ב.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "מחזיקים את %@ ולוחשים.";

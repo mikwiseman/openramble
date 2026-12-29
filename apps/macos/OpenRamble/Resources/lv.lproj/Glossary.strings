@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Tikai atmiņā. Pirms iziešanas ielīmējiet vai izdzēsiet šos vārdus.";
 "Saved in Ramble." = "Saglabāts lietotnē Ramble.";
 "It is no longer in Ramble." = "Lietotnē Ramble tā vairs nav.";
-"Ramble needs its speech model first. It is in Settings." = "Vispirms Ramble vajadzīgs runas modelis. Tas ir iestatījumos.";
 
 /* MenuContent */
 "Only my voice" = "Tikai mana balss";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "Angliski tas prot arī lasīt no lūpām.";
 "The words are on their way." = "Vārdi ir ceļā.";
 "Show me around" = "Izrādīt visu";
-"Also needed: “%@”, another %@ MB." = "Vajadzīgs arī: „%@”, vēl %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Turiet taustiņu %@ un čukstiet.";

@@ -471,45 +471,32 @@ struct TryItButton: View {
     }
 }
 
+/// The switch, and beside it the one thing that the lips wait for.
 struct ReadsMyLipsRow: View {
     var state: AppState
     let window: WindowModel
     @State private var asksToForget = false
 
     var body: some View {
-        let refusal = state.lipsCameraRefusal
         let problem = state.problem(of: .forgetLips)
         let forgetsSums = state.learnsYourLipsSummary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
-        let download = state.lipReaderDownload
+        let help = state.lipsHelp
         SettingRow(
             title: Setting.readsMyLips.title,
-            hint: problem ?? refusal?.title
-                ?? download?.hint.map { [$0, state.lipReaderAlsoNeeds].compactMap(\.self).joined(separator: "\n") }
-                ?? state.missingLips ?? ReadsMyLipsCopy.hint
+            hint: problem ?? help.words(refusal: state.lipsCameraRefusal) ?? ReadsMyLipsCopy.hint
         ) {
-            if let progress = download?.progress {
-                RowProgress(name: Setting.readsMyLips.title, fraction: progress, label: download?.progressLabel)
+            if case let .fetching(download) = help {
+                RowProgress(name: Setting.readsMyLips.title, fraction: download.fraction, label: download.label)
             }
-            if let action = download?.action {
-                Button(action.title) {
-                    // As on Home: everything that the lips need comes with one click.
-                    if case .download = action { state.fetchLipsModels() } else { state.voicePack.perform(action) }
-                }
-                .buttonStyle(.pill)
-            }
-            if let settings = refusal?.settingsTitle {
-                Button(settings) { state.openCameraSettings() }
-                    .buttonStyle(.pill)
-            }
-            VoiceForTheLips(state: state) { window.go(to: .teachVoice) }
-            if state.readsMyLips, refusal == nil, download == nil, !state.lipsNeedVoiceLock {
-                TryItButton(state: state, window: window, scene: .lips)
-            }
+            LipsButton(state: state, window: window, help: help)
             if forgetsSums || state.knowsYourMouth {
                 Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                     .buttonStyle(.pill)
             }
-            Toggle(Setting.readsMyLips.title, isOn: state.binding(\.readsMyLips))
+            // Off stops a download that is only for them.
+            Toggle(Setting.readsMyLips.title, isOn: Binding(
+                get: { state.readsMyLips }, set: { if $0 { state.readsMyLips = true } else { state.turnOffLips() } }
+            ))
                 .toggleStyle(BlockSwitchStyle())
                 .labelsHidden()
         }

@@ -54,10 +54,6 @@ enum ReadsMyLipsCopy {
     static func missing(_ name: String) -> String {
         "\(L10n.mac("Missing: %@", name)). \(L10n.tr("Dictation keeps working without it."))"
     }
-
-    static func alsoNeeds(_ name: String, megabytes: Int, language: AppLanguage? = nil) -> String {
-        L10n.mac("Also needed: “%@”, another %@ MB.", name, String(megabytes), language: language)
-    }
 }
 
 /// Plain copy for the separate "Learn my lips" row directly under "Also read my

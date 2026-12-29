@@ -184,10 +184,11 @@ struct RecordedPage: View {
             Button(L10n.tr("Transcribe again")) { state.transcribeAgain(recording.id) }
         }
         if state.isDiarizationModelAvailable {
-            Button(L10n.mac("Tell the voices apart")) { state.diarizeRecording(recording.id) }
+            Button(tellApart) { state.diarizeRecording(recording.id) }
                 .disabled(
                     !hasWords || voice?.sound == nil
-                        || state.diarizingRecordingID != nil || state.areWordsComing(for: recording.id)
+                        || state.diarizingRecordingID != nil || state.recordingWaitingForVoices != nil
+                        || state.areWordsComing(for: recording.id)
                 )
         }
         if state.isOnDeviceIntelligenceAvailable {
@@ -205,6 +206,13 @@ struct RecordedPage: View {
         Button(L10n.tr("Move to Trash"), role: .destructive) {
             window.delete([recording.id], in: state, player: player)
         }
+    }
+
+    /// Whoever hasn't got yet what it takes sees the download and its size before the click.
+    private var tellApart: String {
+        let name = L10n.mac("Tell the voices apart")
+        guard !state.diarizationModelState.isReady else { return name }
+        return "\(name) (\(L10n.mac("Download · %@ MB", String(state.diarizationModelMegabytes))))"
     }
 
     private var details: String {

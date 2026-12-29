@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Tik atmintyje. Prieš išeidami įklijuokite arba ištrinkite šiuos žodžius.";
 "Saved in Ramble." = "Išsaugota programoje Ramble.";
 "It is no longer in Ramble." = "Programoje Ramble to nebėra.";
-"Ramble needs its speech model first. It is in Settings." = "Pirmiausia Ramble reikia kalbos modelio. Jį rasite Nustatymuose.";
 
 /* MenuContent */
 "Only my voice" = "Tik mano balsas";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "Angliškai jis moka skaityti ir iš lūpų.";
 "The words are on their way." = "Žodžiai jau pakeliui.";
 "Show me around" = "Aprodyti viską";
-"Also needed: “%@”, another %@ MB." = "Dar reikia: „%@“, papildomai %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Laikykite klavišą %@ ir šnabždėkite.";

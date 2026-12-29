@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Doar în memorie. Lipește sau șterge aceste cuvinte înainte de a închide aplicația.";
 "Saved in Ramble." = "Salvat în Ramble.";
 "It is no longer in Ramble." = "Nu mai este în Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "Ramble are nevoie mai întâi de modelul de vorbire. Îl găsiți în Configurări.";
 
 /* MenuContent */
 "Only my voice" = "Doar vocea mea";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "În engleză știe să citească și de pe buze.";
 "The words are on their way." = "Cuvintele sunt pe drum.";
 "Show me around" = "Arată-mi tot";
-"Also needed: “%@”, another %@ MB." = "Este nevoie și de „%@”, încă %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Țineți apăsat %@ și șoptiți.";

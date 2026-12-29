@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Ainult mälus. Enne väljumist kleebi või kustuta need sõnad.";
 "Saved in Ramble." = "Salvestatud Ramble'isse.";
 "It is no longer in Ramble." = "Seda ei ole enam Ramble'is.";
-"Ramble needs its speech model first. It is in Settings." = "Ramble vajab esmalt kõnemudelit. Leiate selle seadetest.";
 
 /* MenuContent */
 "Only my voice" = "Ainult minu hääl";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "Inglise keeles oskab see ka huultelt lugeda.";
 "The words are on their way." = "Sõnad on teel.";
 "Show me around" = "Näita mulle kõike";
-"Also needed: “%@”, another %@ MB." = "Vaja on ka: „%@“, veel %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Hoidke klahvi %@ all ja sosistage.";

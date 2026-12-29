@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Csak a memóriában van. Kilépés előtt illeszd be vagy töröld a szöveget.";
 "Saved in Ramble." = "Mentve a Ramble-ben.";
 "It is no longer in Ramble." = "Ez már nincs meg a Ramble-ben.";
-"Ramble needs its speech model first. It is in Settings." = "A Ramble-nek előbb szüksége van a beszédmodellre. A Beállításokban találja.";
 
 /* MenuContent */
 "Only my voice" = "Csak az én hangom";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "Angolul szájról is tud olvasni.";
 "The words are on their way." = "A szavak úton vannak.";
 "Show me around" = "Körbevezetés";
-"Also needed: “%@”, another %@ MB." = "Ez is kell hozzá: „%@”, további %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Tartsa nyomva: %@, és suttogjon.";

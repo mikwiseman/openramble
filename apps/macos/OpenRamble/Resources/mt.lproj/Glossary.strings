@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Fil-memorja biss. Waħħal jew ħassar dan il-kliem qabel toħroġ.";
 "Saved in Ramble." = "Issejvjat f’Ramble.";
 "It is no longer in Ramble." = "Dan m’għadux f’Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "L-ewwel Ramble jeħtieġ il-mudell tad-diskors tiegħu. Issibu fl-Issettjar.";
 
 /* MenuContent */
 "Only my voice" = "Leħni biss";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "Bl-Ingliż jaf jaqra x-xufftejn ukoll.";
 "The words are on their way." = "Il-kliem ġej fit-triq.";
 "Show me around" = "Urini kollox";
-"Also needed: “%@”, another %@ MB." = "Hemm bżonn ukoll: “%@”, %@ MB oħra.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Żomm %@ u pespes.";

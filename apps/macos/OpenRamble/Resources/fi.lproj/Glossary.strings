@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Vain muistissa. Liitä tai poista sanat ennen lopettamista.";
 "Saved in Ramble." = "Tallennettu Rambleen.";
 "It is no longer in Ramble." = "Tätä ei enää ole Ramblessa.";
-"Ramble needs its speech model first. It is in Settings." = "Ramble tarvitsee ensin puhemallin. Se löytyy asetuksista.";
 
 /* MenuContent */
 "Only my voice" = "Vain oma ääni";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "Englanniksi se osaa lukea myös huulilta.";
 "The words are on their way." = "Sanat ovat matkalla.";
 "Show me around" = "Näytä paikat";
-"Also needed: “%@”, another %@ MB." = "Lisäksi tarvitaan ”%@”, vielä %@ Mt.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Pidä %@ painettuna ja kuiskaa.";

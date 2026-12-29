@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Alleen in het geheugen. Plak of verwijder deze woorden voordat je afsluit.";
 "Saved in Ramble." = "Bewaard in Ramble.";
 "It is no longer in Ramble." = "Dit staat niet meer in Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "Ramble heeft eerst zijn spraakmodel nodig. Je vindt het in Instellingen.";
 
 /* MenuContent */
 "Only my voice" = "Alleen mijn stem";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "In het Engels kan het ook je lippen lezen.";
 "The words are on their way." = "De woorden zijn onderweg.";
 "Show me around" = "Leid me rond";
-"Also needed: “%@”, another %@ MB." = "Ook nodig: “%@”, nog eens %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Houd %@ ingedrukt en fluister.";

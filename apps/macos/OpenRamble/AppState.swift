@@ -862,7 +862,14 @@ public final class AppState {
     /// What the Hebrew model's button downloads.
     public private(set) var hebrewModelMegabytes = 0
     /// Optional 14 MB CoreML speaker diarization bundle state.
-    public private(set) var diarizationModelState: ModelState = .notInstalled { didSet { tellMicrophonesOfTheVoice() } }
+    public private(set) var diarizationModelState: ModelState = .notInstalled {
+        didSet {
+            tellMicrophonesOfTheVoice()
+            tellWaitingVoicesApart()
+        }
+    }
+    /// Somebody wants the voices in it told apart, and what that takes is on its way.
+    public private(set) var recordingWaitingForVoices: UUID?
     public var isDiarizationModelAvailable: Bool { diarizationStore != nil }
     public private(set) var diarizationModelMegabytes = 0
     public private(set) var currentModelID = (try? ModelManifest.bundled().modelID) ?? "openramble-voice-v5-gguf"
@@ -9565,10 +9572,23 @@ public final class AppState {
             }
             diarizationModelState = await diarizationStore.currentState()
             isDiarizationStoreBusy = false
+            if recordingWaitingForVoices != nil, !diarizationModelState.isReady {
+                recordingWaitingForVoices = nil
+                if ![.notInstalled, .failed(.cancelled)].contains(diarizationModelState) {
+                    notify(DictationNotice(kind: .failure, message: L10n.mac("The download for telling voices apart failed")))
+                }
+            }
             if voiceLockEnabled {
                 warmVoiceLockModelIfNeeded()
             }
         }
+    }
+
+    /// The menu named the download with its size, so the click was for both.
+    private func tellWaitingVoicesApart() {
+        guard diarizationModelState.isReady, let id = recordingWaitingForVoices else { return }
+        recordingWaitingForVoices = nil
+        diarizeRecording(id)
     }
 
     public func cancelDiarizationModelInstall() {
@@ -9581,10 +9601,8 @@ public final class AppState {
     public func diarizeRecording(_ id: UUID) {
         guard diarizingRecordingID == nil, !areWordsComing(for: id) else { return }
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
-            notify(DictationNotice(
-                kind: .info,
-                message: L10n.mac("Ramble needs its speech model first. It is in Settings.")
-            ))
+            recordingWaitingForVoices = id
+            installDiarizationModel()
             return
         }
         guard let store = meetingStore,

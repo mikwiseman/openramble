@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Μόνο στη μνήμη. Επικολλήστε ή διαγράψτε αυτές τις λέξεις πριν κλείσετε την εφαρμογή.";
 "Saved in Ramble." = "Αποθηκεύτηκε στο Ramble.";
 "It is no longer in Ramble." = "Δεν υπάρχει πια στο Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "Το Ramble χρειάζεται πρώτα το μοντέλο ομιλίας του. Θα το βρείτε στις Ρυθμίσεις.";
 
 /* MenuContent */
 "Only my voice" = "Μόνο η φωνή μου";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "Στα αγγλικά διαβάζει και τα χείλη σας.";
 "The words are on their way." = "Οι λέξεις είναι στον δρόμο.";
 "Show me around" = "Ξενάγησέ με";
-"Also needed: “%@”, another %@ MB." = "Χρειάζεται επίσης: «%@», άλλα %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Κρατήστε το %@ και ψιθυρίστε.";

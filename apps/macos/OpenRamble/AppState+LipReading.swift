@@ -55,16 +55,6 @@ extension AppState {
         return VoicePackRowPlan(summary)
     }
 
-    /// The lips only take part beside the better English. Whoever has to download that, too,
-    /// learns it before the first download and not after it.
-    var lipReaderAlsoNeeds: String? {
-        guard case .download = lipReaderDownload?.action, voicePack.readyFiles[.englishHelper] == nil,
-              voicePack.canHave(.englishHelper) else { return nil }
-        return ReadsMyLipsCopy.alsoNeeds(
-            SecondEarWords.title(for: [.english]), megabytes: voicePack.megabytes(for: .english)
-        )
-    }
-
     // MARK: "Read my lips" with one click
 
     /// What the lips are read with, in the order in which it comes: the reader, and the

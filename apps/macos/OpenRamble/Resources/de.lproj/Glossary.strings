@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Nur im Arbeitsspeicher. Füge die Wörter vor dem Beenden ein oder lösche sie.";
 "Saved in Ramble." = "In Ramble gesichert.";
 "It is no longer in Ramble." = "Das ist nicht mehr in Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "Ramble braucht zuerst sein Sprachmodell. Du findest es in den Einstellungen.";
 
 /* MenuContent */
 "Only my voice" = "Nur meine Stimme";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "Auf Englisch liest es auch von deinen Lippen.";
 "The words are on their way." = "Die Wörter sind unterwegs.";
 "Show me around" = "Zeig mir alles";
-"Also needed: “%@”, another %@ MB." = "Außerdem nötig: „%@“, weitere %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Halte %@ gedrückt und flüstere.";

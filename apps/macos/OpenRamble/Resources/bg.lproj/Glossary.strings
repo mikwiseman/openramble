@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Само в паметта. Поставете или изтрийте тези думи, преди да излезете.";
 "Saved in Ramble." = "Запазено в Ramble.";
 "It is no longer in Ramble." = "Това вече го няма в Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "Първо Ramble има нужда от модела за реч. Ще го намерите в Настройки.";
 
 /* MenuContent */
 "Only my voice" = "Само моят глас";
@@ -536,7 +535,6 @@
 "In English it can read your lips too." = "На английски може да чете и по устните ви.";
 "The words are on their way." = "Думите пътуват насам.";
 "Show me around" = "Разведи ме";
-"Also needed: “%@”, another %@ MB." = "Нужно е и: „%@“, още %@ МБ.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Задръжте %@ и шепнете.";
