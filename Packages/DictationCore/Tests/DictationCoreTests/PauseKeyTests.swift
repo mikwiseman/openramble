@@ -140,6 +140,18 @@ final class PauseKeyTests: XCTestCase {
         XCTAssertTrue(desk.isPaused)
     }
 
+    /// Paused in one window, a click into another, and there somebody types " y".
+    func testASpaceDoesNotFollowIntoAnotherWindowWithTheNextOne() {
+        var desk = Desk()
+        desk.type(" ")
+        desk.isElsewhere = true
+        desk.press(.space(isRepeat: false), " ", after: 0.5)
+        desk.isElsewhere = false
+        desk.press(.writes, "y", after: 0.15)
+        XCTAssertEqual(desk.text, " y")
+        XCTAssertTrue(desk.isPaused, "the first one was a pause")
+    }
+
     /// Held down, it would pause and go on many times a second.
     func testSpaceHeldDownIsOnePress() {
         var desk = Desk()

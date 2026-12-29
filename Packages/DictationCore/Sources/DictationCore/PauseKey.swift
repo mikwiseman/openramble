@@ -61,7 +61,8 @@ public struct PauseKey: Sendable, Equatable {
                 (taken, takenAt) = (0, nil)
                 return .passes
             }
-            taken = isSoon(now) ? taken + 1 : 1
+            // Pressed after a click into another text, it takes nothing of the first one there.
+            taken = isSoon(now) && isInTheSamePlace() ? taken + 1 : 1
             takenAt = now
             return .isTaken
         case .writes, .other:
