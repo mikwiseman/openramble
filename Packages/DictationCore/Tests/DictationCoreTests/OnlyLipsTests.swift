@@ -211,7 +211,7 @@ final class OnlyLipsTests: XCTestCase {
         _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
         signs: [Double]? = nil, ofOne: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = ContinuousClock(),
         rewrites: Bool = false, knowsMouth: Bool = false, english: [TwoReaders.Word] = [], englishTakes: Duration = .zero,
-        lock: VoiceLockWordFilterResult? = nil, lost: Duration? = nil,
+        lock: VoiceLockWordFilterResult? = nil, unlocked: String? = nil, lost: Duration? = nil,
         whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
@@ -231,6 +231,7 @@ final class OnlyLipsTests: XCTestCase {
         controller.onTakeFinishedAudio = { _, _, _ in out.lessons += 1 }
         controller.readsLipsWithoutASound = { isOn }
         if let lock { controller.filterVoiceLockWords = { _, _ in lock } }
+        if let unlocked { controller.readWithoutVoiceLock = { _, _ in unlocked } }
         controller.onUnsureWordsWritten = { _, _ in out.unsure += 1 }
         controller.explainSilence = { _, unheard in
             out.unheard.append(unheard)
@@ -565,6 +566,28 @@ final class OnlyLipsTests: XCTestCase {
         )
         XCTAssertEqual(out.typed, [])
         XCTAssertEqual(out.notices.map(\.kind), [.warning])
+    }
+
+    /// The person whispers while a film talks louder. The model without Voice Lock hears the film, and is certain. A
+    /// mouth that moves says only that somebody whispered, not that these words are theirs.
+    func testAWhisperLetsNoLouderVoiceIn() async throws {
+        func dictated(_ film: Film, heard words: String, unlocked: String? = nil) async throws -> [String] {
+            let ear = words.split(separator: " ").map { TwoReaders.Word(text: String($0), certainty: 0.9, start: 0, end: 1) }
+            return try await dictate(
+                film, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05), signs: [0.8, 0, 0.1, 0, 0.1, -3], english: ear,
+                unlocked: unlocked
+            ).words
+        }
+        let film = "Meet me at the old pharmacy", nearly = "said the blue older the printer"
+        for (unlocked, written) in [(nil, Self.guess), ("Send a blue one", "send a blue one")] {
+            let louder = try await dictated(Film(sureness: -0.6), heard: film, unlocked: unlocked)
+            XCTAssertEqual(louder, [written])
+        }
+        // Their own words, which the lips say nearly, and lips that are sure.
+        let theirs = try await dictated(Film(says: nearly, sureness: -0.6), heard: Self.guess)
+        XCTAssertEqual(theirs, [Self.guess])
+        let sure = try await dictated(Film(), heard: film)
+        XCTAssertEqual(sure, [Self.guess])
     }
 
     func testAMicrophoneThatCutOutIsSaidHereToo() async throws {

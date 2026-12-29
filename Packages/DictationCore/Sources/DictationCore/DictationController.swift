@@ -2482,10 +2482,11 @@ public final class DictationController {
         let isRead = isReadFromTheScreen?(session) == true, sound = silent ? nil : heard
         let isEnglishExpected = currentTake?.expectsEnglish ?? expectsEnglish
         /// The person moved their lips and nobody was heard, or nobody knew whose words `heard` were.
-        func wasReadFromTheLips(besides heard: String? = nil, refusedAVoice: Bool = false) async -> Bool {
+        func wasReadFromTheLips(besides heard: String? = nil, refusedAVoice: Bool = false, besideAVoice: Bool = false) async -> Bool {
             guard interruption == nil, !short, !isTouch, !isRead, let run = await wordsWithoutASound(
                 lasting: recording.duration, in: sound, besides: OnlyLips.Ear(
-                    text: heard, signs: recording.aimSigns, expectsEnglish: isEnglishExpected, refusedAVoice: refusedAVoice
+                    text: heard, signs: recording.aimSigns, expectsEnglish: isEnglishExpected, refusedAVoice: refusedAVoice,
+                    isBesideAVoice: besideAVoice
                 ),
                 target: target, session: session
             ) else { return false }
@@ -2525,12 +2526,16 @@ public final class DictationController {
         } else {
             let isTap = isEmptyTap(recording)
             var voiceWasRefused = leftOutByLock && !lockCouldNotCheck && hadWords, isOnlyTheRoom = false
+            // In a room that hums a soft whisper looks like a voice, too.
+            let isSoft = isQuiet || SilentTakePolicy.isSoft(heard)
+            var isBesideAVoice = lockCouldNotCheck && hadWords && !isSoft
             if leftOutByLock, !lockCouldNotCheck, let heard, !heard.isEmpty {
                 let signs = await Task.detached(priority: .userInitiated) { BlankWhisper.signs(of: heard) }.value
+                isBesideAVoice = !isSoft && BlankWhisper.isAVoice(signs)
                 if !isTap, !isRead, interruption == nil, let run = await wordsOfABlankWhisper(
                     heard, signs: signs, aim: recording.aimSigns, target: target, session: session
                 ) {
-                    if await wasReadFromTheLips(besides: run.output.text) { return }
+                    if await wasReadFromTheLips(besides: run.output.text, besideAVoice: isBesideAVoice) { return }
                     // The person wants their words, also where Ramble isn't sure of them. One click takes them back.
                     if transformBeforeInsert == nil, BlankWhisper.isTheOnlyOne(signs, aim: recording.aimSigns), canGoOn(session) {
                         return await write(run, unheardIn: recording, target: target, session: session)
@@ -2543,12 +2548,10 @@ public final class DictationController {
                 voiceWasRefused = !isOnlyTheRoom && (hadWords || BlankWhisper.isAVoice(signs))
             }
             // Also where Voice Lock refused a voice: a colleague's words don't take the person's from their lips.
-            // In a room that hums a soft whisper looks like a voice, too.
-            let isSoft = isQuiet || SilentTakePolicy.isSoft(heard)
             let wasWhispered = recording.aimSigns?.soundsWhispered == true
             // A voice that nobody could check is kept out like one that was refused.
             let wasKeptOut = voiceWasRefused || lockCouldNotCheck && hadWords
-            if await wasReadFromTheLips(refusedAVoice: wasKeptOut && !isSoft && !wasWhispered) { return }
+            if await wasReadFromTheLips(refusedAVoice: wasKeptOut && !isSoft && !wasWhispered, besideAVoice: isBesideAVoice) { return }
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
                 await finishWithoutInsertion(session: session)

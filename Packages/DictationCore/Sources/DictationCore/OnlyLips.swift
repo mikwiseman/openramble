@@ -47,9 +47,10 @@ enum OnlyLips {
         var heardOneWhisper = false
         /// Voice Lock refused a voice in it, and it was no whisper: somebody else spoke aloud.
         var refusedAVoice = false
+        /// Somebody spoke aloud in it, whoever whispered there. Without Voice Lock the louder of the two is heard.
+        var isBesideAVoice = false
 
-        /// Somebody whispered, and the words are certain. In an empty room they never are. For colleagues who
-        /// talk they are, too, but then nobody whispers.
+        /// Somebody whispered, and the words are certain. In an empty room they never are.
         var isCertain: Bool {
             guard signs?.soundsWhispered == true, isEnglish, words.count >= OnlyLips.fewestWords else { return false }
             guard expectsEnglish || TwoReaders.isSureOfEnglish(words) else { return false }
@@ -75,7 +76,7 @@ enum OnlyLips {
         }
         let heard = [ear.isEnglish ? ear.english : "", ear.text ?? ""].filter { !$0.isEmpty }
         if isComparable(said), let same = heard.first(where: { LipTeam.agreement(said.sentence, $0) >= KnownMouth.agrees }) { return same }
-        if ear.isCertain, moved(said, with: ear.english) { return ear.english }
+        if ear.isCertain, moved(said, with: ear.english, besideAVoice: ear.isBesideAVoice) { return ear.english }
         if isSure(said) { return said.sentence }
         guard talked(said) else { return nil }
         if isComparable(said), let near = heard.first(where: { LipTeam.agreement(said.sentence, $0) >= alike }) { return near }
@@ -94,9 +95,10 @@ enum OnlyLips {
 
     /// Whether the mouth may have said `words`: their letters are a little alike, which hardly happens with
     /// anybody else's words, or it spoke and the reader isn't sure of the words. Lips that are sure of something
-    /// else said that, and beside a mouth that listens or laughs it was a colleague's whisper.
-    static func moved(_ said: LipReading, with words: String) -> Bool {
-        isComparable(said) && LipTeam.agreement(said.sentence, words) >= alike || talked(said) && !isSure(said)
+    /// else said that, and beside a mouth that listens or laughs it was a colleague's whisper. Beside somebody who
+    /// talks a mouth that spoke isn't enough: it whispered, and the words are the other's.
+    static func moved(_ said: LipReading, with words: String, besideAVoice: Bool = false) -> Bool {
+        isComparable(said) && LipTeam.agreement(said.sentence, words) >= alike || !besideAVoice && talked(said) && !isSure(said)
     }
 
     /// Two short words can be alike by chance.
