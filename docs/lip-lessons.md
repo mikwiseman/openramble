@@ -1,8 +1,8 @@
 # Lessons for the lip reader
 
 Ramble's lip reader knows many faces and not yours. A lesson teaches it one mouth: yours, from your own dictations, on your own Mac.
-This page says what a lesson takes, what comes out, and what the app has to do before anybody can switch it on. Today nothing in the app asks
-for one: engine, lesson helper and reader can do it, the switch isn't built.
+This page says what a lesson takes, what comes out, and what the app has to do before anybody can switch it on. The app can give a first one
+at a sitting, sixteen lines read aloud, but offers it to nobody yet (below). Learning from everyday dictations isn't built.
 
 What it brought to ten people who had chosen nothing, and everything that didn't help: [research/lip-lessons-2026-12](../research/lip-lessons-2026-12/README.md).
 
@@ -64,6 +64,22 @@ file that changes under it changes what it reads or ends the app. A new part get
 
 A dictation that is deleted while a lesson runs stops that lesson from keeping anything (`dictation-gone`); the next one goes without it.
 
+## The first lesson, at one sitting
+
+The page "Teach it my lips" (`AroundScene.teachLips`, `LipLesson`) shows a line, the person holds the dictation key and reads it aloud, and the next
+one comes. Sixteen lines make a lesson, about two and a half minutes. Then the helper learns for a minute or two, with the page open or not.
+
+- Aloud, because only then Ramble can hear that these words were said, and in whose voice. A line counts only if nearly its words were heard
+  (`LipSitting`), Voice Lock could compare the voice and it was the owner's, and the mouth was in the picture for nine tenths of the line
+  (`LipLessonFilm`). Otherwise it comes once more, and then another line takes its place.
+- Every line is an ordinary dictation that is only tried: the camera is on while the key is held, and nothing goes to History. The reader's eyes
+  see the film once more (`LipLessonCamera`, `OreLipEyes`), and only their numbers are written (`LipLessonDesk`, `Models/PersonalLips/reading`).
+  They go when the lesson ends, when the page is left, and at the next start.
+- Every fourth line that counts teaches nothing and only tests. The next lesson has other lines, because a part that has learned the lines of an
+  exam would win it.
+- `defaults write is.waiwai.dictation teachesLips -bool true` shows the button beside "Try it" for the lips. Nobody else has it. The
+  helper's exam refuses a lesson with the wrong lips, but it can't see that somebody else read everything. So the voice decides which lines teach.
+
 ## Before anybody can switch it on
 
 - Its own explicit yes, off until then. The yes to reading lips isn't a yes to learning from them.
@@ -75,4 +91,7 @@ A dictation that is deleted while a lesson runs stops that lesson from keeping a
   > moment, for the newest 15 minutes, never a picture. When your Mac is idle it learns your mouth from them. The numbers and what was learned stay
   > on this Mac, out of backups, readable only for you. **Forget** beside the switch deletes both at once.
 
+- The lesson at one sitting starts at once (0.9 GB), also where the Mac is short of memory. A voice lesson stands still meanwhile, but keeps its
+  4 GB.
+- Better words of a taught reader have to be counted together with the ear, too, not only alone: a surer reader could outvote a right ear.
 - `ORMINE` in the engine and `LipSums` belong to another reader, the one behind today's **Learn my lips** row. Both can't stand under the same name.

@@ -21,6 +21,9 @@ enum AroundScene: CaseIterable, Hashable, Sendable {
     /// Two people talk along, and the lips tell whose words are the person's. Nobody
     /// comes here by walking: "Try it" leads here, once the lips can be read.
     case lips
+    /// Sixteen lines are read aloud, and Ramble learns the lips that say them. Only
+    /// the page before leads here.
+    case teachLips
     /// The way out. It has no page of its own.
     case over
 
@@ -82,7 +85,7 @@ struct AroundWalk: Equatable, Sendable {
         case .typing: !facts.typesForYou
         case .wait: !facts.knowsTheWords
         case .key, .whisper: facts.isReady
-        case .lips, .over: false
+        case .lips, .teachLips, .over: false
         }
     }
 

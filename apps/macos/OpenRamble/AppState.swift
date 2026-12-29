@@ -2440,6 +2440,8 @@ public final class AppState {
     @ObservationIgnored var lipTakeCoordinatorStorage: LipTakeCoordinator?
     @ObservationIgnored var lipLearnerStorage: (path: String, learner: any LipMapAdapting)?
     @ObservationIgnored var lipLearnCoordinatorStorage: LearnLipsCoordinator?
+    /// "Teach it my lips", from its first line until the page has told how it ended.
+    var lipLesson: LipLesson?
     @ObservationIgnored var lipSyncScorerStorage: (path: String, scorer: OreLipSyncScorer)?
     @ObservationIgnored var cameraOffsetTrackerStorage: (path: String, tracker: any CameraOffsetTracking)?
     @ObservationIgnored var lipLearningPrepTask: Task<Void, Never>?
@@ -3127,6 +3129,11 @@ public final class AppState {
                 LocalFile.hardenPrivateDirectoryContents(at: lipSumsDir)
                 _ = OreCameraOffsetTracker.pruneIfExpired(in: lipSumsDir, now: lipLearningDateProvider())
             }
+            // The lines of a lesson that Ramble was quit in the middle of.
+            if let lips = personalLips, lips.isThere {
+                LipLessonDesk.sweep(lips.root)
+                LocalFile.hardenPrivateTree(at: lips.root)
+            }
             refreshLipLearningSummaryFromDiskIfNeeded()
 
             publishRemainingDownload(main: modelState, speaker: diarizationModelState)
@@ -3713,7 +3720,10 @@ public final class AppState {
                 if let whisper = finished.heldWhisper, !self.isPadAsking {
                     self.keepWhisperToLearn(whisper, of: finished.session, on: microphone)
                 }
-                if self.isPractice(finished.session) { return true }
+                if self.isPractice(finished.session) {
+                    self.lipLesson?.heard(finished, isTheirs: !lockCouldNotCompare)
+                    return true
+                }
 
                 // Nothing heard while the lock was on counts as left out too:
                 // a second look may find words, and they may be somebody else's.

@@ -1039,7 +1039,7 @@ public enum LipReadingCoordinator {
     /// The microphone opens a little after the key goes down, so the beginning is
     /// counted back from the key-up. A clock that ran for much less than the
     /// sound lasts is a made-up one, and its start is taken as it is.
-    private static func startOfSound(in snapshot: LipCutTakeSnapshot, lasting seconds: Double) -> Double {
+    static func startOfSound(in snapshot: LipCutTakeSnapshot, lasting seconds: Double) -> Double {
         let held = snapshot.audioEndTimestamp - snapshot.audioStartTimestamp
         return held > 0 && held >= seconds * 0.5 ? snapshot.audioEndTimestamp - seconds : snapshot.audioStartTimestamp
     }
