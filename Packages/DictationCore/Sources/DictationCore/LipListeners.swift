@@ -33,6 +33,7 @@ struct LipLook: Sendable {
     /// Told what is written without the lips as soon as that is known, because the wait for
     /// them can end at any moment.
     var hasHeard: @Sendable (LipListeners.Said) -> Void = { _ in }
+    var isAsked: @Sendable () -> Void = {}
     /// Told where the time was over before the English model or the lips had answered.
     var cameTooLate: @Sendable () -> Void = {}
 }

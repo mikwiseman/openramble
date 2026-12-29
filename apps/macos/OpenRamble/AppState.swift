@@ -3330,8 +3330,11 @@ public final class AppState {
             controller.secondEar = { [weak self] in self?.secondEarSource() }
             controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
             controller.onLips = { [weak self] inTime in
-                engineLog.notice("lips in time=\(inTime ? "yes" : "no", privacy: .public)")
                 self?.lipsWereLate = !inTime
+            }
+            controller.onLipsReport = { [weak self] report in
+                engineLog.notice("\(report.line, privacy: .public)")
+                self?.diagnostics.record(report)
             }
             controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
             controller.inputLevel = { [weak self] in await AppState.inputLevel(of: self?.preferredInputDeviceID) }
@@ -3364,6 +3367,17 @@ public final class AppState {
                         marks: true,
                         shouldYield: { false }
                     )
+                }
+            }
+            controller.onBlankTake = { [weak self] in self?.diagnostics.record(.takeLeftBlank, whisper: $0) }
+            if let transcriber {
+                controller.readWithoutVoiceLock = { [weak self] samples in
+                    let own = try? await transcriber.transcribeTimed(
+                        samples: quietTake.raised(samples), speakerConditioning: nil, marks: true, shouldYield: { false }
+                    )
+                    guard !Task.isCancelled else { return nil }
+                    if let own, EmptyTakeFallback.hasSpokenContent(own.text) { return own.text }
+                    return await self?.readAloneWithHelper(samples)
                 }
             }
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
@@ -4657,6 +4671,21 @@ public final class AppState {
             leavesYoOut: leavesYoOut,
             deadline: deadline,
             refused: refused,
+            sound: samples.indices
+        ) { language in
+            await secondEars.readWithoutLock(samples, language: language)
+        }
+    }
+
+    /// The same for a take that has just ended: a whisper that Voice Lock left blank.
+    private func readAloneWithHelper(_ samples: [Float]) async -> String? {
+        let secondEars = self.secondEars
+        return await LoudEmptyTake.readWithHelpers(
+            order: LoudEmptyTake.helperOrder(
+                entryLanguage: nil, lastConfirmed: secondEars.last, installed: secondEars.readyLanguages
+            ),
+            leavesYoOut: writingHabits.leavesYoOut,
+            deadline: helperRetryDeadline ?? LoudEmptyTake.helperRetryDeadline(forSamples: samples.count),
             sound: samples.indices
         ) { language in
             await secondEars.readWithoutLock(samples, language: language)

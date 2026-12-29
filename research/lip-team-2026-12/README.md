@@ -97,6 +97,28 @@ contradict it. Ramble can't tell faces apart, so it is the yes that is kept and 
 - In 21 of the 303 takes Voice Lock heard nothing. In 14 of them the lips vouch, and 15 of 100 words are wrong. The other 7 wait for a click, with 74 of 100 wrong.
 - The English model may not vouch. It also writes what a colleague says, and that colleague may be the one in the picture.
 
+## After a dictation in another language
+
+Up to 0.75 a whisper of which Voice 5.1 heard nothing, or three words at most, was read by the
+English model only if the last dictation had been English. So after a Russian one, or right
+after the start, neither that model nor the lips were asked about the soft whispers that need
+them most. Now they are, and the English model's own certainty of the middle word decides
+whether it was English: at least .8, and four words or more.
+
+| Whispers told to be English | With four words or more | Pass |
+| --- | --- | --- |
+| Russian | 153 | 3 |
+| Hebrew | 33 | 0 |
+| English | 119 | 114 |
+
+These are whispers made by a computer out of sentences of FLEURS (CC BY 4.0), whole ones and
+their first 1.6 and 2.6 seconds; the three Russian ones that pass are such beginnings. Real
+English whispers from the practice films pass in 97 of 100 cases alone in the room and in 83
+beside loud colleagues. Italian, German, French and Greek whispers pass, too, but the model
+writes them in their own language, and the check of the language stops them. Real Russian
+whispers weren't counted. What passes waits for a click, unless the lips said it or the
+person's whisper is known.
+
 ## What it doesn't show
 
 - The rooms are computed and the whispers acted for films. A real room and a real camera are still to come.
