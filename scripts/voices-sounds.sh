@@ -2,7 +2,7 @@
 #
 # Makes the sounds that people read against in web/voices: songs with singing,
 # a café, people talking, a brass band and geese. Each is cut, brought to one loudness and written
-# as MP3 into web/voices/sounds. They are not committed: 20 MB.
+# as MP3 into web/voices/sounds. They are not committed: 14 MB.
 # Whose they are and what allows us to use them: web/voices/sounds/SOURCES.md.
 #
 #   ./scripts/voices-sounds.sh
@@ -36,8 +36,6 @@ make song-2 "$ARCHIVE/josh-woodward-sandcastles/JoshWoodward-LittleMissLovelyEye
 make cafe https://cdn.freesound.org/previews/422/422097_1661766-hq.mp3 60 200 200 96 "" &
 make talk-ru "$ARCHIVE/predlozhenie_1404_librivox/predlozhenie_01_chekhov.mp3" 60 200 280 80 "$BRISK" &
 make talk-en "$ARCHIVE/importanceofbeingearnest_1311_librivox/importanceofbeingearnest_01_wilde_64kb.mp3" 90 200 280 80 "$BRISK" &
-# The two who talk from the phone in the whisper round. The round takes eight minutes.
-make colleagues "$ARCHIVE/importanceofbeingearnest_1311_librivox/importanceofbeingearnest_01_wilde_64kb.mp3" 380 720 1000 64 "$BRISK" &
 make band "$ARCHIVE/TheGladiator/TheGladiator.mp3" 6 150 150 80 "" &
 # Geese honk now and then, and insects sing all the time. Only the honks stay, one close
 # after the other. That is 24 seconds, so they come round again. The place where they stand
