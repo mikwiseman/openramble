@@ -168,7 +168,7 @@ struct DockFade: View {
 struct SidebarGround: View {
     /// How much of the window's own colour is in the glass. With less, the small grey lines are
     /// under 4.5:1 where a dark or a glaring part of the desk lies behind them.
-    private static let paper = 0.65
+    static let paper = 0.65
 
     @Environment(\.accessibilityReduceTransparency) private var isOpaque
     @Environment(\.colorSchemeContrast) private var contrast
