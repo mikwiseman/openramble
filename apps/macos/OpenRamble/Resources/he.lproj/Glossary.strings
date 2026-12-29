@@ -545,7 +545,9 @@
 "Microphone level" = "עוצמת המיקרופון";
 "Your microphone is at %@. Turn it up, or come closer." = "המיקרופון שלכם על %@. הגבירו אותו או התקרבו.";
 "Turn it up" = "להגביר";
-"Too quiet to hear. Your microphone is at %@." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@. הגבירו אותו ונסו שוב.";
+"Click where the words are and press ⌘Z." = "לחצו במקום שבו נמצאות המילים והקישו ⌘Z.";
+"Your microphone is now at %@. Try again." = "המיקרופון שלכם עכשיו על %@. נסו שוב.";
 "Hold %@ and speak, or whisper." = "מחזיקים את %@ ומדברים, או לוחשים.";
 "The camera is on only while you dictate, and no picture is saved." = "המצלמה פועלת רק בזמן הכתבה, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "זה היה ארוך מדי לקריאת שפתיים. כדאי לנסות משפט קצר יותר.";
 "Lip reading works only in English. Try again in English." = "קריאת שפתיים עובדת רק באנגלית. כדאי לנסות שוב באנגלית.";
 "That was too quiet. Try again, closer to the Mac." = "זה היה שקט מדי. כדאי לנסות שוב, קרוב יותר ל-Mac.";
-"That didn’t sound like you. Try again, a little louder." = "זה לא נשמע כמוך. כדאי לנסות שוב, קצת יותר חזק.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "״%@״ לא זיהה את הקול שלכם. התקרבו, או כבו אותו.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "״%@״ לא זיהה את הקול שלכם. התקרבו ונסו שוב.";
+"Turn off “%@”" = "לכבות את ״%@״";
 "Whisper softly in English and look at the camera." = "לחשו בשקט באנגלית והסתכלו למצלמה.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "‏Ramble מסתכל גם על השפתיים שלך, כדי להבין טוב יותר את הלחישה שלך כשאחרים מדברים.";
 "An experiment." = "ניסוי.";

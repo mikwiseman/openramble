@@ -545,7 +545,9 @@
 "Microphone level" = "Nível do microfone";
 "Your microphone is at %@. Turn it up, or come closer." = "Seu microfone está em %@. Aumente ou chegue mais perto.";
 "Turn it up" = "Aumentar";
-"Too quiet to hear. Your microphone is at %@." = "Baixo demais para ouvir. Seu microfone está em %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Baixo demais para ouvir. Seu microfone está em %@. Aumente e tente de novo.";
+"Click where the words are and press ⌘Z." = "Clique onde estão as palavras e pressione ⌘Z.";
+"Your microphone is now at %@. Try again." = "Seu microfone agora está em %@. Tente de novo.";
 "Hold %@ and speak, or whisper." = "Segure %@ e fale, ou sussurre.";
 "The camera is on only while you dictate, and no picture is saved." = "A câmera só fica ligada enquanto você dita, e nenhuma imagem é guardada.";
 "One download, %@." = "Um download, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Foi longo demais para a leitura labial. Tente uma frase mais curta.";
 "Lip reading works only in English. Try again in English." = "A leitura labial só funciona em inglês. Tente de novo em inglês.";
 "That was too quiet. Try again, closer to the Mac." = "Foi baixo demais. Tente de novo, mais perto do Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Isso não soou como a sua voz. Tente de novo, um pouco mais alto.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "“%@” não reconheceu a sua voz. Chegue mais perto ou desative.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "“%@” não reconheceu a sua voz. Chegue mais perto e tente de novo.";
+"Turn off “%@”" = "Desativar “%@”";
 "Whisper softly in English and look at the camera." = "Sussurre baixinho em inglês e olhe para a câmera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "O Ramble também olha para os seus lábios, para entender melhor seu sussurro quando outros falam.";
 "An experiment." = "Uma experiência.";

@@ -545,7 +545,9 @@
 "Microphone level" = "Úroveň mikrofonu";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Zesilte ho, nebo mluvte blíž.";
 "Turn it up" = "Zesílit";
-"Too quiet to hear. Your microphone is at %@." = "Moc potichu, není slyšet. Mikrofon je na %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Moc potichu, není slyšet. Mikrofon je na %@. Zesilte ho a zkuste to znovu.";
+"Click where the words are and press ⌘Z." = "Klikněte tam, kde jsou slova, a stiskněte ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofon je teď na %@. Zkuste to znovu.";
 "Hold %@ and speak, or whisper." = "Podržte %@ a mluvte, nebo šeptejte.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera běží, jen když diktujete, a žádný obrázek se neukládá.";
 "One download, %@." = "Jedno stažení, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Na odezírání ze rtů to bylo moc dlouhé. Zkuste kratší větu.";
 "Lip reading works only in English. Try again in English." = "Odezírání ze rtů funguje jen v angličtině. Zkuste to znovu, anglicky.";
 "That was too quiet. Try again, closer to the Mac." = "Bylo to moc tiché. Zkuste to znovu, blíž k Macu.";
-"That didn’t sound like you. Try again, a little louder." = "Neznělo to jako vy. Zkuste to znovu, trochu hlasitěji.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@“ nepoznalo váš hlas. Mluvte blíž, nebo to vypněte.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@“ nepoznalo váš hlas. Mluvte blíž a zkuste to znovu.";
+"Turn off “%@”" = "Vypnout „%@“";
 "Whisper softly in English and look at the camera." = "Šeptejte tiše anglicky a dívejte se do kamery.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble se dívá i na vaše rty, aby lépe rozuměl vašemu šepotu, když mluví ostatní.";
 "An experiment." = "Experiment.";

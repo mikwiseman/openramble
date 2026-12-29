@@ -315,7 +315,7 @@ final class OnlyLipsTests: XCTestCase {
             XCTAssertEqual(out.finished.map(\.holdReason), [nil])
             XCTAssertEqual(out.notices.map(\.message), usual.notices.map(\.message))
             XCTAssertEqual(out.reports.last, reason)
-            XCTAssertEqual(out.unheard, [reason == .notSure ? .onlyLips : .other])
+            XCTAssertEqual(out.unheard, [reason == .notSure ? .onlyLips : .tooQuiet])
         }
     }
 
@@ -346,11 +346,14 @@ final class OnlyLipsTests: XCTestCase {
             XCTAssertEqual(out.finished.map(\.voiceWasRefused), [false])
         }
         let looksAway = try await dictate(Film(hidden: 60), isOn: false, samples: room)
-        XCTAssertEqual(looksAway.unheard, [.other])
+        XCTAssertEqual(looksAway.unheard, [.tooQuiet])
         let withoutCamera = try await dictate(Film(), isOn: false, withCamera: false, samples: room)
-        XCTAssertEqual(withoutCamera.unheard, [.other])
+        XCTAssertEqual(withoutCamera.unheard, [.tooQuiet])
+        let onlyTheRoom = try await dictate(Film(), isOn: false, withCamera: false, samples: loudRoom)
+        XCTAssertEqual(onlyTheRoom.unheard, [.other], "a microphone turned up hears more of the room, too")
+        XCTAssertEqual(onlyTheRoom.finished.map(\.wasTooQuiet), [true])
         let colleague = try await dictate(Film(), isOn: false, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05))
-        XCTAssertEqual(colleague.unheard, [.other])
+        XCTAssertEqual(colleague.unheard, [.refused])
         XCTAssertEqual(colleague.finished.map(\.voiceWasRefused), [true])
     }
 
@@ -360,7 +363,7 @@ final class OnlyLipsTests: XCTestCase {
         let out = try await dictate(film, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05))
         XCTAssertEqual(out.finished.map(\.voiceWasRefused), [true])
         XCTAssertEqual(out.finished.map(\.holdReason), [nil])
-        XCTAssertEqual(out.unheard, [.other])
+        XCTAssertEqual(out.unheard, [.refused])
         XCTAssertEqual(film.asked.count, 0)
     }
 

@@ -545,7 +545,9 @@
 "Microphone level" = "Ниво на микрофона";
 "Your microphone is at %@. Turn it up, or come closer." = "Микрофонът ви е на %@. Усилете го или говорете по-близо.";
 "Turn it up" = "Усили";
-"Too quiet to hear. Your microphone is at %@." = "Твърде тихо, не се чува. Микрофонът ви е на %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Твърде тихо, не се чува. Микрофонът ви е на %@. Усилете го и опитайте отново.";
+"Click where the words are and press ⌘Z." = "Щракнете там, където са думите, и натиснете ⌘Z.";
+"Your microphone is now at %@. Try again." = "Микрофонът ви вече е на %@. Опитайте отново.";
 "Hold %@ and speak, or whisper." = "Задръжте %@ и говорете или шепнете.";
 "The camera is on only while you dictate, and no picture is saved." = "Камерата работи само докато диктувате и не се запазва нито една снимка.";
 "One download, %@." = "Едно изтегляне, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Това беше твърде дълго за четене по устните. Опитайте с по-кратко изречение.";
 "Lip reading works only in English. Try again in English." = "Четенето по устните работи само на английски. Опитайте отново на английски.";
 "That was too quiet. Try again, closer to the Mac." = "Беше твърде тихо. Опитайте отново, по-близо до Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Това не звучеше като вас. Опитайте отново, малко по-силно.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@“ не разпозна гласа ви. Говорете по-близо или го изключете.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@“ не разпозна гласа ви. Говорете по-близо и опитайте отново.";
+"Turn off “%@”" = "Изключи „%@“";
 "Whisper softly in English and look at the camera." = "Шепнете тихо на английски и гледайте в камерата.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble гледа и устните ви, за да разбира по-добре шепота ви, когато други говорят.";
 "An experiment." = "Експеримент.";

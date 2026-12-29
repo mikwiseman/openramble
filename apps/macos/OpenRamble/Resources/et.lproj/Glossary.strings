@@ -545,7 +545,9 @@
 "Microphone level" = "Mikrofoni tase";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon on tasemel %@. Keerake juurde või tulge lähemale.";
 "Turn it up" = "Keera juurde";
-"Too quiet to hear. Your microphone is at %@." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@. Keerake juurde ja proovige uuesti.";
+"Click where the words are and press ⌘Z." = "Klõpsake seal, kus sõnad on, ja vajutage ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofon on nüüd tasemel %@. Proovige uuesti.";
 "Hold %@ and speak, or whisper." = "Hoidke klahvi %@ all ja rääkige või sosistage.";
 "The camera is on only while you dictate, and no picture is saved." = "Kaamera töötab ainult dikteerimise ajal ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "See oli huultelt lugemiseks liiga pikk. Proovige lühemat lauset.";
 "Lip reading works only in English. Try again in English." = "Huultelt lugemine töötab ainult inglise keeles. Proovige uuesti inglise keeles.";
 "That was too quiet. Try again, closer to the Mac." = "See oli liiga vaikne. Proovige uuesti, Macile lähemal.";
-"That didn’t sound like you. Try again, a little louder." = "See ei kõlanud teie moodi. Proovige uuesti, veidi valjemini.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@“ ei tundnud teie häält ära. Tulge lähemale või lülitage see välja.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@“ ei tundnud teie häält ära. Tulge lähemale ja proovige uuesti.";
+"Turn off “%@”" = "Lülita „%@“ välja";
 "Whisper softly in English and look at the camera." = "Sosistage vaikselt inglise keeles ja vaadake kaamerasse.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble vaatab ka teie huuli, et teie sosinast paremini aru saada, kui teised räägivad.";
 "An experiment." = "Katsetus.";

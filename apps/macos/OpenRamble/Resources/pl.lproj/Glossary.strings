@@ -545,7 +545,9 @@
 "Microphone level" = "Poziom mikrofonu";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon jest ustawiony na %@. Zwiększ poziom albo mów bliżej.";
 "Turn it up" = "Zwiększ";
-"Too quiet to hear. Your microphone is at %@." = "Za cicho, nic nie słychać. Mikrofon jest ustawiony na %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Za cicho, nic nie słychać. Mikrofon jest ustawiony na %@. Zwiększ poziom i spróbuj jeszcze raz.";
+"Click where the words are and press ⌘Z." = "Kliknij tam, gdzie są słowa, i naciśnij ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofon jest teraz ustawiony na %@. Spróbuj jeszcze raz.";
 "Hold %@ and speak, or whisper." = "Przytrzymaj %@ i mów albo szepcz.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera działa tylko, gdy dyktujesz, i żaden obraz nie jest zapisywany.";
 "One download, %@." = "Jedno pobranie, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "To było za długie, by czytać z ruchu warg. Spróbuj krótszego zdania.";
 "Lip reading works only in English. Try again in English." = "Czytanie z ruchu warg działa tylko po angielsku. Spróbuj jeszcze raz, po angielsku.";
 "That was too quiet. Try again, closer to the Mac." = "Było za cicho. Spróbuj jeszcze raz, bliżej Maca.";
-"That didn’t sound like you. Try again, a little louder." = "To nie brzmiało jak Ty. Spróbuj jeszcze raz, trochę głośniej.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@” nie rozpoznało Twojego głosu. Mów bliżej albo wyłącz tę opcję.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@” nie rozpoznało Twojego głosu. Mów bliżej i spróbuj jeszcze raz.";
+"Turn off “%@”" = "Wyłącz „%@”";
 "Whisper softly in English and look at the camera." = "Szepcz cicho po angielsku i patrz w kamerę.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble patrzy też na Twoje wargi, aby lepiej rozumieć Twój szept, gdy inni mówią.";
 "An experiment." = "Eksperyment.";

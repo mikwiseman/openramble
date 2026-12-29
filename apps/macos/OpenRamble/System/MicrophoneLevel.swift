@@ -29,8 +29,8 @@ extension MicrophoneLevel {
     static let underLesson: Double = 3
     /// Half is where a MacBook's own microphone neither adds nor takes away.
     static let fair = 0.4
-    /// Where a click goes when nothing better is known.
-    static let good = 0.6
+    /// Where a click goes: loud enough for a whisper, and ordinary speech still has room.
+    static let good = 0.8
 
     /// - Parameter lesson: how far this microphone was turned up when the person's voice
     ///   was learned on it, in dB.
@@ -41,10 +41,13 @@ extension MicrophoneLevel {
         return isBuiltIn && position < Self.fair
     }
 
+    /// "Turn it up" still brings something here.
+    var hasRoom: Bool { position < Self.good - 0.1 }
+
     /// Where "Turn it up" goes, never down.
     /// - Parameter lesson: where the control stood in the lesson.
     func turnedUp(lesson: Double?) -> Double {
-        max(position, lesson.map { min(max($0, 0), 1) } ?? Self.good)
+        max(position, Self.good, min(lesson ?? 0, 1))
     }
 }
 

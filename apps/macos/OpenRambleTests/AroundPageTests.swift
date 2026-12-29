@@ -205,13 +205,16 @@ final class AroundPageTests: XCTestCase {
         for dare in [WelcomeDare.speak, .whisper, nil] {
             XCTAssertEqual(why(dare, .nothing, .noSound), WelcomeTrialRules.noWords)
             XCTAssertEqual(why(dare, .tooQuiet), "That was too quiet. Try again, closer to the Mac.")
-            XCTAssertEqual(why(dare, .refused), "That didn’t sound like you. Try again, a little louder.")
+            XCTAssertEqual(why(dare, .refused), "“Only me” didn’t recognize your voice. Come closer, or turn it off.")
         }
-        // Only the lips moved, and the two who talk out of the Mac were heard instead.
         for obstacle in [nil, LipsReport.Obstacle.noSound, .aloud, .notEnglish] {
-            for reason in [AppState.EmptyTake.Why.nothing, .tooQuiet, .refused] {
+            for reason in [AppState.EmptyTake.Why.nothing, .tooQuiet] {
                 XCTAssertEqual(why(.lips, reason, obstacle), "Lips alone aren’t enough yet. Whisper a little louder.")
             }
+            // Without "Only me" the lips rest, so nobody is told to turn it off here.
+            XCTAssertEqual(
+                why(.lips, .refused, obstacle), "“Only me” didn’t recognize your voice. Come closer and try again."
+            )
         }
         XCTAssertEqual(why(.lips, .refused, .noFace), WelcomeTrialRules.withoutLips(.noFace))
         XCTAssertEqual(why(.lips, .tooQuiet, .unclear), ReadsMyLipsCopy.louder(isSoundless: true))

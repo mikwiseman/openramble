@@ -545,7 +545,9 @@
 "Microphone level" = "Nivel del micrófono";
 "Your microphone is at %@. Turn it up, or come closer." = "Tu micrófono está al %@. Súbelo o acércate.";
 "Turn it up" = "Subirlo";
-"Too quiet to hear. Your microphone is at %@." = "Demasiado bajo para oírte. Tu micrófono está al %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Demasiado bajo para oírte. Tu micrófono está al %@. Súbelo e inténtalo de nuevo.";
+"Click where the words are and press ⌘Z." = "Haz clic donde están las palabras y pulsa ⌘Z.";
+"Your microphone is now at %@. Try again." = "Tu micrófono está ahora al %@. Inténtalo de nuevo.";
 "Hold %@ and speak, or whisper." = "Mantén pulsada %@ y habla o susurra.";
 "The camera is on only while you dictate, and no picture is saved." = "La cámara solo está encendida mientras dictas y no se guarda ninguna imagen.";
 "One download, %@." = "Una descarga, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Fue demasiado largo para la lectura de labios. Prueba con una frase más corta.";
 "Lip reading works only in English. Try again in English." = "La lectura de labios solo funciona en inglés. Inténtalo de nuevo en inglés.";
 "That was too quiet. Try again, closer to the Mac." = "Fue demasiado bajo. Inténtalo de nuevo, más cerca del Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Eso no sonó como tu voz. Inténtalo de nuevo, un poco más alto.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "«%@» no reconoció tu voz. Acércate o desactívalo.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "«%@» no reconoció tu voz. Acércate e inténtalo de nuevo.";
+"Turn off “%@”" = "Desactivar «%@»";
 "Whisper softly in English and look at the camera." = "Susurra bajito en inglés y mira a la cámara.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble también mira tus labios, para entender mejor tu susurro cuando otros hablan.";
 "An experiment." = "Un experimento.";

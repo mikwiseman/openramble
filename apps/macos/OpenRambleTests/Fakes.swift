@@ -134,6 +134,8 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     private var heldCalls = 0
     private var postError: TextInsertionError?
     private var pasteKey = CGKeyCode(kVK_ANSI_V)
+    private var undoKey = CGKeyCode(kVK_ANSI_Z)
+    private var keyAt: ContinuousClock.Instant?
     private var posted: [(keyCode: CGKeyCode, flags: CGEventFlags)] = []
     private var typed: [TypedKey] = []
     /// Runs after each typed key, outside the lock.
@@ -173,6 +175,9 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     func setHeldPlan(_ plan: [CGEventFlags]) { withLock { heldPlan = plan.isEmpty ? [[]] : plan } }
     func setPostError(_ error: TextInsertionError?) { withLock { postError = error } }
     func setPasteKeyCode(_ keyCode: CGKeyCode) { withLock { pasteKey = keyCode } }
+    func setUndoKeyCode(_ keyCode: CGKeyCode) { withLock { undoKey = keyCode } }
+    /// The person types a letter.
+    func typeALetter() { withLock { keyAt = .now } }
 
     // MARK: Observation
 
@@ -199,6 +204,10 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
         withLock { clicked.map { $0.at.duration(to: .now) / .seconds(1) } ?? .infinity }
     }
 
+    func secondsSinceAKey() -> TimeInterval {
+        withLock { keyAt.map { $0.duration(to: .now) / .seconds(1) } ?? .infinity }
+    }
+
     func heldModifiers() -> CGEventFlags {
         let value = withLock {
             let value = heldPlan[min(heldCalls, heldPlan.count - 1)]
@@ -216,6 +225,7 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     }
 
     func pasteKeyCode() async -> CGKeyCode { withLock { pasteKey } }
+    func undoKeyCode() async -> CGKeyCode { withLock { undoKey } }
 
     func post(keyCode: CGKeyCode, flags: CGEventFlags) throws {
         log.record("post")
@@ -508,6 +518,16 @@ actor FakeInserter: TextInserting {
     }
 
     func pressReturn() async throws { returnPresses += 1 }
+
+    private(set) var takenBack: [TargetApplication?] = []
+    nonisolated(unsafe) var somebodyTyped = false
+
+    func takeBack(from target: TargetApplication?, writtenAt: ContinuousClock.Instant) async throws {
+        if let error { throw error }
+        takenBack.append(target)
+    }
+
+    nonisolated func hasTyped(since writtenAt: ContinuousClock.Instant) -> Bool { somebodyTyped }
 
     nonisolated func frontmostApplication() -> TargetApplication? { frontmost }
 

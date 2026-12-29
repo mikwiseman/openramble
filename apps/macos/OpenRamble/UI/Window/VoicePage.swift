@@ -109,7 +109,7 @@ struct VoicePage: View {
         }
         if showsMicrophone, let level = microphones.level {
             VStack(alignment: .leading, spacing: 10) {
-                if microphones.isLow { LowMicrophone(microphones: microphones, level: level) }
+                LowMicrophone(state: state, microphones: microphones)
                 if showsLevel {
                     MicrophoneLevelSlider(microphones: microphones, level: level)
                 }

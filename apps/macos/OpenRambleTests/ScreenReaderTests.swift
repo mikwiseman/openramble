@@ -672,6 +672,65 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertEqual(state.rambleStats.totalTakes, counted)
     }
 
+    /// One reason and one button for it, on the page where it is tried. A microphone that
+    /// stands low is turned up there, and "Only me" is turned off there.
+    func testATryThatWasNotHeardIsRepairedRightThere() async throws {
+        let microphone = FakeMicrophoneLevel(MicrophoneLevel(
+            device: "mic", position: 0.32, decibels: -4, isBuiltIn: true, canBeSet: true
+        ))
+        harness.microphoneLevelDriver = microphone
+        let (state, model, host) = try await tryOut(.whisper, saying: "")
+        await harness.capture.setBufferedSamples((0 ..< 32_000).map { $0 % 2 == 0 ? 0.002 : -0.002 })
+        func attempt() async throws {
+            harness.monitor.onPress?()
+            try await wait("it listens") { state.dictationState == .listening }
+            harness.monitor.onRelease?()
+            try await wait("it is over") { state.dictationState == .idle }
+        }
+        let turnUp = MicrophoneLevel.turnUpTitle, turnOff = WelcomeTrialRules.turnOffOnlyMe
+        func has(_ name: String) -> Bool { found().contains { $0.role == kAXButtonRole && $0.name == name } }
+
+        try await attempt()
+        try await wait("why, and what helps") {
+            self.axStrings().contains("Too quiet to hear. Your microphone is at 32%. Turn it up and try again.")
+        }
+        XCTAssertTrue(has(turnUp))
+        XCTAssertFalse(has(turnOff))
+        XCTAssertEqual(microphone.moves, [], "it belongs to the whole Mac")
+        try keepPicture("try-too-quiet", of: host)
+        try await click(turnUp, in: host)
+        try await wait("what the click did") { self.axStrings().contains("Your microphone is now at 80%. Try again.") }
+        XCTAssertEqual(microphone.moves, [0.8])
+        try await wait("no button any more") { !has(turnUp) }
+        try keepPicture("try-turned-up", of: host)
+
+        // Still nothing, and now the microphone isn't why.
+        try await attempt()
+        try await wait("the next try is judged anew") { state.emptyTake != nil && state.louderMicrophone == nil }
+        XCTAssertFalse(has(turnUp))
+
+        // "Only me" took it for somebody else.
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [1, 0], enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        state.voiceLockEnabled = true
+        try await attempt()
+        let finish = try XCTUnwrap(state.controller?.onFinishedTake)
+        XCTAssertTrue(try finish(FinishedTake(
+            session: XCTUnwrap(state.emptyTake?.session), text: "", audio: harness.root.appending(path: "none.wav"),
+            target: nil, leftOutByLock: true, voiceWasRefused: true, wasTooQuiet: true, microphone: nil, words: [],
+            isLate: false
+        )))
+        try await wait("the true reason") {
+            self.axStrings().contains("“Only me” didn’t recognize your voice. Come closer, or turn it off.")
+        }
+        XCTAssertFalse(has(turnUp))
+        try keepPicture("try-only-me", of: host)
+        try await click(turnOff, in: host)
+        try await wait("everybody is written") { !state.isOn(.onlyMe) && !has(turnOff) }
+        XCTAssertEqual(model.welcomeTrialText, "")
+    }
+
     /// Whoever leaves the page with the lines has ended the lesson, whichever way they went.
     /// Otherwise every later dictation would count as a line of it.
     func testLeavingTheLinesEndsTheLesson() async throws {
@@ -872,6 +931,17 @@ final class ScreenReaderTests: XCTestCase {
         window.orderBack(nil)
         self.window = window
         return window
+    }
+
+    /// Beside the pictures of all pages, where somebody asked for them.
+    private func keepPicture(_ name: String, of window: NSWindow) throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let folder = environment["RAMBLE_WINDOW_PICTURES"] ?? environment["TEST_RUNNER_RAMBLE_WINDOW_PICTURES"],
+              !folder.isEmpty, let page = window.contentView,
+              let picture = page.bitmapImageRepForCachingDisplay(in: page.bounds) else { return }
+        page.cacheDisplay(in: page.bounds, to: picture)
+        try picture.representation(using: .png, properties: [:])?
+            .write(to: URL(fileURLWithPath: folder, isDirectory: true).appending(path: "\(name).png"))
     }
 
     private func textViews(in view: NSView?) -> [NSTextView] {

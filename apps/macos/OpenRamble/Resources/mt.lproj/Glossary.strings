@@ -545,7 +545,9 @@
 "Microphone level" = "Livell tal-mikrofonu";
 "Your microphone is at %@. Turn it up, or come closer." = "Il-mikrofonu tiegħek qiegħed fuq %@. Għollih, jew ersaq eqreb.";
 "Turn it up" = "Għollih";
-"Too quiet to hear. Your microphone is at %@." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@. Għollih u erġa’ pprova.";
+"Click where the words are and press ⌘Z." = "Ikklikkja fejn hemm il-kliem u agħfas ⌘Z.";
+"Your microphone is now at %@. Try again." = "Il-mikrofonu tiegħek issa qiegħed fuq %@. Erġa’ pprova.";
 "Hold %@ and speak, or whisper." = "Żomm %@ u tkellem, jew pespes.";
 "The camera is on only while you dictate, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li tiddetta, u l-ebda stampa ma tiġi ssejvjata.";
 "One download, %@." = "Tniżżila waħda, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Dak kien twil wisq għall-qari tax-xufftejn. Ipprova sentenza iqsar.";
 "Lip reading works only in English. Try again in English." = "Il-qari tax-xufftejn jaħdem bl-Ingliż biss. Erġa’ pprova bl-Ingliż.";
 "That was too quiet. Try again, closer to the Mac." = "Dak kien baxx wisq. Erġa’ pprova, eqreb lejn il-Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Dak ma nstemax bħalek. Erġa’ pprova, ftit ogħla.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "“%@” ma għarafx leħnek. Ersaq eqreb, jew itfih.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "“%@” ma għarafx leħnek. Ersaq eqreb u erġa’ pprova.";
+"Turn off “%@”" = "Itfi “%@”";
 "Whisper softly in English and look at the camera." = "Fesfes bil-mod bl-Ingliż u ħares lejn il-kamera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble iħares ukoll lejn xufftejk, biex jifhem aħjar it-tpespis tiegħek meta jitkellmu l-oħrajn.";
 "An experiment." = "Esperiment.";

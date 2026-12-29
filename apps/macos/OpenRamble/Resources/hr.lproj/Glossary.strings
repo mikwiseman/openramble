@@ -545,7 +545,9 @@
 "Microphone level" = "Razina mikrofona";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Pojačajte ga ili priđite bliže.";
 "Turn it up" = "Pojačaj";
-"Too quiet to hear. Your microphone is at %@." = "Pretiho, ne čuje se. Mikrofon je na %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Pretiho, ne čuje se. Mikrofon je na %@. Pojačajte ga i pokušajte ponovno.";
+"Click where the words are and press ⌘Z." = "Kliknite ondje gdje su riječi i pritisnite ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofon je sada na %@. Pokušajte ponovno.";
 "Hold %@ and speak, or whisper." = "Držite %@ i govorite ili šapćite.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera je uključena samo dok diktirate i nijedna se slika ne sprema.";
 "One download, %@." = "Jedno preuzimanje, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "To je bilo predugo za čitanje s usana. Pokušajte s kraćom rečenicom.";
 "Lip reading works only in English. Try again in English." = "Čitanje s usana radi samo na engleskom. Pokušajte ponovno na engleskom.";
 "That was too quiet. Try again, closer to the Mac." = "To je bilo pretiho. Pokušajte ponovno, bliže Macu.";
-"That didn’t sound like you. Try again, a little louder." = "To nije zvučalo kao vi. Pokušajte ponovno, malo glasnije.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@” nije prepoznalo vaš glas. Priđite bliže ili ga isključite.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@” nije prepoznalo vaš glas. Priđite bliže i pokušajte ponovno.";
+"Turn off “%@”" = "Isključi „%@”";
 "Whisper softly in English and look at the camera." = "Šapćite tiho na engleskom i gledajte u kameru.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble gleda i vaše usne kako bi bolje razumio vaš šapat dok drugi govore.";
 "An experiment." = "Eksperiment.";

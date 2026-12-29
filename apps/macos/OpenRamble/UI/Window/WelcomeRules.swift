@@ -208,6 +208,14 @@ enum WelcomeDare: Equatable, Sendable {
 
     /// What stands in the pad to be read.
     var line: String? { if case let .line(line, _, _) = self { line } else { nil } }
+    /// A microphone that stands low loses it.
+    var isForAWhisper: Bool {
+        switch self {
+        case .speak: false
+        case .whisper, .lips: true
+        case let .line(_, _, isWhispered): isWhispered
+        }
+    }
 }
 
 /// Why a try brought no words where Ramble may not type yet.
@@ -381,16 +389,28 @@ enum WelcomeTrialRules {
         if notice == nil, why == nil { return L10n.mac("Nothing to write yet. Hold the key while you speak.") }
         if dare == .lips {
             switch obstacle {
-            case nil, .noSound, .aloud, .notEnglish: return ReadsMyLipsCopy.louder(isSoundless: isSoundless)
+            case nil, .noSound, .aloud, .notEnglish:
+                return why == .refused ? onlyMeLeftItOut(dare) : ReadsMyLipsCopy.louder(isSoundless: isSoundless)
             default: return withoutLips(obstacle)
             }
         }
         switch why {
-        case .refused: return L10n.mac("That didn’t sound like you. Try again, a little louder.")
         case .tooQuiet: return tooQuiet
+        case .refused: return onlyMeLeftItOut(dare)
         case .nothing, nil: return notice.map(missed) ?? noWords
         }
     }
+
+    /// Somebody was heard, and it wasn't the voice that Ramble knows. The lips read only for that
+    /// one, so there coming closer is all that helps.
+    private static func onlyMeLeftItOut(_ dare: WelcomeDare?) -> String {
+        let onlyMe = HearsChoice.onlyMe.title()
+        return dare == .lips
+            ? L10n.mac("“%@” didn’t recognize your voice. Come closer and try again.", onlyMe)
+            : L10n.mac("“%@” didn’t recognize your voice. Come closer, or turn it off.", onlyMe)
+    }
+
+    static var turnOffOnlyMe: String { L10n.mac("Turn off “%@”", HearsChoice.onlyMe.title()) }
 
     static var noWords: String { L10n.mac("Ramble didn’t catch any words. Try again, a little louder.") }
     private static var tooQuiet: String { L10n.mac("That was too quiet. Try again, closer to the Mac.") }

@@ -545,7 +545,9 @@
 "Microphone level" = "Mikrofon szintje";
 "Your microphone is at %@. Turn it up, or come closer." = "A mikrofon szintje %@. Állítsa feljebb, vagy jöjjön közelebb.";
 "Turn it up" = "Feljebb";
-"Too quiet to hear. Your microphone is at %@." = "Túl halk, nem hallani. A mikrofon szintje %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Túl halk, nem hallani. A mikrofon szintje %@. Állítsa feljebb, és próbálja újra.";
+"Click where the words are and press ⌘Z." = "Kattintson oda, ahol a szavak vannak, és nyomja meg a ⌘Z billentyűket.";
+"Your microphone is now at %@. Try again." = "A mikrofon szintje most %@. Próbálja újra.";
 "Hold %@ and speak, or whisper." = "Tartsa nyomva: %@, és beszéljen vagy suttogjon.";
 "The camera is on only while you dictate, and no picture is saved." = "A kamera csak addig működik, amíg diktál, és egyetlen képet sem ment.";
 "One download, %@." = "Egy letöltés, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Ez túl hosszú volt a szájról olvasáshoz. Próbálja rövidebb mondattal.";
 "Lip reading works only in English. Try again in English." = "A szájról olvasás csak angolul működik. Próbálja újra angolul.";
 "That was too quiet. Try again, closer to the Mac." = "Ez túl halk volt. Próbálja újra, közelebb a Machez.";
-"That didn’t sound like you. Try again, a little louder." = "Ez nem az Ön hangjának tűnt. Próbálja újra, kicsit hangosabban.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "A „%@” nem ismerte fel a hangját. Jöjjön közelebb, vagy kapcsolja ki.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "A „%@” nem ismerte fel a hangját. Jöjjön közelebb, és próbálja újra.";
+"Turn off “%@”" = "„%@” kikapcsolása";
 "Whisper softly in English and look at the camera." = "Suttogjon halkan angolul, és nézzen a kamerába.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "A Ramble az ajkait is figyeli, hogy jobban értse a suttogását, amikor mások beszélnek.";
 "An experiment." = "Kísérlet.";

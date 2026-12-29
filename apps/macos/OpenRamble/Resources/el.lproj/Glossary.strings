@@ -545,7 +545,9 @@
 "Microphone level" = "Στάθμη μικροφώνου";
 "Your microphone is at %@. Turn it up, or come closer." = "Το μικρόφωνο είναι στο %@. Ανεβάστε το ή ελάτε πιο κοντά.";
 "Turn it up" = "Ανέβασμα";
-"Too quiet to hear. Your microphone is at %@." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@. Ανεβάστε το και δοκιμάστε ξανά.";
+"Click where the words are and press ⌘Z." = "Κάντε κλικ εκεί που είναι οι λέξεις και πατήστε ⌘Z.";
+"Your microphone is now at %@. Try again." = "Το μικρόφωνο είναι τώρα στο %@. Δοκιμάστε ξανά.";
 "Hold %@ and speak, or whisper." = "Κρατήστε το %@ και μιλήστε ή ψιθυρίστε.";
 "The camera is on only while you dictate, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο υπαγορεύετε και καμία εικόνα δεν αποθηκεύεται.";
 "One download, %@." = "Μία λήψη, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Ήταν πολύ μεγάλο για ανάγνωση χειλιών. Δοκιμάστε μια πιο σύντομη πρόταση.";
 "Lip reading works only in English. Try again in English." = "Η ανάγνωση χειλιών λειτουργεί μόνο στα αγγλικά. Δοκιμάστε ξανά στα αγγλικά.";
 "That was too quiet. Try again, closer to the Mac." = "Ήταν πολύ σιγά. Δοκιμάστε ξανά, πιο κοντά στο Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Δεν ακούστηκε σαν εσάς. Δοκιμάστε ξανά, λίγο πιο δυνατά.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "Το «%@» δεν αναγνώρισε τη φωνή σας. Ελάτε πιο κοντά ή απενεργοποιήστε το.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "Το «%@» δεν αναγνώρισε τη φωνή σας. Ελάτε πιο κοντά και δοκιμάστε ξανά.";
+"Turn off “%@”" = "Απενεργοποίηση του «%@»";
 "Whisper softly in English and look at the camera." = "Ψιθυρίστε σιγά στα αγγλικά και κοιτάξτε την κάμερα.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Το Ramble κοιτάζει και τα χείλη σας, για να καταλαβαίνει καλύτερα τον ψίθυρό σας όταν μιλούν άλλοι.";
 "An experiment." = "Ένα πείραμα.";

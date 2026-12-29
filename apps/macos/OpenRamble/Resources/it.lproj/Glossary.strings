@@ -545,7 +545,9 @@
 "Microphone level" = "Livello del microfono";
 "Your microphone is at %@. Turn it up, or come closer." = "Il tuo microfono è al %@. Alzalo o avvicinati.";
 "Turn it up" = "Alzalo";
-"Too quiet to hear. Your microphone is at %@." = "Troppo piano per sentirti. Il tuo microfono è al %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Troppo piano per sentirti. Il tuo microfono è al %@. Alzalo e riprova.";
+"Click where the words are and press ⌘Z." = "Fai clic dove si trovano le parole e premi ⌘Z.";
+"Your microphone is now at %@. Try again." = "Il tuo microfono ora è al %@. Riprova.";
 "Hold %@ and speak, or whisper." = "Tieni premuto %@ e parla, o sussurra.";
 "The camera is on only while you dictate, and no picture is saved." = "La fotocamera è accesa solo mentre detti e nessuna immagine viene salvata.";
 "One download, %@." = "Un solo download, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Era troppo lungo per la lettura labiale. Prova una frase più breve.";
 "Lip reading works only in English. Try again in English." = "La lettura labiale funziona solo in inglese. Riprova in inglese.";
 "That was too quiet. Try again, closer to the Mac." = "Era troppo piano. Riprova, più vicino al Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Non sembrava la tua voce. Riprova, un po’ più forte.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "“%@” non ha riconosciuto la tua voce. Avvicinati o disattivalo.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "“%@” non ha riconosciuto la tua voce. Avvicinati e riprova.";
+"Turn off “%@”" = "Disattiva “%@”";
 "Whisper softly in English and look at the camera." = "Sussurra piano in inglese e guarda la fotocamera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble guarda anche le tue labbra, per capire meglio il tuo sussurro quando altri parlano.";
 "An experiment." = "Un esperimento.";

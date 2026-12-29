@@ -545,7 +545,9 @@
 "Microphone level" = "Nivelul microfonului";
 "Your microphone is at %@. Turn it up, or come closer." = "Microfonul este la %@. Măriți nivelul sau veniți mai aproape.";
 "Turn it up" = "Mărește nivelul";
-"Too quiet to hear. Your microphone is at %@." = "Prea încet, nu se aude. Microfonul este la %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Prea încet, nu se aude. Microfonul este la %@. Măriți nivelul și încercați din nou.";
+"Click where the words are and press ⌘Z." = "Dați clic acolo unde sunt cuvintele și apăsați ⌘Z.";
+"Your microphone is now at %@. Try again." = "Microfonul este acum la %@. Încercați din nou.";
 "Hold %@ and speak, or whisper." = "Țineți apăsat %@ și vorbiți sau șoptiți.";
 "The camera is on only while you dictate, and no picture is saved." = "Camera este pornită doar cât dictați și nicio imagine nu este salvată.";
 "One download, %@." = "O singură descărcare, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "A fost prea lung pentru citirea pe buze. Încercați o propoziție mai scurtă.";
 "Lip reading works only in English. Try again in English." = "Citirea pe buze funcționează doar în engleză. Încercați din nou în engleză.";
 "That was too quiet. Try again, closer to the Mac." = "A fost prea încet. Încercați din nou, mai aproape de Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Nu a sunat ca vocea dvs. Încercați din nou, puțin mai tare.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@” nu v-a recunoscut vocea. Veniți mai aproape sau dezactivați opțiunea.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@” nu v-a recunoscut vocea. Veniți mai aproape și încercați din nou.";
+"Turn off “%@”" = "Dezactivează „%@”";
 "Whisper softly in English and look at the camera." = "Șoptiți încet în engleză și priviți spre cameră.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble se uită și la buzele dvs., ca să vă înțeleagă mai bine șoapta când vorbesc alții.";
 "An experiment." = "Un experiment.";

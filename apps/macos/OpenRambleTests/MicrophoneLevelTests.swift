@@ -29,11 +29,14 @@ final class MicrophoneLevelTests: XCTestCase {
         XCTAssertTrue(Self.level(0.5, builtIn: false).isLow(lesson: 6))
     }
 
-    func testUpGoesToTheLessonAndNeverDown() {
-        XCTAssertEqual(Self.level(0.25).turnedUp(lesson: 0.57), 0.57)
-        XCTAssertEqual(Self.level(0.25).turnedUp(lesson: nil), 0.6)
-        XCTAssertEqual(Self.level(0.8).turnedUp(lesson: 0.57), 0.8)
+    func testUpGoesFarEnoughForAWhisperAndNeverDown() {
+        XCTAssertEqual(Self.level(0.25).turnedUp(lesson: 0.57), 0.8)
+        XCTAssertEqual(Self.level(0.25).turnedUp(lesson: nil), 0.8)
+        XCTAssertEqual(Self.level(0.9).turnedUp(lesson: 0.57), 0.9)
+        XCTAssertEqual(Self.level(0.25).turnedUp(lesson: 0.95), 0.95)
         XCTAssertEqual(Self.level(0.25).turnedUp(lesson: 7), 1)
+        XCTAssertTrue(Self.level(0.5).hasRoom)
+        XCTAssertFalse(Self.level(0.8).hasRoom)
     }
 
     func testNothingMovesItButAClick() async {
@@ -48,13 +51,19 @@ final class MicrophoneLevelTests: XCTestCase {
         XCTAssertEqual(microphone.moves, [])
 
         await state.turnUpMicrophone()
-        XCTAssertEqual(microphone.moves, [0.6])
+        XCTAssertEqual(microphone.moves, [0.8])
         XCTAssertEqual(settings, 0)
+        XCTAssertEqual(state.louderMicrophone, "Your microphone is now at 80%. Try again.")
 
         // A second click finds it turned up already.
         await state.turnUpMicrophone()
-        XCTAssertEqual(microphone.moves, [0.6])
+        XCTAssertEqual(microphone.moves, [0.8])
         XCTAssertEqual(settings, 0)
+        XCTAssertNotNil(state.louderMicrophone)
+
+        // The next dictation shows for itself whether it helped.
+        state.noteTakeLevel()
+        XCTAssertNil(state.louderMicrophone)
     }
 
     func testOneThatRefusesIsTurnedUpInTheMacsSettings() async {
@@ -67,22 +76,33 @@ final class MicrophoneLevelTests: XCTestCase {
             state.openSoundInputSettings = { settings += 1 }
             await state.turnUpMicrophone()
             XCTAssertEqual(settings, 1)
+            XCTAssertNil(state.louderMicrophone, "nothing was turned up")
         }
     }
 
     func testWhyNobodyWasHeard() throws {
         let state = harness.makeState()
         let usual = DictationNotice(kind: .info, message: "Nothing was recognized.", wordsDidNotLand: true)
-        XCTAssertNil(state.explainSilence(usual, .other), "nobody asked the microphone")
-        state.takeLevel = Self.level(0.5)
-        XCTAssertNil(state.explainSilence(usual, .other))
+        XCTAssertNil(state.explainSilence(usual, .tooQuiet), "nobody asked the microphone")
+        state.takeLevel = Self.level(0.8)
+        XCTAssertNil(state.explainSilence(usual, .tooQuiet), "it is turned up already")
 
+        for position in [0.25, 0.5] {
+            state.takeLevel = Self.level(position)
+            let said = try XCTUnwrap(state.explainSilence(nil, .tooQuiet))
+            XCTAssertEqual(
+                said.message,
+                "Too quiet to hear. Your microphone is at \(Int(position * 100))%. Turn it up and try again."
+            )
+            XCTAssertTrue(said.offersLouderMicrophone)
+            XCTAssertTrue(said.wordsDidNotLand)
+            XCTAssertEqual(OverlayContent.make(state: .idle, notice: said, elapsed: 0).noticeActionTitle, "Turn it up")
+        }
+
+        // Somebody was loud enough, so a low microphone may not hide the true reason.
         state.takeLevel = Self.level(0.25)
-        let said = try XCTUnwrap(state.explainSilence(nil, .other))
-        XCTAssertEqual(said.message, "Too quiet to hear. Your microphone is at 25%.")
-        XCTAssertTrue(said.offersLouderMicrophone)
-        XCTAssertTrue(said.wordsDidNotLand)
-        XCTAssertEqual(OverlayContent.make(state: .idle, notice: said, elapsed: 0).noticeActionTitle, "Turn it up")
+        XCTAssertNil(state.explainSilence(usual, .other))
+        XCTAssertNil(state.explainSilence(usual, .refused))
 
         // A low one still hears the room. No sound at all has another reason, unless it is off.
         XCTAssertNil(state.explainSilence(usual, .deadSilent))
@@ -102,7 +122,7 @@ final class MicrophoneLevelTests: XCTestCase {
         state.historyRetention = .never
         state.takeLevel = Self.level(0.25)
         XCTAssertEqual(
-            state.explainSilence(usual, .other)?.message,
+            state.explainSilence(usual, .tooQuiet)?.message,
             "Nothing was recognized. Your microphone is at 25%. Turn it up, or come closer."
         )
     }
@@ -117,6 +137,30 @@ final class MicrophoneLevelTests: XCTestCase {
         XCTAssertEqual(louder, 1)
         XCTAssertEqual(again, 0)
         XCTAssertNil(model.notice)
+
+        // Turned up on a page: the offer goes, and any other message stays.
+        model.showNotice(DictationNotice(kind: .info, message: "Too quiet", offersLouderMicrophone: true))
+        model.endLouderOffer()
+        XCTAssertNil(model.notice)
+        model.showNotice(DictationNotice(kind: .info, message: "Something else"))
+        model.endLouderOffer()
+        XCTAssertNotNil(model.notice)
+        XCTAssertEqual(louder, 1)
+    }
+
+    /// The click in the small window is answered there.
+    func testTheBlockSaysWhatTheClickDid() async throws {
+        harness.microphoneLevelDriver = FakeMicrophoneLevel(Self.level(0.25))
+        let overlay = DictationOverlay(announcer: FakeAnnouncer())
+        harness.overlayOverride = overlay
+        let state = harness.makeState(), block = overlay.shownTake
+        block.showNotice(DictationNotice(kind: .info, message: "Too quiet", offersLouderMicrophone: true))
+        block.triggerNoticeAction()
+        try await wait { block.outcome != nil }
+        XCTAssertEqual(block.outcome, .louderMicrophone("Your microphone is now at 80%. Try again."))
+        XCTAssertNil(block.notice)
+        await overlay.dismiss()
+        withExtendedLifetime(state) {}
     }
 
     /// Settings and the lesson follow it, also when a call or the Mac's settings move it.
@@ -142,7 +186,7 @@ final class MicrophoneLevelTests: XCTestCase {
 
         microphones.turnUp()
         try await wait { !microphones.isLow }
-        XCTAssertEqual(microphones.level?.position, 0.6)
+        XCTAssertEqual(microphones.level?.position, 0.8)
         microphones.stop()
         XCTAssertFalse(microphone.isWatched)
     }

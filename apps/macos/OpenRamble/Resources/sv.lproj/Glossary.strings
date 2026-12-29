@@ -545,7 +545,9 @@
 "Microphone level" = "Mikrofonens nivå";
 "Your microphone is at %@. Turn it up, or come closer." = "Din mikrofon står på %@. Höj den eller kom närmare.";
 "Turn it up" = "Höj den";
-"Too quiet to hear. Your microphone is at %@." = "För tyst för att höra. Din mikrofon står på %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "För tyst för att höra. Din mikrofon står på %@. Höj den och försök igen.";
+"Click where the words are and press ⌘Z." = "Klicka där orden står och tryck på ⌘Z.";
+"Your microphone is now at %@. Try again." = "Din mikrofon står nu på %@. Försök igen.";
 "Hold %@ and speak, or whisper." = "Håll ned %@ och prata, eller viska.";
 "The camera is on only while you dictate, and no picture is saved." = "Kameran är bara på medan du dikterar, och ingen bild sparas.";
 "One download, %@." = "En hämtning, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Det var för långt för läppläsning. Försök med en kortare mening.";
 "Lip reading works only in English. Try again in English." = "Läppläsning fungerar bara på engelska. Försök igen på engelska.";
 "That was too quiet. Try again, closer to the Mac." = "Det var för tyst. Försök igen, närmare din Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Det lät inte som du. Försök igen, lite högre.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "”%@” kände inte igen din röst. Kom närmare eller slå av det.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "”%@” kände inte igen din röst. Kom närmare och försök igen.";
+"Turn off “%@”" = "Slå av ”%@”";
 "Whisper softly in English and look at the camera." = "Viska tyst på engelska och titta in i kameran.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble tittar också på dina läppar, för att förstå din viskning bättre när andra pratar.";
 "An experiment." = "Ett experiment.";

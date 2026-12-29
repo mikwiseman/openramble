@@ -22,36 +22,51 @@ extension AppState {
         return sample.mark(in: .anchorClean)?.inputDecibels
     }
 
-    /// Up to where it stood in the voice lesson, so that Ramble knows again how loud the
-    /// person usually is. One that can't be moved from here is moved in the Mac's settings.
+    /// Up to where a whisper is heard, and says in a word what it did. One that can't be moved
+    /// from here is moved in the Mac's settings.
     func turnUpMicrophone() async {
+        louderMicrophone = nil
         guard let level = await microphoneLevel(), level.canBeSet else { return openSoundInputSettings() }
         let (driver, id, lesson) = (microphoneLevelDriver, preferredInputDeviceID, lessonLevel(on: level.device))
-        let isRefused = await Task.detached(priority: .userInitiated) {
+        let now = await Task.detached(priority: .userInitiated) { () -> MicrophoneLevel? in
             let known = lesson.flatMap { driver.position(at: $0, of: level.device) }
             let wanted = level.turnedUp(lesson: known)
             // Somebody was faster.
-            guard wanted > level.position else { return false }
+            guard wanted > level.position else { return level }
             driver.set(wanted, of: level.device)
-            return (driver.level(of: id)?.position ?? 0) <= level.position
+            return driver.level(of: id).flatMap { $0.position > level.position ? $0 : nil }
         }.value
-        if isRefused { openSoundInputSettings() }
+        guard let now else { return openSoundInputSettings() }
+        noticeActionPresenter?.endLouderOffer()
+        louderMicrophone = L10n.mac("Your microphone is now at %@. Try again.", now.share)
     }
 
     func noteTakeLevel() {
         takeLevel = nil
+        louderMicrophone = nil
         Task { [weak self] in
             let level = await self?.microphoneLevel()
             self?.takeLevel = level
         }
     }
 
-    /// Nobody was heard, and the microphone stood low, or only the lips moved: that is what
-    /// the person can change.
+    /// Whether the microphone is why nobody was heard: its control stood low, and nothing in the
+    /// take was loud. Anything else has its own reason, which a low control may not hide.
+    private func isToBlame(_ level: MicrophoneLevel, for unheard: Unheard) -> Bool {
+        switch unheard {
+        case .deadSilent: level.position <= 0
+        case .tooQuiet: isLow(level) || level.hasRoom
+        case .onlyLips: isLow(level)
+        case .refused, .other: false
+        }
+    }
+
+    /// What the person can change where nobody was heard: a microphone that stood low, or only
+    /// the lips moved.
     func explainSilence(_ usual: DictationNotice?, _ unheard: Unheard) -> DictationNotice? {
         // Without History the first message also says how long the sound stays.
         let saysMore = historyRetention == .never ? usual?.message : nil
-        guard let takeLevel, isLow(takeLevel), unheard != .deadSilent || takeLevel.position <= 0 else {
+        guard let takeLevel, isToBlame(takeLevel, for: unheard) else {
             guard unheard == .onlyLips else { return nil }
             return DictationNotice(
                 kind: usual?.kind ?? .info,
@@ -62,7 +77,7 @@ extension AppState {
         return DictationNotice(
             kind: usual?.kind ?? .info,
             message: saysMore.map { $0 + " " + takeLevel.advice }
-                ?? L10n.mac("Too quiet to hear. Your microphone is at %@.", takeLevel.share),
+                ?? L10n.mac("Too quiet to hear. Your microphone is at %@. Turn it up and try again.", takeLevel.share),
             wordsDidNotLand: true,
             reason: usual?.reason,
             offersLouderMicrophone: true

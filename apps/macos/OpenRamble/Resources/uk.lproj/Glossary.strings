@@ -545,7 +545,9 @@
 "Microphone level" = "Рівень мікрофона";
 "Your microphone is at %@. Turn it up, or come closer." = "Мікрофон стоїть на %@. Додайте або говоріть ближче.";
 "Turn it up" = "Додати";
-"Too quiet to hear. Your microphone is at %@." = "Надто тихо, не чути. Мікрофон стоїть на %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Надто тихо, не чути. Мікрофон стоїть на %@. Додайте і спробуйте ще раз.";
+"Click where the words are and press ⌘Z." = "Клацніть там, де стоять слова, і натисніть ⌘Z.";
+"Your microphone is now at %@. Try again." = "Тепер мікрофон стоїть на %@. Спробуйте ще раз.";
 "Hold %@ and speak, or whisper." = "Утримуйте %@ і говоріть або шепочіть.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера увімкнена, лише поки ви диктуєте, і жоден кадр не зберігається.";
 "One download, %@." = "Одне завантаження, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Для читання по губах це задовго. Спробуйте коротше речення.";
 "Lip reading works only in English. Try again in English." = "Читання по губах працює лише англійською. Спробуйте ще раз, англійською.";
 "That was too quiet. Try again, closer to the Mac." = "Було затихо. Спробуйте ще раз, ближче до Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Не схоже на ваш голос. Спробуйте ще раз, трохи гучніше.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "Режим «%@» не впізнав ваш голос. Говоріть ближче або вимкніть його.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "Режим «%@» не впізнав ваш голос. Говоріть ближче і спробуйте ще раз.";
+"Turn off “%@”" = "Вимкнути «%@»";
 "Whisper softly in English and look at the camera." = "Тихо шепочіть англійською і дивіться в камеру.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble дивиться і на ваші губи, щоб краще розуміти ваш шепіт, коли говорять інші.";
 "An experiment." = "Експеримент.";

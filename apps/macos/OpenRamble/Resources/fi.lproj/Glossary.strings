@@ -545,7 +545,9 @@
 "Microphone level" = "Mikrofonin taso";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofonisi on tasolla %@. Nosta tasoa tai tule lähemmäs.";
 "Turn it up" = "Nosta tasoa";
-"Too quiet to hear. Your microphone is at %@." = "Liian hiljaista kuulla. Mikrofonisi on tasolla %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Liian hiljaista kuulla. Mikrofonisi on tasolla %@. Nosta tasoa ja yritä uudelleen.";
+"Click where the words are and press ⌘Z." = "Napsauta kohtaa, jossa sanat ovat, ja paina ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofonisi on nyt tasolla %@. Yritä uudelleen.";
 "Hold %@ and speak, or whisper." = "Pidä %@ painettuna ja puhu tai kuiskaa.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera on päällä vain, kun sanelet, eikä yhtään kuvaa tallenneta.";
 "One download, %@." = "Yksi lataus, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Se oli liian pitkä huuliltalukuun. Kokeile lyhyempää lausetta.";
 "Lip reading works only in English. Try again in English." = "Huuliltaluku toimii vain englanniksi. Yritä uudelleen englanniksi.";
 "That was too quiet. Try again, closer to the Mac." = "Se oli liian hiljaista. Yritä uudelleen, lähempänä Macia.";
-"That didn’t sound like you. Try again, a little louder." = "Se ei kuulostanut sinulta. Yritä uudelleen, hieman kovempaa.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "”%@” ei tunnistanut ääntäsi. Tule lähemmäs tai laita se pois päältä.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "”%@” ei tunnistanut ääntäsi. Tule lähemmäs ja yritä uudelleen.";
+"Turn off “%@”" = "Laita ”%@” pois päältä";
 "Whisper softly in English and look at the camera." = "Kuiskaa hiljaa englanniksi ja katso kameraan.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble katsoo myös huuliasi, jotta se ymmärtää kuiskauksesi paremmin, kun muut puhuvat.";
 "An experiment." = "Kokeilu.";

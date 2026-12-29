@@ -116,8 +116,12 @@ private struct UnderSentence: View {
         let showsWords = isTaking && hasWords
         ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 14) {
-                if let line = microphones.missing ?? silence ?? whileTaking {
-                    UnderLine(words: line, isProblem: microphones.missing ?? silence != nil)
+                if let problem = microphones.missing ?? silence {
+                    UnderLine(words: problem, sign: .need)
+                } else if let told = state.louderMicrophone, !isTaking {
+                    UnderLine(words: told, sign: .done)
+                } else if let line = whileTaking {
+                    UnderLine(words: line)
                 }
                 if isTooQuiet {
                     Button(MicrophoneLevel.turnUpTitle) { microphones.turnUp() }.buttonStyle(.pill)
@@ -134,12 +138,13 @@ private struct UnderSentence: View {
             silence = isTooQuiet || notice?.reason == .silentInput ? notice?.message : nil
         }
         // Turned up, here or in the Mac's settings: there is nothing to say any more.
-        .onChange(of: microphones.isLow) { _, isLow in if !isLow, isTooQuiet { forget() } }
+        .onChange(of: microphones.level?.hasRoom) { _, hasRoom in if hasRoom == false, isTooQuiet { forget() } }
         // Words arrived: the microphone hears again. Another silent dictation
         // says nothing new, so it may not take the line away.
         .onChange(of: state.rambleStats.totalWords) { forget() }
         .onChange(of: state.inputDeviceUID) { forget() }
         .onChange(of: isTaking) { hasWords = false }
+        .saysAloud(state.louderMicrophone)
     }
 
     private func forget() {
@@ -154,15 +159,16 @@ private struct UnderSentence: View {
 
 private struct UnderLine: View {
     let words: String
-    let isProblem: Bool
+    /// What it is, for what has to be read.
+    var sign: Sign?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            if isProblem {
-                SignView(sign: .need, size: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+            if let sign {
+                SignView(sign: sign, size: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
             }
             Text(words)
-                .written(WindowType.lead, isProblem ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                .written(WindowType.lead, sign == nil ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: 660, alignment: .leading)

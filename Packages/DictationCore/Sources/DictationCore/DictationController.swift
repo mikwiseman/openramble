@@ -196,6 +196,10 @@ public enum Unheard: Sendable {
     /// Only the room, and the camera saw the person's face, or the lips were asked alone and
     /// weren't clear enough (`OnlyLips`): they moved without a sound.
     case onlyLips
+    /// Nothing in the take was as loud as speech: a microphone that is turned down may be why.
+    case tooQuiet
+    /// Somebody spoke, and Voice Lock didn't know them.
+    case refused
     case other
 }
 
@@ -764,6 +768,10 @@ public final class DictationController {
     /// for nothing, and whether the microphone gave no sound at all, and may know better
     /// why. Never asked about a touched key, nor where the message already says what to do.
     public var explainSilence: (@MainActor (_ usual: DictationNotice?, _ unheard: Unheard) -> DictationNotice?)?
+
+    /// Words were put in that Ramble isn't sure of. They no longer wait for a click, so the app
+    /// offers to take them back. Called once they have landed.
+    public var onUnsureWordsWritten: (@MainActor (DictationSessionID, TargetApplication?) -> Void)?
 
     /// Whether a take is only tried out, on a page of the app that says by itself how it
     /// went. Nothing of it is in History, so no message about it may say so.
@@ -2428,7 +2436,7 @@ public final class DictationController {
                     ?? L10n.tr("Nothing was recognized, so nothing was inserted."),
                 wordsDidNotLand: true
             )
-            notice = explainSilence?(silence, empty || silent ? .deadSilent : .other) ?? silence
+            notice = explainSilence?(silence, empty || silent ? .deadSilent : .tooQuiet) ?? silence
         } else {
             let isTap = isEmptyTap(recording)
             var voiceWasRefused = leftOutByLock && !lockCouldNotCheck && hadWords, isOnlyTheRoom = false
@@ -2517,6 +2525,9 @@ public final class DictationController {
                 // Escape: the take is thrown away, wherever its file is.
                 recording.disposition.requestDelete()
             }
+            // In a loud room nothing is gained by a microphone that hears all of it louder.
+            let unheard = isQuiet || SilentTakePolicy.isSoft(heard)
+                ? Unheard.tooQuiet : voiceWasRefused ? .refused : .other
             let why = lockCouldNotCheck
                 ? L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
                 : L10n.tr("Nothing was recognized, so nothing was inserted.")
@@ -2525,13 +2536,14 @@ public final class DictationController {
                 kept: Bool
             ) -> DictationNotice? {
                 if kept, !lockCouldNotCheck, interruption == nil, isOnlyTried?(session) == true {
-                    return isTap ? nil : explainSilence?(nil, .other)
+                    return isTap ? nil : explainSilence?(nil, unheard)
                 }
                 let usual = usualNotice(source, kept: kept)
                 // A microphone that stood low is the better answer to a voice that wasn't heard.
                 guard kept, !isTap, !lockCouldNotCheck,
                       usual?.readAgainSession == nil || usual?.message == refusal else { return usual }
-                return explainSilence?(usual, isOnlyTheRoom && sawTheFace(in: session) || lipsWereUnclear(in: session) ? .onlyLips : .other) ?? usual
+                let onlyLips = isOnlyTheRoom && sawTheFace(in: session) || lipsWereUnclear(in: session)
+                return explainSilence?(usual, onlyLips ? .onlyLips : unheard) ?? usual
             }
             let refusal = L10n.tr("Your voice wasn’t heard. The recording is in Ramble.")
             func usualNotice(

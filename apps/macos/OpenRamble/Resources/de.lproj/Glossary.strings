@@ -545,7 +545,9 @@
 "Microphone level" = "Mikrofonpegel";
 "Your microphone is at %@. Turn it up, or come closer." = "Dein Mikrofon steht auf %@. Dreh es auf oder komm näher.";
 "Turn it up" = "Aufdrehen";
-"Too quiet to hear. Your microphone is at %@." = "Zu leise. Dein Mikrofon steht auf %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Zu leise. Dein Mikrofon steht auf %@. Dreh es auf und versuch es noch einmal.";
+"Click where the words are and press ⌘Z." = "Klick dorthin, wo die Worte stehen, und drück ⌘Z.";
+"Your microphone is now at %@. Try again." = "Dein Mikrofon steht jetzt auf %@. Versuch es noch einmal.";
 "Hold %@ and speak, or whisper." = "Halte %@ gedrückt und sprich oder flüstere.";
 "The camera is on only while you dictate, and no picture is saved." = "Die Kamera läuft nur, solange du diktierst, und kein Bild wird gespeichert.";
 "One download, %@." = "Ein Download, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Das war zu lang zum Lippenlesen. Versuch es mit einem kürzeren Satz.";
 "Lip reading works only in English. Try again in English." = "Lippenlesen klappt nur auf Englisch. Versuch es noch einmal auf Englisch.";
 "That was too quiet. Try again, closer to the Mac." = "Das war zu leise. Versuch es noch einmal, näher am Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Das klang nicht nach dir. Versuch es noch einmal, etwas lauter.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@“ hat deine Stimme nicht erkannt. Komm näher oder schalte es aus.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@“ hat deine Stimme nicht erkannt. Komm näher und versuch es noch einmal.";
+"Turn off “%@”" = "„%@“ ausschalten";
 "Whisper softly in English and look at the camera." = "Flüstere leise auf Englisch und schau in die Kamera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble schaut auch auf deine Lippen, um dein Flüstern besser zu verstehen, wenn andere reden.";
 "An experiment." = "Ein Experiment.";

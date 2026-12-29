@@ -545,7 +545,9 @@
 "Microphone level" = "Mikrofona līmenis";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofona līmenis ir %@. Palieliniet to vai pienāciet tuvāk.";
 "Turn it up" = "Palielināt";
-"Too quiet to hear. Your microphone is at %@." = "Pārāk klusu, nevar dzirdēt. Mikrofona līmenis ir %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Pārāk klusu, nevar dzirdēt. Mikrofona līmenis ir %@. Palieliniet to un mēģiniet vēlreiz.";
+"Click where the words are and press ⌘Z." = "Noklikšķiniet tur, kur ir vārdi, un nospiediet ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofona līmenis tagad ir %@. Mēģiniet vēlreiz.";
 "Hold %@ and speak, or whisper." = "Turiet taustiņu %@ un runājiet vai čukstiet.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr diktējat, un neviens attēls netiek saglabāts.";
 "One download, %@." = "Viena lejupielāde, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Lasīšanai no lūpām tas bija par garu. Mēģiniet īsāku teikumu.";
 "Lip reading works only in English. Try again in English." = "Lasīšana no lūpām darbojas tikai angliski. Mēģiniet vēlreiz angliski.";
 "That was too quiet. Try again, closer to the Mac." = "Bija pārāk klusu. Mēģiniet vēlreiz, tuvāk Mac datoram.";
-"That didn’t sound like you. Try again, a little louder." = "Tas neizklausījās pēc jums. Mēģiniet vēlreiz, mazliet skaļāk.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@” neatpazina jūsu balsi. Pienāciet tuvāk vai izslēdziet to.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@” neatpazina jūsu balsi. Pienāciet tuvāk un mēģiniet vēlreiz.";
+"Turn off “%@”" = "Izslēgt „%@”";
 "Whisper softly in English and look at the camera." = "Čukstiet klusi angliski un skatieties kamerā.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble skatās arī uz jūsu lūpām, lai labāk saprastu jūsu čukstus, kad citi runā.";
 "An experiment." = "Eksperiments.";

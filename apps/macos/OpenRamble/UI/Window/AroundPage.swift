@@ -243,7 +243,6 @@ private struct AroundWords: View {
     /// The microphone is open, and the mouth moves with whoever whispers.
     let isWhispering: Bool
 
-    @State private var microphones = Microphones()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -327,17 +326,8 @@ private struct AroundWords: View {
     /// The usual key, and that is all there is to it.
     @ViewBuilder
     private var whisper: some View {
-        holdToWhisper
-        pad(.whisper)
-    }
-
-    @ViewBuilder
-    private var holdToWhisper: some View {
         hold(.whisper)
-            .watches(microphones, of: state)
-        if microphones.isLow, let level = microphones.level {
-            LowMicrophone(microphones: microphones, level: level)
-        }
+        pad(.whisper)
     }
 
     /// The same words as in the small window after somebody's first whisper.
@@ -374,7 +364,7 @@ private struct AroundWords: View {
     @ViewBuilder
     private var reading: some View {
         if let lesson = state.readingLesson, let line = lesson.reading.line, lesson.stage == .reading {
-            if lesson.reading.way == .whispered { holdToWhisper } else { hold(.read) }
+            hold(lesson.reading.way == .whispered ? .whisper : .read)
             pad(.line(
                 line, lead: ReadingCopy.lead(lesson.reading, looks: state.isReadingForLips),
                 isWhispered: lesson.reading.way == .whispered

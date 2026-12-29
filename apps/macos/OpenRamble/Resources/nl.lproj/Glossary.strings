@@ -545,7 +545,9 @@
 "Microphone level" = "Microfoonniveau";
 "Your microphone is at %@. Turn it up, or come closer." = "Je microfoon staat op %@. Zet hem hoger of kom dichterbij.";
 "Turn it up" = "Zet hem hoger";
-"Too quiet to hear. Your microphone is at %@." = "Te zacht om te horen. Je microfoon staat op %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Te zacht om te horen. Je microfoon staat op %@. Zet hem hoger en probeer het opnieuw.";
+"Click where the words are and press ⌘Z." = "Klik waar de woorden staan en druk op ⌘Z.";
+"Your microphone is now at %@. Try again." = "Je microfoon staat nu op %@. Probeer het opnieuw.";
 "Hold %@ and speak, or whisper." = "Houd %@ ingedrukt en praat, of fluister.";
 "The camera is on only while you dictate, and no picture is saved." = "De camera staat alleen aan zolang je dicteert, en er wordt geen beeld bewaard.";
 "One download, %@." = "Eén download, %@.";
@@ -563,7 +565,9 @@
 "That was too long for lip reading. Try a shorter sentence." = "Dat was te lang om te liplezen. Probeer een kortere zin.";
 "Lip reading works only in English. Try again in English." = "Liplezen werkt alleen in het Engels. Probeer het opnieuw in het Engels.";
 "That was too quiet. Try again, closer to the Mac." = "Dat was te zacht. Probeer het opnieuw, dichter bij de Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Dat klonk niet als jij. Probeer het opnieuw, iets harder.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "“%@” herkende je stem niet. Kom dichterbij of zet het uit.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "“%@” herkende je stem niet. Kom dichterbij en probeer het opnieuw.";
+"Turn off “%@”" = "“%@” uitzetten";
 "Whisper softly in English and look at the camera." = "Fluister zachtjes in het Engels en kijk in de camera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble kijkt ook naar je lippen, om je gefluister beter te verstaan als anderen praten.";
 "An experiment." = "Een experiment.";
