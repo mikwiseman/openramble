@@ -3957,7 +3957,9 @@ public final class AppState {
                 self?.takeEndingNotice(notice) ?? notice
             }
             controller.isOnlyTried = { [weak self] in self?.isPractice($0) == true }
-            controller.onUnsureWordsWritten = { [weak self] in self?.offerToTakeBack($0, from: $1) }
+            controller.onUnsureWordsWritten = { [weak self, weak controller] in
+                self?.offerToTakeBack($0, from: $1, pastedAt: controller?.lastWordsWentInAt ?? .now)
+            }
             controller.isAskedForEnglish = { [weak self] in self?.askedForEnglish == $0 }
             controller.explainSilence = { [weak self] usual, unheard in
                 self?.explainSilence(usual, unheard)

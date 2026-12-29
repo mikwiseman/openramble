@@ -595,6 +595,7 @@
 "You can whisper now." = "Teď můžete šeptat.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nic se nezměnilo. Zkuste to znovu blíž k Macu, na tišším místě.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble to z vašich rtů nevyčetl. Zkuste to znovu, trochu zřetelněji.";
+"The camera saw too little. Try again with more light." = "Kamera viděla příliš málo. Zkuste to znovu při lepším světle.";
 "Nothing to write yet. Hold the key while you speak." = "Zatím není co zapsat. Držte klávesu, dokud mluvíte.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nezachytil žádná slova. Zkuste to znovu, trochu hlasitěji.";
 "English whispers come out best with “%@”." = "Anglický šepot vychází nejlépe s volbou „%@“.";

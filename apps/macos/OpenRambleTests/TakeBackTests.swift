@@ -47,6 +47,25 @@ final class TakeBackTests: XCTestCase {
         XCTAssertEqual(taken, [])
     }
 
+    /// One key right after the paste, while the words still go into History.
+    func testNothingIsOfferedWhereSomebodyHasGoneOn() async throws {
+        let state = harness.makeState()
+        harness.inserter.typedAt = ContinuousClock.now - .milliseconds(400)
+        state.offerToTakeBack(DictationSessionID(), from: notes, pastedAt: ContinuousClock.now - .milliseconds(600))
+        XCTAssertNil(overlay.shownTake.outcome)
+        // Ramble's own ⌘V, which macOS counts a moment later.
+        state.offerToTakeBack(DictationSessionID(), from: notes, pastedAt: ContinuousClock.now - .milliseconds(420))
+        XCTAssertEqual(overlay.shownTake.outcome, .unsure)
+    }
+
+    func testARemoteDesktopLosesTheCommandKey() throws {
+        let state = harness.makeState()
+        state.offerToTakeBack(DictationSessionID(), from: TargetApplication(
+            bundleIdentifier: "com.microsoft.rdc.macos", processIdentifier: 43, localizedName: "Windows App"
+        ))
+        XCTAssertNil(overlay.shownTake.outcome)
+    }
+
     func testAFieldThatIsGoneIsSaid() async throws {
         let state = harness.makeState()
         await harness.inserter.setError(.targetChanged)

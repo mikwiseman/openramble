@@ -46,6 +46,11 @@ enum ReadsMyLipsCopy {
         L10n.mac("Ramble couldn’t read that from your lips. Try again, a bit more clearly.", language: language)
     }
 
+    /// The camera gives fewer pictures in the dark, by itself, and a busy Mac loses some of them.
+    static func tooFewPictures(language: AppLanguage? = nil) -> String {
+        L10n.mac("The camera saw too little. Try again with more light.", language: language)
+    }
+
     static func hint(learns: Bool = false) -> String {
         "\(how())\n\(privacyNote)" + (learns ? " \(Self.learns())" : "")
     }
