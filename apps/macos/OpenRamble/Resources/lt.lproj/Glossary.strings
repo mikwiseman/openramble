@@ -599,7 +599,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble neišgirdo žodžių. Bandykite dar kartą, truputį garsiau.";
 "English whispers come out best with “%@”." = "Angliškas šnabždesys geriausiai pavyksta su „%@“.";
 "Aim the microphones at me" = "Nukreipti mikrofonus į mane";
-"When you whisper or others talk beside you, your MacBook hears more of you and less of the room" = "Kai šnabždate arba šalia jūsų kalba kiti, „MacBook“ geriau girdi jus ir mažiau kambarį";
+"When you whisper, your MacBook hears more of you and less of the room" = "Kai šnabždate, „MacBook“ geriau girdi jus ir mažiau kambarį";
 "Without a sound it works only sometimes." = "Be garso pavyksta tik kartais.";
 "“%@” is on." = "„%@“ įjungta.";
 "“%@” is off." = "„%@“ išjungta.";

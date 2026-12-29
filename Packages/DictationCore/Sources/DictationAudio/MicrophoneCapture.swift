@@ -6483,9 +6483,8 @@ public actor MicrophoneCapture: AudioCapturing {
         return recording
     }
 
-    /// Whether this take was whispered, or others spoke beside the person, decides about the
-    /// microphones of the next one. Takes count in the order in which they were said, and one
-    /// that the person threw away doesn't.
+    /// Whether this take was whispered decides about the microphones of the next one. Takes
+    /// count in the order in which they were said, and one that the person threw away doesn't.
     private func noteHowTheySpoke(in recording: CapturedRecording, by take: RecordingDisposition) {
         guard let provider = threeMicProvider, provider.isEnabled(), recording.microphone?.kind == .builtIn,
               let samples = recording.samples else { return }

@@ -119,11 +119,11 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
     private let watchDefaultInput: Bool
 
     /// Opens the MacBook's own microphone for a dictation where aiming is on: raw 3-channel
-    /// capture for whom it is worth it, if macOS exposes 3 float channels, and else the ordinary
+    /// capture for whispers, if macOS exposes 3 float channels, and else the ordinary
     /// microphone, which goes on whatever a call does to its channels. `nil` for every
     /// other device, so that capture opens it as always.
     /// - Parameters:
-    ///   - isWhisperer: the person whispers, or speaks beside others (`WhisperHabit`). Nobody asks macOS for the three here: a take has
+    ///   - isWhisperer: the person whispers. Nobody asks macOS for the three here: a take has
     ///     them where they are there already (`MicrophoneOwner`).
     static func openIfEligible(
         preferredDevice: AudioDeviceID?,

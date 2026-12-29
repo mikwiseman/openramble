@@ -693,11 +693,11 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     /// the laptop, so it needs no taught voice.
     public func aims() -> Bool { aimCheck() && keepers.loaded != nil }
 
-    /// The network aims whispers, and voices beside others. Nobody else needs it, and with
-    /// everybody else other programs would hear the MacBook quietly for nothing.
-    public func wantsThreeMicrophones() -> Bool { !aims() || lock.withLock { lipsAreRead || habit.isWorthAiming } }
+    /// The network aims whispers. Nobody else needs it, and everybody else would pay for it with
+    /// a later start.
+    public func wantsThreeMicrophones() -> Bool { !aims() || lock.withLock { lipsAreRead || habit.isWhispering } }
 
-    /// So much of a take tells whether it is whispered and who else speaks. More would only cost power.
+    /// So much of a take tells whether it is whispered, and more would only cost power.
     static let telling = 10 * 16_000
 
     public func heard(_ samples: [Float], signs: [AimSigns]) {

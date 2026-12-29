@@ -15,11 +15,10 @@ protocol VoiceProcessingRequest: AnyObject {
 ///
 /// So there is one rule: the three are on only while a take aims with them, or while nobody
 /// of ours listens. Asking takes macOS most of a second, so nobody asks at a press: the first
-/// word would be lost. Ramble asks when a take of somebody who whispers, or who speaks beside
-/// others, is over, while its words are written, and the next one within a minute finds them
-/// at once. A take that finds none has the ordinary microphone and begins as fast as ever.
-/// They stay not a moment longer than until somebody wants the ordinary one: a take, a
-/// recording, a lesson, another program.
+/// word would be lost. Ramble asks when a take of somebody who whispers is over, while its
+/// words are written, and the next one within a minute finds them at once. A take that finds
+/// none has the ordinary microphone and begins as fast as ever. They stay not a moment longer
+/// than until somebody wants the ordinary one: a take, a recording, a lesson, another program.
 ///
 /// Whoever sits down waits for a change that is under way, but not for ever. macOS runs on
 /// a lane of its own here, and where it holds something up the ordinary microphone goes on

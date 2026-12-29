@@ -50,36 +50,6 @@ final class WhisperHabitTests: XCTestCase {
         XCTAssertTrue(habit.isWhispering)
     }
 
-    /// Beside others the three microphones are worth their price for a voice, too.
-    func testOthersBesideTheVoiceBringTheThreeAndTwoQuietTakesEndIt() {
-        let beside = AimSigns([0, 0, 0.98, 0.02, 0, 0])!
-        var habit = WhisperHabit()
-        habit.heard([voice], fromOneMicrophone: true)
-        XCTAssertFalse(habit.isWorthAiming, "alone in the room the ordinary microphone does it")
-        habit.heard([beside], fromOneMicrophone: true)
-        XCTAssertTrue(habit.isWorthAiming)
-        XCTAssertFalse(habit.isWhispering)
-        habit.heard([voice])
-        XCTAssertTrue(habit.isWorthAiming, "a colleague takes a breath")
-        habit.heard([voice, beside, voice])
-        habit.heard([voice])
-        XCTAssertTrue(habit.isWorthAiming)
-        habit.heard([nobody])
-        habit.heard([])
-        XCTAssertTrue(habit.isWorthAiming, "a take without a voice says nothing about the room")
-        habit.heard([voice])
-        XCTAssertFalse(habit.isWorthAiming)
-    }
-
-    func testAWhispererWhoSpeaksAloudBesideOthersKeepsTheThree() {
-        let beside = AimSigns([0, 0, 0.98, 0.02, 0, 0])!
-        var habit = WhisperHabit(isWhispering: true)
-        XCTAssertTrue(habit.isWorthAiming)
-        for _ in 0..<3 { habit.heard([beside]) }
-        XCTAssertFalse(habit.isWhispering)
-        XCTAssertTrue(habit.isWorthAiming)
-    }
-
     /// A breath looks like a whisper, and an hour with others says little about the next take.
     func testOnlyTakesOfAnOrdinaryLengthTeachIt() {
         for (seconds, learns) in [(0.4, false), (0.99, false), (1, true), (12, true), (300, true), (301, false)] {

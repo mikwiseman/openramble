@@ -599,7 +599,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "A Ramble egy szót sem értett. Próbálja újra, kicsit hangosabban.";
 "English whispers come out best with “%@”." = "Az angol suttogás a „%@” beállítással sikerül a legjobban.";
 "Aim the microphones at me" = "Mikrofonok felém irányítása";
-"When you whisper or others talk beside you, your MacBook hears more of you and less of the room" = "Amikor suttog, vagy mások beszélnek Ön mellett, a MacBook jobban hallja Önt, és kevésbé a szobát";
+"When you whisper, your MacBook hears more of you and less of the room" = "Amikor suttog, a MacBook jobban hallja Önt, és kevésbé a szobát";
 "Without a sound it works only sometimes." = "Hang nélkül csak néha sikerül.";
 "“%@” is on." = "A „%@” be van kapcsolva.";
 "“%@” is off." = "A „%@” ki van kapcsolva.";
