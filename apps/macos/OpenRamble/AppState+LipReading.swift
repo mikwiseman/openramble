@@ -456,7 +456,9 @@ extension AppState {
     /// whenever lip reading must not capture (switch off, Release build, Eyes
     /// already active for this take, or missing/invalid developer model path).
     func lipReadingSource() -> LipReadingSource? {
-        guard isLipReadingSwitchActive else { return nil }
+        // The lips take part only in a whisper that the MacBook aims at. While it doesn't,
+        // the row says so, and then the camera stays shut, too.
+        guard isLipReadingSwitchActive, isTrying(.aimAtMe) else { return nil }
         // Never run the legacy post-hoc lip reader when Eyes is active for the take.
         if EyesHintsPolicy.shouldOpenCamera(eyesHintsConfiguration()) == .capture { return nil }
         let config = lipReadingConfiguration()
