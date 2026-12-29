@@ -268,6 +268,9 @@ class TheWay(unittest.TestCase):
         self.origin, self.root = self.place / "origin.git", self.place / "work"
         self.git("init", "--quiet", "--bare", "--initial-branch=main", str(self.origin), cwd=self.place)
         self.git("clone", "--quiet", str(self.origin), str(self.root), cwd=self.place)
+        # git tidies up in the background after a push and a commit, and would still write while the folder goes away.
+        self.git("config", "receive.autogc", "false", cwd=self.origin)
+        self.git("config", "maintenance.auto", "false")
         for name in ("scripts/update-appcast.py", "scripts/ci/dictation.py"):
             self.write(name, (ROOT / name).read_text())
         self.write("apps/macos/project.yml", '    MARKETING_VERSION: "0.73.0"\n    CURRENT_PROJECT_VERSION: "154"\n')
