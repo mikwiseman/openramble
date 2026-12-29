@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble більше не відновлює незавершені диктування";
 "Key %@" = "Клавіша %@";
 "Last %@" = "Останні %@";
-"Learned %@ replacements from your edit." = "З вашого виправлення додано замін: %@.";
-"Learned 1 replacement from your edit." = "З вашого виправлення додано 1 заміну.";
+"Ramble learned %@ words from your correction." = "Ramble запам’ятав слова з вашого виправлення: %@.";
+"Ramble learned one word from your correction." = "Ramble запам’ятав одне слово з вашого виправлення.";
 "Left Command" = "Лівий Command";
 "Left Control" = "Лівий Control";
 "Left Option" = "Лівий Option";
 "Listening" = "Слухаю";
 "Live camera bubble preview" = "Попередній перегляд кружка камери";
 "Mac audio" = "Звук Mac";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Переконайтеся, що натисканню 🌐 не призначено жодної системної дії: Системні параметри → Клавіатура → «Натискати клавішу 🌐, щоб». Інакше диктування спрацьовуватиме разом із системною дією. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Переконайтеся, що натисканню 🌐 не призначено жодної системної дії: Системні параметри → Клавіатура → «Натискати клавішу 🌐, щоб». Інакше диктування спрацьовуватиме разом із системною дією. %@";
 "Meeting" = "Зустріч";
 "Menu bar" = "На смузі меню";
 "Menu bar and Dock" = "На смузі меню і в Dock";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Підготовка звуку";
 "Press keys" = "Натисніть клавіші";
 "Press the keys you want. Escape cancels, Delete removes it." = "Натисніть потрібні клавіші. Escape скасовує, Delete вилучає скорочення.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Натискання 🌐 уже викликає %@ — диктування й ця дія спрацюють разом. Щоб змінити це: Системні параметри → Клавіатура → «Натискати клавішу 🌐, щоб». %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Натискання 🌐 уже викликає %@ — диктування й ця дія спрацюють разом. Щоб змінити це: Системні параметри → Клавіатура → «Натискати клавішу 🌐, щоб». %@";
 "Privacy" = "Приватність";
 "Ready to dictate" = "Можна диктувати";
 "Ready to record" = "Можна записувати";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "Програма не має ідентифікатора пакета.";
 "The audio and transcript are still available." = "Звук і розшифровка досі доступні.";
 "The audio file could not be written. %@" = "Не вдалося записати звуковий файл. %@";
-"The audio is complete; the transcript is not." = "Звук збережено повністю, розшифровку — ні.";
+"The sound is complete, but some of the words are missing." = "Звук записано повністю, але частини слів бракує.";
 "The dictionary couldn't be exported: %@" = "Не вдалося експортувати словник: %@";
 "The dictionary file couldn't be read." = "Не вдалося прочитати файл словника.";
 "The dictionary wasn't saved: %@" = "Словник не збережено: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Ваш запис збережено. Коли ви відкриєте Ramble наступного разу, він буде в меню, у пункті «Відновлені записи».";
 "%@ is blocking paste" = "%@ блокує вставлення";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Записано в Ramble. Цю розшифровку створено на цьому Mac.";
-"Action items" = "Завдання";
+"To do" = "Треба зробити";
 "After that, Ramble works without the internet." = "Після цього Ramble працює без інтернету.";
 "Allow microphone…" = "Дозволити мікрофон…";
 "Allow the microphone so Ramble can hear you." = "Дозвольте доступ до мікрофона — так Ramble почує вас.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "Зв’язок перервався. Спробуйте ще раз.";
 "Update Ramble on both devices, then try again." = "Оновіть Ramble на обох пристроях і спробуйте ще раз.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble не бачить вашої мережі. Під’єднайте обидва пристрої до одного Wi-Fi і спробуйте ще раз.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Словник і ваша статистика однакові на всіх, через вашу власну мережу й без інтернету.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Словник і ваша статистика однакові на всіх, через вашу власну мережу й без інтернету.";
 "Yes, the same" = "Так, те саме";
 "Last synced: %@" = "Остання синхронізація: %@";
 "Now answer on %@." = "Тепер дайте відповідь на %@.";

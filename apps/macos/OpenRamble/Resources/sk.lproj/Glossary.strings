@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Pridať zariadenie nablízku…";
 "Show my devices…" = "Zobraziť moje zariadenia…";
 "Remove %@" = "Odstrániť %@";
-"Share your dictionary and numbers between your devices, without the internet" = "Spoločný slovník a čísla na vašich zariadeniach, bez internetu";
+"Share your dictionary and word count between your devices, without the internet" = "Spoločný slovník a počet slov na vašich zariadeniach, bez internetu";
 
 /* RecordingParts */
 "Finding out who said what" = "Zisťuje sa, kto čo povedal";
 "Decided" = "Dohodnuté";
-"To do" = "Treba urobiť";
 "Make a summary" = "Vytvoriť zhrnutie";
 "Nobody spoke at this moment." = "V tomto okamihu nikto nehovoril.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Zdieľať";
 "Show who said what" = "Ukázať, kto čo povedal";
-"A page with words and sound" = "Stránka so slovami a zvukom";
+"Web page with words and sound" = "Webová stránka so slovami a zvukom";
 "Video" = "Video";
 "For an AI app" = "Pre AI aplikáciu";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nezachytil žiadne slová. Skúste to znova, trochu hlasnejšie.";
 "English whispers come out best with “%@”." = "Anglický šepot vychádza najlepšie s voľbou „%@“.";
 "Aim the microphones at me" = "Namieriť mikrofóny na mňa";
-"Your MacBook hears more of you and less of the room" = "MacBook počuje viac vás a menej miestnosť";
+"When you whisper, your MacBook hears more of you and less of the room" = "Keď šepkáte, MacBook počuje viac vás a menej miestnosť";
 "Without a sound it works only sometimes." = "Bez hlasu to funguje len niekedy.";
 "“%@” is on." = "„%@“ je zapnuté.";
 "“%@” is off." = "„%@“ je vypnuté.";

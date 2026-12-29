@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble nu mai recuperează dictările neterminate";
 "Key %@" = "Tasta %@";
 "Last %@" = "Ultimele %@";
-"Learned %@ replacements from your edit." = "Înlocuiri învățate din corectura dvs.: %@.";
-"Learned 1 replacement from your edit." = "S-a învățat o înlocuire din corectura dvs.";
+"Ramble learned %@ words from your correction." = "Cuvinte pe care Ramble le-a învățat din corectura dvs.: %@.";
+"Ramble learned one word from your correction." = "Ramble a învățat un cuvânt din corectura dvs.";
 "Left Command" = "Command din stânga";
 "Left Control" = "Control din stânga";
 "Left Option" = "Option din stânga";
 "Listening" = "Ascult";
 "Live camera bubble preview" = "Previzualizare live a bulei camerei";
 "Mac audio" = "Sunetul Mac-ului";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Asigurați-vă că apăsarea tastei 🌐 nu are nicio acțiune atribuită în sistem: Configurări sistem → Tastatură → „Apăsarea tastei 🌐”. Altfel, dictarea se va declanșa împreună cu acțiunea de sistem. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Asigurați-vă că apăsarea tastei 🌐 nu are nicio acțiune atribuită în sistem: Configurări sistem → Tastatură → „Apăsarea tastei 🌐”. Altfel, dictarea se va declanșa împreună cu acțiunea de sistem. %@";
 "Meeting" = "Întâlnire";
 "Menu bar" = "În bara de meniu";
 "Menu bar and Dock" = "În bara de meniu și în Dock";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Se pregătește sunetul";
 "Press keys" = "Apăsați tastele";
 "Press the keys you want. Escape cancels, Delete removes it." = "Apăsați tastele dorite. Escape anulează, Delete elimină scurtătura.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Apăsarea tastei 🌐 declanșează deja %@ — dictarea și acea acțiune se vor declanșa împreună. Pentru a schimba asta: Configurări sistem → Tastatură → „Apăsarea tastei 🌐”. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Apăsarea tastei 🌐 declanșează deja %@ — dictarea și acea acțiune se vor declanșa împreună. Pentru a schimba asta: Configurări sistem → Tastatură → „Apăsarea tastei 🌐”. %@";
 "Privacy" = "Intimitate";
 "Ready to dictate" = "Gata de dictare";
 "Ready to record" = "Gata de înregistrare";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "Aplicația nu are un identificator de pachet.";
 "The audio and transcript are still available." = "Sunetul și transcrierea sunt încă disponibile.";
 "The audio file could not be written. %@" = "Fișierul audio nu a putut fi scris. %@";
-"The audio is complete; the transcript is not." = "Sunetul este complet; transcrierea nu.";
+"The sound is complete, but some of the words are missing." = "Sunetul este complet, dar lipsesc o parte din cuvinte.";
 "The dictionary couldn't be exported: %@" = "Dicționarul nu a putut fi exportat: %@";
 "The dictionary file couldn't be read." = "Fișierul de dicționar nu a putut fi citit.";
 "The dictionary wasn't saved: %@" = "Dicționarul nu a fost salvat: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Înregistrarea dvs. este salvată. Data viitoare când deschideți Ramble, o găsiți în meniu, la „Înregistrări recuperate”.";
 "%@ is blocking paste" = "%@ blochează lipirea";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Înregistrat cu Ramble. Această transcriere a fost creată pe acest Mac.";
-"Action items" = "Acțiuni de urmat";
+"To do" = "De făcut";
 "After that, Ramble works without the internet." = "După aceea, Ramble funcționează fără internet.";
 "Allow microphone…" = "Permiteți microfonul…";
 "Allow the microphone so Ramble can hear you." = "Permiteți microfonul, ca Ramble să vă poată auzi.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "Conexiunea s-a pierdut. Încercați din nou.";
 "Update Ramble on both devices, then try again." = "Actualizați Ramble pe ambele dispozitive și reîncercați.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble nu vede rețeaua dvs. Conectați ambele dispozitive la același Wi-Fi și încercați din nou.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Dicționarul și cifrele dvs. sunt aceleași pe toate, prin rețeaua dvs. și fără internet.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Dicționarul și numărul dvs. de cuvinte sunt aceleași pe toate, prin rețeaua dvs. și fără internet.";
 "Yes, the same" = "Da, același";
 "Last synced: %@" = "Ultima sincronizare: %@";
 "Now answer on %@." = "Acum răspundeți pe %@.";

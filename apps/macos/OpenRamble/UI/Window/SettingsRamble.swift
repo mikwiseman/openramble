@@ -853,8 +853,9 @@ struct Credits: View {
     }
 
     private func line(_ text: String) -> some View {
+        // Fine print: with every extra model it has to fit on a small screen in every language.
         Text(text)
-            .written(WindowType.row, Bauspiel.Palette.secondary)
+            .written(WindowType.small, Bauspiel.Palette.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

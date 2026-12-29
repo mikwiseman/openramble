@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble non recupera più le dettature non completate";
 "Key %@" = "Tasto %@";
 "Last %@" = "Ultime %@";
-"Learned %@ replacements from your edit." = "%@ sostituzioni apprese dalla tua correzione.";
-"Learned 1 replacement from your edit." = "1 sostituzione appresa dalla tua correzione.";
+"Ramble learned %@ words from your correction." = "Ramble ha imparato %@ parole dalla tua correzione.";
+"Ramble learned one word from your correction." = "Ramble ha imparato una parola dalla tua correzione.";
 "Left Command" = "Command sinistro";
 "Left Control" = "Control sinistro";
 "Left Option" = "Option sinistro";
 "Listening" = "In ascolto";
 "Live camera bubble preview" = "Anteprima in tempo reale della bolla della fotocamera";
 "Mac audio" = "Audio del Mac";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Assicurati che il tasto 🌐 non abbia un'azione di sistema: Impostazioni di Sistema → Tastiera → “Premi il tasto 🌐 per”. Altrimenti la dettatura partirà insieme a quell'azione. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Assicurati che il tasto 🌐 non abbia un'azione di sistema: Impostazioni di Sistema → Tastiera → “Premi il tasto 🌐 per”. Altrimenti la dettatura partirà insieme a quell'azione. %@";
 "Meeting" = "Riunione";
 "Menu bar" = "Barra dei menu";
 "Menu bar and Dock" = "Barra dei menu e Dock";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Preparazione dell'audio";
 "Press keys" = "Premi i tasti";
 "Press the keys you want. Escape cancels, Delete removes it." = "Premi i tasti che vuoi. Esc annulla, Delete rimuove la scorciatoia.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Premere 🌐 attiva già %@: la dettatura e quell'azione partiranno insieme. Per cambiarlo: Impostazioni di Sistema → Tastiera → “Premi il tasto 🌐 per”. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Premere 🌐 attiva già %@: la dettatura e quell'azione partiranno insieme. Per cambiarlo: Impostazioni di Sistema → Tastiera → “Premi il tasto 🌐 per”. %@";
 "Privacy" = "Privacy";
 "Ready to dictate" = "Pronto per dettare";
 "Ready to record" = "Pronto per registrare";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "L'app non ha un identificatore del bundle.";
 "The audio and transcript are still available." = "L'audio e la trascrizione sono ancora disponibili.";
 "The audio file could not be written. %@" = "Impossibile scrivere il file audio. %@";
-"The audio is complete; the transcript is not." = "L'audio è completo, la trascrizione no.";
+"The sound is complete, but some of the words are missing." = "L'audio è completo, ma mancano alcune parole.";
 "The dictionary couldn't be exported: %@" = "Impossibile esportare il dizionario: %@";
 "The dictionary file couldn't be read." = "Impossibile leggere il file del dizionario.";
 "The dictionary wasn't saved: %@" = "Il dizionario non è stato salvato: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " La tua registrazione è salvata. Alla prossima apertura di Ramble la trovi nel menu, in “Registrazioni recuperate”.";
 "%@ is blocking paste" = "%@ non permette di incollare";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Registrato con Ramble. Questa trascrizione è stata creata su questo Mac.";
-"Action items" = "Cose da fare";
+"To do" = "Da fare";
 "After that, Ramble works without the internet." = "Poi Ramble funziona senza internet.";
 "Allow microphone…" = "Consenti microfono…";
 "Allow the microphone so Ramble can hear you." = "Consenti il microfono perché Ramble possa sentirti.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "La connessione si è interrotta. Riprova.";
 "Update Ramble on both devices, then try again." = "Aggiorna Ramble su entrambi i dispositivi, poi riprova.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble non vede la tua rete. Collega entrambi i dispositivi allo stesso Wi-Fi e riprova.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Il dizionario e i tuoi numeri sono uguali su tutti, attraverso la tua rete e senza internet.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Il dizionario e il conteggio delle tue parole sono uguali su tutti, attraverso la tua rete e senza internet.";
 "Yes, the same" = "Sì, lo stesso";
 "Last synced: %@" = "Ultima sincronizzazione: %@";
 "Now answer on %@." = "Ora rispondi su %@.";

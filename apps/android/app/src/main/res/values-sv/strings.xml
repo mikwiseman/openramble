@@ -157,7 +157,7 @@
     <string name="words_remove">Ta bort %1$s</string>
 
     <string name="devices_title">Dina enheter</string>
-    <string name="devices_note">Ordlistan och dina siffror är likadana på alla, via ditt eget nätverk och utan internet.</string>
+    <string name="devices_note">Ordlistan och ditt antal ord är likadana på alla, via ditt eget nätverk och utan internet.</string>
     <string name="devices_add">Lägg till en enhet</string>
     <string name="devices_looking">Öppna Ramble på den andra enheten och välj ”%1$s” i inställningarna där också. Båda måste vara på samma nätverk.</string>
     <string name="devices_connect">Anslut</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Inlägg</string>
     <string name="settings_style">Skrivstil</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Ledigt</string>
+    <string name="tone_casual">Chatt</string>
     <string name="tone_literal">Ordagrant</string>
     <string name="tone_code">Kod</string>
     <string name="stats_speed">Ord per minut</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">Pausad</string>
     <string name="voice_note_title">Röstanteckning</string>
     <string name="shape_action_items">Uppgifter</string>
-    <string name="tone_prose">Prosa</string>
+    <string name="tone_prose">Standard</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s ord</item>
         <item quantity="other">%1$s ord</item>

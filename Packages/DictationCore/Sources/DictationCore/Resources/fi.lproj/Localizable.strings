@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble ei enää palauta keskeneräisiä saneluja";
 "Key %@" = "Näppäin %@";
 "Last %@" = "Viimeiset %@";
-"Learned %@ replacements from your edit." = "Muokkauksestasi opitut korvaukset: %@.";
-"Learned 1 replacement from your edit." = "Muokkauksestasi opittiin 1 korvaus.";
+"Ramble learned %@ words from your correction." = "Ramble oppi korjauksestasi %@ sanaa.";
+"Ramble learned one word from your correction." = "Ramble oppi korjauksestasi yhden sanan.";
 "Left Command" = "Vasen Command";
 "Left Control" = "Vasen Control";
 "Left Option" = "Vasen Option";
 "Listening" = "Kuunnellaan";
 "Live camera bubble preview" = "Kamerakuplan esikatselu";
 "Mac audio" = "Macin ääni";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Varmista, ettei 🌐-näppäimelle ole asetettu järjestelmässä toimintoa: Järjestelmäasetukset → Näppäimistö → ”Kun painetaan 🌐-näppäintä”. Muuten sanelu ja järjestelmän toiminto käynnistyvät yhtä aikaa. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Varmista, ettei 🌐-näppäimelle ole asetettu järjestelmässä toimintoa: Järjestelmäasetukset → Näppäimistö → ”Kun painetaan 🌐-näppäintä”. Muuten sanelu ja järjestelmän toiminto käynnistyvät yhtä aikaa. %@";
 "Meeting" = "Kokous";
 "Menu bar" = "Valikkorivi";
 "Menu bar and Dock" = "Valikkorivi ja Dock";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Valmistellaan ääntä";
 "Press keys" = "Paina näppäimiä";
 "Press the keys you want. Escape cancels, Delete removes it." = "Paina haluamiasi näppäimiä. Escape kumoaa, Delete poistaa oikotien.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "🌐-näppäimellä on jo toiminto: %@. Sanelu ja tämä toiminto käynnistyvät yhtä aikaa. Muuta asetusta: Järjestelmäasetukset → Näppäimistö → ”Kun painetaan 🌐-näppäintä”. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "🌐-näppäimellä on jo toiminto: %@. Sanelu ja tämä toiminto käynnistyvät yhtä aikaa. Muuta asetusta: Järjestelmäasetukset → Näppäimistö → ”Kun painetaan 🌐-näppäintä”. %@";
 "Privacy" = "Tietosuoja";
 "Ready to dictate" = "Valmis saneluun";
 "Ready to record" = "Valmis tallentamaan";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "Apilla ei ole nipun tunnistetta.";
 "The audio and transcript are still available." = "Ääni ja tekstimuunnos ovat yhä saatavilla.";
 "The audio file could not be written. %@" = "Äänitiedostoa ei voitu kirjoittaa. %@";
-"The audio is complete; the transcript is not." = "Ääni on kokonainen, tekstimuunnos ei.";
+"The sound is complete, but some of the words are missing." = "Ääni on kokonainen, mutta osa sanoista puuttuu.";
 "The dictionary couldn't be exported: %@" = "Sanastoa ei voitu viedä: %@";
 "The dictionary file couldn't be read." = "Sanastotiedostoa ei voitu lukea.";
 "The dictionary wasn't saved: %@" = "Sanastoa ei tallennettu: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Tallenteesi on tallessa. Kun avaat Ramblen seuraavan kerran, löydät sen valikosta kohdasta Palautetut tallenteet.";
 "%@ is blocking paste" = "%@ estää sijoittamisen";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Tallennettu Ramblella. Tämä tekstimuunnos tehtiin tällä Macilla.";
-"Action items" = "Tehtävät";
+"To do" = "Tehtävät";
 "After that, Ramble works without the internet." = "Sen jälkeen Ramble toimii ilman internetyhteyttä.";
 "Allow microphone…" = "Salli mikrofoni…";
 "Allow the microphone so Ramble can hear you." = "Salli mikrofoni, jotta Ramble kuulee sinut.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "Yhteys katkesi. Yritä uudelleen.";
 "Update Ramble on both devices, then try again." = "Päivitä Ramble molemmissa laitteissa ja yritä uudelleen.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble ei näe verkkoasi. Yhdistä molemmat laitteet samaan Wi-Fi-verkkoon ja yritä uudelleen.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Sanasto ja lukusi pysyvät samoina kaikissa, oman verkkosi kautta ja ilman internetiä.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Sanasto ja sanamääräsi pysyvät samoina kaikissa, oman verkkosi kautta ja ilman internetiä.";
 "Yes, the same" = "Kyllä, sama";
 "Last synced: %@" = "Synkronoitu viimeksi: %@";
 "Now answer on %@." = "Vastaa nyt laitteessa %@.";

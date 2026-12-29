@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Pievienot tuvumā esošu ierīci…";
 "Show my devices…" = "Rādīt manas ierīces…";
 "Remove %@" = "Noņemt „%@”";
-"Share your dictionary and numbers between your devices, without the internet" = "Kopīgot vārdnīcu un skaitļus starp savām ierīcēm, bez interneta";
+"Share your dictionary and word count between your devices, without the internet" = "Kopīgot vārdnīcu un vārdu skaitu starp savām ierīcēm, bez interneta";
 
 /* RecordingParts */
 "Finding out who said what" = "Nosaka, kurš ko teica";
 "Decided" = "Nolemts";
-"To do" = "Jāizdara";
 "Make a summary" = "Izveidot kopsavilkumu";
 "Nobody spoke at this moment." = "Šajā brīdī neviens nerunāja.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Kopīgot";
 "Show who said what" = "Rādīt, kurš ko teica";
-"A page with words and sound" = "Lapa ar vārdiem un skaņu";
+"Web page with words and sound" = "Tīmekļa lapa ar vārdiem un skaņu";
 "Video" = "Video";
 "For an AI app" = "MI lietotnei";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nesadzirdēja vārdus. Mēģiniet vēlreiz, mazliet skaļāk.";
 "English whispers come out best with “%@”." = "Čuksti angļu valodā vislabāk izdodas ar “%@”.";
 "Aim the microphones at me" = "Pavērst mikrofonus pret mani";
-"Your MacBook hears more of you and less of the room" = "MacBook dzird vairāk jūs un mazāk telpu";
+"When you whisper, your MacBook hears more of you and less of the room" = "Kad čukstat, MacBook dzird vairāk jūs un mazāk telpu";
 "Without a sound it works only sometimes." = "Bez skaņas tas izdodas tikai dažreiz.";
 "“%@” is on." = "„%@” ir ieslēgts.";
 "“%@” is off." = "„%@” ir izslēgts.";

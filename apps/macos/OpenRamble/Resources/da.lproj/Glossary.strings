@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Tilføj en enhed i nærheden…";
 "Show my devices…" = "Vis mine enheder…";
 "Remove %@" = "Fjern %@";
-"Share your dictionary and numbers between your devices, without the internet" = "Del ordbog og tal mellem dine enheder, uden internet";
+"Share your dictionary and word count between your devices, without the internet" = "Del ordbog og ordtal mellem dine enheder, uden internet";
 
 /* RecordingParts */
 "Finding out who said what" = "Finder ud af, hvem der sagde hvad";
 "Decided" = "Besluttet";
-"To do" = "At gøre";
 "Make a summary" = "Lav et resumé";
 "Nobody spoke at this moment." = "Ingen talte i dette øjeblik.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Del";
 "Show who said what" = "Vis, hvem der sagde hvad";
-"A page with words and sound" = "En side med ord og lyd";
+"Web page with words and sound" = "Webside med ord og lyd";
 "Video" = "Video";
 "For an AI app" = "Til en AI-app";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble opfangede ingen ord. Prøv igen, lidt højere.";
 "English whispers come out best with “%@”." = "Engelsk hvisken bliver bedst med »%@«.";
 "Aim the microphones at me" = "Ret mikrofonerne mod mig";
-"Your MacBook hears more of you and less of the room" = "MacBook hører mere af dig og mindre af rummet";
+"When you whisper, your MacBook hears more of you and less of the room" = "Når du hvisker, hører din MacBook mere af dig og mindre af rummet";
 "Without a sound it works only sometimes." = "Uden lyd virker det kun nogle gange.";
 "“%@” is on." = "»%@« er slået til.";
 "“%@” is off." = "»%@« er slået fra.";

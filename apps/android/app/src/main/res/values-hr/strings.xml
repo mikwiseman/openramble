@@ -159,7 +159,7 @@
     <string name="words_remove">Ukloni %1$s</string>
 
     <string name="devices_title">Vaši uređaji</string>
-    <string name="devices_note">Rječnik i vaše brojke isti su na svim uređajima, preko vaše mreže i bez interneta.</string>
+    <string name="devices_note">Rječnik i vaš broj riječi isti su na svim uređajima, preko vaše mreže i bez interneta.</string>
     <string name="devices_add">Dodaj uređaj</string>
     <string name="devices_looking">Na drugom uređaju otvorite Ramble i u postavkama također odaberite „%1$s”. Oba moraju biti na istoj mreži.</string>
     <string name="devices_connect">Poveži</string>
@@ -293,7 +293,7 @@
     <string name="shape_post">Objava</string>
     <string name="settings_style">Stil pisanja</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Opušteno</string>
+    <string name="tone_casual">Čet</string>
     <string name="tone_literal">Doslovno</string>
     <string name="tone_code">Kod</string>
     <string name="stats_speed">Riječi u minuti</string>
@@ -306,7 +306,7 @@
     <string name="state_paused">Pauzirano</string>
     <string name="voice_note_title">Glasovna bilješka</string>
     <string name="shape_action_items">Zadaci</string>
-    <string name="tone_prose">Proza</string>
+    <string name="tone_prose">Obično</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s riječ</item>
         <item quantity="few">%1$s riječi</item>

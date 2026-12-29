@@ -293,7 +293,7 @@ final class LearnLipsAppTests: XCTestCase {
         )
 
         let learning = LearnLipsSummary(learnedSeconds: 210, isPersonalMapInUse: false, hasAnyStoredSums: true)
-        XCTAssertEqual(LipLearningWords.hint(for: learning), "Learned 3 min · not in use yet")
+        XCTAssertEqual(LipLearningWords.hint(for: learning), "Learned from 3 min · not in use yet")
 
         let active = LearnLipsSummary(learnedSeconds: 900, isPersonalMapInUse: true, hasAnyStoredSums: true)
         XCTAssertEqual(LipLearningWords.hint(for: active), "Learned from 15 min · in use")

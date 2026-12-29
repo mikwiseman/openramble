@@ -98,7 +98,7 @@ struct OverlayContent: Equatable {
     var isSample = false
     /// What is switched on, beside "Listening". A click turns it.
     var switches: [SwitchMark] = []
-    /// Button title on an actionable notice card (e.g. "Read it again"), or `nil`.
+    /// Button title on an actionable notice card (e.g. "Transcribe again"), or `nil`.
     var noticeActionTitle: String? = nil
     /// Quiet post-dictation offer to teach the person's voice or whisper, or `nil`.
     var voiceOffer: VoiceOffer? = nil

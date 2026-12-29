@@ -159,7 +159,7 @@
     <string name="words_remove">Noņemt %1$s</string>
 
     <string name="devices_title">Jūsu ierīces</string>
-    <string name="devices_note">Vārdnīca un jūsu skaitļi visās ierīcēs ir vienādi. Viss notiek jūsu tīklā, bez interneta.</string>
+    <string name="devices_note">Vārdnīca un jūsu vārdu skaits visās ierīcēs ir vienādi. Viss notiek jūsu tīklā, bez interneta.</string>
     <string name="devices_add">Pievienot ierīci</string>
     <string name="devices_looking">Otrā ierīcē atveriet Ramble un arī tur iestatījumos izvēlieties „%1$s”. Abām jābūt vienā tīklā.</string>
     <string name="devices_connect">Savienot</string>
@@ -293,8 +293,8 @@
     <string name="shape_post">Ieraksts tīklā</string>
     <string name="settings_style">Rakstīšanas stils</string>
     <string name="tone_auto">Automātisks</string>
-    <string name="tone_casual">Brīvi</string>
-    <string name="tone_literal">Burtiski</string>
+    <string name="tone_casual">Tērzēšana</string>
+    <string name="tone_literal">Vārds vārdā</string>
     <string name="tone_code">Kods</string>
     <string name="stats_speed">Vārdi minūtē</string>
     <string name="stats_time_saved">Ietaupītais laiks</string>
@@ -306,7 +306,7 @@
     <string name="state_paused">Pauzēts</string>
     <string name="voice_note_title">Balss piezīme</string>
     <string name="shape_action_items">Uzdevumi</string>
-    <string name="tone_prose">Proza</string>
+    <string name="tone_prose">Parasts</string>
     <plurals name="stats_words">
         <item quantity="zero">%1$s vārdi</item>
         <item quantity="one">%1$s vārds</item>

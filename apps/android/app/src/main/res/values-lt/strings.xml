@@ -161,7 +161,7 @@
     <string name="words_remove">Pašalinti: %1$s</string>
 
     <string name="devices_title">Jūsų įrenginiai</string>
-    <string name="devices_note">Žodynas ir jūsų skaičiai visuose įrenginiuose lieka vienodi. Viskas vyksta jūsų tinkle, be interneto.</string>
+    <string name="devices_note">Žodynas ir jūsų žodžių skaičius visuose įrenginiuose lieka vienodi. Viskas vyksta jūsų tinkle, be interneto.</string>
     <string name="devices_add">Pridėti įrenginį</string>
     <string name="devices_looking">Kitame įrenginyje atidarykite Ramble ir nustatymuose taip pat pasirinkite „%1$s“. Abu turi būti tame pačiame tinkle.</string>
     <string name="devices_connect">Prijungti</string>
@@ -295,7 +295,7 @@
     <string name="shape_post">Įrašas tinkle</string>
     <string name="settings_style">Rašymo stilius</string>
     <string name="tone_auto">Automatinis</string>
-    <string name="tone_casual">Laisvai</string>
+    <string name="tone_casual">Pokalbis</string>
     <string name="tone_literal">Pažodžiui</string>
     <string name="tone_code">Kodas</string>
     <string name="stats_speed">Žodžiai per minutę</string>
@@ -308,7 +308,7 @@
     <string name="state_paused">Pristabdyta</string>
     <string name="voice_note_title">Balso užrašas</string>
     <string name="shape_action_items">Užduotys</string>
-    <string name="tone_prose">Proza</string>
+    <string name="tone_prose">Įprastas</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s žodis</item>
         <item quantity="few">%1$s žodžiai</item>

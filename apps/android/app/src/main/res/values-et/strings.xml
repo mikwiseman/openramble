@@ -157,7 +157,7 @@
     <string name="words_remove">Eemalda %1$s</string>
 
     <string name="devices_title">Teie seadmed</string>
-    <string name="devices_note">Sõnastik ja teie arvud on kõigis ühesugused, teie enda võrgu kaudu ja ilma internetita.</string>
+    <string name="devices_note">Sõnastik ja teie sõnade arv on kõigis ühesugused, teie enda võrgu kaudu ja ilma internetita.</string>
     <string name="devices_add">Lisa seade</string>
     <string name="devices_looking">Avage teises seadmes Ramble ja valige ka seal seadetes „%1$s“. Mõlemad peavad olema samas võrgus.</string>
     <string name="devices_connect">Ühenda</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Postitus</string>
     <string name="settings_style">Kirjutamisstiil</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Vaba</string>
+    <string name="tone_casual">Vestlus</string>
     <string name="tone_literal">Sõnasõnaline</string>
     <string name="tone_code">Kood</string>
     <string name="stats_speed">Sõna minutis</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">Pausil</string>
     <string name="voice_note_title">Häälmärge</string>
     <string name="shape_action_items">Ülesanded</string>
-    <string name="tone_prose">Proosa</string>
+    <string name="tone_prose">Tavaline</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s sõna</item>
         <item quantity="other">%1$s sõna</item>

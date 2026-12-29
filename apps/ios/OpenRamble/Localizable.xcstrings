@@ -5646,43 +5646,43 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Задачи"
+            "value": "Да се направи"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Úkoly"
+            "value": "K vyřízení"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opgaver"
+            "value": "At gøre"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufgaben"
+            "value": "Zu tun"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Εργασίες"
+            "value": "Να γίνουν"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tareas"
+            "value": "Por hacer"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ülesanded"
+            "value": "Vaja teha"
           }
         },
         "fi": {
@@ -5694,19 +5694,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actions à mener"
+            "value": "À faire"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משימות"
+            "value": "לביצוע"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zadaci"
+            "value": "Treba učiniti"
           }
         },
         "hu": {
@@ -5718,67 +5718,67 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cose da fare"
+            "value": "Da fare"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Užduotys"
+            "value": "Padaryti"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uzdevumi"
+            "value": "Jāizdara"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kompiti"
+            "value": "Xi jrid isir"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actiepunten"
+            "value": "Te doen"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zadania"
+            "value": "Do zrobienia"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tarefas"
+            "value": "A fazer"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acțiuni de urmat"
+            "value": "De făcut"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Задачи"
+            "value": "Сделать"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Úlohy"
+            "value": "Treba urobiť"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naloge"
+            "value": "Treba narediti"
           }
         },
         "sv": {
@@ -5790,7 +5790,13 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Завдання"
+            "value": "Треба зробити"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To do"
           }
         }
       }
@@ -49093,115 +49099,115 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slovník a vaše čísla jsou na všech stejné, přes vaši vlastní síť a bez internetu."
+            "value": "Slovník a váš počet slov jsou na všech stejné, přes vaši vlastní síť a bez internetu."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordbogen og dine tal er ens på dem alle, over dit eget netværk og uden internet."
+            "value": "Ordbogen og dit ordtal er ens på dem alle, over dit eget netværk og uden internet."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wörterbuch und Zahlen sind auf allen gleich, über dein eigenes Netzwerk und ohne Internet."
+            "value": "Wörterbuch und Wortzahl sind auf allen gleich, über dein eigenes Netzwerk und ohne Internet."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το λεξικό και οι αριθμοί σας είναι ίδιοι σε όλες, μέσα από το δικό σας δίκτυο και χωρίς διαδίκτυο."
+            "value": "Το λεξικό και ο αριθμός των λέξεών σας είναι ίδια σε όλες, μέσα από το δικό σας δίκτυο και χωρίς διαδίκτυο."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El diccionario y tus cifras se mantienen iguales en todos tus dispositivos, por tu propia red y sin internet."
+            "value": "El diccionario y tu número de palabras se mantienen iguales en todos tus dispositivos, por tu propia red y sin internet."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sõnastik ja teie arvud on kõigis ühesugused, teie enda võrgu kaudu ja ilma internetita."
+            "value": "Sõnastik ja teie sõnade arv on kõigis ühesugused, teie enda võrgu kaudu ja ilma internetita."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sanasto ja lukusi pysyvät samoina kaikissa, oman verkkosi kautta ja ilman internetiä."
+            "value": "Sanasto ja sanamääräsi pysyvät samoina kaikissa, oman verkkosi kautta ja ilman internetiä."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le dictionnaire et vos chiffres restent les mêmes sur tous vos appareils, par votre propre réseau et sans Internet."
+            "value": "Le dictionnaire et votre nombre de mots restent les mêmes sur tous vos appareils, par votre propre réseau et sans Internet."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המילון והמספרים שלך זהים בכולם, דרך הרשת שלך ובלי אינטרנט."
+            "value": "המילון וספירת המילים שלך זהים בכולם, דרך הרשת שלך ובלי אינטרנט."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rječnik i vaše brojke isti su na svim uređajima, preko vaše mreže i bez interneta."
+            "value": "Rječnik i vaš broj riječi isti su na svim uređajima, preko vaše mreže i bez interneta."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szótár és a számai mindegyiken ugyanazok, a saját hálózatán át, internet nélkül."
+            "value": "A szótár és a szavai száma mindegyiken ugyanazok, a saját hálózatán át, internet nélkül."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il dizionario e i tuoi numeri sono uguali su tutti, attraverso la tua rete e senza internet."
+            "value": "Il dizionario e il conteggio delle tue parole sono uguali su tutti, attraverso la tua rete e senza internet."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Žodynas ir jūsų skaičiai visuose įrenginiuose lieka vienodi. Viskas vyksta jūsų tinkle, be interneto."
+            "value": "Žodynas ir jūsų žodžių skaičius visuose įrenginiuose lieka vienodi. Viskas vyksta jūsų tinkle, be interneto."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vārdnīca un jūsu skaitļi visās ierīcēs ir vienādi. Viss notiek jūsu tīklā, bez interneta."
+            "value": "Vārdnīca un jūsu vārdu skaits visās ierīcēs ir vienādi. Viss notiek jūsu tīklā, bez interneta."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Id-dizzjunarju u n-numri tiegħek huma l-istess fuq kollha, minn fuq in-netwerk tiegħek u mingħajr internet."
+            "value": "Id-dizzjunarju u l-għadd ta’ kliem tiegħek huma l-istess fuq kollha, minn fuq in-netwerk tiegħek u mingħajr internet."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Het woordenboek en je cijfers zijn op al je apparaten gelijk, via je eigen netwerk en zonder internet."
+            "value": "Het woordenboek en je aantal woorden zijn op al je apparaten gelijk, via je eigen netwerk en zonder internet."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Słownik i Twoje liczby są na wszystkich takie same, przez Twoją własną sieć i bez internetu."
+            "value": "Słownik i liczba Twoich słów są na wszystkich takie same, przez Twoją własną sieć i bez internetu."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O dicionário e seus números são iguais em todos, pela sua própria rede e sem internet."
+            "value": "O dicionário e sua contagem de palavras são iguais em todos, pela sua própria rede e sem internet."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicționarul și cifrele dvs. sunt aceleași pe toate, prin rețeaua dvs. și fără internet."
+            "value": "Dicționarul și numărul dvs. de cuvinte sunt aceleași pe toate, prin rețeaua dvs. și fără internet."
           }
         },
         "ru": {
@@ -49213,25 +49219,31 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slovník a vaše čísla sú na všetkých rovnaké, cez vašu vlastnú sieť a bez internetu."
+            "value": "Slovník a váš počet slov sú na všetkých rovnaké, cez vašu vlastnú sieť a bez internetu."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slovar in vaše številke so v vseh napravah enaki, prek vašega omrežja in brez interneta."
+            "value": "Slovar in vaše število besed so v vseh napravah enaki, prek vašega omrežja in brez interneta."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordlistan och dina siffror är likadana på alla, via ditt eget nätverk och utan internet."
+            "value": "Ordlistan och ditt antal ord är likadana på alla, via ditt eget nätverk och utan internet."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Словник і ваша статистика однакові на всіх, через вашу власну мережу й без інтернету."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your dictionary and your word count stay the same on all of them, over your own network, without the internet."
           }
         }
       }

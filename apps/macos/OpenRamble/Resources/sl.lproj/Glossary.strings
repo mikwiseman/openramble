@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Dodaj napravo v bližini …";
 "Show my devices…" = "Prikaži moje naprave …";
 "Remove %@" = "Odstrani %@";
-"Share your dictionary and numbers between your devices, without the internet" = "Vaš slovar in številke v vseh vaših napravah, brez interneta";
+"Share your dictionary and word count between your devices, without the internet" = "Vaš slovar in število besed v vseh vaših napravah, brez interneta";
 
 /* RecordingParts */
 "Finding out who said what" = "Ugotavljanje, kdo je kaj rekel";
 "Decided" = "Dogovorjeno";
-"To do" = "Treba narediti";
 "Make a summary" = "Ustvari povzetek";
 "Nobody spoke at this moment." = "V tem trenutku ni nihče govoril.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Deli";
 "Show who said what" = "Pokaži, kdo je kaj rekel";
-"A page with words and sound" = "Stran z besedami in zvokom";
+"Web page with words and sound" = "Spletna stran z besedami in zvokom";
 "Video" = "Video";
 "For an AI app" = "Za aplikacijo UI";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ni slišal nobene besede. Poskusite znova, malo glasneje.";
 "English whispers come out best with “%@”." = "Angleški šepet najbolje uspe z možnostjo »%@«.";
 "Aim the microphones at me" = "Usmeri mikrofone vame";
-"Your MacBook hears more of you and less of the room" = "MacBook bolj sliši vas in manj prostor";
+"When you whisper, your MacBook hears more of you and less of the room" = "Ko šepetate, MacBook bolj sliši vas in manj prostor";
 "Without a sound it works only sometimes." = "Brez zvoka uspe le včasih.";
 "“%@” is on." = "»%@« je vklopljeno.";
 "“%@” is off." = "»%@« je izklopljeno.";

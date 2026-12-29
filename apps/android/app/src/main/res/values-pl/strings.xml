@@ -161,7 +161,7 @@
     <string name="words_remove">Usuń %1$s</string>
 
     <string name="devices_title">Twoje urządzenia</string>
-    <string name="devices_note">Słownik i Twoje liczby są na wszystkich takie same, przez Twoją własną sieć i bez internetu.</string>
+    <string name="devices_note">Słownik i liczba Twoich słów są na wszystkich takie same, przez Twoją własną sieć i bez internetu.</string>
     <string name="devices_add">Dodaj urządzenie</string>
     <string name="devices_looking">Na drugim urządzeniu otwórz Ramble i tam też wybierz „%1$s” w Ustawieniach. Oba muszą być w tej samej sieci.</string>
     <string name="devices_connect">Połącz</string>
@@ -295,7 +295,7 @@
     <string name="shape_post">Post</string>
     <string name="settings_style">Styl pisania</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Swobodnie</string>
+    <string name="tone_casual">Czat</string>
     <string name="tone_literal">Dosłownie</string>
     <string name="tone_code">Kod</string>
     <string name="stats_speed">Słowa na minutę</string>
@@ -308,7 +308,7 @@
     <string name="state_paused">Wstrzymano</string>
     <string name="voice_note_title">Notatka głosowa</string>
     <string name="shape_action_items">Zadania</string>
-    <string name="tone_prose">Proza</string>
+    <string name="tone_prose">Zwykły</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s słowo</item>
         <item quantity="few">%1$s słowa</item>

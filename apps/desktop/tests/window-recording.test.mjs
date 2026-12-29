@@ -253,7 +253,7 @@ test("words that stop too early say so, beside the words that are there", { skip
   const page = await recording("recording=partial&onesided=1");
   await page.waitForSelector(".turn");
   const notes = await page.$$eval(".recording-news .note", (all) => all.map((one) => one.querySelector("span:not(.sg)").textContent));
-  assert.deepEqual(notes, ["Only your microphone was recorded. The others in this call weren’t.", "The audio is complete; the transcript is not."]);
+  assert.deepEqual(notes, ["Only your microphone was recorded. The others in this call weren’t.", "The sound is complete, but some of the words are missing."]);
   await page.click(at("again"));
   await page.waitForFunction(() => document.querySelectorAll(".recording-news .note").length === 1);
   await page.waitForFunction(() => !document.querySelector(".dots3"));

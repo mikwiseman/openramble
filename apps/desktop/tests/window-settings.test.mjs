@@ -232,8 +232,8 @@ test("the listening window comes in three sizes, and the small ones say when the
 
 test("switches and choices are kept, and go back where the computer refuses", { skip }, async () => {
   const page = await settings("model=ready&refuse=1");
-  await choose(page, "style", "Casual");
-  await says(page, does("style"), "Casual");
+  await choose(page, "style", "Chat");
+  await says(page, does("style"), "Chat");
   for (const name of ["pauseMusic", "cover"]) {
     await page.click(does(name));
     await page.waitForSelector(`${does(name)}:checked`);

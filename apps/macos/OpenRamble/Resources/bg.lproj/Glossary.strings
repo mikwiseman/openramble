@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Добави устройство наблизо…";
 "Show my devices…" = "Покажи моите устройства…";
 "Remove %@" = "Премахни %@";
-"Share your dictionary and numbers between your devices, without the internet" = "Речникът и статистиката ви на всичките ви устройства, без интернет";
+"Share your dictionary and word count between your devices, without the internet" = "Речникът и статистиката ви на всичките ви устройства, без интернет";
 
 /* RecordingParts */
 "Finding out who said what" = "Установява се кой какво е казал";
 "Decided" = "Решено";
-"To do" = "Да се направи";
 "Make a summary" = "Направи обобщение";
 "Nobody spoke at this moment." = "В този момент никой не е говорил.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Сподели";
 "Show who said what" = "Покажи кой какво е казал";
-"A page with words and sound" = "Страница с думи и звук";
+"Web page with words and sound" = "Уебстраница с думи и звук";
 "Video" = "Видео";
 "For an AI app" = "За ИИ приложение";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не чу никакви думи. Опитайте отново, малко по-силно.";
 "English whispers come out best with “%@”." = "Шепотът на английски излиза най-добре с „%@“.";
 "Aim the microphones at me" = "Насочване на микрофоните към мен";
-"Your MacBook hears more of you and less of the room" = "MacBook чува повече вас и по-малко стаята";
+"When you whisper, your MacBook hears more of you and less of the room" = "Когато шепнете, MacBook чува повече вас и по-малко стаята";
 "Without a sound it works only sometimes." = "Без звук се получава само понякога.";
 "“%@” is on." = "„%@“ е включено.";
 "“%@” is off." = "„%@“ е изключено.";

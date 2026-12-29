@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble ne vrača več nedokončanih narekov";
 "Key %@" = "Tipka %@";
 "Last %@" = "Zadnjih %@";
-"Learned %@ replacements from your edit." = "Naučene zamenjave iz vašega popravka: %@.";
-"Learned 1 replacement from your edit." = "Iz vašega popravka je naučena ena zamenjava.";
+"Ramble learned %@ words from your correction." = "Število besed, ki se jih je Ramble naučil iz vašega popravka: %@.";
+"Ramble learned one word from your correction." = "Ramble se je iz vašega popravka naučil eno besedo.";
 "Left Command" = "Levi Command";
 "Left Control" = "Levi Control";
 "Left Option" = "Levi Option";
 "Listening" = "Poslušam";
 "Live camera bubble preview" = "Sprotni predogled krogca kamere";
 "Mac audio" = "Zvok Maca";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Preverite, da pritisku tipke 🌐 v sistemu ni dodeljeno nobeno dejanje: Nastavitve sistema → Tipkovnica → »Ob pritisku tipke 🌐«. Sicer se bo narekovanje sprožilo skupaj s sistemskim dejanjem. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Preverite, da pritisku tipke 🌐 v sistemu ni dodeljeno nobeno dejanje: Nastavitve sistema → Tipkovnica → »Ob pritisku tipke 🌐«. Sicer se bo narekovanje sprožilo skupaj s sistemskim dejanjem. %@";
 "Meeting" = "Sestanek";
 "Menu bar" = "Menijska vrstica";
 "Menu bar and Dock" = "Menijska vrstica in Dock";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Pripravljanje zvoka";
 "Press keys" = "Pritisnite tipke";
 "Press the keys you want. Escape cancels, Delete removes it." = "Pritisnite želene tipke. Escape prekliče, Delete odstrani bližnjico.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Pritisk tipke 🌐 že sproži %@ – narekovanje in to dejanje se bosta sprožila hkrati. Za spremembo: Nastavitve sistema → Tipkovnica → »Ob pritisku tipke 🌐«. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Pritisk tipke 🌐 že sproži %@ – narekovanje in to dejanje se bosta sprožila hkrati. Za spremembo: Nastavitve sistema → Tipkovnica → »Ob pritisku tipke 🌐«. %@";
 "Privacy" = "Zasebnost";
 "Ready to dictate" = "Pripravljeno za narekovanje";
 "Ready to record" = "Pripravljeno za snemanje";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "Aplikacija nima identifikatorja paketa.";
 "The audio and transcript are still available." = "Zvok in prepis sta še vedno na voljo.";
 "The audio file could not be written. %@" = "Zvočne datoteke ni bilo mogoče zapisati. %@";
-"The audio is complete; the transcript is not." = "Zvok je popoln, prepis pa ne.";
+"The sound is complete, but some of the words are missing." = "Zvok je popoln, del besed pa manjka.";
 "The dictionary couldn't be exported: %@" = "Slovarja ni bilo mogoče izvoziti: %@";
 "The dictionary file couldn't be read." = "Datoteke slovarja ni bilo mogoče prebrati.";
 "The dictionary wasn't saved: %@" = "Slovar ni bil shranjen: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Vaš posnetek je shranjen. Ko naslednjič odprete Ramble, ga boste našli v meniju pod »Obnovljeni posnetki«.";
 "%@ is blocking paste" = "%@ blokira lepljenje";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Posneto z aplikacijo Ramble. Ta prepis je nastal v tem Macu.";
-"Action items" = "Naloge";
+"To do" = "Treba narediti";
 "After that, Ramble works without the internet." = "Nato Ramble deluje brez interneta.";
 "Allow microphone…" = "Dovoli mikrofon …";
 "Allow the microphone so Ramble can hear you." = "Dovolite mikrofon, da vas Ramble sliši.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "Povezava je bila prekinjena. Poskusite znova.";
 "Update Ramble on both devices, then try again." = "Posodobite Ramble v obeh napravah in poskusite znova.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble ne vidi vašega omrežja. Povežite obe napravi v isti Wi-Fi in poskusite znova.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Slovar in vaše številke so v vseh napravah enaki, prek vašega omrežja in brez interneta.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Slovar in vaše število besed so v vseh napravah enaki, prek vašega omrežja in brez interneta.";
 "Yes, the same" = "Da, isto";
 "Last synced: %@" = "Zadnja sinhronizacija: %@";
 "Now answer on %@." = "Zdaj odgovorite v napravi %@.";

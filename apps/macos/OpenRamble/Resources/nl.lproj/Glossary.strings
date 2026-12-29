@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Voeg een apparaat in de buurt toe…";
 "Show my devices…" = "Toon mijn apparaten…";
 "Remove %@" = "Verwijder %@";
-"Share your dictionary and numbers between your devices, without the internet" = "Deel je woordenboek en cijfers tussen je apparaten, zonder internet";
+"Share your dictionary and word count between your devices, without the internet" = "Deel je woordenboek en aantal woorden tussen je apparaten, zonder internet";
 
 /* RecordingParts */
 "Finding out who said what" = "Ramble zoekt uit wie wat zei";
 "Decided" = "Besloten";
-"To do" = "Te doen";
 "Make a summary" = "Maak een samenvatting";
 "Nobody spoke at this moment." = "Op dit moment zei niemand iets.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Deel";
 "Show who said what" = "Laat zien wie wat zei";
-"A page with words and sound" = "Een pagina met woorden en geluid";
+"Web page with words and sound" = "Webpagina met woorden en geluid";
 "Video" = "Video";
 "For an AI app" = "Voor een AI-app";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble heeft geen woorden verstaan. Probeer het opnieuw, iets harder.";
 "English whispers come out best with “%@”." = "Engels gefluister lukt het best met ‘%@’.";
 "Aim the microphones at me" = "Microfoons op mij richten";
-"Your MacBook hears more of you and less of the room" = "Je MacBook hoort meer van jou en minder van de kamer";
+"When you whisper, your MacBook hears more of you and less of the room" = "Als je fluistert, hoort je MacBook meer van jou en minder van de kamer";
 "Without a sound it works only sometimes." = "Zonder geluid lukt het maar soms.";
 "“%@” is on." = "“%@” staat aan.";
 "“%@” is off." = "“%@” staat uit.";

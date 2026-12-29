@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Добавить устройство рядом…";
 "Show my devices…" = "Показать мои устройства…";
 "Remove %@" = "Убрать %@";
-"Share your dictionary and numbers between your devices, without the internet" = "Общие словарь и статистика на всех ваших устройствах, без интернета";
+"Share your dictionary and word count between your devices, without the internet" = "Общие словарь и статистика на всех ваших устройствах, без интернета";
 
 /* RecordingParts */
 "Finding out who said what" = "Выясняю, кто что сказал";
 "Decided" = "Решили";
-"To do" = "Сделать";
 "Make a summary" = "Сделать сводку";
 "Nobody spoke at this moment." = "В этот момент никто не говорил.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Поделиться";
 "Show who said what" = "Показать, кто что сказал";
-"A page with words and sound" = "Страница со словами и звуком";
+"Web page with words and sound" = "Веб-страница со словами и звуком";
 "Video" = "Видео";
 "For an AI app" = "Для ИИ-приложения";
 
@@ -319,7 +318,7 @@
 "Read this aloud, the way you usually talk. It takes about 15 seconds, and only once." = "Прочитайте это вслух, как вы обычно говорите. Это займёт около 15 секунд, и только один раз.";
 
 /* HomeRules */
-"%@ saved, compared with typing" = "Сэкономлено по сравнению с набором: %@";
+"%@ saved, compared with typing" = "Сэкономлено на наборе: %@";
 "%@ in a row" = "%@ подряд";
 
 /* ChosenPage */
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не разобрал слов. Попробуйте ещё раз, чуть громче.";
 "English whispers come out best with “%@”." = "Шёпот на английском лучше всего выходит с «%@».";
 "Aim the microphones at me" = "Направлять микрофоны на меня";
-"Your MacBook hears more of you and less of the room" = "MacBook слышит вас громче, а комнату тише";
+"When you whisper, your MacBook hears more of you and less of the room" = "Когда вы шепчете, MacBook слышит вас громче, а комнату тише";
 "Without a sound it works only sometimes." = "Без звука получается лишь иногда.";
 "“%@” is on." = "«%@» включено.";
 "“%@” is off." = "«%@» выключено.";

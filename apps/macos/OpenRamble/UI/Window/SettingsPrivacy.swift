@@ -354,7 +354,7 @@ struct DevicesRow: View {
     private func hint(_ devices: Devices) -> String {
         devices.isRefused && !devices.view.devices.isEmpty
             ? L10n.tr("Allow Ramble to use your local network in Settings.")
-            : L10n.mac("Share your dictionary and numbers between your devices, without the internet")
+            : L10n.mac("Share your dictionary and word count between your devices, without the internet")
     }
 
     private func add(_ devices: Devices) {

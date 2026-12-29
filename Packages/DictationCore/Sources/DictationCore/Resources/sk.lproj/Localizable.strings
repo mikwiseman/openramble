@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble prestal obnovovať nedokončené diktáty";
 "Key %@" = "Kláves %@";
 "Last %@" = "Posledných %@";
-"Learned %@ replacements from your edit." = "Náhrady naučené z vašej úpravy: %@.";
-"Learned 1 replacement from your edit." = "Naučená 1 náhrada z vašej úpravy.";
+"Ramble learned %@ words from your correction." = "Počet slov, ktoré sa Ramble naučil z vašej opravy: %@.";
+"Ramble learned one word from your correction." = "Ramble sa z vašej opravy naučil jedno slovo.";
 "Left Command" = "Ľavý Command";
 "Left Control" = "Ľavý Control";
 "Left Option" = "Ľavý Option";
 "Listening" = "Počúvam";
 "Live camera bubble preview" = "Živý náhľad okienka kamery";
 "Mac audio" = "Zvuk Macu";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Uistite sa, že stlačenie 🌐 nemá v systéme priradenú žiadnu akciu: Systémové nastavenia → Klávesnica → „Stlačenie klávesu 🌐“. Inak sa diktovanie spustí spolu so systémovou akciou. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Uistite sa, že stlačenie 🌐 nemá v systéme priradenú žiadnu akciu: Systémové nastavenia → Klávesnica → „Stlačenie klávesu 🌐“. Inak sa diktovanie spustí spolu so systémovou akciou. %@";
 "Meeting" = "Stretnutie";
 "Menu bar" = "V lište";
 "Menu bar and Dock" = "V lište a v Docku";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Pripravuje sa zvuk";
 "Press keys" = "Stlačte klávesy";
 "Press the keys you want. Escape cancels, Delete removes it." = "Stlačte požadované klávesy. Escape zruší, Delete skratku odstráni.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Stlačenie 🌐 už spúšťa %@ – diktovanie a táto akcia sa spustia naraz. Zmeniť to môžete tu: Systémové nastavenia → Klávesnica → „Stlačenie klávesu 🌐“. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Stlačenie 🌐 už spúšťa %@ – diktovanie a táto akcia sa spustia naraz. Zmeniť to môžete tu: Systémové nastavenia → Klávesnica → „Stlačenie klávesu 🌐“. %@";
 "Privacy" = "Súkromie";
 "Ready to dictate" = "Môžete diktovať";
 "Ready to record" = "Môžete nahrávať";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "Aplikácia nemá identifikátor balíka.";
 "The audio and transcript are still available." = "Zvuk aj prepis sú stále k dispozícii.";
 "The audio file could not be written. %@" = "Zvukový súbor sa nepodarilo zapísať. %@";
-"The audio is complete; the transcript is not." = "Zvuk je kompletný, prepis nie.";
+"The sound is complete, but some of the words are missing." = "Zvuk je úplný, ale časť slov chýba.";
 "The dictionary couldn't be exported: %@" = "Slovník sa nepodarilo exportovať: %@";
 "The dictionary file couldn't be read." = "Súbor slovníka sa nepodarilo prečítať.";
 "The dictionary wasn't saved: %@" = "Slovník sa neuložil: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Vaša nahrávka je uložená. Keď Ramble nabudúce otvoríte, nájdete ju v menu pod „Obnovené nahrávky“.";
 "%@ is blocking paste" = "%@ blokuje vkladanie";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Nahrané v Ramble. Tento prepis vznikol na tomto Macu.";
-"Action items" = "Úlohy";
+"To do" = "Treba urobiť";
 "After that, Ramble works without the internet." = "Potom Ramble funguje bez internetu.";
 "Allow microphone…" = "Povoliť mikrofón…";
 "Allow the microphone so Ramble can hear you." = "Povoľte mikrofón, nech vás Ramble počuje.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "Spojenie sa prerušilo. Skúste to znova.";
 "Update Ramble on both devices, then try again." = "Aktualizujte Ramble na oboch zariadeniach a skúste znova.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble nevidí vašu sieť. Pripojte obe zariadenia k rovnakej Wi-Fi a skúste to znova.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Slovník a vaše čísla sú na všetkých rovnaké, cez vašu vlastnú sieť a bez internetu.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Slovník a váš počet slov sú na všetkých rovnaké, cez vašu vlastnú sieť a bez internetu.";
 "Yes, the same" = "Áno, rovnaké";
 "Last synced: %@" = "Naposledy synchronizované: %@";
 "Now answer on %@." = "Teraz odpovedzte na zariadení %@.";

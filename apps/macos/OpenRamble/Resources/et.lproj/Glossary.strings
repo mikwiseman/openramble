@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Lisa lähedal olev seade…";
 "Show my devices…" = "Näita minu seadmeid…";
 "Remove %@" = "Eemalda %@";
-"Share your dictionary and numbers between your devices, without the internet" = "Jaga sõnastikku ja arve oma seadmete vahel, ilma internetita";
+"Share your dictionary and word count between your devices, without the internet" = "Jaga sõnastikku ja sõnade arvu oma seadmete vahel, ilma internetita";
 
 /* RecordingParts */
 "Finding out who said what" = "Selgitan välja, kes mida ütles";
 "Decided" = "Otsustatud";
-"To do" = "Vaja teha";
 "Make a summary" = "Tee kokkuvõte";
 "Nobody spoke at this moment." = "Sel hetkel ei rääkinud keegi.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Jaga";
 "Show who said what" = "Näita, kes mida ütles";
-"A page with words and sound" = "Leht sõnade ja heliga";
+"Web page with words and sound" = "Veebileht sõnade ja heliga";
 "Video" = "Video";
 "For an AI app" = "TI-rakenduse jaoks";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanud sõnadest aru. Proovige uuesti, veidi valjemini.";
 "English whispers come out best with “%@”." = "Ingliskeelne sosin õnnestub kõige paremini valikuga „%@“.";
 "Aim the microphones at me" = "Suuna mikrofonid minu poole";
-"Your MacBook hears more of you and less of the room" = "MacBook kuuleb teid rohkem ja ruumi vähem";
+"When you whisper, your MacBook hears more of you and less of the room" = "Kui sosistate, kuuleb MacBook teid rohkem ja ruumi vähem";
 "Without a sound it works only sometimes." = "Ilma hääleta õnnestub see ainult vahel.";
 "“%@” is on." = "„%@“ on sees.";
 "“%@” is off." = "„%@“ on väljas.";

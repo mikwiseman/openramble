@@ -143,7 +143,7 @@ enum HomeWords {
         }
     }
 
-    /// "3 h 44 min saved over typing · 12 days in a row". What is still nothing
+    /// "3 h 44 min saved, compared with typing · 12 days in a row". What is still nothing
     /// is not said.
     static func facts(minutesSaved: Double, daysInARow: Int, locale: Locale = L10n.shared.language.locale) -> String {
         var facts: [String] = []

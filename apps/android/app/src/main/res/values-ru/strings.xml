@@ -298,7 +298,7 @@
     <string name="shape_post">Пост</string>
     <string name="settings_style">Стиль письма</string>
     <string name="tone_auto">Авто</string>
-    <string name="tone_casual">Чат</string>
+    <string name="tone_casual">Как в чате</string>
     <string name="tone_literal">Дословно</string>
     <string name="tone_code">Код</string>
     <string name="stats_speed">Слов в минуту</string>
@@ -311,7 +311,7 @@
     <string name="state_paused">Пауза</string>
     <string name="voice_note_title">Голосовая заметка</string>
     <string name="shape_action_items">Задачи</string>
-    <string name="tone_prose">Текст</string>
+    <string name="tone_prose">Обычный</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s слово</item>
         <item quantity="few">%1$s слова</item>

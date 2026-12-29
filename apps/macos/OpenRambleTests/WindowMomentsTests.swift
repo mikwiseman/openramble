@@ -497,7 +497,7 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(model(.notInstalled).acts, [.install])
         XCTAssertEqual(ModelStatus.Action.install.title(downloadMegabytes: 586), "Download · 586 MB")
         let loading = model(.downloading(receivedBytes: 18, totalBytes: 100))
-        XCTAssertEqual(loading.hint, "The speech model, 18%")
+        XCTAssertEqual(loading.hint, "Downloading the speech model, 18%")
         XCTAssertEqual(loading.acts, [.cancel])
         XCTAssertEqual(loading.progress, 0.18)
         XCTAssertEqual(model(.failed(.download("offline"))).acts, [.retry])

@@ -295,7 +295,7 @@
     <string name="shape_post">Допис</string>
     <string name="settings_style">Стиль письма</string>
     <string name="tone_auto">Авто</string>
-    <string name="tone_casual">Чат</string>
+    <string name="tone_casual">Як у чаті</string>
     <string name="tone_literal">Дослівно</string>
     <string name="tone_code">Код</string>
     <string name="stats_speed">Слів за хвилину</string>
@@ -308,7 +308,7 @@
     <string name="state_paused">Призупинено</string>
     <string name="voice_note_title">Голосова нотатка</string>
     <string name="shape_action_items">Завдання</string>
-    <string name="tone_prose">Проза</string>
+    <string name="tone_prose">Звичайний</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s слово</item>
         <item quantity="few">%1$s слова</item>

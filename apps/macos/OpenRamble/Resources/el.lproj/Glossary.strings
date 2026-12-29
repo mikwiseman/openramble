@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Προσθήκη κοντινής συσκευής…";
 "Show my devices…" = "Εμφάνιση των συσκευών μου…";
 "Remove %@" = "Αφαίρεση «%@»";
-"Share your dictionary and numbers between your devices, without the internet" = "Ίδιο λεξικό και ίδιοι αριθμοί σε όλες τις συσκευές σας, χωρίς διαδίκτυο";
+"Share your dictionary and word count between your devices, without the internet" = "Ίδιο λεξικό και ίδιος αριθμός λέξεων σε όλες τις συσκευές σας, χωρίς διαδίκτυο";
 
 /* RecordingParts */
 "Finding out who said what" = "Το Ramble βρίσκει ποιος είπε τι";
 "Decided" = "Αποφασίστηκαν";
-"To do" = "Να γίνουν";
 "Make a summary" = "Δημιουργία σύνοψης";
 "Nobody spoke at this moment." = "Κανείς δεν μιλούσε εκείνη τη στιγμή.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Κοινή χρήση";
 "Show who said what" = "Ποιος είπε τι";
-"A page with words and sound" = "Σελίδα με λόγια και ήχο";
+"Web page with words and sound" = "Ιστοσελίδα με λόγια και ήχο";
 "Video" = "Βίντεο";
 "For an AI app" = "Για εφαρμογή ΤΝ";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Το Ramble δεν έπιασε καμία λέξη. Δοκιμάστε ξανά, λίγο πιο δυνατά.";
 "English whispers come out best with “%@”." = "Οι ψίθυροι στα αγγλικά βγαίνουν καλύτερα με το «%@».";
 "Aim the microphones at me" = "Στρέψε τα μικρόφωνα σε μένα";
-"Your MacBook hears more of you and less of the room" = "Το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο";
+"When you whisper, your MacBook hears more of you and less of the room" = "Όταν ψιθυρίζετε, το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο";
 "Without a sound it works only sometimes." = "Χωρίς ήχο λειτουργεί μόνο μερικές φορές.";
 "“%@” is on." = "Το «%@» είναι ενεργό.";
 "“%@” is off." = "Το «%@» είναι ανενεργό.";

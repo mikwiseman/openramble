@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble herstelt onvoltooide dictaten niet meer";
 "Key %@" = "Toets %@";
 "Last %@" = "Laatste %@";
-"Learned %@ replacements from your edit." = "%@ vervangingen geleerd van je correctie.";
-"Learned 1 replacement from your edit." = "1 vervanging geleerd van je correctie.";
+"Ramble learned %@ words from your correction." = "Ramble heeft %@ woorden geleerd van je correctie.";
+"Ramble learned one word from your correction." = "Ramble heeft één woord geleerd van je correctie.";
 "Left Command" = "Linker Command";
 "Left Control" = "Linker Control";
 "Left Option" = "Linker Option";
 "Listening" = "Luistert";
 "Live camera bubble preview" = "Live voorvertoning van camerabubbel";
 "Mac audio" = "Mac-audio";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Zorg dat 🌐 in het systeem nergens aan is toegewezen: Systeeminstellingen → Toetsenbord → “Druk op 🌐-toets”. Anders start het dicteren samen met de systeemactie. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Zorg dat 🌐 in het systeem nergens aan is toegewezen: Systeeminstellingen → Toetsenbord → “Druk op 🌐-toets”. Anders start het dicteren samen met de systeemactie. %@";
 "Meeting" = "Vergadering";
 "Menu bar" = "Menubalk";
 "Menu bar and Dock" = "Menubalk en Dock";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Audio voorbereiden";
 "Press keys" = "Druk op toetsen";
 "Press the keys you want. Escape cancels, Delete removes it." = "Druk op de gewenste toetsen. Escape annuleert, Delete wist de combinatie.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Een druk op 🌐 activeert al %@, dus dicteren en die actie starten tegelijk. Wijzig dit via Systeeminstellingen → Toetsenbord → “Druk op 🌐-toets”. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Een druk op 🌐 activeert al %@, dus dicteren en die actie starten tegelijk. Wijzig dit via Systeeminstellingen → Toetsenbord → “Druk op 🌐-toets”. %@";
 "Privacy" = "Privacy";
 "Ready to dictate" = "Klaar om te dicteren";
 "Ready to record" = "Klaar om op te nemen";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "De app heeft geen bundel-ID.";
 "The audio and transcript are still available." = "De audio en transcriptie zijn nog beschikbaar.";
 "The audio file could not be written. %@" = "Kan het audiobestand niet schrijven. %@";
-"The audio is complete; the transcript is not." = "De audio is compleet, de transcriptie niet.";
+"The sound is complete, but some of the words are missing." = "Het geluid is compleet, maar een deel van de woorden ontbreekt.";
 "The dictionary couldn't be exported: %@" = "Kan het woordenboek niet exporteren: %@";
 "The dictionary file couldn't be read." = "Kan het woordenboekbestand niet lezen.";
 "The dictionary wasn't saved: %@" = "Het woordenboek is niet bewaard: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Je opname is bewaard. Als je Ramble weer opent, vind je die in het menu onder “Herstelde opnamen”.";
 "%@ is blocking paste" = "%@ blokkeert plakken";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Opgenomen met Ramble. Deze transcriptie is op deze Mac gemaakt.";
-"Action items" = "Actiepunten";
+"To do" = "Te doen";
 "After that, Ramble works without the internet." = "Daarna werkt Ramble zonder internet.";
 "Allow microphone…" = "Sta microfoon toe…";
 "Allow the microphone so Ramble can hear you." = "Sta de microfoon toe zodat Ramble je kan horen.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "De verbinding is verbroken. Probeer het opnieuw.";
 "Update Ramble on both devices, then try again." = "Werk Ramble op beide apparaten bij en probeer het opnieuw.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble ziet je netwerk niet. Verbind beide apparaten met dezelfde wifi en probeer het opnieuw.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Het woordenboek en je cijfers zijn op al je apparaten gelijk, via je eigen netwerk en zonder internet.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Het woordenboek en je aantal woorden zijn op al je apparaten gelijk, via je eigen netwerk en zonder internet.";
 "Yes, the same" = "Ja, hetzelfde";
 "Last synced: %@" = "Laatst gesynchroniseerd: %@";
 "Now answer on %@." = "Antwoord nu op %@.";

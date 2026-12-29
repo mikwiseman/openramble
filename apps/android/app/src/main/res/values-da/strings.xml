@@ -157,7 +157,7 @@
     <string name="words_remove">Fjern %1$s</string>
 
     <string name="devices_title">Dine enheder</string>
-    <string name="devices_note">Ordbogen og dine tal er ens på dem alle, over dit eget netværk og uden internet.</string>
+    <string name="devices_note">Ordbogen og dit ordtal er ens på dem alle, over dit eget netværk og uden internet.</string>
     <string name="devices_add">Tilføj en enhed</string>
     <string name="devices_looking">Åbn Ramble på den anden enhed, og vælg også »%1$s« i indstillingerne. Begge skal være på samme netværk.</string>
     <string name="devices_connect">Forbind</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Opslag</string>
     <string name="settings_style">Skrivestil</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Uformelt</string>
+    <string name="tone_casual">Chat</string>
     <string name="tone_literal">Ordret</string>
     <string name="tone_code">Kode</string>
     <string name="stats_speed">Ord pr. minut</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">På pause</string>
     <string name="voice_note_title">Stemmenote</string>
     <string name="shape_action_items">Opgaver</string>
-    <string name="tone_prose">Prosa</string>
+    <string name="tone_prose">Standard</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s ord</item>
         <item quantity="other">%1$s ord</item>

@@ -159,7 +159,7 @@
     <string name="words_remove">הסרת %1$s</string>
 
     <string name="devices_title">המכשירים שלך</string>
-    <string name="devices_note">המילון והמספרים שלך זהים בכולם, דרך הרשת שלך ובלי אינטרנט.</string>
+    <string name="devices_note">המילון וספירת המילים שלך זהים בכולם, דרך הרשת שלך ובלי אינטרנט.</string>
     <string name="devices_add">הוספת מכשיר</string>
     <string name="devices_looking">צריך לפתוח את Ramble במכשיר השני ולבחור גם שם ״%1$s״ בהגדרות. שני המכשירים צריכים להיות באותה רשת.</string>
     <string name="devices_connect">חיבור</string>
@@ -293,7 +293,7 @@
     <string name="shape_post">פוסט</string>
     <string name="settings_style">סגנון כתיבה</string>
     <string name="tone_auto">אוטומטי</string>
-    <string name="tone_casual">יומיומי</string>
+    <string name="tone_casual">צ׳אט</string>
     <string name="tone_literal">מילולי</string>
     <string name="tone_code">קוד</string>
     <string name="stats_speed">מילים בדקה</string>
@@ -306,7 +306,7 @@
     <string name="state_paused">מושהה</string>
     <string name="voice_note_title">פתק קולי</string>
     <string name="shape_action_items">משימות</string>
-    <string name="tone_prose">פרוזה</string>
+    <string name="tone_prose">רגיל</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s מילה</item>
         <item quantity="two">%1$s מילים</item>

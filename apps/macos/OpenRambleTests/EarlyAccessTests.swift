@@ -173,7 +173,7 @@ final class EarlyAccessTests: XCTestCase {
         let empty = EarlyAccess(isOn: true).hint(rows: [], language: .english)
         let full = EarlyAccess(isOn: true).hint(rows: [calm], language: .english)
 
-        XCTAssertTrue(off.contains("faults"), "said before anybody turns it on")
+        XCTAssertTrue(off.contains("may not work well yet"), "said before anybody turns it on")
         XCTAssertEqual(empty, off, "nothing stands below")
         XCTAssertTrue(full.contains("turns off everything below"))
     }

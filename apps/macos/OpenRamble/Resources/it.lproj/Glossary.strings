@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Aggiungi un dispositivo vicino…";
 "Show my devices…" = "Mostra i miei dispositivi…";
 "Remove %@" = "Rimuovi %@";
-"Share your dictionary and numbers between your devices, without the internet" = "Condividi il dizionario e i numeri tra i tuoi dispositivi, senza internet";
+"Share your dictionary and word count between your devices, without the internet" = "Condividi il dizionario e il conteggio delle parole tra i tuoi dispositivi, senza internet";
 
 /* RecordingParts */
 "Finding out who said what" = "Ramble sta capendo chi ha detto cosa";
 "Decided" = "Decisioni";
-"To do" = "Da fare";
 "Make a summary" = "Crea un riassunto";
 "Nobody spoke at this moment." = "In questo momento non parlava nessuno.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Condividi";
 "Show who said what" = "Mostra chi ha detto cosa";
-"A page with words and sound" = "Una pagina con parole e audio";
+"Web page with words and sound" = "Pagina web con parole e audio";
 "Video" = "Video";
 "For an AI app" = "Per un'app IA";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble non ha capito nessuna parola. Riprova, un po’ più forte.";
 "English whispers come out best with “%@”." = "I sussurri in inglese riescono meglio con “%@”.";
 "Aim the microphones at me" = "Punta i microfoni verso di me";
-"Your MacBook hears more of you and less of the room" = "Il MacBook sente di più te e meno la stanza";
+"When you whisper, your MacBook hears more of you and less of the room" = "Quando sussurri, il MacBook sente di più te e meno la stanza";
 "Without a sound it works only sometimes." = "Senza suono funziona solo a volte.";
 "“%@” is on." = "“%@” è attivo.";
 "“%@” is off." = "“%@” è disattivato.";

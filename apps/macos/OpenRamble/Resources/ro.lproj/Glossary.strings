@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Adăugați un dispozitiv din apropiere…";
 "Show my devices…" = "Afișați dispozitivele mele…";
 "Remove %@" = "Eliminați %@";
-"Share your dictionary and numbers between your devices, without the internet" = "Dicționarul și cifrele dvs. pe toate dispozitivele, fără internet";
+"Share your dictionary and word count between your devices, without the internet" = "Dicționarul și numărul dvs. de cuvinte pe toate dispozitivele, fără internet";
 
 /* RecordingParts */
 "Finding out who said what" = "Se stabilește cine ce a spus";
 "Decided" = "Decizii";
-"To do" = "De făcut";
 "Make a summary" = "Creați un rezumat";
 "Nobody spoke at this moment." = "Nu a vorbit nimeni în acest moment.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Partajați";
 "Show who said what" = "Afișați cine ce a spus";
-"A page with words and sound" = "O pagină cu textul și sunetul";
+"Web page with words and sound" = "Pagină web cu textul și sunetul";
 "Video" = "Video";
 "For an AI app" = "Pentru o aplicație IA";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nu a auzit niciun cuvânt. Încercați din nou, puțin mai tare.";
 "English whispers come out best with “%@”." = "Șoaptele în engleză ies cel mai bine cu „%@”.";
 "Aim the microphones at me" = "Îndreaptă microfoanele spre mine";
-"Your MacBook hears more of you and less of the room" = "MacBook vă aude mai bine pe dvs. și mai puțin încăperea";
+"When you whisper, your MacBook hears more of you and less of the room" = "Când șoptiți, MacBook vă aude mai bine pe dvs. și mai puțin încăperea";
 "Without a sound it works only sometimes." = "Fără sunet, merge doar uneori.";
 "“%@” is on." = "„%@” este activat.";
 "“%@” is off." = "„%@” este dezactivat.";

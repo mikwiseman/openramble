@@ -203,7 +203,9 @@ final class VoiceOfferAppTests: XCTestCase {
         }
 
         let heWhisper = VoiceOffer(kind: .whisper, language: .hebrew)
-        XCTAssertEqual(heWhisper.message.unicodeScalars.first?.value, 0x200F)
+        // A Hebrew letter or the mark before "Ramble": either way the line begins at the right.
+        let first = heWhisper.message.unicodeScalars.first?.value ?? 0
+        XCTAssertTrue(first == 0x200F || (0x05D0...0x05EA).contains(first), heWhisper.message)
     }
 
     func testOverlayContentStandaloneAndAttachedToCopiedWaitingCard() {

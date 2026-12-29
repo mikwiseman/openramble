@@ -291,7 +291,7 @@
     <string name="shape_post">Публикация</string>
     <string name="settings_style">Стил на писане</string>
     <string name="tone_auto">Авто</string>
-    <string name="tone_casual">Разговорно</string>
+    <string name="tone_casual">Чат</string>
     <string name="tone_literal">Дословно</string>
     <string name="tone_code">Код</string>
     <string name="stats_speed">Думи в минута</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">На пауза</string>
     <string name="voice_note_title">Гласова бележка</string>
     <string name="shape_action_items">Задачи</string>
-    <string name="tone_prose">Проза</string>
+    <string name="tone_prose">Обикновен</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s дума</item>
         <item quantity="other">%1$s думи</item>

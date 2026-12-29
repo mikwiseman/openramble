@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Żid apparat fil-qrib…";
 "Show my devices…" = "Uri l-apparati tiegħi…";
 "Remove %@" = "Neħħi “%@”";
-"Share your dictionary and numbers between your devices, without the internet" = "L-istess dizzjunarju u numri fuq l-apparati kollha tiegħek, mingħajr internet";
+"Share your dictionary and word count between your devices, without the internet" = "L-istess dizzjunarju u għadd ta’ kliem fuq l-apparati kollha tiegħek, mingħajr internet";
 
 /* RecordingParts */
 "Finding out who said what" = "Ramble qed isib min qal xiex";
 "Decided" = "Deċiż";
-"To do" = "Xi jrid isir";
 "Make a summary" = "Agħmel sommarju";
 "Nobody spoke at this moment." = "Ħadd ma tkellem f’dan il-mument.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Aqsam";
 "Show who said what" = "Uri min qal xiex";
-"A page with words and sound" = "Paġna bil-kliem u l-awdjo";
+"Web page with words and sound" = "Paġna web bil-kliem u l-awdjo";
 "Video" = "Vidjo";
 "For an AI app" = "Għal app AI";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ma qabad l-ebda kelma. Erġa’ pprova, ftit ogħla.";
 "English whispers come out best with “%@”." = "It-tfesfis bl-Ingliż joħroġ l-aħjar b’“%@”.";
 "Aim the microphones at me" = "Immira l-mikrofoni lejja";
-"Your MacBook hears more of you and less of the room" = "Il-MacBook jisma’ aktar lilek u inqas lill-kamra";
+"When you whisper, your MacBook hears more of you and less of the room" = "Meta tfesfes, il-MacBook jisma’ aktar lilek u inqas lill-kamra";
 "Without a sound it works only sometimes." = "Mingħajr ħoss jaħdem biss xi drabi.";
 "“%@” is on." = "“%@” huwa mixgħul.";
 "“%@” is off." = "“%@” huwa mitfi.";

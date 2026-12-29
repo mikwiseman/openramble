@@ -458,7 +458,7 @@ final class SettingsFinderTests: XCTestCase {
         case .callOffer: [mac("Nothing is recorded until you press Record")]
         case .knownVoices: [mac("Name a person in a recording, and Ramble can remember their voice"), mac("Kept only on this Mac")]
         case .spotlight: [mac("Only on this Mac")]
-        case .devices: [mac("Share your dictionary and numbers between your devices, without the internet")]
+        case .devices: [mac("Share your dictionary and word count between your devices, without the internet")]
         case .aiApps: ["Claude, Codex, Antigravity"]
         case .speechModel: [mac("25 languages")]
         case .updates: [mac("You choose when to install")]

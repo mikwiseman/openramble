@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble спря да връща незавършени диктовки";
 "Key %@" = "Клавиш %@";
 "Last %@" = "Последните %@";
-"Learned %@ replacements from your edit." = "Научени замени от вашата корекция: %@.";
-"Learned 1 replacement from your edit." = "Научена е 1 замяна от вашата корекция.";
+"Ramble learned %@ words from your correction." = "Ramble научи %@ думи от вашата корекция.";
+"Ramble learned one word from your correction." = "Ramble научи една дума от вашата корекция.";
 "Left Command" = "Ляв Command";
 "Left Control" = "Ляв Control";
 "Left Option" = "Ляв Option";
 "Listening" = "Слушам";
 "Live camera bubble preview" = "Образ от камерата на живо";
 "Mac audio" = "Звук от Mac";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Уверете се, че натискането на 🌐 не е зададено за нищо в системата: System Settings → Keyboard → „Press 🌐 key“. Иначе диктовката ще се задейства заедно със системното действие. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Уверете се, че натискането на 🌐 не е зададено за нищо в системата: System Settings → Keyboard → „Press 🌐 key“. Иначе диктовката ще се задейства заедно със системното действие. %@";
 "Meeting" = "Среща";
 "Menu bar" = "В лентата с менюта";
 "Menu bar and Dock" = "В лентата с менюта и Dock";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Подготовка на звука";
 "Press keys" = "Натиснете клавиши";
 "Press the keys you want. Escape cancels, Delete removes it." = "Натиснете желаните клавиши. Escape отказва, Delete изтрива комбинацията.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Натискането на 🌐 вече задейства %@ — диктовката и това действие ще се изпълнят заедно. За да го промените: System Settings → Keyboard → „Press 🌐 key“. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Натискането на 🌐 вече задейства %@ — диктовката и това действие ще се изпълнят заедно. За да го промените: System Settings → Keyboard → „Press 🌐 key“. %@";
 "Privacy" = "Поверителност";
 "Ready to dictate" = "Готово за диктовка";
 "Ready to record" = "Готово за запис";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "Приложението няма идентификатор на пакета.";
 "The audio and transcript are still available." = "Звукът и транскрипцията са все още налични.";
 "The audio file could not be written. %@" = "Аудиофайлът не можа да се запише. %@";
-"The audio is complete; the transcript is not." = "Звукът е пълен, но транскрипцията не е.";
+"The sound is complete, but some of the words are missing." = "Звукът е пълен, но част от думите липсва.";
 "The dictionary couldn't be exported: %@" = "Речникът не можа да се експортира: %@";
 "The dictionary file couldn't be read." = "Файлът с речника не можа да се прочете.";
 "The dictionary wasn't saved: %@" = "Речникът не е запазен: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Записът ви е запазен. Когато отворите Ramble следващия път, ще го намерите в менюто, във „Възстановени записи“.";
 "%@ is blocking paste" = "%@ блокира поставянето";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Записано с Ramble. Тази транскрипция е създадена на този Mac.";
-"Action items" = "Задачи";
+"To do" = "Да се направи";
 "After that, Ramble works without the internet." = "След това Ramble работи без интернет.";
 "Allow microphone…" = "Разреши микрофона…";
 "Allow the microphone so Ramble can hear you." = "Разрешете микрофона, за да ви чува Ramble.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "Връзката прекъсна. Опитайте отново.";
 "Update Ramble on both devices, then try again." = "Обновете Ramble на двете устройства и опитайте отново.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble не вижда мрежата ви. Свържете двете устройства към една и съща Wi-Fi мрежа и опитайте отново.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Речникът и статистиката ви са еднакви на всички тях, през собствената ви мрежа и без интернет.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Речникът и статистиката ви са еднакви на всички тях, през собствената ви мрежа и без интернет.";
 "Yes, the same" = "Да, същото е";
 "Last synced: %@" = "Последна синхронизация: %@";
 "Now answer on %@." = "Сега отговорете на %@.";

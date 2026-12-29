@@ -121,23 +121,20 @@ final class WindowPlaceTests: XCTestCase {
     func testSearchFindsWhoIsHeardByEitherMenuChoiceInEveryLanguage() {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
-        // English and Russian carry "Only me" / "Только я" as an extra word on .voice too.
-        let onlyMeIncludesVoice: Set<AppLanguage> = [.english, .russian]
         for language in AppLanguage.allCases {
             L10n.shared.language = language
             let onlyMe = L10n.mac("Only me")
-            let expectedOnlyMe: [ListFind] = onlyMeIncludesVoice.contains(language)
-                ? [.setting(.whoIsHeard), .setting(.voice)]
-                : [.setting(.whoIsHeard)]
+            // It works only with a voice that Ramble knows, so "My voice" is found with it.
             XCTAssertEqual(
                 ListFind.matching(" \(onlyMe) ", words: [], snippets: []),
-                expectedOnlyMe,
+                [.setting(.whoIsHeard), .setting(.voice)],
                 "\(language.rawValue) · \(onlyMe)"
             )
             let everyone = L10n.mac("Everyone")
+            // In many languages "everyone" and "all" are one word, so more is found, but after it.
             XCTAssertEqual(
-                ListFind.matching(" \(everyone) ", words: [], snippets: []),
-                [.setting(.whoIsHeard)],
+                ListFind.matching(" \(everyone) ", words: [], snippets: []).first,
+                .setting(.whoIsHeard),
                 "\(language.rawValue) · \(everyone)"
             )
             XCTAssertEqual(Setting.matching(L10n.tr("Voice Lock")), [.whoIsHeard, .voice], language.rawValue)
@@ -148,17 +145,11 @@ final class WindowPlaceTests: XCTestCase {
     func testHandsFreeSearchFindsBothTheKeyAndThePause() {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
-        // In these languages the clicker hint uses the same hands-free wording.
-        let clickerUsesHandsFreeWording: Set<AppLanguage> = [
-            .english, .russian, .bulgarian, .croatian, .czech, .danish, .french, .german,
-            .italian, .polish, .portuguese, .slovak, .spanish, .swedish, .ukrainian,
-        ]
         for language in AppLanguage.allCases {
             L10n.shared.language = language
-            let expected: [Setting] = clickerUsesHandsFreeWording.contains(language)
-                ? [.key, .handsFreeEnd, .clicker]
-                : [.key, .handsFreeEnd]
-            XCTAssertEqual(Setting.matching(L10n.mac("Hands-free")), expected, language.rawValue)
+            XCTAssertEqual(
+                Setting.matching(L10n.mac("Hands-free")), [.key, .handsFreeEnd, .clicker], language.rawValue
+            )
         }
         for (language, query) in [(AppLanguage.english, "hands-free"), (.english, "hands free"), (.russian, "без удержания")] {
             L10n.shared.language = language

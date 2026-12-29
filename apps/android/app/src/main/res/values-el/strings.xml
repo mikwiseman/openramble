@@ -157,7 +157,7 @@
     <string name="words_remove">Αφαίρεση %1$s</string>
 
     <string name="devices_title">Οι συσκευές σας</string>
-    <string name="devices_note">Το λεξικό και οι αριθμοί σας είναι ίδιοι σε όλες, μέσα από το δικό σας δίκτυο και χωρίς διαδίκτυο.</string>
+    <string name="devices_note">Το λεξικό και ο αριθμός των λέξεών σας είναι ίδια σε όλες, μέσα από το δικό σας δίκτυο και χωρίς διαδίκτυο.</string>
     <string name="devices_add">Προσθήκη συσκευής</string>
     <string name="devices_looking">Στην άλλη συσκευή ανοίξτε το Ramble και επιλέξτε κι εκεί «%1$s» στις Ρυθμίσεις. Πρέπει να είναι και οι δύο στο ίδιο δίκτυο.</string>
     <string name="devices_connect">Σύνδεση</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Ανάρτηση</string>
     <string name="settings_style">Στιλ γραφής</string>
     <string name="tone_auto">Αυτόματο</string>
-    <string name="tone_casual">Χαλαρό</string>
+    <string name="tone_casual">Συνομιλία</string>
     <string name="tone_literal">Κατά λέξη</string>
     <string name="tone_code">Κώδικας</string>
     <string name="stats_speed">Λέξεις ανά λεπτό</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">Σε παύση</string>
     <string name="voice_note_title">Φωνητική σημείωση</string>
     <string name="shape_action_items">Εργασίες</string>
-    <string name="tone_prose">Πρόζα</string>
+    <string name="tone_prose">Κανονικό</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s λέξη</item>
         <item quantity="other">%1$s λέξεις</item>

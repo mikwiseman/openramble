@@ -27,7 +27,7 @@ struct RecordingsPlaceholder: Equatable {
 
     static var transcriptionDidNotFinish: RecordingsPlaceholder { RecordingsPlaceholder(
         title: L10n.tr("Transcription didn't finish"),
-        detail: L10n.tr("The audio is complete; the transcript is not.")
+        detail: L10n.tr("The sound is complete, but some of the words are missing.")
     ) }
 
     static var waitingForModel: RecordingsPlaceholder { RecordingsPlaceholder(

@@ -434,7 +434,8 @@ final class ScreenReaderTests: XCTestCase {
                 try await click(name, in: window)
                 try await wait("\(next) after \(name) in \(size)") { model.around.scene == next }
             }
-            try await click(L10n.mac("Skip setup"), in: window)
+            // Everything is set up already, so nothing is skipped.
+            try await click(L10n.tr("Done"), in: window)
             try await wait("back where it was asked for, in \(size)") { model.page == .dictionary }
             XCTAssertEqual(kept(), before, "nothing of the person's is changed")
             XCTAssertEqual(state.history.map(\.id), [said])

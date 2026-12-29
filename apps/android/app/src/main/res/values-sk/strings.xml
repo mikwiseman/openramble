@@ -161,7 +161,7 @@
     <string name="words_remove">Odstrániť %1$s</string>
 
     <string name="devices_title">Vaše zariadenia</string>
-    <string name="devices_note">Slovník a vaše čísla sú na všetkých rovnaké, cez vašu vlastnú sieť a bez internetu.</string>
+    <string name="devices_note">Slovník a váš počet slov sú na všetkých rovnaké, cez vašu vlastnú sieť a bez internetu.</string>
     <string name="devices_add">Pridať zariadenie</string>
     <string name="devices_looking">Na druhom zariadení otvorte Ramble a v nastaveniach tiež vyberte „%1$s“. Obe musia byť v rovnakej sieti.</string>
     <string name="devices_connect">Pripojiť</string>
@@ -295,7 +295,7 @@
     <string name="shape_post">Príspevok</string>
     <string name="settings_style">Štýl písania</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Neformálne</string>
+    <string name="tone_casual">Čet</string>
     <string name="tone_literal">Doslovne</string>
     <string name="tone_code">Kód</string>
     <string name="stats_speed">Slová za minútu</string>
@@ -308,7 +308,7 @@
     <string name="state_paused">Pozastavené</string>
     <string name="voice_note_title">Hlasová poznámka</string>
     <string name="shape_action_items">Úlohy</string>
-    <string name="tone_prose">Próza</string>
+    <string name="tone_prose">Bežný</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s slovo</item>
         <item quantity="few">%1$s slová</item>

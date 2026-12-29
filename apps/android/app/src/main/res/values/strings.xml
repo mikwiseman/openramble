@@ -272,7 +272,7 @@
 
     <!-- ===== Your devices ===== -->
     <string name="devices_title">Your devices</string>
-    <string name="devices_note">The dictionary and your numbers stay the same on all of them, over your own network, without the internet.</string>
+    <string name="devices_note">Your dictionary and your word count stay the same on all of them, over your own network, without the internet.</string>
     <string name="devices_add">Add a device</string>
     <!-- %1$s is the name of the button “Add a device”, the same on both devices. -->
     <string name="devices_looking">Open Ramble on the other device and choose “%1$s” in its settings too. Both have to be on the same network.</string>
@@ -435,8 +435,8 @@
     <string name="shape_post">Post</string>
     <string name="settings_style">Writing style</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Casual</string>
-    <string name="tone_literal">Literal</string>
+    <string name="tone_casual">Chat</string>
+    <string name="tone_literal">Word for word</string>
     <string name="tone_code">Code</string>
     <string name="stats_speed">Words per minute</string>
     <string name="stats_time_saved">Time saved</string>
@@ -449,7 +449,7 @@
     <string name="state_paused">Paused</string>
     <string name="voice_note_title">Voice note</string>
     <string name="shape_action_items">Tasks</string>
-    <string name="tone_prose">Prose</string>
+    <string name="tone_prose">Standard</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s word</item>
         <item quantity="other">%1$s words</item>

@@ -271,7 +271,7 @@ test("where no key can be watched the page says how to get one", { skip }, async
 
 test("a desktop that can do less is not promised more", { skip }, async () => {
   const page = await open("model=ready&notices=notice.toggleOnly,notice.clipboardOnly");
-  await says(page, ".home-under", "Press once to start dictating and again to stop.");
+  await says(page, ".home-under", "press the dictation key once to start and again to stop");
   await says(page, ".home-under", "press Ctrl+V to paste");
   assert.doesNotMatch(await page.textContent(".home-under"), /Your words land/);
 });

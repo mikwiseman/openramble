@@ -32,7 +32,7 @@ struct Experiment: Identifiable, Sendable {
     static let aimAtMe = Experiment(
         id: "aimAtMe",
         title: { L10n.mac("Aim the microphones at me", language: $0) },
-        sentence: { L10n.mac("Your MacBook hears more of you and less of the room", language: $0) },
+        sentence: { L10n.mac("When you whisper, your MacBook hears more of you and less of the room", language: $0) },
         startsOn: false,
         isForEverybody: true
     )

@@ -1082,7 +1082,7 @@ public final class AppState {
     var voiceOfferPresenter: (any VoiceOfferPresenting)? {
         overlay as? any VoiceOfferPresenting
     }
-    /// Wordless takes filed in History by session, so the "Read it again" card
+    /// Wordless takes filed in History by session, so the "Transcribe again" card
     /// finds the exact row even if another take arrived meanwhile.
     @ObservationIgnored var wordlessEntriesBySession: [DictationSessionID: HistoryEntry.ID] = [:]
     /// The key is down over waiting words and has not yet said whether it is
@@ -11510,8 +11510,8 @@ public final class AppState {
                 DictationNotice(
                     kind: .info,
                     message: proposals.count == 1
-                        ? L10n.tr("Learned 1 replacement from your edit.")
-                        : L10n.tr("Learned %@ replacements from your edit.", String(describing: proposals.count))
+                        ? L10n.tr("Ramble learned one word from your correction.")
+                        : L10n.tr("Ramble learned %@ words from your correction.", String(describing: proposals.count))
                 )
             )
         }

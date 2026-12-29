@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Pridėti netoliese esantį įrenginį…";
 "Show my devices…" = "Rodyti mano įrenginius…";
 "Remove %@" = "Pašalinti „%@“";
-"Share your dictionary and numbers between your devices, without the internet" = "Bendrinti žodyną ir skaičius tarp savo įrenginių, be interneto";
+"Share your dictionary and word count between your devices, without the internet" = "Bendrinti žodyną ir žodžių skaičių tarp savo įrenginių, be interneto";
 
 /* RecordingParts */
 "Finding out who said what" = "Nustatoma, kas ką sakė";
 "Decided" = "Nuspręsta";
-"To do" = "Padaryti";
 "Make a summary" = "Sukurti santrauką";
 "Nobody spoke at this moment." = "Tą akimirką niekas nekalbėjo.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Bendrinti";
 "Show who said what" = "Rodyti, kas ką sakė";
-"A page with words and sound" = "Puslapis su žodžiais ir garsu";
+"Web page with words and sound" = "Tinklalapis su žodžiais ir garsu";
 "Video" = "Vaizdo įrašas";
 "For an AI app" = "DI programai";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble neišgirdo žodžių. Bandykite dar kartą, truputį garsiau.";
 "English whispers come out best with “%@”." = "Angliškas šnabždesys geriausiai pavyksta su „%@“.";
 "Aim the microphones at me" = "Nukreipti mikrofonus į mane";
-"Your MacBook hears more of you and less of the room" = "„MacBook“ geriau girdi jus ir mažiau kambarį";
+"When you whisper, your MacBook hears more of you and less of the room" = "Kai šnabždate, „MacBook“ geriau girdi jus ir mažiau kambarį";
 "Without a sound it works only sometimes." = "Be garso pavyksta tik kartais.";
 "“%@” is on." = "„%@“ įjungta.";
 "“%@” is off." = "„%@“ išjungta.";

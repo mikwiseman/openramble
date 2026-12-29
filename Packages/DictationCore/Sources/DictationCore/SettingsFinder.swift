@@ -667,7 +667,7 @@ public enum SettingsSearchWords: Sendable {
                 L10n.tr("Your devices", language: language),
                 L10n.tr("Add a device", language: language),
                 L10n.tr("Allow Ramble to use your local network in Settings.", language: language),
-                L10n.tr("The dictionary and your numbers stay the same on all of them, over your own network, without the internet.", language: language),
+                L10n.tr("Your dictionary and your word count stay the same on all of them, over your own network, without the internet.", language: language),
             ]
         case .appearance:
             [

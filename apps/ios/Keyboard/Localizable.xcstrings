@@ -6,151 +6,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разговорно"
+            "value": "Чат"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neformálně"
+            "value": "Chat"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uformelt"
+            "value": "Chat"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locker"
+            "value": "Chat"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Χαλαρό"
+            "value": "Συνομιλία"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Informal"
+            "value": "Chat"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vabalt"
+            "value": "Vestlus"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rento"
+            "value": "Keskustelu"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Décontracté"
+            "value": "Discussion"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "יומיומי"
+            "value": "צ׳אט"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opušteno"
+            "value": "Čet"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lazán"
+            "value": "Csevegés"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Informale"
+            "value": "Chat"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laisvai"
+            "value": "Pokalbis"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brīvi"
+            "value": "Tērzēšana"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Informali"
+            "value": "Chat"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Losjes"
+            "value": "Chat"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swobodnie"
+            "value": "Czat"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Informal"
+            "value": "Chat"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relaxat"
+            "value": "Chat"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Чат"
+            "value": "Как в чате"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neformálne"
+            "value": "Čet"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sproščeno"
+            "value": "Klepet"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ledigt"
+            "value": "Chatt"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Чат"
+            "value": "Як у чаті"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
           }
         }
       }
@@ -2044,25 +2050,25 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Literal"
+            "value": "Palabra por palabra"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sõna-sõnalt"
+            "value": "Sõnasõnaline"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sanatarkasti"
+            "value": "Sanatarkka"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Littéral"
+            "value": "Mot pour mot"
           }
         },
         "he": {
@@ -2080,13 +2086,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Szó szerint"
+            "value": "Szó szerinti"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letterale"
+            "value": "Parola per parola"
           }
         },
         "lt": {
@@ -2098,13 +2104,13 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Burtiski"
+            "value": "Vārds vārdā"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Litterali"
+            "value": "Kelma b’kelma"
           }
         },
         "nl": {
@@ -2122,13 +2128,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Literal"
+            "value": "Palavra por palavra"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Literal"
+            "value": "Cuvânt cu cuvânt"
           }
         },
         "ru": {
@@ -2159,6 +2165,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дослівно"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Word for word"
           }
         }
       }
@@ -2950,151 +2962,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проза"
+            "value": "Обикновен"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Próza"
+            "value": "Běžný"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prosa"
+            "value": "Standard"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fließtext"
+            "value": "Standard"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Πρόζα"
+            "value": "Κανονικό"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prosa"
+            "value": "Normal"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proosa"
+            "value": "Tavaline"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proosa"
+            "value": "Tavallinen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prose"
+            "value": "Standard"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פרוזה"
+            "value": "רגיל"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proza"
+            "value": "Obično"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Próza"
+            "value": "Szokásos"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prosa"
+            "value": "Normale"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proza"
+            "value": "Įprastas"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proza"
+            "value": "Parasts"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proża"
+            "value": "Normali"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proza"
+            "value": "Standaard"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proza"
+            "value": "Zwykły"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prosa"
+            "value": "Normal"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proză"
+            "value": "Obișnuit"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Текст"
+            "value": "Обычный"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Próza"
+            "value": "Bežný"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proza"
+            "value": "Običajno"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prosa"
+            "value": "Standard"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проза"
+            "value": "Звичайний"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
           }
         }
       }

@@ -45,7 +45,7 @@ struct DevicesCard: View {
                 RowIconBadge(symbol: "arrow.triangle.2.circlepath")
             }
             Text(view.adding ? L10n.tr("Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network.", L10n.tr("Add a device"))
-                : L10n.tr("The dictionary and your numbers stay the same on all of them, over your own network, without the internet."))
+                : L10n.tr("Your dictionary and your word count stay the same on all of them, over your own network, without the internet."))
                 .font(.detail)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)

@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble ei taasta enam lõpetamata dikteerimisi";
 "Key %@" = "Klahv %@";
 "Last %@" = "Viimased %@";
-"Learned %@ replacements from your edit." = "Teie parandusest õpitud asendusi: %@.";
-"Learned 1 replacement from your edit." = "Teie parandusest õpiti 1 asendus.";
+"Ramble learned %@ words from your correction." = "Ramble õppis teie parandusest %@ sõna.";
+"Ramble learned one word from your correction." = "Ramble õppis teie parandusest ühe sõna.";
 "Left Command" = "Vasak Command";
 "Left Control" = "Vasak Control";
 "Left Option" = "Vasak Option";
 "Listening" = "Kuulan";
 "Live camera bubble preview" = "Kaameramulli otse-eelvaade";
 "Mac audio" = "Maci heli";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Veenduge, et 🌐 vajutamisele pole süsteemis midagi määratud: System Settings → Keyboard → „Press 🌐 key“. Muidu käivitub dikteerimine koos süsteemitoiminguga. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Veenduge, et 🌐 vajutamisele pole süsteemis midagi määratud: System Settings → Keyboard → „Press 🌐 key“. Muidu käivitub dikteerimine koos süsteemitoiminguga. %@";
 "Meeting" = "Koosolek";
 "Menu bar" = "Menüüribal";
 "Menu bar and Dock" = "Menüüribal ja Dockis";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Heli ettevalmistamine";
 "Press keys" = "Vajutage klahve";
 "Press the keys you want. Escape cancels, Delete removes it." = "Vajutage soovitud klahve. Escape tühistab, Delete eemaldab kiirklahvi.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "🌐 klahvile on juba määratud %@ – dikteerimine ja see toiming käivituvad koos. Muutmiseks: System Settings → Keyboard → „Press 🌐 key“. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "🌐 klahvile on juba määratud %@ – dikteerimine ja see toiming käivituvad koos. Muutmiseks: System Settings → Keyboard → „Press 🌐 key“. %@";
 "Privacy" = "Privaatsus";
 "Ready to dictate" = "Valmis dikteerimiseks";
 "Ready to record" = "Valmis salvestamiseks";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "Rakendusel pole paketi identifikaatorit.";
 "The audio and transcript are still available." = "Heli ja ärakiri on endiselt saadaval.";
 "The audio file could not be written. %@" = "Helifaili ei õnnestunud kirjutada. %@";
-"The audio is complete; the transcript is not." = "Heli on täielik, ärakiri mitte.";
+"The sound is complete, but some of the words are missing." = "Heli on terve, aga osa sõnadest on puudu.";
 "The dictionary couldn't be exported: %@" = "Sõnastikku ei õnnestunud eksportida: %@";
 "The dictionary file couldn't be read." = "Sõnastikufaili ei õnnestunud lugeda.";
 "The dictionary wasn't saved: %@" = "Sõnastikku ei salvestatud: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Teie salvestis on alles. Kui Ramble’i järgmine kord avate, leiate selle menüüst „Taastatud salvestised“ alt.";
 "%@ is blocking paste" = "%@ blokeerib kleepimist";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Salvestatud Ramble'iga. See ärakiri loodi selles Macis.";
-"Action items" = "Ülesanded";
+"To do" = "Vaja teha";
 "After that, Ramble works without the internet." = "Pärast seda töötab Ramble ilma internetita.";
 "Allow microphone…" = "Luba mikrofon…";
 "Allow the microphone so Ramble can hear you." = "Lubage mikrofon, et Ramble teid kuuleks.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "Ühendus katkes. Proovige uuesti.";
 "Update Ramble on both devices, then try again." = "Värskendage Ramble mõlemas seadmes ja proovige uuesti.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble ei näe teie võrku. Ühendage mõlemad seadmed samasse Wi-Fi-võrku ja proovige uuesti.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Sõnastik ja teie arvud on kõigis ühesugused, teie enda võrgu kaudu ja ilma internetita.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Sõnastik ja teie sõnade arv on kõigis ühesugused, teie enda võrgu kaudu ja ilma internetita.";
 "Yes, the same" = "Jah, sama";
 "Last synced: %@" = "Viimati sünkroonitud: %@";
 "Now answer on %@." = "Nüüd vastake seadmes %@.";

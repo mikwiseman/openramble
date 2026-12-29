@@ -157,7 +157,7 @@
     <string name="words_remove">Eltávolítás: %1$s</string>
 
     <string name="devices_title">Az eszközei</string>
-    <string name="devices_note">A szótár és a számai mindegyiken ugyanazok, a saját hálózatán át, internet nélkül.</string>
+    <string name="devices_note">A szótár és a szavai száma mindegyiken ugyanazok, a saját hálózatán át, internet nélkül.</string>
     <string name="devices_add">Eszköz hozzáadása</string>
     <string name="devices_looking">A másik eszközön nyissa meg a Ramble-t, és ott is válassza a beállításokban: „%1$s”. Mindkettőnek ugyanazon a hálózaton kell lennie.</string>
     <string name="devices_connect">Csatlakoztatás</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Bejegyzés</string>
     <string name="settings_style">Írásstílus</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Laza</string>
+    <string name="tone_casual">Csevegés</string>
     <string name="tone_literal">Szó szerinti</string>
     <string name="tone_code">Kód</string>
     <string name="stats_speed">Szó percenként</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">Szüneteltetve</string>
     <string name="voice_note_title">Hangjegyzet</string>
     <string name="shape_action_items">Teendők</string>
-    <string name="tone_prose">Folyószöveg</string>
+    <string name="tone_prose">Szokásos</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s szó</item>
         <item quantity="other">%1$s szó</item>

@@ -157,7 +157,7 @@
     <string name="words_remove">Supprimer %1$s</string>
 
     <string name="devices_title">Vos appareils</string>
-    <string name="devices_note">Le dictionnaire et vos chiffres restent les mêmes sur tous vos appareils, par votre propre réseau et sans Internet.</string>
+    <string name="devices_note">Le dictionnaire et votre nombre de mots restent les mêmes sur tous vos appareils, par votre propre réseau et sans Internet.</string>
     <string name="devices_add">Ajouter un appareil</string>
     <string name="devices_looking">Sur l’autre appareil, ouvrez Ramble et choisissez aussi « %1$s » dans les paramètres. Les deux doivent être sur le même réseau.</string>
     <string name="devices_connect">Connecter</string>
@@ -291,8 +291,8 @@
     <string name="shape_post">Post</string>
     <string name="settings_style">Style d’écriture</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Décontracté</string>
-    <string name="tone_literal">Littéral</string>
+    <string name="tone_casual">Discussion</string>
+    <string name="tone_literal">Mot pour mot</string>
     <string name="tone_code">Code</string>
     <string name="stats_speed">Mots par minute</string>
     <string name="stats_time_saved">Temps gagné</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">En pause</string>
     <string name="voice_note_title">Note vocale</string>
     <string name="shape_action_items">Tâches</string>
-    <string name="tone_prose">Prose</string>
+    <string name="tone_prose">Standard</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s mot</item>
         <item quantity="many">%1$s de mots</item>

@@ -163,7 +163,7 @@
     <string name="words_remove">Neħħi %1$s</string>
 
     <string name="devices_title">L-apparati tiegħek</string>
-    <string name="devices_note">Id-dizzjunarju u n-numri tiegħek huma l-istess fuq kollha, minn fuq in-netwerk tiegħek u mingħajr internet.</string>
+    <string name="devices_note">Id-dizzjunarju u l-għadd ta’ kliem tiegħek huma l-istess fuq kollha, minn fuq in-netwerk tiegħek u mingħajr internet.</string>
     <string name="devices_add">Żid apparat</string>
     <string name="devices_looking">Fuq l-apparat l-ieħor iftaħ Ramble u agħżel “%1$s” fl-Issettjar hemm ukoll. It-tnejn iridu jkunu fuq l-istess netwerk.</string>
     <string name="devices_connect">Qabbad</string>
@@ -297,8 +297,8 @@
     <string name="shape_post">Post</string>
     <string name="settings_style">Stil tal-kitba</string>
     <string name="tone_auto">Awtomatiku</string>
-    <string name="tone_casual">Informali</string>
-    <string name="tone_literal">Litterali</string>
+    <string name="tone_casual">Chat</string>
+    <string name="tone_literal">Kelma b’kelma</string>
     <string name="tone_code">Kodiċi</string>
     <string name="stats_speed">Kliem fil-minuta</string>
     <string name="stats_time_saved">Ħin iffrankat</string>
@@ -310,7 +310,7 @@
     <string name="state_paused">Fil-pawża</string>
     <string name="voice_note_title">Nota bil-vuċi</string>
     <string name="shape_action_items">Kompiti</string>
-    <string name="tone_prose">Proża</string>
+    <string name="tone_prose">Normali</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s kelma</item>
         <item quantity="two">%1$s kelmiet</item>

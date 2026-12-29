@@ -359,7 +359,7 @@ private struct RecordingShareItems: View {
     let voice: SaidVoice?
 
     var body: some View {
-        Button(L10n.mac("A page with words and sound")) { state.makePage(of: recording.id) }
+        Button(L10n.mac("Web page with words and sound")) { state.makePage(of: recording.id) }
             // One page is made at a time.
             .disabled(!state.canMakePage(of: recording.id) || state.recordingPage?.step == .making)
         Button(L10n.tr("Words")) { save("md", as: UTType(filenameExtension: "md") ?? .plainText, state.exportTranscript) }

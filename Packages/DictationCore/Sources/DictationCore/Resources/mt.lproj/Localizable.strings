@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble waqaf jirkupra d-dettaturi mhux mitmuma";
 "Key %@" = "Tasta %@";
 "Last %@" = "L-aħħar %@";
-"Learned %@ replacements from your edit." = "Sostituzzjonijiet mitgħallma mill-korrezzjoni tiegħek: %@.";
-"Learned 1 replacement from your edit." = "Sostituzzjoni waħda mitgħallma mill-korrezzjoni tiegħek.";
+"Ramble learned %@ words from your correction." = "Kliem li Ramble tgħallem mill-korrezzjoni tiegħek: %@.";
+"Ramble learned one word from your correction." = "Ramble tgħallem kelma waħda mill-korrezzjoni tiegħek.";
 "Left Command" = "Command tax-xellug";
 "Left Control" = "Control tax-xellug";
 "Left Option" = "Option tax-xellug";
 "Listening" = "Qed nisma'";
 "Live camera bubble preview" = "Preview dirett tal-bużżieqa tal-kamera";
 "Mac audio" = "Awdjo tal-Mac";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Kun żgur li t-tasta 🌐 mhix assenjata għal xi ħaġa fis-sistema: System Settings → Keyboard → “Press 🌐 key to”. Inkella d-dettatura tiskatta flimkien mal-azzjoni tas-sistema. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Kun żgur li t-tasta 🌐 mhix assenjata għal xi ħaġa fis-sistema: System Settings → Keyboard → “Press 🌐 key to”. Inkella d-dettatura tiskatta flimkien mal-azzjoni tas-sistema. %@";
 "Meeting" = "Laqgħa";
 "Menu bar" = "Fil-bar tal-menu";
 "Menu bar and Dock" = "Fil-bar tal-menu u fid-Dock";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Qed jitħejja l-awdjo";
 "Press keys" = "Agħfas it-tasti";
 "Press the keys you want. Escape cancels, Delete removes it." = "Agħfas it-tasti li trid. Escape jikkanċella, Delete ineħħih.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Meta tagħfas 🌐 diġà tattiva %@ — id-dettatura u dik l-azzjoni se jaħdmu flimkien. Biex tibdel dan: System Settings → Keyboard → “Press 🌐 key to”. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Meta tagħfas 🌐 diġà tattiva %@ — id-dettatura u dik l-azzjoni se jaħdmu flimkien. Biex tibdel dan: System Settings → Keyboard → “Press 🌐 key to”. %@";
 "Privacy" = "Privatezza";
 "Ready to dictate" = "Lest għad-dettatura";
 "Ready to record" = "Lest biex jirreġistra";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "L-app m'għandhiex bundle identifier.";
 "The audio and transcript are still available." = "L-awdjo u t-traskrizzjoni għadhom disponibbli.";
 "The audio file could not be written. %@" = "Il-fajl tal-awdjo ma setax jinkiteb. %@";
-"The audio is complete; the transcript is not." = "L-awdjo huwa komplut; it-traskrizzjoni le.";
+"The sound is complete, but some of the words are missing." = "L-awdjo huwa sħiħ, imma xi kliem huwa nieqes.";
 "The dictionary couldn't be exported: %@" = "Id-dizzjunarju ma setax jiġi esportat: %@";
 "The dictionary file couldn't be read." = "Il-fajl tad-dizzjunarju ma setax jinqara.";
 "The dictionary wasn't saved: %@" = "Id-dizzjunarju ma ġiex issejvjat: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Ir-reġistrazzjoni tiegħek ġiet issejvjata. Meta terġa’ tiftaħ Ramble, issibha fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
 "%@ is blocking paste" = "%@ qed jimblokka t-twaħħil";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Irreġistrat b'Ramble. Din it-traskrizzjoni saret fuq dan il-Mac.";
-"Action items" = "Kompiti";
+"To do" = "Xi jrid isir";
 "After that, Ramble works without the internet." = "Wara dan, Ramble jaħdem mingħajr internet.";
 "Allow microphone…" = "Ippermetti l-mikrofonu…";
 "Allow the microphone so Ramble can hear you." = "Ippermetti l-mikrofonu biex Ramble ikun jista' jisimgħek.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "Il-konnessjoni ntilfet. Erġa’ pprova.";
 "Update Ramble on both devices, then try again." = "Aġġorna Ramble fuq iż-żewġ apparati, imbagħad erġa’ pprova.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble ma jistax jara n-netwerk tiegħek. Qabbad iż-żewġ apparati mal-istess Wi-Fi u erġa’ pprova.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Id-dizzjunarju u n-numri tiegħek huma l-istess fuq kollha, minn fuq in-netwerk tiegħek u mingħajr internet.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Id-dizzjunarju u l-għadd ta’ kliem tiegħek huma l-istess fuq kollha, minn fuq in-netwerk tiegħek u mingħajr internet.";
 "Yes, the same" = "Iva, l-istess";
 "Last synced: %@" = "L-aħħar sinkronizzazzjoni: %@";
 "Now answer on %@." = "Issa wieġeb fuq %@.";

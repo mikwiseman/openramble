@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "‏Ramble הפסיק לשחזר הכתבות שלא הושלמו";
 "Key %@" = "מקש %@";
 "Last %@" = "%@ האחרונות";
-"Learned %@ replacements from your edit." = "החלפות שנלמדו מהתיקון שלך: %@.";
-"Learned 1 replacement from your edit." = "נלמדה החלפה אחת מהתיקון שלך.";
+"Ramble learned %@ words from your correction." = "‏Ramble למד %@ מילים מהתיקון שלך.";
+"Ramble learned one word from your correction." = "‏Ramble למד מילה אחת מהתיקון שלך.";
 "Left Command" = "Command שמאלי";
 "Left Control" = "Control שמאלי";
 "Left Option" = "Option שמאלי";
 "Listening" = "מקשיב";
 "Live camera bubble preview" = "תצוגה חיה של בועת המצלמה";
 "Mac audio" = "שמע ה-Mac";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "יש לוודא שללחיצה על 🌐 לא מוקצית פעולה במערכת: הגדרות המערכת ← מקלדת ← ״לחיצה על המקש 🌐״. אחרת ההכתבה תופעל יחד עם פעולת המערכת. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "יש לוודא שללחיצה על 🌐 לא מוקצית פעולה במערכת: הגדרות המערכת ← מקלדת ← ״לחיצה על המקש 🌐״. אחרת ההכתבה תופעל יחד עם פעולת המערכת. %@";
 "Meeting" = "פגישה";
 "Menu bar" = "בשורת התפריטים";
 "Menu bar and Dock" = "בשורת התפריטים וב-Dock";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "מכין את השמע";
 "Press keys" = "יש ללחוץ על מקשים";
 "Press the keys you want. Escape cancels, Delete removes it." = "יש ללחוץ על המקשים הרצויים. Escape לביטול, Delete להסרה.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "לחיצה על 🌐 כבר מפעילה %@ — ההכתבה והפעולה הזו יופעלו יחד. לשינוי: הגדרות המערכת ← מקלדת ← ״לחיצה על המקש 🌐״. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "לחיצה על 🌐 כבר מפעילה %@ — ההכתבה והפעולה הזו יופעלו יחד. לשינוי: הגדרות המערכת ← מקלדת ← ״לחיצה על המקש 🌐״. %@";
 "Privacy" = "פרטיות";
 "Ready to dictate" = "מוכן להכתבה";
 "Ready to record" = "מוכן להקלטה";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "ליישום אין מזהה חבילה.";
 "The audio and transcript are still available." = "השמע והתמליל עדיין זמינים.";
 "The audio file could not be written. %@" = "לא ניתן היה לכתוב את קובץ השמע. %@";
-"The audio is complete; the transcript is not." = "השמע מלא, התמליל לא.";
+"The sound is complete, but some of the words are missing." = "השמע שלם, אבל חלק מהמילים חסרות.";
 "The dictionary couldn't be exported: %@" = "לא ניתן היה לייצא את המילון: %@";
 "The dictionary file couldn't be read." = "לא ניתן היה לקרוא את קובץ המילון.";
 "The dictionary wasn't saved: %@" = "המילון לא נשמר: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " ההקלטה שלך נשמרה. בפתיחה הבאה של Ramble היא תופיע בתפריט, תחת ״הקלטות ששוחזרו״.";
 "%@ is blocking paste" = "%@ חוסם הדבקה";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> הוקלט ב-Ramble. התמליל הזה נוצר ב-Mac זה.";
-"Action items" = "משימות";
+"To do" = "לביצוע";
 "After that, Ramble works without the internet." = "לאחר מכן Ramble עובד בלי אינטרנט.";
 "Allow microphone…" = "אישור גישה למיקרופון…";
 "Allow the microphone so Ramble can hear you." = "יש לאשר גישה למיקרופון כדי ש-Ramble ישמע אותך.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "החיבור נותק. אפשר לנסות שוב.";
 "Update Ramble on both devices, then try again." = "צריך לעדכן את Ramble בשני המכשירים ולנסות שוב.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble לא רואה את הרשת שלך. צריך לחבר את שני המכשירים לאותה רשת Wi-Fi ולנסות שוב.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "המילון והמספרים שלך זהים בכולם, דרך הרשת שלך ובלי אינטרנט.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "המילון וספירת המילים שלך זהים בכולם, דרך הרשת שלך ובלי אינטרנט.";
 "Yes, the same" = "כן, אותו מספר";
 "Last synced: %@" = "סנכרון אחרון: %@";
 "Now answer on %@." = "עכשיו צריך לענות ב-%@.";

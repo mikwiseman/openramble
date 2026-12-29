@@ -97,7 +97,7 @@ final class WindowSaidTests: XCTestCase {
         XCTAssertEqual(tabs(can: true), [.said, .summary])
         XCTAssertEqual(tabs(words: false, can: true), [])
         XCTAssertEqual(tabs(summary: true, moments: 2), [.said, .summary, .moments])
-        XCTAssertEqual(RecordingTab.moments.title(moments: 2), "Moments, 2")
+        XCTAssertEqual(RecordingTab.moments.title(moments: 2), "Bookmarks, 2")
     }
 
     // MARK: - The words and when each was said

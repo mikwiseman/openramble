@@ -157,7 +157,7 @@
     <string name="words_remove">Poista %1$s</string>
 
     <string name="devices_title">Laitteesi</string>
-    <string name="devices_note">Sanasto ja lukusi pysyvät samoina kaikissa, oman verkkosi kautta ja ilman internetiä.</string>
+    <string name="devices_note">Sanasto ja sanamääräsi pysyvät samoina kaikissa, oman verkkosi kautta ja ilman internetiä.</string>
     <string name="devices_add">Lisää laite</string>
     <string name="devices_looking">Avaa Ramble toisella laitteella ja valitse sielläkin asetuksista ”%1$s”. Molempien on oltava samassa verkossa.</string>
     <string name="devices_connect">Yhdistä</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Julkaisu</string>
     <string name="settings_style">Kirjoitustyyli</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Rento</string>
+    <string name="tone_casual">Keskustelu</string>
     <string name="tone_literal">Sanatarkka</string>
     <string name="tone_code">Koodi</string>
     <string name="stats_speed">Sanaa minuutissa</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">Keskeytetty</string>
     <string name="voice_note_title">Äänimuistio</string>
     <string name="shape_action_items">Tehtävät</string>
-    <string name="tone_prose">Proosa</string>
+    <string name="tone_prose">Tavallinen</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s sana</item>
         <item quantity="other">%1$s sanaa</item>

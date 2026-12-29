@@ -118,12 +118,11 @@
 "Add a device nearby…" = "Додати пристрій поруч…";
 "Show my devices…" = "Показати мої пристрої…";
 "Remove %@" = "Вилучити %@";
-"Share your dictionary and numbers between your devices, without the internet" = "Спільні словник і статистика на ваших пристроях, без інтернету";
+"Share your dictionary and word count between your devices, without the internet" = "Спільні словник і статистика на ваших пристроях, без інтернету";
 
 /* RecordingParts */
 "Finding out who said what" = "З’ясовую, хто що сказав";
 "Decided" = "Вирішено";
-"To do" = "Треба зробити";
 "Make a summary" = "Зробити підсумок";
 "Nobody spoke at this moment." = "У цей момент ніхто не говорив.";
 
@@ -298,7 +297,7 @@
 /* RecordedPage */
 "Share" = "Поширити";
 "Show who said what" = "Показати, хто що сказав";
-"A page with words and sound" = "Сторінка зі словами та звуком";
+"Web page with words and sound" = "Вебсторінка зі словами та звуком";
 "Video" = "Відео";
 "For an AI app" = "Для програми ШІ";
 
@@ -601,7 +600,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не розібрав слів. Спробуйте ще раз, трохи гучніше.";
 "English whispers come out best with “%@”." = "Шепіт англійською найкраще виходить із «%@».";
 "Aim the microphones at me" = "Спрямовувати мікрофони на мене";
-"Your MacBook hears more of you and less of the room" = "MacBook чує вас голосніше, а кімнату тихіше";
+"When you whisper, your MacBook hears more of you and less of the room" = "Коли ви шепочете, MacBook чує вас голосніше, а кімнату тихіше";
 "Without a sound it works only sometimes." = "Без звуку виходить лише іноді.";
 "“%@” is on." = "«%@» увімкнено.";
 "“%@” is off." = "«%@» вимкнено.";

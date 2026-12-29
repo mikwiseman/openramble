@@ -105,15 +105,15 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble gendanner ikke længere ufærdige dikteringer";
 "Key %@" = "Tast %@";
 "Last %@" = "Seneste %@";
-"Learned %@ replacements from your edit." = "Lærte %@ erstatninger fra din rettelse.";
-"Learned 1 replacement from your edit." = "Lærte 1 erstatning fra din rettelse.";
+"Ramble learned %@ words from your correction." = "Ramble lærte %@ ord af din rettelse.";
+"Ramble learned one word from your correction." = "Ramble lærte ét ord af din rettelse.";
 "Left Command" = "Venstre Command";
 "Left Control" = "Venstre Control";
 "Left Option" = "Venstre Option";
 "Listening" = "Lytter";
 "Live camera bubble preview" = "Live-eksempel på kameraboblen";
 "Mac audio" = "Lyd fra Mac";
-"Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@" = "Sørg for, at et tryk på 🌐 ikke er knyttet til noget i systemet: Systemindstillinger → Tastatur → »Tryk på 🌐-tasten for at«. Ellers udløses dikteringen sammen med systemhandlingen. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Sørg for, at et tryk på 🌐 ikke er knyttet til noget i systemet: Systemindstillinger → Tastatur → »Tryk på 🌐-tasten for at«. Ellers udløses dikteringen sammen med systemhandlingen. %@";
 "Meeting" = "Møde";
 "Menu bar" = "Menulinjen";
 "Menu bar and Dock" = "Menulinjen og Dock";
@@ -164,7 +164,7 @@
 "Preparing the audio" = "Klargør lyden";
 "Press keys" = "Tryk på taster";
 "Press the keys you want. Escape cancels, Delete removes it." = "Tryk på de taster, du vil bruge. Escape annullerer, Delete fjerner genvejen.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Et tryk på 🌐 udløser allerede %@, så dikteringen og den handling sker samtidig. Du kan ændre det her: Systemindstillinger → Tastatur → »Tryk på 🌐-tasten for at«. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Et tryk på 🌐 udløser allerede %@, så dikteringen og den handling sker samtidig. Du kan ændre det her: Systemindstillinger → Tastatur → »Tryk på 🌐-tasten for at«. %@";
 "Privacy" = "Privatliv";
 "Ready to dictate" = "Klar til diktering";
 "Ready to record" = "Klar til optagelse";
@@ -244,7 +244,7 @@
 "The app has no bundle identifier." = "Appen har intet bundle-id.";
 "The audio and transcript are still available." = "Lyden og transskriptionen er stadig tilgængelige.";
 "The audio file could not be written. %@" = "Lydfilen kunne ikke skrives. %@";
-"The audio is complete; the transcript is not." = "Lyden er komplet, men det er transskriptionen ikke.";
+"The sound is complete, but some of the words are missing." = "Lyden er komplet, men nogle af ordene mangler.";
 "The dictionary couldn't be exported: %@" = "Ordbogen kunne ikke eksporteres: %@";
 "The dictionary file couldn't be read." = "Ordbogsfilen kunne ikke læses.";
 "The dictionary wasn't saved: %@" = "Ordbogen blev ikke gemt: %@";
@@ -518,7 +518,7 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Din optagelse er gemt. Næste gang du åbner Ramble, finder du den i menuen under »Gendannede optagelser«.";
 "%@ is blocking paste" = "%@ blokerer indsætning";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Optaget med Ramble. Denne transskription er lavet på denne Mac.";
-"Action items" = "Opgaver";
+"To do" = "At gøre";
 "After that, Ramble works without the internet." = "Derefter virker Ramble uden internet.";
 "Allow microphone…" = "Tillad mikrofon…";
 "Allow the microphone so Ramble can hear you." = "Giv adgang til mikrofonen, så Ramble kan høre dig.";
@@ -703,7 +703,7 @@
 "The connection was lost. Try again." = "Forbindelsen blev afbrudt. Prøv igen.";
 "Update Ramble on both devices, then try again." = "Opdater Ramble på begge enheder, og prøv igen.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble kan ikke se dit netværk. Forbind begge enheder til samme Wi-Fi-netværk, og prøv igen.";
-"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Ordbogen og dine tal er ens på dem alle, over dit eget netværk og uden internet.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Ordbogen og dit ordtal er ens på dem alle, over dit eget netværk og uden internet.";
 "Yes, the same" = "Ja, det samme";
 "Last synced: %@" = "Sidst synkroniseret: %@";
 "Now answer on %@." = "Svar nu på %@.";

@@ -45,7 +45,7 @@ final class AppStateLoudEmptyTakeTests: XCTestCase {
         )
         let content = OverlayContent.make(state: .idle, notice: notice, elapsed: 0)
         XCTAssertEqual(content.title, "Too noisy to be sure what you said. The recording is in Ramble.")
-        XCTAssertEqual(content.noticeActionTitle, "Read it again")
+        XCTAssertEqual(content.noticeActionTitle, "Transcribe again")
         XCTAssertEqual(content.tone, .info)
         XCTAssertNil(content.glyph)
         XCTAssertEqual(content.panelWidth, 320)

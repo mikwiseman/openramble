@@ -240,13 +240,14 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             [
                 L10n.tr("Hold Back or Forward to dictate. While this is on, they no longer go back and forward.", language: language),
                 L10n.mac("Press Page Up on the remote to start dictating. Press it again to finish.", language: language),
+                L10n.mac("Hands-free", language: language),
             ]
         case .spotlight:
             [L10n.mac("Only on this Mac", language: language)]
         case .permissions:
             [L10n.mac("macOS asks for the Mac’s sound the first time you record it", language: language)]
         case .devices:
-            [L10n.mac("Share your dictionary and numbers between your devices, without the internet", language: language)]
+            [L10n.mac("Share your dictionary and word count between your devices, without the internet", language: language)]
         case .aiApps:
             ["Claude, Codex, Antigravity"]
         case .speechModel:
