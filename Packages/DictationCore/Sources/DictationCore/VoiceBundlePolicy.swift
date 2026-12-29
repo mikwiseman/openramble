@@ -51,11 +51,6 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
     public var requiresAppleSilicon: Bool {
         self == .cleaner || requiresLanguageHelperHardware
     }
-
-    /// Whether this item is only wanted when the person turns on the camera row.
-    public var requiresCameraChoice: Bool {
-        self == .lips || self == .lipReader
-    }
 }
 
 /// Old per-feature defaults read once from storage so upgrading never silently
@@ -124,15 +119,13 @@ public struct VoiceBundlePlan: Sendable, Equatable {
     private init(wanted: [VoiceBundleItem]) { self.wanted = wanted }
 
     /// Leaves out what this Mac doesn't have and nobody can download yet, so
-    /// that no row names a file without a way to get it. The camera's file
-    /// stays: it is wanted only where the person switched the camera on, and
-    /// then they should know what is missing.
+    /// that no row names a file without a way to get it, and none takes the
+    /// button for the others away. The row of the lips says by itself that
+    /// their reader is missing.
     public func obtainable(
         states: [VoiceBundleItem: VoiceBundleItemState], canDownload: [VoiceBundleItem: Bool]
     ) -> VoiceBundlePlan {
-        VoiceBundlePlan(wanted: wanted.filter {
-            $0.requiresCameraChoice || $0.isObtainable(states: states, canDownload: canDownload)
-        })
+        VoiceBundlePlan(wanted: wanted.filter { $0.isObtainable(states: states, canDownload: canDownload) })
     }
 }
 

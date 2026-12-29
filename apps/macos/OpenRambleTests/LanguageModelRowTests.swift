@@ -361,6 +361,25 @@ final class LanguageModelRowTests: XCTestCase {
         XCTAssertEqual(downloads.count, 1, "it doesn't come back by itself")
     }
 
+    /// The lips are on where nobody is offered their reader: the sound cleaner still comes, alone.
+    func testALipReaderThatIsNotOfferedLeavesTheCleanerItsButton() async throws {
+        let pack = try await makePack()
+        pack.computePlan = { VoiceBundlePlan(onlyMyVoice: true, readsMyLips: true) }
+        pack.updatePlan()
+        pack.isMacBook = true
+        XCTAssertEqual(pack.summary.missingItems, [.cleaner, .lipReader])
+        pack.isMacBook = false
+        XCTAssertEqual(VoicePackRowPlan(pack.summary).action, .download(megabytes: 1))
+        XCTAssertEqual(pack.summary.missingItems, [.cleaner])
+
+        pack.perform(.download(megabytes: 1))
+        try await waitUntil { self.downloads.names == ["cleaner.bin"] }
+        downloads.deliver("cleaner.bin")
+        try await waitUntil { pack.readyFiles[.cleaner] != nil && pack.asked == [] }
+        XCTAssertEqual(downloads.names, ["cleaner.bin"], "and no lip reader behind it")
+        XCTAssertFalse(pack.summary.showsQuietRow)
+    }
+
     /// Whoever has the file already loads nothing, and there is nothing to delete.
     func testALipReaderPutThereByHandIsFoundAndNotLoadedAgain() async throws {
         let mine = root.appending(path: "Models").appending(path: VoicePackStore.lipReaderFile)
@@ -433,6 +452,7 @@ final class LanguageModelRowTests: XCTestCase {
             modelsRoot: root.appending(path: "Models"),
             manifests: [
                 .russianHelper: manifest("russian"), .englishHelper: manifest("english"), .lipReader: manifest("reader"),
+                .cleaner: manifest("cleaner"),
             ],
             downloader: downloads, retryDelay: .zero, memory: 16 << 30
         ))

@@ -137,7 +137,7 @@ extension AppState {
         }
         let lips = VoicePackRowPlan.itemName(.lipReader)
         // The older reader of the mouth does without this one.
-        if voicePack.readyFiles[.lips] == nil, voicePack.summary.missingItems.contains(.lipReader) {
+        if voicePack.readyFiles[.lips] == nil, voicePack.snapshot.states[.lipReader]?.isReady != true {
             return ReadsMyLipsCopy.missing(lips)
         }
         guard secondEars.lacksEnglishEyes else { return nil }
