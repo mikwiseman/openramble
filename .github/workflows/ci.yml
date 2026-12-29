@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # early/anything holds one commit that may become an early version. Only what
+    # scripts/early.py waits for runs there, and ten of them run side by side.
+    branches: [main, "early/**"]
   pull_request:
     # Taking a label off starts a run, because "no mac" held jobs back.
     types: [opened, synchronize, reopened, unlabeled]
@@ -15,14 +17,14 @@ permissions:
   contents: read
 
 concurrency:
-  # Superseded pull-request pushes are worth cancelling; pushes to main are not.
+  # Superseded pull-request pushes are worth cancelling; everything else is not.
   # A release waits for the run on the exact commit it is publishing, and
   # cancelling that run means the release cannot proceed until somebody notices
-  # and starts another — which cost most of an afternoon once. Every commit of
-  # main therefore has a group of its own: in one group GitHub keeps a single
-  # waiting run and drops the others.
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # and starts another — which cost most of an afternoon once. Every commit that
+  # isn't a pull request's therefore has a group of its own: in one group GitHub
+  # keeps a single waiting run and drops the others.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # On pull requests, heavy platform jobs whose inputs did not change are left
@@ -63,7 +65,10 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+          if [[ "$EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/early/* ]]; then
+            apple=false; ios=false; android=false; mac_release=false; mac_image=false; rust=false; desktop=false; cli=false; web=false; lessons=false
+            dictation=true
+          elif [[ "$EVENT_NAME" != "pull_request" ]]; then
             apple=true; ios=true; android=true; mac_release=true; mac_image=true; rust=true; desktop=true; cli=true; web=true; lessons=true
           else
             changed=$(git diff --name-only "$BASE_SHA...HEAD")
@@ -89,6 +94,7 @@ jobs:
           fi
 
           {
+            echo "dictation=${dictation:-$apple}"
             echo "apple=$apple"
             echo "ios=$ios"
             echo "android=$android"
@@ -106,7 +112,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          DICTATION: ${{ steps.detect.outputs.apple }}
+          DICTATION: ${{ steps.detect.outputs.dictation }}
           APPLE: ${{ steps.detect.outputs.apple }}
           IOS: ${{ steps.detect.outputs.ios }}
           RUST: ${{ steps.detect.outputs.rust }}
@@ -377,7 +383,7 @@ jobs:
   android:
     name: Android app
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.android == 'true'
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -424,7 +430,7 @@ jobs:
   shared-core:
     name: Shared core
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true'
     # Linux and Windows run here; macOS runs inside "Mac core and bridge", so the
     # whole workflow needs no more than the five Macs that GitHub gives us.
     strategy:
@@ -502,7 +508,7 @@ jobs:
   lesson-helper:
     name: Lesson helper
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.lessons == 'true'
+    if: needs.changes.outputs.lessons == 'true'
     runs-on: ubuntu-24.04
     # MLX Swift needs Swift 6.3. This is 6.4.4.
     container: swift:6.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
@@ -542,7 +548,7 @@ jobs:
   linux-server:
     name: Linux server
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.cli == 'true'
+    if: needs.changes.outputs.cli == 'true'
     # The server's target is an Arm VPS with no graphics card, so it is built
     # and tested on Arm Linux, with the ffmpeg it runs in production.
     runs-on: ubuntu-24.04-arm
@@ -595,7 +601,7 @@ jobs:
   desktop:
     name: Desktop app
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.desktop == 'true'
+    if: needs.changes.outputs.desktop == 'true'
     strategy:
       fail-fast: false
       # Fail fast is off on purpose: when one platform breaks, the others'
@@ -660,7 +666,7 @@ jobs:
   web:
     name: Browser version
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.web == 'true'
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
