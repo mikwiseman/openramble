@@ -251,7 +251,9 @@ class Bring(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name).resolve()
         self.apps, self.open = self.home / "Applications", self.home / "open"
-        self.data = self.home / "Library/Application Support/OpenRamble"
+        # In the made-up home that HOME names, like everything else here.
+        self.support = self.home / "Library/Application Support"
+        self.data = self.support / "OpenRamble"
         self.open.mkdir()
         for name, words in {**PROGRAMS, **OF_THE_IMAGE}.items():
             self.write(self.home / "bin" / name, f"#!/bin/bash\n{words}\n".encode()).chmod(0o755)
