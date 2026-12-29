@@ -14,9 +14,13 @@ final class LeadingEnglishTakeTests: XCTestCase {
         private let file = URL(fileURLWithPath: "/tmp/leading-english-take.wav")
         private let isHeard: @Sendable (_ stretches: Int) async -> Void
         private let signs: AimSigns?
+        private let lost: Duration?
 
-        init(seconds: Double, pieces: [Int], signs: AimSigns?, isHeard: @escaping @Sendable (_ stretches: Int) async -> Void) {
-            (self.isHeard, self.signs) = (isHeard, signs)
+        init(
+            seconds: Double, pieces: [Int], signs: AimSigns?, lost: Duration?,
+            isHeard: @escaping @Sendable (_ stretches: Int) async -> Void
+        ) {
+            (self.isHeard, self.signs, self.lost) = (isHeard, signs, lost)
             // Louder with each word, so that a reader can tell which ones it hears.
             samples = (0..<Int(seconds * 16_000)).map { Float($0 / 6_400 + 1) / 1_000 }
             self.pieces = pieces.map { $0 * 16_000 }
@@ -41,7 +45,7 @@ final class LeadingEnglishTakeTests: XCTestCase {
         func freezeRecording() async throws -> CapturedRecording {
             var recording = CapturedRecording(
                 url: file, duration: Double(samples.count) / 16_000, samples: samples,
-                consumedSampleCount: pieces.reduce(0, +)
+                lostAudio: lost, consumedSampleCount: pieces.reduce(0, +)
             )
             recording.aimSigns = signs
             return recording
@@ -82,6 +86,8 @@ final class LeadingEnglishTakeTests: XCTestCase {
         var forHim: String?
         /// What the network said that aimed three microphones at him.
         var signs: AimSigns?
+        /// How much of the sound never came.
+        var lost: Duration?
         var seconds = 8.0
         var pieces: [Int] = []
         var taught: [DictionaryReplacement] = []
@@ -141,7 +147,7 @@ final class LeadingEnglishTakeTests: XCTestCase {
     private func write(_ take: Take, atTheKey: () -> Void = {}) async -> Written {
         let inserter = FakeInserter()
         let calls = MeasurementBox<Int>()
-        let capture = Capture(seconds: take.seconds, pieces: take.pieces, signs: take.signs) { count in
+        let capture = Capture(seconds: take.seconds, pieces: take.pieces, signs: take.signs, lost: take.lost) { count in
             for _ in 0..<500 where (calls.get() ?? 0) < count { try? await Task.sleep(for: .milliseconds(2)) }
             try? await Task.sleep(for: .milliseconds(10))
         }
@@ -319,6 +325,18 @@ final class LeadingEnglishTakeTests: XCTestCase {
         (take.clean, take.forHim) = ({ _ in all + " The bus stops there." }, all)
         take.signs = AimSigns([0, 0, 1, 0, 0, -3])
         take.wait = { if $0 == "for him" { try? await Task.sleep(for: .seconds(5)) } }
+        let written = await write(take)
+        XCTAssertEqual(written.inserted, ["We should call the printer."])
+    }
+
+    /// A whisper with a gap in its sound isn't read as a whisper (`TwoReaders`). It is
+    /// written as before, and somebody else's sentence is cut out.
+    func testAimedAtHimAWhisperWithAGapIsWrittenAsEver() async {
+        let all = "We should call the printer. Has anybody seen where the bus to the station stops on a Sunday?"
+        var take = printer
+        (take.first, take.likeness, take.loudest) = (["we should call the printer"], 0.6, 0.5)
+        (take.clean, take.forHim, take.lost) = ({ _ in all }, all, .milliseconds(100))
+        take.signs = AimSigns([1, 0, 0, 0, 0, -3])
         let written = await write(take)
         XCTAssertEqual(written.inserted, ["We should call the printer."])
     }
