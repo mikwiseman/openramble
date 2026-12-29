@@ -1,9 +1,9 @@
 import Foundation
 
 /// Whether the person whispers to this Mac these days, or speaks beside others, so that the
-/// next take is worth the three microphones. They have their price: a take that has to ask
-/// for them begins a moment later, and meanwhile every other program hears the MacBook
-/// quietly. Whoever speaks aloud in a quiet room has the ordinary microphone and pays nothing.
+/// next take is worth the three microphones. They have their price: while they are there,
+/// every other program hears the MacBook quietly. Whoever speaks aloud in a quiet room has
+/// the ordinary microphone and pays nothing.
 ///
 /// The last takes that say anything decide about the next one.
 public struct WhisperHabit: Sendable, Equatable {
@@ -18,8 +18,8 @@ public struct WhisperHabit: Sendable, Equatable {
 
     /// A take of one microphone, given to the network three times over. It was made for
     /// three, but a whisper has no pitch in one either: it finds most of them, unless others
-    /// are louder, and hardly ever takes a voice for one. Where it does, a few takes begin
-    /// a moment later, and no word is lost.
+    /// are louder, and hardly ever takes a voice for one. Where it does, a few takes are
+    /// aimed for nothing, and no word is lost.
     static let fromOneMicrophone = 0.1
     /// Some whispers have a little voice in them. One of those doesn't end it.
     static let spokenEnds = 2

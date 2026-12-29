@@ -123,15 +123,13 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
     /// microphone, which goes on whatever a call does to its channels. `nil` for every
     /// other device, so that capture opens it as always.
     /// - Parameters:
-    ///   - mayAsk: the take is worth them (`WhisperHabit`), so macOS may be asked for the three.
-    ///     Any other has them only where they are there still.
-    ///   - isOver: the press ended meanwhile.
+    ///   - isWhisperer: the person whispers, or speaks beside others (`WhisperHabit`). Nobody asks macOS for the three here: a take has
+    ///     them where they are there already (`MicrophoneOwner`).
     static func openIfEligible(
         preferredDevice: AudioDeviceID?,
         isFeatureEnabled: Bool,
         hasSharedFeed: Bool,
-        mayAsk: Bool,
-        isOver: @escaping @Sendable () -> Bool = { false },
+        isWhisperer: Bool,
         resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)? = nil,
         owner: MicrophoneOwner = .shared
     ) -> (any CaptureInput)? {
@@ -141,22 +139,35 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         #else
         guard let device = preferredDevice ?? MicrophoneAudioSource.defaultInputDevice(), device != 0,
               CaptureInputs.transportType(of: device) == kAudioDeviceTransportTypeBuiltIn else { return nil }
-        let microphone = MicrophoneOwner.Microphone(
-            isFree: { !isOver() && isFree(device) },
-            ask: { askForVoiceProcessing(on: device) },
-            hasThree: { rawThreeChannelFormat(of: device) != nil },
-            isInUse: { isRunningSomewhere(device) },
-            watch: { watchUse(of: device, $0) }
-        )
-        // Asked for before anything listens. Without the three the ordinary microphone has
-        // the whole take.
-        if let seat = owner.aim(microphone, mayAsk: mayAsk),
+        // Without the three the ordinary microphone has the whole take.
+        if let seat = owner.aim(microphone(device), isWhisper: isWhisperer),
            let three = openThree(
                on: device, preferredDevice: preferredDevice, resolvePreferredDevice: resolvePreferredDevice,
                seat: seat, refused: { owner.heardAHole() }
            ) { return three }
         return try? CaptureInputs.open(preferredDevice, followsFirstChannel: true)
         #endif
+    }
+
+    /// The MacBook's own microphone where dictations listen to it by themselves.
+    static func usualMicrophone() -> MicrophoneOwner.Microphone? {
+        #if arch(arm64)
+        guard let device = MicrophoneAudioSource.defaultInputDevice(), device != 0,
+              CaptureInputs.transportType(of: device) == kAudioDeviceTransportTypeBuiltIn else { return nil }
+        return microphone(device)
+        #else
+        return nil
+        #endif
+    }
+
+    private static func microphone(_ device: AudioDeviceID) -> MicrophoneOwner.Microphone {
+        MicrophoneOwner.Microphone(
+            isFree: { isFree(device) },
+            ask: { askForVoiceProcessing(on: device) },
+            hasThree: { rawThreeChannelFormat(of: device) != nil },
+            isInUse: { isRunningSomewhere(device) },
+            watch: { watchUse(of: device, $0) }
+        )
     }
 
     /// Whether the three may be asked for: the microphone is as macOS leaves it, and nobody

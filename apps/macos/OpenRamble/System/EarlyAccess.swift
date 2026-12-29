@@ -31,8 +31,8 @@ struct Experiment: Identifiable, Sendable {
     /// The small network aims the MacBook's three microphones at the person
     /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`). Ramble notices by
     /// itself who whispers and who speaks beside others, and only their takes are aimed
-    /// (`WhisperHabit`): whoever speaks aloud in a quiet room has the ordinary microphone and
-    /// waits for nothing. Everybody can have it, but it waits
+    /// (`WhisperHabit`): whoever speaks aloud in a quiet room has the ordinary microphone, and
+    /// other programs hear the MacBook as ever. Everybody can have it, but it waits
     /// for them until real takes on a MacBook show no hole and no lost first word.
     static let aimAtMe = Experiment(
         id: "aimAtMe",

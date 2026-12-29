@@ -5331,11 +5331,7 @@ public actor MicrophoneCapture: AudioCapturing {
                         preferredDevice: preferred,
                         isFeatureEnabled: enabled,
                         hasSharedFeed: hasShared,
-                        mayAsk: provider.wantsThreeMicrophones(),
-                        isOver: {
-                            calledOff.isOver(session)
-                                || RecordingEngineStartContainment.shared.isCancelled(startReservation)
-                        },
+                        isWhisperer: provider.wantsThreeMicrophones(),
                         resolvePreferredDevice: resolvePreferred
                     )
                 }
@@ -6510,8 +6506,11 @@ public actor MicrophoneCapture: AudioCapturing {
     }
 
     /// The next take is expected to be a whisper: what asks macOS for the three microphones
-    /// is made now, so that the take waits less for them. Nobody hears it.
-    public static func getThreeMicrophonesReady() { MicrophoneOwner.shared.want(true) }
+    /// is made now. Nobody hears it.
+    /// - Parameter forTheNext: Ramble has just asked for one, so they are there when it comes.
+    public static func getThreeMicrophonesReady(forTheNext: Bool = false) {
+        MicrophoneOwner.shared.want(true, next: forTheNext ? ThreeMicCaptureInput.usualMicrophone() : nil)
+    }
 
     /// Aiming was switched off.
     public static func stopWantingThreeMicrophones() { MicrophoneOwner.shared.want(false) }

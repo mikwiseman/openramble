@@ -5639,7 +5639,8 @@ public final class DictationController {
         /// words, and where it isn't surely the person's voice.
         func wasForRamble() async -> Bool {
             // Asked beforehand: Swift 6.1 allows no local variable in the right half of && and ||.
-            let isInDoubt = suppressedByVoiceLock || lockCouldNotCheck || othersOnlyDetected || heardNobody || fromEyes
+            let byEyes = fromEyes
+            let isInDoubt = suppressedByVoiceLock || lockCouldNotCheck || othersOnlyDetected || heardNobody || byEyes
             guard primaryIntact, !isInDoubt, !transformed, byLips == nil, isOnlyTried?(session) != true,
                   let forRamble = isForRamble?(effectiveText, session),
                   // The first reading heard more, or something else.

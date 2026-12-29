@@ -87,10 +87,10 @@ take's (`RawChannels.begin(at:)`), the beginning stays as one microphone heard i
 
 ## Who gets it
 
-Aiming costs something: a take that has to ask macOS for the three microphones begins a moment later, and other programs hear the MacBook 28 dB quieter
-meanwhile. So 0.77.0 asks for them only after a whisper, or while the lips are read. Whoever talked aloud beside others had one microphone again, and
+Aiming costs something: asking macOS for the three microphones takes most of a second, and other programs hear the MacBook 28 dB quieter while they
+are there. So 0.77.0 asks for them only after a whisper, or while the lips are read. Whoever talked aloud beside others had one microphone again, and
 nothing of the table above reached them. `WhisperHabit` now also asks where others spoke beside the person in the last take, until two takes in a row
-are theirs alone.
+are theirs alone. Ramble asks for them after a take, so none begins later, and after more than a minute's rest the first take has one microphone.
 
 Can one ordinary microphone tell? The small network that aims was made for three. Given the same microphone three times, the first ten seconds of a take,
 computed rooms, films and LibriSpeech, 0.5 as the line, nothing chosen:
@@ -101,7 +101,7 @@ computed rooms, films and LibriSpeech, 0.5 as the line, nothing chosen:
 | the person alone | 113 | 2 | 9 of 100 |
 
 Both false ones are one person's film. A stranger who talks while the person says nothing looks like a person alone, so such a take changes nothing.
-Not known: how much later a take begins on people's Macs, and whether a radio or a call on the loudspeaker should count.
+Not known: whether a radio or a call on the loudspeaker should count.
 
 ## What stays as it was
 

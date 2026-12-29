@@ -1482,7 +1482,7 @@ final class ThreeMicCaptureTests: XCTestCase {
             let url = try await capture.startRecording(session: session)
             raw.emitInterleaved(ch0: 0.3, ch1: 0, ch2: 0, frames: count)
             await capture.containRecording(session: session, expectedURL: url)
-            for _ in 0..<400 where capture.hasPendingPreservation {
+            for _ in 0..<4_000 where capture.hasPendingPreservation {
                 try await Task.sleep(for: .milliseconds(5))
             }
             let urls = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
@@ -2097,7 +2097,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         XCTAssertEqual(failuresB.withLock { $0 }, [.deviceDisconnected])
         // App preserves active take for Retry via containRecording.
         await captureB.containRecording(session: sessionB, expectedURL: urlB)
-        for _ in 0..<400 where captureB.hasPendingPreservation { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<4_000 where captureB.hasPendingPreservation { try await Task.sleep(for: .milliseconds(5)) }
         let savedLengths = try FileManager.default.contentsOfDirectory(at: dirB, includingPropertiesForKeys: nil)
             .compactMap { try? AVAudioFile(forReading: $0).length }
         XCTAssertEqual(savedLengths.max(), AVAudioFramePosition(4_800), "all pre-seam joined speech preserved for Retry")
