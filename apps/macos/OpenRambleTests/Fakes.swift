@@ -521,13 +521,16 @@ actor FakeInserter: TextInserting {
 
     private(set) var takenBack: [TargetApplication?] = []
     nonisolated(unsafe) var somebodyTyped = false
+    nonisolated(unsafe) var typedAt: ContinuousClock.Instant?
 
     func takeBack(from target: TargetApplication?, writtenAt: ContinuousClock.Instant) async throws {
         if let error { throw error }
         takenBack.append(target)
     }
 
-    nonisolated func hasTyped(since writtenAt: ContinuousClock.Instant) -> Bool { somebodyTyped }
+    nonisolated func hasTyped(since writtenAt: ContinuousClock.Instant) -> Bool {
+        somebodyTyped || typedAt.map { $0 > writtenAt } == true
+    }
 
     nonisolated func frontmostApplication() -> TargetApplication? { frontmost }
 

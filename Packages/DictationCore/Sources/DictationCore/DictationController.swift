@@ -772,6 +772,8 @@ public final class DictationController {
     /// Words were put in that Ramble isn't sure of. They no longer wait for a click, so the app
     /// offers to take them back. Called once they have landed.
     public var onUnsureWordsWritten: (@MainActor (DictationSessionID, TargetApplication?) -> Void)?
+    /// When the last words went into somebody's window. Whatever is typed there since is the person's.
+    public private(set) var lastWordsWentInAt = ContinuousClock.now
 
     /// Whether a take is only tried out, on a page of the app that says by itself how it
     /// went. Nothing of it is in History, so no message about it may say so.
@@ -2182,13 +2184,13 @@ public final class DictationController {
             let read = try? await withTranscriptionDeadline(OnlyLips.patience) { await film.readAlone(lasting: seconds, until: end) }
             return read ?? nil
         }
-        askingOnlyTheLips = question
         let listener = helper?.sureEnglish
         let listening = Task { () -> [TwoReaders.Word]? in
             guard let listener, let samples, !samples.isEmpty, samples.count <= SecondEarSource.longestTake else { return nil }
-            return await listener(samples)
+            let words = try? await withTranscriptionDeadline(OnlyLips.patience) { await listener(samples) }
+            return words ?? nil
         }
-        let cancel = take?.addCancelHandler {
+        let stop = { @Sendable in
             question.cancel()
             listening.cancel()
         }
@@ -2253,8 +2255,13 @@ public final class DictationController {
         // A press that only ended the wait for a paste nobody read is no take.
         if notice?.insertionFailure == .pasteNotRead, !holdsInsertion(for: session), let last = nextTakes.last,
            case .taken = last.microphone { forgetNextTake(at: nextTakes.count - 1) }
-        await end(session, saying: notice, audioNotSaved: archive == .textOnly)
-        if !wordsDidNotLand { onUnsureWordsWritten?(session, target) }
+        let said = await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+        offerToTakeBack(session, from: target, said: said)
+    }
+
+    /// What went wrong is told first, and the next dictation, which may listen already, needs the block for itself.
+    private func offerToTakeBack(_ session: DictationSessionID, from target: TargetApplication?, said: DictationNotice?) {
+        if said == nil, state == .idle, nextTakes.isEmpty { onUnsureWordsWritten?(session, target) }
     }
 
     /// Keeps a guess for the person's click. With Rewrite it is an instruction, and a click asks for that,
@@ -6064,7 +6071,7 @@ public final class DictationController {
             }
             if state == .idle, finalNotice == nil { notSurelyForRamble?.whenNotSure() }
             let textLanded = notice?.wordsDidNotLand != true
-            if textLanded, isInForTheLips { onUnsureWordsWritten?(session, insertionTarget) }
+            if isInForTheLips { offerToTakeBack(session, from: insertionTarget, said: finalNotice) }
             if textLanded, !isInForTheLips,
                state == .idle,
                nextTakes.isEmpty,
@@ -6503,6 +6510,7 @@ public final class DictationController {
         // Paste may already be irreversible, but a late completion from an old
         // session must not mutate callbacks, history, UI, or the next session.
         guard shouldContinue(session) else { return .abandoned }
+        lastWordsWentInAt = marks.pasteDispatchedAt ?? .now
         onTextInserted?(output.text)
         // Origin - only after a successful insertion: unsuccessful insertion does not
         // “what the person saw” and “copy verbatim” she has nothing to give.
