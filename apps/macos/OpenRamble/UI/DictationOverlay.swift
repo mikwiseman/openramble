@@ -1572,7 +1572,7 @@ struct OverlayView: View {
                         .fixedSize()
                     if content.outcome == .unsure {
                         Button(L10n.mac("Undo")) { model.triggerTakeBack() }
-                            .buttonStyle(SoftButtonStyle())
+                            .buttonStyle(SoftButtonStyle(isOnCapsule: true))
                             .fixedSize()
                     }
                 } else {
