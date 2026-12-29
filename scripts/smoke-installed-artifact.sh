@@ -64,8 +64,11 @@ fi
 
 MOUNT_DIRECTORY=""
 TEMP_DIRECTORY=""
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 cleanup() {
   if [[ -n "$MOUNT_DIRECTORY" ]]; then
+    # Or macOS remembers the app in this image, and can start it at the next login.
+    [[ -z "${APP:-}" ]] || "$LSREGISTER" -u "$(cd "$APP" 2>/dev/null && pwd -P)" >/dev/null 2>&1 || true
     # "Resource busy" for a moment after the app in it has ended.
     local pause
     for pause in 1 2 4 0; do

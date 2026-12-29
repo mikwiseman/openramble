@@ -193,6 +193,15 @@ class AnImage(unittest.TestCase):
                 self.assertTrue(app.exists())
         return asked
 
+    def test_macos_forgets_the_app_before_the_image_closes(self):
+        # Otherwise it opens the image by itself later, and starts that app instead of the installed one.
+        def forget(app):
+            self.assertTrue(app.exists())
+            self.forgotten = app
+        with mock.patch.object(early, "forget", forget):
+            self.opened({})
+        self.assertEqual(self.forgotten, self.place / "OpenRamble.app")
+
     def test_a_busy_one_is_asked_again(self):
         self.assertEqual(self.opened({"attach": 1, "detach": 3}), ["attach"] * 2 + ["detach"] * 4)
         self.assertFalse(self.place.exists())
