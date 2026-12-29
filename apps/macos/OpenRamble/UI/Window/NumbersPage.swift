@@ -12,7 +12,7 @@ import SwiftUI
 /// here, and whispers and lips from the day this page came.
 struct NumbersPage: View {
     /// The words, the bars and the tabs end at one edge.
-    static let width: CGFloat = 760
+    static let width: CGFloat = 748
 
     var state: AppState
     let window: WindowModel
@@ -344,9 +344,7 @@ private struct BarsUnderWords: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let tall = heights(subviews, in: proposal.width)
-        return CGSize(
-            width: proposal.width ?? NumbersPage.width, height: tall.words + (tall.bars > 0 ? Self.gap + tall.bars : 0)
-        )
+        return CGSize(width: proposal.width ?? 0, height: tall.words + (tall.bars > 0 ? Self.gap + tall.bars : 0))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -378,7 +376,7 @@ private struct NumbersBars: View {
         GeometryReader { room in
             let up = CGFloat(max(1, values.max() ?? 1)), down = CGFloat(below?.max() ?? 0)
             // How tall one word is, over the line and under it.
-            let unit = (room.size.height - Self.label) / (up + down)
+            let unit = max(0, room.size.height - Self.label - 1) / (up + down)
             let width = min(Self.widest, max(2, room.size.width / CGFloat(max(1, values.count)) * Self.share))
             let chosen = place ?? resting ?? values.indices.last
             VStack(spacing: 0) {
@@ -400,7 +398,7 @@ private struct NumbersBars: View {
                                 .frame(maxWidth: .infinity)
                         }
                     }
-                    .frame(height: max(0, down * unit - 1), alignment: .top)
+                    .frame(height: down * unit, alignment: .top)
                 }
             }
             .contentShape(.rect)

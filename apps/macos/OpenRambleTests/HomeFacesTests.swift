@@ -130,7 +130,7 @@ final class HomeFacesTests: XCTestCase {
         func fit(_ room: CGFloat, above: CGFloat = 52, cards: CGFloat = 130, numbers: Bool = true) -> HomeFit {
             HomeFit(room: room, above: above, cards: cards, hasNumbers: numbers)
         }
-        let numbers = HomeLayout.overNumbers + WindowSize.pillLarge
+        let numbers = HomeLayout.overNumbers + WindowSize.pill
         let all = 52 + 130 + HomeFaces.underPicture + HomeFaces.tallest + numbers
         XCTAssertEqual(fit(all).picture, HomeFaces.tallest)
         XCTAssertTrue(fit(all).showsNumbers)

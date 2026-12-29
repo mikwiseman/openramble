@@ -260,7 +260,7 @@ enum HomeLayout {
     static let width: CGFloat = 692
     /// Between the sentence, the cards and what waits for the person.
     static let betweenParts: CGFloat = 32
-    static let overNumbers: CGFloat = 24
+    static let overNumbers: CGFloat = 28
 
     /// Free at the foot of the page. Without the list Record lies there, and `lift` is what it takes.
     static func under(lift: CGFloat) -> CGFloat { 24 + lift }
@@ -274,7 +274,7 @@ enum HomeLayout {
     /// Where a group as tall as this begins. Its middle stands a little above the middle of the
     /// page, where the eye looks for it. One that has no room for that begins at the top.
     static func start(of group: CGFloat, in page: CGFloat, top: CGFloat, under: CGFloat) -> CGFloat {
-        max(top, min(page * 0.45 - group / 2, page - under - group))
+        max(top, min(page * 0.44 - group / 2, page - under - group))
     }
 }
 
@@ -293,7 +293,7 @@ struct HomeFit: Equatable {
             return
         }
         let left = room - above - cards
-        let numbers = HomeLayout.overNumbers + WindowSize.pillLarge
+        let numbers = HomeLayout.overNumbers + WindowSize.pill
         showsNumbers = hasNumbers && left >= numbers
         let forPicture = (left - (showsNumbers ? numbers : 0) - HomeFaces.underPicture).rounded(.down)
         picture = forPicture < HomeFaces.lowest ? nil : min(HomeFaces.tallest, forPicture)

@@ -584,8 +584,8 @@ private struct ListHeading: View {
 }
 
 /// The rows go away without a hard edge: at the top before they touch what stands there, and at
-/// the bottom behind the glass of Record. Where that begins they are a quarter there, too faint to
-/// be read as words cut in half.
+/// the bottom over Record. Behind its glass they are only a trace: words that are cut in half there
+/// would still be read.
 private struct ListEdges: View {
     var body: some View {
         VStack(spacing: 0) {
@@ -598,8 +598,8 @@ private struct ListEdges: View {
             LinearGradient(
                 stops: [
                     .init(color: .black, location: 0),
-                    .init(color: .black.opacity(0.25), location: 0.3),
-                    .init(color: .clear, location: 0.6),
+                    .init(color: .black.opacity(0.12), location: 0.3),
+                    .init(color: .clear, location: 0.55),
                 ],
                 startPoint: .top, endPoint: .bottom
             )

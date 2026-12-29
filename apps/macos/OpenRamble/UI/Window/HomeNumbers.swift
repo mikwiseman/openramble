@@ -64,7 +64,7 @@ struct HomeNumbers: View {
                 ToolIcon(symbol: "chevron.right", size: 14).foregroundStyle(Bauspiel.Palette.secondary)
             }
         }
-        .buttonStyle(.pill(.soft, height: WindowSize.pillLarge))
+        .buttonStyle(.pill)
         .help(L10n.tr("Your numbers"))
         .accessibilityHint(L10n.tr("Your numbers"))
     }
