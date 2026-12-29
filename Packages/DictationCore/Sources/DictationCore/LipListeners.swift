@@ -303,7 +303,7 @@ public struct LipListeners: Sendable {
     }
 
     /// Nobody says so much in so short a time, and no word is no sentence.
-    private func possible(_ text: String?, in samples: [Float]) -> String? {
+    func possible(_ text: String?, in samples: [Float]) -> String? {
         text.flatMap { text in
             text.allSatisfy(\.isWhitespace) || isRunaway(text, in: samples) ? nil : text
         }

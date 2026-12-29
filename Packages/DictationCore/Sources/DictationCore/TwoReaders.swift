@@ -30,6 +30,8 @@ public struct AimSigns: Sendable, Equatable {
     /// The network was made for three microphones, but a whisper has no pitch in one either: it
     /// finds most of them, unless others are louder, and hardly ever takes a voice for one.
     static let whisperOfOneMicrophone = 0.1
+    /// More than half of the loud part was somebody else's.
+    var othersWereLouder: Bool { kept < -3 }
     /// Nobody else speaks in the room.
     var isAlone: Bool { max(whisperAlone, voiceAlone) >= 0.5 }
 

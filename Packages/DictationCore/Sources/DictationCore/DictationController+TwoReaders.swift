@@ -156,11 +156,13 @@ extension DictationController {
         /// nobody needs it, or where it isn't there in time: in a whisper late is better than
         /// wrong (`whisperPatience`), but it takes as long as the second one, and where that
         /// can't be, nobody waits for nothing.
+        var followed: String?
         func withTheVoice(_ second: [TwoReaders.Word]) async -> TwiceRead? {
             let english = second.map(\.text).joined(separator: " "), locked = recognized.text
             let took = asked.duration(to: .now), left = scope.remaining(upTo: max(limit, whisperPatience) - took)
             guard let follow, firstWords == 0 || LipTeam.words(locked) != LipTeam.words(english), took <= left,
                   let own = await scope.inTime(upTo: left, { await follow(english, samples) }) else { return nil }
+            followed = own
             let isPossible = EnglishEyesRule.says(own, seconds: Double(samples.count) / 16_000)
             // Without a taught voice the first one wrote down whoever it heard and has no say.
             let heard = isPossible ? own : ""
@@ -204,6 +206,21 @@ extension DictationController {
                   source.language(of: second.map(\.text).joined(separator: " ")) == .english else { return .notAsked }
         }
         if isGuess { begins() }
+        if isUntaught, let looking, var look, let listeners = source.lipListeners {
+            let ears = await withTheVoice(second) ?? withoutLips(second)
+            let free = second.map(\.text).joined(separator: " "), own = followed
+            let seen = LipLook(mouth: look.mouth, read: { await looking.value })
+            look.sawNobody = { camera.currentValue == false }
+            let said = await look.decide(in: scope, upTo: .zero, orWhileSeen: look.left() ?? .zero) {
+                await listeners.sentenceOfSomebodyNew(
+                    free: free, following: own, ears: ears.words(orFirst: recognized.text), look: seen,
+                    othersWereLouder: signs.othersWereLouder, in: samples
+                )
+            }
+            if said == nil, camera.currentValue == nil, look.isWanted { look.cameTooLate() }
+            guard let said, let words = keeping(said.text) else { return ears }
+            return .text(words, waited: asked.duration(to: .now), lips: said.lips)
+        }
         if let looking, var look, let listeners = source.lipListeners {
             let isAlone = signs.isAlone, heard = ReadyLatch<LipListeners.Said>(), areAsked = ReadyLatch<Bool>()
             // Without a face it is as without a camera: beside others the reading that follows the

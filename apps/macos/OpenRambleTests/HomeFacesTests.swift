@@ -25,7 +25,7 @@ final class HomeFacesTests: XCTestCase {
 
     /// Whatever is missing, there is one thing to do about it.
     func testTheCardOfTheLipsNamesOneThingAtATime() {
-        var facts = LipsHelp.Facts(isOn: false, isCameraRefused: true, needsOnlyMe: true, isReady: true, missing: "a file")
+        var facts = LipsHelp.Facts(isOn: false, isCameraRefused: true, isReady: true, missing: "a file")
         XCTAssertEqual(LipsHelp(facts), .nothing, "switched off, nothing is asked of anybody")
         XCTAssertFalse(LipsHelp(facts).bringsTheEnglish, "whoever only whispers still finds the download")
         facts.isOn = true
@@ -40,11 +40,9 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(LipsHelp(facts), .download(megabytes: 1))
         XCTAssertTrue(LipsHelp(facts).bringsTheEnglish, "one button for one file")
         facts.download.missing = 0
-        XCTAssertEqual(LipsHelp(facts), .onlyMe)
-        XCTAssertFalse(LipsHelp(facts).bringsTheEnglish)
-        facts.needsOnlyMe = false
         facts.wasLate = true
         XCTAssertEqual(LipsHelp(facts), .tooBusy)
+        XCTAssertFalse(LipsHelp(facts).bringsTheEnglish)
         facts.wasLate = false
         XCTAssertEqual(LipsHelp(facts), .ready)
         facts.asksToLearn = true
@@ -58,7 +56,7 @@ final class HomeFacesTests: XCTestCase {
     /// Without the lip reader the camera stays shut, so the picture doesn't move either.
     func testThePictureOfTheLipsOnlyMovesWhenTheyAreRead() {
         for help in [LipsHelp.ready, .mayLearn, .tooBusy, .nothing] { XCTAssertTrue(help.letsThemBeRead) }
-        for help in [LipsHelp.camera, .fetching(OneDownload()), .failed("No internet"), .download(megabytes: 1), .onlyMe, .other("a file")] {
+        for help in [LipsHelp.camera, .fetching(OneDownload()), .failed("No internet"), .download(megabytes: 1), .other("a file")] {
             XCTAssertFalse(help.letsThemBeRead, "\(help)")
         }
     }
@@ -71,7 +69,6 @@ final class HomeFacesTests: XCTestCase {
         let camera = ScreenRecordingSetupIssue.cameraPermission
         XCTAssertEqual(LipsHelp.camera.words(refusal: camera), camera.title)
         XCTAssertEqual(LipsHelp.failed("No internet").words(refusal: nil), "No internet")
-        XCTAssertEqual(LipsHelp.onlyMe.words(refusal: nil), "Works together with “Only me”.")
         XCTAssertEqual(LipsHelp.tooBusy.words(refusal: nil), ReadsMyLipsCopy.tooBusy())
         for speaksByItsButton in [LipsHelp.download(megabytes: 994), .fetching(OneDownload()), .ready, .nothing] {
             XCTAssertNil(speaksByItsButton.words(refusal: nil), "\(speaksByItsButton)")
@@ -146,7 +143,7 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertTrue(HomeLayout.hasRoom(for: 149 + around + russian + 86, in: sheet))
         XCTAssertNil(HomeFaces.picture(in: sheet, hasCard: false, above: 149, words: 130), "the words are what helps")
         XCTAssertEqual(HomeFaces.picture(in: 784, hasCard: false, above: 149, words: 110), 124, "there is room for all")
-        for help in [LipsHelp.camera, .failed("No internet."), .download(megabytes: 430), .onlyMe, .mayLearn] {
+        for help in [LipsHelp.camera, .failed("No internet."), .download(megabytes: 430), .mayLearn] {
             XCTAssertTrue(help.needsTheClick)
         }
         for help in [LipsHelp.nothing, .fetching(OneDownload()), .tooBusy, .ready] { XCTAssertFalse(help.needsTheClick) }
@@ -308,7 +305,15 @@ final class HomeFacesTests: XCTestCase {
         let follow = try XCTUnwrap(untaught.followingAWhisper), signs = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, -6]))
         let followed = await follow("hello", [Float](repeating: 0.01, count: 32_000), signs)
         XCTAssertNil(followed)
-        XCTAssertNil(untaught.lipListeners)
+        XCTAssertNil(untaught.lipListeners, "a voice is known and everyone is written, so the lips rest")
+
+        // Whoever never taught a voice writes for one person, and their lips help.
+        state.voiceLockProfiles = [:]
+        XCTAssertNotNil(state.secondEarSource()?.followingAWhisper)
+        XCTAssertNotNil(state.secondEarSource()?.lipListeners)
+        XCTAssertTrue(state.lipsAreReady)
+        state.readsMyLips = false
+        XCTAssertNil(state.secondEarSource()?.lipListeners)
     }
 
     func testAVoiceThatNobodyTaughtIsTaughtFirst() async throws {
@@ -324,7 +329,8 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertTrue(state.readsMyLips)
         XCTAssertFalse(state.voiceLockEnabled, "a lock without a voice holds every dictation back")
         try await waitUntil { state.voicePack.asked.isEmpty }
-        XCTAssertEqual(state.lipsHelp, .onlyMe)
+        XCTAssertTrue(state.isOn(.lips), "whoever leaves the lines has their lips read all the same")
+        XCTAssertFalse(state.lipsNeedVoiceLock)
     }
 
     /// The voice is known and the whisper isn't: three lines, and whoever leaves them isn't led
