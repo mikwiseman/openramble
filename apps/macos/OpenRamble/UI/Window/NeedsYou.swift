@@ -311,18 +311,23 @@ private struct WaitingNeed: View {
                 isNoteUrgent: waiting.isKeptNowhereElse,
                 lines: 4
             ) {
-                Button(waiting.action == .retry ? waiting.actionVerb : L10n.tr("Copy")) {
-                    if waiting.action == .retry { state.retryRecoveredText() }
-                    else if waiting.isUnsavedHold { state.copyWords(waiting.words) }
-                    else { state.copyWaitingWords() }
+                // What is copied already needs no second Copy.
+                if waiting.isCopied, waiting.action != .retry, !waiting.isUnsavedHold {
+                    Button(L10n.tr("Done")) { state.keepWaitingWordsForLater() }.buttonStyle(.pill(.soft))
+                } else {
+                    Button(waiting.action == .retry ? waiting.actionVerb : L10n.tr("Copy")) {
+                        if waiting.action == .retry { state.retryRecoveredText() }
+                        else if waiting.isUnsavedHold { state.copyWords(waiting.words) }
+                        else { state.copyWaitingWords() }
+                    }
+                    .buttonStyle(.pill(waiting.isCopied ? .soft : .ink))
                 }
-                .buttonStyle(.pill(waiting.isCopied ? .soft : .ink))
                 if waiting.isUnsavedHold {
                     Button(L10n.tr("Delete"), role: .destructive) { state.discardWaitingWords(waiting) }
                         .buttonStyle(.pill(.quiet))
-                } else if waiting.isCopied {
+                } else if waiting.isCopied, waiting.action == .retry {
                     Button(L10n.tr("Dismiss")) { state.keepWaitingWordsForLater() }.buttonStyle(.pill(.quiet))
-                } else if waiting.canKeepForLater {
+                } else if !waiting.isCopied, waiting.canKeepForLater {
                     Button(L10n.tr("Not now")) { state.keepWaitingWordsForLater() }
                         .buttonStyle(.pill(.quiet))
                         .accessibilityHint(L10n.mac("Keeps the words in Ramble"))

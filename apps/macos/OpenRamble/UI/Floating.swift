@@ -45,9 +45,10 @@ private struct Floats<Outline: InsettableShape>: ViewModifier {
             let shade = scheme == .light ? 1.0 : 0
             content.background {
                 outline
-                    .fill(tint ?? Bauspiel.Palette.raised)
+                    .fill(Bauspiel.Palette.raised)
                     .shadow(color: .black.opacity(0.05 * shade), radius: 1, y: 1)
                     .shadow(color: .black.opacity(0.06 * shade), radius: 10, y: 6)
+                    .overlay { outline.fill(tint ?? .clear) }
                     .overlay {
                         outline.strokeBorder(
                             contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.hairline,
@@ -161,16 +162,35 @@ struct DockFade: View {
 
 // MARK: - The ground under the list
 
-/// What the list stands on: the Mac's own ground for a sidebar, which takes its colour from what
-/// lies behind the window. The Mac makes it solid by itself where the person asked for that.
-struct SidebarGround: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let ground = NSVisualEffectView()
-        ground.material = .sidebar
-        ground.blendingMode = .behindWindow
-        ground.state = .followsWindowActiveState
-        return ground
+/// What the list and the first run stand on: glass that shows what lies behind the window, dense
+/// enough to read on. Before macOS 26, and for whoever asked for less to see through, it is the
+/// Mac's own ground for a sidebar, which turns solid by itself.
+struct SidebarGround: View {
+    /// How much of the window's own colour is in the glass.
+    private static let paper = 0.5
+
+    @Environment(\.accessibilityReduceTransparency) private var isOpaque
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        if #available(macOS 26.0, *), Floating.isGlass(isOpaque: isOpaque, contrast: contrast) {
+            Color.clear
+                .glassEffect(Glass.regular.tint(Bauspiel.Palette.ground.opacity(Self.paper)), in: .rect)
+                .accessibilityHidden(true)
+        } else {
+            SystemGround().accessibilityHidden(true)
+        }
     }
 
-    func updateNSView(_ ground: NSVisualEffectView, context: Context) {}
+    private struct SystemGround: NSViewRepresentable {
+        func makeNSView(context: Context) -> NSVisualEffectView {
+            let ground = NSVisualEffectView()
+            ground.material = .sidebar
+            ground.blendingMode = .behindWindow
+            ground.state = .followsWindowActiveState
+            return ground
+        }
+
+        func updateNSView(_ ground: NSVisualEffectView, context: Context) {}
+    }
 }

@@ -308,7 +308,7 @@ private struct RecordingName: View {
     var body: some View {
         if isRenaming {
             TextField(
-                L10n.tr("Recording name"), text: $draft.text, prompt: Text(SaidLine.withRoom(RecordingTime.moment(recording.startedAt)))
+                L10n.tr("Recording name"), text: $draft.text, prompt: Text(RecordingTime.moment(recording.startedAt))
             )
             .textFieldStyle(.plain)
             .written(WindowType.title)
@@ -330,7 +330,7 @@ private struct RecordingName: View {
             .onDisappear { if let name = draft.written { rename(name) } }
         } else {
             Button { isRenaming = true } label: {
-                Text(SaidLine.withRoom(RecordingTime.title(of: recording)))
+                Text(RecordingTime.title(of: recording))
                     .written(WindowType.title)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

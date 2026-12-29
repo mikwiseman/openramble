@@ -280,8 +280,7 @@ private struct PlaceRows: View {
     }
 
     private func open(_ place: Place) {
-        // Settings opens at its start. Clicked again, it stays where it is read.
-        if place == .settings, window.page != .settings {
+        if place == .settings {
             window.openSettings(.dictation)
         } else {
             window.go(to: page(of: place))

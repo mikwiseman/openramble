@@ -104,8 +104,9 @@ struct RambleWindow: View {
             .overlay(alignment: .top) {
                 // Without the list beside it the window's own buttons lie on
                 // the sheet, and what scrolls goes away under them. The game
-                // owns its top strip for the twelve reeds and Finish.
-                if !shape.isListBeside, window.page != .game { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
+                // owns its top strip for the twelve reeds and Finish, and the first run stands
+                // on the Mac's own ground, where a strip of paper would show.
+                if !shape.isListBeside, window.page != .game, !window.page.isAlone { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
             }
             .background(Bauspiel.Palette.sheet)
             .overlay(alignment: .leading) {
@@ -237,12 +238,10 @@ private struct GameSystemAudioQuestion: View {
                     .buttonStyle(.pill(.ink))
                     .keyboardShortcut(.defaultAction)
             }
-            .padding(.top, 4)
+            .padding(.top, 8)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(20)
-        .frame(width: 340)
-        .tint(Bauspiel.Palette.ink)
+        .calmSheet(width: 360)
     }
 }
 
@@ -282,8 +281,8 @@ private struct ListButton: View {
     }
 }
 
-/// What SwiftUI has no word for: the page reaches under the strip, and its
-/// paper is the window's own colour, so nothing else shows while it grows.
+/// What SwiftUI has no word for: the page reaches under the strip, and the window has no colour
+/// of its own, so that the glass under the list shows what lies behind it.
 private struct WindowFrameStyle: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { Probe() }
     func updateNSView(_ view: NSView, context: Context) {}
@@ -296,7 +295,8 @@ private struct WindowFrameStyle: NSViewRepresentable {
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.titlebarSeparatorStyle = .none
-            window.backgroundColor = Bauspiel.NSPalette.sheet
+            window.isOpaque = false
+            window.backgroundColor = .clear
         }
     }
 }

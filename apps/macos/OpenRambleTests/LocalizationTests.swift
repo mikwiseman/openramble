@@ -315,7 +315,7 @@ final class LocalizationTests: XCTestCase {
             checked += 1
             for language in AppLanguage.allCases where language != .english {
                 let words = asked.shared.contains(key) ? L10n.tr(key, language: language) : L10n.mac(key, language: language)
-                let title = L10n.tr(group, language: language)
+                let title = L10n.mac(group, language: language)
                 XCTAssertTrue(words.contains(title), "\(language): “\(words)” does not say “\(title)”")
             }
         }

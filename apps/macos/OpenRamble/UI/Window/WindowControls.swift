@@ -293,10 +293,25 @@ struct TextTabs<Option: Hashable>: View {
             }
         }
         .padding(TextTab.inset)
-        // As round as one line is high, also where a long language needs two.
-        .floats(in: .rect(cornerRadius: WindowSize.pill / 2, style: .circular))
+        .modifier(TabsGround())
         .accessibilityElement(children: .contain)
         .accessibilityLabel(name)
+    }
+}
+
+/// On the page the tabs float. In a sheet, which floats already, they lie in it.
+private struct TabsGround: ViewModifier {
+    @Environment(\.pillsLieFlat) private var liesFlat
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        // As round as one line is high, also where a long language needs two.
+        let outline = RoundedRectangle(cornerRadius: WindowSize.pill / 2, style: .circular)
+        if liesFlat {
+            content.background(Bauspiel.Palette.well, in: outline)
+        } else {
+            content.floats(in: outline)
+        }
     }
 }
 

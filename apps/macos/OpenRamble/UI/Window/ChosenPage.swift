@@ -80,7 +80,7 @@ private enum ChosenThing: Identifiable {
     var beginning: String {
         switch self {
         case let .dictation(entry): entry.text.isEmpty ? entry.wordlessTitle : String(entry.text.prefix(400))
-        case let .recording(recording): SaidLine.withRoom(RecordingTime.title(of: recording))
+        case let .recording(recording): RecordingTime.title(of: recording)
         }
     }
 }

@@ -119,7 +119,7 @@ struct WhoseWords: View {
 
     var body: some View {
         TextTabs(
-            name: Setting.whoIsHeard.title,
+            name: L10n.mac("Who Ramble listens to"),
             options: [HearsChoice.everyone, .onlyMe],
             choice: isOnlyMe ? .onlyMe : .everyone,
             title: { $0.title() },

@@ -34,11 +34,6 @@ enum MainSwitch: CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The same as a line of its own, for whoever turned it with the mouse.
-    func alsoSay(turnsOn: Bool, language: AppLanguage? = nil) -> String {
-        L10n.mac("You can also say “%@”.", saying(turnsOn: turnsOn, language: language), language: language)
-    }
-
     /// The way back, for whoever has just turned it on.
     func howToTurnOff(language: AppLanguage? = nil) -> String {
         L10n.mac("To turn it off, say “%@”.", saying(turnsOn: false, language: language), language: language)

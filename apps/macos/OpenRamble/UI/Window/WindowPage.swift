@@ -31,7 +31,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable, Sendable {
         case .recordings: L10n.tr("Recordings")
         case .shortcuts: L10n.tr("Shortcuts")
         case .privacy: L10n.tr("Privacy")
-        case .ramble: L10n.tr("General")
+        case .ramble: L10n.mac("Advanced")
         }
     }
 }

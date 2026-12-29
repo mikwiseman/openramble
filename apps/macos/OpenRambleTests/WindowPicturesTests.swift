@@ -1201,6 +1201,9 @@ private final class WindowStage {
         window.toolbarStyle = .unified
         let page = RambleWindow(state: world.state, window: model)
             .environment(\.colorScheme, look.isDark ? .dark : .light)
+            // Glass is put together by the screen. A window that draws itself leaves a page black
+            // that scrolls and has glass in it, so here everything is paper.
+            .environment(\._accessibilityReduceTransparency, true)
             // Not the AI apps and the tools of whoever runs this.
             .environment(\.homeFolder, world.harness.root)
             // Nothing is caught halfway to its place.

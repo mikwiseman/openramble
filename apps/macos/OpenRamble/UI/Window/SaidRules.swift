@@ -17,11 +17,8 @@ enum SaidLine {
         format.dateStyle = .medium
         format.timeStyle = .short
         format.doesRelativeDateFormatting = true
-        return withRoom(format.string(from: date))
+        return format.string(from: date).withSpacesInSight
     }
-
-    /// The system sets a narrow space before "AM", and in Onest there is nothing to see of it.
-    static func withRoom(_ time: String) -> String { time.replacingOccurrences(of: "\u{202F}", with: "\u{A0}") }
 
     /// Its length stands beside its sound.
     static func dictation(_ entry: HistoryEntry) -> String {

@@ -55,7 +55,7 @@ enum RecordingTime {
 
     /// The name of a recording that was given none.
     static func moment(_ date: Date) -> String {
-        date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale))
+        date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale)).withSpacesInSight
     }
 
     /// The line under the name: when it was, unless the name says so, and how
@@ -64,6 +64,6 @@ enum RecordingTime {
         let length = brief(recording.duration)
         guard recording.title != nil else { return length }
         return recording.startedAt.formatted(Date.FormatStyle(date: .long, time: .shortened, locale: L10n.shared.language.locale))
-            + " · " + length
+            .withSpacesInSight + " · " + length
     }
 }
