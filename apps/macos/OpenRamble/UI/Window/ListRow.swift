@@ -216,8 +216,9 @@ private struct RowFoot: View {
     let window: WindowModel
 
     /// The block under the chosen row takes some of the light behind it, so there it is a step
-    /// darker. It looks by itself, as `RowGround` does.
-    private var ink: Color {
+    /// stronger. It looks by itself, as `RowGround` does.
+    @MainActor
+    static func ink(of id: UUID, in window: WindowModel) -> Color {
         window.page.chosen.contains(id) ? Bauspiel.Palette.ink3 : Bauspiel.Palette.secondary
     }
 
@@ -232,7 +233,7 @@ private struct RowFoot: View {
                 .padding(.leading, 8)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .written(WindowType.tiny, ink)
+        .written(WindowType.tiny, Self.ink(of: id, in: window))
         .frame(height: Self.height)
     }
 }
@@ -326,6 +327,8 @@ private struct NameField: View {
 /// the Record button right under the list.
 struct LiveRow: View {
     var state: AppState
+    let window: WindowModel
+    let id: UUID
     let started: Date
 
     var body: some View {
@@ -339,7 +342,7 @@ struct LiveRow: View {
                 Text(title).written(WindowType.row).lineLimit(1)
             }
             Text(RowWords.time(of: started))
-                .written(WindowType.tiny, Bauspiel.Palette.secondary)
+                .written(WindowType.tiny, RowFoot.ink(of: id, in: window))
                 .frame(height: RowFoot.height)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
