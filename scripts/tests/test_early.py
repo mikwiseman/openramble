@@ -376,7 +376,9 @@ class TheWay(unittest.TestCase):
         # The branch itself stays as it was, and main got the feed and nothing of the branch.
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.assertEqual(self.git("worktree", "list").count("\n"), 0)
-        times = json.loads((self.place / "home/times.jsonl").read_text())
+        # Noted when the image is finished, because its number is taken from then on, and when it is out.
+        ready, times = map(json.loads, (self.place / "home/times.jsonl").read_text().splitlines())
+        self.assertEqual((ready["build"], ready["tried_only"], times["tried_only"]), ("153.1", True, False))
         self.assertIn("the signed image", times["steps"])
 
     def test_what_reads_the_other_russian_model_comes_along(self):
@@ -430,10 +432,137 @@ class TheWay(unittest.TestCase):
         self.git("push", "--quiet", "origin", "feature")
         self.run_it("--try")
         self.assertEqual(self.built(), 2)
-        # Somebody built something else there since.
+        # What is built there afterwards doesn't touch the one that waits. A change of that one does.
         (self.root / "artifacts/dmg/OpenRamble-0.73.0.dmg").write_text("another one")
+        (self.place / "home/tried/153.2/OpenRamble-0.73.0.dmg").write_text("another one")
         self.run_it("--rest-elsewhere")
         self.assertEqual(self.built(), 3)
+
+    def one_more(self, name):
+        self.write(name, "x")
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "-m", name)
+        self.git("push", "--quiet", "origin", "feature")
+        return self.git("rev-parse", "HEAD")
+
+    def line_is_free(self):
+        return subprocess.run([sys.executable, "-c", "import fcntl, sys\n"
+                               "fcntl.lockf(open(sys.argv[1], 'a'), fcntl.LOCK_EX | fcntl.LOCK_NB)",
+                               str(self.place / "home/lock")], capture_output=True).returncode == 0
+
+    def test_it_goes_out_by_itself_once_the_round_is_green(self):
+        seen = []
+
+        def word(sha):
+            # The next version can be built meanwhile, and nothing is out yet.
+            seen.append((sha, self.line_is_free(), self.offered()))
+            return "success"
+        with mock.patch.object(early, "word_about", side_effect=word):
+            self.run_it("--after-round")
+        self.assertEqual(seen, [(self.git("rev-parse", "HEAD"), True, [("153", None)])])
+        self.assertEqual(self.offered(), [("153", None), ("153.1", "early")])
+        self.assertFalse([line for line in self.ran() if line.startswith("check.sh")])
+        noted = json.loads((self.place / "home/times.jsonl").read_text().splitlines()[-1])
+        self.assertIn("the round of tests", noted["steps"])
+        self.assertEqual(list((self.place / "home/tried").iterdir()), [])
+
+    def test_a_red_round_publishes_nothing_and_keeps_the_image(self):
+        with mock.patch.object(early, "word_about", return_value="failure"), self.assertRaisesRegex(early.Stop, "round of tests is red"):
+            self.run_it("--after-round")
+        self.assertEqual(self.offered(), [("153", None)])
+        with mock.patch.object(early, "word_about", return_value="success"):
+            self.run_it("--after-round")
+        self.assertEqual((self.built(), self.offered()), (1, [("153", None), ("153.1", "early")]))
+
+    def test_the_word_is_a_status_of_the_commit(self):
+        sha = self.git("rev-parse", "HEAD")
+        self.program(self.place / "bin/gh", '[[ "$2" != */statuses\\?* ]] || cat "$RAN-word"')
+        self.run_it("word", "green")
+        self.run_it("word", "red", sha)
+        told = [line for line in self.ran() if line.startswith("gh api -X POST")]
+        self.assertEqual([re.findall(r"statuses/(\w+) -f state=(\w+) -f context=round", line)[0] for line in told],
+                         [(sha, "success"), (sha, "failure")])
+        with self.assertRaises(early.Stop):
+            self.run_it("word", "maybe")
+        # GitHub gives the newest first, and others leave statuses too.
+        said = [{"context": "Pages", "state": "failure"}, {"context": "round", "state": "success"},
+                {"context": "round", "state": "failure"}]
+        for answer, word in ((said, "success"), (said[:1], ""), ([], "")):
+            (self.place / "ran-word").write_text(json.dumps(answer))
+            self.assertEqual(early.word_about(sha), word)
+        (self.place / "ran-word").write_text("no network")
+        with self.assertRaisesRegex(early.Stop, "Nobody said"):
+            early.wait_for_round(sha, minutes=0.001, pause=0.01)
+
+    def test_a_finished_one_does_not_stand_in_line(self):
+        self.run_it("--try")
+        with mock.patch.object(early, "one_at_a_time", wraps=early.one_at_a_time) as waits, \
+             mock.patch.object(early, "go_on_in_the_folder") as goes_on:
+            self.run_it("--rest-elsewhere")
+        self.assertEqual([call.args[0] for call in waits.call_args_list], ["publishing"])
+        goes_on.assert_not_called()
+        self.assertEqual(self.offered(), [("153", None), ("153.1", "early")])
+
+    def test_two_finished_ones_wait_side_by_side(self):
+        first = self.git("rev-parse", "HEAD")
+        self.run_it("--try")
+        self.one_more("two.txt")
+        self.run_it("--try")
+        second = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "--detach", first)
+        self.run_it("--rest-elsewhere")
+        self.git("checkout", "--quiet", "--detach", second)
+        self.run_it("--rest-elsewhere")
+        self.assertEqual((self.built(), self.offered()), (2, [("153", None), ("153.2", "early"), ("153.1", "early")]))
+
+    def test_one_that_was_overtaken_does_not_go_out(self):
+        self.run_it("--try")
+        first = self.git("rev-parse", "HEAD")
+        self.one_more("two.txt")
+
+        def word(sha):
+            # While this one waits, the next is faster.
+            if sha == first:
+                self.git("checkout", "--quiet", "feature")
+                with mock.patch("sys.stdout", new_callable=io.StringIO):
+                    early.main(["--rest-elsewhere"])
+            return "success"
+        self.git("checkout", "--quiet", "--detach", first)
+        with mock.patch.object(early, "word_about", side_effect=word), self.assertRaisesRegex(early.Stop, "newer than 153.1"):
+            self.run_it("--after-round")
+        self.assertEqual(self.offered(), [("153", None), ("153.2", "early")])
+
+    def test_a_number_is_never_given_twice(self):
+        self.run_it("--try")
+        # It went onto one Mac only, and its image is long gone.
+        early.shutil.rmtree(self.place / "home/tried")
+        self.one_more("two.txt")
+        self.run_it("--rest-elsewhere")
+        self.assertEqual(self.offered(), [("153", None), ("153.2", "early")])
+        # Also when its round was red.
+        self.one_more("three.txt")
+        with mock.patch.object(early, "word_about", return_value="failure"), self.assertRaises(early.Stop):
+            self.run_it("--after-round")
+        self.one_more("four.txt")
+        self.run_it("--rest-elsewhere")
+        self.assertEqual(self.offered(), [("153", None), ("153.4", "early"), ("153.2", "early")])
+
+    def test_images_that_nobody_published_go_after_a_day(self):
+        self.run_it("--try")
+        old = self.place / "home/tried/153.1"
+        os.utime(old, (time.time() - 90_000,) * 2)
+        (self.place / "home/tried/made.json").write_text("{}")  # As it lay there before.
+        os.utime(self.place / "home/tried/made.json", (time.time() - 90_000,) * 2)
+        self.one_more("two.txt")
+        self.run_it("--try")
+        self.assertEqual([place.name for place in (self.place / "home/tried").iterdir()], ["153.2"])
+
+    def test_the_times_say_where_the_image_stood(self):
+        log = self.place / "image.log"
+        log.write_text("→ Generating a project (0:02)\n→ Compiling (0:04)\nnoise (1:00)\n→ I sign (3:10)\n"
+                       "→ Sending for notarization (this takes a few minutes) (3:12)\n→ Notarized (4:42)\n")
+        self.assertEqual(early.inside(log), {"Compiling": 186, "Sending for notarization (this takes a few minutes)": 90})
+        self.assertEqual(early.inside(self.place / "none.log"), {})
 
     def test_a_trial_that_was_red_leaves_nothing_to_publish(self):
         self.stood_in["accepts"].side_effect = early.Stop("another signer")
