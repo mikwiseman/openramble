@@ -1,72 +1,135 @@
 {
-  "$comment": [
-    "Every number that Ramble shows in public about how well it hears, once.",
-    "draw.py makes the pictures from it. docs/numbers/test_numbers.py finds each number again in the page of results it comes from,",
-    "in the README and in docs/benchmarks.md. `row` is the first cell of the line in `from` that holds both.",
-    "`others` is how many other makers' models read that test: our own older versions stand in the same tables and don't count."
-  ],
-  "one-word": "Each stroke is one word. Red means wrong.",
-  "tests": {
-    "talk-over": {
-      "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-TalkOver-EN",
-      "ramble": 13.42, "other": 53.69, "who": "Whisper large-v3-turbo", "others": 7
-    },
-    "talk-over-russian": {
-      "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-TalkOver-RU",
-      "ramble": 29.82, "other": 70.73, "who": "Parakeet TDT 0.6B v3", "others": 8
-    },
-    "pause": {
-      "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Ramble-Pause-EN",
-      "ramble": 5.91, "other": 17.71, "who": "Whisper large-v3-turbo", "others": 7
-    },
-    "meeting-room": {
-      "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "RR-LibriCSS-Overlap",
-      "ramble": 4.96, "other": 7.55, "who": "Cohere Transcribe 2", "others": 3
-    },
-    "silent-cafe": {
-      "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Pause-EN",
-      "ramble": 3.37, "other": 84.03, "who": "Parakeet TDT 0.6B v3", "others": 7, "unit": "words a minute",
-      "other-from": "research/crowded-rooms-2026-12/results/rivals-9-sealed-matrix.md"
-    },
-    "silent-cafe-russian": {
-      "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Pause-RU",
-      "ramble": 3.13, "other": 36.20, "who": "Whisper large-v3", "others": 8, "unit": "words a minute",
-      "other-from": "research/crowded-rooms-2026-12/results/rivals-9-sealed-matrix.md"
-    },
-    "silent": {
-      "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Bystander-EN",
-      "ramble": 22.58, "other": 153.34, "who": "Parakeet TDT 0.6B v3", "others": 7, "unit": "words a minute",
-      "other-from": "research/crowded-rooms-2026-12/results/rivals-9-sealed-matrix.md"
-    },
-    "silent-russian": {
-      "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Bystander-RU",
-      "ramble": 12.16, "other": 85.61, "who": "GigaAM v4", "others": 8, "unit": "words a minute"
-    },
-    "cafe": {
-      "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Cafe-EN",
-      "ramble": 11.81, "other": 7.64, "who": "Cohere Transcribe 2", "others": 7
-    },
-    "cafe-russian": {
-      "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Cafe-RU",
-      "ramble": 29.05, "other": 18.04, "who": "GigaAM v4", "others": 8
-    },
-    "quiet": {
-      "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "H-Quiet-EN",
-      "ramble": 2.63, "other": 2.00, "who": "Cohere Transcribe 2", "others": 7
-    },
-    "quiet-russian": {
-      "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "H-Quiet-RU",
-      "ramble": 7.10, "other": 2.46, "who": "GigaAM v4", "others": 8
-    },
-    "music": {
-      "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-LoudMusic-EN",
-      "ramble": 6.44, "other": 4.27, "who": "Cohere Transcribe 2", "others": 3
-    }
+ "$comment": [
+  "Every number that Ramble shows in public about how well it hears, once.",
+  "draw.py makes the pictures from it. docs/numbers/test_numbers.py finds each number again in the page of results it comes from,",
+  "in the README and in docs/benchmarks.md. `row` is the first cell of the line in `from` that holds both.",
+  "`others` is how many other makers' models read that test, Apple's among them: our own older versions stand in the same tables and don't count."
+ ],
+ "one-word": "Each stroke is one word. Red means wrong.",
+ "tests": {
+  "talk-over": {
+   "drawn": true,
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-TalkOver-EN",
+   "ramble": 13.42,
+   "other": 53.69,
+   "who": "Whisper large-v3-turbo",
+   "others": 9
   },
-  "apple": {
+  "talk-over-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-TalkOver-RU",
+   "ramble": 29.82,
+   "other": 70.73,
+   "who": "Parakeet TDT 0.6B v3",
+   "others": 9
+  },
+  "pause": {
+   "drawn": true,
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-Ramble-Pause-EN",
+   "ramble": 5.91,
+   "other": 17.71,
+   "who": "Whisper large-v3-turbo",
+   "others": 9
+  },
+  "meeting-room": {
+   "drawn": true,
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "RR-LibriCSS-Overlap",
+   "ramble": 4.96,
+   "other": 7.55,
+   "who": "Cohere Transcribe 2",
+   "others": 3
+  },
+  "silent-cafe": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-Pause-EN",
+   "ramble": 3.37,
+   "other": 9.5,
+   "who": "Apple's DictationTranscriber",
+   "others": 9,
+   "unit": "words a minute",
+   "other-from": "research/crowded-rooms-2026-12/results/apple-macos-27.md"
+  },
+  "silent-cafe-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-Pause-RU",
+   "ramble": 3.13,
+   "other": 4.3,
+   "who": "Apple's DictationTranscriber",
+   "others": 9,
+   "unit": "words a minute",
+   "other-from": "research/crowded-rooms-2026-12/results/apple-macos-27.md"
+  },
+  "silent": {
+   "drawn": true,
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-Bystander-EN",
+   "ramble": 22.58,
+   "other": 133.82,
+   "who": "Apple's DictationTranscriber",
+   "others": 9,
+   "unit": "words a minute",
+   "other-from": "research/crowded-rooms-2026-12/results/apple-macos-27.md"
+  },
+  "silent-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-Bystander-RU",
+   "ramble": 12.16,
+   "other": 67.9,
+   "who": "Apple's DictationTranscriber",
+   "others": 9,
+   "unit": "words a minute",
+   "other-from": "research/crowded-rooms-2026-12/results/apple-macos-27.md"
+  },
+  "cafe": {
+   "drawn": true,
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-Cafe-EN",
+   "ramble": 11.81,
+   "other": 7.64,
+   "who": "Cohere Transcribe 2",
+   "others": 7
+  },
+  "cafe-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-Cafe-RU",
+   "ramble": 29.05,
+   "other": 18.04,
+   "who": "GigaAM v4",
+   "others": 8
+  },
+  "quiet": {
+   "drawn": true,
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "H-Quiet-EN",
+   "ramble": 2.63,
+   "other": 2.0,
+   "who": "Cohere Transcribe 2",
+   "others": 9
+  },
+  "quiet-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "H-Quiet-RU",
+   "ramble": 7.1,
+   "other": 2.46,
+   "who": "GigaAM v4",
+   "others": 8
+  },
+  "music": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-LoudMusic-EN",
+   "ramble": 6.44,
+   "other": 4.27,
+   "who": "Cohere Transcribe 2",
+   "others": 3
+  }
+ },
+ "apple": {
   "$comment": [
    "The better of the two speech models that macOS offers to apps, in each test. Not the microphone key: see `not-the-key`.",
-   "`off` is Ramble without Only me. Ramble with it stands in `tests` under the same name."
+   "SpeechTranscriber has no Russian, so there it's always DictationTranscriber. `off` is Ramble without Only me. Ramble with it stands in `tests` under the same name."
   ],
   "from": "research/crowded-rooms-2026-12/results/apple-macos-27.md",
   "name": "Apple's speech models for apps",
@@ -92,11 +155,48 @@
     "apple": 3.9,
     "who": "SpeechTranscriber",
     "off": 2.58
+   },
+   "silent-cafe": {
+    "apple": 9.5,
+    "who": "DictationTranscriber",
+    "off": 40.67
+   },
+   "silent-cafe-russian": {
+    "apple": 4.3,
+    "who": "DictationTranscriber",
+    "off": 39.98
+   },
+   "silent-russian": {
+    "apple": 67.9,
+    "who": "DictationTranscriber",
+    "off": 86.71
+   },
+   "talk-over-russian": {
+    "apple": 79.4,
+    "who": "DictationTranscriber",
+    "off": 89.94
    }
   }
  },
  "engine": {
-    "from": "research/ore-bench-2026-12/BOARD.md",
-    "rows": [["Ramble", 52.8], ["FluidAudio", 59.6], ["transcribe.cpp", 100.2], ["parakeet-mlx", 161.9]]
-  }
+  "from": "research/ore-bench-2026-12/BOARD.md",
+  "rows": [
+   [
+    "Ramble",
+    52.8
+   ],
+   [
+    "FluidAudio",
+    59.6
+   ],
+   [
+    "transcribe.cpp",
+    100.2
+   ],
+   [
+    "parakeet-mlx",
+    161.9
+   ]
+  ]
+ }
 }
