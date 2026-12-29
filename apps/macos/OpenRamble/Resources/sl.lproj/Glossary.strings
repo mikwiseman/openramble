@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Mikrofon";
-"In macOS it’s called Accessibility" = "V macOS se to imenuje Dostopnost";
-"The speech model is here" = "Govorni model je tu";
+"In macOS it’s called Accessibility." = "V macOS se to imenuje Dostopnost.";
+"The speech model is here." = "Govorni model je tu.";
 "The speech model. One download, no account." = "Govorni model. En prenos, brez računa.";
-"Downloading the speech model, %@" = "Prenašanje govornega modela, %@";
 
 /* RecordPill */
 "What to record" = "Kaj posneti";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Začne se en prenos, %@ MB. Brez računa.";
 "Say hello." = "Recite živjo.";
+"First, the microphone." = "Najprej mikrofon.";
 "The key is to the right of the space bar. Let go when you are done." = "Tipka je desno od preslednice. Ko končate, spustite tipko.";
 "Let go when you are done. Your words appear below." = "Ko končate, spustite tipko. Vaše besede se bodo pojavile spodaj.";
 "Ramble hears you." = "Ramble vas sliši.";
 "Red means the microphone is on." = "Rdeča pomeni, da je mikrofon vklopljen.";
 "Next" = "Naprej";
 "Let Ramble type for you." = "Naj Ramble tipka namesto vas.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS odpre Nastavitve sistema. Tam vklopite Ramble.";
 "One download, then you can talk." = "En prenos in že lahko govorite.";
+"Getting ready, %@" = "Pripravljanje, %@";
 "Show me around" = "Razkaži mi";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Mikrofon je zdaj na %@. Poskusite znova.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera je vklopljena le, dokler narekujete, in nobena slika se ne shrani.";
 "One download, %@." = "En prenos, %@.";
+"Do you often whisper in English?" = "Ali pogosto šepetate v angleščini?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Še en prenos, %@, za manj napak. To lahko počaka.";
 "This also turns on “%@”." = "S tem se vklopi tudi »%@«.";
 "Whispering works. This download makes it better in English." = "Šepetate lahko že zdaj. S tem prenosom bo v angleščini še bolje.";
 "First read a few lines aloud, so that Ramble knows you." = "Najprej na glas preberite nekaj vrstic, da vas bo Ramble poznal.";
@@ -577,6 +581,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "»%@« ni prepoznalo vašega glasu. Pridite bližje in poskusite znova.";
 "Turn off “%@”" = "Izklopi »%@«";
 "Whisper softly in English and look at the camera." = "Tiho šepetajte v angleščini in glejte v kamero.";
+"Ramble can read your lips." = "Ramble vam zna brati z ustnic.";
+"Look at the camera and whisper in English." = "Glejte v kamero in šepetajte v angleščini.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble gleda tudi vaše ustnice, da bolje razume vaš šepet, ko govorijo drugi.";
 "An experiment." = "Poskus.";
 "Whisper this" = "Zašepetajte to";

@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "El micrófono";
-"In macOS it’s called Accessibility" = "En macOS se llama Accesibilidad";
-"The speech model is here" = "El modelo de voz ya está aquí";
+"In macOS it’s called Accessibility." = "En macOS se llama Accesibilidad.";
+"The speech model is here." = "El modelo de voz ya está aquí.";
 "The speech model. One download, no account." = "El modelo de voz. Una sola descarga, sin cuenta.";
-"Downloading the speech model, %@" = "Descargando el modelo de voz: %@";
 
 /* RecordPill */
 "What to record" = "Qué grabar";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Empieza una descarga, %@ MB. Sin cuenta.";
 "Say hello." = "Di hola.";
+"First, the microphone." = "Primero, el micrófono.";
 "The key is to the right of the space bar. Let go when you are done." = "La tecla está a la derecha de la barra espaciadora. Suelta cuando termines.";
 "Let go when you are done. Your words appear below." = "Suelta cuando termines. Tus palabras aparecerán abajo.";
 "Ramble hears you." = "Ramble te oye.";
 "Red means the microphone is on." = "El rojo significa que el micrófono está activado.";
 "Next" = "Siguiente";
 "Let Ramble type for you." = "Deja que Ramble escriba por ti.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS abre Ajustes del Sistema. Activa Ramble allí.";
 "One download, then you can talk." = "Una descarga y ya podrás hablar.";
+"Getting ready, %@" = "Preparando: %@";
 "Show me around" = "Enséñamelo todo";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Tu micrófono está ahora al %@. Inténtalo de nuevo.";
 "The camera is on only while you dictate, and no picture is saved." = "La cámara solo está encendida mientras dictas y no se guarda ninguna imagen.";
 "One download, %@." = "Una descarga, %@.";
+"Do you often whisper in English?" = "¿Susurras a menudo en inglés?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Una descarga más, %@, para que haya menos errores. Puede esperar.";
 "This also turns on “%@”." = "Esto también activa «%@».";
 "Whispering works. This download makes it better in English." = "Ya puedes susurrar. Con esta descarga funciona aún mejor en inglés.";
 "First read a few lines aloud, so that Ramble knows you." = "Primero lee unas líneas en voz alta para que Ramble te conozca.";
@@ -577,6 +581,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "«%@» no reconoció tu voz. Acércate e inténtalo de nuevo.";
 "Turn off “%@”" = "Desactivar «%@»";
 "Whisper softly in English and look at the camera." = "Susurra bajito en inglés y mira a la cámara.";
+"Ramble can read your lips." = "Ramble puede leerte los labios.";
+"Look at the camera and whisper in English." = "Mira a la cámara y susurra en inglés.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble también mira tus labios, para entender mejor tu susurro cuando otros hablan.";
 "An experiment." = "Un experimento.";
 "Whisper this" = "Susurra esto";

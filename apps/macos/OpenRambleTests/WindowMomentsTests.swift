@@ -405,6 +405,11 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(acts(.repairing), [])
         XCTAssertEqual(acts(.granted), [])
         XCTAssertTrue(WelcomeStep.typing(.granted, returnedWithoutGrant: false, modelState: loading).isDone)
+        func shows(_ state: AccessibilityPermissionState) -> Bool {
+            WelcomeStep.typing(state, returnedWithoutGrant: false, modelState: .ready).showsTheSwitch
+        }
+        XCTAssertTrue(shows(.denied) && shows(.waitingForSettings), "the switch to look for in System Settings")
+        XCTAssertFalse(shows(.granted) || shows(.failed("no")) || shows(.repairing))
     }
 
     private func model(_ state: ModelState, isEngineReady: Bool = true, isPreparing: Bool = false) -> WelcomeModel {
@@ -413,16 +418,15 @@ final class WindowMomentsTests: XCTestCase {
             status: ModelStatus.make(
                 state: state, place: .onboarding, downloadMegabytes: 586, isEngineReady: isEngineReady,
                 isPreparingEngine: isPreparing
-            ),
-            locale: Locale(identifier: "en")
+            )
         )
     }
 
     func testTheSpeechModelInEveryState() {
         XCTAssertEqual(model(.notInstalled).acts, [.install])
         XCTAssertEqual(ModelStatus.Action.install.title(downloadMegabytes: 586), "Download · 586 MB")
-        let loading = model(.downloading(receivedBytes: 18, totalBytes: 100))
-        XCTAssertEqual(loading.hint, "Downloading the speech model, 18%")
+        let loading = model(.downloading(receivedBytes: 108_000_000, totalBytes: 600_000_000))
+        XCTAssertEqual(loading.hint, "Getting ready, 108 of 600 MB")
         XCTAssertEqual(loading.acts, [.cancel])
         XCTAssertEqual(loading.progress, 0.18)
         XCTAssertEqual(model(.failed(.download("offline"))).acts, [.retry])

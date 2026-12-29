@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Mikrofons";
-"In macOS it’s called Accessibility" = "macOS to sauc par „Accessibility”";
-"The speech model is here" = "Runas modelis ir klāt";
+"In macOS it’s called Accessibility." = "macOS to sauc par „Accessibility”.";
+"The speech model is here." = "Runas modelis ir klāt.";
 "The speech model. One download, no account." = "Runas modelis. Viena lejupielāde, bez konta.";
-"Downloading the speech model, %@" = "Lejupielādē runas modeli, %@";
 
 /* RecordPill */
 "What to record" = "Ko ierakstīt";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Sāksies viena lejupielāde, %@ MB. Bez konta.";
 "Say hello." = "Pasakiet „sveiki”.";
+"First, the microphone." = "Vispirms mikrofons.";
 "The key is to the right of the space bar. Let go when you are done." = "Taustiņš ir pa labi no atstarpes taustiņa. Kad viss pateikts, atlaidiet.";
 "Let go when you are done. Your words appear below." = "Kad viss pateikts, atlaidiet. Jūsu vārdi parādīsies zemāk.";
 "Ramble hears you." = "Ramble jūs dzird.";
 "Red means the microphone is on." = "Sarkana krāsa rāda, ka mikrofons ir ieslēgts.";
 "Next" = "Tālāk";
 "Let Ramble type for you." = "Lai Ramble raksta jūsu vietā.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS atver „System Settings”. Ieslēdziet tur Ramble.";
 "One download, then you can talk." = "Viena lejupielāde, un varat runāt.";
+"Getting ready, %@" = "Notiek sagatavošana, %@";
 "Show me around" = "Izrādīt visu";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Mikrofona līmenis tagad ir %@. Mēģiniet vēlreiz.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr diktējat, un neviens attēls netiek saglabāts.";
 "One download, %@." = "Viena lejupielāde, %@.";
+"Do you often whisper in English?" = "Vai bieži čukstat angliski?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Vēl viena lejupielāde, %@, un kļūdu būs mazāk. Tas var pagaidīt.";
 "This also turns on “%@”." = "Tas ieslēdz arī „%@”.";
 "Whispering works. This download makes it better in English." = "Čukstēt var jau tagad. Pēc šīs lejupielādes angliski būs vēl labāk.";
 "First read a few lines aloud, so that Ramble knows you." = "Vispirms skaļi izlasiet dažas rindas, lai Ramble jūs pazītu.";
@@ -577,6 +581,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "„%@” neatpazina jūsu balsi. Pienāciet tuvāk un mēģiniet vēlreiz.";
 "Turn off “%@”" = "Izslēgt „%@”";
 "Whisper softly in English and look at the camera." = "Čukstiet klusi angliski un skatieties kamerā.";
+"Ramble can read your lips." = "Ramble prot lasīt no jūsu lūpām.";
+"Look at the camera and whisper in English." = "Skatieties kamerā un čukstiet angliski.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble skatās arī uz jūsu lūpām, lai labāk saprastu jūsu čukstus, kad citi runā.";
 "An experiment." = "Eksperiments.";
 "Whisper this" = "Nočukstiet šo";

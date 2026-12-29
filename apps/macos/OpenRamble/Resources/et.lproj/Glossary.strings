@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Mikrofon";
-"In macOS it’s called Accessibility" = "macOS-is on selle nimi Accessibility";
-"The speech model is here" = "Kõnemudel on kohal";
+"In macOS it’s called Accessibility." = "macOS-is on selle nimi Accessibility.";
+"The speech model is here." = "Kõnemudel on kohal.";
 "The speech model. One download, no account." = "Kõnemudel. Üks allalaadimine, kontot pole vaja.";
-"Downloading the speech model, %@" = "Kõnemudeli allalaadimine, %@";
 
 /* RecordPill */
 "What to record" = "Mida salvestada";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Algab üks allalaadimine, %@ MB. Kontot pole vaja.";
 "Say hello." = "Öelge tere.";
+"First, the microphone." = "Kõigepealt mikrofon.";
 "The key is to the right of the space bar. Let go when you are done." = "Klahv on tühikuklahvist paremal. Lõpetamiseks laske klahv lahti.";
 "Let go when you are done. Your words appear below." = "Lõpetamiseks laske klahv lahti. Teie sõnad ilmuvad alla.";
 "Ramble hears you." = "Ramble kuuleb teid.";
 "Red means the microphone is on." = "Punane värv näitab, et mikrofon on sees.";
 "Next" = "Edasi";
 "Let Ramble type for you." = "Laske Ramble'il enda eest kirjutada.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS avab akna System Settings. Lülitage Ramble seal sisse.";
 "One download, then you can talk." = "Üks allalaadimine ja siis saate rääkida.";
+"Getting ready, %@" = "Valmistumine, %@";
 "Show me around" = "Näita mulle kõike";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Mikrofon on nüüd tasemel %@. Proovige uuesti.";
 "The camera is on only while you dictate, and no picture is saved." = "Kaamera töötab ainult dikteerimise ajal ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
+"Do you often whisper in English?" = "Kas sosistate tihti inglise keeles?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Veel üks allalaadimine, %@, ja vigu on vähem. Sellega pole kiiret.";
 "This also turns on “%@”." = "See lülitab sisse ka valiku „%@“.";
 "Whispering works. This download makes it better in English." = "Sosistada saab juba praegu. Pärast seda allalaadimist läheb see inglise keeles veel paremini.";
 "First read a few lines aloud, so that Ramble knows you." = "Lugege esmalt mõni rida ette, et Ramble teid tunneks.";
@@ -577,6 +581,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "„%@“ ei tundnud teie häält ära. Tulge lähemale ja proovige uuesti.";
 "Turn off “%@”" = "Lülita „%@“ välja";
 "Whisper softly in English and look at the camera." = "Sosistage vaikselt inglise keeles ja vaadake kaamerasse.";
+"Ramble can read your lips." = "Ramble oskab teie huultelt lugeda.";
+"Look at the camera and whisper in English." = "Vaadake kaamerasse ja sosistage inglise keeles.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble vaatab ka teie huuli, et teie sosinast paremini aru saada, kui teised räägivad.";
 "An experiment." = "Katsetus.";
 "Whisper this" = "Sosistage seda";

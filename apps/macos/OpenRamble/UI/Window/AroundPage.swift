@@ -150,9 +150,13 @@ struct AroundPage: View {
     private func words(isCompact: Bool) -> some View {
         VStack(spacing: 14) {
             // It stays while the words under it change, and answers who says hello to it.
-            if hasMouth(isCompact: isCompact) {
-                SpeakingMouth(isMoving: scene == .say ? ear.isHeard : scene == .lips && isListening)
-                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
+            if hasMouth {
+                SpeakingMouth(
+                    isMoving: scene == .say ? ear.isHeard : scene == .lips && isListening,
+                    // The lips have more under them than any other page.
+                    zoom: scene == .lips && isCompact ? AroundStage.smallMouthZoom : AroundStage.mouthZoom
+                )
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
             ZStack(alignment: .top) {
                 AroundWords(
@@ -166,10 +170,9 @@ struct AroundPage: View {
     }
 
     /// The other scenes have the key, or lines to read.
-    private func hasMouth(isCompact: Bool) -> Bool {
+    private var hasMouth: Bool {
         switch scene {
-        case .hello, .say, .typing, .wait, .better: true
-        case .lips: !isCompact
+        case .hello, .say, .typing, .wait, .better, .lips: true
         case .key, .whisper, .reading, .teachLips, .over: false
         }
     }
@@ -178,37 +181,41 @@ struct AroundPage: View {
         still ? .opacity : .opacity.combined(with: .offset(y: 4))
     }
 
-    /// How far it is, in the middle at every width, and the way out in the corner.
+    /// What goes on by itself in the middle, and the way out in the corner, at one place on every
+    /// page: × ends the walk, and "Not now" at the foot passes over one thing.
     @ViewBuilder
     private var head: some View {
         if scene == .hello {
-            LanguageWord().frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 32)
+            LanguageWord()
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, mayBeLeft ? 24 + WindowSize.pill + 12 : 32)
         } else {
-            progress
-                .overlay(alignment: .bottom) {
-                    // Waiting is about nothing else.
-                    if scene != .wait { AroundDownload(state: state).fixedSize().offset(y: 18) }
-                }
-            if mayBeLeft {
-                // Where a sentence is spoken, Escape takes it back.
-                StageClose(key: scene.hasPad(state) || !isAgain ? nil : .cancelAction, act: leave)
-            }
+            linesRead
+            // Waiting is about nothing else.
+            if scene != .wait { AroundDownload(state: state) }
         }
+        if mayBeLeft { StageClose(key: closeKey, act: close) }
     }
 
-    /// One way out for each page: whoever tries one thing, waits, or is at the last step has it
-    /// at the foot.
-    private var mayBeLeft: Bool {
-        !window.around.isTrial && scene != .better && scene != .wait && !window.around.isLast(state.aroundFacts)
+    /// Whoever is here for the first time begins before leaving. Whoever tries one thing has the way
+    /// out at the foot.
+    private var mayBeLeft: Bool { !window.around.isTrial && (isAgain || scene != .hello) }
+
+    /// Where a sentence is spoken, Escape takes it back. Where something is offered, it says "Not now".
+    private var closeKey: KeyboardShortcut? {
+        if scene == .wait { return .cancelAction }
+        return scene.hasPad(state) || scene == .better || !isAgain ? nil : .cancelAction
     }
 
+    private func close() {
+        if scene == .better { state.dismissVoiceOfferAsNotNow(.betterEnglish) }
+        leave()
+    }
+
+    /// In a lesson, one for every line that counts.
     @ViewBuilder
-    private var progress: some View {
-        if !window.around.isTrial {
-            let steps = window.around.steps(state.aroundFacts)
-            StepDots(done: steps.stand, of: steps.of)
-        } else if scene == .teachLips, let lesson = state.lipLesson, lesson.stage == .reading {
-            // One for every line that counts.
+    private var linesRead: some View {
+        if scene == .teachLips, let lesson = state.lipLesson, lesson.stage == .reading {
             StepDots(done: lesson.sitting.done, of: LipSitting.enough)
         } else if scene == .reading, let reading = state.readingLesson?.reading {
             StepDots(done: reading.done, of: reading.all)
@@ -226,10 +233,8 @@ private struct AroundDownload: View {
     var state: AppState
 
     var body: some View {
-        if case .downloading = state.modelState {
-            let share = (state.modelState.progress ?? 0)
-                .formatted(.percent.precision(.fractionLength(0)).locale(L10n.shared.language.locale))
-            Text(L10n.mac("Downloading the speech model, %@", share))
+        if let words = WelcomeModel.gettingReady(state.modelState) {
+            Text(words)
                 .written(WindowType.small, Bauspiel.Palette.secondary)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -292,7 +297,7 @@ private struct AroundWords: View {
 
     @ViewBuilder
     private var say: some View {
-        title(ear.isHeard ? L10n.mac("Ramble hears you.") : L10n.mac("Say hello."))
+        title(sayTitle)
         lead(sayLead)
         underTheLead {
             if ear.isDeaf {
@@ -302,6 +307,12 @@ private struct AroundWords: View {
                 ListeningSign(isHearing: true) { [ear] in ear.wind }
             }
         }
+    }
+
+    /// Nobody says hello to a microphone that is off.
+    private var sayTitle: String {
+        if ear.isHeard { return L10n.mac("Ramble hears you.") }
+        return state.microphoneGranted ? L10n.mac("Say hello.") : L10n.mac("First, the microphone.")
     }
 
     private var sayLead: String {
@@ -315,8 +326,17 @@ private struct AroundWords: View {
     @ViewBuilder
     private var typing: some View {
         title(L10n.mac("Let Ramble type for you."))
-        lead(state.typingStep.hint)
-        underTheLead {}
+        letItType
+    }
+
+    /// What macOS does next, and what to look for there.
+    @ViewBuilder
+    private var letItType: some View {
+        let step = state.typingStep
+        lead(step.hint)
+        underTheLead {
+            if step.showsTheSwitch { SwitchInTheList() }
+        }
     }
 
     /// Nobody has to stay for it: the download goes on without this page.
@@ -352,21 +372,20 @@ private struct AroundWords: View {
         pad(.whisper)
     }
 
-    /// The same words as in the small window after somebody's first whisper.
+    /// An extra, and it says so: a second download must not look like a part of the first.
     @ViewBuilder
     private var better: some View {
-        // A long question, so it is a size smaller at every width.
-        title(VoiceOfferCopy.message(for: .betterEnglish), WindowType.sentenceNarrow)
-        lead(VoiceOffer.size(state.voicePack.megabytes(for: .english)))
+        title(L10n.mac("Do you often whisper in English?"), WindowType.sentenceNarrow)
+        lead(VoiceOffer.extra(state.voicePack.megabytes(for: .english)))
     }
 
     @ViewBuilder
     private var lips: some View {
-        hold(.whisper)
+        title(L10n.mac("Ramble can read your lips."), isCompact ? WindowType.words : role)
         if AroundScene.lips.hasPad(state) {
             pad(.lips)
         } else if !state.accessibilityGranted {
-            lead(state.typingStep.hint)
+            letItType
         } else {
             lipsFoot
         }
@@ -591,13 +610,12 @@ private struct AroundButtons: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if isAgain { quiet(L10n.tr("Not now"), leave) }
         case .say:
             if !ear.isHeard { skip }
         case .typing:
             otherTypingActs
             skip
-        case .wait: quiet(L10n.tr("Not now"), leave).keyboardShortcut(.cancelAction)
+        case .wait: EmptyView()
         case .key, .whisper: keyOthers
         case .better:
             quiet(L10n.tr("Not now")) {
@@ -667,7 +685,7 @@ private struct AroundButtons: View {
     }
 
     private var skip: some View {
-        quiet(window.around.isTrial ? L10n.tr("Not now") : L10n.tr("Skip"), goOn)
+        quiet(L10n.tr("Not now"), goOn)
     }
 }
 
@@ -694,6 +712,7 @@ enum AroundStage {
     static let mouth = CGSize(width: 340, height: 160)
     /// The mouth of Home's card, seen from closer.
     static let mouthZoom: CGFloat = 1.5
+    static let smallMouthZoom: CGFloat = 0.85
 }
 
 /// Somebody talks. It says it once and then rests, and once more each time `isMoving` begins.
@@ -732,8 +751,8 @@ struct FittingTitle: View {
     }
 }
 
-/// How far the walk or a lesson is: a dot for every step, dark once it is done, and the one that
-/// is now as long as two.
+/// How far a lesson is: a dot for every line, dark once it is done, and the one that is now as long
+/// as two.
 struct StepDots: View {
     let done: Int
     let of: Int
