@@ -79,6 +79,13 @@ the tail recognition call: `melMilliseconds`, `encodeMilliseconds`, and
 `lessonNotBetter`, `lessonTooLittle`, `lessonFailed`, `lessonStopped`). As
 before, no words, audio, frames, or device names can enter the journal.
 
+After 0.75.0, a dictation with the camera also writes `dictationLips`: whether
+the camera opened (`cameraOpen`), how much of the time it saw a face
+(`facePercent`), and what became of the lips (`result`): `had-a-say`,
+`asked-no-say`, `too-late`, `another-language`, `no-english-model`,
+`spoken-aloud`, `nobody-spoke`, `not-aimed` (a long take, or not the MacBook's own
+microphones) or `not-asked`.
+
 The ZIP contains `system.json`, `events.jsonl`, `README.txt`, and at most five
 redacted Apple `.ips` crash reports (each source limited to 5 MB, last seven days).
 Only reports with OpenRamble's bundle identifier and process name are accepted;

@@ -145,6 +145,50 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(otherLanguage, .notAsked)
     }
 
+    /// After a dictation in Russian the first one misses a soft English whisper. The second
+    /// one is asked all the same, and knows whether it was English. Whatever it can't say
+    /// for sure leaves the ways back from silence open.
+    func testAfterAnotherLanguageOnlyASureEnglishWhisperCounts() async throws {
+        let alone = [0.0, 1, 0, 0, 0, 0], nobody = [0, 0, 0.2, 0, 0.8, -20]
+        for (what, signs, first, hears, certainty, counts, reads) in [
+            ("missed", whisper, "", "so I told him", 0.99, true, 1), ("three words", whisper, "mend it", "so I told him", 0.8, true, 1),
+            ("alone", alone, "", "so I told him", 0.99, true, 1), ("unsure", whisper, "", "so I told him", 0.79, false, 1),
+            ("too short", whisper, "", "so I told", 0.99, false, 1), ("German", whisper, "", "das war es nicht", 0.99, false, 1),
+            ("no answer", whisper, "", nil, 0, false, 1), ("nobody", nobody, "", "so I told him", 0.99, false, 0),
+            ("aloud", voice, "", "so I told him", 0.99, false, 0), ("Russian", whisper, "это было вчера", "so I told him", 0.99, false, 0),
+        ] as [(String, [Double], String, String?, Double, Bool, Int)] {
+            let asked = Counter(), began = Counter(), lips = Counter()
+            var source = source(hears: hears, likeness: 0.4, following: "so I told him")
+            source.sureEnglish = { _ in
+                asked.add()
+                return hears?.split(separator: " ").map { .init(text: String($0), certainty: certainty, start: 0, end: 1) }
+            }
+            var look = look("so I told him", isKnown: true)
+            look.isAsked = { lips.add() }
+            let read = try await DictationController.readTwice(
+                XCTUnwrap(AimSigns(signs)), recognized: take(first), samples: [Float](repeating: 0.1, count: 32_000), by: source,
+                expectsEnglish: false, scope: TakeScope(), look: look, begins: { began.add() }
+            )
+            if counts {
+                guard case .text("so I told him", _, true, _) = read else { XCTFail("\(what): \(read)"); continue }
+            } else {
+                XCTAssertEqual(read, .notAsked, what)
+            }
+            XCTAssertEqual([asked.count, began.count, lips.count], [reads, counts ? 1 : 0, reads], what)
+        }
+    }
+
+    /// The same without a camera: the reading that follows the person's voice says whose words they are.
+    func testAfterAnotherLanguageTheReadingThatFollowsTheVoiceIsAsked() async throws {
+        var source = source(hears: "so I sold them")
+        source.followingEnglish = { _, _ in "so I told him" }
+        let sure = try await read(whisper, take(""), source, expectsEnglish: false)
+        guard case .text("so I told him", _, false, nil) = sure else { return XCTFail("\(sure)") }
+        source.followingEnglish = { _, _ in nil }
+        let nothing = try await read(whisper, take(""), source, expectsEnglish: false)
+        XCTAssertEqual(nothing, .notAsked, "no blank take that the ways back from silence couldn't open")
+    }
+
     /// Where the network says that nobody spoke and still leaves the sound as it was, it is
     /// wrong, and the take goes on as if it had never been asked.
     func testAVoiceThatTheNetworkDidNotTakeAwayGoesOnAsEver() async throws {
@@ -660,14 +704,6 @@ final class TwiceReadTests: XCTestCase {
         let read = try await read("send the blue file", source, look(nil, asked: waited), signs: [0, 1, 0, 0, 0, 0])
         guard case .text("send the new file", _, false, _) = read else { return XCTFail("\(read)") }
         XCTAssertEqual(asked.count, 0)
-    }
-
-    /// A word or two don't say which language they are in. The take before does.
-    func testAFewWordsAreWeighedOnlyWhereEnglishIsExpected() async throws {
-        let read = try await read(
-            "mend", source(hears: "sun the few flies", likeness: 0.2), look("call him in march", isKnown: true), expectsEnglish: false
-        )
-        XCTAssertEqual(read, .notAsked)
     }
 
     func testLipChoiceProtectsTaughtWordsAndSnippetTriggersButAllowsOtherChanges() async throws {
