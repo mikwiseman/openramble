@@ -1429,26 +1429,12 @@ final class RoadmapMacFeaturesTests: XCTestCase {
     }
 
     func testSpacebarPauseIgnoresModifierChordsAndResistsSilenceStopWhilePaused() async throws {
-        // 1. GlobalHotkeyMonitor must NOT trigger onSpacebar when modifiers (Cmd/Ctrl/Opt/Shift) are held.
-        let source = FakeHotkeyEventSource()
-        let monitor = GlobalHotkeyMonitor(source: source, hotkey: .rightCommand)
-        monitor.isHandsFreeActive = true
-        var spacebarCount = 0
-        monitor.onSpacebar = {
-            spacebarCount += 1
-            return true
+        // 1. ⌘Space, ⌃Space, ⌥Space and ⇧Space belong to others and never pause a dictation.
+        for held: CGEventFlags in [.maskCommand, .maskControl, .maskAlternate, .maskShift, []] {
+            let event = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Space), keyDown: true))
+            event.flags = held
+            XCTAssertEqual(KeyPress(event).key == .space(isRepeat: false), held.isEmpty, "\(held)")
         }
-        monitor.start()
-
-        let disallowedModifiers: [NSEvent.ModifierFlags] = [.command, .control, .option, .shift]
-        for mod in disallowedModifiers {
-            source.sendKeyDown(HotkeyEvent(keyCode: UInt16(kVK_Space), rawFlags: mod.rawValue, at: Date()))
-        }
-        XCTAssertEqual(spacebarCount, 0, "Modifier+Space shortcuts (Spotlight, Input Switch, etc.) must never pause dictation")
-
-        // Bare Spacebar fires onSpacebar cleanly.
-        source.sendKeyDown(HotkeyEvent(keyCode: UInt16(kVK_Space), rawFlags: 0, at: Date()))
-        XCTAssertEqual(spacebarCount, 1)
 
         // 2. Pausing a hands-free ramble must prevent stopsOnSilence from ending recording.
         try harness.installModelMarker()

@@ -6647,9 +6647,6 @@ public final class AppState {
         momentFlagShortcutMonitor?.onPress = { [weak self] in
             self?.flagFromShortcut()
         }
-        hotkeyMonitor.onSpacebar = { [weak self] in
-            self?.handleHandsFreeSpacebar() ?? false
-        }
         spacebarPauseInterceptor.onSpacebar = { [weak self] in
             self?.handleHandsFreeSpacebar() ?? false
         }
