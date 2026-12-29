@@ -242,11 +242,15 @@ public struct AppEnvironment {
     public var keyboardLanguages: @MainActor () -> KeyboardLanguages
     /// Where keyboard switches are announced: the distributed center.
     public var keyboardNotifications: NotificationCenter
-    /// Whether this build includes the "Read my lips" camera path.
-    /// Enabled on macOS; the switch itself (`lipReadingEnabled`) stays OFF by
-    /// default so nothing runs, reads files, checks camera TCC, or allocates
-    /// memory until the person turns it on.
-    public static let defaultLipReadingBuildEnabled = true
+    /// Whether this version includes the "Read my lips" camera path. The lips are asked
+    /// only about a whisper that three microphones aimed at, so they rest with those. No
+    /// page, menu or sentence turns them on then, nothing opens their camera, and the stored
+    /// switch (`lipReadingEnabled`) stays as it is.
+    ///
+    /// Where the version has it, the switch still stays OFF by default so nothing runs,
+    /// reads files, checks camera TCC, or allocates memory until the person turns it on.
+    static func readsLips(whileAtRest atRest: Set<String>) -> Bool { !atRest.contains(Experiment.aimAtMe.id) }
+    public static let defaultLipReadingBuildEnabled = readsLips(whileAtRest: Experiment.atRest)
     public var lipReadingBuildEnabled: Bool
     /// Optional lazy lip-camera factory (nil creates one `LipCameraCapture`
     /// only when the hidden switch is turned on).
@@ -271,8 +275,10 @@ public struct AppEnvironment {
     /// What "Learn from my dictations" needs of this Mac. `nil` where the app has no
     /// helper to learn with, and in a test that is about something else.
     var lessons: LessonCenter.Surroundings?
-    /// Optional hidden three-microphone spatial beamformer bridge (OFF by default).
+    /// The bridge to the MacBook's three microphones. Nil while they rest.
     var threeMicProvider: OreThreeMicProvider?
+    /// What this version leaves at rest. A test may have all of it.
+    var atRest = Experiment.atRest
     #if arch(arm64) && RAMBLE_THREE_MIC_TRIAL
     var testMicrophones: ThreeMicTrial?
     #endif
@@ -462,6 +468,20 @@ public struct AppEnvironment {
         self.lipReadingLanguageDetector = lipReadingLanguageDetector ?? { SecondEars.isEnglish($0) }
     }
 
+    /// What opens the MacBook's three microphones, or nil while they rest: then a take, spoken
+    /// or whispered, goes the ordinary way with nothing of it beside it.
+    static func threeMicrophones(
+        isEnabled: @escaping @Sendable () -> Bool, atRest: Set<String> = Experiment.atRest
+    ) -> OreThreeMicProvider? {
+        guard !atRest.contains(Experiment.aimAtMe.id) else { return nil }
+        return OreThreeMicProvider(
+            isEnabled: isEnabled,
+            joinMode: { ThreeMicSettings.joinMode(in: .standard) },
+            isWhisperOwnerEnabled: { EarlyAccess(in: .standard, atRest: atRest).tries(.whisperOwner) },
+            aimsAtMe: { EarlyAccess(in: .standard, atRest: atRest).tries(.aimAtMe) }
+        )
+    }
+
     /// Real edges are what a working application is built from.
     public static func system() -> AppEnvironment {
         let transcriber = LocalTranscriber()
@@ -477,12 +497,7 @@ public struct AppEnvironment {
         #else
         let tryThree: @Sendable () -> Bool = { ThreeMicSettings.isEnabled(in: .standard) }
         #endif
-        let threeMicProvider = OreThreeMicProvider(
-            isEnabled: tryThree,
-            joinMode: { ThreeMicSettings.joinMode(in: .standard) },
-            isWhisperOwnerEnabled: { EarlyAccess(in: .standard).tries(.whisperOwner) },
-            aimsAtMe: { EarlyAccess(in: .standard).tries(.aimAtMe) }
-        )
+        let threeMicProvider = threeMicrophones(isEnabled: tryThree)
         var environment = AppEnvironment(
             defaults: .standard,
             paths: .standard(),
@@ -2755,7 +2770,7 @@ public final class AppState {
             driver: environment.mediaTransportDriver,
             isEnabled: storedAutoPause
         )
-        early = EarlyAccess.atLaunch(in: environment.defaults)
+        early = EarlyAccess.atLaunch(in: environment.defaults, atRest: environment.atRest)
         quieterSound = environment.defaults.object(forKey: RoadmapKeys.quieterSound) as? Bool
             ?? SettingsDefaults.quieterSound
         checksWordsTwice = environment.defaults.object(forKey: RoadmapKeys.checksWordsTwice) as? Bool

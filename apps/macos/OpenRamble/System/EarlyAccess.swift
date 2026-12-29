@@ -85,6 +85,12 @@ struct Experiment: Identifiable, Sendable {
         asksThePerson: true
     )
 
+    /// What this version leaves at rest. Nobody has it and no page shows it, and what somebody
+    /// chose before stays on the disk, so it is back by itself with the version that takes it
+    /// out of here. The three microphones tore holes into what was said, and without them the
+    /// lips are never asked, so "Read my lips" rests, too (`AppEnvironment.readsLips`).
+    static let atRest: Set<String> = [aimAtMe.id, whisperOwner.id, onlyLips.id]
+
     /// What this version has, in the order of the page.
     /// Nobody sees a switch whose file this copy doesn't have.
     static let all: [Experiment] = (OreKeeper.bundledModelURL() == nil ? [] : [aimAtMe])
@@ -118,15 +124,19 @@ struct EarlyAccess: Equatable, Sendable {
     var isOn = false
     /// What the person chose for single experiments, by their ids.
     var choices: [String: Bool] = [:]
+    /// What nobody gets now, whatever they chose. It is never saved.
+    var atRest: Set<String> = []
 
-    init(isOn: Bool = false, choices: [String: Bool] = [:]) {
+    init(isOn: Bool = false, choices: [String: Bool] = [:], atRest: Set<String> = []) {
         self.isOn = isOn
         self.choices = choices
+        self.atRest = atRest
     }
 
-    init(in defaults: UserDefaults, isOffered: Bool = Self.isOffered) {
+    init(in defaults: UserDefaults, isOffered: Bool = Self.isOffered, atRest: Set<String> = Experiment.atRest) {
         isOn = isOffered && defaults.bool(forKey: Self.key)
         choices = defaults.dictionary(forKey: Self.choicesKey) as? [String: Bool] ?? [:]
+        self.atRest = atRest
     }
 
     func save(in defaults: UserDefaults) {
@@ -138,12 +148,13 @@ struct EarlyAccess: Equatable, Sendable {
     /// never saw the switch would get no other one, so it turns on by itself
     /// then, once. Whoever turned it off keeps it off.
     static func atLaunch(
-        in defaults: UserDefaults, build: String? = ownBuild, isOffered: Bool = Self.isOffered
+        in defaults: UserDefaults, build: String? = ownBuild, isOffered: Bool = Self.isOffered,
+        atRest: Set<String> = Experiment.atRest
     ) -> EarlyAccess {
         if isOffered, defaults.object(forKey: key) == nil, isEarly(build: build) {
             defaults.set(true, forKey: key)
         }
-        return EarlyAccess(in: defaults, isOffered: isOffered)
+        return EarlyAccess(in: defaults, isOffered: isOffered, atRest: atRest)
     }
 
     /// Early versions count in a second part, 153.1 and 153.2. The normal
@@ -165,7 +176,8 @@ struct EarlyAccess: Equatable, Sendable {
     /// The microphones ask the same from the saved settings, so it is decided only here.
     /// Intel Macs get none of it: nobody has timed it there.
     func tries(_ experiment: Experiment, isOffered: Bool = Self.isOffered) -> Bool {
-        (isOn || experiment.isForEverybody && isOffered) && (choices[experiment.id] ?? experiment.startsOn)
+        !atRest.contains(experiment.id) && (isOn || experiment.isForEverybody && isOffered)
+            && (choices[experiment.id] ?? experiment.startsOn)
     }
 
     /// Which of them have a row under the switch: what the person once chose otherwise, so
@@ -174,7 +186,8 @@ struct EarlyAccess: Equatable, Sendable {
     /// those for everybody.
     func rows(of experiments: [Experiment] = Experiment.all) -> [Experiment] {
         experiments.filter {
-            $0.asksThePerson || $0.isForEverybody && !$0.startsOn || (choices[$0.id] ?? $0.startsOn) != $0.startsOn
+            !atRest.contains($0.id)
+                && ($0.asksThePerson || $0.isForEverybody && !$0.startsOn || (choices[$0.id] ?? $0.startsOn) != $0.startsOn)
         }
     }
 
@@ -205,7 +218,7 @@ enum EarlyFeedback {
         version: String, system: String, early: EarlyAccess, experiments: [Experiment] = Experiment.all
     ) -> URL {
         let facts = ["Ramble \(version), macOS \(system)"]
-            + experiments.map { "\($0.title(.english)): \(early.tries($0) ? "on" : "off")" }
+            + experiments.filter { !early.atRest.contains($0.id) }.map { "\($0.title(.english)): \(early.tries($0) ? "on" : "off")" }
         var letter = URLComponents()
         letter.scheme = "mailto"
         letter.path = address

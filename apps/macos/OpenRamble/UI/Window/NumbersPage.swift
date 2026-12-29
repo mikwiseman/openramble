@@ -27,7 +27,7 @@ struct NumbersPage: View {
     var body: some View {
         let views = NumbersView.shown(
             isCovered: state.coverHistoryText,
-            readsLips: state.showsReadsMyLipsSetting || state.whispersAndLips.looks > 0,
+            readsLips: state.lipReadingBuildEnabled && (state.showsReadsMyLipsSetting || state.whispersAndLips.looks > 0),
             hasYear: days?.year != nil || days == nil
         )
         let view = views.contains(window.numbersView) ? window.numbersView : .days

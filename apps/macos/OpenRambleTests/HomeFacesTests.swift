@@ -211,14 +211,14 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(words?.map(\.text), ["hello"])
         XCTAssertNotNil(source.followingEnglish, "and once more, following the person's voice")
         XCTAssertNotNil(source.lipListeners)
-        XCTAssertTrue(EarlyAccess(in: harness.defaults).tries(.aimAtMe), "the microphones ask the saved settings")
+        XCTAssertTrue(EarlyAccess(in: harness.defaults, atRest: []).tries(.aimAtMe), "the microphones ask the saved settings")
 
         // Somebody turned it off once.
         state.early.choices[Experiment.aimAtMe.id] = false
         XCTAssertFalse(state.lipsAreReady)
         XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(Experiment.aimAtMe.title(nil)))
         XCTAssertNil(state.secondEarSource()?.sureEnglish)
-        XCTAssertFalse(EarlyAccess(in: harness.defaults).tries(.aimAtMe))
+        XCTAssertFalse(EarlyAccess(in: harness.defaults, atRest: []).tries(.aimAtMe))
         XCTAssertFalse(harness.makeState().isTrying(.aimAtMe), "it stays off")
 
         // Without "Only me" the English model reads the aimed sound all the same, and follows nobody.

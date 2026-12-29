@@ -148,6 +148,7 @@ extension AppState {
                 cleansOtherVoicesAllowed: cleansOtherVoices
             )
         }
+        voicePack.offersLipReader = lipReadingBuildEnabled
         voicePack.wishes = defaults
         voicePack.mayFetchModels = { [weak self] in self?.modelState.isReady == true }
         voicePack.onExtraModelsRemoved = { [weak self] in

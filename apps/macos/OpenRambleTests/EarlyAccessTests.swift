@@ -105,14 +105,14 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertFalse(EarlyAccess().tries(.aimAtMe, isOffered: true), "it waits until somebody switches it on")
         let wanted = EarlyAccess(choices: [Experiment.aimAtMe.id: true])
         wanted.save(in: defaults)
-        XCTAssertEqual(EarlyAccess(in: defaults).tries(.aimAtMe), EarlyAccess.isOffered)
+        XCTAssertEqual(EarlyAccess(in: defaults, atRest: []).tries(.aimAtMe), EarlyAccess.isOffered)
         XCTAssertFalse(wanted.tries(.aimAtMe, isOffered: false), "nobody has timed it on an Intel Mac")
         for early in [Experiment.whisperOwner, .otherRussian, .otherWhispers] {
             XCTAssertFalse(EarlyAccess().tries(early, isOffered: true), early.id)
         }
 
         EarlyAccess(choices: [Experiment.aimAtMe.id: false]).save(in: defaults)
-        XCTAssertFalse(EarlyAccess(in: defaults).tries(.aimAtMe, isOffered: true), "a person's own no stays")
+        XCTAssertFalse(EarlyAccess(in: defaults, atRest: []).tries(.aimAtMe, isOffered: true), "a person's own no stays")
     }
 
     func testEachExperimentHasItsOwnSwitch() {
@@ -223,7 +223,7 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertFalse(early.tries(.onlyLips))
         XCTAssertEqual(early.rows(of: [.onlyLips]).map(\.id), [Experiment.onlyLips.id])
         EarlyAccess(isOn: true, choices: [Experiment.onlyLips.id: true]).save(in: harness.defaults)
-        XCTAssertEqual(EarlyAccess(in: harness.defaults).tries(.onlyLips), EarlyAccess.isOffered)
+        XCTAssertEqual(EarlyAccess(in: harness.defaults, atRest: []).tries(.onlyLips), EarlyAccess.isOffered)
         XCTAssertFalse(EarlyAccess().tries(.onlyLips, isOffered: true), "a normal version has no such guesses")
     }
 

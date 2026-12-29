@@ -857,7 +857,10 @@ final class AppHarness {
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
     /// Optional hidden lip-reading test overrides (off by default so existing tests
     /// run with zero camera/reader work).
-    var lipReadingBuildEnabled: Bool = AppEnvironment.defaultLipReadingBuildEnabled
+    var lipReadingBuildEnabled: Bool = AppEnvironment.readsLips(whileAtRest: [])
+    /// The tests have everything, also what a version leaves at rest. What ships then says
+    /// `AtRestTests`.
+    var atRest: Set<String> = []
     var makeLipCameraOverride: (@Sendable () -> any LipCameraCapturing)?
     var makeLipJoinerOverride: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)?
     var makeLipVoiceMatcherOverride: (@Sendable (LipReadingPolicy.LocalModelPath) -> (any LipVoiceMatching)?)?
@@ -1022,7 +1025,7 @@ final class AppHarness {
                 lipReadingClock: lipReadingClockOverride ?? { LipMonotonicClock.seconds() },
                 lipReadingDeadline: lipReadingDeadlineOverride,
                 lipReadingLanguageDetector: lipReadingLanguageDetectorOverride ?? SecondEars.isEnglish
-            ).learning(in: lessons)
+            ).learning(in: lessons, atRest: atRest)
         )
     }
 
@@ -1142,9 +1145,9 @@ final class AppHarness {
 }
 
 private extension AppEnvironment {
-    func learning(in lessons: LessonCenter.Surroundings?) -> AppEnvironment {
+    func learning(in lessons: LessonCenter.Surroundings?, atRest: Set<String>) -> AppEnvironment {
         var environment = self
-        environment.lessons = lessons
+        (environment.lessons, environment.atRest) = (lessons, atRest)
         return environment
     }
 }
