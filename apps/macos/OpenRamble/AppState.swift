@@ -8,6 +8,7 @@ import Foundation
 import LocalASR
 import RambleDevices
 import SwiftUI
+import VoiceLessons
 import os
 
 /// Field diagnostics for the engine — numbers and reasons only, never words.
