@@ -359,6 +359,7 @@
   "take.sample": "Like this",
   "take.showAll": "Show all",
   "take.starting": "Turning on the microphone",
+  "take.tooShort": "Too short. Hold the key a little longer.",
   "take.truncated": "Stopped at 10 minutes. Typed what you said.",
   "take.voiceLocked": "Another voice. Nothing was typed.",
   "take.voiceLockedHeld": "Another voice. The audio is in History until you quit Ramble.",

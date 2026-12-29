@@ -352,6 +352,7 @@
   "take.sample": "Ovako",
   "take.showAll": "Prikaži sve",
   "take.starting": "Uključivanje mikrofona",
+  "take.tooShort": "Prekratko. Držite tipku još malo.",
   "take.truncated": "Zaustavljeno nakon 10 minuta. Upisano je što ste rekli.",
   "take.voiceLocked": "Drugi glas. Ništa nije upisano.",
   "take.voiceLockedHeld": "Drugi glas. Zvuk je u Povijesti dok ne zatvorite Ramble.",

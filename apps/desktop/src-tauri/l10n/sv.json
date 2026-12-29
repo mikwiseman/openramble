@@ -349,6 +349,7 @@
   "take.sample": "Så här",
   "take.showAll": "Visa allt",
   "take.starting": "Slår på mikrofonen",
+  "take.tooShort": "För kort. Håll ned tangenten lite längre.",
   "take.truncated": "Stoppades efter 10 minuter. Det du sa är skrivet.",
   "take.voiceLocked": "En annan röst. Inget skrevs.",
   "take.voiceLockedHeld": "En annan röst. Ljudet finns i Historik tills du avslutar Ramble.",

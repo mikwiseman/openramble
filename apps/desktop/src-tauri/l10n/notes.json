@@ -359,6 +359,7 @@
   "take.sample": "On the listening window itself, for two seconds after its size was changed, with nobody speaking: this is what it will look like. One to three words.",
   "take.showAll": "Button in the waiting panel to expand dictated text beyond four lines.",
   "take.starting": "Accessible label for the capsule while turning on the microphone.",
+  "take.tooShort": "A short press recorded sound but ended too soon to recognize it. Ask the person to hold the dictation key a little longer.",
   "take.truncated": "Capsule message when a dictation hit the ten-minute recording limit and typed what was heard.",
   "take.voiceLocked": "Voice Lock heard somebody else, so nothing was typed.",
   "take.voiceLockedHeld": "Voice Lock heard somebody else and the person keeps no history. The dictation is in the list until the app quits, in case Voice Lock was wrong.",

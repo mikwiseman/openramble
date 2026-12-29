@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Įrašo išsaugoti nepavyko: %@";
 " The recording couldn't be kept." = " Įrašo išsaugoti nepavyko.";
 " The recording is kept on this Mac for a few days" = " Įrašas kelias dienas saugomas šiame Mac kompiuteryje";
+"Too short. Hold the key a little longer." = "Per trumpai. Palaikykite klavišą nuspaustą kiek ilgiau.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofonas nieko neįrašė. Patikrinkite, ar pasirinktas tinkamas įvesties įrenginys ir ar jo garsas neišjungtas.";
 "The speech model is still getting ready. This dictation was kept." = "Kalbos modelis dar ruošiamas. Šis diktavimas išsaugotas.";
 "Transcribing took too long and was stopped." = "Atpažinimas užtruko per ilgai ir buvo sustabdytas.";

@@ -349,6 +349,7 @@
   "take.sample": "Näin",
   "take.showAll": "Näytä kaikki",
   "take.starting": "Käynnistetään mikrofonia",
+  "take.tooShort": "Liian lyhyt. Pidä näppäintä pohjassa vähän pidempään.",
   "take.truncated": "Pysähtyi 10 minuutin kohdalla. Sanomasi kirjoitettiin.",
   "take.voiceLocked": "Toinen ääni. Mitään ei kirjoitettu.",
   "take.voiceLockedHeld": "Toinen ääni. Sanelu on historiassa, kunnes lopetat Ramblen.",

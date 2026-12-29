@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " No se pudo guardar el audio: %@";
 " The recording couldn't be kept." = " No se pudo guardar el audio.";
 " The recording is kept on this Mac for a few days" = " El audio se guarda en este Mac unos días";
+"Too short. Hold the key a little longer." = "Demasiado corto. Mantén la tecla pulsada un poco más.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "El micrófono no grabó nada. Comprueba que esté seleccionada la entrada correcta y que no esté silenciada.";
 "The speech model is still getting ready. This dictation was kept." = "El modelo de voz aún se está preparando. Este dictado se ha guardado.";
 "Transcribing took too long and was stopped." = "La transcripción tardó demasiado y se detuvo.";

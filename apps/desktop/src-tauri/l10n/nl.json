@@ -349,6 +349,7 @@
   "take.sample": "Zo",
   "take.showAll": "Alles tonen",
   "take.starting": "Microfoon aanzetten",
+  "take.tooShort": "Te kort. Houd de toets iets langer ingedrukt.",
   "take.truncated": "Gestopt na 10 minuten. Wat je zei, is getypt.",
   "take.voiceLocked": "Andere stem. Er is niets getypt.",
   "take.voiceLockedHeld": "Andere stem. Je audio staat in Geschiedenis tot je Ramble afsluit.",

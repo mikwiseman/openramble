@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Nahrávku sa nepodarilo uchovať: %@";
 " The recording couldn't be kept." = " Nahrávku sa nepodarilo uchovať.";
 " The recording is kept on this Mac for a few days" = " Nahrávka zostane na tomto Macu niekoľko dní";
+"Too short. Hold the key a little longer." = "Príliš krátke. Podržte kláves o čosi dlhšie.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofón nič nenahral. Skontrolujte, či je vybrané správne vstupné zariadenie a či nie je stlmené.";
 "The speech model is still getting ready. This dictation was kept." = "Rečový model sa ešte pripravuje. Tento diktát zostal uložený.";
 "Transcribing took too long and was stopped." = "Prepisovanie trvalo príliš dlho a zastavilo sa.";

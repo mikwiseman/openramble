@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Ierakstu neizdevās saglabāt: %@";
 " The recording couldn't be kept." = " Ierakstu neizdevās saglabāt.";
 " The recording is kept on this Mac for a few days" = " Ieraksts dažas dienas tiek glabāts šajā Mac";
+"Too short. Hold the key a little longer." = "Par īsu. Turiet taustiņu nospiestu mazliet ilgāk.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofons neko neierakstīja. Pārbaudiet, vai ir atlasīta pareizā ievades ierīce un tai nav izslēgta skaņa.";
 "The speech model is still getting ready. This dictation was kept." = "Runas modelis vēl gatavojas. Šis diktāts ir saglabāts.";
 "Transcribing took too long and was stopped." = "Atpazīšana aizņēma pārāk ilgu laiku un tika apturēta.";

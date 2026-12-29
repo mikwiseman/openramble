@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Δεν ήταν δυνατή η διατήρηση της εγγραφής: %@";
 " The recording couldn't be kept." = " Δεν ήταν δυνατή η διατήρηση της εγγραφής.";
 " The recording is kept on this Mac for a few days" = " Η εγγραφή διατηρείται σε αυτό το Mac για λίγες ημέρες";
+"Too short. Hold the key a little longer." = "Πολύ σύντομο. Κρατήστε το πλήκτρο πατημένο λίγο ακόμα.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Το μικρόφωνο δεν κατέγραψε τίποτα. Βεβαιωθείτε ότι έχει επιλεγεί η σωστή συσκευή εισόδου και ότι δεν είναι σε σίγαση.";
 "The speech model is still getting ready. This dictation was kept." = "Το μοντέλο ομιλίας προετοιμάζεται ακόμη. Αυτή η υπαγόρευση κρατήθηκε.";
 "Transcribing took too long and was stopped." = "Η απομαγνητοφώνηση άργησε πολύ και σταμάτησε.";

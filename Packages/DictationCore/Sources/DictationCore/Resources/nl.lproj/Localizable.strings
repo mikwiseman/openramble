@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Kan de opname niet bewaren: %@";
 " The recording couldn't be kept." = " Kan de opname niet bewaren.";
 " The recording is kept on this Mac for a few days" = " De opname blijft een paar dagen op deze Mac bewaard";
+"Too short. Hold the key a little longer." = "Te kort. Houd de toets iets langer ingedrukt.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "De microfoon heeft niets opgenomen. Controleer of het juiste invoerapparaat is gekozen en niet is gedempt.";
 "The speech model is still getting ready. This dictation was kept." = "Het spraakmodel wordt nog klaargemaakt. Dit dictaat is bewaard.";
 "Transcribing took too long and was stopped." = "Transcriberen duurde te lang en is gestopt.";

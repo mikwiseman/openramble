@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Înregistrarea nu a putut fi păstrată: %@";
 " The recording couldn't be kept." = " Înregistrarea nu a putut fi păstrată.";
 " The recording is kept on this Mac for a few days" = " Înregistrarea este păstrată pe acest Mac câteva zile";
+"Too short. Hold the key a little longer." = "Prea scurt. Ține tasta apăsată puțin mai mult.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Microfonul nu a înregistrat nimic. Verificați dacă ați ales microfonul corect și dacă sunetul e activat.";
 "The speech model is still getting ready. This dictation was kept." = "Modelul de vorbire încă se pregătește. Această dictare a fost păstrată.";
 "Transcribing took too long and was stopped." = "Transcrierea a durat prea mult și a fost oprită.";

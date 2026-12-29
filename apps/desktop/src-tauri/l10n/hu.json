@@ -349,6 +349,7 @@
   "take.sample": "Így",
   "take.showAll": "Összes megjelenítése",
   "take.starting": "Mikrofon bekapcsolása",
+  "take.tooShort": "Túl rövid. Tartsa lenyomva a billentyűt egy kicsit tovább.",
   "take.truncated": "10 percnél leállt. Beírta, amit addig mondott.",
   "take.voiceLocked": "Másik hang. Semmi nem lett beírva.",
   "take.voiceLockedHeld": "Másik hang. A felvétel az Előzményekben van, amíg ki nem lép a Ramble-ből.",

@@ -352,6 +352,7 @@
   "take.sample": "Así",
   "take.showAll": "Mostrar todo",
   "take.starting": "Activando el micrófono",
+  "take.tooShort": "Demasiado corto. Mantén la tecla pulsada un poco más.",
   "take.truncated": "Detenido a los 10 minutos. Lo que dijiste está escrito.",
   "take.voiceLocked": "Otra voz. No se escribió nada.",
   "take.voiceLockedHeld": "Otra voz. Tu audio está en el historial hasta que salgas de Ramble.",

@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Ir-reġistrazzjoni ma setgħetx tinżamm: %@";
 " The recording couldn't be kept." = " Ir-reġistrazzjoni ma setgħetx tinżamm.";
 " The recording is kept on this Mac for a few days" = " Ir-reġistrazzjoni tinżamm fuq dan il-Mac għal ftit jiem";
+"Too short. Hold the key a little longer." = "Qasira wisq. Żomm il-buttuna magħfusa ftit iktar.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Il-mikrofonu ma rreġistra xejn. Iċċekkja li l-apparat tal-input it-tajjeb huwa magħżul u mhux imsikket.";
 "The speech model is still getting ready. This dictation was kept." = "Il-mudell tad-diskors għadu qed jitħejja. Din id-dettatura nżammet.";
 "Transcribing took too long and was stopped." = "It-traskrizzjoni damet wisq u twaqqfet.";

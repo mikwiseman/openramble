@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " לא ניתן היה לשמור את ההקלטה: %@";
 " The recording couldn't be kept." = " לא ניתן היה לשמור את ההקלטה.";
 " The recording is kept on this Mac for a few days" = " ההקלטה נשמרת ב-Mac זה לכמה ימים";
+"Too short. Hold the key a little longer." = "קצר מדי. החזיקו את המקש לחוץ עוד קצת.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "המיקרופון לא הקליט דבר. יש לוודא שנבחר התקן הקלט הנכון ושהוא לא מושתק.";
 "The speech model is still getting ready. This dictation was kept." = "מודל הדיבור עדיין מתכונן. ההכתבה הזו נשמרה.";
 "Transcribing took too long and was stopped." = "התמלול נמשך יותר מדי זמן ונעצר.";

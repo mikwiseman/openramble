@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Inspelningen kunde inte sparas: %@";
 " The recording couldn't be kept." = " Inspelningen kunde inte sparas.";
 " The recording is kept on this Mac for a few days" = " Inspelningen sparas på den här Macen i några dagar";
+"Too short. Hold the key a little longer." = "För kort. Håll ned tangenten lite längre.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofonen spelade inte in något. Kontrollera att rätt ingång är vald och att ljudet inte är avstängt.";
 "The speech model is still getting ready. This dictation was kept." = "Talmodellen förbereds fortfarande. Den här dikteringen finns kvar.";
 "Transcribing took too long and was stopped." = "Transkriberingen tog för lång tid och stoppades.";

@@ -2156,8 +2156,8 @@ public final class DictationController {
         }
     }
 
-    /// End a take that came out without a word: silence is thrown away with a
-    /// warning, and sound is kept for History.
+    /// End a take without words. Keep sound for History unless a brief press
+    /// left too little to recognize.
     ///
     /// `leftOutByLock` is a take Voice Lock left empty. Its sound is kept the
     /// same way, and only where it heard a voice and refused it is that the reason
@@ -2208,7 +2208,15 @@ public final class DictationController {
         let isRoom = isTouch && !leftOutByLock && isQuiet && !SilentTakePolicy.standsOut(heard)
         if !hadWords, empty || silent || isRoom || (isTouch && short) {
             await discard(recording.url, session: session)
-            if interruption == nil, isEmptyTap(recording) || (short && !empty && !silent) {
+            if interruption == nil, isEmptyTap(recording) {
+                return await finishWithoutInsertion(session: session)
+            }
+            if short && !empty && !silent {
+                // A late microphone can leave less sound than the length of the press.
+                if !isHandsFree, recording.duration >= SilentTakePolicy.tap, heard?.isEmpty == false {
+                    let hint = DictationNotice(kind: .info, message: L10n.tr("Too short. Hold the key a little longer."))
+                    await report(hint, session: session)
+                }
                 return await finishWithoutInsertion(session: session)
             }
             let silence = short ? DictationNotice(

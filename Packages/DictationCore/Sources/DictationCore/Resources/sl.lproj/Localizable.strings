@@ -327,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Posnetka ni bilo mogoče ohraniti: %@";
 " The recording couldn't be kept." = " Posnetka ni bilo mogoče ohraniti.";
 " The recording is kept on this Mac for a few days" = " Posnetek se nekaj dni hrani v tem Macu";
+"Too short. Hold the key a little longer." = "Prekratko. Tipko držite še malo dlje.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofon ni posnel ničesar. Preverite, ali je izbrana prava vhodna naprava in ali zvok ni izklopljen.";
 "The speech model is still getting ready. This dictation was kept." = "Govorni model se še pripravlja. Ta narek je shranjen.";
 "Transcribing took too long and was stopped." = "Prepisovanje je trajalo predolgo in je bilo ustavljeno.";
