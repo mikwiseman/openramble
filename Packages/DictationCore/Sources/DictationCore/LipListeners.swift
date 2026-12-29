@@ -11,12 +11,36 @@ public struct LipReading: Sendable {
     public let chances: @Sendable (_ sentences: [String]) async -> [[Double]]?
     /// The longest time of the sound without the mouth, in seconds (`LipFilm.gap`).
     var gap = 0.0
+    /// What was read between two cuts of a long film (`LipStretches`). Empty for a short one.
+    public internal(set) var parts: [Part]
+
+    /// One stretch of a long film. It knows nothing of the others.
+    public struct Part: Sendable {
+        /// Empty where the mouth wasn't seen, or said nothing.
+        public let sentence: String
+        /// Where in the sound the next one begins.
+        public let end: Double
+        /// As for a whole film.
+        public let chances: @Sendable (_ sentences: [String]) async -> [[Double]]?
+        /// As for a whole film.
+        var gap = 0.0
+
+        public init(sentence: String, end: Double, chances: @escaping @Sendable (_ sentences: [String]) async -> [[Double]]?) {
+            (self.sentence, self.end, self.chances) = (sentence, end, chances)
+        }
+    }
 
     public init(
         sentence: String, sureness: Double = -.infinity,
         chances: @escaping @Sendable (_ sentences: [String]) async -> [[Double]]?
     ) {
-        (self.sentence, self.sureness, self.chances) = (sentence, sureness, chances)
+        (self.sentence, self.sureness, self.chances, parts) = (sentence, sureness, chances, [])
+    }
+
+    /// A long film. Nobody asks about its whole sentence at once.
+    public init(parts: [Part], sureness: Double) {
+        sentence = parts.map(\.sentence).filter { !$0.isEmpty }.joined(separator: " ")
+        (self.sureness, self.parts, chances) = (sureness, parts, { _ in nil })
     }
 }
 
@@ -87,10 +111,13 @@ public struct LipListeners: Sendable {
     /// The sentence of a take that Voice 5.1 with Voice Lock heard as `first` and the
     /// English model as `second`. Nil where the rule without a camera decides.
     /// - Parameters:
+    ///   - times: when the words of `first` and `second` were said. A long whisper is decided
+    ///     stretch by stretch.
     ///   - isAlone: nobody else speaks in the room.
     ///   - isProven: the voice alone has shown that it is the person.
     func sentence(
-        first: String, second: String, isAlone: Bool, isProven: Bool, look: LipLook, in samples: [Float]
+        first: String, second: String, times: [[TwoReaders.Word]] = [[], []], isAlone: Bool, isProven: Bool, look: LipLook,
+        in samples: [Float]
     ) async -> Said? {
         let ears = LipTeam.words(first)
         let earsAgree = !ears.isEmpty && ears == LipTeam.words(second)
@@ -105,17 +132,11 @@ public struct LipListeners: Sendable {
         let isThePersons = look.mouth.isThePersons()
         if isSettled, isProven, !ears.isEmpty, isThePersons { return earsAgree ? Said(text: second, byMouth: false) : nil }
 
-        let heard = isAlone ? nil : own.flatMap { own -> String? in
-            switch LipTeam.heardBesideOthers(locked: first, english: second, following: own) {
-            case .english: second
-            case .following: own
-            case .locked, .lips: first
-            }
-        }
+        let ofTheEars = isAlone ? nil : own.map { Self.heardBesideOthers(first, second, $0) }
         func said(_ text: String, byMouth: Bool = false, lips: LipsSaid? = nil) -> Said {
             Said(text: text, byMouth: byMouth, lips: lips)
         }
-        let withoutLips = (earsAgree ? second : possible(heard, in: samples)).map { said($0) }
+        let withoutLips = (earsAgree ? second : possible(ofTheEars, in: samples)).map { said($0) }
         if let withoutLips { look.hasHeard(withoutLips) }
         guard let near = await likeness(samples).flatMap(Self.middle), let seen = await look.read() else { return withoutLips }
         let mayCount = look.mouth.mayCount(
@@ -135,8 +156,11 @@ public struct LipListeners: Sendable {
         if isSettled {
             return vouches(second) ? possible(second, in: samples).map { said($0, byMouth: true, lips: lips) } : unchanged
         }
-        guard let chosen = await choose(first, second, own, seen, near, in: samples),
-              seen.gap < Self.aWord || !Self.isOnlyAPart(chosen, of: isAlone ? second : withoutLips?.text) else { return unchanged }
+        let asked = seen.parts.isEmpty
+            ? await choose(first, second, own, seen, near, in: samples)
+            : await choose([first, second], own, times, seen.parts, near, isAlone: isAlone, in: samples)
+        guard let chosen = asked, !seen.parts.isEmpty || seen.gap < Self.aWord
+                || !Self.isOnlyAPart(chosen, of: isAlone ? second : withoutLips?.text) else { return unchanged }
         return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen), lips: lips) }
     }
 
@@ -181,6 +205,78 @@ public struct LipListeners: Sendable {
         case .lips?: english[2].written.isEmpty ? seen.sentence : english[2].written
         case nil: nil
         }
+    }
+
+    /// The same for a long whisper: every stretch of it is a sentence of its own, and the lips are
+    /// asked about nothing that was said in another one.
+    private func choose(
+        _ ears: [String], _ own: String?, _ times: [[TwoReaders.Word]], _ seen: [LipReading.Part], _ near: Double,
+        isAlone: Bool, in samples: [Float]
+    ) async -> String? {
+        let cuts = seen.dropLast().map(\.end), seconds = seen.last?.end ?? 0
+        func known(_ ear: Int, isSure: Bool = false) -> [LipStretches.Heard] {
+            times[ear].map { .init(text: $0.text, middle: ($0.start + $0.end) / 2, isSure: isSure) }
+        }
+        // Voice 5.1 knows best when a word was said.
+        let clock = times[0].count == ears[0].split(whereSeparator: \.isWhitespace).count ? known(0, isSure: true) : []
+        let second = LipStretches.timed(ears[1], own: known(1), beside: clock, lasting: seconds)
+        let first = clock.isEmpty ? LipStretches.timed(ears[0], own: known(0), beside: second, lasting: seconds) : clock
+        // It resembles the ear that heard the person.
+        let following = own.map { own in
+            let isFirst = LipTeam.distance(LipTeam.letters(own), LipTeam.letters(ears[0]))
+                < LipTeam.distance(LipTeam.letters(own), LipTeam.letters(ears[1]))
+            return LipStretches.timed(own, beside: isFirst ? first : second, lasting: seconds)
+        }
+        let lips = seen.map(\.sentence)
+        func parts(_ words: [LipStretches.Heard]) -> [String] { LipStretches.split(words, at: cuts, like: lips) }
+        let split = [parts(second), clock.isEmpty ? parts(first) : LipStretches.split(first, at: cuts), lips]
+            + (following.map { [parts($0)] } ?? [])
+        let whole = split.map { $0.filter { !$0.isEmpty }.joined(separator: " ") }
+        async let judged = judge(whole, samples)
+        var looked = seen.map { _ in split.map { _ in [Double]() } }
+        // The reader still has the last one before its eyes.
+        for (index, part) in seen.enumerated().reversed() where !part.sentence.isEmpty {
+            guard let chances = await part.chances(split.map { $0[index] }), chances.count == split.count else { return nil }
+            looked[index] = chances
+        }
+        guard let english = await judged, english.count == split.count, !Task.isCancelled,
+              let likely = Self.all(split.indices, { LipStretches.split(english[$0].chances, as: split[$0]) }) else { return nil }
+        let written = LipStretches.split(english[2].written, as: split[2])
+        let chosen = seen.indices.map { index -> String in
+            let said = split.indices.map { LipTeam.Sentence(split[$0][index], lips: looked[index][$0], english: likely[$0][index]) }
+            let following = said.dropFirst(3).first
+            let ears = following.map { isAlone ? said[0].text : Self.heardBesideOthers(said[1].text, said[0].text, $0.text) } ?? said[0].text
+            // Only the ears had this one.
+            guard !said[2].text.isEmpty else { return ears }
+            let best = switch LipTeam.choose(locked: said[1], english: said[0], lips: said[2], following: following, likeness: near) {
+            case .locked?: said[1].text
+            case .english?: said[0].text
+            case .following?: said[3].text
+            case .lips?: written?[index] ?? said[2].text
+            case nil: ""
+            }
+            return seen[index].gap >= Self.aWord && Self.isOnlyAPart(best, of: ears) ? ears : best
+        }
+        return chosen.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// What is written of three ears where the lips have no say.
+    private static func heardBesideOthers(_ first: String, _ second: String, _ own: String) -> String {
+        switch LipTeam.heardBesideOthers(locked: first, english: second, following: own) {
+        case .english: second
+        case .following: own
+        case .locked, .lips: first
+        }
+    }
+
+    /// All answers, or nil if one is missing.
+    private static func all<Asked: Sequence, Answer>(_ asked: Asked, _ answer: (Asked.Element) -> Answer?) -> [Answer]? {
+        var answers: [Answer] = []
+        for one in asked {
+            guard let found = answer(one) else { return nil }
+            answers.append(found)
+        }
+        return answers
     }
 
     /// Nobody says so much in so short a time, and no word is no sentence.

@@ -55,5 +55,26 @@ final class OreLipEyesTests: XCTestCase {
         let nothing = await missing.look(at: film)
         XCTAssertNil(nothing)
     }
+
+    /// Whose lips they are: the words with the film, and with nothing to see.
+    func testTheWordsAreLaidBesideTheFilmAndBesideABlackPicture() async throws {
+        let film = OreLipsReaderTests.makeCrops(frameCount: 9), eyes = OreLipEyes(modelPath: path)
+        let asked = await eyes.look(at: film, hearing: "the cat")
+        let told = try XCTUnwrap(asked)
+        let rows = await eyes.look(at: film)
+        XCTAssertEqual(told.rows, rows, "the same numbers that a lesson takes")
+        XCTAssertTrue(told.seen.isFinite && told.blind.isFinite && told.seen <= 0 && told.blind <= 0)
+        XCTAssertNotEqual(told.seen, told.blind)
+
+        let black = [UInt8](repeating: 0, count: film.lip.count)
+        let nothing = LipCropSequence(frameCount: 9, lip: black, face: black, faceSeen: film.faceSeen, firstFrameTimestamp: 0)
+        let blind = await eyes.look(at: nothing, hearing: "the cat")
+        XCTAssertEqual(try XCTUnwrap(blind).seen, told.blind)
+        eyes.rest()
+        let again = await eyes.look(at: film, hearing: "the cat")
+        XCTAssertEqual(again, told)
+        let silent = await eyes.look(at: film, hearing: " ")
+        XCTAssertNil(silent)
+    }
 }
 #endif

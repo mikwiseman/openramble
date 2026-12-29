@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble stratil z dohľadu vašu tvár. Nehýbte sa a skúste to znova.";
 "That was too long for lip reading. Try a shorter sentence." = "Na odčítavanie z pier to bolo príliš dlhé. Skúste kratšiu vetu.";
 "Lip reading works only in English. Try again in English." = "Odčítavanie z pier funguje len v angličtine. Skúste to znova, po anglicky.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Na odčítavanie z pier treba vstavaný mikrofón MacBooku a krátku vetu.";
 "That was too quiet. Try again, closer to the Mac." = "Bolo to príliš tiché. Skúste to znova, bližšie k Macu.";
 "That didn’t sound like you. Try again, a little louder." = "Neznelo to ako vy. Skúste to znova, trochu hlasnejšie.";
 "Whisper softly in English and look at the camera." = "Šepkajte ticho po anglicky a pozerajte sa do kamery.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "Vypnete to slovami „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble si nie je istý, že ste to boli vy. Kliknite radšej na „%@“ v Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Ak to vložíte, Ramble sa naučí aj váš šepot.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble sa učí, ako sa hýbu vaše pery. Uchováva len čísla a len v tomto Macu.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Smie sa Ramble učiť, ako sa hýbu vaše pery? Uchováva len čísla a len v tomto Macu.";

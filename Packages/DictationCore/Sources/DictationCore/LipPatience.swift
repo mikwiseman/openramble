@@ -6,11 +6,23 @@ import Foundation
 /// without them then. But beside somebody who talks, the lips often know the one sentence
 /// that is right, and a right sentence after two seconds beats a wrong one after one.
 enum LipPatience {
-    /// From the key to the words, at the very most.
-    static let longest: Duration = .milliseconds(2_500)
+    /// From the key to the words, at the very most. Whoever whispered for half a minute waits a
+    /// second longer: ears and lips have more to read then.
+    static func longest(for seconds: Double) -> Duration {
+        .milliseconds(2_500) + .milliseconds(50) * tooLong(seconds)
+    }
+
     /// Kept free at the end: the sentences are still compared once the lips have answered.
-    /// Lips that come later than that leave the choice to the ears.
-    static let toChoose: Duration = .milliseconds(300)
+    /// Lips that come later than that leave the choice to the ears. A long whisper is compared
+    /// stretch by stretch (`LipStretches`).
+    static func toChoose(for seconds: Double) -> Duration {
+        .milliseconds(300) + .milliseconds(25) * tooLong(seconds)
+    }
+
+    /// The seconds that the lip reader doesn't read at once.
+    private static func tooLong(_ seconds: Double) -> Double {
+        max(0, min(seconds, LipReadingPolicy.longestWhisperSeconds) - LipReadingPolicy.longestTakeSeconds)
+    }
 
     /// - Parameters:
     ///   - ordinary: what the second recognizer has left.
@@ -29,7 +41,7 @@ enum LipPatience {
     /// How long the English model may take where the lips can choose. Without its words they
     /// aren't asked at all, so it doesn't have to be quicker than they are. A Mac that is
     /// short of memory reads both models from the disk again.
-    static func forTheEnglishModel(ordinary: Duration, left: Duration?) -> Duration {
+    static func forTheEnglishModel(ordinary: Duration, left: Duration?, toChoose: Duration = toChoose(for: 0)) -> Duration {
         guard let left else { return ordinary }
         return max(ordinary, left - toChoose * 2)
     }

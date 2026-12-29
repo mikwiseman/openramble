@@ -27,7 +27,14 @@ public final class OreLipEyes: @unchecked Sendable {
     private let queue = DispatchQueue(label: "is.waiwai.dictation.lip-eyes", qos: .userInitiated)
     private var open: Open?
 
-    public init(modelPath: LipReadingPolicy.LocalModelPath) { path = modelPath }
+    /// The whole reader, as everybody has it: what a person's lessons brought must not vouch for the next one.
+    private let witness: OreLipsReader
+
+    public convenience init(modelPath: LipReadingPolicy.LocalModelPath) {
+        self.init(modelPath: modelPath, witness: OreLipsReader(modelPath: modelPath))
+    }
+
+    init(modelPath: LipReadingPolicy.LocalModelPath, witness: OreLipsReader) { (path, self.witness) = (modelPath, witness) }
 
     /// Nil where the file can't be opened, or the film is none.
     public func look(at film: LipCropSequence) async -> LipRows? {
@@ -42,6 +49,44 @@ public final class OreLipEyes: @unchecked Sendable {
     /// The lesson is over, and the memory goes back.
     public func rest() {
         queue.async { [self] in open = nil }
+        witness.rest()
+    }
+
+    // MARK: - Whose lips they are
+
+    /// What the eyes gave for a film, and how likely the reader finds words with it and with nothing to
+    /// see: the mean of the natural logarithm for each piece of a word, and for the end.
+    public struct Testimony: Sendable, Equatable {
+        public let rows: LipRows
+        public let seen, blind: Double
+    }
+
+    /// Whether these lips said `text` nobody can tell from the voice. A film of somebody else makes the
+    /// words hardly likelier than a black picture does.
+    public func look(at film: LipCropSequence, hearing text: String) async -> Testimony? {
+        let words = text.split(whereSeparator: \.isWhitespace).flatMap { LipJoin.spoken(String($0)) }
+        guard film.isValid, film.frameCount > 0, !words.isEmpty else { return nil }
+        func chance() -> Double? {
+            var before = witness.initialPrefix, sum = 0.0
+            witness.expect([words])
+            for word in words {
+                let said = witness.word(after: before, word: word)
+                guard said.score.isFinite else { return nil }
+                (sum, before) = (sum + said.score, said.next)
+            }
+            let end = witness.end(after: before)
+            return end.isFinite ? (sum + end) / Double(before.count + 1) : nil
+        }
+        func show(_ lip: [UInt8], _ face: [UInt8]) async -> Bool {
+            let take = DictationSessionID()
+            guard await witness.begin(take), await witness.feed(lip: lip, face: face, frameCount: film.frameCount, for: take),
+                  await witness.finishFilm(take, within: nil) else { return false }
+            return witness.turn(to: 0..<film.frameCount, of: take)
+        }
+        let nothing = [UInt8](repeating: 0, count: film.lip.count)
+        guard await show(film.lip, film.face), let rows = witness.filmRows, let seen = chance(),
+              await show(nothing, nothing), let blind = chance() else { return nil }
+        return Testimony(rows: rows, seen: seen, blind: blind)
     }
 
     private final class Open {

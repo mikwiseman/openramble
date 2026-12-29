@@ -20,7 +20,7 @@ extension LessonCenter.Surroundings {
         )
     }
 
-    private static func nightNow(disk: URL) -> LessonNight {
+    static func nightNow(disk: URL) -> LessonNight {
         var night = LessonNight()
         night.isOnCharger = IOPSGetTimeRemainingEstimate() == kIOPSTimeRemainingUnlimited
         night.isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled

@@ -114,6 +114,10 @@ final class PrivacyInventoryTests: XCTestCase {
             date: sampleDate,
             appCategory: .notes
         )
+        // It waits for the next lesson of the lips.
+        let waits = try XCTUnwrap(historyStore.load().first?.id)
+        try LipLessonShelf(in: personalLips).lay(EyeNumbers(reader: 1, width: 1, words: [], numbers: [1]), of: waits)
+        harness.defaults.set(true, forKey: AppState.learnsFromDictationsKey)
 
         // 3. Launch AppState — migrates legacy keys, hardens Personal & manual folders.
         let state = harness.makeState()
@@ -264,6 +268,7 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertTrue(fm.fileExists(atPath: lipSums.path), "Delete my voice leaves LipSums to the lips’ own Delete button")
         XCTAssertTrue(fm.fileExists(atPath: personalLips.appending(path: "lips.json").path))
         XCTAssertFalse(fm.fileExists(atPath: personalLips.appending(path: LipLessonDesk.name).path), "gone since the start")
+        XCTAssertTrue(fm.fileExists(atPath: personalLips.appending(path: LipLessonShelf.name).path))
         XCTAssertTrue(fm.fileExists(atPath: personalRoot.path), "Delete my voice leaves the personal model to its own delete button")
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: "ramble-stats.json").path))
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: WhispersAndLipsStore.fileName).path))

@@ -103,7 +103,7 @@ final class OnlyLipsTests: XCTestCase {
 
     private func dictate(
         _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
-        signs: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = ContinuousClock(),
+        signs: [Double]? = nil, ofOne: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = ContinuousClock(),
         rewrites: Bool = false, whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
@@ -134,7 +134,8 @@ final class OnlyLipsTests: XCTestCase {
             source.deadlineClock = clock
             return source
         } }
-        if signs != nil {
+        if let ofOne { controller.signsOfOneMicrophone = { _ in AimSigns(ofOne) } }
+        if signs != nil || ofOne != nil {
             // An English model that hears nothing either, and the ears that ask the lips beside it.
             var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
             ear.sureEnglish = { _ in [] }
@@ -187,7 +188,7 @@ final class OnlyLipsTests: XCTestCase {
         }
         for (signs, expectsEnglish) in [([1.0, 0, 0, 0, 0, 0], true), ([0, 1, 0, 0, 0, 0], true), ([1, 0, 0, 0, 0, 0], false)] {
             let clock = HandClock(), slow = Film(reading: {
-                clock.advance(by: LipPatience.longest)
+                clock.advance(by: LipPatience.longest(for: 4))
                 // Whoever waits for the clock goes first.
                 try? await Task.sleep(for: .milliseconds(100))
             })
@@ -206,6 +207,25 @@ final class OnlyLipsTests: XCTestCase {
             XCTAssertEqual(unseen.finished.map(\.holdReason), [nil], "\(hidden)")
             XCTAssertEqual(unseen.reports.last, .noFace, "\(hidden)")
         }
+    }
+
+    /// AirPods, or the lid closed: nothing was aimed. The network hears in one microphone, too, that
+    /// somebody whispers, and then the lips are asked beside the ears.
+    func testAWhisperOfOneMicrophoneAsksTheLipsToo() async throws {
+        let whisper = [0.1, 0.05, 0.7, 0.15, 0, 0], heard = "Send the blue folder to the printer."
+        XCTAssertEqual(AimSigns(whisper)?.isWhisper, false, "with three it would have to be surer")
+        for (ofOne, isAsked, reason) in [
+            (whisper, true, LipsReport.Outcome.noSay), ([0, 0, 0.9, 0.1, 0, 0], false, .spokenAloud), ([0.2, 0, 0.1, 0, 0.7, 0], false, .notAimed),
+        ] {
+            let film = Film()
+            let out = try await dictate(film, heard: heard, isOn: false, ofOne: ofOne)
+            XCTAssertEqual(film.asked.count, isAsked ? 1 : 0, "\(ofOne)")
+            XCTAssertEqual(out.typed, [heard], "\(ofOne)")
+            XCTAssertEqual(out.reports.last, reason, "\(ofOne)")
+        }
+        let film = Film()
+        _ = try await dictate(film, heard: heard, isOn: false, withCamera: false, ofOne: whisper)
+        XCTAssertEqual(film.asked.count, 0)
     }
 
     /// With Rewrite it would be an instruction. That never goes into the text itself.

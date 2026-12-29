@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble a perdu votre visage de vue. Ne bougez pas et réessayez.";
 "That was too long for lip reading. Try a shorter sentence." = "C’était trop long pour la lecture sur les lèvres. Essayez une phrase plus courte.";
 "Lip reading works only in English. Try again in English." = "La lecture sur les lèvres ne fonctionne qu’en anglais. Réessayez en anglais.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "La lecture sur les lèvres demande le micro du MacBook et une phrase courte.";
 "That was too quiet. Try again, closer to the Mac." = "Ce n’était pas assez fort. Réessayez, plus près du Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Cela ne ressemblait pas à votre voix. Réessayez, un peu plus fort.";
 "Whisper softly in English and look at the camera." = "Chuchotez doucement en anglais et regardez la caméra.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "Pour désactiver, dites « %@ ».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble n’est pas sûr que c’était vous. Cliquez plutôt sur « %@ » dans Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Si vous le collez, Ramble apprend aussi votre chuchotement.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble apprend comment bougent vos lèvres. Il ne garde que des nombres, et seulement sur ce Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Ramble peut-il apprendre comment bougent vos lèvres ? Il ne garde que des nombres, et seulement sur ce Mac.";

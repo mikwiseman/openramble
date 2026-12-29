@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble перестав бачити ваше обличчя. Не рухайтеся й спробуйте ще раз.";
 "That was too long for lip reading. Try a shorter sentence." = "Для читання по губах це задовго. Спробуйте коротше речення.";
 "Lip reading works only in English. Try again in English." = "Читання по губах працює лише англійською. Спробуйте ще раз, англійською.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Для читання по губах потрібні вбудований мікрофон MacBook і коротке речення.";
 "That was too quiet. Try again, closer to the Mac." = "Було затихо. Спробуйте ще раз, ближче до Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Не схоже на ваш голос. Спробуйте ще раз, трохи гучніше.";
 "Whisper softly in English and look at the camera." = "Тихо шепочіть англійською і дивіться в камеру.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "Щоб вимкнути, скажіть «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не впевнений, що це були ви. Натисніть «%@» у Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Якщо вставити, Ramble запам’ятає і ваш шепіт.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble вчиться розуміти, як рухаються ваші губи. Він зберігає лише числа й лише на цьому Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Чи можна Ramble вчитися розуміти, як рухаються ваші губи? Він зберігає лише числа й лише на цьому Mac.";

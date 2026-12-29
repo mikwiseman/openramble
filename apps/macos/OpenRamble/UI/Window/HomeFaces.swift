@@ -17,6 +17,8 @@ enum LipsHelp: Equatable {
     /// The last whisper went in without them.
     case tooBusy
     case ready
+    /// They work, and Ramble may not learn them yet (`lipsMayLearn`).
+    case mayLearn
     /// Something else is missing, by its name.
     case other(String)
 
@@ -24,7 +26,7 @@ enum LipsHelp: Equatable {
     /// shut, and the picture is as still as with the switch off.
     var letsThemBeRead: Bool {
         switch self {
-        case .nothing, .tooBusy, .ready: true
+        case .nothing, .tooBusy, .ready, .mayLearn: true
         case .camera, .fetching, .failed, .download, .onlyMe, .other: false
         }
     }
@@ -32,7 +34,7 @@ enum LipsHelp: Equatable {
     /// It asks for a click, so it may not end under the days.
     var needsTheClick: Bool {
         switch self {
-        case .camera, .failed, .download, .onlyMe: true
+        case .camera, .failed, .download, .onlyMe, .mayLearn: true
         case .nothing, .fetching, .tooBusy, .ready, .other: false
         }
     }
@@ -42,7 +44,7 @@ enum LipsHelp: Equatable {
     var bringsTheEnglish: Bool {
         switch self {
         case .download, .fetching, .failed: true
-        case .nothing, .camera, .onlyMe, .tooBusy, .ready, .other: false
+        case .nothing, .camera, .onlyMe, .tooBusy, .ready, .mayLearn, .other: false
         }
     }
 
@@ -53,6 +55,7 @@ enum LipsHelp: Equatable {
         var needsOnlyMe = false
         var wasLate = false
         var isReady = false
+        var asksToLearn = false
         var missing: String?
     }
 
@@ -72,7 +75,7 @@ enum LipsHelp: Equatable {
         } else if facts.wasLate {
             .tooBusy
         } else if facts.isReady {
-            .ready
+            facts.asksToLearn ? .mayLearn : .ready
         } else {
             facts.missing.map(LipsHelp.other) ?? .nothing
         }
@@ -137,18 +140,24 @@ struct LipsQuestion: Equatable {
     }
 
     let words: String
+    /// Whoever says yes to it also lets Ramble learn their lips (`AppState.lipsMayLearn`).
+    let willLearn: Bool
 
     /// The whole of what happens to "Only me", said on its own where that is all that is new.
     static func alsoOnlyMe(language: AppLanguage? = nil) -> String {
         L10n.mac("This also turns on “%@”.", HearsChoice.onlyMe.title(language: language), language: language)
     }
 
-    init?(bytes: Int64, asksForCamera: Bool, isOnlyMe: Bool, first: First, language: AppLanguage? = nil) {
-        guard bytes > 0 || asksForCamera || first != .nothing else { return nil }
+    init?(
+        bytes: Int64, asksForCamera: Bool, isOnlyMe: Bool, first: First, willLearn: Bool = false, language: AppLanguage? = nil
+    ) {
+        guard bytes > 0 || asksForCamera || willLearn || first != .nothing else { return nil }
+        self.willLearn = willLearn
         let size = bytes.formatted(.byteCount(style: .file).locale((language ?? L10n.shared.language).locale))
         words = [
             ReadsMyLipsCopy.whatFor(language: language),
             L10n.mac("The camera is on only while you hold the key, and no picture is saved.", language: language),
+            willLearn ? ReadsMyLipsCopy.learns(language: language) : nil,
             bytes > 0 ? L10n.mac("One download, %@.", size, language: language) : nil,
             first.words(language),
             isOnlyMe || !first.knowsVoice ? nil : Self.alsoOnlyMe(language: language),
@@ -217,6 +226,7 @@ struct HomeFacesView: View {
             if window.asksAboutLips, let question = state.lipsQuestion {
                 LipsAsk(words: question.words, isTight: sheet.width < 700) {
                     window.asksAboutLips = false
+                    if question.willLearn { state.lipsMayLearn = true }
                     turnOnLips()
                 } no: {
                     window.asksAboutLips = false
@@ -426,6 +436,7 @@ extension LipsHelp {
         case let .failed(problem): problem
         case .onlyMe: L10n.mac("Works together with “%@”.", HearsChoice.onlyMe.title())
         case .tooBusy: ReadsMyLipsCopy.tooBusy()
+        case .mayLearn: ReadsMyLipsCopy.mayLearn()
         case let .other(missing): missing
         }
     }
@@ -449,6 +460,12 @@ struct LipsButton: View {
             Button(L10n.mac("Download · %@ MB", String(megabytes)), action: state.fetchLipsModels).buttonStyle(.pill)
         case .onlyMe: VoiceForTheLips(state: state) { window.carryOut($0) }
         case .ready: TryItButton(state: state, window: window, scene: .lips)
+        case .mayLearn:
+            HStack(spacing: 8) {
+                Button(L10n.tr("Allow")) { state.lipsMayLearn = true }
+                Button(L10n.tr("No")) { state.lipsMayLearn = false }
+            }
+            .buttonStyle(.pill)
         case .nothing, .fetching, .tooBusy, .other: EmptyView()
         }
     }

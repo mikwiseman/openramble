@@ -55,9 +55,14 @@ extension AppState {
 
     /// The camera of a dictation, whose film the lesson sees once more.
     func lessonCamera(_ camera: any LipCameraCapturing) -> any LipCameraCapturing {
-        guard lipLesson?.stage == .reading || isReadingForLips else { return camera }
+        let isLesson = lipLesson?.stage == .reading || isReadingForLips
+        guard isLesson || syncEverydayLips() != nil && knowsYourMouth else { return camera }
         return LipLessonCamera(camera) { [weak self] session, film in
             Task { @MainActor [weak self] in
+                guard isLesson else {
+                    self?.everydayLips?.saw(film, in: session)
+                    return
+                }
                 self?.lipLesson?.saw(film, in: session)
                 self?.readingLesson?.saw(film, in: session)
             }

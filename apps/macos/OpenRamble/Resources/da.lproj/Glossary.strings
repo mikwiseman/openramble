@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble kunne ikke længere se dit ansigt. Sid stille, og prøv igen.";
 "That was too long for lip reading. Try a shorter sentence." = "Det var for langt til læbeaflæsning. Prøv en kortere sætning.";
 "Lip reading works only in English. Try again in English." = "Læbeaflæsning virker kun på engelsk. Prøv igen på engelsk.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Læbeaflæsning kræver MacBooks egen mikrofon og en kort sætning.";
 "That was too quiet. Try again, closer to the Mac." = "Det var for lavt. Prøv igen, tættere på din Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Det lød ikke som dig. Prøv igen, lidt højere.";
 "Whisper softly in English and look at the camera." = "Hvisk stille på engelsk, og kig på kameraet.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "Slå det fra ved at sige »%@«.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble er ikke sikker på, at det var dig. Klik i stedet på »%@« i Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Hvis du indsætter det, lærer Ramble også din hvisken.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble lærer, hvordan dine læber bevæger sig. Den gemmer kun tal, kun på denne Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Må Ramble lære, hvordan dine læber bevæger sig? Den gemmer kun tal, kun på denne Mac.";

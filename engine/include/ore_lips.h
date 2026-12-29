@@ -172,6 +172,11 @@ int        ore_lips_wears(const ore_lips * lips);
 // trim or close. No picture can be made of it again, but it is one person's face
 // at work: whoever keeps it keeps it like the voice.
 const float * ore_lips_rows(const ore_lips * lips);
+// Ends the feeding of a film that is too long to be read at once: only the eyes
+// look at the rest, and [frames][dim] of their numbers go to `out_rows`, which has
+// room for `room` frames. Nothing is encoded. ore_lips_encode_rows then reads one
+// stretch of them after another.
+ore_status    ore_lips_finish_rows(ore_lips * lips, float * out_rows, int room);
 // Encodes a film from what the eyes gave for it instead of from its pictures.
 ore_status    ore_lips_encode_rows(ore_lips * lips, const float * rows, int n_frames, float * out_enc);
 

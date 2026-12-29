@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble ma baqax jara wiċċek. Tiċċaqlaqx u erġa’ pprova.";
 "That was too long for lip reading. Try a shorter sentence." = "Dak kien twil wisq għall-qari tax-xufftejn. Ipprova sentenza iqsar.";
 "Lip reading works only in English. Try again in English." = "Il-qari tax-xufftejn jaħdem bl-Ingliż biss. Erġa’ pprova bl-Ingliż.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Il-qari tax-xufftejn jeħtieġ il-mikrofonu tal-MacBook stess u sentenza qasira.";
 "That was too quiet. Try again, closer to the Mac." = "Dak kien baxx wisq. Erġa’ pprova, eqreb lejn il-Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Dak ma nstemax bħalek. Erġa’ pprova, ftit ogħla.";
 "Whisper softly in English and look at the camera." = "Fesfes bil-mod bl-Ingliż u ħares lejn il-kamera.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "Biex titfih, għid “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble mhux ċert li kont int. Minflok ikklikkja fuq “%@” f’Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Jekk twaħħalha, Ramble jitgħallem ukoll it-tpespis tiegħek.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble jitgħallem kif jiċċaqalqu xufftejk. Iżomm biss numri, u fuq dan il-Mac biss.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Ramble jista’ jitgħallem kif jiċċaqalqu xufftejk? Iżomm biss numri, u fuq dan il-Mac biss.";

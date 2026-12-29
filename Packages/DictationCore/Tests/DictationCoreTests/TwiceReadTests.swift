@@ -398,6 +398,60 @@ final class TwiceReadTests: XCTestCase {
         )
     }
 
+    /// A film of 22 seconds, read in as many stretches as there are sentences, 4 seconds each.
+    /// - Parameter asked: gets what the lips are asked about in each of them.
+    private func longLook(_ sentences: [String], asked: @escaping @Sendable (Int, [String]) -> Void = { _, _ in }) -> LipLook {
+        let mouth = KnownMouth()
+        _ = mouth.mayCount(lips: "see you tomorrow", locked: "see you tomorrow", english: "", likeness: 0.4)
+        mouth.accept(.forAWhile)
+        return LipLook(mouth: mouth) {
+            LipReading(parts: sentences.enumerated().map { index, sentence in
+                LipReading.Part(sentence: sentence, end: Double(index + 1) * 4 - 0.3) { texts in
+                    asked(index, texts)
+                    return texts.map { text in
+                        guard !text.isEmpty else { return [] }
+                        return Array(repeating: text == sentence ? -0.1 : -4, count: text.split(separator: " ").count + 1)
+                    }
+                }
+            }, sureness: -0.1)
+        }
+    }
+
+    private final class Asked: @unchecked Sendable {
+        private let lock = NSLock()
+        private var all: [Int: [String]] = [:]
+        subscript(part: Int) -> [String]? { lock.withLock { all[part] } }
+        func add(_ part: Int, _ texts: [String]) { lock.withLock { all[part] = texts } }
+    }
+
+    /// Four words in each stretch, a word a second. The colleague is louder in the first, the
+    /// second has it wrong in the last, and nobody saw the mouth in the middle.
+    func testALongWhisperIsDecidedStretchByStretch() async throws {
+        let asked = Asked()
+        let look = longLook(["call him in march", "", "bring the green cup"], asked: { asked.add($0, $1) })
+        let read = try await read(
+            "Call him in March and send the file bring the clean cup",
+            source(hears: "so I told him and send the file bring the green cup", likeness: 0.4), look, samples: 352_000
+        )
+        guard case let .text(text, _, _, _) = read else { return XCTFail("\(read)") }
+        XCTAssertEqual(LipTeam.words(text), LipTeam.words("call him in march and send the file bring the green cup"))
+        XCTAssertEqual(asked[0], ["so I told him", "Call him in March", "call him in march"], "and nothing of another stretch")
+        XCTAssertNil(asked[1], "no mouth to ask")
+        XCTAssertEqual(asked[2], ["bring the green cup", "bring the clean cup", "bring the green cup"])
+    }
+
+    /// Beside a loud colleague only the reading that follows the voice has the person, and the lips
+    /// know better what it has wrong.
+    func testTheLipsWriteAStretchOfALongWhisper() async throws {
+        let read = try await read(
+            "", source(hears: "so I told him that we go now", likeness: 0.4, following: "call him in marsh bring the green cup"),
+            longLook(["call him in march", "bring the green cup"]),
+            samples: 352_000
+        )
+        guard case let .text(text, _, _, _) = read else { return XCTFail("\(read)") }
+        XCTAssertEqual(LipTeam.words(text), LipTeam.words("call him in march bring the green cup"))
+    }
+
     /// `own` is what the second one hears while it follows the person's voice.
     private func source(hears text: String?, likeness: Float, following own: String? = nil) -> SecondEarSource {
         var source = source(hears: text)
@@ -473,7 +527,11 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(wait(.seconds(2), alone: true, proven: true, agree: false), .seconds(2), "a soft whisper")
         XCTAssertEqual(wait(nil, alone: false, proven: false), .milliseconds(600), "no camera")
         XCTAssertEqual(wait(.milliseconds(200), alone: false, proven: true), .milliseconds(600), "never shorter than ever")
-        XCTAssertLessThanOrEqual(LipPatience.longest, .milliseconds(2_500))
+        XCTAssertEqual(LipPatience.longest(for: 3), .milliseconds(2_500))
+        XCTAssertEqual(LipPatience.longest(for: 12), .milliseconds(2_500))
+        XCTAssertEqual(LipPatience.longest(for: 30), .milliseconds(3_400), "ears and lips have more to read")
+        XCTAssertEqual(LipPatience.toChoose(for: 12), .milliseconds(300))
+        XCTAssertEqual(LipPatience.toChoose(for: 24), .milliseconds(600), "compared stretch by stretch")
     }
 
     /// The second one has 600 seconds, the lips 2,000. The clock stands until somebody sleeps
@@ -518,7 +576,7 @@ final class TwiceReadTests: XCTestCase {
 
     /// Too late even for that: whoever follows the person's voice was through long ago.
     func testLipsThatNeverAnswerLeaveTheChoiceToTheReadingThatFollowsTheVoice() async throws {
-        let end = Duration.seconds(2_000) - LipPatience.toChoose
+        let end = Duration.seconds(2_000) - LipPatience.toChoose(for: 0)
         let read = try await readSlowly(lipsAfter: .seconds(9_000), sleeper: end, then: end)
         guard case .text("call him in march", _, false, _) = read else { return XCTFail("\(read)") }
     }
@@ -584,7 +642,7 @@ final class TwiceReadTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(100))
             clock.advance(to: clock.start + .seconds(600))
             if sees, hasLips {
-                await clock.hasSleeper(until: clock.start + .seconds(2_600) - LipPatience.toChoose * 2)
+                await clock.hasSleeper(until: clock.start + .seconds(2_600) - LipPatience.toChoose(for: 0) * 2)
                 clock.advance(to: clock.start + .seconds(900))
                 guard case .text(_, _, _, .some) = try await reading.value else { return XCTFail("the lips had no say") }
                 XCTAssertNil(isLate.currentValue)

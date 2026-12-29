@@ -15,8 +15,12 @@ import Foundation
 public enum LipReadingPolicy {
     /// Post-key-up latency budget from CAMERA.md ("ready within 1 s after release").
     public static let defaultDeadline: Duration = .milliseconds(1_000)
-    /// By design, takes over 12 seconds keep the ordinary transcript without lip assistance.
+    /// What the lip reader reads at once. Longer takes keep the ordinary transcript without lip
+    /// assistance, whispers aside.
     public static let longestTakeSeconds: Double = 12
+    /// A longer whisper is read stretch by stretch (`LipStretches`), as long as the English model
+    /// hears it at once (`SecondEarSource.longestTake`).
+    public static let longestWhisperSeconds: Double = 30
     /// Fixed lip weight from `files/scripts/graph.py` (`lam = 0.7`).
     public static let lipWeight: Double = LipJoin.lipWeight
     /// Fixed word bonus from `files/scripts/graph.py` (`bonus = 2.1`).

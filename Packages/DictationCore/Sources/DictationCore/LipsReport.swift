@@ -12,7 +12,7 @@ public struct LipsReport: Sendable, Equatable {
         /// Another reason, like a take that was cancelled or heard without Voice Lock.
         case notAsked = "not-asked"
         case tooLate = "too-late"
-        /// Longer than the reader takes (`LipReadingPolicy.longestTakeSeconds`).
+        /// Longer than the reader takes (`LipReadingPolicy.longestWhisperSeconds`).
         case tooLong = "too-long"
         /// The camera went on and gave nothing.
         case noPictures = "no-pictures"
@@ -92,7 +92,7 @@ public struct LipsReport: Sendable, Equatable {
         case notEnglish
         /// "More accurate English" isn't here.
         case noEnglishModel
-        /// Another microphone than the MacBook's own ones, or a very long dictation.
+        /// Too little of a voice in the sound of one microphone.
         case notAimed
         /// The Mac was too busy, or has no memory for the reader.
         case tooBusy
@@ -119,8 +119,9 @@ public struct LipsReport: Sendable, Equatable {
     }
 
     /// Why the lips can't be asked about this take, known as soon as the key is up.
-    static func reason(_ signs: AimSigns?, hasEnglishModel: Bool) -> Outcome? {
-        guard let signs else { return .notAimed }
+    /// - Parameter isInPieces: too long to be aimed at in one go, so the signs stand for pieces of it.
+    static func reason(_ signs: AimSigns?, isInPieces: Bool = false, hasEnglishModel: Bool) -> Outcome? {
+        guard let signs else { return isInPieces ? .tooLong : .notAimed }
         if signs.isNobody(firstWords: 1) { return .nobodySpoke }
         if !signs.isWhisper { return .spokenAloud }
         return hasEnglishModel ? nil : .noEnglishModel

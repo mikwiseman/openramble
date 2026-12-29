@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble kaotas teie näo silmist. Püsige paigal ja proovige uuesti.";
 "That was too long for lip reading. Try a shorter sentence." = "See oli huultelt lugemiseks liiga pikk. Proovige lühemat lauset.";
 "Lip reading works only in English. Try again in English." = "Huultelt lugemine töötab ainult inglise keeles. Proovige uuesti inglise keeles.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Huultelt lugemiseks on vaja MacBooki enda mikrofoni ja lühikest lauset.";
 "That was too quiet. Try again, closer to the Mac." = "See oli liiga vaikne. Proovige uuesti, Macile lähemal.";
 "That didn’t sound like you. Try again, a little louder." = "See ei kõlanud teie moodi. Proovige uuesti, veidi valjemini.";
 "Whisper softly in English and look at the camera." = "Sosistage vaikselt inglise keeles ja vaadake kaamerasse.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "Väljalülitamiseks öelge „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble pole kindel, et see olite teie. Klõpsake selle asemel Ramble’is „%@“.";
 "If you paste it, Ramble also learns your whisper." = "Kui selle kleebite, õpib Ramble ka teie sosinat.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble õpib, kuidas teie huuled liiguvad. Alles jäävad ainult arvud ja ainult selles Macis.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Kas Ramble tohib õppida, kuidas teie huuled liiguvad? Alles jäävad ainult arvud ja ainult selles Macis.";
