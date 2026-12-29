@@ -81,11 +81,12 @@ final class SettingsSearchTests: XCTestCase {
     }
 
     /// A whisper is explained and tried at "My voice". What Ramble decides by itself has no
-    /// row, so the search doesn't lead to one. What waits for a switch is found by its name.
+    /// row, so the search doesn't lead to one, and to nothing that rests. What waits for a
+    /// switch is found by its name.
     func testAWhisperIsFoundWhereItIsTried() {
         XCTAssertEqual(Setting.matching("whisper", language: .english).first, .voice)
         XCTAssertEqual(Setting.matching("шёпот", language: .russian).first, .voice)
-        let rows = Set(EarlyAccess().rows().map(\.id))
+        let rows = Set(EarlyAccess(atRest: Experiment.atRest).rows().map(\.id))
         for language in AppLanguage.allCases {
             let known = Setting.tryEarly.searchEntry(language: language).hints
             for experiment in Experiment.all {
