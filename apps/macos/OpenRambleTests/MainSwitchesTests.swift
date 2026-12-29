@@ -255,6 +255,30 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertTrue(state.isOn(.lips))
     }
 
+    /// The lips are asked only about a whisper that the three microphones heard, and those wait
+    /// for a habit otherwise. Where the lips may see, already the first whisper has them.
+    func testWhereTheLipsMaySeeTheThreeMicrophonesComeAtOnce() async throws {
+        harness.lipReadingBuildEnabled = true
+        let state = try await makeState(), microphones = OreThreeMicProvider(isEnabled: { false })
+        state.threeMicProvider = microphones
+        state.voiceLockEnabled = true
+        XCTAssertTrue(state.isVoiceLockActive)
+        XCTAssertFalse(microphones.readsLips, "nobody pays for lips that are off")
+        state.readsMyLips = true
+        XCTAssertTrue(microphones.readsLips)
+        state.voiceLockEnabled = false
+        XCTAssertFalse(microphones.readsLips, "they rest")
+        state.voiceLockEnabled = true
+        XCTAssertTrue(microphones.readsLips)
+
+        // The app starts with them on.
+        let next = OreThreeMicProvider(isEnabled: { false })
+        state.threeMicProvider = next
+        XCTAssertTrue(next.readsLips)
+        state.turnOffLips()
+        XCTAssertFalse(next.readsLips)
+    }
+
     /// The camera was turned on for a voice that Ramble knows. Without that voice it is off, and
     /// a new one doesn't bring it back.
     func testDeletingTheVoiceTurnsTheLipsOff() async throws {

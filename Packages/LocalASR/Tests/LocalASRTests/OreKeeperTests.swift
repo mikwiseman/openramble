@@ -169,6 +169,22 @@ final class OreKeeperTests: XCTestCase {
         ).wantsThreeMicrophones())
     }
 
+    /// Beside loud colleagues the first whisper isn't noticed, and the lips are only asked about
+    /// what the three heard. So with them on the three come from the first dictation on.
+    func testWhoseLipsAreReadGetsTheThreeAtOnce() throws {
+        let keepers = OreKeeperLoader()
+        try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
+        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true }, keepers: keepers)
+        XCTAssertFalse(provider.wantsThreeMicrophones())
+        provider.readsLips = true
+        XCTAssertTrue(provider.wantsThreeMicrophones())
+        let voice = try XCTUnwrap(AimSigns([0, 0, 0, 1, 0, 0]))
+        for _ in 0..<3 { provider.heard([Float](repeating: 0, count: 16_000), signs: [voice]) }
+        XCTAssertTrue(provider.wantsThreeMicrophones(), "also after they spoke aloud")
+        provider.readsLips = false
+        XCTAssertFalse(provider.wantsThreeMicrophones())
+    }
+
     /// 48 kHz as the MacBook gives them: the aimed sound is exactly the take at 16 kHz.
     func testATakeOfTheMacBookIsAimedWholeAndUpToAPause() throws {
         let keepers = OreKeeperLoader()

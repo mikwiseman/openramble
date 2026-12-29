@@ -1913,6 +1913,7 @@ public final class AppState {
             }
             lipLearningConsentChanged()
             switchOnWhatTheLipsNeed()
+            tellMicrophonesOfTheVoice()
             voicePack.updatePlan()
             askForLipsCamera()
             switchesMayDiffer()
@@ -10652,8 +10653,12 @@ public final class AppState {
         let hasVoice = voiceLockEnabled && !isReadingLines && diarizationModelState.isReady
             && diarizationModelDirectory != nil && !readyProfiles.isEmpty
         threeMicProvider?.knowsVoice = hasVoice
+        let readLips = threeMicProvider?.readsLips == true
+        threeMicProvider?.readsLips = isLipReadingSwitchActive && lipsMaySee && !isReadingLines
         // Switched off within the minute after a whisper: the ordinary microphone comes back now.
-        if !isTrying(.aimAtMe) { MicrophoneCapture.stopWantingThreeMicrophones() }
+        if !isTrying(.aimAtMe) || readLips && threeMicProvider?.wantsThreeMicrophones() == false {
+            MicrophoneCapture.stopWantingThreeMicrophones()
+        }
         threeMicProvider?.prepareToAim { [weak provider = threeMicProvider] in
             guard let provider, provider.aims(), provider.wantsThreeMicrophones() else { return }
             MicrophoneCapture.getThreeMicrophonesReady()

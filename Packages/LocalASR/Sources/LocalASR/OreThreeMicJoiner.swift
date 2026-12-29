@@ -629,6 +629,7 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     private var directionStore: OreThreeMicDirectionStore?
     private var voiceIsKnown = false
     private var whisperIsKnown = false
+    private var lipsAreRead = false
     private var habit: WhisperHabit
     private let onHabit: @Sendable (Bool) -> Void
     private var onAimedWhisper: (@Sendable ([Float]) -> Void)?
@@ -680,14 +681,22 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         set { lock.withLock { whisperIsKnown = newValue } }
     }
 
+    /// The camera reads lips in the next dictation. They are asked only about a whisper that the
+    /// three heard, so nobody waits for a habit: already the first one counts.
+    public var readsLips: Bool {
+        get { lock.withLock { lipsAreRead } }
+        set { lock.withLock { lipsAreRead = newValue } }
+    }
+
     public func isEnabled() -> Bool { aims() || (enabledCheck() && knowsVoice) }
 
     /// Whether the small network aims the next take. It hears by itself who speaks to
     /// the laptop, so it needs no taught voice.
     public func aims() -> Bool { aimCheck() && keepers.loaded != nil }
 
-    /// The network aims whispers. Nobody else needs it, and everybody else would pay for it.
-    public func wantsThreeMicrophones() -> Bool { !aims() || lock.withLock { habit.isWhispering } }
+    /// The network aims whispers. Nobody else needs it, and everybody else would pay for it with
+    /// a later start.
+    public func wantsThreeMicrophones() -> Bool { !aims() || lock.withLock { lipsAreRead || habit.isWhispering } }
 
     /// So much of a take tells whether it is whispered, and more would only cost power.
     static let telling = 10 * 16_000
