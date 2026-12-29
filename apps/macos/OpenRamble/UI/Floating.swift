@@ -238,8 +238,8 @@ struct SidebarGround: View {
 
 /// What the first run stands on, which has the whole window and no list. A window is no control, so
 /// this is no glass: it is the Mac's own material under a window, the desk shines softly through it,
-/// and the buttons on it can be glass. It turns solid by itself for whoever asked for that, and in a
-/// window that is not in front.
+/// and the buttons on it can be glass. It turns solid by itself for whoever asked for that. It stays
+/// awake behind other windows: macOS asks for its permissions in front of this one.
 struct StageGround: View {
     /// Over a black desk in the light, and over a white one in the dark, grey words keep 4.5:1.
     static let paper = 0.6
@@ -247,7 +247,7 @@ struct StageGround: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        SystemGround(material: .underWindowBackground)
+        SystemGround(material: .underWindowBackground, state: .active)
             .overlay { Bauspiel.Palette.ground.opacity(contrast == .increased ? 1 : Self.paper) }
             .accessibilityHidden(true)
     }
@@ -256,12 +256,13 @@ struct StageGround: View {
 /// A material of the Mac's own that shows what lies behind the window.
 private struct SystemGround: NSViewRepresentable {
     let material: NSVisualEffectView.Material
+    var state = NSVisualEffectView.State.followsWindowActiveState
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let ground = NSVisualEffectView()
         ground.material = material
         ground.blendingMode = .behindWindow
-        ground.state = .followsWindowActiveState
+        ground.state = state
         return ground
     }
 
