@@ -4,7 +4,6 @@
     early.py                    build, check and publish the commit that is checked out here
     early.py --try              everything but publishing; the next call without it publishes that image
     early.py --after-round      build and check, wait for the word about the round of tests, then publish
-    early.py here               put the finished image that waits onto this Mac already
     early.py word green         say it for the commit that is checked out here, or `word red`, where gh is signed in
     early.py --from-nothing     first forget what was compiled for the versions before
     early.py --rest-elsewhere   another Mac runs the tests that come afterwards
@@ -42,7 +41,6 @@ from __future__ import annotations
 import argparse
 import fcntl
 import hashlib
-import importlib.util
 import json
 import os
 import plistlib
@@ -71,7 +69,6 @@ LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/Laun
               "/Support/lsregister")
 HOME = Path.home() / ".openramble/early"
 FOLDER = HOME / "folder"
-APPLICATIONS = Path("/Applications")
 # Finished images that are not out yet, each with its symbols in a folder named after its number.
 TRIED = "tried"
 # How another machine says what came of its round of tests: a status of the commit at GitHub,
@@ -527,11 +524,11 @@ def check_keys() -> None:
     said("gh", "auth", "status")
 
 
-def number_for(feed: str, project: str, waiting: list[str] = []) -> str:
+def number_for(feed: str, project: str, made: list[str] = []) -> str:
     out = entries(feed)
     tags = re.findall(r"refs/tags/early-([0-9]+\.[0-9]+)$", said("git", "ls-remote", "--tags", "origin", "early-*"), re.M)
     return next_number([e["build"] for e in out if not e["channel"]],
-                       tags + [e["build"] for e in out if e["channel"]] + waiting, project)
+                       tags + [e["build"] for e in out if e["channel"]] + made, project)
 
 
 def parts(number: str) -> tuple[int, ...]:
@@ -613,47 +610,11 @@ def finished_before(sha: str, following: str) -> Made | None:
                key=lambda made: parts(made.number), default=None)
 
 
-def swap_in():
-    """The program that changes the installed Ramble in one step. Only `here` needs it."""
-    spec = importlib.util.spec_from_file_location("swap_in", ROOT / "scripts/swap-in.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def here(number: str = "") -> None:
-    """The person at this Mac tries a version first: before its round of tests is through, and before
-    others are offered it. Its number stays, so the feed doesn't offer them the same one again."""
-    waiting = [made for made in kept() if number in ("", made.number)]
-    if not waiting:
-        raise Stop("No such image waits here. `early.py --try` or `--after-round` makes one.")
-    made = max(waiting, key=lambda one: parts(one.number))
-    swap = swap_in()
-    mac = swap.Mac(APPLICATIONS, swap.INSTALLED, opens=True)
-    installed = swap.info_of(mac.app)["CFBundleVersion"]
-    if parts(installed) >= parts(made.number):
-        raise Stop(f"This Mac has {installed} already, and {made.number} is not newer.")
-    if any((swap.DATA / "Recordings/.incomplete").glob("*")):
-        raise Stop("Ramble is recording. Quitting it would ask a question on the screen. Try again afterwards.")
-    before = HOME / "before-here/OpenRamble.app"
-    shutil.rmtree(before.parent, ignore_errors=True)
-    before.parent.mkdir(parents=True)
-    swap.clone(mac.app, before)
-    with app_in(made.image) as new:
-        was_open = mac.running()
-        if was_open:
-            mac.quit()
-        try:
-            mac.put(new)
-        except swap.Refused as trouble:
-            if was_open:
-                mac.stays_open()
-            raise Stop(f"{trouble} The old one is still there.") from None
-    if was_open and not mac.stays_open():
-        mac.put(before)
-        raise Stop(f"{made.number} does not stay open on this Mac. {installed} is back"
-                   f"{' and open.' if mac.stays_open() else ', but does not stay open either.'}")
-    print(f"This Mac has {made.number} now, from {made.commit[:8]}. Before it was {installed}, which lies in {before}.")
+def ever_made() -> list[str]:
+    """The number of every image that was finished here, also of those that nobody published: one of
+    them may be on somebody's Mac, which is not offered another version with the same number."""
+    log = HOME / "times.jsonl"
+    return re.findall(r'^\{"build": "(\d+\.\d+)"', log.read_text(), re.M) if log.exists() else []
 
 
 def forget_old_ones() -> None:
@@ -715,8 +676,8 @@ def forward(trying: bool, say: str, rest_elsewhere: bool = False, after_round: b
         raise Stop(f"Nobody could read what is new: write docs/release-notes/{version}.md.")
     notes = (f"{say.strip()}\n\n" if say else "") + written.read_text()
     made = None if trying else finished_before(sha, number_for(feed, build))
-    # A finished one that isn't out yet keeps its number, so two of them can wait side by side.
-    number = made.number if made else number_for(feed, build, [one.number for one in kept()])
+    # A number is given once, so two finished ones can wait side by side.
+    number = made.number if made else number_for(feed, build, ever_made())
     print(f"→ {version}, early version {number}, from {sha[:8]}")
 
     steps = Steps(HOME / f"logs/{number}")
@@ -728,8 +689,9 @@ def forward(trying: bool, say: str, rest_elsewhere: bool = False, after_round: b
         with tempfile.TemporaryDirectory() as folder:
             image, symbols = make(steps, number, sha, version, folder)
             made = keep(number, sha, image, symbols, check_finished(steps, image, feed))
-    if trying:
         report(steps, number, sha, time.monotonic() - begun, True)
+        print(f"It lies in {made.image}")
+    if trying:
         return
     if rest_elsewhere:  # Otherwise the folder is still needed, for the tests that come afterwards.
         next_one()
@@ -827,8 +789,6 @@ def main(words: list[str]) -> int:
     elif words[:1] == ["take-out"] and len(words) == 2:
         take_out(words[1])
         print(f"{words[1]} is no longer offered.")
-    elif words[:1] == ["here"] and len(words) in (1, 2):
-        here(*words[1:])
     elif words[:1] == ["word"] and len(words) in (2, 3):
         say_word(words[1], *(words[2:] or ["HEAD"]))
     else:
