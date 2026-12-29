@@ -20,9 +20,9 @@ public struct AimSigns: Sendable, Equatable {
     var whisper: Double { whisperBeside + whisperAlone }
     /// Everything that is done for a whisper begins here: the second reading, the lips, the
     /// question whose whisper it is.
-    var isWhisper: Bool {
-        isOfOneMicrophone ? whisper >= Self.whisperOfOneMicrophone && nobody < 0.5 : whisper >= Self.whisperFrom
-    }
+    var isWhisper: Bool { soundsWhispered && !(isOfOneMicrophone && nobody >= 0.5) }
+    /// The same, whatever one microphone says about "nobody".
+    var soundsWhispered: Bool { whisper >= (isOfOneMicrophone ? Self.whisperOfOneMicrophone : Self.whisperFrom) }
     static let whisperFrom = 0.5
     /// The network was made for three microphones, but a whisper has no pitch in one either: it
     /// finds most of them, unless others are louder, and hardly ever takes a voice for one.

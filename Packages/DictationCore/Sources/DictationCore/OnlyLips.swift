@@ -47,7 +47,7 @@ enum OnlyLips {
             guard let signs, isEnglish, words.count >= OnlyLips.fewestWords else { return false }
             guard expectsEnglish || TwoReaders.isSureOfEnglish(words) else { return false }
             let certainties = words.map(\.certainty).sorted()
-            return signs.whisper >= AimSigns.whisperOfOneMicrophone && certainties[(certainties.count - 1) / 2] >= OnlyLips.leastCertainty
+            return signs.soundsWhispered && certainties[(certainties.count - 1) / 2] >= OnlyLips.leastCertainty
         }
         var english: String { words.map(\.text).joined(separator: " ") }
     }

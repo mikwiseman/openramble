@@ -2523,7 +2523,7 @@ public final class DictationController {
             // Also where Voice Lock refused a voice: a colleague's words don't take the person's from their lips.
             // In a room that hums a soft whisper looks like a voice, too.
             let isSoft = isQuiet || SilentTakePolicy.isSoft(heard)
-            let wasWhispered = (recording.aimSigns?.whisper ?? 0) >= AimSigns.whisperOfOneMicrophone
+            let wasWhispered = recording.aimSigns?.soundsWhispered == true
             if await wasReadFromTheLips(refusedAVoice: voiceWasRefused && !isSoft && !wasWhispered) { return }
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
