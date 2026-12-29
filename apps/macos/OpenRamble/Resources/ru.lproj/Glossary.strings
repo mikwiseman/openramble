@@ -169,7 +169,6 @@
 "25 languages" = "25 языков";
 "New speech model" = "Новая речевая модель";
 "Remove Hebrew…" = "Удалить иврит…";
-"Ready" = "Готово";
 "You choose when to install" = "Когда установить, решаете вы";
 "The report has none of your words. Nobody gets it until you send it" = "Ваших слов в отчёте нет. Никто его не получит, пока вы его не отправите";
 "Save a report" = "Сохранить отчёт";
@@ -262,7 +261,6 @@
 "Made with" = "Из чего сделано";
 
 /* VoicePage */
-"Read it again" = "Прочитать ещё раз";
 "Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble знает ваш голос. В кафе, где рядом говорит незнакомец, он запишет вот что:";
 "If Ramble didn’t know your voice, it would write this:" = "Если бы Ramble не знал вашего голоса, он записал бы вот что:";
 "If Ramble didn’t know your voice, it would write nothing." = "Если бы Ramble не знал вашего голоса, он не записал бы ничего.";
@@ -270,7 +268,6 @@
 "Test it in café noise" = "Проверить в шуме кафе";
 
 /* SettingsRecordings */
-"None yet" = "Пока нет";
 "Delete the voice of %@" = "Удалить голос: %@";
 "Name a person in a recording, and Ramble can remember their voice" = "Дайте человеку в записи имя, и Ramble сможет запомнить его голос";
 "Kept only on this Mac" = "Хранится только на этом Mac";
@@ -459,7 +456,6 @@
 "Close" = "Закрыть";
 "Clear" = "Очистить";
 "Speak your first sentence." = "Произнесите первую фразу.";
-"Hold the key, say a sentence, and let go. Your words appear below." = "Зажмите клавишу, скажите фразу и отпустите. Слова появятся ниже.";
 "Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Универсальный доступ выключен, поэтому попробуйте прямо здесь. Ввод в другие приложения можно включить позже.";
 "That is how it works. Turn on Accessibility in Settings to type in any app." = "Вот так это работает. Включите Универсальный доступ в настройках, чтобы печатать в любом приложении.";
 "Try saying" = "Попробуйте сказать";
@@ -468,8 +464,6 @@
 "Speak a test sentence" = "Сказать пробную фразу";
 "Allow typing" = "Разрешить ввод";
 "What’s New in Ramble" = "Что нового в Ramble";
-"Everything here runs on this Mac." = "Всё здесь работает на этом Mac.";
-"Find this anytime in the Help menu." = "В любой момент доступно в меню «Справка».";
 "Try it now" = "Попробовать";
 "Hide demo" = "Скрыть";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Услышьте, как Ramble оставляет ваш голос и отсекает незнакомца рядом.";
@@ -526,14 +520,9 @@
 "The day I said it most: %@" = "Чаще всего за день: %@";
 "The picture shows the last eight weeks." = "На картинке последние восемь недель.";
 "Another word" = "Другое слово";
-"No whispers yet." = "Шёпота пока не было.";
-"Hold the key and whisper something. Ramble counts from now on." = "Держите клавишу и прошепчите что-нибудь. Ramble считает с этого момента.";
 "%@ whispered." = "%@ шёпотом.";
 "Dictations: %@" = "Диктовок: %@";
 "Counted since %@" = "Считаем с %@";
-"No lip reading yet." = "Чтения по губам пока не было.";
-"Ramble reads my lips when I whisper in English, and counts from now on." = "Ramble читает по моим губам, когда я шепчу по-английски, и считает с этого момента.";
-"Ramble can read my lips when I whisper in English." = "Ramble может читать по моим губам, когда я шепчу по-английски.";
 "%@ changed by lip reading." = "Изменено чтением по губам: %@.";
 "Above the line: the words I said. Below it: the words lip reading changed." = "Над линией слова, которые я говорю. Под ней слова, которые изменило чтение по губам.";
 "Changed: %@" = "Изменено: %@";
@@ -547,7 +536,6 @@
 "Say hello." = "Скажите «привет».";
 "The key is to the right of the space bar. Let go when you are done." = "Клавиша справа от пробела. Закончили? Отпустите клавишу.";
 "Let go when you are done. Your words appear below." = "Закончили? Отпустите клавишу. Слова появятся ниже.";
-"The grass bends when Ramble hears you." = "Трава качается, когда Ramble вас слышит.";
 "Ramble hears you." = "Ramble вас слышит.";
 "Red means the microphone is on." = "Красный цвет значит, что микрофон включён.";
 "Next" = "Дальше";
@@ -560,7 +548,6 @@
 "Hold %@ and whisper." = "Держите %@ и шепчите.";
 "Whisper a sentence." = "Прошепчите фразу.";
 "Ramble notices that you whisper." = "Ramble сам заметит, что вы шепчете.";
-"Hold the same key as always. Ramble notices that you whisper." = "Держите ту же клавишу, что и всегда. Ramble сам заметит, что вы шепчете.";
 "“Nobody else has to hear this.”" = "«Больше никому не нужно это слышать.»";
 "Whispering works in any app, too." = "Шептать тоже можно в любом приложении.";
 "Lip reading added the underlined words." = "Подчёркнутые слова добавило чтение по губам.";
@@ -573,7 +560,6 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Микрофон стоит на %@. Прибавьте или говорите ближе.";
 "Turn it up" = "Прибавить";
 "Too quiet to hear. Your microphone is at %@." = "Слишком тихо, не слышно. Микрофон стоит на %@.";
-"Hold %@ and speak, or whisper." = "Держите %@ и говорите или шепчите.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера включена, только пока вы диктуете, и ни один кадр не сохраняется.";
 "One download, %@." = "Одна загрузка, %@.";
 "This also turns on “%@”." = "Вместе с этим включится «%@».";
@@ -595,7 +581,6 @@
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble ещё и смотрит на ваши губы, чтобы лучше понимать шёпот, когда рядом говорят.";
 "An experiment." = "Эксперимент.";
 "Whisper this" = "Прошепчите";
-"Whisper this in English" = "Прошепчите по-английски";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Одних губ пока мало. Шепчите чуть громче.";
 "Let Ramble learn my lips" = "Научить читать мои губы";
 "Hold %@ and read aloud." = "Держите %@ и читайте вслух.";
@@ -623,13 +608,11 @@
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble не смог прочитать это по губам. Попробуйте ещё раз, чуть отчётливее.";
 "Nothing to write yet. Hold the key while you speak." = "Пока нечего записать. Держите клавишу, пока говорите.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не разобрал слов. Попробуйте ещё раз, чуть громче.";
-"English whispers come out best with “%@”." = "Шёпот на английском лучше всего выходит с «%@».";
 "Aim the microphones at me" = "Направлять микрофоны на меня";
 "When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Когда вы диктуете снова в течение минуты, MacBook слышит вас громче, а комнату тише";
 "Without a sound it works only sometimes." = "Без звука получается лишь иногда.";
 "“%@” is on." = "«%@» включено.";
 "“%@” is off." = "«%@» выключено.";
-"You can also say “%@”." = "Голосом: «%@».";
 "Ramble, only me" = "Ramble, только я";
 "Ramble, everyone" = "Ramble, слушай всех";
 "Ramble, read my lips" = "Ramble, читай по губам";

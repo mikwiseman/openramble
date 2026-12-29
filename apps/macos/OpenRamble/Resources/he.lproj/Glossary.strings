@@ -169,7 +169,6 @@
 "25 languages" = "25 שפות";
 "New speech model" = "מודל דיבור חדש";
 "Remove Hebrew…" = "הסרת העברית…";
-"Ready" = "מוכן";
 "You choose when to install" = "ההחלטה מתי להתקין היא שלך";
 "The report has none of your words. Nobody gets it until you send it" = "הדוח לא כולל אף מילה שלך. הוא לא מגיע לאף אחד עד ששולחים אותו";
 "Save a report" = "שמירת דוח";
@@ -262,7 +261,6 @@
 "Made with" = "נוצר בעזרת";
 
 /* VoicePage */
-"Read it again" = "לקרוא שוב";
 "Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble מכיר את הקול שלך. בבית קפה, כשאדם זר מדבר לידך, הוא כותב את זה:";
 "If Ramble didn’t know your voice, it would write this:" = "אם Ramble לא היה מכיר את הקול שלך, הוא היה כותב את זה:";
 "If Ramble didn’t know your voice, it would write nothing." = "אם Ramble לא היה מכיר את הקול שלך, הוא לא היה כותב כלום.";
@@ -270,7 +268,6 @@
 "Test it in café noise" = "לנסות עם רעש של בית קפה";
 
 /* SettingsRecordings */
-"None yet" = "עדיין אין";
 "Delete the voice of %@" = "מחיקת הקול של %@";
 "Name a person in a recording, and Ramble can remember their voice" = "נותנים שם לדובר בהקלטה, ו-Ramble יוכל לזכור את הקול";
 "Kept only on this Mac" = "נשמר רק ב-Mac הזה";
@@ -459,7 +456,6 @@
 "Close" = "סגירה";
 "Clear" = "ניקוי";
 "Speak your first sentence." = "אמרו את המשפט הראשון שלכם.";
-"Hold the key, say a sentence, and let go. Your words appear below." = "החזיקו את המקש, אמרו משפט ושחררו. המילים יופיעו למטה.";
 "Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "הרשאת נגישות כבויה, אז אפשר לנסות כאן. תוכלו לאפשר הקלדה ביישומים אחרים בכל עת.";
 "That is how it works. Turn on Accessibility in Settings to type in any app." = "ככה זה עובד. הפעילו נגישות בהגדרות כדי להקליד בכל יישום.";
 "Try saying" = "נסו לומר";
@@ -468,8 +464,6 @@
 "Speak a test sentence" = "לומר משפט ניסיון";
 "Allow typing" = "לאפשר הקלדה";
 "What’s New in Ramble" = "מה חדש ב‑Ramble";
-"Everything here runs on this Mac." = "הכול כאן פועל ב-Mac הזה.";
-"Find this anytime in the Help menu." = "זמין בכל עת בתפריט העזרה.";
 "Try it now" = "לנסות עכשיו";
 "Hide demo" = "הסתרת הדגמה";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "שמעו איך Ramble שומר על הקול שלכם ומסנן זר שמדבר לידכם.";
@@ -526,14 +520,9 @@
 "The day I said it most: %@" = "היום שבו אמרתי אותה הכי הרבה: %@";
 "The picture shows the last eight weeks." = "התמונה מראה את שמונת השבועות האחרונים.";
 "Another word" = "מילה אחרת";
-"No whispers yet." = "עוד אין לחישות.";
-"Hold the key and whisper something. Ramble counts from now on." = "מחזיקים את המקש ולוחשים משהו. Ramble סופר מעכשיו.";
 "%@ whispered." = "%@ בלחישה.";
 "Dictations: %@" = "הכתבות: %@";
 "Counted since %@" = "נספר מאז %@";
-"No lip reading yet." = "עדיין לא הייתה קריאת שפתיים.";
-"Ramble reads my lips when I whisper in English, and counts from now on." = "‏Ramble קורא את השפתיים שלי בזמן לחישה באנגלית, וסופר מעכשיו.";
-"Ramble can read my lips when I whisper in English." = "‏Ramble יכול לקרוא את השפתיים שלי בזמן לחישה באנגלית.";
 "%@ changed by lip reading." = "%@ שונו בקריאת שפתיים.";
 "Above the line: the words I said. Below it: the words lip reading changed." = "מעל הקו: המילים שאמרתי. מתחת לקו: המילים שקריאת השפתיים שינתה.";
 "Changed: %@" = "שונו: %@";
@@ -547,7 +536,6 @@
 "Say hello." = "אמרו שלום.";
 "The key is to the right of the space bar. Let go when you are done." = "המקש נמצא מימין למקש הרווח. בסיום משחררים.";
 "Let go when you are done. Your words appear below." = "בסיום משחררים. המילים יופיעו למטה.";
-"The grass bends when Ramble hears you." = "הדשא מתכופף כש-Ramble שומע אותך.";
 "Ramble hears you." = "‏Ramble שומע אותך.";
 "Red means the microphone is on." = "אדום אומר שהמיקרופון פועל.";
 "Next" = "הלאה";
@@ -560,7 +548,6 @@
 "Hold %@ and whisper." = "מחזיקים את %@ ולוחשים.";
 "Whisper a sentence." = "לחשו משפט.";
 "Ramble notices that you whisper." = "Ramble שם לב כשלוחשים.";
-"Hold the same key as always. Ramble notices that you whisper." = "מחזיקים את אותו מקש כמו תמיד. Ramble שם לב שלוחשים.";
 "“Nobody else has to hear this.”" = "״אף אחד אחר לא צריך לשמוע את זה.״";
 "Whispering works in any app, too." = "גם לחישה עובדת, בכל יישום.";
 "Lip reading added the underlined words." = "קריאת השפתיים הוסיפה את המילים עם הקו התחתון.";
@@ -573,7 +560,6 @@
 "Your microphone is at %@. Turn it up, or come closer." = "המיקרופון שלכם על %@. הגבירו אותו או התקרבו.";
 "Turn it up" = "להגביר";
 "Too quiet to hear. Your microphone is at %@." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@.";
-"Hold %@ and speak, or whisper." = "מחזיקים את %@ ומדברים, או לוחשים.";
 "The camera is on only while you dictate, and no picture is saved." = "המצלמה פועלת רק בזמן הכתבה, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
 "This also turns on “%@”." = "זה מפעיל גם את ״%@״.";
@@ -595,7 +581,6 @@
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "‏Ramble מסתכל גם על השפתיים שלך, כדי להבין טוב יותר את הלחישה שלך כשאחרים מדברים.";
 "An experiment." = "ניסוי.";
 "Whisper this" = "לחשו את זה";
-"Whisper this in English" = "לחשו את זה באנגלית";
 "Lips alone aren’t enough yet. Whisper a little louder." = "שפתיים לבד עדיין לא מספיקות. לחשו קצת יותר חזק.";
 "Let Ramble learn my lips" = "ללמד את Ramble את השפתיים שלי";
 "Hold %@ and read aloud." = "מחזיקים את %@ וקוראים בקול.";
@@ -623,13 +608,11 @@
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "‏Ramble לא הצליח לקרוא את זה מהשפתיים שלך. כדאי לנסות שוב, קצת יותר ברור.";
 "Nothing to write yet. Hold the key while you speak." = "עדיין אין מה לכתוב. החזיקו את המקש כל עוד אתם מדברים.";
 "Ramble didn’t catch any words. Try again, a little louder." = "‏Ramble לא קלט אף מילה. כדאי לנסות שוב, קצת יותר חזק.";
-"English whispers come out best with “%@”." = "לחישות באנגלית נכתבות הכי טוב עם ״%@״.";
 "Aim the microphones at me" = "לכוון את המיקרופונים אליי";
 "When you dictate again within a minute, your MacBook hears more of you and less of the room" = "כשאתם מכתיבים שוב בתוך דקה, ה-MacBook שומע יותר אתכם ופחות את החדר";
 "Without a sound it works only sometimes." = "בלי קול זה מצליח רק לפעמים.";
 "“%@” is on." = "האפשרות ״%@״ פועלת.";
 "“%@” is off." = "האפשרות ״%@״ כבויה.";
-"You can also say “%@”." = "אפשר גם לומר ״%@״.";
 "Ramble, only me" = "Ramble, רק אני";
 "Ramble, everyone" = "Ramble, כולם";
 "Ramble, read my lips" = "Ramble, קריאת שפתיים";

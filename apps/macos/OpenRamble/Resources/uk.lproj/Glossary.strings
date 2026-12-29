@@ -169,7 +169,6 @@
 "25 languages" = "25 мов";
 "New speech model" = "Нова модель мовлення";
 "Remove Hebrew…" = "Вилучити іврит…";
-"Ready" = "Готово";
 "You choose when to install" = "Коли встановлювати, вирішуєте ви";
 "The report has none of your words. Nobody gets it until you send it" = "У звіті немає ваших слів. Ніхто його не отримає, доки ви його не надішлете";
 "Save a report" = "Зберегти звіт";
@@ -262,7 +261,6 @@
 "Made with" = "На чому створено";
 
 /* VoicePage */
-"Read it again" = "Прочитати ще раз";
 "Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble знає ваш голос. У кав’ярні, де поруч говорить незнайомець, він запише ось що:";
 "If Ramble didn’t know your voice, it would write this:" = "Якби Ramble не знав вашого голосу, він написав би ось що:";
 "If Ramble didn’t know your voice, it would write nothing." = "Якби Ramble не знав вашого голосу, він не написав би нічого.";
@@ -270,7 +268,6 @@
 "Test it in café noise" = "Перевірити в шумі кав’ярні";
 
 /* SettingsRecordings */
-"None yet" = "Поки жодного";
 "Delete the voice of %@" = "Видалити голос: %@";
 "Name a person in a recording, and Ramble can remember their voice" = "Назвіть людину в записі, і Ramble зможе запам’ятати її голос";
 "Kept only on this Mac" = "Лише на цьому Mac";
@@ -459,7 +456,6 @@
 "Close" = "Закрити";
 "Clear" = "Очистити";
 "Speak your first sentence." = "Скажіть своє перше речення.";
-"Hold the key, say a sentence, and let go. Your words appear below." = "Утримуйте клавішу, скажіть речення й відпустіть. Слова з’являться нижче.";
 "Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Спеціальні можливості вимкнено, тож спробуйте просто тут. Введення в інших програмах можна ввімкнути будь-коли.";
 "That is how it works. Turn on Accessibility in Settings to type in any app." = "Ось так це працює. Увімкніть Спеціальні можливості в налаштуваннях, щоб друкувати в будь-якій програмі.";
 "Try saying" = "Спробуйте сказати";
@@ -468,8 +464,6 @@
 "Speak a test sentence" = "Сказати пробне речення";
 "Allow typing" = "Дозволити введення";
 "What’s New in Ramble" = "Що нового в Ramble";
-"Everything here runs on this Mac." = "Усе тут працює на цьому Mac.";
-"Find this anytime in the Help menu." = "Доступно будь-коли в меню «Довідка».";
 "Try it now" = "Спробувати";
 "Hide demo" = "Сховати";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Почуйте, як Ramble зберігає ваш голос і відсікає незнайомця поруч.";
@@ -526,14 +520,9 @@
 "The day I said it most: %@" = "День, коли слово звучало найчастіше: %@";
 "The picture shows the last eight weeks." = "На малюнку — останні вісім тижнів.";
 "Another word" = "Інше слово";
-"No whispers yet." = "Шепоту поки не було.";
-"Hold the key and whisper something. Ramble counts from now on." = "Тримайте клавішу й прошепочіть щось. Ramble рахує відтепер.";
 "%@ whispered." = "%@ пошепки.";
 "Dictations: %@" = "Диктувань: %@";
 "Counted since %@" = "Рахуємо з %@";
-"No lip reading yet." = "Читання по губах ще не було.";
-"Ramble reads my lips when I whisper in English, and counts from now on." = "Ramble читає по моїх губах, коли я шепочу англійською, і рахує відтепер.";
-"Ramble can read my lips when I whisper in English." = "Ramble може читати по моїх губах, коли я шепочу англійською.";
 "%@ changed by lip reading." = "Читання по губах змінило %@.";
 "Above the line: the words I said. Below it: the words lip reading changed." = "Над лінією: сказані слова. Під лінією: слова, які змінило читання по губах.";
 "Changed: %@" = "Змінено: %@";
@@ -547,7 +536,6 @@
 "Say hello." = "Скажіть «привіт».";
 "The key is to the right of the space bar. Let go when you are done." = "Клавіша праворуч від пробілу. Коли закінчите, відпустіть.";
 "Let go when you are done. Your words appear below." = "Коли закінчите, відпустіть. Слова з’являться нижче.";
-"The grass bends when Ramble hears you." = "Трава гнеться, коли Ramble вас чує.";
 "Ramble hears you." = "Ramble вас чує.";
 "Red means the microphone is on." = "Червоний колір означає, що мікрофон увімкнено.";
 "Next" = "Далі";
@@ -560,7 +548,6 @@
 "Hold %@ and whisper." = "Утримуйте %@ і шепочіть.";
 "Whisper a sentence." = "Прошепочіть речення.";
 "Ramble notices that you whisper." = "Ramble помітить, що ви шепочете.";
-"Hold the same key as always. Ramble notices that you whisper." = "Утримуйте ту саму клавішу, що й завжди. Ramble помітить, що ви шепочете.";
 "“Nobody else has to hear this.”" = "«Більше нікому не треба це чути.»";
 "Whispering works in any app, too." = "Шепотіти теж можна в будь-якій програмі.";
 "Lip reading added the underlined words." = "Підкреслені слова додало читання по губах.";
@@ -573,7 +560,6 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Мікрофон стоїть на %@. Додайте або говоріть ближче.";
 "Turn it up" = "Додати";
 "Too quiet to hear. Your microphone is at %@." = "Надто тихо, не чути. Мікрофон стоїть на %@.";
-"Hold %@ and speak, or whisper." = "Утримуйте %@ і говоріть або шепочіть.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера увімкнена, лише поки ви диктуєте, і жоден кадр не зберігається.";
 "One download, %@." = "Одне завантаження, %@.";
 "This also turns on “%@”." = "Це також увімкне «%@».";
@@ -595,7 +581,6 @@
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble дивиться і на ваші губи, щоб краще розуміти ваш шепіт, коли говорять інші.";
 "An experiment." = "Експеримент.";
 "Whisper this" = "Прошепочіть";
-"Whisper this in English" = "Прошепочіть англійською";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Самих губ поки замало. Шепочіть трохи гучніше.";
 "Let Ramble learn my lips" = "Навчити Ramble моїх губ";
 "Hold %@ and read aloud." = "Утримуйте %@ і читайте вголос.";
@@ -623,13 +608,11 @@
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble не зміг прочитати це по губах. Спробуйте ще раз, трохи виразніше.";
 "Nothing to write yet. Hold the key while you speak." = "Поки нема чого записати. Тримайте клавішу, поки говорите.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не розібрав слів. Спробуйте ще раз, трохи гучніше.";
-"English whispers come out best with “%@”." = "Шепіт англійською найкраще виходить із «%@».";
 "Aim the microphones at me" = "Спрямовувати мікрофони на мене";
 "When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Коли ви знову диктуєте протягом хвилини, MacBook чує вас голосніше, а кімнату тихіше";
 "Without a sound it works only sometimes." = "Без звуку виходить лише іноді.";
 "“%@” is on." = "«%@» увімкнено.";
 "“%@” is off." = "«%@» вимкнено.";
-"You can also say “%@”." = "Можна також сказати «%@».";
 "Ramble, only me" = "Ramble, тільки я";
 "Ramble, everyone" = "Ramble, слухай усіх";
 "Ramble, read my lips" = "Ramble, читай по губах";

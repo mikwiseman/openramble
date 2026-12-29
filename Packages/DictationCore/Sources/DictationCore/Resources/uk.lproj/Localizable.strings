@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Записується лише ваш мікрофон";
 "Only your microphone was recorded. The others in this call weren’t." = "Записано лише ваш мікрофон. Співрозмовників не записано.";
 "Open System Settings" = "Відкрити Системні параметри";
-"Opens screen recording choices" = "Відкриває варіанти запису екрана";
 "Opens the folder with the saved sound" = "Відкриває папку зі збереженим звуком";
 "Others" = "Співрозмовники";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, донавчена на основі Parakeet Ultra © Moondream і Parakeet TDT 0.6B v3 © NVIDIA, ліцензія CC BY-SA 4.0.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble краще відрізняє шепіт, якщо спершу ще раз прочитати вголос. Це займе близько 15 секунд.";
 "Read aloud first" = "Спершу прочитати вголос";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Почитайте іншою мовою так, як зазвичай говорите. Це займе близько 10 секунд.";
-"Read it in your other language" = "Прочитати іншою мовою";
-"Read your other language again" = "Прочитати іншою мовою ще раз";
 "Remove other language" = "Вилучити іншу мову";
 "Remove whisper" = "Вилучити шепіт";
 "Skip" = "Пропустити";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Говоріть іншою мовою: почитайте будь-що поруч або розкажіть, що ви робили сьогодні.";
 "This is my quiet voice, late at night or close to the screen." = "Це мій тихий голос, пізно вночі або близько до екрана.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Щоб відсіювати інші голоси, Ramble має ще раз почути, як ви читаєте. Це займе 15 секунд.";
-"Voice and other language. Kept only on this Mac." = "Голос та інша мова. Зберігаються лише на цьому Mac.";
-"Voice and whisper. Kept only on this Mac." = "Голос і шепіт. Зберігаються лише на цьому Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Голос, шепіт та інша мова. Зберігаються лише на цьому Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "Коли я шепочу собі під ніс, збережи мої слова, а шум довкола залиш осторонь.";
 "Whisper a little closer to the microphone." = "Шепочіть трохи ближче до мікрофона.";
 "Whisper again" = "Прошепотіти ще раз";

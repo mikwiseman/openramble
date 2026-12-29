@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Nur dein Mikrofon wird aufgenommen";
 "Only your microphone was recorded. The others in this call weren’t." = "Nur dein Mikrofon wurde aufgenommen. Die anderen in diesem Anruf nicht.";
 "Open System Settings" = "Systemeinstellungen öffnen";
-"Opens screen recording choices" = "Öffnet die Optionen für die Bildschirmaufnahme";
 "Opens the folder with the saved sound" = "Öffnet den Ordner mit dem gesicherten Ton";
 "Others" = "Andere";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, feinabgestimmt auf Basis von Parakeet Ultra © Moondream und Parakeet TDT 0.6B v3 © NVIDIA, lizenziert unter CC BY-SA 4.0.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble unterscheidet Flüstern besser, wenn du zuerst noch einmal laut vorliest. Das dauert etwa 15 Sekunden.";
 "Read aloud first" = "Zuerst laut vorlesen";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Lies in deiner anderen Sprache vor, so wie du sonst sprichst. Das dauert etwa 10 Sekunden.";
-"Read it in your other language" = "In deiner anderen Sprache vorlesen";
-"Read your other language again" = "Erneut in anderer Sprache vorlesen";
 "Remove other language" = "Andere Sprache entfernen";
 "Remove whisper" = "Flüstern entfernen";
 "Skip" = "Überspringen";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Sprich in deiner anderen Sprache. Lies etwas vor oder erzähle, was du heute gemacht hast.";
 "This is my quiet voice, late at night or close to the screen." = "Das ist meine leise Stimme, spät in der Nacht oder nah am Bildschirm.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Um andere Stimmen wegzulassen, muss Ramble dich noch einmal vorlesen hören. Das dauert 15 Sekunden.";
-"Voice and other language. Kept only on this Mac." = "Stimme und andere Sprache. Bleibt nur auf diesem Mac.";
-"Voice and whisper. Kept only on this Mac." = "Stimme und Flüstern. Bleibt nur auf diesem Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Stimme, Flüstern und andere Sprache. Bleibt nur auf diesem Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "Wenn ich vor mich hin flüstere, behalte meine Worte und lass den Raum draußen.";
 "Whisper a little closer to the microphone." = "Flüstere etwas näher am Mikrofon.";
 "Whisper again" = "Erneut flüstern";

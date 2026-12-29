@@ -169,7 +169,6 @@
 "25 languages" = "25 nyelv";
 "New speech model" = "Új beszédmodell";
 "Remove Hebrew…" = "Héber modell eltávolítása…";
-"Ready" = "Kész";
 "You choose when to install" = "Ön dönti el, mikor telepíti őket";
 "The report has none of your words. Nobody gets it until you send it" = "A jelentésben nincsenek benne a szavai. Senki sem kapja meg, amíg el nem küldi";
 "Save a report" = "Jelentés mentése";
@@ -262,7 +261,6 @@
 "Made with" = "Ezekkel készült";
 
 /* VoicePage */
-"Read it again" = "Újbóli felolvasás";
 "Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "A Ramble ismeri az Ön hangját. Egy kávézóban, ahol egy idegen beszél Ön mellett, ezt írja le:";
 "If Ramble didn’t know your voice, it would write this:" = "Ha a Ramble nem ismerné a hangját, ezt írná le:";
 "If Ramble didn’t know your voice, it would write nothing." = "Ha a Ramble nem ismerné a hangját, semmit sem írna le.";
@@ -270,7 +268,6 @@
 "Test it in café noise" = "Kipróbálás kávézói zajban";
 
 /* SettingsRecordings */
-"None yet" = "Még egy sincs";
 "Delete the voice of %@" = "%@ hangjának törlése";
 "Name a person in a recording, and Ramble can remember their voice" = "Nevezze meg, ki beszél egy felvételen, és a Ramble megjegyezheti a hangját";
 "Kept only on this Mac" = "Csak ezen a Macen tárolva";
@@ -459,7 +456,6 @@
 "Close" = "Bezárás";
 "Clear" = "Törlés";
 "Speak your first sentence." = "Mondja ki az első mondatát.";
-"Hold the key, say a sentence, and let go. Your words appear below." = "Tartsa nyomva a billentyűt, mondjon egy mondatot, majd engedje fel. A szavai lent jelennek meg.";
 "Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "A Kisegítő lehetőségek ki van kapcsolva, így itt próbálhatja ki. Más alkalmazásokban való gépelést bármikor engedélyezhet.";
 "That is how it works. Turn on Accessibility in Settings to type in any app." = "Így működik. Kapcsolja be a Kisegítő lehetőségeket a Beállításokban, hogy bármelyik alkalmazásban írjon.";
 "Try saying" = "Próbálja ezt mondani";
@@ -468,8 +464,6 @@
 "Speak a test sentence" = "Próbamondat kimondása";
 "Allow typing" = "Gépelés engedélyezése";
 "What’s New in Ramble" = "Újdonságok a Ramble-ben";
-"Everything here runs on this Mac." = "Itt minden ezen a Macen fut.";
-"Find this anytime in the Help menu." = "Bármikor megtalálja a Súgó menüben.";
 "Try it now" = "Kipróbálás most";
 "Hide demo" = "Bemutató elrejtése";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hallgassa meg, hogyan tartja meg a Ramble az Ön hangját és szűri ki a mellette beszélő idegent.";
@@ -526,14 +520,9 @@
 "The day I said it most: %@" = "Ezen a napon mondtam a legtöbbször: %@";
 "The picture shows the last eight weeks." = "A képen az utolsó nyolc hét látható.";
 "Another word" = "Másik szó";
-"No whispers yet." = "Még nincs suttogás.";
-"Hold the key and whisper something. Ramble counts from now on." = "Tartsa lenyomva a billentyűt, és suttogjon valamit. A Ramble mostantól számol.";
 "%@ whispered." = "%@ suttogva.";
 "Dictations: %@" = "Diktálások: %@";
 "Counted since %@" = "Számolás kezdete: %@";
-"No lip reading yet." = "Még nem volt szájról olvasás.";
-"Ramble reads my lips when I whisper in English, and counts from now on." = "A Ramble az ajkaimról olvas, amikor angolul suttogok, és mostantól számol.";
-"Ramble can read my lips when I whisper in English." = "A Ramble az ajkaimról is tud olvasni, amikor angolul suttogok.";
 "%@ changed by lip reading." = "%@ változott a szájról olvasás miatt.";
 "Above the line: the words I said. Below it: the words lip reading changed." = "A vonal fölött: amit mondtam. Alatta: a szavak, amelyeket a szájról olvasás megváltoztatott.";
 "Changed: %@" = "Megváltozott: %@";
@@ -547,7 +536,6 @@
 "Say hello." = "Köszönjön.";
 "The key is to the right of the space bar. Let go when you are done." = "A billentyű a szóköztől jobbra van. Ha végzett, engedje el a billentyűt.";
 "Let go when you are done. Your words appear below." = "Ha végzett, engedje el a billentyűt. A szavai lent jelennek meg.";
-"The grass bends when Ramble hears you." = "A fű meghajlik, amikor a Ramble hallja Önt.";
 "Ramble hears you." = "A Ramble hallja Önt.";
 "Red means the microphone is on." = "A piros szín azt jelzi, hogy a mikrofon be van kapcsolva.";
 "Next" = "Tovább";
@@ -560,7 +548,6 @@
 "Hold %@ and whisper." = "Tartsa nyomva: %@, és suttogjon.";
 "Whisper a sentence." = "Suttogjon el egy mondatot.";
 "Ramble notices that you whisper." = "A Ramble észreveszi, hogy suttog.";
-"Hold the same key as always. Ramble notices that you whisper." = "Ugyanazt a billentyűt tartsa nyomva, mint máskor. A Ramble észreveszi, hogy suttog.";
 "“Nobody else has to hear this.”" = "„Ezt senki másnak nem kell hallania.”";
 "Whispering works in any app, too." = "A suttogás is működik, bármelyik alkalmazásban.";
 "Lip reading added the underlined words." = "Az aláhúzott szavakat a szájról olvasás tette hozzá.";
@@ -573,7 +560,6 @@
 "Your microphone is at %@. Turn it up, or come closer." = "A mikrofon szintje %@. Állítsa feljebb, vagy jöjjön közelebb.";
 "Turn it up" = "Feljebb";
 "Too quiet to hear. Your microphone is at %@." = "Túl halk, nem hallani. A mikrofon szintje %@.";
-"Hold %@ and speak, or whisper." = "Tartsa nyomva: %@, és beszéljen vagy suttogjon.";
 "The camera is on only while you dictate, and no picture is saved." = "A kamera csak addig működik, amíg diktál, és egyetlen képet sem ment.";
 "One download, %@." = "Egy letöltés, %@.";
 "This also turns on “%@”." = "Ezzel a „%@” is bekapcsol.";
@@ -595,7 +581,6 @@
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "A Ramble az ajkait is figyeli, hogy jobban értse a suttogását, amikor mások beszélnek.";
 "An experiment." = "Kísérlet.";
 "Whisper this" = "Suttogja ezt";
-"Whisper this in English" = "Suttogja ezt angolul";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Az ajkak egyedül még nem elegek. Suttogjon egy kicsit hangosabban.";
 "Let Ramble learn my lips" = "A szájmozgásom megtanítása";
 "Hold %@ and read aloud." = "Tartsa nyomva: %@, és olvasson hangosan.";
@@ -623,13 +608,11 @@
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "A Ramble ezt nem tudta leolvasni az ajkairól. Próbálja újra, kicsit érthetőbben.";
 "Nothing to write yet. Hold the key while you speak." = "Még nincs mit leírni. Tartsa lenyomva a billentyűt, amíg beszél.";
 "Ramble didn’t catch any words. Try again, a little louder." = "A Ramble egy szót sem értett. Próbálja újra, kicsit hangosabban.";
-"English whispers come out best with “%@”." = "Az angol suttogás a „%@” beállítással sikerül a legjobban.";
 "Aim the microphones at me" = "Mikrofonok felém irányítása";
 "When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Ha egy percen belül újra diktál, a MacBook jobban hallja Önt, és kevésbé a szobát";
 "Without a sound it works only sometimes." = "Hang nélkül csak néha sikerül.";
 "“%@” is on." = "A „%@” be van kapcsolva.";
 "“%@” is off." = "A „%@” ki van kapcsolva.";
-"You can also say “%@”." = "Ezt is mondhatja: „%@”.";
 "Ramble, only me" = "Ramble, csak én";
 "Ramble, everyone" = "Ramble, mindenki";
 "Ramble, read my lips" = "Ramble, olvass a számról";

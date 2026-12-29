@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Se înregistrează doar microfonul dvs.";
 "Only your microphone was recorded. The others in this call weren’t." = "S-a înregistrat doar microfonul dvs. Ceilalți din acest apel nu au fost înregistrați.";
 "Open System Settings" = "Deschideți Configurări sistem";
-"Opens screen recording choices" = "Deschide opțiunile de înregistrare a ecranului";
 "Opens the folder with the saved sound" = "Deschide dosarul cu sunetul salvat";
 "Others" = "Ceilalți";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, ajustat pornind de la Parakeet Ultra © Moondream și Parakeet TDT 0.6B v3 © NVIDIA, sub licența CC BY-SA 4.0.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble deosebește mai bine șoapta dacă citiți mai întâi cu voce tare încă o dată. Durează aproximativ 15 secunde.";
 "Read aloud first" = "Citiți mai întâi cu voce tare";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Citiți în cealaltă limbă a dvs., așa cum vorbiți de obicei. Durează aproximativ 10 secunde.";
-"Read it in your other language" = "Citiți în cealaltă limbă";
-"Read your other language again" = "Citiți din nou în cealaltă limbă";
 "Remove other language" = "Eliminați cealaltă limbă";
 "Remove whisper" = "Eliminați șoapta";
 "Skip" = "Omiteți";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Vorbiți în cealaltă limbă a dvs.: citiți orice aveți la îndemână sau spuneți ce ați făcut astăzi.";
 "This is my quiet voice, late at night or close to the screen." = "Aceasta este vocea mea joasă, târziu în noapte sau aproape de ecran.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Ca să omită celelalte voci, Ramble trebuie să vă audă citind încă o dată. Durează 15 secunde.";
-"Voice and other language. Kept only on this Mac." = "Voce și altă limbă. Păstrate doar pe acest Mac.";
-"Voice and whisper. Kept only on this Mac." = "Voce și șoaptă. Păstrate doar pe acest Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Voce, șoaptă și altă limbă. Păstrate doar pe acest Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "Când șoptesc pentru mine, păstrează-mi cuvintele fără zgomotul din cameră.";
 "Whisper a little closer to the microphone." = "Șoptiți puțin mai aproape de microfon.";
 "Whisper again" = "Șoptiți din nou";

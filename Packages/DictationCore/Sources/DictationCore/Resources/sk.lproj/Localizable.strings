@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Nahráva sa len váš mikrofón";
 "Only your microphone was recorded. The others in this call weren’t." = "Nahral sa len váš mikrofón. Ostatní v hovore sa nenahrali.";
 "Open System Settings" = "Otvoriť Systémové nastavenia";
-"Opens screen recording choices" = "Otvorí možnosti nahrávania obrazovky";
 "Opens the folder with the saved sound" = "Otvorí priečinok s uloženým zvukom";
 "Others" = "Ostatní";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, doladený z modelov Parakeet Ultra © Moondream a Parakeet TDT 0.6B v3 © NVIDIA, licencia CC BY-SA 4.0.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble lepšie odlíši šepot, ak najprv ešte raz budete čítať nahlas. Zaberie to asi 15 sekúnd.";
 "Read aloud first" = "Najprv čítať nahlas";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Čítajte vo svojom ďalšom jazyku tak, ako bežne hovoríte. Zaberie to asi 10 sekúnd.";
-"Read it in your other language" = "Čítať v ďalšom jazyku";
-"Read your other language again" = "Čítať v ďalšom jazyku znova";
 "Remove other language" = "Odstrániť ďalší jazyk";
 "Remove whisper" = "Odstrániť šepot";
 "Skip" = "Preskočiť";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Hovorte vo svojom ďalšom jazyku: prečítajte čokoľvek nablízku alebo povedzte, čo ste dnes robili.";
 "This is my quiet voice, late at night or close to the screen." = "Toto je môj tichý hlas, neskoro v noci alebo blízko obrazovky.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Aby Ramble mohol vynechávať ostatné hlasy, potrebuje vás ešte raz počuť čítať. Trvá to 15 sekúnd.";
-"Voice and other language. Kept only on this Mac." = "Hlas a ďalší jazyk. Uložené len na tomto Macu.";
-"Voice and whisper. Kept only on this Mac." = "Hlas a šepot. Uložené len na tomto Macu.";
-"Voice, whisper and other language. Kept only on this Mac." = "Hlas, šepot a ďalší jazyk. Uložené len na tomto Macu.";
 "When I whisper to myself, keep my words and leave the room out." = "Keď si šepkám pre seba, zachovaj moje slová a okolitý ruch nechaj vonku.";
 "Whisper a little closer to the microphone." = "Šepkajte trochu bližšie k mikrofónu.";
 "Whisper again" = "Šepkať znova";

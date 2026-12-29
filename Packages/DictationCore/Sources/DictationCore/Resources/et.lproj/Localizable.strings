@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Salvestatakse ainult teie mikrofoni";
 "Only your microphone was recorded. The others in this call weren’t." = "Salvestati ainult teie mikrofon. Vestluskaaslasi ei salvestatud.";
 "Open System Settings" = "Ava System Settings";
-"Opens screen recording choices" = "Avab ekraanisalvestuse valikud";
 "Opens the folder with the saved sound" = "Avab salvestatud heliga kausta";
 "Others" = "Teised";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, peenhäälestatud mudelitest Parakeet Ultra © Moondream ja Parakeet TDT 0.6B v3 © NVIDIA, litsents CC BY-SA 4.0.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble eristab sosinat paremini, kui loete esmalt veel korra valjusti. See võtab umbes 15 sekundit.";
 "Read aloud first" = "Loe esmalt valjusti";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Lugege oma teises keeles nii, nagu tavaliselt räägite. See võtab umbes 10 sekundit.";
-"Read it in your other language" = "Loe teises keeles";
-"Read your other language again" = "Loe teises keeles uuesti";
 "Remove other language" = "Eemalda teine keel";
 "Remove whisper" = "Eemalda sosin";
 "Skip" = "Jäta vahele";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Rääkige oma teises keeles: lugege midagi käepärast või öelge, mida täna tegite.";
 "This is my quiet voice, late at night or close to the screen." = "See on minu vaikne hääl, hilja öösel või ekraanile lähedal.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Teiste häälte väljajätmiseks peab Ramble kuulma, kuidas te veel kord ette loete. Selleks kulub 15 sekundit.";
-"Voice and other language. Kept only on this Mac." = "Hääl ja teine keel. Säilitatakse ainult selles Macis.";
-"Voice and whisper. Kept only on this Mac." = "Hääl ja sosin. Säilitatakse ainult selles Macis.";
-"Voice, whisper and other language. Kept only on this Mac." = "Hääl, sosin ja teine keel. Säilitatakse ainult selles Macis.";
 "When I whisper to myself, keep my words and leave the room out." = "Kui sosistan omaette, hoia minu sõnad alles ja jäta ruumi müra välja.";
 "Whisper a little closer to the microphone." = "Sosistage mikrofonile natuke lähemal.";
 "Whisper again" = "Sosista uuesti";

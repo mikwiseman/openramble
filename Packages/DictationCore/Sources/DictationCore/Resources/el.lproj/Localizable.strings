@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Καταγράφεται μόνο το μικρόφωνό σας";
 "Only your microphone was recorded. The others in this call weren’t." = "Καταγράφηκε μόνο το μικρόφωνό σας. Οι άλλοι σε αυτή την κλήση όχι.";
 "Open System Settings" = "Άνοιγμα των Ρυθμίσεων συστήματος";
-"Opens screen recording choices" = "Ανοίγει τις επιλογές εγγραφής οθόνης";
 "Opens the folder with the saved sound" = "Ανοίγει τον φάκελο με τον αποθηκευμένο ήχο";
 "Others" = "Άλλοι";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, προσαρμοσμένο με βάση τα Parakeet Ultra © Moondream και Parakeet TDT 0.6B v3 © NVIDIA, με άδεια CC BY-SA 4.0.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Το Ramble ξεχωρίζει καλύτερα τον ψίθυρο αν διαβάσετε πρώτα δυνατά άλλη μία φορά. Παίρνει περίπου 15 δευτερόλεπτα.";
 "Read aloud first" = "Πρώτα ανάγνωση δυνατά";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Διαβάστε στην άλλη σας γλώσσα, όπως μιλάτε συνήθως. Παίρνει περίπου 10 δευτερόλεπτα.";
-"Read it in your other language" = "Ανάγνωση στην άλλη γλώσσα";
-"Read your other language again" = "Νέα ανάγνωση στην άλλη γλώσσα";
 "Remove other language" = "Αφαίρεση άλλης γλώσσας";
 "Remove whisper" = "Αφαίρεση ψιθύρου";
 "Skip" = "Παράλειψη";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Μιλήστε στην άλλη σας γλώσσα: διαβάστε οτιδήποτε έχετε κοντά σας ή πείτε τι κάνατε σήμερα.";
 "This is my quiet voice, late at night or close to the screen." = "Αυτή είναι η χαμηλή μου φωνή, αργά τη νύχτα ή κοντά στην οθόνη.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Για να αφήνει έξω άλλες φωνές, το Ramble πρέπει να σας ακούσει να διαβάζετε άλλη μία φορά. Παίρνει 15 δευτερόλεπτα.";
-"Voice and other language. Kept only on this Mac." = "Φωνή και άλλη γλώσσα. Διατηρούνται μόνο σε αυτό το Mac.";
-"Voice and whisper. Kept only on this Mac." = "Φωνή και ψίθυρος. Διατηρούνται μόνο σε αυτό το Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Φωνή, ψίθυρος και άλλη γλώσσα. Διατηρούνται μόνο σε αυτό το Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "Όταν ψιθυρίζω στον εαυτό μου, κράτα τα λόγια μου και άφησε τον θόρυβο απ’ έξω.";
 "Whisper a little closer to the microphone." = "Ψιθυρίστε λίγο πιο κοντά στο μικρόφωνο.";
 "Whisper again" = "Ψιθύρισμα ξανά";
