@@ -1491,18 +1491,14 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(state.dictationState, .preparing)
         XCTAssertNil(state.lastNotice)
 
-        // Perl is macOS's own. Its python3 only asks Xcode for one, and with two
-        // of them on the machine, as at GitHub, it finds none from inside a test.
         let asker = Process()
-        asker.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
-        asker.arguments = ["-e", """
-        use Errno; use Fcntl;
-        open(my $lock, "+<", $ARGV[0]) or die "no lock: $!";
-        my $claim = pack("q q i s s", 0, 0, 0, F_WRLCK, 0);  # Darwin's struct flock
-        if (fcntl($lock, F_SETLK, $claim)) { print "free\\n" }
-        elsif ($!{EAGAIN} || $!{EACCES}) { print "held\\n" }
-        else { die "not asked: $!" }
-        """, DictationPriority.location(under: harness.root).path]
+        // Not python3: on a Mac with two Xcodes that one may not start at all.
+        asker.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        asker.arguments = ["-fc", """
+        # No lock here is no lock held: then it lies under the wrong root.
+        [[ -e "$1" ]] && zmodload zsh/system || exit
+        if zsystem flock -t 0 "$1"; then print free; else print held; fi
+        """, "asker", DictationPriority.location(under: harness.root).path]
         let output = Pipe()
         asker.standardOutput = output
         try asker.run()
