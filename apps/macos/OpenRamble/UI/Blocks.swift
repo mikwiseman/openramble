@@ -331,7 +331,7 @@ private struct GlassBlock: ViewModifier {
                 ).clipShape(outline) }
         } else {
             content
-                .background(Bauspiel.Palette.card, in: outline)
+                .background(Bauspiel.Palette.raised, in: outline)
                 .overlay {
                     outline.stroke(Bauspiel.Palette.divider, lineWidth: Bauspiel.Line.capsuleEdge * 2)
                         .clipShape(outline)

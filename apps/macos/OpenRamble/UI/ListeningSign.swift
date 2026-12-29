@@ -26,7 +26,7 @@ struct ListeningSign: View {
         }
         .padding(.horizontal, 16)
         .frame(height: Bauspiel.Size.capsuleHeight)
-        .background(Bauspiel.Palette.card, in: outline)
+        .background(Bauspiel.Palette.raised, in: outline)
         .overlay { outline.strokeBorder(Bauspiel.Palette.divider, lineWidth: 1) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.tr("Listening"))

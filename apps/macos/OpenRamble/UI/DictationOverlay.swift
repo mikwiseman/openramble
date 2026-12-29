@@ -434,10 +434,12 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         guard let panel, panel.isVisible else { return }
         // SwiftUI counts from the top of the block, AppKit from the foot of the screen.
         let inBlock = CGPoint(x: place.x - panel.frame.minX, y: panel.frame.maxY - place.y)
+        let before = model.pointedSwitch
+        // Off the block no switch is pointed at any more, and the clicks go to the app below again.
         model.setPointed(panel.frame.contains(place))
         let pointed = model.switchMark(at: inBlock)
-        guard pointed != model.pointedSwitch else { return }
-        model.pointedSwitch = pointed
+        guard pointed != before else { return }
+        if pointed != model.pointedSwitch { model.pointedSwitch = pointed }
         applyWordsMode()
     }
 
@@ -484,7 +486,6 @@ extension DictationOverlay: SwitchMarksPresenting {
         if marks.isEmpty { pointer.stop() } else { pointer.start() }
         applyWordsMode()
     }
-
 }
 
 /// Where the pointer is, also over other apps. macOS tells everybody who asks; only keys need a
@@ -507,9 +508,8 @@ final class OverlayPointer {
             self?.onMove?()
             return event.type == .leftMouseDown && self?.onPress?(event) == true ? nil : event
         }
+        // A pointer that only lies where the block comes up points at nothing yet.
         monitors = [elsewhere, here].compactMap(\.self)
-        // It may rest on a mark already.
-        onMove?()
     }
 
     func stop() {
