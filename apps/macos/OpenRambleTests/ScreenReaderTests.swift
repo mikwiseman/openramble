@@ -538,6 +538,51 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertEqual(state.history.map(\.id), kept, "what was tried out is not in History")
     }
 
+    /// Where Ramble may not type yet, no try ends without a word: each of the three ways
+    /// to get none says which one it was, and the button beside it helps.
+    func testATryWithoutTypingSaysWhyNothingCame() async throws {
+        harness.permissions.microphoneGranted = true
+        harness.permissions.accessibilityGranted = false
+        try harness.installModelMarker()
+        let recognizer = ReadinessControlledRecognizer()
+        harness.recognizer = recognizer
+        let mic = QuietMicrophone()
+        let state = harness.makeState(), model = WindowModel()
+        state.makeGameMicrophone = { _ in mic }
+        await state.refreshModelState()
+        try await wait("the engine") { state.isEngineReady }
+        XCTAssertFalse(state.accessibilityGranted)
+        model.carryOut(.page(.welcome))
+        model.welcomeStage = .around
+        model.around = AroundWalk(at: .key)
+        let window = showFront(WelcomePage(state: state, window: model))
+
+        func speak(_ samples: [Float], by button: String) async throws {
+            mic.samples = samples
+            try await click(button, in: window)
+            try await wait("it listens") { mic.isOpen }
+            try await click(L10n.tr("Stop"), in: window)
+        }
+        func isSaid(_ miss: WelcomeMiss) -> Bool { axStrings().contains(miss.text) }
+        let hello = (0..<8_000).map { 0.3 * sin(Float($0) * 2 * .pi * 200 / 16_000) }
+
+        try await speak([], by: L10n.mac("Speak a test sentence"))
+        try await wait("no sound") { isSaid(.deaf) }
+
+        try await speak(hello, by: L10n.tr("Try again"))
+        try await wait("no words") { isSaid(.silent) }
+
+        await recognizer.setSamplesError(ASREngineError.modelsNotLoaded)
+        try await speak(hello, by: L10n.tr("Try again"))
+        try await wait("not written down") { isSaid(.broken) }
+
+        await recognizer.setSamplesError(nil)
+        await recognizer.setSamplesText("Hello Ramble.")
+        try await speak(hello, by: L10n.tr("Try again"))
+        try await wait("the words") { model.welcomeTrialText == "Hello Ramble." }
+        XCTAssertFalse(isSaid(.broken))
+    }
+
     /// The whisper has a row of its own in Settings, also for whoever has taught
     /// nothing, and one press leads to where it is tried.
     func testSettingsLeadToTheWhisper() async throws {
@@ -842,13 +887,22 @@ private final class FrontReaderWindow: NSWindow {
 private final class QuietMicrophone: MeetingAudioSource, @unchecked Sendable {
     private let lock = NSLock()
     private var open = false
+    private var heard: [Float] = []
     var isOpen: Bool { lock.withLock { open } }
     var deviceName: String? { nil }
+    /// What it hears as soon as it is open.
+    var samples: [Float] {
+        get { lock.withLock { heard } }
+        set { lock.withLock { heard = newValue } }
+    }
 
     func start(
-        onBlock _: @escaping @Sendable (MeetingAudioBlock) -> Void,
+        onBlock: @escaping @Sendable (MeetingAudioBlock) -> Void,
         onFailure _: @escaping @Sendable (MeetingSourceFailure) -> Void
-    ) throws { lock.withLock { open = true } }
+    ) throws {
+        lock.withLock { open = true }
+        if !samples.isEmpty { onBlock(MeetingAudioBlock(hostNanoseconds: nil, samples: samples)) }
+    }
 
     func stop() { lock.withLock { open = false } }
 }

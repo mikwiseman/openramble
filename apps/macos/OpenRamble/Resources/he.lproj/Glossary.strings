@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "לחצו פעמיים כדי להכתיב בלי להחזיק את המקש. לסיום, לחצו שוב.";
 "Only with your hands free" = "רק בהכתבה ללא ידיים";
 "Sound in a browser keeps playing" = "שמע בדפדפן ממשיך להתנגן";
-"Even if you look at another window" = "גם אם מסתכלים בחלון אחר";
 "Nothing is recorded until you press Record" = "שום דבר לא מוקלט עד שלוחצים על ״הקלטה״";
 "Only on this Mac" = "רק ב-Mac הזה";
 "Never your words" = "אף פעם לא המילים שלך";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "השהיית מוזיקה בזמן הדיבור";
 "Turn sound down while I talk" = "הנמכת הצליל בזמן הדיבור";
 "Only on built-in speakers, unless Ramble detects a call" = "רק ברמקולים המובנים, אלא אם Ramble מזהה שיחה";
-"Write in the app I started in" = "כתיבה ביישום שבו התחלתי";
 "Space after each dictation" = "רווח אחרי כל הכתבה";
 "Sound when words did not land" = "צליל כשהמילים לא הגיעו למקומן";
 "“Send it” presses Return" = "“Send it” לוחץ על Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "קודם קוראים כמה שורות בקול, כדי ש-Ramble יכיר אתכם.";
 "Works together with “%@”." = "עובד יחד עם ״%@״.";
 "Get it" = "להורדה";
+"Ramble couldn’t write that down. Say it once more." = "Ramble לא הצליח לכתוב את זה. נסו לומר שוב.";

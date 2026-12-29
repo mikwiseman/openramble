@@ -202,6 +202,8 @@ struct WelcomeTryItView: View {
     @State private var hasUsedVoice = false
     /// Why nothing came of the last try, in the words of the notice about it.
     @State private var missed: String?
+    /// The microphone brought no sound, so another one may help.
+    @State private var isDeaf = false
     @State private var isTakenBack = false
     /// On the walk only this sentence is uncovered, and History stays covered.
     @State private var revealedSentence: String?
@@ -253,6 +255,7 @@ struct WelcomeTryItView: View {
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 leadLine
+                otherMicrophone
                 scratchpad(compact: isCompact)
             }
         }
@@ -267,6 +270,7 @@ struct WelcomeTryItView: View {
                     VStack(alignment: .leading, spacing: compact ? 14 : 18) {
                         headline(compact: compact)
                         leadLine
+                        otherMicrophone
                         scratchpad(compact: compact)
                         actions
                     }
@@ -339,12 +343,14 @@ struct WelcomeTryItView: View {
             guard listening else { return }
             hasUsedVoice = true
             missed = nil
+            isDeaf = false
             // A second try stands there alone.
             if dare != nil { window.welcomeTrialText = "" }
         }
         .onChange(of: state.lastNotice) { _, notice in
             guard let notice, notice.wordsDidNotLand, trialTake.session != nil else { return }
             missed = WelcomeTrialRules.missed(notice)
+            isDeaf = notice.reason == .silentInput
         }
         .task(id: windy) {
             isTakenBack = false
@@ -380,6 +386,11 @@ struct WelcomeTryItView: View {
         HoldAndSpeak(state: state, role: compact ? WindowType.sentenceNarrow : WindowType.welcome)
     }
 
+    @ViewBuilder
+    private var otherMicrophone: some View {
+        if !hasSentence, !isBusy, isDeaf || localTrial.miss == .deaf { ListeningMicrophone(state: state) }
+    }
+
     private var leadLine: some View {
         let dictationState = isTrialDictating ? state.dictationState : .idle
         let text = if let dare {
@@ -388,7 +399,7 @@ struct WelcomeTryItView: View {
                 mode: mode,
                 hasSentence: hasSentence,
                 lips: signs?.lips,
-                missed: missed ?? localTrial.missed,
+                missed: missed ?? localTrial.miss?.text,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
@@ -398,6 +409,7 @@ struct WelcomeTryItView: View {
             WelcomeTrialRules.lead(
                 mode: mode,
                 hasSentence: hasSentence,
+                missed: missed ?? localTrial.miss?.text,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
@@ -629,7 +641,7 @@ struct WelcomeTryItView: View {
                     Button(L10n.mac("Allow typing")) { state.requestAccessibility() }
                         .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
                 } else {
-                    Button(L10n.mac("Speak a test sentence")) { startLocalVoiceNote() }
+                    Button(localTrial.startTitle) { startLocalVoiceNote() }
                         .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
                         .keyboardShortcut(.defaultAction)
                     Button(L10n.mac("Back"), action: back)
@@ -744,7 +756,9 @@ final class WelcomeLocalTrial {
 
     private(set) var phase = Phase.idle
     /// Why nothing came of the last try.
-    private(set) var missed: String?
+    private(set) var miss: WelcomeMiss?
+    /// What stands on the button that starts one.
+    var startTitle: String { miss == nil ? L10n.mac("Speak a test sentence") : L10n.tr("Try again") }
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -757,32 +771,32 @@ final class WelcomeLocalTrial {
 
     func start(with state: AppState, onResult: @escaping @MainActor (String) -> Void) {
         cancel()
-        missed = nil
-        let source = MicrophoneAudioSource(preferredInputDeviceID: state.preferredInputDeviceID)
-        let mic = LocalDemoAudioCapture(source: source, maxSeconds: 10)
+        let device = state.preferredInputDeviceID
+        let given = state.makeGameMicrophone?(device)
+        let mic = LocalDemoAudioCapture(
+            source: given ?? MicrophoneAudioSource(preferredInputDeviceID: device), maxSeconds: 10
+        )
+        let isGiven = given != nil
         capture = mic
         phase = .listening
         task = Task { @MainActor [weak self, weak state] in
-            let samples = await mic.listen { Permissions.microphoneCaptureState.isGranted }
+            let samples = await mic.listen { isGiven || Permissions.microphoneCaptureState.isGranted }
             guard let self, let state, !Task.isCancelled else { return }
             self.capture = nil
-            guard !samples.isEmpty else {
+            guard !WelcomeMiss.isDeaf(samples) else {
                 self.phase = .idle
-                self.missed = L10n.tr("Ramble cannot hear you. Check the microphone.")
+                self.miss = .deaf
                 return
             }
             self.phase = .transcribing
             let raw = await state.recognizeGamePage(samples: samples, withVoice: false, deviceUID: nil)
             guard !Task.isCancelled else { return }
             self.phase = .idle
-            let cleaned = raw.map {
+            let words = raw.map {
                 state.makePipeline(for: nil).run($0).output.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            } ?? ""
-            if cleaned.isEmpty {
-                self.missed = L10n.tr("Nothing was recognized, so nothing was inserted.")
-            } else {
-                onResult(cleaned)
             }
+            self.miss = WelcomeMiss(words: words)
+            if let words, !words.isEmpty { onResult(words) }
         }
     }
 
@@ -796,6 +810,7 @@ final class WelcomeLocalTrial {
         capture?.cancel()
         capture = nil
         phase = .idle
+        miss = nil
     }
 }
 

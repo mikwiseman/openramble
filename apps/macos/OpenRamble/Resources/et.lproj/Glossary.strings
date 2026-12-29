@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Käed-vabad dikteerimise alustamiseks vajuta kaks korda. Lõpetamiseks vajuta veel kord.";
 "Only with your hands free" = "Ainult vabakäerežiimis";
 "Sound in a browser keeps playing" = "Brauseri heli mängib edasi";
-"Even if you look at another window" = "Isegi kui vaatate vahepeal teist akent";
 "Nothing is recorded until you press Record" = "Midagi ei salvestata enne, kui vajutate nuppu Salvesta";
 "Only on this Mac" = "Ainult selles Macis";
 "Never your words" = "Teie sõnu logis pole";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Peata muusika minu rääkimise ajaks";
 "Turn sound down while I talk" = "Keera heli vaiksemaks minu rääkimise ajaks";
 "Only on built-in speakers, unless Ramble detects a call" = "Ainult sisseehitatud kõlarites, kui Ramble ei tuvasta kõnet";
-"Write in the app I started in" = "Kirjuta rakendusse, kus alustasin";
 "Space after each dictation" = "Tühik iga dikteerimise järel";
 "Sound when words did not land" = "Heli, kui sõnad ei jõudnud kohale";
 "“Send it” presses Return" = "„Send it“ vajutab klahvi Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Lugege esmalt mõni rida ette, et Ramble teid tunneks.";
 "Works together with “%@”." = "Töötab koos valikuga „%@“.";
 "Get it" = "Laadi alla";
+"Ramble couldn’t write that down. Say it once more." = "Ramble ei saanud seda kirja panna. Ütle veel kord.";

@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Nyomja meg kétszer a diktáláshoz. A billentyűt nem kell nyomva tartania. A befejezéshez nyomja meg újra.";
 "Only with your hands free" = "Csak szabadkezes módban";
 "Sound in a browser keeps playing" = "A böngésző hangja tovább szól";
-"Even if you look at another window" = "Akkor is, ha közben másik ablakot néz";
 "Nothing is recorded until you press Record" = "A rögzítés a Felvétel gomb megnyomásakor indul";
 "Only on this Mac" = "Csak ezen a Macen";
 "Never your words" = "A szavai sosem kerülnek bele";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Zene szüneteltetése, amíg beszélek";
 "Turn sound down while I talk" = "Hang halkítása, amíg beszélek";
 "Only on built-in speakers, unless Ramble detects a call" = "Csak a beépített hangszórókon, ha a Ramble nem észlel hívást";
-"Write in the app I started in" = "Írás abba az alkalmazásba, ahol elkezdtem";
 "Space after each dictation" = "Szóköz minden diktálás után";
 "Sound when words did not land" = "Hangjelzés, ha a szavak nem értek célba";
 "“Send it” presses Return" = "A „Send it” lenyomja a Returnt";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Előbb olvasson fel néhány sort, hogy a Ramble megismerje.";
 "Works together with “%@”." = "A „%@” beállítással együtt működik.";
 "Get it" = "Letöltés";
+"Ramble couldn’t write that down. Say it once more." = "A Ramble ezt nem tudta leírni. Mondd el még egyszer.";

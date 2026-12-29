@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Tryck två gånger för att diktera utan att hålla tangenten nedtryckt. Tryck en gång till för att avsluta.";
 "Only with your hands free" = "Bara när du dikterar handsfree";
 "Sound in a browser keeps playing" = "Ljud i en webbläsare fortsätter";
-"Even if you look at another window" = "Även om du tittar i ett annat fönster";
 "Nothing is recorded until you press Record" = "Inget spelas in förrän du klickar på Spela in";
 "Only on this Mac" = "Bara på den här Macen";
 "Never your words" = "Aldrig dina ord";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Pausa musik medan jag pratar";
 "Turn sound down while I talk" = "Sänk ljudet medan jag pratar";
 "Only on built-in speakers, unless Ramble detects a call" = "Bara i de inbyggda högtalarna, om inte Ramble upptäcker ett samtal";
-"Write in the app I started in" = "Skriv i appen jag började i";
 "Space after each dictation" = "Mellanslag efter varje diktering";
 "Sound when words did not land" = "Ljud när orden inte kom fram";
 "“Send it” presses Return" = "”Send it” trycker på Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Läs först några rader högt, så att Ramble känner dig.";
 "Works together with “%@”." = "Fungerar tillsammans med ”%@”.";
 "Get it" = "Hämta";
+"Ramble couldn’t write that down. Say it once more." = "Ramble kunde inte skriva ner det. Säg det en gång till.";

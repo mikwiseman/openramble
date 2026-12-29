@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Πατήστε δύο φορές για υπαγόρευση χωρίς να κρατάτε πατημένο το πλήκτρο. Πατήστε άλλη μία φορά για να τελειώσετε.";
 "Only with your hands free" = "Μόνο στην υπαγόρευση χωρίς κράτημα";
 "Sound in a browser keeps playing" = "Ο ήχος στο πρόγραμμα περιήγησης συνεχίζει να παίζει";
-"Even if you look at another window" = "Ακόμη κι αν κοιτάξετε άλλο παράθυρο";
 "Nothing is recorded until you press Record" = "Τίποτα δεν εγγράφεται μέχρι να πατήσετε «Εγγραφή»";
 "Only on this Mac" = "Μόνο σε αυτό το Mac";
 "Never your words" = "Ποτέ τα λόγια σας";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Παύση μουσικής όσο μιλάω";
 "Turn sound down while I talk" = "Χαμήλωμα ήχου όσο μιλάω";
 "Only on built-in speakers, unless Ramble detects a call" = "Μόνο στα ενσωματωμένα ηχεία, εκτός αν το Ramble εντοπίσει κλήση";
-"Write in the app I started in" = "Γράψιμο στην εφαρμογή όπου ξεκίνησα";
 "Space after each dictation" = "Κενό μετά από κάθε υπαγόρευση";
 "Sound when words did not land" = "Ήχος όταν οι λέξεις δεν μπαίνουν στη θέση τους";
 "“Send it” presses Return" = "Το «Send it» πατά Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Πρώτα διαβάστε δυνατά μερικές γραμμές, για να σας γνωρίζει το Ramble.";
 "Works together with “%@”." = "Λειτουργεί μαζί με το «%@».";
 "Get it" = "Λήψη";
+"Ramble couldn’t write that down. Say it once more." = "Το Ramble δεν μπόρεσε να το γράψει. Πείτε το άλλη μία φορά.";

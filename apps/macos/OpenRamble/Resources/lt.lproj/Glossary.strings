@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Dukart paspauskite, kad diktuotumėte nelaikydami klavišo. Norėdami baigti, paspauskite dar kartą.";
 "Only with your hands free" = "Tik kai diktuojate laisvomis rankomis";
 "Sound in a browser keeps playing" = "Garsas naršyklėje skamba toliau";
-"Even if you look at another window" = "Net jei pažvelgsite į kitą langą";
 "Nothing is recorded until you press Record" = "Niekas neįrašoma, kol nepaspaudžiate „Įrašyti“";
 "Only on this Mac" = "Tik šiame Mac";
 "Never your words" = "Jūsų žodžių jame nebūna";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Pristabdyti muziką, kol kalbu";
 "Turn sound down while I talk" = "Pritildyti garsą, kol kalbu";
 "Only on built-in speakers, unless Ramble detects a call" = "Tik per įtaisytuosius garsiakalbius, jei „Ramble“ neaptinka skambučio";
-"Write in the app I started in" = "Rašyti į programą, kurioje pradėjau";
 "Space after each dictation" = "Tarpas po kiekvieno diktavimo";
 "Sound when words did not land" = "Garso signalas, kai žodžiai neįterpti";
 "“Send it” presses Return" = "„Send it“ paspaudžia Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Pirmiausia garsiai perskaitykite kelias eilutes, kad Ramble jus pažintų.";
 "Works together with “%@”." = "Veikia kartu su „%@“.";
 "Get it" = "Atsisiųsti";
+"Ramble couldn’t write that down. Say it once more." = "Ramble nepavyko to užrašyti. Pasakyk dar kartą.";

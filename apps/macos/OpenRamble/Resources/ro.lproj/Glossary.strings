@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Apasă de două ori ca să dictezi fără a ține tasta apăsată. Mai apasă o dată pentru a încheia.";
 "Only with your hands free" = "Doar cu mâinile libere";
 "Sound in a browser keeps playing" = "Sunetul dintr-un browser nu se oprește";
-"Even if you look at another window" = "Chiar dacă vă uitați la altă fereastră";
 "Nothing is recorded until you press Record" = "Înregistrarea începe când apăsați „Înregistrați”";
 "Only on this Mac" = "Doar pe acest Mac";
 "Never your words" = "Niciodată ce ați dictat";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Puneți muzica pe pauză cât vorbesc";
 "Turn sound down while I talk" = "Dați sunetul mai încet cât vorbesc";
 "Only on built-in speakers, unless Ramble detects a call" = "Doar prin difuzoarele interne, dacă Ramble nu detectează un apel";
-"Write in the app I started in" = "Scrieți în aplicația în care am început";
 "Space after each dictation" = "Spațiu după fiecare dictare";
 "Sound when words did not land" = "Sunet când cuvintele nu ajung la cursor";
 "“Send it” presses Return" = "„Send it” apasă Retur";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Citiți mai întâi câteva rânduri cu voce tare, ca Ramble să vă cunoască.";
 "Works together with “%@”." = "Funcționează împreună cu „%@”.";
 "Get it" = "Descarcă";
+"Ramble couldn’t write that down. Say it once more." = "Ramble nu a putut scrie asta. Mai spune o dată.";

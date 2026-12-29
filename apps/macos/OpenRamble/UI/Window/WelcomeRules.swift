@@ -217,6 +217,40 @@ enum WelcomeDare: Equatable, Sendable {
     case lips
 }
 
+/// Why a try brought no words where Ramble may not type yet.
+enum WelcomeMiss: Equatable, Sendable {
+    /// Nothing came out of the microphone.
+    case deaf
+    /// It heard something, and no words in it.
+    case silent
+    /// The words couldn't be written down.
+    case broken
+
+    /// About -70 dBFS. The quietest room is louder, and a microphone that is switched off
+    /// is not.
+    private static let leastSound: Float = 0.0003
+
+    static func isDeaf(_ samples: [Float]) -> Bool { !samples.contains { abs($0) > leastSound } }
+
+    /// `nil`: there are words.
+    init?(words: String?) {
+        guard let words else {
+            self = .broken
+            return
+        }
+        guard words.isEmpty else { return nil }
+        self = .silent
+    }
+
+    var text: String {
+        switch self {
+        case .deaf: L10n.tr("Ramble cannot hear you. Check the microphone.")
+        case .silent: L10n.tr("Nothing was recognized, so nothing was inserted.")
+        case .broken: L10n.mac("Ramble couldn’t write that down. Say it once more.")
+        }
+    }
+}
+
 /// Pure rules for the live first-sentence Try-It beat inside onboarding.
 enum WelcomeTrialRules {
     enum Mode: Equatable, Sendable {
@@ -237,6 +271,7 @@ enum WelcomeTrialRules {
     static func lead(
         mode: Mode,
         hasSentence: Bool,
+        missed: String? = nil,
         dictationState: DictationState,
         isHandsFree: Bool,
         hotkeyInSentence: String,
@@ -256,6 +291,7 @@ enum WelcomeTrialRules {
                 return L10n.mac("That is how it works. Turn on Accessibility in Settings to type in any app.")
             }
         }
+        if let missed { return missed }
         switch mode {
         case .dictation:
             return L10n.mac("Hold the key, say a sentence, and let go. Your words appear below.")

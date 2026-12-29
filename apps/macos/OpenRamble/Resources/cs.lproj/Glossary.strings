@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Dvojím stisknutím začnete diktovat bez držení klávesy. Dalším stisknutím skončíte.";
 "Only with your hands free" = "Jen v režimu bez držení";
 "Sound in a browser keeps playing" = "Zvuk v prohlížeči hraje dál";
-"Even if you look at another window" = "I když se podíváte do jiného okna";
 "Nothing is recorded until you press Record" = "Nic se nenahrává, dokud nestisknete „Nahrát“";
 "Only on this Mac" = "Jen na tomto Macu";
 "Never your words" = "Vaše slova v něm nikdy nejsou";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Pozastavit hudbu, když mluvím";
 "Turn sound down while I talk" = "Ztišit zvuk, když mluvím";
 "Only on built-in speakers, unless Ramble detects a call" = "Jen na vestavěných reproduktorech, pokud Ramble nezjistí hovor";
-"Write in the app I started in" = "Psát do aplikace, kde diktování začalo";
 "Space after each dictation" = "Mezera za každým diktováním";
 "Sound when words did not land" = "Zvuk, když se slova nevloží";
 "“Send it” presses Return" = "„Send it“ stiskne Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Nejdřív přečtěte nahlas pár řádků, ať vás Ramble pozná.";
 "Works together with “%@”." = "Funguje společně s „%@“.";
 "Get it" = "Stáhnout";
+"Ramble couldn’t write that down. Say it once more." = "Ramble to nedokázal zapsat. Řekněte to ještě jednou.";

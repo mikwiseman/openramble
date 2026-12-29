@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Nospiediet divreiz, lai diktētu, neturot taustiņu. Lai beigtu, nospiediet vēlreiz.";
 "Only with your hands free" = "Tikai ar brīvām rokām";
 "Sound in a browser keeps playing" = "Skaņa pārlūkprogrammā turpinās";
-"Even if you look at another window" = "Arī tad, ja paskatāties citā logā";
 "Nothing is recorded until you press Record" = "Nekas netiek ierakstīts, kamēr nenospiežat „Ierakstīt”";
 "Only on this Mac" = "Tikai šajā Mac";
 "Never your words" = "Jūsu vārdu tajā nekad nav";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Pauzēt mūziku, kamēr runāju";
 "Turn sound down while I talk" = "Samazināt skaņu, kamēr runāju";
 "Only on built-in speakers, unless Ramble detects a call" = "Tikai iebūvētajos skaļruņos, ja Ramble nekonstatē zvanu";
-"Write in the app I started in" = "Rakstīt lietotnē, kurā sāku";
 "Space after each dictation" = "Atstarpe pēc katra diktāta";
 "Sound when words did not land" = "Skaņa, ja vārdi nav nonākuši vietā";
 "“Send it” presses Return" = "„Send it” nospiež Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Vispirms skaļi izlasiet dažas rindas, lai Ramble jūs pazītu.";
 "Works together with “%@”." = "Darbojas kopā ar “%@”.";
 "Get it" = "Lejupielādēt";
+"Ramble couldn’t write that down. Say it once more." = "Ramble neizdevās to pierakstīt. Pasaki vēlreiz.";

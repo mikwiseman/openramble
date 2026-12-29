@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Tryk to gange for at starte håndfrit. Tryk én gang til for at afslutte.";
 "Only with your hands free" = "Kun når du dikterer håndfrit";
 "Sound in a browser keeps playing" = "Lyd i en browser spiller videre";
-"Even if you look at another window" = "Også når du kigger i et andet vindue";
 "Nothing is recorded until you press Record" = "Intet optages, før du klikker på Optag";
 "Only on this Mac" = "Kun på denne Mac";
 "Never your words" = "Aldrig dine ord";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Sæt musik på pause, mens jeg taler";
 "Turn sound down while I talk" = "Skru ned for lyden, mens jeg taler";
 "Only on built-in speakers, unless Ramble detects a call" = "Kun på de indbyggede højttalere, medmindre Ramble registrerer et opkald";
-"Write in the app I started in" = "Skriv i den app, jeg startede i";
 "Space after each dictation" = "Mellemrum efter hver diktering";
 "Sound when words did not land" = "Lyd, når ordene ikke nåede frem";
 "“Send it” presses Return" = "»Send it« trykker på Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Læs først et par linjer højt, så Ramble kender dig.";
 "Works together with “%@”." = "Virker sammen med »%@«.";
 "Get it" = "Hent";
+"Ramble couldn’t write that down. Say it once more." = "Ramble kunne ikke skrive det ned. Sig det en gang til.";

@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Натисніть двічі, щоб диктувати без утримання клавіші. Щоб закінчити, натисніть ще раз.";
 "Only with your hands free" = "Лише в режимі без утримання";
 "Sound in a browser keeps playing" = "Звук у браузері не зупиняється";
-"Even if you look at another window" = "Навіть якщо ви дивитеся в інше вікно";
 "Nothing is recorded until you press Record" = "Нічого не записується, доки ви не натиснете «Записати»";
 "Only on this Mac" = "Лише на цьому Mac";
 "Never your words" = "Без ваших слів";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Ставити музику на паузу, коли я говорю";
 "Turn sound down while I talk" = "Робити звук тихішим, коли я говорю";
 "Only on built-in speakers, unless Ramble detects a call" = "Лише на вбудованих динаміках, якщо Ramble не виявить виклик";
-"Write in the app I started in" = "Писати в програму, у якій я починаю";
 "Space after each dictation" = "Пробіл після кожного диктування";
 "Sound when words did not land" = "Звук, коли слова не вставилися";
 "“Send it” presses Return" = "«Send it» натискає Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Спершу прочитайте вголос кілька рядків, щоб Ramble вас упізнавав.";
 "Works together with “%@”." = "Працює разом із «%@».";
 "Get it" = "Завантажити";
+"Ramble couldn’t write that down. Say it once more." = "Ramble не зміг це записати. Скажіть ще раз.";

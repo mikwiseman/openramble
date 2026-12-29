@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Pritisnite dvaput za diktiranje bez držanja tipke. Za završetak pritisnite još jednom.";
 "Only with your hands free" = "Samo u načinu bez držanja";
 "Sound in a browser keeps playing" = "Zvuk u pregledniku i dalje svira";
-"Even if you look at another window" = "Čak i ako gledate drugi prozor";
 "Nothing is recorded until you press Record" = "Ništa se ne snima dok ne pritisnete „Snimi”";
 "Only on this Mac" = "Samo na ovom Macu";
 "Never your words" = "Bez vaših riječi";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Pauziraj glazbu dok govorim";
 "Turn sound down while I talk" = "Stišaj zvuk dok govorim";
 "Only on built-in speakers, unless Ramble detects a call" = "Samo na ugrađenim zvučnicima, osim ako Ramble otkrije poziv";
-"Write in the app I started in" = "Piši u aplikaciju u kojoj počnem";
 "Space after each dictation" = "Razmak nakon svakog diktata";
 "Sound when words did not land" = "Zvuk kad riječi ne stignu na mjesto";
 "“Send it” presses Return" = "„Send it” pritišće Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Najprije naglas pročitajte nekoliko redaka da vas Ramble upozna.";
 "Works together with “%@”." = "Radi zajedno s opcijom „%@”.";
 "Get it" = "Preuzmi";
+"Ramble couldn’t write that down. Say it once more." = "Ramble to nije uspio zapisati. Reci još jednom.";

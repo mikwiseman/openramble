@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Prima duas vezes para ditar com as mãos livres. Prima mais uma vez para terminar.";
 "Only with your hands free" = "Só no modo mãos livres";
 "Sound in a browser keeps playing" = "O som de um navegador continua tocando";
-"Even if you look at another window" = "Mesmo que você olhe para outra janela";
 "Nothing is recorded until you press Record" = "Nada é gravado até você pressionar “Gravar”";
 "Only on this Mac" = "Só neste Mac";
 "Never your words" = "Nunca suas palavras";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Pausar a música enquanto falo";
 "Turn sound down while I talk" = "Baixar o som enquanto falo";
 "Only on built-in speakers, unless Ramble detects a call" = "Só nos alto-falantes internos, salvo se o Ramble detectar uma chamada";
-"Write in the app I started in" = "Escrever no app onde comecei";
 "Space after each dictation" = "Espaço após cada ditado";
 "Sound when words did not land" = "Som quando as palavras não chegam";
 "“Send it” presses Return" = "“Send it” pressiona Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Primeiro leia algumas linhas em voz alta, para o Ramble conhecer você.";
 "Works together with “%@”." = "Funciona junto com «%@».";
 "Get it" = "Baixar";
+"Ramble couldn’t write that down. Say it once more." = "O Ramble não conseguiu escrever isso. Diga mais uma vez.";

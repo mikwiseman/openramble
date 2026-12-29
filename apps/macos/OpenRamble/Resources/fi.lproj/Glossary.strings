@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Aloita sanelu painamalla kahdesti. Näppäintä ei tarvitse pitää pohjassa. Lopeta painamalla vielä kerran.";
 "Only with your hands free" = "Vain kun sanelet kädet vapaana";
 "Sound in a browser keeps playing" = "Selaimen ääni jatkuu";
-"Even if you look at another window" = "Vaikka katsoisit toista ikkunaa";
 "Nothing is recorded until you press Record" = "Mitään ei tallenneta, ennen kuin klikkaat Tallenna";
 "Only on this Mac" = "Vain tällä Macilla";
 "Never your words" = "Ei koskaan sanojasi";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Keskeytä musiikki, kun puhun";
 "Turn sound down while I talk" = "Hiljennä ääntä, kun puhun";
 "Only on built-in speakers, unless Ramble detects a call" = "Vain sisäisillä kaiuttimilla, ellei Ramble havaitse puhelua";
-"Write in the app I started in" = "Kirjoita appiin, jossa aloitin";
 "Space after each dictation" = "Välilyönti jokaisen sanelun jälkeen";
 "Sound when words did not land" = "Äänimerkki, jos sanani eivät päässeet perille";
 "“Send it” presses Return" = "”Send it” painaa Return-näppäintä";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Lue ensin muutama rivi ääneen, jotta Ramble tuntee sinut.";
 "Works together with “%@”." = "Toimii yhdessä valinnan ”%@” kanssa.";
 "Get it" = "Lataa";
+"Ramble couldn’t write that down. Say it once more." = "Ramble ei saanut sitä kirjoitettua. Sano se vielä kerran.";

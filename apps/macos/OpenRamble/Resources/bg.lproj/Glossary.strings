@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Натиснете два пъти, за да започнете без задържане. Натиснете още веднъж, за да приключите.";
 "Only with your hands free" = "Само в режим без задържане";
 "Sound in a browser keeps playing" = "Звукът в браузъра не спира";
-"Even if you look at another window" = "Дори да гледате друг прозорец";
 "Nothing is recorded until you press Record" = "Нищо не се записва, докато не натиснете „Запиши“";
 "Only on this Mac" = "Само на този Mac";
 "Never your words" = "Без вашите думи";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Спирай музиката, докато говоря";
 "Turn sound down while I talk" = "Намалявай звука, докато говоря";
 "Only on built-in speakers, unless Ramble detects a call" = "Само с вградените говорители, ако Ramble не засече разговор";
-"Write in the app I started in" = "Пиши в приложението, в което започвам";
 "Space after each dictation" = "Интервал след всяка диктовка";
 "Sound when words did not land" = "Звук, когато думите не се поставят";
 "“Send it” presses Return" = "„Send it“ натиска Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Първо прочетете няколко реда на глас, за да ви познава Ramble.";
 "Works together with “%@”." = "Работи заедно с „%@“.";
 "Get it" = "Изтегляне";
+"Ramble couldn’t write that down. Say it once more." = "Ramble не успя да го запише. Кажете го още веднъж.";

@@ -460,7 +460,7 @@ private struct AroundButtons: View {
             if !state.accessibilityGranted { soft(L10n.tr("Try again"), speak).disabled(isTaken) }
         } else {
             if !state.accessibilityGranted {
-                main(scene == .whisper ? L10n.tr("Start") : L10n.mac("Speak a test sentence"), speak)
+                main(scene == .whisper && localTrial.miss == nil ? L10n.tr("Start") : localTrial.startTitle, speak)
                     .disabled(isTaken || localTrial.phase != .idle)
             }
             skip()

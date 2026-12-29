@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Agħfas darbtejn biex tiddetta mingħajr ma żżomm it-tast magħfus. Agħfas darba oħra biex tispiċċa.";
 "Only with your hands free" = "Fid-dettatura mingħajr idejn biss";
 "Sound in a browser keeps playing" = "Il-ħoss fil-browser ikompli għaddej";
-"Even if you look at another window" = "Anke jekk tħares lejn tieqa oħra";
 "Nothing is recorded until you press Record" = "Ma jiġi rreġistrat xejn qabel ma tagħfas “Irreġistra”";
 "Only on this Mac" = "Fuq dan il-Mac biss";
 "Never your words" = "Qatt il-kliem tiegħek";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Ippawża l-mużika waqt li nitkellem";
 "Turn sound down while I talk" = "Baxxi l-ħoss waqt li nitkellem";
 "Only on built-in speakers, unless Ramble detects a call" = "Fuq il-lawdspikers integrati biss, ħlief jekk Ramble jaqbad sejħa";
-"Write in the app I started in" = "Ikteb fl-app li bdejt fiha";
 "Space after each dictation" = "Spazju wara kull dettatura";
 "Sound when words did not land" = "Ħoss meta l-kliem ma jasalx f’postu";
 "“Send it” presses Return" = "“Send it” jagħfas Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "L-ewwel aqra ftit linji b’leħen għoli, biex Ramble isir jafek.";
 "Works together with “%@”." = "Jaħdem flimkien ma’ “%@”.";
 "Get it" = "Niżżel";
+"Ramble couldn’t write that down. Say it once more." = "Ramble ma setax jiktibha. Erġa’ għidha darb’oħra.";

@@ -1935,15 +1935,6 @@ public final class AppState {
     public var shapedRambles: [UUID: ShapedRamble] = [:]
     public var shapingEntryID: UUID?
 
-    public var targetAppLockEnabled: Bool {
-        didSet {
-            guard oldValue != targetAppLockEnabled else { return }
-            defaults.set(targetAppLockEnabled, forKey: RoadmapKeys.targetAppLockEnabled)
-            if !targetAppLockEnabled { lockedOriginTarget = nil }
-        }
-    }
-    public var lockedOriginTarget: TargetApplication?
-
     /// Notes written by hand next to a recording, by an earlier version. They
     /// are shown and never written again.
     public internal(set) var meetingNotesByRecordingID: [UUID: [ManualNoteBullet]] = [:]
@@ -2735,8 +2726,6 @@ public final class AppState {
         )
         quieterSoundController.appLaunched()
         self.quieterSoundController = quieterSoundController
-        targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
-            ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
             ?? SettingsDefaults.translateTargetLanguage
         sendItPolicy = SendItTargetPolicy.saved(in: environment.defaults)
@@ -3407,7 +3396,6 @@ public final class AppState {
                         self?.transcriber?.resetLiveAudioImmediately()
                     }
                     self?.prepareSecondEars()
-                    self?.lockOriginTargetIfNeeded(self?.controller?.takeTarget)
                     self?.mediaPlaybackController.handleDictationStarted()
                 }
                 self?.currentDictationSession = state == .idle ? nil : self?.controller?.currentSessionID
@@ -3454,7 +3442,6 @@ public final class AppState {
                     }
                     self?.clearFieldContext()
                     self?.clearRepoContext()
-                    self?.clearLockedOriginTarget()
                     self?.mediaPlaybackController.handleDictationEnded()
                     self?.spacebarPauseInterceptor.setActive(false)
                     self?.continuingHistoryEntryID = nil
@@ -3492,7 +3479,7 @@ public final class AppState {
                     )
                     self?.noteTakeLevel()
                     self?.captureFieldContextIfEnabled()
-                    self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.controller?.takeTarget)
+                    self?.refreshRepoContext(for: self?.controller?.takeTarget)
                     self?.warmEngineUnderVoice()
                 }
                 // The moment the person stopped speaking, before any of the

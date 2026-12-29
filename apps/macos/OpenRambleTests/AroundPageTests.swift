@@ -67,7 +67,7 @@ final class AroundPageTests: XCTestCase {
             XCTAssertEqual(lead(dare, false, missed: "Too quiet."), "Too quiet.")
             XCTAssertEqual(lead(dare, true, missed: "Too quiet."), lead(dare, true))
             XCTAssertEqual(
-                lead(dare, false, missed: "Too quiet.", .listening), lead(.speak, false, .listening),
+                lead(dare, false, missed: "Too quiet.", .listening), lead(.speak, false, nil, .listening),
                 "while the microphone is open, every page says the same"
             )
         }
@@ -107,6 +107,15 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(WelcomeTrialRules.missed(quiet), "At 25%.")
         let broken = DictationNotice(kind: .failure, message: "The microphone recorded nothing.")
         XCTAssertEqual(WelcomeTrialRules.missed(broken), "The microphone recorded nothing.")
+    }
+
+    func testATryWithoutTypingKnowsWhatWentWrong() {
+        XCTAssertTrue(WelcomeMiss.isDeaf([]))
+        XCTAssertTrue(WelcomeMiss.isDeaf(Array(repeating: 0, count: 16_000)), "a microphone that is switched off")
+        XCTAssertFalse(WelcomeMiss.isDeaf([0, 0.001, -0.001]), "a quiet room")
+        XCTAssertEqual(WelcomeMiss(words: nil), .broken)
+        XCTAssertEqual(WelcomeMiss(words: ""), .silent)
+        XCTAssertNil(WelcomeMiss(words: "Hello."))
     }
 
     /// Only where Ramble knows both sentences is anything said about the lips.

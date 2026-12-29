@@ -97,7 +97,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Druk twee keer om te dicteren zonder de toets vast te houden. Druk nog een keer om te stoppen.";
 "Only with your hands free" = "Alleen als je handsfree dicteert";
 "Sound in a browser keeps playing" = "Geluid in een browser speelt door";
-"Even if you look at another window" = "Ook als je naar een ander venster kijkt";
 "Nothing is recorded until you press Record" = "Er wordt niets opgenomen tot je op “Neem op” klikt";
 "Only on this Mac" = "Alleen op deze Mac";
 "Never your words" = "Nooit je woorden";
@@ -238,7 +237,6 @@
 "Pause music while I talk" = "Pauzeer muziek terwijl ik praat";
 "Turn sound down while I talk" = "Geluid zachter zetten terwijl ik praat";
 "Only on built-in speakers, unless Ramble detects a call" = "Alleen via ingebouwde speakers, tenzij Ramble een gesprek herkent";
-"Write in the app I started in" = "Schrijf in de app waarin ik begon";
 "Space after each dictation" = "Spatie na elk dictaat";
 "Sound when words did not land" = "Geluid als mijn woorden niet aankomen";
 "“Send it” presses Return" = "“Send it” drukt op Return";
@@ -571,3 +569,4 @@
 "First read a few lines aloud, so that Ramble knows you." = "Lees eerst een paar regels hardop, zodat Ramble je kent.";
 "Works together with “%@”." = "Werkt samen met ‘%@’.";
 "Get it" = "Downloaden";
+"Ramble couldn’t write that down. Say it once more." = "Ramble kon dat niet opschrijven. Zeg het nog een keer.";
