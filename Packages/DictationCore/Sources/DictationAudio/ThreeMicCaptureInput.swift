@@ -147,24 +147,17 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
                 hasSharedMicrophoneFeed: hasSharedFeed
             )
         )
-        guard case .useThreeMic = eligibility else { return nil }
+        guard isBuiltIn, !hasSharedFeed else { return nil }
 
-        // Switching voice processing on takes most of a second, and nothing would
-        // listen meanwhile. So the take begins with the ordinary microphone, as it
-        // does without the three, and they take over once they are there.
-        guard let opened = try? CaptureInputs.open(preferredDevice) else { return nil }
+        // A call holds several channels, or the last aimed take is still giving
+        // them back: this take begins with several and goes on with one.
+        guard case .useThreeMic = eligibility else {
+            return try? CaptureInputs.open(preferredDevice, followsFirstChannel: true)
+        }
+        guard let opened = try? CaptureInputs.open(preferredDevice, followsFirstChannel: true) else { return nil }
         guard let ordinary = opened as? any PressMicrophone else { return opened }
-        do {
-            return try PressOpening.open(ordinary) {
-                openThree(
-                    on: device,
-                    preferredDevice: preferredDevice,
-                    resolvePreferredDevice: resolvePreferredDevice
-                )
-            }
-        } catch {
-            ordinary.stop()
-            return nil
+        return PressInput(ordinary: ordinary) {
+            openThree(on: device, preferredDevice: preferredDevice, resolvePreferredDevice: resolvePreferredDevice)
         }
         #endif
     }

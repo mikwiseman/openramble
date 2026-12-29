@@ -1961,6 +1961,8 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
     private let lease: RecordingEngineShutdownLease
     private let attachPauseStamp: @Sendable (any CaptureInput) -> Void
     private let prepare: Prepare
+    private let hears: CaptureHandler
+    private let onLost: @Sendable () -> Void
 
     init(
         reservation: RecordingEngineStartReservation,
@@ -1968,7 +1970,9 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
         open: @escaping CaptureInputOpener,
         lease: RecordingEngineShutdownLease,
         attachPauseStamp: @escaping @Sendable (any CaptureInput) -> Void = { _ in },
-        prepare: @escaping Prepare
+        prepare: @escaping Prepare,
+        hears: @escaping CaptureHandler,
+        onLost: @escaping @Sendable () -> Void
     ) {
         self.reservation = reservation
         self.device = device
@@ -1976,6 +1980,8 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
         self.lease = lease
         self.attachPauseStamp = attachPauseStamp
         self.prepare = prepare
+        self.hears = hears
+        self.onLost = onLost
     }
 
     func run() -> Result<Void, AudioCaptureError> {
@@ -1998,7 +2004,11 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
                 return .failure(.engineUnavailable("the take ended before the microphone opened"))
             }
             try microphone.start()
-            if microphone.handlerMayFollowStart { try prepare(microphone) }
+            if let press = microphone as? PressInput {
+                press.begin(prepare: prepare, hears: hears, onFailed: onLost)
+            } else if microphone.handlerMayFollowStart {
+                try prepare(microphone)
+            }
             return .success(())
         } catch let error as AudioCaptureError {
             return .failure(error)
@@ -2561,6 +2571,30 @@ private final class RecordingStreamHealthMonitor: @unchecked Sendable {
     func evaluate() -> CaptureStreamHealth.Verdict {
         let now = elapsed()
         return lock.withLock { state.evaluate(at: now) }
+    }
+}
+
+/// What the ordinary microphone of an aimed take hears before its sound goes into
+/// the take. It is for the person's eyes only: the sound itself is kept elsewhere.
+private final class RecordingBeginning: @unchecked Sendable {
+    private let lock = NSLock()
+    private let wake = InputWake()
+    private var _firstAt: ContinuousClock.Instant?
+
+    /// When the first cycle came.
+    var firstAt: ContinuousClock.Instant? { lock.withLock { _firstAt } }
+
+    func hear(
+        _ buffer: AVAudioPCMBuffer, at instant: ContinuousClock.Instant
+    ) -> (samples16k: [Float], isFirst: Bool, isAwake: Bool) {
+        let step = buffer.format.sampleRate / 16_000, count = Int(Double(buffer.frameLength) / max(step, 1))
+        guard step >= 1, count > 0, let heard = buffer.floatChannelData?[0] else { return ([], false, false) }
+        let samples = (0..<count).map { heard[Int(Double($0) * step)] }
+        let isFirst = lock.withLock { () -> Bool in
+            defer { _firstAt = _firstAt ?? instant }
+            return _firstAt == nil
+        }
+        return (samples, isFirst, wake.hear(samples))
     }
 }
 
@@ -4793,6 +4827,20 @@ public actor MicrophoneCapture: AudioCapturing {
             // reorder the WAV after the five-minute PCM fallback.
             return committed
         }
+        // A take that is to be aimed hears before it is settled with which microphone.
+        let beginning = RecordingBeginning()
+        let hearsAtOnce: CaptureHandler = { [weak self] buffer, when in
+            let at = ContinuousClock.now, heard = beginning.hear(buffer, at: at)
+            streamHealth.observe(samples: heard.samples16k, at: at)
+            sampleObserver.submit(heard.samples16k)
+            guard heard.isFirst || heard.isAwake else { return }
+            let hostSeconds = when.isHostTimeValid && when.hostTime > 0
+                ? LipMonotonicClock.seconds(forHostTime: when.hostTime) : nil
+            Task { [weak self] in
+                if heard.isFirst { await self?.markFirstFrame(sessionID: sessionID, at: at, hostSeconds: hostSeconds) }
+                if heard.isAwake { await self?.markAwake(sessionID: sessionID) }
+            }
+        }
         // The handler for whatever format the microphone turns out to have,
         // which only opening it can tell, and that happens on the start lane.
         let makeHandler: @Sendable (AVAudioConverter?, Bool) -> StampedCaptureHandler = { [weak self] converter, raiseRawBuiltIn in
@@ -4837,7 +4885,7 @@ public actor MicrophoneCapture: AudioCapturing {
                         }
                         guard !heard.isEmpty else { return [] }
                         // The beginning waited for the three: it was heard when it was said.
-                        let heardAt = isReady ? Self.arrival(ofSoundFrom: bufferHostSeconds, until: at) : at
+                        let heardAt = beginning.firstAt ?? at
                         // Observe real device audio on stream health & wake before seam alignment
                         // so synthetic silence across a switch gap never triggers false stall recovery.
                         streamHealth.observe(samples: heard, at: at)
@@ -4976,7 +5024,7 @@ public actor MicrophoneCapture: AudioCapturing {
                         }
 
                         let arrival = liveThreeMic.noteRawArrival(
-                            at: preRollHostMono.map { Self.arrival(ofSoundFrom: $0, until: now) } ?? now,
+                            at: preRollHostMono.flatMap { _ in beginning.firstAt } ?? now,
                             hostSeconds: preRollHostMono ?? bufferHostSeconds
                         )
                         if arrival.isFirst {
@@ -5389,7 +5437,9 @@ public actor MicrophoneCapture: AudioCapturing {
                     onLost: onLost,
                     onFormatChanged: onInitialFormatChanged
                 )
-            }
+            },
+            hears: hearsAtOnce,
+            onLost: onLost
         )
         startWasSubmitted = true
         let startOutcome = await RecordingEngineStartContainment.shared.start(
@@ -5788,6 +5838,8 @@ public actor MicrophoneCapture: AudioCapturing {
             if let previousInput {
                 let overflowedBeforeStop = Self.lostSound(previousInput)
                 previousInput.stop()
+                // It may have been settled only now, see `PressInput`.
+                context.threeMicState?.giveUp()
                 let overflowedAfterStop = Self.lostSound(previousInput)
                 lease.finishDetachingReplacement(previousInput)
                 if overflowedBeforeStop || overflowedAfterStop {
@@ -6628,15 +6680,6 @@ public actor MicrophoneCapture: AudioCapturing {
             throw AudioCaptureError.unsupportedAudioFormat("the converter didn't return Float32 PCM")
         }
         return Array(UnsafeBufferPointer(start: channel, count: Int(output.frameLength)))
-    }
-
-    /// When a sound arrived that waited here before it went into the take: one
-    /// cycle after it was said.
-    nonisolated static func arrival(
-        ofSoundFrom start: Double?, until now: ContinuousClock.Instant
-    ) -> ContinuousClock.Instant {
-        guard let start else { return now }
-        return now - .seconds(max(0, LipMonotonicClock.seconds(for: now) - start - 0.011))
     }
 
     /// Pure seam to check critical fork: `nil` is only allowed

@@ -7,42 +7,92 @@ import os
 /// press on, until the three microphones are there.
 protocol PressMicrophone: CaptureInput {
     /// Before `start`. macOS may go over to several channels under it: it then
-    /// goes on with the first of them.
+    /// goes on with the first of them, in this take and in the next ones.
     func followTheFirstChannel()
     /// Closes its ear, and returns when its handler has all it heard.
     func handOverAll()
+    /// Closes its ear. The stream ends when its handler has all it heard.
+    func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool)?
+    var hasOverflowed: Bool { get }
 }
 
-/// Opens the three microphones beside one that already listens.
-enum PressOpening {
-    /// How long a take waits for the three. After that it stays with the
-    /// microphone it began with, which holds what it hears for longer than this.
+/// The microphone of a take that is to be aimed.
+///
+/// macOS needs most of a second for the three microphones, and nobody waits for
+/// that: the take begins with the ordinary one, like every other, and the three
+/// are opened beside it. Until it is settled who goes on, it holds what the
+/// ordinary one hears. Then either the three take over, at the sample, or, when
+/// they don't come in time, the key is let go or the take is paused before, the
+/// take stays with the ordinary one, which misses nothing either.
+///
+/// The take's converter and joiner are made once that is settled, see `begin`.
+final class PressInput: ThreeMicTaggedCaptureInput, @unchecked Sendable {
+    typealias Prepare = @Sendable (any CaptureInput) throws -> Void
+    typealias Opener = @Sendable () -> (any ThreeMicTaggedCaptureInput)?
+
+    /// How long a take waits for the three.
     static let limit: Double = 2.0
 
-    private static let queue = DispatchQueue(label: "is.waiwai.dictation.three-mic-open", qos: .userInteractive)
-    /// An opening that macOS holds on to must not hold up the next takes as well.
-    private static let isOpening = OSAllocatedUnfairLock(initialState: false)
+    /// One at a time: an opening that macOS holds on to holds up no take, only
+    /// the three of the next ones.
+    private static let opening = DispatchQueue(label: "is.waiwai.dictation.three-mic-open", qos: .userInteractive)
+    private static let settling = DispatchQueue(
+        label: "is.waiwai.dictation.three-mic-settle", qos: .userInteractive, attributes: .concurrent
+    )
 
-    private enum Outcome {
-        case none, there(any ThreeMicTaggedCaptureInput), tooLate
-    }
+    private let ordinary: any PressMicrophone
+    private let limit: Double
+    private let held = HeldSound()
+    private let slot = HALCaptureInput.HandlerSlot()
+    private let isStopped = OnceFlag()
+    /// Left once a handler is installed, or never will be.
+    private let settled = DispatchGroup()
 
-    /// Both microphones it may return are running and hold what they hear until a
-    /// handler is installed. Throws only when the ordinary one can't start.
-    static func open(
-        _ ordinary: any PressMicrophone,
-        limit: Double = limit,
-        three: @escaping @Sendable () -> (any ThreeMicTaggedCaptureInput)?
-    ) throws -> any CaptureInput {
+    private let lock = NSLock()
+    private var openThree: Opener?
+    private var prepare: Prepare?
+    private var onFailed: (@Sendable () -> Void)?
+    private var isWaiting = false
+    private var isOver = false
+    private var three: (any ThreeMicTaggedCaptureInput)?
+    private var preRoll: ThreeMicColdStartPreRoll?
+    private var stampSinks: [@Sendable (UInt64) -> Void] = []
+    private var stamp: UInt64 = 0
+
+    init(ordinary: any PressMicrophone, limit: Double = PressInput.limit, three: @escaping Opener) {
+        self.ordinary = ordinary
+        self.limit = limit
+        openThree = three
         ordinary.followTheFirstChannel()
-        try ordinary.start()
-        guard let three = openInTime(limit, three) else { return ordinary }
-        return FromThePressInput(ordinary: ordinary, three: three)
     }
 
-    private static func started(
-        _ three: (any ThreeMicTaggedCaptureInput)?
-    ) -> (any ThreeMicTaggedCaptureInput)? {
+    /// Once, right after `start`. `hears` gets every cycle the take still holds, so
+    /// that the person sees at once that they are heard; `prepare` is given this
+    /// input when it is settled, and installs the take's handler.
+    func begin(
+        prepare: @escaping Prepare, hears: @escaping CaptureHandler, onFailed: @escaping @Sendable () -> Void
+    ) {
+        settled.enter()
+        let open: Opener? = lock.withLock {
+            (self.prepare, self.onFailed, isWaiting) = (prepare, onFailed, true)
+            defer { openThree = nil }
+            return openThree
+        }
+        held.whileHeld(hears)
+        let held = held, slot = slot
+        ordinary.installStamped(
+            { held.hear($0, at: $1, stamp: $2) },
+            onLost: { slot.reportLost(.deviceRemoved) },
+            onFormatChanged: { slot.reportLost(.formatChanged) }
+        )
+        Self.opening.async { [self] in
+            guard lock.withLock({ isWaiting }), let three = Self.started(open?()) else { return settle(on: nil) }
+            if !take(three) { three.stop() }
+        }
+        Self.settling.asyncAfter(deadline: .now() + limit) { [weak self] in self?.settle(on: nil) }
+    }
+
+    private static func started(_ three: (any ThreeMicTaggedCaptureInput)?) -> (any ThreeMicTaggedCaptureInput)? {
         do {
             try three?.start()
             return three
@@ -52,54 +102,33 @@ enum PressOpening {
         }
     }
 
-    private static func openInTime(
-        _ limit: Double, _ open: @escaping @Sendable () -> (any ThreeMicTaggedCaptureInput)?
-    ) -> (any ThreeMicTaggedCaptureInput)? {
-        let isFree = isOpening.withLock { isOpening in
-            defer { isOpening = true }
-            return !isOpening
+    private func settle(on three: (any ThreeMicTaggedCaptureInput)?) { _ = take(three) }
+
+    /// `false`: it was settled before.
+    @discardableResult
+    private func take(_ three: (any ThreeMicTaggedCaptureInput)?) -> Bool {
+        let (prepare, onFailed): (Prepare?, (@Sendable () -> Void)?) = lock.withLock {
+            guard isWaiting else { return (nil, nil) }
+            isWaiting = false
+            self.three = three
+            if let three { preRoll = beginning(before: three) }
+            defer { (self.prepare, self.onFailed) = (nil, nil) }
+            return (self.prepare, self.onFailed)
         }
-        guard isFree else { return nil }
-        let outcome = OSAllocatedUnfairLock(initialState: Outcome.none)
-        let done = DispatchSemaphore(value: 0)
-        queue.async {
-            let three = started(open())
-            let isLate = outcome.withLock { outcome in
-                if case .tooLate = outcome { return true }
-                if let three { outcome = .there(three) }
-                return false
-            }
-            if isLate { three?.stop() }
-            isOpening.withLock { $0 = false }
-            done.signal()
-        }
-        _ = done.wait(timeout: .now() + limit)
-        return outcome.withLock { outcome in
-            if case let .there(three) = outcome { return three }
-            outcome = .tooLate
-            return nil
-        }
+        guard let prepare else { return false }
+        defer { settled.leave() }
+        three?.attachPauseStampTarget(follow)
+        do { try prepare(self) } catch { onFailed?() }
+        return true
     }
-}
 
-/// The three microphones, and what the ordinary one heard until their first
-/// cycle. Both read the same device, so the two sounds meet at the sample: no
-/// gap and nothing twice.
-final class FromThePressInput: ThreeMicTaggedCaptureInput, @unchecked Sendable {
-    let coldStartPreRoll: ThreeMicColdStartPreRoll?
-    private let ordinary: any PressMicrophone
-    private let three: any ThreeMicTaggedCaptureInput
-    private let isStopped = OnceFlag()
-
-    init(ordinary: any PressMicrophone, three: any ThreeMicTaggedCaptureInput) {
-        self.ordinary = ordinary
-        self.three = three
-        let sound = PressSound()
-        ordinary.installStamped({ buffer, time, _ in sound.hear(buffer, at: time) }, onLost: {}, onFormatChanged: {})
-        let spare = three.coldStartPreRoll
-        coldStartPreRoll = ThreeMicColdStartPreRoll { before in
+    /// What the ordinary one heard until the three's first cycle. Both read the
+    /// same device, so the two sounds meet at the sample: no gap and nothing twice.
+    private func beginning(before three: any ThreeMicTaggedCaptureInput) -> ThreeMicColdStartPreRoll {
+        let spare = three.coldStartPreRoll, ordinary = ordinary, held = held
+        return ThreeMicColdStartPreRoll { before in
             ordinary.handOverAll()
-            let heard = sound.take(before: before)
+            let heard = held.sound(before: before)
             guard heard.samples16k.isEmpty, let spare else {
                 spare?.discard()
                 return heard
@@ -108,18 +137,48 @@ final class FromThePressInput: ThreeMicTaggedCaptureInput, @unchecked Sendable {
         }
     }
 
-    var format: AVAudioFormat { three.format }
-    var kind: MicrophoneKind { three.kind }
-    var threeMicDeviceUID: String? { three.threeMicDeviceUID }
-    var hasRingOverflowed: Bool { three.hasRingOverflowed }
+    private var taken: (any ThreeMicTaggedCaptureInput)? { lock.withLock { three } }
+
+    var format: AVAudioFormat { taken?.format ?? ordinary.format }
+    var kind: MicrophoneKind { ordinary.kind }
+    var threeMicDeviceUID: String? { taken?.threeMicDeviceUID }
+    var hasRingOverflowed: Bool { taken?.hasRingOverflowed ?? ordinary.hasOverflowed }
+    var coldStartPreRoll: ThreeMicColdStartPreRoll? { lock.withLock { preRoll } }
     var handlerMayFollowStart: Bool { true }
 
+    /// A take has one place where its pauses go in, and here they go on to both.
     func attachPauseStampTarget(_ register: (@escaping @Sendable (UInt64) -> Void) -> UInt64) {
-        three.attachPauseStampTarget(register)
+        let now = register { [weak self] in self?.pauses($0) }
+        ordinary.attachPauseStampTarget(follow)
+        pauses(now)
+    }
+
+    private func follow(_ sink: @escaping @Sendable (UInt64) -> Void) -> UInt64 {
+        lock.withLock {
+            stampSinks.append(sink)
+            return stamp
+        }
+    }
+
+    private func pauses(_ stamp: UInt64) {
+        let (sinks, isWaiting): ([@Sendable (UInt64) -> Void], Bool) = lock.withLock {
+            self.stamp = max(self.stamp, stamp)
+            return (stampSinks, self.isWaiting)
+        }
+        for sink in sinks { sink(stamp) }
+        // Each held cycle knows whether it was said in the pause.
+        if isWaiting, CapturePauseStamp(rawValue: stamp).isPaused {
+            Self.settling.async { [weak self] in self?.settle(on: nil) }
+        }
+    }
+
+    func enableRouteChangeWatching(resolvePreferredDevice: @escaping @Sendable () -> AudioDeviceID?) {
+        guard lock.withLock({ three == nil && !isOver }) else { return }
+        ordinary.enableRouteChangeWatching(resolvePreferredDevice: resolvePreferredDevice)
     }
 
     func install(_ handler: @escaping CaptureHandler, onLost: @escaping @Sendable () -> Void) {
-        three.install(handler, onLost: onLost)
+        install(handler, onLost: onLost, onFormatChanged: onLost)
     }
 
     func install(
@@ -127,27 +186,121 @@ final class FromThePressInput: ThreeMicTaggedCaptureInput, @unchecked Sendable {
         onLost: @escaping @Sendable () -> Void,
         onFormatChanged: @escaping @Sendable () -> Void
     ) {
-        three.install(handler, onLost: onLost, onFormatChanged: onFormatChanged)
+        installStamped({ buffer, time, _ in handler(buffer, time) }, onLost: onLost, onFormatChanged: onFormatChanged)
     }
 
+    /// For `prepare`.
     func installStamped(
         _ handler: @escaping StampedCaptureHandler,
         onLost: @escaping @Sendable () -> Void,
         onFormatChanged: @escaping @Sendable () -> Void
     ) {
-        three.installStamped(handler, onLost: onLost, onFormatChanged: onFormatChanged)
+        if let three = taken { return three.installStamped(handler, onLost: onLost, onFormatChanged: onFormatChanged) }
+        held.giveAll(to: handler)
+        // The ordinary one may have been lost meanwhile: now it matters.
+        slot.setStamped(handler, onLost: onLost, onFormatChanged: onFormatChanged)
     }
 
-    func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool)? { three.sealForFreeze() }
+    /// The key is up: from here on nothing more is heard, also while the three
+    /// are still being opened. What was heard goes into the take first.
+    func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool)? {
+        let ordinary = ordinary.sealForFreeze()
+        let isSettled = lock.withLock { () -> Bool in
+            isOver = true
+            return !isWaiting
+        } && settled.wait(timeout: .now()) == .success
+        if isSettled { return taken.map { $0.sealForFreeze() } ?? ordinary }
+        let three = taken?.sealForFreeze()
+        let (stream, end) = AsyncStream<Void>.makeStream()
+        Task.detached(priority: .userInitiated) { [self] in
+            if let drain = ordinary?.drain { for await _ in drain {} }
+            settle(on: nil)
+            settled.notify(queue: Self.settling) {
+                // The three took over in this very moment.
+                guard let last = three?.drain ?? self.taken?.sealForFreeze()?.drain else { return end.finish() }
+                Task.detached(priority: .userInitiated) {
+                    for await _ in last {}
+                    end.finish()
+                }
+            }
+        }
+        return (stream, ordinary?.overflowed == true || three?.overflowed == true)
+    }
 
-    /// Both run since they were opened.
-    func start() throws {}
+    func start() throws { try ordinary.start() }
 
-    /// The ordinary one may be kept for the next take, which mustn't be stopped here.
+    /// The take may go on with another microphone, or be kept: what was held goes
+    /// into it first. The ordinary one may be kept for the next take, which mustn't
+    /// be stopped here.
     func stop() {
         guard isStopped.claim() else { return }
+        settle(on: nil)
+        settled.wait()
         ordinary.stop()
-        three.stop()
+        taken?.stop()
+    }
+}
+
+/// What the ordinary microphone hears until it is settled who goes on with the take.
+final class HeldSound: @unchecked Sendable {
+    private struct Cycle {
+        let buffer: AVAudioPCMBuffer, time: AVAudioTime, stamp: CapturePauseStamp?
+    }
+
+    private let lock = NSLock()
+    private var cycles: [Cycle] = []
+    private var seconds = 0.0
+    private var handler: StampedCaptureHandler?
+    private var whileHeld: CaptureHandler?
+
+    func whileHeld(_ hears: @escaping CaptureHandler) { lock.withLock { whileHeld = hears } }
+
+    /// From one thread. The buffer is the ring's, and only for now.
+    func hear(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime, stamp: CapturePauseStamp?) {
+        let hears: CaptureHandler? = lock.withLock {
+            if let handler {
+                handler(buffer, time, stamp)
+                return nil
+            }
+            guard seconds < PressSound.mostSeconds, let copy = Self.copy(buffer) else { return nil }
+            cycles.append(Cycle(buffer: copy, time: time, stamp: stamp))
+            seconds += Double(buffer.frameLength) / buffer.format.sampleRate
+            return whileHeld
+        }
+        hears?(buffer, time)
+    }
+
+    /// The ordinary microphone keeps the take: all it heard, in its order, and from
+    /// now on every cycle as it comes.
+    func giveAll(to handler: @escaping StampedCaptureHandler) {
+        lock.withLock {
+            for cycle in cycles { handler(cycle.buffer, cycle.time, cycle.stamp) }
+            (cycles, whileHeld) = ([], nil)
+            self.handler = handler
+        }
+    }
+
+    /// The three keep it: what came before their first cycle.
+    func sound(before: Double?) -> ThreeMicColdStartPreRoll.Snapshot {
+        let cycles: [Cycle] = lock.withLock {
+            defer { (self.cycles, whileHeld, seconds) = ([], nil, PressSound.mostSeconds) }
+            return self.cycles
+        }
+        let sound = PressSound()
+        for cycle in cycles { sound.hear(cycle.buffer, at: cycle.time) }
+        return sound.take(before: before)
+    }
+
+    private static func copy(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard let copy = AVAudioPCMBuffer(pcmFormat: buffer.format, frameCapacity: max(1, buffer.frameLength)) else { return nil }
+        copy.frameLength = buffer.frameLength
+        let from = UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList)
+        let to = UnsafeMutableAudioBufferListPointer(copy.mutableAudioBufferList)
+        for (from, to) in zip(from, to) {
+            guard let source = from.mData, let target = to.mData else { return nil }
+            memcpy(target, source, Int(min(from.mDataByteSize, to.mDataByteSize)))
+        }
+        return copy
     }
 }
 
@@ -156,7 +309,7 @@ final class FromThePressInput: ThreeMicTaggedCaptureInput, @unchecked Sendable {
 final class PressSound: @unchecked Sendable {
     /// Two cycles this near belong together: Core Audio's clock wavers at a start.
     private static let near = 0.005
-    private static let mostSeconds = 6.0
+    static let mostSeconds = 6.0
 
     private let lock = NSLock()
     private var samples: [Float] = []
