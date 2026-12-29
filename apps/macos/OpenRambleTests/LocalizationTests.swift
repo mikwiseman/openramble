@@ -112,6 +112,22 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
+    /// macOS asks for the camera with this sentence, for lips as well as for a film of the
+    /// screen. It has to name the switch that was just turned on, as the switch is called.
+    func testTheQuestionForTheCameraNamesTheLips() throws {
+        for language in AppLanguage.allCases {
+            let question = try XCTUnwrap(strings("InfoPlist", in: language)["NSCameraUsageDescription"], "\(language)")
+            XCTAssertTrue(question.contains(L10n.tr("Also read my lips", language: language)), "\(language): \(question)")
+        }
+        var app = URL(fileURLWithPath: #filePath)
+        for _ in 0..<2 { app.deleteLastPathComponent() }
+        let data = try Data(contentsOf: app.appending(path: "OpenRamble/Info.plist"))
+        let info = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        XCTAssertEqual(
+            info["NSCameraUsageDescription"] as? String, try strings("InfoPlist", in: .english)["NSCameraUsageDescription"]
+        )
+    }
+
     /// Turning off History can erase recovered audio. With History off,
     /// unfinished dictations can still reappear in that same folder.
     @MainActor

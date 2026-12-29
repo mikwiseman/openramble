@@ -83,7 +83,7 @@ The source code also includes a sound cleaner, lip reading and "Learn my voice",
 
 **Microphone.** Ramble listens only while you hold the dictation key (or use hands-free mode), record a meeting or screen, teach Voice Lock or your whisper, or play "Reed aloud". Optional built-in three-microphone joining on supported Macs is off by default; its three channels are combined in memory during dictation and discarded at the end, and quiet solo built-in dictations can update a numeric microphone-direction profile (`three-mic-direction.orr1`, about 51 KB, zero audio or voiceprint) to guide the array from the first frame.
 
-**Camera (Mac).** Off by default. Ramble uses the camera only for screen recordings when you turn on the camera bubble, and saves the recording in Recordings.
+**Camera (Mac).** Off by default. Ramble uses the camera only for screen recordings when you turn on the camera bubble, and saves the recording in Recordings. Where a version offers **Also read my lips**, that switch opens the camera while you dictate, and no picture is kept.
 
 ### What stays on your Mac
 
