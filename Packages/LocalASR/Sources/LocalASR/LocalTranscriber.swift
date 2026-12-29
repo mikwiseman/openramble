@@ -747,6 +747,13 @@ public actor LocalTranscriber {
         }
     }
 
+    /// For a take that comes too soon after the last one for a warm-up: a Mac that is short
+    /// of memory drops the pages of the model's file within seconds, and the take would read
+    /// them back after key-up. Returns at once, and costs nothing where they are all there.
+    public nonisolated func readAheadImmediately() {
+        (engine as? OreAdapter)?.readAheadImmediately()
+    }
+
     /// Feeds ordered 16 kHz mono audio chunks into the engine's incremental mel
     /// stream while the key is held so FFT/mel work finishes before key-up.
     public nonisolated func feedLiveAudioImmediately(_ samples: [Float]) {

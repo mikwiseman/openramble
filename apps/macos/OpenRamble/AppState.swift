@@ -6110,7 +6110,10 @@ public final class AppState {
         Task.detached(priority: .utility) { [weak self, transcriber] in
             let idle = await transcriber.idleDuration
             await MainActor.run { self?.takePaging?.engineIdle = idle }
-            guard LocalTranscriber.shouldWarmUnderVoice(afterIdle: idle), let idle else { return }
+            guard LocalTranscriber.shouldWarmUnderVoice(afterIdle: idle), let idle else {
+                // 14 s after the last take a Mac short of memory had dropped the file again.
+                return transcriber.readAheadImmediately()
+            }
             let started = ContinuousClock.now
             do {
                 try await transcriber.warmUpInference()
