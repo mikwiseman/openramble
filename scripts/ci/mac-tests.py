@@ -3,6 +3,7 @@
 
     mac-tests.py DictationCore LocalASR VoiceLessons    of these packages
     mac-tests.py app                                    of the Mac app
+    mac-tests.py --core DictationCore LocalASR app      only what core-tests.txt names
 
 They have to be built already: `swift build --build-tests` for a package,
 `xcodebuild build-for-testing` for the app. Apple's tools run them one after the
@@ -73,7 +74,7 @@ class Suite:
     def groups(self) -> list[side_by_side.Group]:
         groups = []
         for module, classes in self.modules.items():
-            for part in [list(classes)] if module in IN_ONE else [[one] for one in classes]:
+            for part in [list(classes)] if classes and module in IN_ONE else [[one] for one in classes]:
                 tests = [test for one in part for test in classes[one]]
                 if part[0] in side_by_side.ONE_BY_ONE:
                     groups += [self.group(module, [test], [test]) for test in tests]
@@ -83,6 +84,10 @@ class Suite:
 
     def tests(self) -> list[tuple[str, str]]:
         return [(module, test) for module, classes in self.modules.items() for tests in classes.values() for test in tests]
+
+    def only(self, names: set[str]) -> None:
+        self.modules = {module: {one: tests for one, tests in classes.items() if one in names}
+                        for module, classes in self.modules.items()}
 
     def others(self) -> bool:
         """Runs the tests that XCTest's program doesn't know."""
@@ -119,6 +124,8 @@ class App(Suite):
 
 
 def main(names: list[str]) -> int:
+    core = names[:1] == ["--core"]
+    names = names[core:]
     if not names or names[0].startswith("-"):
         print(__doc__)
         return 2
@@ -130,7 +137,10 @@ def main(names: list[str]) -> int:
         print(output, flush=True)
         long.append((seconds, f"{group.module}.{group.tests[0].split('/')[0]}"))
 
-    red_suites = [suite.name for suite in suites if not suite.others()]
+    if core:
+        for suite in suites:
+            suite.only(side_by_side.core())
+    red_suites = [suite.name for suite in suites if not core and not suite.others()]
     groups = [group for suite in suites for group in suite.groups()]
     results = side_by_side.run(groups, WORKERS, LIMIT, ended)
 

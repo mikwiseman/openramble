@@ -55,17 +55,17 @@ enum SaidTab: Hashable {
         if case let .shape(recipe) = self { recipe } else { nil }
     }
 
-    var title: String { recipe.map(Self.name) ?? L10n.mac("As said") }
+    var title: String { recipe.map(Self.name) ?? L10n.mac("Original") }
 
     static func name(_ recipe: ShapeRecipe) -> String {
         switch recipe {
-        case .bullets: L10n.tr("Bullets")
+        case .bullets: L10n.tr("List")
         case .actionItems: L10n.tr("Tasks")
         case .spec: L10n.tr("Spec")
         case .email: L10n.tr("Email")
         case .post: L10n.tr("Post")
         case .shorten: L10n.mac("Shorter")
-        case .custom: L10n.tr("Shape")
+        case .custom: L10n.tr("Rewrite")
         }
     }
 
@@ -129,9 +129,9 @@ enum RecordingTab: Hashable {
 
     func title(moments: Int) -> String {
         switch self {
-        case .said: L10n.mac("As said")
+        case .said: L10n.mac("Original")
         case .summary: L10n.tr("Summary")
-        case .moments: L10n.mac("Moments, %lld", moments)
+        case .moments: L10n.mac("Bookmarks, %lld", moments)
         case .notes: L10n.tr("Notes")
         }
     }
@@ -371,13 +371,13 @@ struct SaidMoment: Identifiable, Equatable {
 
 // MARK: - The line of a voice
 
-/// How the reeds of a voice stand across the foot of a page.
+/// How the bars of a voice stand across the foot of a page.
 ///
-/// A `ReedLine` is drawn small in the list. Here the same line is drawn many
-/// times larger, so its reeds are as strong as they are tall.
+/// A `ReedLine` is made for a small line. Here the same one is drawn many
+/// times larger, so its bars are as strong as they are tall.
 struct LineMeasure: Equatable {
     static let height: CGFloat = 92
-    /// Room after the last reed, which bends that way.
+    /// Room after the last bar.
     static let tail: CGFloat = 24
     /// Between two reeds before the line is made larger: at this distance they
     /// are as thick for their gap as in the design.

@@ -4,9 +4,20 @@ Hold a key, talk, let go, and the words are there. The design does the same: it 
 
 - **Calm.** One window, one sheet, one sentence. The page is mostly empty, and what is there is worth reading.
 - **Plain.** Black words on white paper and one typeface. No pictures that only decorate, no tiles, no badges.
-- **True.** What moves means something: the reeds are the voice, the sun is the open microphone, a tall reed is a day with many words. The sentence on Home says what is so right now.
+- **True.** What moves means something: the reeds are the voice, red is the open microphone, a tall bar is a day with many words. The sentence on Home says what is so right now.
 - **Quick.** It answers in the frame of the press. Nothing waits for an animation, and nothing shows a spinner.
 - **It asks for nothing.** Most people never open Settings. A feature works by itself, or shows up only where it is needed.
+
+## The grass has one place
+
+The reeds, or the grass, are the one picture that moves, and they lost their meaning when they stood everywhere. The owner on 29 December 2026: "please stop adding grass everywhere." Since then this is a rule:
+
+- **The grass moves in one place: in the dictation window while Ramble listens.** There it shows the person's voice. A page that listens by itself (the voice lesson, a recording) shows the same small sign, never a field of its own.
+- Nothing decorative is made of grass or strokes: not at the foot of a page, not for progress, not for waiting, not for an empty page, not behind numbers.
+- While Ramble writes there are three plain dots, and the word "Writing" after them.
+- Steps and progress are a plain line. Numbers are plain bars.
+- Three things made of strokes stay, and no fourth comes: the sound of a dictation or a recording where it is played, the two small pictures on the cards on Home, which the owner chose, and the mark of Ramble with its signs. The game and the picture of a year are pages of their own that a person opens on purpose.
+- The Mac follows this from 0.78. Windows, Linux, the phones and the browser follow when each is next worked on.
 
 ## Five moves
 
@@ -26,7 +37,7 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 
 - The window is `ground` with one `sheet` on it, `window-margin` from the edge, with corners of `sheet-round`. Nothing lies on the sheet but the cards on Home (`NeedCard`, and on the Mac the two switches with a picture), and a menu while it is open. No cards in cards.
 - Left: the search, three places (Home, Dictionary, Settings), everything that was said, and Record at the foot. Right: one page.
-- On a page the words are above and the voice is below. The sound, the reeds and the days always stand at the foot.
+- On a page the words are above, and the sound of a dictation or a recording is at the foot. Where there is nothing to say, the foot stays empty and takes no room.
 - Words begin `page-side` from the edge of the sheet and `page-top` from its top, and are read no wider than `page-most`.
 - What belongs together stands close, and free room parts the rest. A `hairline` stands only between the rows of a list. No boxes round groups.
 - Everything stands on `grid`. What is pressed is `pill` high, a field is `field`, a row of Settings is at least `setting`.
@@ -36,7 +47,7 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 
 - Nearly everything is `ink`, `secondary` or `caption` on `sheet` or `ground`. Three greys say what is read first, second and last.
 - On `well`, and on any row under the pointer, use `secondary` in place of `caption`: `caption` is too pale there.
-- **Red means that the microphone is open.** `live` and the sun are red while it is, and at no other time. Only the dot in Record is red at rest, and the sun in the picture of a year, because they are the mark of Ramble. What deletes is `danger`, a brown red, in words and never as a warning light.
+- **Red means that the microphone is open.** `live` is red while it is, and at no other time. Only the dot in Record is red at rest, and the sun in the picture of a year, because they are the mark of Ramble. What deletes is `danger`, a brown red, in words and never as a warning light.
 - Nothing in the window is green, blue or yellow. What went well has a tick, and what went wrong has a triangle, both in ink.
 - Gold (`brand-tile-start` to `brand-tile-end`) is the app's own tile and stands nowhere in the interface.
 - Every value has a light and a dark side and one for more contrast. Take the name and never the number.
@@ -52,28 +63,31 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 
 ## Words
 
-- Say it as you would to a friend: short, plain, present. "Your words land at the cursor, in any app." "Pause music while I talk." "The words did not land."
+- Say it as you would to a friend: short, plain, present. "Ramble types where your cursor is, in any app." "Pause music while I talk." "The text wasn’t pasted."
 - Settings speak as the person: "Keep my dictations", "Show words while I talk". Everything else speaks to them.
 - A button says what it does, in one or two words: Copy, Continue, Delete all. Never OK, Submit, Yes.
 - Sentence case. No exclamation marks, no dashes for effect, no emoji, no jokes in what went wrong.
 - Always these words: **dictation** (key held, words written), **recording** (kept with its sound), **dictionary**, **speech model**, **my voice**. Not take, clip, transcript, vocabulary, engine, profile.
+- One thing has one name, on every screen and platform: **Only me** and **Everyone** (whose words are written; once "Voice Lock"), **Read my lips**, **Add my voice** and **Add my whisper** (not teach), **Dictation key**, **dictation window**, **Hide** and **hidden** (not cover), **Rewrite** and **Original** (not shape), **Bookmark** (not mark, flag or moment), **Delete** for what is gone for good (forget is only for devices), **in Ramble** (not in the list, not in History). An old name stays a word that the search in Settings finds.
+- No words of our own that a new person can’t know. The reeds are what we call them here; on the screen they are lines.
+- Say only what the tests show: "leaves out most of what others say", never "writes only you".
 - When something is wrong, say what happened, then what helps, and give the button. Never a code, never a question of guilt.
 - One sentence is one text for the translators, with places in it for what changes: never glue pieces together. There are 26 languages, and German is often a third longer.
 
 ## What moves
 
 - The reeds move with the voice. A button goes down by one point. What comes, comes within a quarter of a second from 4 points below, and what goes is gone in a fifth. That is all.
-- Nothing moves at rest: no pulse, no shimmer, no loop. Only where a page waits for a voice a light breeze goes through the reeds. The two pictures on Home move for three seconds: when they come, when their switch is pressed and when the pointer comes to them.
-- With Reduce Motion everything is where it ends up, or fades. The reeds stand still, and the sun says how loud it is.
+- Nothing moves at rest: no pulse, no shimmer, no loop. The two pictures on Home move for three seconds: when they come, when their switch is pressed and when the pointer comes to them.
+- With Reduce Motion everything is where it ends up, or fades. The reeds stand still.
 
 ## The first minutes
 
-- Five short steps: hello, the microphone, the cursor, the first sentence, and the same in a whisper. Everything else is found where it lives: Voice Lock and the lips on Home, the rest in Settings.
-- They are played, not read. A scene asks for one thing, and the field at the foot answers. No page lists features, and none only explains.
-- One line says what to do. When a try brought no words, the same line says why and what helps. The next press stands in one place through all of it, with Skip beside it, in front of the reeds and never behind them.
+- Five short steps: hello, the microphone, the cursor, the first sentence, and the same in a whisper. Everything else is found where it lives: "Only me" and the lips on Home, the rest in Settings.
+- They are played, not read. A scene asks for one thing, and its own words answer. No page lists features, and none only explains.
+- One line says what to do. When a try brought no words, the same line says why and what helps. The next press stands in one place through all of it, with Skip beside it.
 - macOS is asked for a permission in the scene that needs it. What waits for the speech model comes later, and nobody watches a download.
-- Words that nobody wanted go with the wind: they lift, fly off the way the line is read, and the others move together (`WindWords`). It is how Voice Lock and the lips are shown, everywhere.
-- Nobody is drawn there: no faces, no animals, no guests. The sun and the wind of a voice are only ever real.
+- Words that nobody wanted go with the wind: they lift, fly off the way the line is read, and the others move together (`WindWords`). It is how "Only me" and the lips are shown, everywhere.
+- Nobody is drawn there: no faces, no animals, no guests, and no grass.
 - Whispering is no mode and has no switch. It is only shown.
 - **Show me around** plays it again and changes nothing.
 
@@ -97,5 +111,5 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 - A dashboard: tiles of numbers, axes, rings, percentages of a goal.
 - Glass under words, glass on glass, gradients behind text, blurred decoration.
 - Something that looks as if it can be pressed and cannot.
-- A picture of a voice that nobody spoke. Only the two small ones on Home may show what their switch does: in ink, and without the sun.
-- Faces, animals and other cartoons. What has to be drawn is made of Ramble's own reeds.
+- A picture of a voice that nobody spoke. Only the two small ones on Home may show what their switch does: in ink, and without red.
+- Faces, animals and other cartoons, and grass outside its one place. A picture is rarely needed: first try to say it in one line.

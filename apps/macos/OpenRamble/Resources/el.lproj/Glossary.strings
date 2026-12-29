@@ -5,9 +5,10 @@
 "Writing" = "Γράφω";
 "Ready. Hold %@ and speak." = "Έτοιμο. Κρατήστε πατημένο το %@ και μιλήστε.";
 "Listening. Press %@ to finish." = "Ακούω. Πατήστε το %@ για ολοκλήρωση.";
+"Paused. Press %@ to finish." = "Σε παύση. Πατήστε το %@ για ολοκλήρωση.";
 "only your microphone" = "μόνο το μικρόφωνό σας";
 "not your microphone" = "χωρίς το μικρόφωνό σας";
-"nothing arriving" = "δεν φτάνει ήχος";
+"no sound coming in" = "δεν έρχεται ήχος";
 "Pasted" = "Επικολλήθηκε";
 
 /* A push names its size after a middle dot, never a dash. */
@@ -15,16 +16,16 @@
 "%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Νέα δοκιμή · %@ MB";
 
-"The file is copied into your history. Nothing leaves this Mac." = "Το αρχείο αντιγράφεται στο Ιστορικό σας. Τίποτα δεν φεύγει από αυτό το Mac.";
-"Couldn't add “%@” to history." = "Δεν ήταν δυνατή η προσθήκη του «%@» στο Ιστορικό.";
-"The active app changed." = "Η ενεργή εφαρμογή άλλαξε.";
+"The file is copied into Ramble. Nothing leaves this Mac." = "Το αρχείο αντιγράφεται στο Ramble. Τίποτα δεν φεύγει από αυτό το Mac.";
+"Couldn’t add “%@” to Ramble." = "Δεν ήταν δυνατή η προσθήκη του «%@» στο Ramble.";
+"You switched to another app." = "Αλλάξατε εφαρμογή.";
 
 "Audio unavailable" = "Ο ήχος δεν είναι διαθέσιμος";
 "Download again · %@ MB" = "Λήψη ξανά · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Εκμάθηση της φωνής σας: %@ από %@ δευτερόλεπτα.";
-"Think out loud." = "Σκεφτείτε δυνατά.";
+"Talk instead of typing." = "Μιλήστε αντί να πληκτρολογείτε.";
 "Only me" = "Μόνο εγώ";
-"Everyone here" = "Όλοι εδώ";
+"Everyone" = "Όλοι";
 "Appearance" = "Εμφάνιση";
 "Light" = "Φωτεινή";
 "Dark" = "Σκούρα";
@@ -34,24 +35,22 @@
 "Record the screen…" = "Εγγραφή της οθόνης…";
 
 /* AppState+Roadmap */
-"The draft is back in Ramble." = "Το προσχέδιο βρίσκεται ξανά στο Ramble.";
+"The unfinished dictation is back in Ramble." = "Η ημιτελής υπαγόρευση είναι ξανά στο Ramble.";
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Το αρχείο με τις υπαγορεύσεις σας ήταν κατεστραμμένο. Το Ramble επανέφερε ό,τι μπορούσε. Οι υπαγορεύσεις χωρίς κείμενο μπορούν να αναγνωριστούν ξανά.";
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Η φωνή σας δεν ακούστηκε. Η εγγραφή μένει μόνο μέχρι να κλείσετε το Ramble.";
 "This dictation couldn’t be saved." = "Δεν ήταν δυνατή η αποθήκευση αυτής της υπαγόρευσης.";
-"Only in memory. Paste or delete these words before quitting." = "Μόνο στη μνήμη. Επικολλήστε ή διαγράψτε αυτές τις λέξεις πριν κλείσετε την εφαρμογή.";
+"These words aren’t saved. Paste or delete them before you quit Ramble." = "Αυτές οι λέξεις δεν έχουν αποθηκευτεί. Επικολλήστε τις ή διαγράψτε τις πριν από την έξοδο από το Ramble.";
 "Saved in Ramble." = "Αποθηκεύτηκε στο Ramble.";
 "It is no longer in Ramble." = "Δεν υπάρχει πια στο Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "Το Ramble χρειάζεται πρώτα το μοντέλο ομιλίας του. Θα το βρείτε στις Ρυθμίσεις.";
 
 /* MenuContent */
-"Only my voice" = "Μόνο η φωνή μου";
-"Mark this moment" = "Σήμανση αυτής της στιγμής";
+"Bookmark this moment" = "Σελιδοδείκτης σε αυτή τη στιγμή";
 "Quit" = "Έξοδος";
 
 /* AppCommands */
-"Record with this Mac’s sound" = "Εγγραφή με τον ήχο αυτού του Mac";
+"Record me and this Mac’s sound" = "Εγγραφή της φωνής μου και του ήχου του Mac";
 "Search" = "Αναζήτηση";
 "Home" = "Αρχική";
 "Give feedback on GitHub…" = "Σχόλια στο GitHub…";
@@ -61,7 +60,7 @@
 "Keeps the words in Ramble" = "Διατηρεί τις λέξεις στο Ramble";
 
 /* MenuBarStatus */
-"Ready · Only your voice · Hold %@" = "Έτοιμο · Μόνο η φωνή σας · Κρατήστε πατημένο το %@";
+"Ready · Only me · Hold %@" = "Έτοιμο · Μόνο εγώ · Κρατήστε πατημένο το %@";
 
 /* DictationReadiness */
 "Dictation needs Accessibility access. Open Ramble." = "Η υπαγόρευση χρειάζεται την άδεια Προσβασιμότητας. Ανοίξτε το Ramble.";
@@ -76,56 +75,54 @@
 
 /* SettingsShortcuts */
 "Both" = "Και τα δύο";
-"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Το Page Up στο χειριστήριο ξεκινά υπαγόρευση χωρίς κράτημα. Πατήστε το ξανά για ολοκλήρωση.";
+"Press Page Up on the remote to start dictating. Press it again to finish." = "Πατήστε το Page Up στο χειριστήριο για να ξεκινήσει η υπαγόρευση. Πατήστε το ξανά για να τελειώσει.";
 
 /* WelcomePage */
 "Ramble writes what you say. It all happens on this Mac." = "Το Ramble γράφει ό,τι λέτε. Όλα γίνονται σε αυτό το Mac.";
 "Hear you" = "Να σας ακούει";
 "Type for you" = "Να γράφει για εσάς";
-"Know the words" = "Να ξέρει τις λέξεις";
-"Optional. In a loud room, Ramble helps filter out other speakers." = "Προαιρετικό. Σε θορυβώδη χώρο, το Ramble βοηθά να φιλτράρονται άλλοι ομιλητές.";
+"Understand you" = "Να σας καταλαβαίνει";
+"Optional. Leaves out most of what others say." = "Προαιρετικό. Αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Πατήστε το %@ όταν τελειώσετε. Με Escape η υπαγόρευση ακυρώνεται.";
 "Let go when you are done. Escape cancels it." = "Αφήστε το πλήκτρο όταν τελειώσετε. Με Escape η υπαγόρευση ακυρώνεται.";
-"Your words land at the cursor, in any app." = "Οι λέξεις σας μπαίνουν στη θέση του δρομέα, σε κάθε εφαρμογή.";
+"Ramble types where your cursor is, in any app." = "Το Ramble γράφει εκεί που είναι ο δρομέας, σε κάθε εφαρμογή.";
 
 /* WindowSidebar */
 "Clear search" = "Καθαρισμός αναζήτησης";
 
 /* SettingsPage */
-"Press twice to start hands-free. Press once more to finish." = "Πατήστε δύο φορές για υπαγόρευση χωρίς να κρατάτε πατημένο το πλήκτρο. Πατήστε άλλη μία φορά για να τελειώσετε.";
-"Only with your hands free" = "Μόνο στην υπαγόρευση χωρίς κράτημα";
-"Sound in a browser keeps playing" = "Ο ήχος στο πρόγραμμα περιήγησης συνεχίζει να παίζει";
+"Press it twice to talk without holding it. Press once more to finish." = "Πατήστε το δύο φορές για να μιλάτε χωρίς να το κρατάτε. Πατήστε το άλλη μία για να τελειώσετε.";
+"Only when you don’t hold the key" = "Μόνο όταν δεν κρατάτε το πλήκτρο";
+"Music in a browser keeps playing" = "Η μουσική στο πρόγραμμα περιήγησης συνεχίζει να παίζει";
 "Nothing is recorded until you press Record" = "Τίποτα δεν εγγράφεται μέχρι να πατήσετε «Εγγραφή»";
 "Only on this Mac" = "Μόνο σε αυτό το Mac";
-"Never your words" = "Ποτέ τα λόγια σας";
+"Only on this Mac, and never your words" = "Μόνο σε αυτό το Mac και ποτέ τα λόγια σας";
 
 /* RecordingTalk */
 "Play from %@" = "Αναπαραγωγή από %@";
 
 /* PlayerLine */
-"Go to the moment at %@" = "Μετάβαση στη στιγμή %@";
-"Remove this moment" = "Αφαίρεση αυτής της στιγμής";
+"Go to the bookmark at %@" = "Μετάβαση στον σελιδοδείκτη στο %@";
+"Remove this bookmark" = "Αφαίρεση αυτού του σελιδοδείκτη";
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Διαγραφή παλαιότερων υπαγορεύσεων;";
-"Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder." = "Ο ήχος χωρίς κείμενο μπορεί να μείνει μέχρι να κλείσετε την εφαρμογή. Οι ημιτελείς υπαγορεύσεις μπορεί να μείνουν στον φάκελο «Ανακτημένες εγγραφές». Όσο το Ramble εκτελείται, διαγράφει από εκεί αρχεία παλαιότερα από 7 ημέρες.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Αν δεν βγήκε κείμενο, ο ήχος μπορεί να μείνει μέχρι την έξοδο από το Ramble. Οι ημιτελείς υπαγορεύσεις περιμένουν στο μενού, στις «Ανακτημένες εγγραφές». Το Ramble τις διαγράφει μετά από 7 ημέρες ή όταν το ανοίξετε την επόμενη φορά.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Θα διαγραφούν οι αποθηκευμένες υπαγορεύσεις και ο ήχος τους, μαζί με τις καρφιτσωμένες υπαγορεύσεις και τον ήχο στον φάκελο «Ανακτημένες εγγραφές».";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Οι υπαγορεύσεις άνω των %@ και ο ήχος τους διαγράφονται από αυτό το Mac. Οι καρφιτσωμένες μένουν.";
-"On this Mac" = "Σε αυτό το Mac";
+"Export or delete" = "Εξαγωγή ή διαγραφή";
 "Nothing yet" = "Τίποτα ακόμη";
 "Something is missing" = "Κάτι λείπει";
-"macOS asks about its sound when you record for the first time" = "Για τον ήχο του Mac, το macOS θα ρωτήσει στην πρώτη εγγραφή";
+"macOS asks for the Mac’s sound the first time you record it" = "Για τον ήχο του Mac, το macOS θα ρωτήσει την πρώτη φορά που θα τον καταγράψετε";
 "Add a device nearby…" = "Προσθήκη κοντινής συσκευής…";
 "Show my devices…" = "Εμφάνιση των συσκευών μου…";
 "Remove %@" = "Αφαίρεση «%@»";
-"The same dictionary and numbers, without the internet" = "Το ίδιο λεξικό και οι ίδιοι αριθμοί, χωρίς διαδίκτυο";
+"Share your dictionary and word count between your devices, without the internet" = "Ίδιο λεξικό και ίδιος αριθμός λέξεων σε όλες τις συσκευές σας, χωρίς διαδίκτυο";
 
 /* RecordingParts */
-"Telling the voices apart" = "Ξεχωρίζω τις φωνές";
-"Decided" = "Αποφασίστηκαν";
-"To do" = "Να γίνουν";
+"Finding out who said what" = "Το Ramble βρίσκει ποιος είπε τι";
 "Make a summary" = "Δημιουργία σύνοψης";
 "Nobody spoke at this moment." = "Κανείς δεν μιλούσε εκείνη τη στιγμή.";
 
@@ -133,7 +130,7 @@
 "Find a word" = "Εύρεση λέξης";
 "Bring in words from a file…" = "Εισαγωγή λέξεων από αρχείο…";
 "Save the words to a file…" = "Αποθήκευση λέξεων σε αρχείο…";
-"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Μάθετε στο Ramble ένα όνομα ή μια σύντομη φράση για ένα μεγάλο κείμενο: λέτε «το email μου» και γράφει τη διεύθυνσή σας.";
+"Add a name that Ramble gets wrong. Or a shortcut: say “my email”, and Ramble writes your email address." = "Προσθέστε ένα όνομα που το Ramble γράφει λάθος. Ή μια συντομία: λέτε «το email μου» και το Ramble γράφει τη διεύθυνση email σας.";
 "Undo" = "Αναίρεση";
 "Removed “%@”." = "Αφαιρέθηκε: «%@».";
 "Ramble writes" = "Το Ramble γράφει";
@@ -143,19 +140,19 @@
 "Ramble will listen for this word and spell it this way." = "Το Ramble θα έχει τον νου του σε αυτή τη λέξη και θα τη γράφει έτσι.";
 "This is already in the dictionary." = "Υπάρχει ήδη στο λεξικό.";
 "Ramble writes “%@” for it now. Add changes that." = "Τώρα το Ramble γράφει «%@». Πατήστε «Προσθήκη» για να το αλλάξετε.";
-"Takes back what you just said" = "Παίρνει πίσω ό,τι μόλις είπατε";
-"Goes on in the next line" = "Συνεχίζει στην επόμενη γραμμή";
-"Starts a paragraph" = "Ξεκινά νέα παράγραφο";
-"Starts a point of a list" = "Ξεκινά νέα κουκκίδα σε λίστα";
-"Presses Return, where you allow it" = "Πατά Return, όπου το επιτρέπετε";
-"Learn the words I fix by hand" = "Εκμάθηση των λέξεων που διορθώνω με το χέρι";
-"Read the field I dictate into, to spell its names right" = "Ανάγνωση του πεδίου όπου υπαγορεύω, για σωστή γραφή των ονομάτων";
+"Deletes what you just said" = "Διαγράφει ό,τι μόλις είπατε";
+"Starts a new line" = "Ξεκινά νέα γραμμή";
+"Starts a new paragraph" = "Ξεκινά νέα παράγραφο";
+"Adds a bullet point" = "Προσθέτει κουκκίδα σε λίστα";
+"Presses Return, in the apps you choose" = "Πατά Return, στις εφαρμογές που επιλέγετε";
+"Learn from the words I correct" = "Εκμάθηση από τις λέξεις που διορθώνω";
+"Read the text where I dictate, to spell names right" = "Ανάγνωση του κειμένου όπου υπαγορεύω, για σωστή γραφή των ονομάτων";
 
 /* RambleWindow */
 "Show or hide the list" = "Εμφάνιση ή απόκρυψη της λίστας";
 
 /* SettingsRamble */
-"Like the Mac" = "Όπως το Mac";
+"Same as the Mac" = "Όπως στο Mac";
 "Connect your AI apps?" = "Σύνδεση των εφαρμογών ΤΝ σας;";
 "Turn off publishing after every recording" = "Διακοπή δημοσίευσης μετά από κάθε εγγραφή";
 "Copy a prompt that fills my dictionary" = "Αντιγραφή οδηγίας που γεμίζει το λεξικό μου";
@@ -163,14 +160,14 @@
 "Installed" = "Εγκατεστημένο";
 "How to use it…" = "Πώς χρησιμοποιείται…";
 "Remove…" = "Αφαίρεση…";
-"Remove the command line tool?" = "Αφαίρεση του εργαλείου γραμμής εντολών;";
+"Remove the Terminal command?" = "Αφαίρεση της εντολής Τερματικού;";
 "Terminals and AI apps that call openramble will not find it anymore." = "Τα τερματικά και οι εφαρμογές ΤΝ που καλούν το openramble δεν θα το βρίσκουν πια.";
 "25 languages" = "25 γλώσσες";
-"Newer speech model" = "Νεότερο μοντέλο ομιλίας";
+"New speech model" = "Νέο μοντέλο ομιλίας";
 "Remove Hebrew…" = "Αφαίρεση εβραϊκών…";
 "Ready" = "Έτοιμο";
 "You choose when to install" = "Εσείς επιλέγετε πότε θα γίνει η εγκατάσταση";
-"Never your words. It goes nowhere until you send it" = "Ποτέ τα λόγια σας. Δεν πηγαίνει πουθενά αν δεν τη στείλετε εσείς";
+"The report has none of your words. Nobody gets it until you send it" = "Η αναφορά δεν περιέχει τα λόγια σας. Δεν τη λαμβάνει κανείς μέχρι να τη στείλετε";
 "Save a report" = "Αποθήκευση αναφοράς";
 "Credits" = "Συντελεστές";
 "Models and libraries…" = "Μοντέλα και βιβλιοθήκες…";
@@ -188,16 +185,16 @@
 "no camera" = "χωρίς κάμερα";
 
 /* NeedsYou */
-"Until it is here, dictations wait in the list." = "Μέχρι τότε οι υπαγορεύσεις περιμένουν στη λίστα.";
+"Until then, your dictations wait in Ramble." = "Μέχρι τότε, οι υπαγορεύσεις σας περιμένουν στο Ramble.";
 
 /* ScreenPage */
 "Record %@ with %@, %@ and %@." = "Εγγραφή %@ %@, %@ και %@.";
 
 /* CoveredPage */
-"Your words are covered" = "Οι λέξεις σας είναι καλυμμένες";
+"Your text is hidden" = "Το κείμενό σας είναι κρυμμένο";
 
 /* ShapeTabs */
-"Ways to read it" = "Τρόποι ανάγνωσης";
+"Versions of this text" = "Εκδοχές του κειμένου";
 
 /* SaidWords */
 "Hear it" = "Ακρόαση";
@@ -205,10 +202,10 @@
 
 /* WelcomeRules */
 "The microphone" = "Το μικρόφωνο";
-"macOS calls it Accessibility" = "Στο macOS λέγεται Προσβασιμότητα";
+"In macOS it’s called Accessibility" = "Στο macOS λέγεται Προσβασιμότητα";
 "The speech model is here" = "Το μοντέλο ομιλίας είναι εδώ";
 "The speech model. One download, no account." = "Το μοντέλο ομιλίας. Μία λήψη, χωρίς λογαριασμό.";
-"The speech model, %@" = "Το μοντέλο ομιλίας, %@";
+"Downloading the speech model, %@" = "Λήψη του μοντέλου ομιλίας, %@";
 
 /* RecordPill */
 "What to record" = "Τι θα εγγραφεί";
@@ -220,57 +217,56 @@
 "Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Όλα μένουν σε αυτό το Mac. Ρωτήστε τους άλλους πριν τους ηχογραφήσετε: σε πολλά μέρη το απαιτεί ο νόμος.";
 
 /* Setting */
-"Key to hold" = "Πλήκτρο που κρατάω";
-"Ramble hears" = "Το Ramble ακούει";
-"“%@” helps keep other voices out of the text. Saved audio can still include them." = "Η επιλογή «%@» βοηθά να μην περνούν στο κείμενο τα λόγια άλλων. Οι φωνές τους μπορεί να ακούγονται στην εγγραφή.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Το προφίλ φωνής παραμένει σε αυτό το Mac. Μόλις ολοκληρώσετε την ανάγνωση με κανονική φωνή, ενεργοποιείται το «%@». Στις ρυθμίσεις μπορείτε να επιλέξετε «%@» ή να διαγράψετε το προφίλ σας.";
+"Who Ramble listens to" = "Ποιος υπαγορεύει";
+"“%@” leaves out most of what others say. The saved sound can still have their voices." = "Το «%@» αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι. Οι φωνές τους μπορεί να ακούγονται στον αποθηκευμένο ήχο.";
+"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Μόλις διαβάσετε τις γραμμές, ενεργοποιείται το «%@». Στις Ρυθμίσεις μπορείτε να επιλέξετε «%@» ή να διαγράψετε τη φωνή σας. Η φωνή σας μένει σε αυτό το Mac.";
 "My voice" = "Η φωνή μου";
-"Where the words show" = "Πού φαίνονται οι λέξεις";
-"Size of the listening window" = "Μέγεθος παραθύρου υπαγόρευσης";
+"Where the dictation window appears" = "Πού εμφανίζεται το παράθυρο υπαγόρευσης";
+"Size of the dictation window" = "Μέγεθος παραθύρου υπαγόρευσης";
 "Normal" = "Κανονικό";
 "Small" = "Μικρό";
 "Tiny" = "Μικροσκοπικό";
 "Like this" = "Έτσι";
-"It still grows when something needs you" = "Μεγαλώνει όταν κάτι χρειάζεται προσοχή";
+"It gets bigger when you need to do something" = "Μεγαλώνει όταν πρέπει να κάνετε κάτι";
 "Finish when I stop talking" = "Τέλος όταν σταματάω να μιλάω";
 "Hands-free" = "Χωρίς παρατεταμένο πάτημα";
 "Pause music while I talk" = "Παύση μουσικής όσο μιλάω";
 "Turn sound down while I talk" = "Χαμήλωμα ήχου όσο μιλάω";
-"Only on built-in speakers, unless Ramble detects a call" = "Μόνο στα ενσωματωμένα ηχεία, εκτός αν το Ramble εντοπίσει κλήση";
-"Space after each dictation" = "Κενό μετά από κάθε υπαγόρευση";
-"Sound when words did not land" = "Ήχος όταν οι λέξεις δεν μπαίνουν στη θέση τους";
-"“Send it” presses Return" = "Το «Send it» πατά Return";
-"Offer to record when a call starts" = "Πρόταση για εγγραφή όταν ξεκινά κλήση";
-"Voices Ramble knows" = "Φωνές που ξέρει το Ramble";
+"Only on the Mac’s own speakers, and not during calls" = "Μόνο στα ηχεία του ίδιου του Mac και όχι σε κλήσεις";
+"Add a space after each dictation" = "Κενό μετά από κάθε υπαγόρευση";
+"Play a sound if the text wasn’t pasted" = "Ήχος αν το κείμενο δεν επικολλήθηκε";
+"Say “send it” to press Return" = "Πείτε «send it» για να πατηθεί το Return";
+"Ask to record when a call starts" = "Ερώτηση για εγγραφή όταν ξεκινά κλήση";
+"People I named in recordings" = "Άτομα που ονόμασα σε εγγραφές";
 "Record the screen" = "Εγγραφή της οθόνης";
 "Paste the last dictation" = "Επικόλληση της τελευταίας υπαγόρευσης";
 "Edit selected text by voice" = "Επεξεργασία επιλεγμένου κειμένου με τη φωνή";
 "Keep my dictations" = "Διατήρηση των υπαγορεύσεών μου";
-"Cover the text in this window" = "Κάλυψη του κειμένου σε αυτό το παράθυρο";
+"Hide the text in this window" = "Απόκρυψη του κειμένου σε αυτό το παράθυρο";
 "Find my words in Spotlight" = "Εύρεση των λέξεών μου στο Spotlight";
-"Everything I have said" = "Όλα όσα έχω πει";
-"Microphone, typing and Mac sound" = "Μικρόφωνο, πληκτρολόγηση και ήχος Mac";
+"My dictations on this Mac" = "Οι υπαγορεύσεις μου σε αυτό το Mac";
+"Permissions" = "Άδειες";
 "My devices" = "Οι συσκευές μου";
 "Language" = "Γλώσσα";
 "Start at login" = "Άνοιγμα κατά τη σύνδεση";
-"Work with AI apps" = "Συνεργασία με εφαρμογές ΤΝ";
+"Let AI apps use my dictations" = "Χρήση των υπαγορεύσεών μου από εφαρμογές ΤΝ";
 "Look for updates" = "Έλεγχος για ενημερώσεις";
 "Version" = "Έκδοση";
-"Keep a problem log on this Mac" = "Αρχείο προβλημάτων σε αυτό το Mac";
-"Something is wrong" = "Κάτι δεν πάει καλά";
+"Keep notes about problems" = "Σημειώσεις για προβλήματα";
+"Report a problem" = "Αναφορά προβλήματος";
 "Made with" = "Φτιαγμένο με";
 
 /* VoicePage */
 "Read it again" = "Ανάγνωση ξανά";
 "Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Το Ramble ξέρει τη φωνή σας. Σε μια καφετέρια, με έναν άγνωστο να μιλά δίπλα σας, γράφει αυτό:";
-"Without your voice it would write this:" = "Χωρίς τη φωνή σας θα έγραφε αυτό:";
-"Without your voice it would write nothing." = "Χωρίς τη φωνή σας δεν θα έγραφε τίποτα.";
-"Made on this Mac from what you just read. It is gone when you leave this page." = "Φτιάχτηκε σε αυτό το Mac από όσα μόλις διαβάσατε. Χάνεται όταν φύγετε από τη σελίδα.";
-"Try it in a café" = "Δοκιμή σε καφετέρια";
+"If Ramble didn’t know your voice, it would write this:" = "Αν το Ramble δεν ήξερε τη φωνή σας, θα έγραφε αυτό:";
+"If Ramble didn’t know your voice, it would write nothing." = "Αν το Ramble δεν ήξερε τη φωνή σας, δεν θα έγραφε τίποτα.";
+"A test made from what you just read. It’s deleted when you leave this page." = "Μια δοκιμή από όσα μόλις διαβάσατε. Διαγράφεται όταν φύγετε από αυτή τη σελίδα.";
+"Test it in café noise" = "Δοκιμή με θόρυβο καφετέριας";
 
 /* SettingsRecordings */
 "None yet" = "Καμία ακόμη";
-"Forget %@" = "Διαγραφή «%@»";
+"Delete the voice of %@" = "Διαγραφή φωνής: %@";
 "Name a person in a recording, and Ramble can remember their voice" = "Ονομάστε κάποιον σε μια εγγραφή για να μπορεί το Ramble να θυμάται τη φωνή του";
 "Kept only on this Mac" = "Φύλαξη μόνο σε αυτό το Mac";
 "The voice of %@ was not deleted. Try again." = "Η φωνή «%@» δεν διαγράφηκε. Δοκιμάστε ξανά.";
@@ -284,52 +280,52 @@
 
 /* SaidRules */
 "%lld people" = "Άτομα: %lld";
-"As said" = "Όπως ειπώθηκε";
+"Original" = "Αρχικό";
 "Shorter" = "Πιο σύντομο";
-"Moments, %lld" = "Στιγμές, %lld";
+"Bookmarks, %lld" = "Σελιδοδείκτες, %lld";
 "The sound could not be played." = "Δεν ήταν δυνατή η αναπαραγωγή του ήχου.";
 
 /* HomeNumbers */
-"Say something, and your first reed grows here." = "Πείτε κάτι και εδώ θα φυτρώσει το πρώτο σας καλάμι.";
+"Dictate something, and your numbers appear here." = "Υπαγορεύστε κάτι και οι αριθμοί σας θα εμφανιστούν εδώ.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Κρατήστε το %@ και μιλήστε.";
 "only you" = "μόνο εσάς";
 "everyone" = "όλους";
-"Teach it my voice…" = "Εκμάθηση της φωνής μου…";
+"Add my voice…" = "Προσθήκη της φωνής μου…";
 
 /* RecordedPage */
 "Share" = "Κοινή χρήση";
-"Tell the voices apart" = "Διαχωρισμός φωνών";
-"A page with words and sound" = "Σελίδα με λόγια και ήχο";
-"Film" = "Βίντεο";
+"Show who said what" = "Ποιος είπε τι";
+"Web page with words and sound" = "Ιστοσελίδα με λόγια και ήχο";
+"Video" = "Βίντεο";
 "For an AI app" = "Για εφαρμογή ΤΝ";
 
 /* SettingsDictation */
-"Forget my voice" = "Διαγραφή της φωνής μου";
-"Ramble hears everyone again until you teach it your voice." = "Το Ramble θα ακούει ξανά όλους, μέχρι να του μάθετε τη φωνή σας.";
+"Delete my voice" = "Διαγραφή της φωνής μου";
+"Ramble then goes back to writing down what everyone says, until you add your voice again." = "Το Ramble θα γράφει ξανά όσα λένε όλοι, μέχρι να προσθέσετε πάλι τη φωνή σας.";
 "Ramble knows it" = "Το Ramble την ξέρει";
-"Teach again…" = "Εκμάθηση ξανά…";
-"Forget my voice…" = "Διαγραφή της φωνής μου…";
-"Getting what tells voices apart" = "Λήψη του μοντέλου που ξεχωρίζει φωνές";
-"Telling voices apart needs one more small download" = "Για να ξεχωρίζουν οι φωνές χρειάζεται άλλη μία μικρή λήψη";
-"The download for telling voices apart failed" = "Η λήψη του μοντέλου που ξεχωρίζει φωνές απέτυχε";
+"Read the lines again…" = "Διάβασμα των γραμμών ξανά…";
+"Delete my voice…" = "Διαγραφή της φωνής μου…";
+"Downloading what Ramble needs to tell voices apart" = "Λήψη για να ξεχωρίζει το Ramble τις φωνές";
+"To tell voices apart, Ramble needs one small download" = "Για να ξεχωρίζει τις φωνές, το Ramble χρειάζεται μία μικρή λήψη";
+"The download to tell voices apart failed" = "Η λήψη για να ξεχωρίζουν οι φωνές απέτυχε";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Το Ramble ξέρει τη φωνή σας. Σε θορυβώδη χώρο, το Ramble βοηθά πλέον να φιλτράρονται άλλοι ομιλητές.";
+"Ramble knows your voice now, and leaves out most of what others say." = "Το Ramble ξέρει πια τη φωνή σας και αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι.";
 "Learned from your latest dictations on this Mac." = "Την έμαθε από τις τελευταίες υπαγορεύσεις σας σε αυτό το Mac.";
 "Read it aloud instead" = "Ανάγνωση δυνατά, αντί γι’ αυτό";
-"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Διαβάστε το δυνατά, όπως μιλάτε συνήθως. Παίρνει περίπου 15 δευτερόλεπτα, μία φορά μόνο.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, and only once." = "Διαβάστε το δυνατά, όπως μιλάτε συνήθως. Παίρνει περίπου 15 δευτερόλεπτα, και μόνο μία φορά.";
 
 /* HomeRules */
-"%@ saved over typing" = "Κερδίσατε %@ χωρίς πληκτρολόγηση";
+"%@ saved, compared with typing" = "%@ πιο γρήγορα από την πληκτρολόγηση";
 "%@ in a row" = "%@ στη σειρά";
 
 /* ChosenPage */
-"%lld chosen" = "Επιλεγμένα: %lld";
+"%lld selected" = "Επιλεγμένα: %lld";
 
 /* WindowList */
-"Everything you have said" = "Όλα όσα έχετε πει";
+"Your dictations and recordings" = "Οι υπαγορεύσεις και οι εγγραφές σας";
 "Settings and dictionary" = "Ρυθμίσεις και λεξικό";
 
 /* LiveRules */
@@ -341,7 +337,7 @@
 "On macOS 15, translate in Ramble’s window." = "Στο macOS 15, μεταφράστε στο παράθυρο του Ramble.";
 
 /* LearnMyVoiceRow */
-"Learn my voice" = "Εκμάθηση της φωνής μου";
+"Learn from my dictations" = "Εκμάθηση από τις υπαγορεύσεις μου";
 "Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac." = "Το Ramble μπορεί να μαθαίνει από αποθηκευμένες υπαγορεύσεις όσο φορτίζει το Mac σας τη νύχτα. Όλα παραμένουν σε αυτό το Mac.";
 "Needs one download of %@ MB." = "Χρειάζεται μία λήψη %@ MB.";
 "Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Το Ramble χρησιμοποιεί το τυπικό μοντέλο. Όσα έμαθε μένουν σε αυτό το Mac μέχρι να τα διαγράψετε.";
@@ -362,46 +358,46 @@
 "Deleting what Ramble learned" = "Διαγραφή όσων έμαθε το Ramble";
 "Delete what it learned…" = "Διαγραφή όσων έμαθε…";
 "Delete what Ramble learned?" = "Να διαγραφούν όσα έμαθε το Ramble;";
-"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Το Ramble θα γράφει ξανά με το τυπικό μοντέλο. Όσα έμαθε και η λήψη γι’ αυτά διαγράφονται και ελευθερώνονται έως %@. Οι υπαγορεύσεις σας μένουν.";
-"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Ο προαιρετικός δάσκαλος για την «Εκμάθηση της φωνής μου» είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Μετατροπή σε MLX: EnConvo.";
+"This deletes what Ramble learned and its download, and frees up to %@. Ramble then uses its normal model. Your dictations stay." = "Θα διαγραφούν όσα έμαθε το Ramble και τα αρχεία που κατέβασε γι’ αυτά, και θα ελευθερωθούν έως %@. Μετά το Ramble γράφει με το κανονικό του μοντέλο. Οι υπαγορεύσεις σας μένουν.";
+"The optional teacher for “Learn from my dictations” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Ο προαιρετικός δάσκαλος για την «Εκμάθηση από τις υπαγορεύσεις μου» είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Μετατροπή σε MLX: EnConvo.";
 
 /* PersonalModelRow */
-"Your voice" = "Η φωνή σας";
+"Use what Ramble learned" = "Χρήση όσων έμαθε το Ramble";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Αυτή η έκδοση του μοντέλου ομιλίας έμαθε από τις δικές σας υπαγορεύσεις. Όταν είναι απενεργοποιημένη, το Ramble χρησιμοποιεί το τυπικό μοντέλο.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Φτιάχτηκε για παλαιότερο μοντέλο ομιλίας, γι’ αυτό το Ramble χρησιμοποιεί το τυπικό.";
 "This version is damaged, so Ramble uses the standard one." = "Η έκδοση έχει βλάβη. Το Ramble χρησιμοποιεί το τυπικό μοντέλο.";
 "That is how it works. Now click into any app and hold %@." = "Έτσι λειτουργεί. Τώρα κάντε κλικ σε οποιαδήποτε εφαρμογή και κρατήστε το %@.";
-"Cover the text" = "Κάλυψη κειμένου";
+"Hide the text" = "Απόκρυψη κειμένου";
 "Deleted." = "Διαγράφηκε.";
 "Deleted %lld items." = "Διαγράφηκαν: %lld.";
 "Your correction was kept." = "Η διόρθωσή σας διατηρήθηκε.";
 "Not written down yet" = "Δεν έχει γραφτεί ακόμη";
-"An unfinished dictation is in your list again, with its sound." = "Μια ημιτελής υπαγόρευση βρίσκεται ξανά στη λίστα σας, μαζί με τον ήχο της.";
-"Unfinished dictations in your list again, with their sound: %@" = "Ημιτελείς υπαγορεύσεις ξανά στη λίστα σας, μαζί με τον ήχο τους: %@";
+"An unfinished dictation is back in Ramble, with its sound." = "Μια ημιτελής υπαγόρευση είναι ξανά στο Ramble, μαζί με τον ήχο της.";
+"Unfinished dictations are back in Ramble, with their sound: %@" = "Ημιτελείς υπαγορεύσεις είναι ξανά στο Ramble, μαζί με τον ήχο τους: %@";
 
 /* SecondEarWords */
 "More accurate Russian" = "Πιο ακριβή ρωσικά";
 "More accurate English" = "Πιο ακριβή αγγλικά";
 "More accurate Russian and English" = "Πιο ακριβή ρωσικά και αγγλικά";
-"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Ένα δεύτερο μοντέλο ομιλίας ελέγχει τις λέξεις για τις οποίες το Ramble αμφιβάλλει. Το κείμενο αργεί λίγο.";
-"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Ένα δεύτερο μοντέλο ομιλίας γράφει τα αγγλικά σας, με λιγότερα λάθη στον θόρυβο και στον ψίθυρο. Το κείμενο αργεί λίγο.";
+"Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Ελέγχει ξανά τις λέξεις για τις οποίες το Ramble δεν είναι σίγουρο. Το κείμενο έρχεται λίγο αργότερα.";
+"Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Λιγότερα λάθη, ακόμη και με θόρυβο ή όταν ψιθυρίζετε. Το κείμενο έρχεται λίγο αργότερα.";
 "Optional. Fewer mistakes, and your text comes a moment later." = "Προαιρετικό. Λιγότερα λάθη, και το κείμενο αργεί λίγο.";
-"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Μπορείτε να συνεχίσετε την υπαγόρευση. Για επαναφορά των μοντέλων χρειάζεται νέα λήψη %@ MB.";
+"Dictation keeps working without it. To get it back, you download %@ MB again." = "Η υπαγόρευση λειτουργεί και χωρίς αυτό. Για να το έχετε ξανά, θα κατεβάσετε πάλι %@ MB.";
 
 /* LearnLips */
-"Learned %@ min · your version is in use" = "Εκμάθηση: %@ λεπ. · η έκδοσή σας είναι ενεργή";
-"Learned %@ min · not in use yet" = "Εκμάθηση: %@ λεπ. · δεν χρησιμοποιείται ακόμη";
-"Forget what Ramble learned about your lips?" = "Να διαγραφούν όσα έμαθε το Ramble για τα χείλη σας;";
+"Learned from %@ min · in use" = "Έμαθε από %@ λεπ. · σε χρήση";
+"Learned from %@ min · not in use yet" = "Έμαθε από %@ λεπ. · όχι ακόμη σε χρήση";
+"Delete what Ramble learned about your lips?" = "Να διαγραφούν όσα έμαθε το Ramble για τα χείλη σας;";
 "What it learned about your lips is deleted from this Mac." = "Τα στοιχεία κίνησης των χειλιών διαγράφονται από το Mac.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Το Ramble βάζει τη λέξη μόνο όπου ταιριάζει.";
 
 /* Privacy & Credits */
-"Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay." = "Το προφίλ φωνής, το προσωπικό μοντέλο, οι ξεχωριστές εγγραφές, τα αρχεία που εισαγάγατε, τα στατιστικά και το λεξικό παραμένουν.";
-"Your voice profile, separate recordings, imported files, statistics and dictionary stay." = "Το προφίλ φωνής, οι ξεχωριστές εγγραφές, τα αρχεία που εισαγάγατε, τα στατιστικά και το λεξικό παραμένουν.";
-"Couldn’t forget your voice completely. Ramble will try again next time it starts." = "Δεν ήταν δυνατή η πλήρης διαγραφή της φωνής σας. Το Ramble θα δοκιμάσει ξανά στην επόμενη εκκίνηση.";
-"Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Δεν ήταν δυνατή η διαγραφή όσων έμαθε το Ramble για τα χείλη σας. Το Ramble θα δοκιμάσει ξανά στην επόμενη εκκίνηση.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Αν τις διαγράψετε, οι εγγραφές, τα αρχεία, ο αριθμός λέξεων, το λεξικό και η φωνή σας παραμένουν. Παραμένουν και όσα έμαθε το Ramble από τις υπαγορεύσεις σας.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Αν τις διαγράψετε, οι εγγραφές, τα αρχεία, ο αριθμός λέξεων, το λεξικό και η φωνή σας παραμένουν.";
+"Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Δεν ήταν δυνατή η πλήρης διαγραφή της φωνής σας. Το Ramble θα δοκιμάσει ξανά στην επόμενη εκκίνηση.";
+"Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Δεν ήταν δυνατή η διαγραφή όσων έμαθε το Ramble για τα χείλη σας. Το Ramble θα δοκιμάσει ξανά στην επόμενη εκκίνηση.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Δεν ήταν δυνατή η διαγραφή όλων όσων έμαθε το Ramble. Το Ramble θα δοκιμάσει ξανά στην επόμενη εκκίνηση.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Τα προαιρετικά επιπλέον μοντέλα χρησιμοποιούν WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) και βάρη ανάγνωσης χειλιών (CC BY-SA 4.0).";
 "The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Ο προαιρετικός καθαρισμός ήχου είναι το WeSep της ομάδας WeNet, με άδεια Apache 2.0, με κωδικοποιητή φωνής WeSpeaker. Και τα δύο εκπαιδεύτηκαν στο VoxCeleb (CC BY 4.0).";
@@ -420,7 +416,7 @@
 "Aloud" = "Δυνατά";
 "Last whisper" = "Προηγούμενος ψίθυρος";
 "Whisper" = "Ψίθυρος";
-"Choose “Only me” to help keep nearby voices out of your text." = "Επιλέξτε «Μόνο εγώ» για να φιλτράρετε τις φωνές γύρω σας.";
+"Choose “Only me” to leave out most of what others say." = "Επιλέξτε «Μόνο εγώ» για να μένουν έξω τα περισσότερα από όσα λένε οι άλλοι.";
 "Try three built-in microphones" = "Δοκιμή τριών ενσωματωμένων μικροφώνων";
 "With “%@” until you quit Ramble" = "Με «%@» μέχρι να κλείσετε το Ramble";
 
@@ -448,9 +444,7 @@
 "Speak a test sentence" = "Πείτε μια δοκιμαστική πρόταση";
 "Allow typing" = "Να επιτρέπεται η πληκτρολόγηση";
 "What’s New in Ramble" = "Τι νέο υπάρχει στο Ramble";
-"See what’s new" = "Δείτε τα νέα";
-"Try what’s new in Ramble, right on this Mac." = "Δοκιμάστε τις νέες λειτουργίες του Ramble απευθείας σε αυτό το Mac.";
-"Every demo runs locally on this Mac." = "Κάθε επίδειξη εκτελείται τοπικά σε αυτό το Mac.";
+"Everything here runs on this Mac." = "Όλα εδώ γίνονται σε αυτό το Mac.";
 "Find this anytime in the Help menu." = "Βρείτε το οποιαδήποτε στιγμή στο μενού Βοήθεια.";
 "Try it now" = "Δοκιμάστε τώρα";
 "Hide demo" = "Απόκρυψη επίδειξης";
@@ -473,51 +467,51 @@
 "Start meeting recording" = "Εγγραφή σύσκεψης";
 "For a group, first choose “%@”." = "Για ομάδα, επιλέξτε πρώτα «%@».";
 "Try new things early" = "Δοκιμή νέων λειτουργιών νωρίτερα";
-"New features reach you first. They can still have faults" = "Οι νέες λειτουργίες έρχονται πρώτα σε εσάς. Μπορεί να έχουν ακόμη σφάλματα";
-"Early versions come as updates. Turn this off, and everything below stops" = "Οι πρώιμες εκδόσεις έρχονται ως ενημερώσεις. Αν το απενεργοποιήσετε, όλα τα παρακάτω σταματούν";
-"What worked, what didn’t?" = "Τι δούλεψε και τι όχι;";
+"You get new features first. Some may not work well yet" = "Οι νέες λειτουργίες έρχονται πρώτα σε εσάς. Κάποιες ίσως δεν λειτουργούν ακόμη καλά";
+"Early versions arrive as updates. Turning this off also turns off everything below" = "Οι πρώιμες εκδόσεις έρχονται ως ενημερώσεις. Αν το απενεργοποιήσετε, απενεργοποιούνται και όλα τα παρακάτω";
+"Tell us what works and what doesn’t" = "Πείτε μας τι λειτουργεί και τι όχι";
 "You write it and send it yourself. Ramble sends nothing" = "Το γράφετε και το στέλνετε εσείς. Το Ramble δεν στέλνει τίποτα";
 "Another model for Russian" = "Ένα άλλο μοντέλο για τα ρωσικά";
-"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε το TheWhisper αντί για το GigaAM";
+"“More accurate Russian” then uses another speech model, TheWhisper" = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε άλλο μοντέλο ομιλίας, το TheWhisper";
 "Whisper in other languages" = "Ψίθυρος σε άλλες γλώσσες";
-"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Τα «Πιο ακριβή αγγλικά» ακούν τότε και ψιθύρους στα ιταλικά, γερμανικά, γαλλικά και ισπανικά. Μάθετε πρώτα στο Ramble τον ψίθυρό σας";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "Τα «Πιο ακριβή αγγλικά» καταλαβαίνουν τότε και ψιθύρους στα ιταλικά, γερμανικά, γαλλικά και ισπανικά. Προσθέστε πρώτα τον ψίθυρό σας";
+"Dictate without a sound" = "Υπαγόρευση χωρίς ήχο";
+"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Κουνήστε τα χείλη σας στα αγγλικά, χωρίς ήχο. Το Ramble μαντεύει τις λέξεις και εσείς κάνετε κλικ αν είναι σωστές. Χρειάζεται το «Ανάγνωση από τα χείλη μου»";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Το άλλο προαιρετικό ρωσικό μοντέλο είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Το κάναμε μικρότερο.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Το προαιρετικό μοντέλο ανάγνωσης χειλιών είναι το FLARE © Jing-Xuan Zhang και άλλοι, με άδεια MIT. Το κάναμε μικρότερο.";
-"Whisper beside people" = "Ψίθυρος δίπλα σε άλλους";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "Το MacBook στρέφει τα τρία μικρόφωνά του προς εσάς. Βοηθά περισσότερο όταν ψιθυρίζετε και άλλοι μιλούν";
-"Tell my whisper from others" = "Διάκριση του δικού μου ψιθύρου";
-"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Το Ramble μαθαίνει πού κάθεστε μπροστά στο MacBook. Μάθετέ του πρώτα τη φωνή και τον ψίθυρό σας";
+"Leave out other people’s whispers" = "Χωρίς τους ψιθύρους άλλων";
+"First add your voice and your whisper. Ramble also learns where you sit" = "Προσθέστε πρώτα τη φωνή και τον ψίθυρό σας. Το Ramble μαθαίνει και πού κάθεστε";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Προαιρετικό. Λιγότερα λάθη, και στον ψίθυρο. Το κείμενο αργεί λίγο.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Ημέρες";
 "Hours" = "Ώρες";
-"Pace" = "Ρυθμός";
-"A word" = "Μια λέξη";
+"Speed" = "Ταχύτητα";
+"One word" = "Μία λέξη";
 "Whispers" = "Ψίθυροι";
 "Lips" = "Χείλη";
 "Year" = "Έτος";
 "%@ spoken, not typed." = "%@ με τη φωνή, όχι με το πληκτρολόγιο.";
 "I talk most around %@." = "Μιλάω περισσότερο γύρω στις %@.";
-"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Ένα καλάμι για κάθε ώρα, από μεσάνυχτα σε μεσάνυχτα, από τις υπαγορεύσεις που έχει ακόμη το Ramble.";
+"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Κάθε γραμμή είναι μία ώρα της ημέρας. Μετρούν μόνο οι υπαγορεύσεις που υπάρχουν ακόμη στο Ramble.";
 "My fastest dictation: %@." = "Η πιο γρήγορη υπαγόρευσή μου: %@.";
 "%@ words a minute" = "%@ λέξεις το λεπτό";
 "Usually %@. People type about %@." = "Συνήθως %@. Στο πληκτρολόγιο είναι περίπου %@.";
 "How often do I say %@?" = "Πόσο συχνά λέω %@;";
 "Not yet." = "Ακόμη ποτέ.";
-"Its best day: %@" = "Η καλύτερη μέρα της: %@";
-"The field shows the last eight weeks." = "Το πεδίο δείχνει τις τελευταίες οκτώ εβδομάδες.";
+"The day I said it most: %@" = "Η ημέρα που την είπα πιο πολύ: %@";
+"The picture shows the last eight weeks." = "Η εικόνα δείχνει τις τελευταίες οκτώ εβδομάδες.";
 "Another word" = "Άλλη λέξη";
 "No whispers yet." = "Κανένας ψίθυρος ακόμη.";
 "Hold the key and whisper something. Ramble counts from now on." = "Κρατήστε το πλήκτρο και ψιθυρίστε κάτι. Το Ramble μετρά από εδώ και πέρα.";
 "%@ whispered." = "%@ ψιθυριστά.";
 "Dictations: %@" = "Υπαγορεύσεις: %@";
 "Counted since %@" = "Μέτρηση από %@";
-"My lips have said nothing yet." = "Τα χείλη μου δεν έχουν πει τίποτα ακόμη.";
-"Ramble reads them when I whisper in English, and counts from now on." = "Το Ramble τα διαβάζει όταν ψιθυρίζω στα αγγλικά, και μετρά από εδώ και πέρα.";
-"Ramble can read them when I whisper in English." = "Το Ramble μπορεί να τα διαβάζει όταν ψιθυρίζω στα αγγλικά.";
-"%@ changed by my lips." = "%@ που άλλαξαν τα χείλη μου.";
-"What I said stands above the water. What my lips changed lies below it." = "Πάνω από το νερό είναι όσα είπα. Κάτω, όσα άλλαξαν τα χείλη μου.";
+"No lip reading yet." = "Δεν έγινε ακόμη ανάγνωση χειλιών.";
+"Ramble reads my lips when I whisper in English, and counts from now on." = "Το Ramble διαβάζει τα χείλη μου όταν ψιθυρίζω στα αγγλικά, και μετρά από εδώ και πέρα.";
+"Ramble can read my lips when I whisper in English." = "Το Ramble μπορεί να διαβάζει τα χείλη μου όταν ψιθυρίζω στα αγγλικά.";
+"%@ changed by lip reading." = "Άλλαξαν με ανάγνωση χειλιών: %@.";
+"Above the line: the words I said. Below it: the words lip reading changed." = "Πάνω από τη γραμμή: οι λέξεις που είπα. Κάτω: οι λέξεις που άλλαξε η ανάγνωση χειλιών.";
 "Changed: %@" = "Άλλαξαν: %@";
 "Nothing to count here yet." = "Δεν υπάρχει κάτι να μετρηθεί εδώ ακόμη.";
 "That is %@ × %@." = "Είναι %@ × %@.";
@@ -527,57 +521,95 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Ξεκινά μία λήψη, %@ MB. Χωρίς λογαριασμό.";
 "Say hello." = "Πείτε γεια.";
-"The reeds bend when Ramble hears you." = "Τα καλάμια λυγίζουν όταν σας ακούει το Ramble.";
-"There you are." = "Να σας.";
-"The red sun is up only while the microphone is open." = "Ο κόκκινος ήλιος φαίνεται μόνο όσο είναι ανοιχτό το μικρόφωνο.";
+"The grass bends when Ramble hears you." = "Το γρασίδι λυγίζει όταν σας ακούει το Ramble.";
+"Ramble hears you." = "Το Ramble σας ακούει.";
+"Red means the microphone is on." = "Το κόκκινο σημαίνει ότι το μικρόφωνο είναι ανοιχτό.";
 "Next" = "Επόμενο";
-"Finish" = "Τέλος";
+"Skip setup" = "Παράλειψη ρύθμισης";
 "Let Ramble type for you." = "Αφήστε το Ramble να γράφει για εσάς.";
-"In English it can read your lips too." = "Στα αγγλικά διαβάζει και τα χείλη σας.";
-"The words are on their way." = "Οι λέξεις είναι στον δρόμο.";
+"One download, then you can talk." = "Μία λήψη και μετά μπορείτε να μιλήσετε.";
 "Show me around" = "Ξενάγησέ με";
-"Also needed: “%@”, another %@ MB." = "Χρειάζεται επίσης: «%@», άλλα %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Κρατήστε το %@ και ψιθυρίστε.";
 "Whisper a sentence." = "Ψιθυρίστε μια πρόταση.";
-"Whispering needs no button of its own. You dictate as always." = "Ο ψίθυρος δεν έχει δικό του κουμπί. Υπαγορεύετε όπως πάντα.";
+"Hold the same key as always. Ramble notices that you whisper." = "Κρατήστε το ίδιο πλήκτρο, όπως πάντα. Το Ramble καταλαβαίνει ότι ψιθυρίζετε.";
 "“Nobody else has to hear this.”" = "«Κανείς άλλος δεν χρειάζεται να το ακούσει.»";
-"Whisper like this in any app." = "Ψιθυρίστε έτσι σε κάθε εφαρμογή.";
-"The underlined words came from your lips." = "Οι υπογραμμισμένες λέξεις διαβάστηκαν από τα χείλη σας.";
-"Your lips sent some words away." = "Τα χείλη σας έδιωξαν μερικές λέξεις.";
-"Your lips changed nothing this time." = "Αυτή τη φορά τα χείλη σας δεν άλλαξαν τίποτα.";
-"Ramble heard a voice and no whisper. Once more, softer." = "Το Ramble άκουσε φωνή, όχι ψίθυρο. Άλλη μία φορά, πιο σιγά.";
-"Teach my whisper" = "Μάθε τον ψίθυρό μου";
+"Whispering works in any app, too." = "Και ο ψίθυρος λειτουργεί σε κάθε εφαρμογή.";
+"Lip reading added the underlined words." = "Τις υπογραμμισμένες λέξεις τις πρόσθεσε η ανάγνωση χειλιών.";
+"Lip reading took out words that someone else said." = "Η ανάγνωση χειλιών έβγαλε λέξεις που είπε κάποιος άλλος.";
+"Lip reading changed nothing this time." = "Αυτή τη φορά η ανάγνωση χειλιών δεν άλλαξε τίποτα.";
+"That was your normal voice, not a whisper. Try again, softer." = "Αυτή ήταν η κανονική σας φωνή, όχι ψίθυρος. Δοκιμάστε ξανά, πιο σιγά.";
+"Add my whisper" = "Προσθήκη του ψιθύρου μου";
 "Whisper, and Ramble writes it." = "Ψιθυρίστε, και το Ramble το γράφει.";
 "Microphone level" = "Στάθμη μικροφώνου";
 "Your microphone is at %@. Turn it up, or come closer." = "Το μικρόφωνο είναι στο %@. Ανεβάστε το ή ελάτε πιο κοντά.";
 "Turn it up" = "Ανέβασμα";
 "Too quiet to hear. Your microphone is at %@." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@.";
 "Hold %@ and speak, or whisper." = "Κρατήστε το %@ και μιλήστε ή ψιθυρίστε.";
-"Helps keep other voices out." = "Βοηθά να μένουν έξω οι άλλες φωνές.";
-"The camera is on only while you hold the key, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο κρατάτε το πλήκτρο και καμία εικόνα δεν αποθηκεύεται.";
+"The camera is on only while you dictate, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο υπαγορεύετε και καμία εικόνα δεν αποθηκεύεται.";
 "One download, %@." = "Μία λήψη, %@.";
-"“%@” goes on, too." = "Ενεργοποιείται και το «%@».";
+"This also turns on “%@”." = "Μαζί ενεργοποιείται και το «%@».";
+"Whispering works. This download makes it better in English." = "Μπορείτε ήδη να ψιθυρίζετε. Με αυτή τη λήψη θα είναι ακόμη καλύτερα στα αγγλικά.";
 "First read a few lines aloud, so that Ramble knows you." = "Πρώτα διαβάστε δυνατά μερικές γραμμές, για να σας γνωρίζει το Ramble.";
 "Works together with “%@”." = "Λειτουργεί μαζί με το «%@».";
 "Get it" = "Λήψη";
 "Ramble couldn’t write that down. Say it once more." = "Το Ramble δεν μπόρεσε να το γράψει. Πείτε το άλλη μία φορά.";
-"Written without your lips this time. Once more." = "Αυτή τη φορά γράφτηκε χωρίς τα χείλη σας. Άλλη μία φορά.";
-"The camera wasn’t ready. Once more." = "Η κάμερα δεν ήταν έτοιμη. Άλλη μία φορά.";
-"Ramble couldn’t see your face. Look at the camera, and once more." = "Το Ramble δεν είδε το πρόσωπό σας. Κοιτάξτε την κάμερα και ξανά.";
-"Somebody is as close to the camera as you. Come nearer, and once more." = "Κάποιος είναι τόσο κοντά στην κάμερα όσο εσείς. Ελάτε πιο κοντά και ξανά.";
-"Ramble lost your face. Hold still, and once more." = "Το Ramble έχασε το πρόσωπό σας. Μείνετε ακίνητοι και ξανά.";
-"That was too long for your lips. Once more, shorter." = "Ήταν πολύ μεγάλο για τα χείλη σας. Άλλη μία φορά, πιο σύντομα.";
-"Lips are read in English only. Once more, in English." = "Τα χείλη διαβάζονται μόνο στα αγγλικά. Άλλη μία φορά, στα αγγλικά.";
-"For your lips, use the MacBook’s own microphone, and keep it short." = "Για τα χείλη σας, χρησιμοποιήστε το μικρόφωνο του ίδιου του MacBook και μιλήστε σύντομα.";
-"That was too quiet. Once more, closer to the Mac." = "Ήταν πολύ σιγά. Άλλη μία φορά, πιο κοντά στο Mac.";
-"That didn’t sound like you. Once more, a little louder." = "Δεν ακούστηκε σαν εσάς. Άλλη μία φορά, λίγο πιο δυνατά.";
+"This was written without lip reading. Try again." = "Αυτό γράφτηκε χωρίς ανάγνωση χειλιών. Δοκιμάστε ξανά.";
+"The camera wasn’t ready. Try again." = "Η κάμερα δεν ήταν έτοιμη. Δοκιμάστε ξανά.";
+"Ramble couldn’t see your face. Look at the camera and try again." = "Το Ramble δεν είδε το πρόσωπό σας. Κοιτάξτε την κάμερα και δοκιμάστε ξανά.";
+"Someone else is just as close to the camera. Move closer and try again." = "Κάποιος άλλος είναι εξίσου κοντά στην κάμερα. Πλησιάστε και δοκιμάστε ξανά.";
+"Ramble lost sight of your face. Hold still and try again." = "Το Ramble έχασε το πρόσωπό σας. Μην κουνηθείτε και δοκιμάστε ξανά.";
+"That was too long for lip reading. Try a shorter sentence." = "Ήταν πολύ μεγάλο για ανάγνωση χειλιών. Δοκιμάστε μια πιο σύντομη πρόταση.";
+"Lip reading works only in English. Try again in English." = "Η ανάγνωση χειλιών λειτουργεί μόνο στα αγγλικά. Δοκιμάστε ξανά στα αγγλικά.";
+"That was too quiet. Try again, closer to the Mac." = "Ήταν πολύ σιγά. Δοκιμάστε ξανά, πιο κοντά στο Mac.";
+"That didn’t sound like you. Try again, a little louder." = "Δεν ακούστηκε σαν εσάς. Δοκιμάστε ξανά, λίγο πιο δυνατά.";
 "Whisper softly in English and look at the camera." = "Ψιθυρίστε σιγά στα αγγλικά και κοιτάξτε την κάμερα.";
-"Your lips help Ramble hear your whisper while others talk." = "Τα χείλη σας βοηθούν το Ramble να ακούσει τον ψίθυρό σας ενώ μιλούν άλλοι.";
-"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Σιγά, αλλά όχι άηχα. Κοιτάξτε την κάμερα. Αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
+"Ramble also looks at your lips, to understand your whisper better when others talk." = "Το Ramble κοιτάζει και τα χείλη σας, για να καταλαβαίνει καλύτερα τον ψίθυρό σας όταν μιλούν άλλοι.";
+"An experiment." = "Ένα πείραμα.";
 "Whisper this" = "Ψιθυρίστε αυτό";
 "Whisper this in English" = "Ψιθυρίστε αυτό στα αγγλικά";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Τα χείλη μόνα τους δεν αρκούν ακόμη. Ψιθυρίστε λίγο πιο δυνατά.";
+"Let Ramble learn my lips" = "Εκμάθηση των χειλιών μου";
+"Hold %@ and read aloud." = "Κρατήστε το %@ και διαβάστε δυνατά.";
+"Read this aloud" = "Διαβάστε αυτό δυνατά";
+"In your usual voice. Look at the camera." = "Με τη συνηθισμένη σας φωνή. Κοιτάξτε την κάμερα.";
+"Got it. Here’s the next one." = "Εντάξει. Η επόμενη.";
+"Ramble heard something else. Read it again, word for word." = "Το Ramble άκουσε κάτι άλλο. Άλλη μία φορά, ακριβώς όπως γράφει.";
+"Ramble is learning your lips." = "Το Ramble μαθαίνει τα χείλη σας.";
+"It takes about two minutes. You can go on working." = "Χρειάζεται περίπου δύο λεπτά. Μπορείτε να συνεχίσετε τη δουλειά σας.";
+"Ramble knows your lips now." = "Το Ramble γνωρίζει τώρα τα χείλη σας.";
+"Ramble reads them better, starting with your next whisper." = "Από τον επόμενο ψίθυρό σας θα τα διαβάζει καλύτερα.";
+"It didn’t help this time." = "Αυτή τη φορά δεν βοήθησε.";
+"That wasn’t enough to learn from." = "Δεν ήταν αρκετό για να μάθει.";
+"That didn’t work." = "Δεν πέτυχε.";
+"Nothing has changed. Try again closer to the Mac, in good light." = "Τίποτα δεν άλλαξε. Δοκιμάστε ξανά πιο κοντά στο Mac, με καλό φως.";
+"Nothing has changed." = "Τίποτα δεν άλλαξε.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Πρώτα διαβάστε μερικές σύντομες γραμμές στα αγγλικά, κάποιες ψιθυριστά, για να σας γνωρίζει το Ramble.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Πρώτα ψιθυρίστε μερικές σύντομες γραμμές στα αγγλικά, για να γνωρίζει το Ramble τον ψίθυρό σας.";
+"In your usual voice." = "Με τη συνηθισμένη σας φωνή.";
+"As quietly as you would beside a colleague." = "Τόσο σιγά όσο δίπλα σε έναν συνάδελφο.";
+"It’s too loud here. Try again, closer to the Mac." = "Έχει πολύ θόρυβο εδώ. Άλλη μία φορά, πιο κοντά στο Mac.";
+"Ramble knows you now." = "Το Ramble σας γνωρίζει τώρα.";
+"You can whisper now." = "Τώρα μπορείτε να ψιθυρίζετε.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Τίποτα δεν άλλαξε. Δοκιμάστε ξανά πιο κοντά στο Mac, σε πιο ήσυχο μέρος.";
+"Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Το Ramble δεν μπόρεσε να το διαβάσει από τα χείλη σας. Δοκιμάστε ξανά, λίγο πιο καθαρά.";
 "Nothing to write yet. Hold the key while you speak." = "Δεν υπάρχει τίποτα να γραφτεί ακόμη. Κρατήστε το πλήκτρο όσο μιλάτε.";
-"Ramble didn’t catch any words. Once more, a little louder." = "Το Ramble δεν έπιασε λέξεις. Άλλη μία φορά, λίγο πιο δυνατά.";
+"Ramble didn’t catch any words. Try again, a little louder." = "Το Ramble δεν έπιασε καμία λέξη. Δοκιμάστε ξανά, λίγο πιο δυνατά.";
+"English whispers come out best with “%@”." = "Οι ψίθυροι στα αγγλικά βγαίνουν καλύτερα με το «%@».";
+"Aim the microphones at me" = "Στρέψε τα μικρόφωνα σε μένα";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Όταν υπαγορεύετε ξανά μέσα σε ένα λεπτό, το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο";
+"Without a sound it works only sometimes." = "Χωρίς ήχο λειτουργεί μόνο μερικές φορές.";
+"“%@” is on." = "Το «%@» είναι ενεργό.";
+"“%@” is off." = "Το «%@» είναι ανενεργό.";
+"You can also say “%@”." = "Μπορείτε να πείτε και «%@».";
+"Ramble, only me" = "Ramble, μόνο εγώ";
+"Ramble, everyone" = "Ramble, άκου όλους";
+"Ramble, read my lips" = "Ramble, διάβασε τα χείλη μου";
+"Ramble, lips off" = "Ramble, χωρίς χείλη";
+"Leaves out most of what others say." = "Αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι.";
+"To turn it off, say “%@”." = "Για απενεργοποίηση πείτε «%@».";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Κάντε κλικ στο «%@» στο Ramble.";
+"If you paste it, Ramble also learns your whisper." = "Αν το επικολλήσετε, το Ramble μαθαίνει και τον ψίθυρό σας.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Το Ramble μαθαίνει πώς κινούνται τα χείλη σας. Κρατά μόνο αριθμούς, μόνο σε αυτό το Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Μπορεί το Ramble να μάθει πώς κινούνται τα χείλη σας; Κρατά μόνο αριθμούς, μόνο σε αυτό το Mac.";

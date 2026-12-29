@@ -107,6 +107,61 @@ final class AppStateScreenRecordingTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: state.recordingVideoURL(recording.id)?.path ?? ""))
     }
 
+    /// Somebody talks over one still picture. The display went dark, and the
+    /// recording ended with it.
+    func testTheDisplayIsKeptOnOnlyWhileTheScreenIsRecorded() async throws {
+        let state = try makeState()
+        defer { harness.tearDown() }
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        XCTAssertNil(state.filmActivity)
+        state.startScreenRecording()
+        try await waitUntil { state.meetingState == .recording }
+        XCTAssertNotNil(state.filmActivity)
+        state.pauseRecording()
+        try await waitUntil { state.meetingState == .paused }
+        XCTAssertNil(state.filmActivity)
+        state.resumeRecording()
+        try await waitUntil { state.meetingState == .recording }
+        XCTAssertNotNil(state.filmActivity)
+        state.stopRecording()
+        XCTAssertNil(state.filmActivity)
+        try await waitUntil { state.meetingState == .idle && !state.recordings.isEmpty }
+
+        // Sound alone needs no display.
+        state.startRecording(includingSystemAudio: false)
+        try await waitUntil { state.meetingState == .recording }
+        XCTAssertNil(state.filmActivity)
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle }
+    }
+
+    /// The display was unplugged during the pause. The microphone went on
+    /// recording while the page said "Paused".
+    func testAScreenThatDoesNotComeBackLeavesTheMicrophonePaused() async throws {
+        let state = try makeState()
+        defer { harness.tearDown() }
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        state.startScreenRecording()
+        try await waitUntil { state.meetingState == .recording }
+        state.pauseRecording()
+        try await waitUntil { state.meetingState == .paused }
+
+        harness.screenCapture.resumeError = CocoaError(.featureUnsupported)
+        state.resumeRecording()
+        try await waitUntil { state.lastNotice?.reason == .recordingResume }
+        XCTAssertEqual(state.meetingState, .paused)
+        let sound = await harness.meetingCapture.state
+        XCTAssertEqual(sound, .paused)
+
+        harness.screenCapture.resumeError = nil
+        state.resumeRecording()
+        try await waitUntil { state.meetingState == .recording }
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle && !state.recordings.isEmpty }
+    }
+
     private func waitForDisplayLoad(_ state: AppState) async throws {
         try await waitUntil {
             !state.isLoadingScreenDisplays

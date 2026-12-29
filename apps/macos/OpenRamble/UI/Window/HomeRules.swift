@@ -143,12 +143,12 @@ enum HomeWords {
         }
     }
 
-    /// "3 h 44 min saved over typing · 12 days in a row". What is still nothing
+    /// "3 h 44 min saved, compared with typing · 12 days in a row". What is still nothing
     /// is not said.
     static func facts(minutesSaved: Double, daysInARow: Int, locale: Locale = L10n.shared.language.locale) -> String {
         var facts: [String] = []
         if minutesSaved >= 1 {
-            facts.append(L10n.mac("%@ saved over typing", RecordingTime.brief(minutesSaved * 60)))
+            facts.append(L10n.mac("%@ saved, compared with typing", RecordingTime.brief(minutesSaved * 60)))
         }
         if daysInARow > 1 {
             // The system writes the days, so every language has its own plural.
@@ -248,39 +248,33 @@ struct LiveTail: Equatable {
 
 // MARK: - Where the parts stand
 
-/// How much of the sheet the voice has at the foot of Home.
+/// How much of the sheet the numbers have at the foot of Home.
 enum HomeLayout {
-    /// The days. Under a card they are lower, and in a low window they give way
-    /// to the words. `words` is how tall those are, once that is known.
-    static func days(in sheet: CGFloat, hasCard: Bool, words: CGFloat? = nil) -> CGFloat {
-        let most: CGFloat = hasCard ? 236 : WindowSize.days
-        // A little more than they need: a scroll bar that takes room makes them
-        // taller, and rounding alone may not bring one.
-        let words = (words ?? (hasCard ? 440 : 250)) + 2
-        return min(most, max(120, ((sheet - words - numbers - gap) / share).rounded(.down)))
-    }
+    /// The numbers, and what is free under them.
+    static func foot(lift: CGFloat) -> CGFloat { numbers + under(lift: lift) }
 
-    /// Whether words as tall as these stand clear of the days where they are lowest.
-    static func hasRoom(for words: CGFloat, in sheet: CGFloat) -> Bool { words + foot(days: 120) <= sheet }
+    /// From the bottom of the sheet to the numbers. Without the list the Record button lies
+    /// there, and `lift` is what it takes.
+    static func under(lift: CGFloat) -> CGFloat { 36 + lift }
 
-    /// The days and the numbers over them. Only the tallest reeds reach up to
-    /// the numbers.
-    static func foot(days: CGFloat) -> CGFloat { days * share + gap + numbers }
+    /// Whether words as tall as these stand clear of the numbers, also with the Record button
+    /// under those.
+    static func hasRoom(for words: CGFloat, in sheet: CGFloat) -> Bool { words + foot(lift: most) <= sheet }
 
-    /// From the bottom of the sheet to the numbers.
-    static func lift(days: CGFloat) -> CGFloat { days * share + gap }
+    /// What the page can take over the numbers. A little less than there is: a scroll bar that
+    /// takes room makes the words taller, and rounding alone may not bring one.
+    static func room(in sheet: CGFloat) -> CGFloat { sheet - foot(lift: most) - 2 }
 
-    /// The field while the person speaks. The sentence and two lines of words
-    /// stay clear of it.
-    static func live(in sheet: CGFloat) -> CGFloat { min(440, max(160, sheet - 300)) }
+    /// Under the last thing on the page, where it fades.
+    static let end: CGFloat = 24
 
-    private static let share: CGFloat = 0.86
-    private static let gap: CGFloat = 28
-    /// As tall as the small picture of the year beside them.
+    /// `WindowShape.lift` where it takes the most.
+    private static let most: CGFloat = 72
+    /// Two lines.
     private static let numbers: CGFloat = 80
 }
 
-/// The way from a day in the field to what was said on it.
+/// The way from a day in the numbers to what was said on it.
 enum HomeDay {
     struct Said {
         let id: UUID

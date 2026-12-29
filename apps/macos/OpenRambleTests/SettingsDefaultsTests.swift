@@ -122,7 +122,7 @@ final class SettingsDefaultsTests: XCTestCase {
     }
 
     /// "Only me" before the voice is known here opens the page that teaches it;
-    /// "Everyone here" only turns the lock off.
+    /// "Everyone" only turns the lock off.
     func testOnlyMeAsksForTheVoiceWhenItIsNotKnownHere() {
         let state = harness.makeState()
         XCTAssertTrue(state.writeOnlyMe(true), "the voice is still to be taught")

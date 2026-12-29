@@ -173,6 +173,26 @@ final class UntaughtWhisperTakeTests: XCTestCase {
         )
     }
 
+    /// The input turned down by 20 dB makes an ordinary voice as soft as a whisper, and turned
+    /// up it hides one.
+    func testTheLessonIsHeardAsTheInputIsNow() {
+        var known = makeProfile()
+        XCTAssertEqual(lesson(of: known, at: -20), .sameMicrophone(-24), "taught before the level was kept")
+        known.keepInputLevel(0)
+        XCTAssertEqual(lesson(of: known, at: -20), .sameMicrophone(-44))
+        XCTAssertEqual(lesson(of: known, at: 9), .sameMicrophone(-15))
+        XCTAssertEqual(lesson(of: known, at: nil), .sameMicrophone(-24))
+        XCTAssertEqual(lesson(of: known, at: .nan), .sameMicrophone(-24))
+        XCTAssertEqual(UntaughtWhisperTake.lesson(of: known, on: "airpods-mic", sameInput: nil, level: -20), .unknown)
+        XCTAssertEqual(
+            UntaughtWhisperTake.lesson(of: known, on: "built-in-mic", sameInput: -22, level: -20), .sameInput(-22)
+        )
+    }
+
+    private func lesson(of profile: VoiceLockProfile, at level: Double?) -> UntaughtWhisperTake.Lesson {
+        UntaughtWhisperTake.lesson(of: profile, on: "built-in-mic", sameInput: nil, level: level)
+    }
+
     // MARK: - Once a day & never again after "Not now" twice
 
     func testOnceADayAndNeverAgainAfterNotNowTwice() {
@@ -421,13 +441,13 @@ final class UntaughtWhisperTakeTests: XCTestCase {
 
     // MARK: - 26-language copy for all new whisper texts
 
-    func testNewWhisperCopyIsTranslatedInAll26LanguagesIncludingHebrewRTL() {
+    func testNewWhisperCopyIsTranslatedInAll26LanguagesIncludingHebrewRTL() throws {
         let keys = [
             "Later",
             "Now the same, whispered. It takes about 12 seconds.",
-            "Your voice is saved. You can add your whisper later in Settings.",
-            "Your whisper isn’t taught yet.",
-            "Ramble doesn’t know your whisper yet. Your recording is in History.",
+            "Your voice is saved. You can add your whisper later in Settings, too.",
+            "Add your whisper, and Ramble understands it better when others talk.",
+            "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.",
         ]
         for key in keys {
             XCTAssertEqual(L10n.tr(key, language: .english), key)
@@ -442,13 +462,14 @@ final class UntaughtWhisperTakeTests: XCTestCase {
         // VoiceOfferCopy(.whisper) uses the localized 26-language string.
         XCTAssertEqual(
             VoiceOfferCopy.message(for: .whisper, language: .english),
-            "Ramble doesn’t know your whisper yet. Your recording is in History."
+            "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble."
         )
         XCTAssertEqual(
             VoiceOfferCopy.message(for: .whisper, language: .russian),
-            L10n.tr("Ramble doesn’t know your whisper yet. Your recording is in History.", language: .russian)
+            L10n.tr("Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.", language: .russian)
         )
         let hebrew = VoiceOfferCopy.message(for: .whisper, language: .hebrew)
-        XCTAssertEqual(hebrew.unicodeScalars.first?.value, 0x200F, "Hebrew sentence opening with Ramble must stay RTL")
+        let first = try XCTUnwrap(hebrew.unicodeScalars.first?.value)
+        XCTAssertTrue(first == 0x200F || (0x0590...0x05FF).contains(first), "a Hebrew sentence must open right to left")
     }
 }

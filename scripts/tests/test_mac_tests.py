@@ -57,7 +57,7 @@ for one in sys.argv[2].split(","):
 
 
 class MacTests(unittest.TestCase):
-    def run_tests(self, *listed: str, of: str = "One", in_order: bool = False) -> tuple[int, str, list[str]]:
+    def run_tests(self, *listed: str, of: str = "One", in_order: bool = False, core: set = None) -> tuple[int, str, list[str]]:
         with tempfile.TemporaryDirectory() as folder:
             tools, package = Path(folder) / "tools", Path(folder) / ("apps/macos" if of == "app" else "Packages/One")
             tools.mkdir()
@@ -70,8 +70,8 @@ class MacTests(unittest.TestCase):
             out = io.StringIO()
             around = {"PATH": f"{tools}:{os.environ['PATH']}", "TOOLS": str(tools)}
             with mock.patch.dict(os.environ, around), mock.patch.object(module, "ROOT", Path(folder)), \
-                    contextlib.redirect_stdout(out):
-                code = module.main([of])
+                    mock.patch.object(module.side_by_side, "core", return_value=core), contextlib.redirect_stdout(out):
+                code = module.main([of] if core is None else ["--core", of])
             started = package / "started"
             names = started.read_text().split() if started.exists() else []
             return code, out.getvalue(), names if in_order else sorted(names)
@@ -88,6 +88,18 @@ class MacTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(started, ["OneTests.A"])
         self.assertIn("One: Executed 1 tests, with 0 tests skipped and 0 failures", out)
+
+    def test_the_core_is_nothing_but_the_classes_it_names(self):
+        code, out, started = self.run_tests(
+            "OneTests.A/testX", "OneTests.B/testRed", "DictationEndToEndTests.C/testRed", core={"A", "Elsewhere"})
+        self.assertEqual(code, 0, out)
+        self.assertEqual(started, ["OneTests.A"])
+        self.assertIn("One: Executed 1 tests, with 0 tests skipped and 0 failures", out)
+        self.assertNotIn("Test run with", out)
+
+    def test_an_app_without_its_core_is_red(self):
+        code, out, _ = self.run_tests("AppTests.B/testX", of="app", core={"A"})
+        self.assertEqual(code, 1, out)
 
     def test_a_long_class_is_run_test_by_test_and_first(self):
         listed = [f"AppTests.A/test{n}" for n in range(3)] + ["AppTests.WindowPicturesTests/testX", "AppTests.WindowPicturesTests/testY"]

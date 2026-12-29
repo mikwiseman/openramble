@@ -79,11 +79,16 @@ public enum LipJoin {
     public struct LipSentence: Sendable, Equatable {
         public let text: String
         public let score: Double
+        /// `score` for each of its pieces, the end counted, too. It isn't rounded.
+        public let sureness: Double
 
-        public init(text: String, score: Double) {
+        public init(text: String, score: Double, sureness: Double = -.infinity) {
             self.text = text
             self.score = score
+            self.sureness = sureness
         }
+
+        public static func == (one: Self, other: Self) -> Bool { one.text == other.text && one.score == other.score }
     }
 
     /// Precomputed vocabulary piece index built once per acoustic model so
@@ -509,7 +514,7 @@ public enum LipJoin {
             let text = raw
                 .replacingOccurrences(of: "\u{2581}", with: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            return LipSentence(text: text, score: roundHalfToEven(item.score, places: 2))
+            return LipSentence(text: text, score: roundHalfToEven(item.score, places: 2), sureness: item.norm)
         }
     }
 

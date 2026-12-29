@@ -87,17 +87,9 @@ became of the lips (`result`): `had-a-say`, `asked-no-say`, `too-late`,
 (a long take, or not the MacBook's own microphones) or `not-asked`. Where they were
 asked and had nothing to say, `result` is the reason: `no-pictures`, `no-face` (not
 there for half of the words), `several-faces`, `face-jumped`, `too-long`,
-`reader-not-open` or `no-answer`.
-
-After 0.75.0, two events say why whispering didn't work, in `whisper`:
-`takeLeftBlank`, a take in which Voice Lock heard none of the person's words, and
-`whisperLessonPiece`, one piece of the whisper lesson. `outcome` is `offered`
-(its words were shown for a click) or `blank`, and in the lesson `counted` or the
-reason why not. `route` is what the answer of the network for the three
-microphones led to; `whisperPercent`, `nobodyPercent`, `alonePercent` and `keptDB`
-are that answer. `pitchPercent`, `breathRiseDB` and `lowSoundDBFS` describe the
-sound, `lessonLowSoundDBFS` the loudness of the taught voice, `likenessPercent`
-how like it the piece was. Whole numbers only: no words, no sound and no voiceprint.
+`reader-not-open` or `no-answer`. With the experiment "Dictate without a sound" a take
+in which nobody was heard writes the event once more: `only-lips` where the guess of the
+lips waits for a click, `not-sure` where there was none, or one of the reasons above.
 
 The ZIP contains `system.json`, `events.jsonl`, `README.txt`, and at most five
 redacted Apple `.ips` crash reports (each source limited to 5 MB, last seven days).

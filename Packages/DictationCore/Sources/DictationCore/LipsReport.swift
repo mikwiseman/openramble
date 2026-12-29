@@ -12,7 +12,7 @@ public struct LipsReport: Sendable, Equatable {
         /// Another reason, like a take that was cancelled or heard without Voice Lock.
         case notAsked = "not-asked"
         case tooLate = "too-late"
-        /// Longer than the reader takes (`LipReadingPolicy.longestTakeSeconds`).
+        /// Longer than the reader takes (`LipReadingPolicy.longestWhisperSeconds`).
         case tooLong = "too-long"
         /// The camera went on and gave nothing.
         case noPictures = "no-pictures"
@@ -26,6 +26,10 @@ public struct LipsReport: Sendable, Equatable {
         case notOpen = "reader-not-open"
         /// The reader had the pictures and found no word in them.
         case noAnswer = "no-answer"
+        /// Nobody was heard, and what the lips said without a sound waits for a click (`OnlyLips`).
+        case onlyLips = "only-lips"
+        /// Nobody was heard, and the lips alone weren't clear enough for a guess.
+        case notSure = "not-sure"
         /// They were asked, and the words were chosen without them.
         case noSay = "asked-no-say"
         case hadASay = "had-a-say"
@@ -83,19 +87,29 @@ public struct LipsReport: Sendable, Equatable {
         /// The person moved too much.
         case moved
         case tooLong
+        /// Without a sound, and the lips weren't clear enough.
+        case unclear
         case notEnglish
         /// "More accurate English" isn't here.
         case noEnglishModel
-        /// Another microphone than the MacBook's own ones, or a very long dictation.
+        /// Too little of a voice in the sound of one microphone.
         case notAimed
         /// The Mac was too busy, or has no memory for the reader.
         case tooBusy
     }
 
+    private static let blamesTheWhisper: [Outcome] = [.notSure, .nobodySpoke, .spokenAloud, .anotherLanguage]
+
+    /// The camera was open and no face was in its pictures, or only for a moment.
+    private var sawNobody: Bool { isCameraOpen && face.map { $0 < 0.05 } ?? false }
+
     /// Nil where they had a say, or where nobody can tell the person what to change.
     public var obstacle: Obstacle? {
         switch outcome {
-        case .hadASay: nil
+        case .hadASay, .onlyLips: nil
+        // Another way to whisper helps nobody whom the camera doesn't see.
+        case _ where sawNobody && Self.blamesTheWhisper.contains(outcome): .noFace
+        case .notSure: .unclear
         case .nobodySpoke: .noSound
         case .spokenAloud: .aloud
         case .noEnglishModel: .noEnglishModel
@@ -112,10 +126,11 @@ public struct LipsReport: Sendable, Equatable {
     }
 
     /// Why the lips can't be asked about this take, known as soon as the key is up.
-    static func reason(_ signs: AimSigns?, hasEnglishModel: Bool) -> Outcome? {
-        guard let signs else { return .notAimed }
+    /// - Parameter isInPieces: too long to be aimed at in one go, so the signs stand for pieces of it.
+    static func reason(_ signs: AimSigns?, isInPieces: Bool = false, hasEnglishModel: Bool) -> Outcome? {
+        guard let signs else { return isInPieces ? .tooLong : .notAimed }
         if signs.isNobody(firstWords: 1) { return .nobodySpoke }
-        if !signs.isWhisper { return .spokenAloud }
+        if !signs.isWhisper { return signs.isOfOneMicrophone && signs.nobody >= 0.5 ? .notAimed : .spokenAloud }
         return hasEnglishModel ? nil : .noEnglishModel
     }
 

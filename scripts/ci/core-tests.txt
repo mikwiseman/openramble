@@ -1,0 +1,173 @@
+# What has to be green before anybody gets a version of the Mac app, and nothing else:
+#
+#   ./scripts/check.sh core      builds these and runs them on this Mac
+#
+# Everything else runs at night and stops nobody; docs/release.md says how. A class belongs
+# here if its fault would lose somebody's words, show something private, break an update or
+# keep Ramble from working at all. So a line here is a promise, and one more red class that
+# can hold a version back: how a thing looks, and what it says, is not in here.
+#
+# One class a line. scripts/tests/test_core_tests.py knows when one was renamed.
+
+[No word is lost]
+# Two takes in a row, a full disk, a crash, quitting in the middle, pasting into the right window.
+AppStateNextTakeTests
+AppStateQuitTests
+AppStateWaitingWordsTests
+CaptureInterruptionTests
+DictationControllerFailurePathTests
+DictationControllerRaceTests
+DictationControllerStallTests
+DictationControllerTests
+DictationHistoryStoreTests
+EmptyTakeTests
+ForRambleControllerTests
+FullDiskCopyTests
+FullDiskRecordingTests
+FullDiskTakeTests
+HistoryAudioSafetyMacTests
+HistoryAudioSafetyTests
+KeptAfterADeletionTests
+LandedPasteRestoreFailureTests
+LateFilmTests
+LockedTailTests
+LongDictationReliabilityTests
+LongTakeAndCrashRecoveryTests
+LostWordsTests
+NextTakeStormTests
+NextTakeTests
+QuitDuringCaptureRecoveryTests
+QuitDuringTakeTests
+RamblePauseAndCrashRecoveryTests
+RecordingCleanupTests
+RecordingRecoveryStoreTests
+RecoveredFileTests
+StreamedDictationTests
+TakeCancellationTests
+TakeSaveTests
+TextInserterTests
+TranscriptionDeadlineTests
+WAVWriterRobustnessTests
+WAVWriterTests
+WordlessTakeOnDiskTests
+
+[Microphone and camera]
+# They open, they close when the key is released, and a missing one is said.
+AppStateMicrophoneHealthTests
+CalledOffStartsTests
+CalledOffTakeTests
+CaptureHealthTests
+CaptureRingTests
+CaptureStreamHealthTests
+FrameSinkTests
+KeptMicrophoneTests
+LipReadingAppTests
+LipReadingControllerTests
+LipsSessionTests
+MicrophoneCaptureFormatTests
+MicrophoneCaptureInputTests
+MicrophoneHogStateTests
+MicrophoneOwnerTests
+MicrophoneWakeTests
+SharedMicrophoneFeedTests
+ThreeMicCaptureTests
+ThreeMicEngineHolderTests
+ThreeMicGivingWayTests
+ThreeMicLiveSafetyTests
+
+[It opens and does what the keys say]
+# Start, keys, switches, and every sentence of the screen in all languages.
+AppStateTests
+BetterEnglishOfferTests
+DictationReadinessTests
+FirstLoadNeverStrandsTests
+GlobalHotkeyMonitorTests
+HomeFacesTests
+HotkeyGestureMachineTests
+LearnLipsAppTests
+LocalizationResourceTests
+LocalizationTests
+MainSwitchesTests
+PasteKeyTests
+RuntimeBindingTests
+SettingsDefaultsTests
+SystemHotkeyEventSourceTests
+
+[The words are written right]
+# Numbers, names, punctuation, English and Russian in one take.
+BattleRegressionTests
+CleanVerbatimTests
+EnglishWritingTests
+LeadingEarTests
+LocalTranscriberTests
+LongInputRoutingTests
+OreAdapterTests
+QuietTakeTests
+SecondEarTakeTests
+SecondEarTests
+SharedCorePipelineTests
+TextPipelineContractTests
+TextPipelineTests
+WholeNumbersTests
+
+[Only your voice]
+# Colleagues stay out, a whisper stays in.
+DraftHoldAppTests
+DraftHoldRuleTests
+LipJoinTests
+LipSumsPrivacyTests
+OnlyLipsTests
+OthersOnlyTakeTests
+OthersOnlyTests
+OwnerVoiceInAppTests
+OwnerVoiceTests
+SecondEarAndLipsTests
+VoiceLockMarksTests
+VoiceLockTests
+WhisperedTakeTests
+WhispersAndLipsTests
+
+[Models and updates arrive whole]
+# A broken download is never used, an update is never half there.
+BundledManifestTests
+CorruptContentFallbackTests
+DownloadResumeTests
+EarlyAccessTests
+FreeSpaceTests
+LocalWriteFailureTests
+ModelDownloadRetryTests
+ModelLineupTests
+ModelStoreTests
+ModelUpgradeTests
+ModelVerifierTests
+SparkleUpdaterTests
+VoicePackManifestTests
+VoicePackStoreTests
+
+[What is private stays private]
+# The clipboard, deleted recordings, logs without words. scripts/check-network-surface.sh comes on top.
+CrashReportSanitizerTests
+DictationLogFileTests
+EnglishEyesPrivacyTests
+EyesPictureGuardsTests
+HostOnlyPasteboardTests
+ModelDownloadPolicyTests
+PrivacyInventoryTests
+PrivacyStoresAndDeletionTests
+PrivateFilePermissionsTests
+RecordingFileDisposerTests
+StorageInventoryTests
+
+[It really dictates]
+# With the real voice, which only a Mac that makes versions has. Skipped where it isn't.
+DictationEndToEndTests
+DictationLatencyTests
+FileBackedStreamingTests
+FileQualityTests
+LiveWordsEndToEndTests
+LongInputQualityTests
+OreKeeperTests
+SpeakerDiarizerWindowTests
+TaughtWordsEndToEndTests
+TermDictionaryEndToEndTests
+VoiceLockCoreMLTests

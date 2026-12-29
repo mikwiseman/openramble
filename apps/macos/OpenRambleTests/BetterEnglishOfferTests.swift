@@ -3,7 +3,7 @@
 import XCTest
 
 /// Whispering has no switch. What it gains from most is a download, so whoever whispers
-/// English without it is asked, and nothing comes by itself.
+/// English or Russian without it is asked, and nothing comes by itself.
 @MainActor
 final class BetterEnglishOfferTests: XCTestCase {
     private var harness: AppHarness!
@@ -53,17 +53,46 @@ final class BetterEnglishOfferTests: XCTestCase {
         XCTAssertEqual(state.voiceOfferState.betterEnglish.shownCount, 1)
     }
 
-    /// It writes English, so it would do nothing for another language.
+    /// Home leads to a whisper that is only tried. Another offer on top of it would be too much,
+    /// and it would take the place of the one after a real whisper.
+    func testATriedWhisperIsAskedNothing() async throws {
+        let state = try await makeState()
+        let session = DictationSessionID()
+        state.practise(session, isForThePad: true)
+        state.evaluateVoiceOfferAfterTake(
+            samples: LeadingEnglishAppTests.sound(whispered: true), notice: nil, of: session
+        )
+        XCTAssertNil(state.voiceOfferTask)
+        try await dictate(state, whispered: true)
+        XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, .betterEnglish)
+    }
+
+    /// Whoever whispers Russian is asked about the Russian one.
+    func testARussianWhisperOffersTheRussianModel() async throws {
+        let state = try await makeState(models: [.englishHelper, .russianHelper])
+        harness.transcription.text = Self.russian
+        try await dictate(state, whispered: false)
+        XCTAssertNil(overlay.shownTake.voiceOffer)
+        try await dictate(state, whispered: true)
+        XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, .betterRussian)
+        overlay.shownTake.triggerVoiceOfferAction()
+        XCTAssertEqual(state.voicePack.asked, [[.russianHelper]])
+        XCTAssertEqual(overlay.shownTake.outcome, .modelComes)
+    }
+
+    /// Each writes its own language, so it would do nothing for another one.
     func testAWhisperInAnotherLanguageIsNotAskedAboutEnglish() async throws {
         let state = try await makeState()
-        harness.transcription.text = "Позвони, пожалуйста, завтра в типографию и спроси про бумагу."
+        harness.transcription.text = Self.russian
         try await dictate(state, whispered: true)
         XCTAssertNil(overlay.shownTake.voiceOffer)
     }
 
     // MARK: Helpers
 
-    private func makeState() async throws -> AppState {
+    private static let russian = "Позвони, пожалуйста, завтра в типографию и спроси про бумагу."
+
+    private func makeState(models: [VoiceBundleItem] = [.englishHelper]) async throws -> AppState {
         #if !arch(arm64)
         throw XCTSkip("A second reading needs Apple silicon")
         #endif
@@ -73,11 +102,11 @@ final class BetterEnglishOfferTests: XCTestCase {
         let state = harness.makeState()
         state.voicePack.open(VoicePackStore(
             modelsRoot: try AppPaths(root: harness.root).models(),
-            manifests: [.englishHelper: ModelManifest(
-                modelID: "test-english", repository: "example/english", revision: String(repeating: "a", count: 40),
+            manifests: Dictionary(uniqueKeysWithValues: models.map { ($0, ModelManifest(
+                modelID: "test-\($0)", repository: "example/model", revision: String(repeating: "a", count: 40),
                 runtimeVersion: "test", quantization: "test", license: "MIT",
-                files: [.init(path: "english.gguf", byteCount: 7_000_000, sha256: String(repeating: "1", count: 64))]
-            )],
+                files: [.init(path: "model.gguf", byteCount: 7_000_000, sha256: String(repeating: "1", count: 64))]
+            )) }),
             downloader: harness.downloader, retryDelay: .zero, memory: 16 << 30
         ))
         state.isOverFullScreenTalk = { false }

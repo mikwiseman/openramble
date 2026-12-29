@@ -7,7 +7,7 @@ struct CoveredPage: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            PageTitle(L10n.mac("Your words are covered"))
+            PageTitle(L10n.mac("Your text is hidden"))
             Button(L10n.tr("Show text")) { state.coverHistoryText = false }
                 .buttonStyle(.pill(.ink))
         }

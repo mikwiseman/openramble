@@ -26,10 +26,11 @@ struct SentenceLine<Control: View>: View {
     /// All of it at once, for a screen reader. The controls are read after it.
     let spoken: String
     var ink = Bauspiel.Palette.caption
+    var isCentred = false
     @ViewBuilder let control: (Int) -> Control
 
     var body: some View {
-        SentenceLayout(role: role) {
+        SentenceLayout(role: role, isCentred: isCentred) {
             ForEach(Array(sentence.words.enumerated()), id: \.offset) { _, word in
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     ForEach(Array(word.enumerated()), id: \.offset) { _, part in
@@ -55,6 +56,8 @@ struct SentenceLine<Control: View>: View {
 /// that is taller than the words does not push the lines apart.
 struct SentenceLayout: Layout {
     let role: WindowType.Role
+    /// A shorter line stands in the middle of the longest.
+    var isCentred = false
 
     /// A space in Onest is 0.27 of the size, and the letters stand a little
     /// closer than drawn.
@@ -85,7 +88,7 @@ struct SentenceLayout: Layout {
         let widths = subviews.map { $0.sizeThatFits(offer($0, in: bounds.width)).width }
         var y = bounds.minY + baseline
         for row in SentenceLines.rows(of: widths, gap: gap, in: bounds.width) {
-            var x = bounds.minX
+            var x = bounds.minX + (isCentred ? max(0, bounds.width - length(of: row, widths)) / 2 : 0)
             for index in row {
                 let size = offer(subviews[index], in: bounds.width)
                 let up = subviews[index].dimensions(in: size)[VerticalAlignment.firstTextBaseline]

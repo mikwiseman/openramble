@@ -255,7 +255,7 @@ test("the keyboard goes through the voice, and hears where it is", { skip }, asy
   // A moment that was marked is a button in the line.
   await page.click(at("flag-f2"));
   await page.waitForFunction(() => window.__preview.played.from === 9);
-  assert.equal(await page.getAttribute(at("flag-f2"), "aria-label"), "Go to the moment at 0:09");
+  assert.equal(await page.getAttribute(at("flag-f2"), "aria-label"), "Go to the bookmark at 0:09");
 });
 
 test("a page at rest draws nothing and has no clock", { skip }, async () => {
@@ -284,10 +284,10 @@ test("a long dictation is read another way, and Copy copies what is shown", { sk
   const page = await open("model=ready&long=1");
   await openRow(page, "long");
   const tabs = () => page.$$eval(".sheet .tab", (all) => all.map((one) => `${one.textContent}${one.getAttribute("aria-pressed") === "true" ? "*" : ""}`));
-  assert.deepEqual(await tabs(), ["As said*", "List", "Tasks", "Email"]);
+  assert.deepEqual(await tabs(), ["Original*", "List", "Tasks", "Email"]);
   await page.click(at("shape-bullets"));
   await page.waitForSelector(".shaped .is-point > li");
-  assert.deepEqual(await tabs(), ["As said", "List*", "Tasks", "Email"]);
+  assert.deepEqual(await tabs(), ["Original", "List*", "Tasks", "Email"]);
   await page.click(at("copy"));
   assert.match(await copied(page), /^- So, the first screen: I want it calmer\.\n- One sentence/);
   // Its words are not the ones that were said, so none is put right.
@@ -296,7 +296,7 @@ test("a long dictation is read another way, and Copy copies what is shown", { sk
   await page.click(at("more-shapes"));
   await page.click(".menu [data-does=shape-post]");
   await page.waitForFunction(() => document.querySelectorAll(".sheet .tab").length === 5);
-  assert.deepEqual(await tabs(), ["As said", "List", "Tasks", "Email", "Post*"]);
+  assert.deepEqual(await tabs(), ["Original", "List", "Tasks", "Email", "Post*"]);
   await page.click(at("shape-said"));
   await page.waitForSelector(".said.is-open");
   // It keeps its shape while another page is open.
@@ -392,7 +392,7 @@ test("covered words are shown again where they were", { skip }, async () => {
   await page.click(at("more"));
   await page.click(".menu [data-does=cover]");
   await isOn(page, "covered");
-  assert.equal(await text(page, ".sheet .title"), "Your words are covered");
+  assert.equal(await text(page, ".sheet .title"), "Your text is hidden");
   assert.equal(await page.$(".said"), null);
   await page.waitForFunction(() => window.__preview.sounds === false);
   await page.click(at("show-text"));
@@ -453,7 +453,7 @@ test("Show text shows covered words for as long as it is held", { skip }, async 
   assert.match(await said(page), /^Let’s meet/);
   await page.mouse.up();
   await isCovered();
-  assert.equal(await text(page, ".sheet .title"), "Your words are covered");
+  assert.equal(await text(page, ".sheet .title"), "Your text is hidden");
   // Nobody holds it any more: the pointer went out of the window, or another window came.
   await hold();
   await page.mouse.move(-20, 300);
@@ -513,7 +513,7 @@ test("a recording is copied and covered with the same words as a dictation", { s
   await page.click(at("tab-moments"));
   assert.equal(await text(page, at("copy")), "Copy");
   await page.click(at("more"));
-  assert.equal(await text(page, ".menu [data-does=cover]"), "Cover text");
+  assert.equal(await text(page, ".menu [data-does=cover]"), "Hide text");
   await page.click(".menu [data-does=cover]");
   await isOn(page, "covered");
   await page.mouse.move(...(await middle(page, at("show-text"))));
@@ -570,7 +570,7 @@ test("several are copied and deleted together", { skip }, async () => {
   await openRow(page, "take-3");
   await page.click('.row[data-id="take-1"]', { modifiers: ["Shift"] });
   await isOn(page, "chosen");
-  assert.equal(await text(page, ".sheet .title"), "3 chosen");
+  assert.equal(await text(page, ".sheet .title"), "3 selected");
   await page.click(at("copy"));
   assert.match(await copied(page), /^נפגש[^]+\n\nПоезд[^]+\n\nLet’s meet/);
   await page.click(at("delete"));
@@ -578,7 +578,7 @@ test("several are copied and deleted together", { skip }, async () => {
   assert.match(await text(page, ".record-note"), /Deleted 3 items\./);
   await page.click(does("undo"));
   await isOn(page, "chosen");
-  assert.equal(await text(page, ".sheet .title"), "3 chosen");
+  assert.equal(await text(page, ".sheet .title"), "3 selected");
 
   // Where there is nothing to copy, there is no Copy.
   await openRow(page, "take-4");

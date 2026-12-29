@@ -556,7 +556,7 @@ final class AppStateTests: XCTestCase {
         permissions.accessibilityGranted = false
         state.refreshPermissions()
 
-        XCTAssertEqual(state.lastNotice?.message.contains("Accessibility access was revoked"), true)
+        XCTAssertEqual(state.lastNotice?.message.contains("Accessibility was turned off for Ramble"), true)
     }
 
     /// Right ⌘ and Return, "send" in a chat, pressed while the last words are
@@ -675,19 +675,28 @@ final class AppStateTests: XCTestCase {
 
     /// The menu bar's red and the panel's red dot are one promise: speak, the
     /// microphone hears you.
+    /// Also when macOS lets it begin late, as right after a dictation with three microphones.
     func testTheMenuBarTurnsRedOnceTheMicrophoneHears() async throws {
         try installModelMarker()
         let state = makeState()
         await state.refreshModelState()
+        await capture.holdStarts()
         await capture.holdWake()
 
         monitor.onPress?()
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(state.menuBarState, .preparing)
+        var shown = await harness.overlay.presentedStates
+        XCTAssertFalse(shown.contains(.listening))
+        await capture.releaseStarts()
         for _ in 0..<500 where state.dictationState != .listening {
             await Task.yield()
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertEqual(state.dictationState, .listening)
         XCTAssertEqual(state.menuBarState, .preparing)
+        shown = await harness.overlay.presentedStates
+        XCTAssertFalse(shown.contains(.listening))
 
         await capture.releaseWake()
         for _ in 0..<500 where state.menuBarState != .listening {
@@ -1847,7 +1856,7 @@ final class AppStateTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(100))
 
         let notices = await overlay.notices
-        XCTAssertTrue(notices.contains { $0.message.contains("replacement dictionary") })
+        XCTAssertTrue(notices.contains { $0.message.contains("dictionary") })
     }
 
     func testScenario049() {
@@ -2024,7 +2033,7 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(entry.durationSeconds, 1, "the interrupted WAV header must be repaired")
         XCTAssertEqual(entry.wordlessTitle, "Not written down yet")
         XCTAssertLessThan(entry.date, Date().addingTimeInterval(-60), "it stands where it was spoken")
-        try await waitForNotice(containing: "An unfinished dictation is in your list again")
+        try await waitForNotice(containing: "An unfinished dictation is back in Ramble")
 
         // The next launch finds it in the list, once.
         XCTAssertEqual(makeState().history.map(\.id), [entry.id])
@@ -2090,13 +2099,13 @@ final class AppStateTests: XCTestCase {
         // passes on a fast machine and fails on a loaded one.
         var notices = await overlay.notices
         for _ in 0..<500
-        where !notices.contains(where: { $0.message.contains("recovered 1 unfinished recording") }) {
+        where !notices.contains(where: { $0.message.contains("under Recovered Recordings") }) {
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(2))
             notices = await overlay.notices
         }
         XCTAssertTrue(
-            notices.contains { $0.message.contains("recovered 1 unfinished recording") },
+            notices.contains { $0.message.contains("under Recovered Recordings") },
             "new crash recovery must be disclosed: \(notices.map(\.message))"
         )
     }
@@ -2128,7 +2137,7 @@ final class AppStateTests: XCTestCase {
 
         assertOneUnfinishedDictation(in: state)
         XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
-        try await waitForNotice(containing: "An unfinished dictation is in your list again")
+        try await waitForNotice(containing: "An unfinished dictation is back in Ramble")
     }
 
     /// If the bounded deletion-intent lane loses exact identities, recovery
@@ -2154,10 +2163,10 @@ final class AppStateTests: XCTestCase {
             "an ambiguous take is neither imported nor deleted"
         )
         // The state changes before notify dispatches to the overlay.
-        try await waitForNotice(containing: "Automatic audio recovery was turned off")
+        try await waitForNotice(containing: "stopped bringing back unfinished dictations")
         let notices = await overlay.notices
         XCTAssertEqual(
-            notices.filter { $0.message.contains("Automatic audio recovery was turned off") }.count,
+            notices.filter { $0.message.contains("stopped bringing back unfinished dictations") }.count,
             1
         )
     }
@@ -3011,7 +3020,7 @@ final class RecoveredFileTests: XCTestCase {
         await dictate(state)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "Nothing left to insert after cleanup. This dictation couldn’t be saved."
+        let joined = "There were no words left to type. This dictation couldn’t be saved."
         let notice = try XCTUnwrap(state.lastNotice)
         XCTAssertEqual(notice.message, joined)
         XCTAssertEqual(notice.kind, .warning)

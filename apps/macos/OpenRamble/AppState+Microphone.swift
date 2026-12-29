@@ -55,7 +55,7 @@ extension AppState {
             guard unheard == .onlyLips else { return nil }
             return DictationNotice(
                 kind: usual?.kind ?? .info,
-                message: [saysMore, ReadsMyLipsCopy.louder()].compactMap(\.self).joined(separator: " "),
+                message: [saysMore, ReadsMyLipsCopy.louder(isSoundless: isTrying(.onlyLips))].compactMap(\.self).joined(separator: " "),
                 wordsDidNotLand: true
             )
         }
@@ -87,7 +87,7 @@ extension DictationNotice {
     var hasButton: Bool { readAgainSession != nil || offersLouderMicrophone }
 
     var buttonTitle: String? {
-        if readAgainSession != nil { return L10n.tr("Read it again") }
+        if readAgainSession != nil { return L10n.mac("Transcribe again") }
         return offersLouderMicrophone ? MicrophoneLevel.turnUpTitle : nil
     }
 }

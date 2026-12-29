@@ -77,7 +77,11 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
     }
 
     /// The English one follows the same take in pieces of its own.
-    var english: EarlyEnglish?
+    var english: EarlyEnglish? {
+        get { lock.withLock { follower } }
+        set { lock.withLock { follower = newValue } }
+    }
+    private var follower: EarlyEnglish?
     /// The Russian one that leads reads the same pieces, listening for the person.
     var leading: EarlyReadings<LeadingEarSource.Part>?
     /// Whether a stretch is to end for this one where nobody pauses.
@@ -148,6 +152,7 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
     /// The same events the recognizer of the take gets, just before it.
     public func submit(_ event: LiveSegmentEvent) {
         leading?.submit(event)
+        if case let .joined(samples, baseOffset) = event { return follow(samples, from: baseOffset) }
         lock.withLock {
             guard !isOver else { return }
             switch event {
@@ -193,11 +198,21 @@ public final class EarlyReadings<Reading: Sendable>: @unchecked Sendable {
                 isLong = true
                 start()
             case .cancelSpeculative:
-                english?.goesOn()
-            case .look:
+                follower?.goesOn()
+            case .look, .joined:
                 break
             }
         }
+    }
+
+    /// From the first joined stretch on the English one follows that sound: what it read
+    /// of the other isn't the take.
+    private func follow(_ samples: [Float], from start: Int) {
+        let english: EarlyEnglish? = lock.withLock {
+            if start == 0, !isOver { follower = follower?.followingJoined() }
+            return follower
+        }
+        if let english, english.followsJoined { english.hear(samples) }
     }
 
     /// The recognizer of the take has written `text` for a stretch.

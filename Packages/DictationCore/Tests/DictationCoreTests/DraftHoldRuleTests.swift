@@ -26,10 +26,13 @@ final class DraftHoldRuleTests: XCTestCase {
         defer { L10n.shared.language = original }
         for language in AppLanguage.allCases {
             L10n.shared.language = language
-            let doubts = DraftHoldReason.allCases.filter { $0 != .bystanderSuspect }.map(DraftHoldRule.noticeMessage)
+            // A guess of the lips doubts what was said, and not who said it.
+            let other: Set<DraftHoldReason> = [.bystanderSuspect, .onlyLips]
+            let doubts = DraftHoldReason.allCases.filter { !other.contains($0) }.map(DraftHoldRule.noticeMessage)
             XCTAssertEqual(Set(doubts).count, 1, language.rawValue)
             XCTAssertTrue(doubts[0].hasSuffix(L10n.tr("Not pasted.")), "\(language): \(doubts[0])")
-            XCTAssertNotEqual(doubts[0], DraftHoldRule.noticeMessage(for: .bystanderSuspect), language.rawValue)
+            for reason in other { XCTAssertNotEqual(doubts[0], DraftHoldRule.noticeMessage(for: reason), language.rawValue) }
+            XCTAssertTrue(DraftHoldRule.noticeMessage(for: .onlyLips).hasSuffix(L10n.tr("Not pasted.")), language.rawValue)
         }
         L10n.shared.language = .english
         XCTAssertEqual(DraftHoldRule.noticeMessage(for: .unverifiedWhisper), "Ramble isn’t sure that was you. Not pasted.")

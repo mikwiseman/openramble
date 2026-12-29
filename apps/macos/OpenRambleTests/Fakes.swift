@@ -321,6 +321,8 @@ final class FakePasteboard: DictationPasteboard, @unchecked Sendable {
         }
     }
 
+    func stillHolds(_ transaction: PasteboardTransaction) -> Bool { true }
+
     func restore(_ transaction: PasteboardTransaction) throws {
         log.record("restore")
         lock.lock()
@@ -394,6 +396,9 @@ actor FakeCapture: AudioCapturing {
 
     /// The person has said this so far.
     func hear(_ samples: [Float]) { liveSink?(.look(samples: samples, baseOffset: 0)) }
+
+    /// The person has paused after this, and it is recognized while they go on.
+    func commit(_ samples: [Float]) { liveSink?(.commit(samples)) }
 
     func startSpeculative(_ samples: [Float]) {
         liveSink?(.startSpeculative(samples: samples, baseOffset: 0))
@@ -845,14 +850,17 @@ final class AppHarness {
     var keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en"])
     /// Where a test announces a switch of keyboards.
     let keyboardNotifications = NotificationCenter()
-    /// What "Learn my voice" finds on this Mac. Without it there is no helper,
+    /// What "Learn from my dictations" finds on this Mac. Without it there is no helper,
     /// as on an Intel Mac.
     var lessons: LessonCenter.Surroundings?
     /// Optional microphone UID override for per-microphone Voice Lock tests.
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
     /// Optional hidden lip-reading test overrides (off by default so existing tests
     /// run with zero camera/reader work).
-    var lipReadingBuildEnabled: Bool = AppEnvironment.defaultLipReadingBuildEnabled
+    var lipReadingBuildEnabled: Bool = AppEnvironment.readsLips(whileAtRest: [])
+    /// The tests have everything, also what a version leaves at rest. What ships then says
+    /// `AtRestTests`.
+    var atRest: Set<String> = []
     var makeLipCameraOverride: (@Sendable () -> any LipCameraCapturing)?
     var makeLipJoinerOverride: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)?
     var makeLipVoiceMatcherOverride: (@Sendable (LipReadingPolicy.LocalModelPath) -> (any LipVoiceMatching)?)?
@@ -870,6 +878,9 @@ final class AppHarness {
         state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
         state.otherMicrophoneProbe = { false }
         state.isOverFullScreenTalk = { false }
+        // Everybody on a MacBook is offered the lip reader now. Whether the suite runs on one
+        // must not matter, so a test that is about a MacBook says so.
+        state.voicePack.isMacBook = false
         state.doubtsItsModel = false
         // No page of a test reaches the tester's Downloads or browser.
         state.pagesFolder = root
@@ -1014,7 +1025,7 @@ final class AppHarness {
                 lipReadingClock: lipReadingClockOverride ?? { LipMonotonicClock.seconds() },
                 lipReadingDeadline: lipReadingDeadlineOverride,
                 lipReadingLanguageDetector: lipReadingLanguageDetectorOverride ?? SecondEars.isEnglish
-            ).learning(in: lessons)
+            ).learning(in: lessons, atRest: atRest)
         )
     }
 
@@ -1039,7 +1050,7 @@ final class AppHarness {
         try installMarker(for: try ModelManifest.bundledDiarization())
     }
 
-    /// The teacher behind "Learn my voice", verified and on disk.
+    /// The teacher behind "Learn from my dictations", verified and on disk.
     func installLessonTeacherMarker() throws {
         try installMarker(for: try ModelManifest.bundledLessonTeacher())
     }
@@ -1134,9 +1145,9 @@ final class AppHarness {
 }
 
 private extension AppEnvironment {
-    func learning(in lessons: LessonCenter.Surroundings?) -> AppEnvironment {
+    func learning(in lessons: LessonCenter.Surroundings?, atRest: Set<String>) -> AppEnvironment {
         var environment = self
-        environment.lessons = lessons
+        (environment.lessons, environment.atRest) = (lessons, atRest)
         return environment
     }
 }
@@ -1229,7 +1240,6 @@ final class FakeHotkeyMonitor: HotkeyMonitoring {
     var onSingleTapWhileHandsFree: (() -> Void)?
     var onAbortShortcut: (() -> Void)?
     var onEscape: (() -> Void)?
-    var onSpacebar: (() -> Bool)?
 
     var isHandsFreeActive = false
     private(set) var isRunning = false
@@ -1705,6 +1715,7 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
     private(set) var cameraUpdates: [Bool] = []
     var prepareError: Error?
     var startError: Error?
+    var resumeError: Error?
     var stopError: Error?
     private var directory: URL?
     private var options = ScreenRecordingOptions()
@@ -1731,7 +1742,10 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
     }
 
     func pause() async throws { pauseCount += 1 }
-    func resume() async throws { resumeCount += 1 }
+    func resume() async throws {
+        resumeCount += 1
+        if let resumeError { throw resumeError }
+    }
 
     func stop() async throws {
         stopCount += 1

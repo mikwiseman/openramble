@@ -2,32 +2,45 @@
 """An early version for the Mac: from a finished change to the people who want it, in minutes.
 
     early.py                    build, check and publish the commit that is checked out here
-    early.py --try              everything but publishing
+    early.py --try              everything but publishing; the next call without it publishes that image
+    early.py --after-round      build and check, wait for the word about the round of tests, then publish
+    early.py word green         say it for the commit that is checked out here, or `word red`, where gh is signed in
     early.py --from-nothing     first forget what was compiled for the versions before
-    early.py --rest-elsewhere   another Mac runs the tests that come afterwards
     early.py back early-153.1   put an older version out again, or v0.72.0
     early.py take-out 153.2     stop offering one
 
 It runs on the Mac that holds the signing keys. The commit has to be on GitHub, on any
 branch of ours, and is built in a folder of its own, always the same: what was compiled
 there for the last version stays, so a new one costs what has changed, and the folder it
-was asked from is free again at once. Three things are asked before anybody gets it, because nothing else can
-repair them afterwards:
+was asked from is free again at once.
 
-- the tests of dictation, which run beside the build: no words get lost;
+Several small versions are tested side by side if each commit has a branch of its own:
+
+    git push origin COMMIT:refs/heads/early/NAME
+
+GitHub then runs only what is waited for here, and no push stops the test of another. The
+branch is deleted when its version is out; the version's tag holds the commit from then on.
+Only building needs this Mac for itself. A finished image waits beside the next one's build.
+
+Three things are asked before anybody gets it, because nothing else can repair them
+afterwards:
+
+- the core of the tests, beside the build: no words get lost, nothing private gets out, the
+  next update arrives (scripts/ci/core-tests.txt);
 - the finished, signed app dictates a sentence with the network shut, and opens in an
   empty home of its own;
 - the version people have now accepts it as its update.
 
-All other tests run after it is out. If one is red, the version leaves the feed again.
-That does not help those who have it already, so `back` signs the last good program once
-more under a higher number. It compiles nothing.
+All other tests run at night and stop no version. If one of them, or a person, finds
+something bad, `take-out` stops offering it. That does not help those who have it already,
+so `back` signs the last good program once more under a higher number. It compiles nothing.
 """
 
 from __future__ import annotations
 
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import plistlib
@@ -42,6 +55,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager, suppress
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "mikwiseman/openramble"
@@ -55,6 +69,11 @@ LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/Laun
               "/Support/lsregister")
 HOME = Path.home() / ".openramble/early"
 FOLDER = HOME / "folder"
+# Finished images that are not out yet, each with its symbols in a folder named after its number.
+TRIED = "tried"
+# How another machine says what came of its round of tests: a status of the commit at GitHub,
+# which only somebody who may push can set.
+ROUND = "round"
 # Two weights that git ignores; scripts/ci/proof.py has their names.
 NOT_PUBLIC = "Packages/LocalASR/Sources/LocalASR/Resources"
 # An experiment of early versions: with this file in it, the app reads another model for
@@ -222,10 +241,10 @@ def app_in(image: Path):
 # --- The three questions -----------------------------------------------------
 
 
-def test_dictation(steps: Steps, sha: str) -> None:
-    """GitHub's Linux machines had the time since the push, and this Mac has some once it has compiled."""
+def test_core(steps: Steps, sha: str) -> None:
+    """Another Mac had the time since the push, and this one has some once it has compiled."""
     shutil.rmtree(ARCHIVE, ignore_errors=True)
-    steps.start("dictation tests", sys.executable, "-u", "scripts/ci/dictation.py", sha,
+    steps.start("the core", sys.executable, "-u", "scripts/ci/core.py", sha,
                 str(ARCHIVE / "Products/Applications/OpenRamble.app"))
 
 
@@ -273,22 +292,35 @@ def version_people_have(feed: str) -> Path:
 # --- Publishing --------------------------------------------------------------
 
 
+def fetch(*what: str, cwd: Path | None = None) -> None:
+    """Another version may be fetching the same branch at this moment, and git allows only one."""
+    for pause in (1, 3, None):
+        try:
+            said("git", "fetch", "--quiet", "origin", *what, cwd=cwd or ROOT)
+            return
+        except Stop:
+            if pause is None:
+                raise
+            time.sleep(pause)
+
+
 def change_feed(message: str, **environment: str) -> None:
     """Commits a change of the feed to main, and does it again if somebody was faster."""
     with tempfile.TemporaryDirectory() as folder:
         place = Path(folder) / "feed"
-        said("git", "fetch", "--quiet", "origin", "main")
+        fetch("main")
         said("git", "worktree", "add", "--quiet", "--detach", str(place), "origin/main")
         try:
             for _ in range(5):
-                said(sys.executable, str(ROOT / "scripts/update-appcast.py"), cwd=place,
+                # Main's own script: the folder this began in may hold the next version already.
+                said(sys.executable, str(place / "scripts/update-appcast.py"), cwd=place,
                      env={**os.environ, "APPCAST": "docs/appcast.xml", **environment})
                 said("git", "commit", "--quiet", "-m", message, "docs/appcast.xml", cwd=place)
                 pushed = subprocess.run(["git", "push", "--quiet", "origin", "HEAD:main"],
                                         cwd=place, capture_output=True, text=True)
                 if pushed.returncode == 0:
                     return
-                said("git", "fetch", "--quiet", "origin", "main", cwd=place)
+                fetch("main", cwd=place)
                 said("git", "reset", "--quiet", "--hard", "origin/main", cwd=place)
             raise Stop(f"The feed was not published: {pushed.stderr.strip()[-400:]}")
         finally:
@@ -350,21 +382,39 @@ def take_out(number: str) -> None:
     wait_until(number, offered=False)
 
 
-THE_REST = "packages", "mac-core", "mac-app"
+# --- The round of tests on another machine -----------------------------------
 
 
-def test_the_rest(number: str, sha: str) -> None:
-    """Everything else, once it is out. Red takes it out again."""
-    print("→ It is out. The rest of the tests run now", flush=True)
-    try:
-        left = [part for part in THE_REST
-                if said("python3", "scripts/ci/proof.py", "state", part, sha) != "green"]
-        if left and subprocess.run(["./scripts/check.sh", *left], cwd=ROOT, env={**os.environ, **SETTINGS}).returncode:
-            raise Stop("a test is red")
-    except Stop as trouble:
-        take_out(number)
-        raise Stop(f"{number} is no longer offered: {trouble}.\nThose who have it get the last good one with:"
-                   "\n  ./scripts/early.py back early-NUMBER   or   back vVERSION") from None
+def say_word(word: str, sha: str) -> None:
+    state = {"green": "success", "red": "failure"}.get(word)
+    if not state:
+        raise Stop("The word is green or red.")
+    sha = said("git", "rev-parse", "--verify", f"{sha}^{{commit}}")
+    said("gh", "api", "-X", "POST", f"repos/{REPOSITORY}/statuses/{sha}", "-f", f"state={state}",
+         "-f", f"context={ROUND}", "-f", f"description=Our own Mac says {word}")
+    print(f"{sha[:8]}: the round is {word}.")
+
+
+def word_about(sha: str) -> str:
+    """The newest word: success, failure, or nothing yet."""
+    told = json.loads(said("gh", "api", f"repos/{REPOSITORY}/commits/{sha}/statuses?per_page=100"))
+    return next((one["state"] for one in told if one["context"] == ROUND), "")
+
+
+def wait_for_round(sha: str, minutes: float = 60, pause: float = 5) -> None:
+    deadline = time.monotonic() + minutes * 60
+    while time.monotonic() < deadline:
+        word = ""
+        with suppress(Stop, ValueError):  # A moment without network.
+            word = word_about(sha)
+        if word == "success":
+            return
+        if word:
+            raise Stop("The round of tests is red, so nothing goes out. If that word was wrong, say `word green` and"
+                       " start this again: the image is kept.")
+        time.sleep(pause)
+    raise Stop(f"Nobody said in {minutes:.0f} minutes what came of the round of tests. The image is kept for a day:"
+               " start this again when it is green.")
 
 
 # --- The way -----------------------------------------------------------------
@@ -374,10 +424,11 @@ def ready() -> tuple[str, str]:
     """The commit, and the feed as it is. Everything that would stop the way later stops it here."""
     if said("git", "status", "--porcelain"):
         raise Stop("There are changes that are not committed. An early version is made of a commit.")
-    said("git", "fetch", "--quiet", "origin")
+    fetch()
     sha = said("git", "rev-parse", "HEAD")
     if not said("git", "branch", "--remotes", "--contains", sha):
-        raise Stop("This commit is not on GitHub. Push it first: the program is public, and so is its source.")
+        raise Stop("This commit is not on GitHub. Push it first: the program is public, and so is its source."
+                   "\n  git push origin HEAD:refs/heads/early/NAME   also tests it there, beside all others")
     check_keys()
     if (ROOT / READS_WITH_TRANSCRIBE).exists() and not shutil.which("cmake"):
         raise Stop("This version compiles transcribe.cpp, and cmake is not installed (brew install cmake).")
@@ -388,16 +439,22 @@ def ready() -> tuple[str, str]:
     return sha, said("git", "show", "origin/main:docs/appcast.xml")
 
 
-def one_at_a_time() -> None:
-    """Waits for another early version on this Mac. The lock lasts as long as this process, also through execv."""
+def one_at_a_time(what: str = "lock", otherwise: str = "Another early version is being made here. This one begins when it is done.") -> None:
+    """Waits for another early version on this Mac. The lock lasts as long as this process, also
+    through execv, or until `next_one`."""
     HOME.mkdir(parents=True, exist_ok=True)
-    lock = os.open(HOME / "lock", os.O_RDWR | os.O_CREAT)
+    lock = os.open(HOME / what, os.O_RDWR | os.O_CREAT)
     os.set_inheritable(lock, True)
     try:
         fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
-        print("Another early version is being made here. This one begins when it is done.", flush=True)
+        print(otherwise, flush=True)
         fcntl.lockf(lock, fcntl.LOCK_EX)
+
+
+def next_one(what: str = "lock") -> None:
+    with (HOME / what).open("a") as lock:
+        fcntl.lockf(lock, fcntl.LOCK_UN)
 
 
 def lay_out(sha: str, from_nothing: bool) -> None:
@@ -409,7 +466,7 @@ def lay_out(sha: str, from_nothing: bool) -> None:
         # By force, because git still knows the folder that is gone. Never `git worktree prune`:
         # it forgets every other missing worktree too, and with it commits that no branch holds.
         said("git", "worktree", "add", "--quiet", "--force", "--detach", str(FOLDER), sha)
-    said("git", "fetch", "--quiet", "origin", cwd=FOLDER)
+    fetch(cwd=FOLDER)
     said("git", "checkout", "--quiet", "--force", "--detach", sha, cwd=FOLDER)
     said("git", "clean", "-qfd", cwd=FOLDER)
     # What git ignores is not from this commit: the weights are taken from where it was asked,
@@ -450,11 +507,21 @@ def check_keys() -> None:
     said("gh", "auth", "status")
 
 
-def number_for(feed: str, project: str) -> str:
+def number_for(feed: str, project: str, made: list[str] = []) -> str:
     out = entries(feed)
     tags = re.findall(r"refs/tags/early-([0-9]+\.[0-9]+)$", said("git", "ls-remote", "--tags", "origin", "early-*"), re.M)
     return next_number([e["build"] for e in out if not e["channel"]],
-                       tags + [e["build"] for e in out if e["channel"]], project)
+                       tags + [e["build"] for e in out if e["channel"]] + made, project)
+
+
+def parts(number: str) -> tuple[int, ...]:
+    return tuple(map(int, number.split(".")))
+
+
+def still_good(number: str, following: str) -> bool:
+    """Whether an image with this number inside may still go out, when the next one would be `following`."""
+    mine, next_one = parts(number), parts(following)
+    return mine[0] == next_one[0] and mine >= next_one
 
 
 def signed(image: Path) -> str:
@@ -473,9 +540,9 @@ def packed(steps: Steps, version: str) -> Path:
     return image
 
 
-def check_finished(steps: Steps, image: Path, feed: str) -> str:
+def check_finished(steps: Steps, image: Path, feed: str, signature: str = "") -> str:
     with steps.timed("people's version accepts it"):
-        signature = signed(image)
+        signature = signature or signed(image)
         with app_in(version_people_have(feed)) as old, app_in(image) as new:
             accepts(old, new, image, signature)
     forget(ARCHIVE / "Products/Applications/OpenRamble.app")
@@ -483,55 +550,158 @@ def check_finished(steps: Steps, image: Path, feed: str) -> str:
     return signature
 
 
-def forward(trying: bool, say: str, rest_elsewhere: bool = False) -> None:
+def fingerprint(file: Path) -> str:
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+class Made(NamedTuple):
+    """A finished image, opened and accepted. `tested`: its core was green, and no other Mac has to say so."""
+    number: str
+    commit: str
+    image: Path
+    symbols: Path
+    signature: str
+    sha256: str
+    tested: bool = True
+
+
+def kept() -> list[Made]:
+    found = []
+    for note in (HOME / TRIED).glob("*/made.json"):
+        with suppress(OSError, ValueError, TypeError):
+            made = Made(**json.loads(note.read_text()))
+            made = made._replace(image=Path(made.image), symbols=Path(made.symbols))
+            if made.symbols.exists() and fingerprint(made.image) == made.sha256:
+                found.append(made)
+    return found
+
+
+def keep(number: str, sha: str, image: Path, symbols: Path, signature: str, tested: bool = True) -> Made:
+    """Away from the folder it was built in, where the next one is built meanwhile."""
+    forget_old_ones()
+    place = HOME / TRIED / number
+    shutil.rmtree(place, ignore_errors=True)
+    place.mkdir(parents=True)
+    made = Made(number, sha, Path(shutil.copy(image, place)), Path(shutil.copy(symbols, place)), signature,
+                fingerprint(image), tested)
+    (place / "made.json").write_text(json.dumps(made._asdict(), default=str))
+    return made
+
+
+def finished_before(sha: str, following: str) -> Made | None:
+    """The newest image of this commit that may still go out."""
+    return max((made for made in kept() if made.commit == sha and still_good(made.number, following)),
+               key=lambda made: parts(made.number), default=None)
+
+
+def ever_made() -> list[str]:
+    """The number of every image that was finished here, also of those that nobody published: one of
+    them may be on somebody's Mac, which is not offered another version with the same number."""
+    log = HOME / "times.jsonl"
+    return re.findall(r'^\{"build": "(\d+\.\d+)"', log.read_text(), re.M) if log.exists() else []
+
+
+def forget_old_ones() -> None:
+    """After a day nobody publishes an image any more. Not sooner: it may be on its way right now."""
+    for place in (HOME / TRIED).glob("*"):
+        if time.time() - place.stat().st_mtime > 24 * 3600:
+            shutil.rmtree(place) if place.is_dir() else place.unlink()
+
+
+def make(steps: Steps, number: str, sha: str, version: str, folder: str, tested: bool) -> tuple[Path, Path]:
+    """The signed image and its symbols, with the first start beside them, and with the core unless it is `tested` elsewhere."""
+    parts, more = ["build-ffi.sh", "build-dmg.sh"], {}
+    if (ROOT / READS_WITH_TRANSCRIBE).exists():
+        parts, more = ["build-ffi.sh", "build-cohere-ear.sh", "build-dmg.sh"], {"WITH_TRANSCRIBE_CPP": "1"}
+    try:
+        steps.start("surfaces", "bash", "-c", "./scripts/check-network-surface.sh && ./scripts/check-diagnostics-surface.sh")
+        if not tested:
+            test_core(steps, sha)
+        image = packed(steps, version)
+        steps.start_after(image, "its symbols", sys.executable, "scripts/archive-release-symbols.py",
+                          str(ARCHIVE), folder, "--commit", sha)
+        steps.start("the signed image", "bash", "-c", " && ".join(f"./scripts/{part}" for part in parts),
+                    FFI_PLATFORMS="macos", APPLE_SILICON_ONLY="1", BUILD_NUMBER_OVERRIDE=number,
+                    REQUIRE_NOTARIZATION="1", **more)
+        steps.finish()
+    finally:
+        steps.stop()
+    if said("git", "rev-parse", "HEAD") != sha or said("git", "status", "--porcelain"):
+        raise Stop("The files changed while it was built. Start again.")
+    return image, next(Path(folder).glob("*.zip"))
+
+
+def branches_are_done(number: str, sha: str) -> None:
+    """A branch early/... held the commit while GitHub tested it. Now the version's tag does."""
+    def at_github(what: str) -> list[list[str]]:
+        return [line.split("\t") for line in said("git", "ls-remote", "origin", what).splitlines()]
+    with suppress(Stop):
+        if [sha, f"refs/tags/early-{number}"] not in at_github(f"refs/tags/early-{number}"):
+            return
+        for held, branch in at_github("refs/heads/early/*"):
+            if held == sha:  # And only if nobody has pushed something else to it since.
+                said("git", "push", "--quiet", f"--force-with-lease={branch}:{sha}", "origin", f":{branch}")
+
+
+def waits_already() -> bool:
+    """Whether the commit that is checked out here has a finished image, so that nothing has to be built."""
+    sha = said("git", "rev-parse", "HEAD")
+    if not any(made.commit == sha for made in kept()):
+        return False
+    project = (ROOT / "apps/macos/project.yml").read_text()
+    return bool(finished_before(sha, number_for(ready()[1], project_value("CURRENT_PROJECT_VERSION", project))))
+
+
+def forward(trying: bool, say: str, after_round: bool = False) -> None:
     sha, feed = ready()
     project = (ROOT / "apps/macos/project.yml").read_text()
-    version = project_value("MARKETING_VERSION", project)
-    number = number_for(feed, project_value("CURRENT_PROJECT_VERSION", project))
+    version, build = project_value("MARKETING_VERSION", project), project_value("CURRENT_PROJECT_VERSION", project)
     written = ROOT / f"docs/release-notes/{version}.md"
     if not written.exists():
         raise Stop(f"Nobody could read what is new: write docs/release-notes/{version}.md.")
     notes = (f"{say.strip()}\n\n" if say else "") + written.read_text()
+    made = None if trying else finished_before(sha, number_for(feed, build))
+    if made and not made.tested and not after_round:
+        raise Stop(f"{made.number} is finished, but nobody tested it here. Start it with --after-round: it goes out"
+                   " as soon as another Mac says green.")
+    # A number is given once, so two finished ones can wait side by side.
+    number = made.number if made else number_for(feed, build, ever_made())
     print(f"→ {version}, early version {number}, from {sha[:8]}")
 
-    parts, more = ["build-ffi.sh", "build-dmg.sh"], {}
-    if (ROOT / READS_WITH_TRANSCRIBE).exists():
-        parts, more = ["build-ffi.sh", "build-cohere-ear.sh", "build-dmg.sh"], {"WITH_TRANSCRIBE_CPP": "1"}
     steps = Steps(HOME / f"logs/{number}")
     begun = time.monotonic()
-    # The symbols are kept with the pre-release only. A copy here would refuse the second try after
-    # a failed one: the same number, and a program that was signed a minute later.
-    with tempfile.TemporaryDirectory() as folder:
-        try:
-            steps.start("surfaces", "bash", "-c", "./scripts/check-network-surface.sh && ./scripts/check-diagnostics-surface.sh")
-            test_dictation(steps, sha)
-            image = packed(steps, version)
-            steps.start_after(image, "its symbols", sys.executable, "scripts/archive-release-symbols.py",
-                              str(ARCHIVE), folder, "--commit", sha)
-            steps.start("the signed image", "bash", "-c", " && ".join(f"./scripts/{part}" for part in parts),
-                        FFI_PLATFORMS="macos", APPLE_SILICON_ONLY="1", BUILD_NUMBER_OVERRIDE=number,
-                        REQUIRE_NOTARIZATION="1", **more)
-            steps.finish()
-        finally:
-            steps.stop()
-        if said("git", "rev-parse", "HEAD") != sha or said("git", "status", "--porcelain"):
-            raise Stop("The files changed while it was built. Start again.")
-        signature = check_finished(steps, image, feed)
-        if not trying:
-            with steps.timed("publishing"):
-                publish(number, version, image, signature, notes, sha, [])
-        report(steps, number, sha, time.monotonic() - begun, trying)
-        # Three times as large as the image, and nobody who updates waits for them.
-        if not trying:
-            add_symbols(number, next(Path(folder).glob("*.zip")))
-    if rest_elsewhere and not trying:
-        print("→ It is out. The rest of the tests is for another Mac:"
-              f"\n  ./scripts/check.sh {' '.join(THE_REST)}   on {sha}"
-              "\nIf one is red there, it leaves the feed with:"
-              f"\n  ./scripts/early.py take-out {number}")
-    elif not trying:
-        test_the_rest(number, sha)
-        print("Everything else is green too.")
+    if made:
+        print("→ Nothing is built again: this is the image that --try made")
+        check_finished(steps, made.image, feed, made.signature)
+    else:
+        with tempfile.TemporaryDirectory() as folder:
+            image, symbols = make(steps, number, sha, version, folder, tested=after_round)
+            made = keep(number, sha, image, symbols, check_finished(steps, image, feed), tested=not after_round)
+        report(steps, number, sha, time.monotonic() - begun, True)
+        print(f"It lies in {made.image}")
+    if trying:
+        return
+    next_one()  # The folder is free for the next build.
+    if after_round:
+        with steps.timed("the round of tests"):
+            wait_for_round(sha)
+    one_at_a_time("publishing", "Another early version goes out right now. This one follows.")
+    try:
+        fetch("main")
+        if not still_good(number, number_for(said("git", "show", "origin/main:docs/appcast.xml"), build)):
+            raise Stop(f"Something newer than {number} is out by now. If this one should still come, start it again:"
+                       " it needs a higher number.")
+        with steps.timed("publishing"):
+            publish(number, version, made.image, made.signature, notes, sha, [])
+    finally:
+        next_one("publishing")
+    report(steps, number, sha, time.monotonic() - begun, False)
+    # Three times as large as the image, and nobody who updates waits for them.
+    add_symbols(number, made.symbols)
+    shutil.rmtree(made.image.parent, ignore_errors=True)
+    branches_are_done(number, sha)
+    print("→ It is out. All other tests run at night. If this one turns out to be bad:"
+          f"\n  ./scripts/early.py take-out {number}")
 
 
 def back(tag: str) -> None:
@@ -566,17 +736,29 @@ def back(tag: str) -> None:
     report(steps, number, sha, time.monotonic() - begun, False)
 
 
+def inside(log: Path) -> dict[str, int]:
+    """What the image waited for longest. Its scripts say when each part began."""
+    begun = [(name, 60 * int(minutes) + int(seconds)) for name, minutes, seconds in
+             re.findall(r"^→ (.+) \((\d+):(\d\d)\)$", log.read_text(errors="replace"), re.M)] if log.exists() else []
+    return {name: after - at for (name, at), (_, after) in zip(begun, begun[1:]) if after - at >= 5}
+
+
 def report(steps: Steps, number: str, sha: str, seconds: float, trying: bool) -> None:
     HOME.mkdir(parents=True, exist_ok=True)
     with (HOME / "times.jsonl").open("a") as log:
         log.write(json.dumps({"build": number, "commit": sha, "at": time.strftime("%FT%TZ", time.gmtime()),
                               "seconds": round(seconds), "tried_only": trying,
-                              "steps": {name: round(took) for name, took in steps.took}}) + "\n")
+                              "steps": {name: round(took) for name, took in steps.took},
+                              **({"inside the image": inside(steps.logs / "the-signed-image.log")}
+                                 if any(name == "the signed image" for name, _ in steps.took) else {})}) + "\n")
     print(f"\n{'Ready, and not published' if trying else 'Out'}: early version {number}, "
           f"{seconds / 60:.1f} minutes after the start.")
 
 
-def stay_awake() -> None:
+def as_a_guest() -> None:
+    """Somebody may be working on this Mac."""
+    # Their dictation goes first, also while every processor compiles. Alone, this costs nothing.
+    os.nice(20)
     # A Mac that falls asleep in the middle stops the upload to Apple.
     if shutil.which("caffeinate"):
         subprocess.Popen(["caffeinate", "-ims", "-w", str(os.getpid())])
@@ -588,22 +770,29 @@ def main(words: list[str]) -> int:
     elif words[:1] == ["take-out"] and len(words) == 2:
         take_out(words[1])
         print(f"{words[1]} is no longer offered.")
+    elif words[:1] == ["word"] and len(words) in (2, 3):
+        say_word(words[1], *(words[2:] or ["HEAD"]))
     else:
         parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
         parser.add_argument("--try", dest="trying", action="store_true", help="build and check, publish nothing")
         parser.add_argument("--from-nothing", action="store_true", help="compile everything again")
-        parser.add_argument("--rest-elsewhere", action="store_true", help="leave the tests that come afterwards to another Mac")
+        # Tests that came afterwards ran on this Mac once, and this left them to another. Now they run at night.
+        parser.add_argument("--rest-elsewhere", action="store_true", help=argparse.SUPPRESS)
+        parser.add_argument("--after-round", action="store_true",
+                            help="publish as soon as `early.py word green` was said for this commit; its tests run elsewhere")
         parser.add_argument("--say", default="", help="what is new in this one, before the notes of the version")
         asked = parser.parse_args(words)
-        one_at_a_time()
-        go_on_in_the_folder(words, asked.from_nothing)
-        forward(asked.trying, asked.say, asked.rest_elsewhere)
+        # What is finished needs neither the folder nor the wait for the one that is built there now.
+        if asked.trying or asked.from_nothing or not waits_already():
+            one_at_a_time()
+            go_on_in_the_folder(words, asked.from_nothing)
+        forward(asked.trying, asked.say, asked.after_round)
     return 0
 
 
 if __name__ == "__main__":
     try:
-        stay_awake()
+        as_a_guest()
         sys.exit(main(sys.argv[1:]))
     except Stop as trouble:
         print(f"\n{trouble}", file=sys.stderr)

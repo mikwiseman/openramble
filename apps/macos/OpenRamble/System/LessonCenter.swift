@@ -7,7 +7,7 @@ import VoiceLessons
 /// What lessons ask of the app.
 @MainActor
 protocol LessonHost: AnyObject {
-    /// The switch "Learn my voice".
+    /// The switch "Learn from my dictations".
     var learnsVoice: Bool { get }
     /// Whether History keeps anything at all.
     var keepsDictations: Bool { get }
@@ -42,7 +42,7 @@ struct LessonModel: Equatable, Sendable {
     var voice: [Float]?
 }
 
-/// "Learn my voice": when Ramble learns, what the page says about it, and the
+/// "Learn from my dictations": when Ramble learns, what the page says about it, and the
 /// helper that does it.
 ///
 /// The app only starts the helper, watches it and looks at the result.
@@ -52,7 +52,7 @@ struct LessonModel: Equatable, Sendable {
 final class LessonCenter {
     /// The Mac, so that a test can bring its own.
     struct Surroundings {
-        var start: @MainActor (LessonJob) throws -> any LessonRun
+        var start: @MainActor (LessonJob) throws -> any LessonRun<LessonMessage>
         /// A night with everything filled in that the Mac knows. The folder is
         /// on the disk that has to have room.
         var night: @MainActor (URL) -> LessonNight
@@ -92,7 +92,7 @@ final class LessonCenter {
     @ObservationIgnored private let recordStore: PrivateJSONStore<LessonRecord>
     @ObservationIgnored private weak var host: (any LessonHost)?
 
-    @ObservationIgnored private var run: (any LessonRun)?
+    @ObservationIgnored private var run: (any LessonRun<LessonMessage>)?
     @ObservationIgnored private var listening: Task<Void, Never>?
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var isStarting = false
@@ -408,6 +408,8 @@ final class LessonCenter {
                     let monitor = Task { for await state in states { fetched[index].state = state } }
                     if latest.requiresRepair { await store.repair() } else { await store.install() }
                     monitor.cancel()
+                    // What the store said before is still under way, and would replace its last word.
+                    await monitor.value
                 }
                 fetched[index].state = await store.currentState()
                 guard fetched[index].state.isReady else { break }

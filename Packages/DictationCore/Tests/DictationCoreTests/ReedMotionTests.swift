@@ -44,6 +44,23 @@ final class ReedMotionTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(motion.field).grown, 0.1)
     }
 
+    /// The sun says "speak". Pressed right after a dictation, the key can be down for 0.9 s before the
+    /// microphone hears.
+    func testTheSunComesUpOnlyOnceTheMicrophoneHears() throws {
+        for still in [false, true] {
+            let motion = ReedMotion(size: .stage)
+            motion.turn(to: .paused)
+            for picture in 0..<60 {
+                motion.move(width: 600, height: 200, at: Double(picture) / 60, still: still)
+                XCTAssertNil(motion.field?.sunNow, "picture \(picture)")
+            }
+            XCTAssertEqual(motion.field?.grown, 1, "the reeds are there")
+            motion.turn(to: .listening)
+            for picture in 60..<180 { motion.move(width: 600, height: 200, at: Double(picture) / 60, still: still) }
+            XCTAssertEqual(motion.field?.sunNow?.up, 1)
+        }
+    }
+
     func testTheVoiceBendsTheReedsAndTheyLieDownWhenItEnds() throws {
         let motion = ReedMotion(size: .capsule)
         motion.turn(to: .listening)
@@ -178,5 +195,61 @@ final class ReedMotionTests: XCTestCase {
         XCTAssertEqual(ReedMotion.affordable(60, at: 0.2), 15, "it still moves")
         XCTAssertEqual(ReedMotion.affordable(20, at: 0.001), 20, "a calm field needs no more")
         XCTAssertEqual(ReedMotion.affordable(20, at: 0.2), 15)
+    }
+
+    // MARK: A whisper
+
+    /// A whisper stands 10 to 20 dB over a quiet room and under everything that `loudness` calls
+    /// a sound. The person has to see all the same that they are heard.
+    func testAWhisperBendsTheReeds() {
+        for step in [0.01, 0.1] {
+            var wind = ReedWind()
+            for _ in 0..<Int(0.5 / step) { XCTAssertEqual(wind.blow(decibels: -62, for: step), 0) }
+            XCTAssertEqual(ReedField.loudness(decibels: -50), 0)
+            XCTAssertGreaterThan(wind.blow(decibels: -50, for: step), 0.15)
+            XCTAssertGreaterThan(wind.blow(decibels: -44, for: step), 0.35)
+
+            // And it does so for as long as somebody whispers, with the gaps between the words.
+            var last = 0.0
+            for word in 0..<60 {
+                for _ in 0..<Int(0.1 / step) { _ = wind.blow(decibels: -61, for: step) }
+                for _ in 0..<Int(0.4 / step) {
+                    let bend = wind.blow(decibels: -48, for: step)
+                    if word == 59 { last = bend }
+                }
+            }
+            XCTAssertGreaterThan(last, 0.15, "after half a minute")
+        }
+    }
+
+    /// What never stops is the room: a fan, or a café.
+    func testANoiseThatStaysIsNoWhisper() {
+        for noise in [-65.0, -58, -52] {
+            var wind = ReedWind()
+            for at in 0..<200 {
+                XCTAssertEqual(wind.blow(decibels: noise + (at % 2 == 0 ? 2 : -2), for: 0.05), 0, accuracy: 0.01)
+            }
+        }
+        var wind = ReedWind()
+        for _ in 0..<50 {
+            XCTAssertEqual(wind.blow(decibels: -40, for: 0.1), ReedField.loudness(decibels: -40), accuracy: 1e-9)
+        }
+    }
+
+    /// A voice moves the reeds as it always did, also where a take begins with it.
+    func testAVoiceIsAsLoudAsItWas() {
+        for voice in [-32.0, -25, -15, -3] {
+            var wind = ReedWind()
+            XCTAssertEqual(wind.blow(decibels: voice, for: 0.1), ReedField.loudness(decibels: voice), accuracy: 1e-9)
+        }
+    }
+
+    /// Some microphones send plain silence between two words.
+    func testSilenceIsNoRoomToStandOver() {
+        var wind = ReedWind()
+        for _ in 0..<20 { XCTAssertEqual(wind.blow(peak: 0, for: 0.1), 0) }
+        XCTAssertLessThan(wind.blow(decibels: -60, for: 0.1), 0.05)
+        XCTAssertEqual(wind.blow(peak: -1, for: 0.1), 0)
+        XCTAssertGreaterThan(wind.blow(peak: 0.012, for: 0.1), 0.2, "a whisper of -50 dBFS")
     }
 }

@@ -60,33 +60,29 @@ struct WelcomePage: View {
         GeometryReader { sheet in
             let place = WelcomePlace(sheet: sheet.size.height, moreRows: moreRows)
             let compact = sheet.size.height < 750
-            PageWithFoot(foot: place.foot, reachesUp: true) {
-                WordsOverWayOut {
-                    ScrollView {
-                        setupWords(compact: compact)
-                            .frame(maxWidth: 636, alignment: .leading)
-                            .padding(.horizontal, 32)
-                            .padding(.top, place.top)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                    // A row can end right at the edge, and then nothing else tells
-                    // that there are more.
-                    .scrollIndicatorsFlash(onAppear: true)
-                    WayOut(
-                        state: state,
-                        isAgain: isAgain,
-                        tryIt: { window.welcomeStage = .tryIt },
-                        leave: leave
-                    )
-                    .frame(maxWidth: 636, alignment: .leading)
-                    .padding(.horizontal, 32)
-                    .padding(.top, compact ? 12 : 24)
-                    .padding(.bottom, 16)
-                    .frame(maxWidth: .infinity)
+            WordsOverWayOut {
+                ScrollView {
+                    setupWords(compact: compact)
+                        .frame(maxWidth: 636, alignment: .leading)
+                        .padding(.horizontal, 32)
+                        .padding(.top, place.top)
+                        .frame(maxWidth: .infinity)
                 }
-            } bottom: {
-                GrowingReeds(state: state, place: place)
+                .scrollBounceBehavior(.basedOnSize)
+                // A row can end right at the edge, and then nothing else tells
+                // that there are more.
+                .scrollIndicatorsFlash(onAppear: true)
+                WayOut(
+                    state: state,
+                    isAgain: isAgain,
+                    tryIt: { window.welcomeStage = .tryIt },
+                    leave: leave
+                )
+                .frame(maxWidth: 636, alignment: .leading)
+                .padding(.horizontal, 32)
+                .padding(.top, compact ? 12 : 24)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -106,7 +102,7 @@ struct WelcomePage: View {
         let title = compact ? WindowType.sentenceNarrow : WindowType.welcome
         return VStack(alignment: .leading, spacing: compact ? 8 : 14) {
             VStack(alignment: .leading, spacing: compact ? 6 : 10) {
-                Text(L10n.mac("Think out loud."))
+                Text(L10n.mac("Talk instead of typing."))
                     .written(title)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -186,20 +182,16 @@ struct WelcomeTryItView: View {
     let isAgain: Bool
     var localTrial: WelcomeLocalTrial
     /// On the walk around Ramble only what is said and the pad are drawn here.
-    /// The title, the buttons and the field belong to the scene.
+    /// The title and the buttons belong to the scene.
     var dare: WelcomeDare?
     var isCompact = false
-    /// The wind takes what the lips sent away.
-    var blow: () -> Void = {}
     var back: () -> Void = {}
     var finish: () -> Void = {}
 
     @FocusState private var padFocused: Bool
     @State private var focusAnchor = ScratchpadFocusAnchor()
-    @State private var reeds = ReedMotion(size: .stage)
     @State private var liveTail = LiveTail()
     @State private var trialTake = WelcomeTrialTake()
-    @State private var hasUsedVoice = false
     /// What was said about the last try, where nothing came of it.
     @State private var missed: DictationNotice?
     /// A try is over, and by now its words would be here.
@@ -221,12 +213,19 @@ struct WelcomeTryItView: View {
         (isTrialDictating && (state.dictationState == .preparing || state.dictationState == .listening))
             || localTrial.phase == .listening
     }
+    /// The red dot asks the person to speak, so it waits for the microphone, as the panel does.
+    private var saysListening: Bool {
+        isListening && (state.microphoneHears && !state.isRamblePaused || localTrial.phase == .listening)
+    }
     private var isWriting: Bool {
         (isTrialDictating && (state.dictationState == .transcribing || state.dictationState == .inserting))
             || localTrial.phase == .transcribing
     }
     private var isBusy: Bool { isListening || isWriting }
-    private var hasSentence: Bool { WelcomeTrialRules.hasFirstSentence(window.welcomeTrialText) }
+    /// A line that is read for a lesson isn't answered with what was heard.
+    private var hasSentence: Bool {
+        dare?.line == nil && WelcomeTrialRules.hasFirstSentence(window.welcomeTrialText)
+    }
     private var isCovered: Bool {
         state.coverHistoryText && hasSentence && revealedSentence != window.welcomeTrialText
     }
@@ -253,37 +252,34 @@ struct WelcomeTryItView: View {
         if dare == nil {
             wholePage
         } else {
-            VStack(alignment: .leading, spacing: 14) {
-                leadLine
-                otherMicrophone
-                scratchpad(compact: isCompact)
-            }
+            VStack(spacing: 14) { sayAndSee(compact: isCompact) }
         }
+    }
+
+    /// What to do, the sentence, and under it what came out.
+    @ViewBuilder
+    private func sayAndSee(compact: Bool) -> some View {
+        leadLine
+        otherMicrophone
+        sentenceToSay(compact: compact)
+        scratchpad
     }
 
     private var wholePage: some View {
         GeometryReader { sheet in
             let compact = sheet.size.height < 700
-            let foot = min(200, max(76, sheet.size.height - (compact ? 450 : 510)))
-            PageWithFoot(foot: foot, reachesUp: true) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: compact ? 14 : 18) {
-                        headline(compact: compact)
-                        leadLine
-                        otherMicrophone
-                        scratchpad(compact: compact)
-                        actions
-                    }
-                    .frame(maxWidth: 636, alignment: .leading)
-                    .padding(.horizontal, 32)
-                    .padding(.top, compact ? 76 : 96)
-                    .padding(.bottom, 16)
-                    .frame(maxWidth: .infinity)
+            ScrollView {
+                VStack(spacing: compact ? 14 : 18) {
+                    headline(compact: compact)
+                    sayAndSee(compact: compact)
+                    actions.padding(.top, 8)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-            } bottom: {
-                reedsFoot
+                .frame(maxWidth: 620)
+                .padding(.horizontal, 32)
+                .padding(.vertical, WindowSize.bar + 16)
+                .frame(maxWidth: .infinity, minHeight: sheet.size.height)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .overlay(alignment: .topTrailing) {
             LanguageWord().padding(.top, WindowSize.bar).padding(.trailing, 32)
@@ -294,6 +290,7 @@ struct WelcomeTryItView: View {
         page
         .onAppear {
             if dare == .lips { state.isPadAsking = true }
+            if dare?.line != nil { state.readingPad = focusAnchor }
             if mode == .dictation {
                 padFocused = true
             }
@@ -347,7 +344,6 @@ struct WelcomeTryItView: View {
         }
         .onChange(of: isListening) { _, listening in
             guard listening else { return }
-            hasUsedVoice = true
             missed = nil
             hasTried = false
             // A second try stands there alone.
@@ -363,7 +359,6 @@ struct WelcomeTryItView: View {
             try? await Task.sleep(for: .seconds(0.9))
             guard !Task.isCancelled else { return }
             isTakenBack = true
-            blow()
         }
         .onChange(of: state.lastDictation) { _, latest in
             guard let latest,
@@ -388,7 +383,7 @@ struct WelcomeTryItView: View {
     }
 
     private func headline(compact: Bool) -> some View {
-        HoldAndSpeak(state: state, role: compact ? WindowType.sentenceNarrow : WindowType.welcome)
+        HoldAndSpeak(state: state, role: compact ? WindowType.sentenceNarrow : WindowType.sentence)
     }
 
     @ViewBuilder
@@ -405,10 +400,13 @@ struct WelcomeTryItView: View {
     /// Why the last try brought no words.
     private var whyNothingCame: String? {
         guard !isBusy, !hasSentence else { return nil }
+        // Whether a line was heard is told by the lesson, and here only what has to be repaired.
+        if dare?.line != nil { return missed.flatMap { $0.kind == .info ? nil : WelcomeTrialRules.missed($0) } }
         let empty = state.emptyTake
         return WelcomeTrialRules.whyNothingCame(
             dare, notice: missed, hasTried: hasTried,
-            why: empty.flatMap { $0.session == trialTake.session ? $0.why : nil }, obstacle: state.lipsObstacle
+            why: empty.flatMap { $0.session == trialTake.session ? $0.why : nil }, obstacle: state.lipsObstacle,
+            isSoundless: state.isTrying(.onlyLips)
         ) ?? localTrial.miss?.text
     }
 
@@ -420,6 +418,7 @@ struct WelcomeTryItView: View {
                 mode: mode,
                 hasSentence: hasSentence,
                 lips: signs?.lips,
+                isSoundless: state.isTrying(.onlyLips),
                 missed: whyNothingCame,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
@@ -449,6 +448,7 @@ struct WelcomeTryItView: View {
             }
             Text(text)
                 .written(WindowType.lead, hasSentence && !isBusy ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
@@ -457,124 +457,83 @@ struct WelcomeTryItView: View {
         .saysAloud(isAgain ? whyNothingCame : nil)
     }
 
-    private func scratchpad(compact: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        let borderColor: Color = if isListening {
+    /// The largest words of the page, because they are what the person does.
+    private func sentenceToSay(compact: Bool) -> some View {
+        VStack(spacing: 4) {
+            Text(WelcomeTrialRules.askFor(dare ?? .speak))
+                .written(WindowType.smallStrong, Bauspiel.Palette.caption)
+            Text(WelcomeTrialRules.samplePrompt(for: dare ?? .speak))
+                .written(compact ? WindowType.wordsLong : WindowType.words)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, compact ? 4 : 10)
+    }
+
+    /// What came out. A line that is read for a lesson is answered by the lesson, so there
+    /// it only says that Ramble listens and has no box.
+    private var scratchpad: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let isBox = dare?.line == nil
+        let borderColor: Color = if saysListening {
             Bauspiel.Palette.live.opacity(0.55)
         } else if contrast == .increased {
             Bauspiel.Palette.edge
         } else {
             Bauspiel.Palette.hairline
         }
-        return VStack(alignment: .leading, spacing: 10) {
-            scratchpadHeader
-            scratchpadBody(compact: compact)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Bauspiel.Palette.well, in: shape)
-        .overlay {
-            shape.strokeBorder(borderColor, lineWidth: isListening ? 1.5 : 1)
-        }
-        .animation(still ? nil : Bauspiel.Motion.quick, value: isListening)
+        return scratchpadBody
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .frame(maxWidth: Self.boxWidth)
+            .background(isBox ? Bauspiel.Palette.well : .clear, in: shape)
+            .overlay {
+                if isBox { shape.strokeBorder(borderColor, lineWidth: saysListening ? 1.5 : 1) }
+            }
+            .animation(still ? nil : Bauspiel.Motion.quick, value: saysListening)
     }
 
-    private var scratchpadHeader: some View {
-        HStack(spacing: 8) {
-            if isListening {
-                Circle()
-                    .fill(Bauspiel.Palette.live)
-                    .frame(width: 8, height: 8)
-                    .accessibilityHidden(true)
-                Text(L10n.tr("Listening"))
-                    .written(WindowType.smallStrong)
-            } else if isWriting {
-                WritingSign()
-                Text(L10n.mac("Writing"))
-                    .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
-            } else if hasSentence {
-                ToolIcon(symbol: "checkmark", size: 14)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .accessibilityHidden(true)
-                Text(dare == nil || dare == .speak ? L10n.mac("Your first sentence") : L10n.tr("Your words"))
-                    .written(WindowType.smallStrong)
-            } else {
-                Text(WelcomeTrialRules.askFor(dare ?? .speak))
-                    .written(WindowType.smallStrong, Bauspiel.Palette.caption)
-            }
-            Spacer(minLength: 8)
-            // On the walk the next try clears it.
-            if dare == nil, hasSentence, !isBusy {
-                Button(L10n.mac("Clear")) {
-                    window.welcomeTrialText = ""
-                    liveTail = LiveTail()
-                    if mode == .dictation { padFocused = true }
-                }
-                .buttonStyle(.pill(.quiet, height: 28))
-            }
-        }
-        .frame(minHeight: 28)
+    private static let boxWidth: CGFloat = 520
+    /// One line of words.
+    private static let lineHeight: CGFloat = 36
+
+    private var textDirection: LayoutDirection {
+        guard !window.welcomeTrialText.isEmpty else { return InterfaceDirection.ofContent(in: L10n.shared.language) }
+        return window.welcomeTrialText.runsRightToLeft ? .rightToLeft : .leftToRight
     }
 
-    @ViewBuilder
-    private func scratchpadBody(compact: Bool) -> some View {
-        let minHeight: CGFloat = compact ? 72 : 96
-        let textDirection: LayoutDirection = if !window.welcomeTrialText.isEmpty {
-            window.welcomeTrialText.runsRightToLeft ? .rightToLeft : .leftToRight
-        } else {
-            InterfaceDirection.ofContent(in: L10n.shared.language)
-        }
-        let showsLiveWords = isTrialDictating && !liveTail.isEmpty && !state.coverHistoryText
-        ZStack(alignment: .topLeading) {
+    /// Beside other people the lips decide at the end which words were the person's. Until then
+    /// words of others would stand there.
+    private var showsLiveWords: Bool {
+        isTrialDictating && !liveTail.isEmpty && !state.coverHistoryText && dare?.line == nil && dare != .lips
+    }
+
+    /// No words stand in the pad: neither what came out nor what is being said.
+    private var isWaitingForWords: Bool { mode == .dictation ? !showsEditor : !hasSentence }
+
+    private var scratchpadBody: some View {
+        ZStack {
             if isCovered {
-                coveredScratchpad(minHeight: minHeight)
+                coveredScratchpad(minHeight: Self.lineHeight)
             } else if mode == .dictation {
-                ZStack(alignment: .topLeading) {
-                    if !hasSentence, !showsLiveWords {
-                        Text(WelcomeTrialRules.samplePrompt(for: dare ?? .speak))
-                            .written(WindowType.wordsLong, Bauspiel.Palette.caption)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .allowsHitTesting(false)
-                    }
-                    // Keep the editor mounted while live words show so macOS
-                    // retains the same focused element for TextInserter's check.
-                    TextEditor(text: $window.welcomeTrialText)
-                        .font(WindowType.wordsLong.font())
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .scrollContentBackground(.hidden)
-                        .focused($padFocused)
-                        .frame(minHeight: minHeight, maxHeight: 150)
-                        .background {
-                            ScratchpadFocusAnchor.Place(anchor: focusAnchor)
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
-                        .opacity(showsEditor && !showsLiveWords ? 1 : 0.01)
-                        .allowsHitTesting(!showsLiveWords)
-                        .accessibilityLabel(L10n.mac("Your first sentence"))
-                }
-                .environment(\.layoutDirection, textDirection)
+                editor
             } else if hasSentence, windy == nil {
                 Text(verbatim: window.welcomeTrialText)
                     .written(WindowType.wordsLong)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
                     .environment(\.layoutDirection, textDirection)
-            } else if !hasSentence {
-                Text(WelcomeTrialRules.samplePrompt(for: dare ?? .speak))
-                    .written(WindowType.wordsLong, Bauspiel.Palette.caption)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
             }
 
-            if let windy, !isCovered, !showsLiveWords {
-                WindWords(line: windy, isBlown: isTakenBack, role: WindowType.wordsLong, marksNew: dare == .lips)
-                    .id(windy)
-                    .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
-                    .environment(\.layoutDirection, textDirection)
-                    .allowsHitTesting(false)
+            if !isCovered, !showsLiveWords {
+                if let windy {
+                    WindWords(line: windy, isBlown: isTakenBack, role: WindowType.wordsLong, marksNew: dare == .lips)
+                        .id(windy)
+                        .environment(\.layoutDirection, textDirection)
+                        .allowsHitTesting(false)
+                } else if isWaitingForWords {
+                    whatHappens.allowsHitTesting(false)
+                }
             }
 
             if showsLiveWords {
@@ -583,16 +542,76 @@ struct WelcomeTryItView: View {
                 (quiet + fresh)
                     .written(WindowType.wordsLong)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
                     .environment(\.layoutDirection, liveTail.fresh.runsRightToLeft ? .rightToLeft : .leftToRight)
                     .allowsHitTesting(false)
             }
         }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, minHeight: Self.lineHeight)
+    }
+
+    /// It stays mounted while live words show, so that macOS keeps the same focused element
+    /// for TextInserter's check. The words themselves give it its height.
+    private var editor: some View {
+        Text(verbatim: showsEditor ? window.welcomeTrialText : " ")
+            .written(WindowType.wordsLong)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 8)
+            .opacity(0)
+            .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, minHeight: Self.lineHeight, maxHeight: 150)
+            .overlay {
+                TextEditor(text: $window.welcomeTrialText)
+                    .font(WindowType.wordsLong.font())
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    // Empty it begins at the side, where the sign of another app that stands
+                    // at the caret covers no words.
+                    .multilineTextAlignment(showsEditor ? .center : .leading)
+                    .scrollContentBackground(.hidden)
+                    .focused($padFocused)
+                    .background {
+                        ScratchpadFocusAnchor.Place(anchor: focusAnchor)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    .opacity(showsEditor && !showsLiveWords ? 1 : 0.01)
+                    .allowsHitTesting(!showsLiveWords)
+                    .accessibilityLabel(L10n.mac("Your first sentence"))
+            }
+            .environment(\.layoutDirection, textDirection)
+    }
+
+    /// Where the words will stand, before they are there.
+    @ViewBuilder
+    private var whatHappens: some View {
+        if localTrial.phase == .listening {
+            // No other window says it: without the permission to type there is none.
+            ListeningSign(isHearing: true) { [state, localTrial] in localTrial.wind(orOf: state) }
+        } else if saysListening {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(Bauspiel.Palette.live)
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                Text(L10n.tr("Listening")).written(WindowType.textStrong)
+            }
+        } else if isListening {
+            // Paused, or the microphone isn't there yet: nobody is asked to speak now.
+            Text(state.isRamblePaused ? L10n.tr("Paused") : L10n.tr("Turning on the microphone"))
+                .written(WindowType.text, Bauspiel.Palette.secondary)
+        } else if isWriting {
+            HStack(spacing: 8) {
+                WritingSign()
+                Text(L10n.mac("Writing")).written(WindowType.textStrong, Bauspiel.Palette.secondary)
+            }
+        } else if dare?.line == nil {
+            Text(L10n.tr("Your words")).written(WindowType.text, Bauspiel.Palette.caption)
+        }
     }
 
     private func coveredScratchpad(minHeight: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.mac("Your words are covered"))
+        VStack(spacing: 10) {
+            Text(L10n.mac("Your text is hidden"))
                 .written(WindowType.wordsLong, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button(L10n.tr("Show text")) {
@@ -604,7 +623,7 @@ struct WelcomeTryItView: View {
             }
             .buttonStyle(.pill(.soft, height: 28))
         }
-        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: minHeight)
     }
 
     @discardableResult
@@ -619,13 +638,22 @@ struct WelcomeTryItView: View {
         )
         if updated != trialTake { trialTake = updated }
         // Whoever only wants to be shown around finds History as it was.
-        if isAgain, let session = state.currentDictationSession {
+        if isAgain || dare?.line != nil, let session = state.currentDictationSession {
             state.practise(session, isForThePad: updated.session == session)
         }
         return updated.isActive(
             dictationState: state.dictationState,
             currentSession: state.currentDictationSession
         )
+    }
+
+    private var clear: some View {
+        Button(L10n.mac("Clear")) {
+            window.welcomeTrialText = ""
+            liveTail = LiveTail()
+            if mode == .dictation { padFocused = true }
+        }
+        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
     }
 
     private var actions: some View {
@@ -673,29 +701,8 @@ struct WelcomeTryItView: View {
                         .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
                 }
             }
+            if hasSentence, !isBusy { clear }
         }
-    }
-
-    @ViewBuilder
-    private var reedsFoot: some View {
-        let active = isBusy || hasUsedVoice
-        ZStack {
-            if active {
-                ReedsView(motion: reeds, phase: reedPhase) { [state, localTrial] in
-                    localTrial.loudness(orOf: state)
-                }
-                .transition(.opacity)
-            } else {
-                QuietReeds().transition(.opacity)
-            }
-        }
-        .animation(still ? nil : Bauspiel.Motion.move, value: active)
-    }
-
-    private var reedPhase: ReedField.Phase {
-        if isListening { return state.isRamblePaused ? .paused : .listening }
-        if isWriting { return .writing }
-        return .paused
     }
 
     private func startLocalVoiceNote() {
@@ -708,38 +715,52 @@ struct WelcomeTryItView: View {
 /// "Hold [right ⌘] and speak.", or without the key's permission only what to do.
 struct HoldAndSpeak: View {
     var state: AppState
-    let role: WindowType.Role
-    /// The same key, and a softer voice.
-    var isWhispered = false
-
-    /// All of it, for a screen reader.
-    static func spoken(in state: AppState, isWhispered: Bool = false) -> String {
-        guard WelcomeTrialRules.mode(accessibilityGranted: state.accessibilityGranted) == .dictation else {
-            return isWhispered ? L10n.mac("Whisper a sentence.") : L10n.mac("Speak your first sentence.")
-        }
-        return hold(isWhispered).spoken([state.hotkey.title])
+    enum How {
+        case speak
+        /// The same key, and a softer voice.
+        case whisper
+        /// What stands below.
+        case read
     }
 
-    private static func hold(_ isWhispered: Bool) -> Sentence {
-        Sentence(isWhispered ? L10n.mac("Hold %@ and whisper.") : L10n.mac("Hold %@ and speak."))
+    let role: WindowType.Role
+    var how = How.speak
+
+    /// All of it, for a screen reader.
+    static func spoken(in state: AppState, _ how: How = .speak) -> String {
+        guard WelcomeTrialRules.mode(accessibilityGranted: state.accessibilityGranted) == .dictation else {
+            return how == .whisper ? L10n.mac("Whisper a sentence.") : L10n.mac("Speak your first sentence.")
+        }
+        return hold(how).spoken([state.hotkey.title])
+    }
+
+    private static func hold(_ how: How) -> Sentence {
+        let words = switch how {
+        case .speak: L10n.mac("Hold %@ and speak.")
+        case .whisper: L10n.mac("Hold %@ and whisper.")
+        case .read: L10n.mac("Hold %@ and read aloud.")
+        }
+        return Sentence(words)
     }
 
     var body: some View {
         if WelcomeTrialRules.mode(accessibilityGranted: state.accessibilityGranted) == .dictation {
-            let hold = Self.hold(isWhispered)
+            let hold = Self.hold(how)
             let key = HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0))
             SentenceLine(
                 sentence: hold,
                 role: role,
                 spoken: hold.spoken([state.hotkey.title]),
-                ink: Bauspiel.Palette.ink
+                ink: Bauspiel.Palette.ink,
+                isCentred: true
             ) { _ in
                 KeyWord(state: state, name: key, role: role)
             }
             .accessibilityAddTraits(.isHeader)
         } else {
-            Text(Self.spoken(in: state, isWhispered: isWhispered))
+            Text(Self.spoken(in: state, how))
                 .written(role)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
         }
@@ -785,11 +806,11 @@ final class WelcomeLocalTrial {
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    var loudness: Double { capture?.loudness ?? 0 }
+    var wind: Double { capture?.wind ?? 0 }
 
     /// Of whichever microphone is open: this one, or the one of a dictation.
-    func loudness(orOf state: AppState) -> Double {
-        phase == .listening ? loudness : state.shownTake?.loudness ?? 0
+    func wind(orOf state: AppState) -> Double {
+        phase == .listening ? wind : state.shownTake?.loudness ?? 0
     }
 
     func start(with state: AppState, onResult: @escaping @MainActor (String) -> Void) {
@@ -844,7 +865,7 @@ private extension AppState {
 /// Checks whether the scratchpad's own editor owns first responder in the
 /// active key window, including offscreen windows hosted without activating NSApp.
 @MainActor
-private final class ScratchpadFocusAnchor {
+private final class ScratchpadFocusAnchor: ReadingPad {
     weak var view: NSView?
 
     var isEditorFocused: Bool {
@@ -998,7 +1019,7 @@ struct ModelStep: View {
             hasMirror: state.modelHasMirror
         )
         let model = WelcomeModel(state.modelState, status: status)
-        StepRow(title: L10n.mac("Know the words"), hint: model.hint, isDone: model.isDone) {
+        StepRow(title: L10n.mac("Understand you"), hint: model.hint, isDone: model.isDone) {
             ModelControls(status: status, progress: model.progress, acts: model.acts, isMain: true) { act in
                 if act == .cancel { state.cancelModelInstall() } else { state.installModel() }
             }
@@ -1017,9 +1038,9 @@ private struct VoiceStep: View {
     var body: some View {
         let title = HearsChoice.onlyMe.title()
         let act = switch action {
-        case .cafe: L10n.mac("Try it in a café")
+        case .cafe: L10n.mac("Test it in café noise")
         case .onlyMe: L10n.tr("Turn on")
-        case .teach, .finished: L10n.tr("Teach")
+        case .teach, .finished: L10n.tr("Add my voice")
         }
         StepRow(title: title, hint: step.hint, isDone: step.isFiltering, keepsControl: action == .cafe) {
             Button(act, action: open)
@@ -1222,16 +1243,5 @@ struct LanguageWord: View {
 
     private var language: Binding<AppLanguage> {
         Binding(get: { L10n.shared.language }, set: { L10n.shared.language = $0 })
-    }
-}
-
-private struct GrowingReeds: View {
-    var state: AppState
-    let place: WelcomePlace
-
-    var body: some View {
-        QuietReeds()
-            .frame(height: place.field * WelcomeModel.growth(state.modelState))
-            .frame(height: place.foot, alignment: .bottom)
     }
 }

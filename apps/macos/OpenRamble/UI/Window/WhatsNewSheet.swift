@@ -9,27 +9,18 @@ import SwiftUI
 struct WhatsNewCard: View {
     var state: AppState
     let window: WindowModel
-    var offer = WhatsNew.Offer.sheet
 
     var body: some View {
         // One row, so that the button stays in sight in a small window, however
         // long the sentence is.
         HStack(spacing: 14) {
-            switch offer {
-            case .tryWhisper:
-                words([
-                    L10n.mac("Whisper, and Ramble writes it."),
-                    state.showsReadsMyLipsSetting ? L10n.mac("In English it can read your lips too.") : nil,
-                ].compactMap(\.self).joined(separator: " "))
-                Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
-                    .buttonStyle(.pill(.ink))
-                    .fixedSize()
-            case .sheet:
-                words(WhatsNew.cardSummary(for: state.whatsNewFeatures))
-                Button(L10n.mac("See what’s new")) { window.carryOut(.whatsNew) }
-                    .buttonStyle(.pill(.ink))
-                    .fixedSize()
-            }
+            Text(L10n.mac("Whisper, and Ramble writes it."))
+                .written(WindowType.wordsLong)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
+                .buttonStyle(.pill(.ink))
+                .fixedSize()
             Button(action: state.dismissWhatsNewCard) {
                 Image(systemName: "xmark")
                     .font(.system(size: 12, weight: .medium))
@@ -44,13 +35,6 @@ struct WhatsNewCard: View {
         .frame(maxWidth: 620, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.mac("What’s New in Ramble"))
-    }
-
-    private func words(_ text: String) -> some View {
-        Text(text)
-            .written(WindowType.wordsLong)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -176,7 +160,7 @@ struct WhatsNewSheet: View {
                     .written(WindowType.title)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(L10n.mac("Every demo runs locally on this Mac."))
+                Text(L10n.mac("Everything here runs on this Mac."))
                     .written(WindowType.lead, Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -417,7 +401,7 @@ struct WhatsNewSheet: View {
                 FlowRow(spacing: 8, lineSpacing: 8) {
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
                         .buttonStyle(.pill(.ink))
-                    Button(L10n.tr("My voice")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.soft))
                 }
 
@@ -430,7 +414,7 @@ struct WhatsNewSheet: View {
                         .buttonStyle(.pill(.ink))
                     Button(L10n.tr("Settings…")) { close(then: .setting(.voice)) }
                         .buttonStyle(.pill(.soft))
-                    Button(L10n.tr("My voice")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.quiet))
                 }
 
@@ -464,7 +448,7 @@ struct WhatsNewSheet: View {
                     }
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
                         .buttonStyle(.pill(.soft))
-                    Button(L10n.tr("My voice")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.quiet))
                 }
             }

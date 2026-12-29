@@ -282,6 +282,30 @@ final class AppStateIdleTests: XCTestCase {
         try await waitFor("the meeting to end") { state.meetingState == .idle }
     }
 
+    /// The voice lesson has a microphone of its own. It closes with the others,
+    /// and the page is back at Start.
+    func testALessonEndsWhenTheMacLocksSwitchesUsersOrSleeps() {
+        let state = harness.makeState()
+        for (center, name) in [
+            (harness.keyboardNotifications, Notification.Name("com.apple.screenIsLocked")),
+            (harness.workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification),
+            (harness.workspaceNotifications, NSWorkspace.willSleepNotification),
+        ] {
+            let lesson = Task { _ = try? await Task.sleep(for: .seconds(60)) }
+            state.voiceLockTeachingTask = lesson
+            state.voiceLockTeachingSource = LessonMicrophone(preferredInputDeviceID: nil)
+            state.voiceLockTeachingState = .listening(
+                enrolledSeconds: 3.5, requiredSeconds: 12, level: 0, promptIndex: 1, feedback: nil
+            )
+
+            center.post(name: name, object: nil)
+
+            XCTAssertTrue(lesson.isCancelled, name.rawValue)
+            XCTAssertNil(state.voiceLockTeachingSource, name.rawValue)
+            XCTAssertEqual(state.voiceLockTeachingState, .idle, name.rawValue)
+        }
+    }
+
     /// Mac fell asleep in the middle of dictation.
     ///
     /// The release of a key that happened in a dream will not reach us. Non-stop
@@ -354,6 +378,24 @@ final class AppStateIdleTests: XCTestCase {
         XCTAssertFalse(recording)
     }
 
+    /// A slow microphone hears before it says that it is open. Sleep in
+    /// between keeps those words.
+    func testSleepWhileTheMicrophoneOpensKeepsWhatItHeard() async throws {
+        let state = try await makeReadyState(recordingDuration: 2)
+        await capture.holdStarts()
+        monitor.onPress?()
+        XCTAssertEqual(state.dictationState, .preparing)
+
+        harness.workspaceNotifications.post(name: NSWorkspace.willSleepNotification, object: nil)
+        await capture.releaseStarts()
+
+        try await waitFor("dictation ended") { state.dictationState == .idle }
+        let (stops, aborts) = await (capture.stopCount, capture.abortCount)
+        XCTAssertEqual(stops, 1)
+        XCTAssertEqual(aborts, 0, "the sound was thrown away")
+        XCTAssertEqual(state.history.map(\.text), ["Ping test"])
+    }
+
     func testScenario012() async throws {
         let state = try await makeReadyState()
 
@@ -404,8 +446,12 @@ final class AppStateIdleTests: XCTestCase {
             state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
         }
         XCTAssertEqual(state.history.first?.isUnfinished, true)
-        XCTAssertEqual(state.lastNotice?.kind, .failure)
-        XCTAssertEqual(state.lastNotice?.message.contains("audio device was disconnected"), true)
+        // On a busy Mac the sound is saved after this was said, and a second notice says where it is.
+        try await waitFor("the reason is said") {
+            await self.overlay.notices.contains {
+                $0.kind == .failure && $0.message.contains("audio device was disconnected")
+            }
+        }
         let recording = await capture.isRecording
         XCTAssertFalse(recording)
     }
@@ -423,8 +469,12 @@ final class AppStateIdleTests: XCTestCase {
             state.dictationState == .idle && state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
         }
         XCTAssertEqual(state.history.first?.isUnfinished, true)
-        XCTAssertEqual(state.lastNotice?.message.contains("Recording stopped unexpectedly."), true)
-        XCTAssertEqual(state.lastNotice?.message.contains("disconnected"), false)
+        // On a busy Mac a second notice says where the sound is.
+        try await waitFor("the reason is said") {
+            await self.overlay.notices.contains { $0.message.contains("Recording stopped unexpectedly.") }
+        }
+        let blames = await overlay.notices.contains { $0.message.contains("disconnected") }
+        XCTAssertFalse(blames)
     }
 
     /// After disconnect, recognition does not start on the trimmed audio, and
@@ -483,11 +533,12 @@ final class AppStateIdleTests: XCTestCase {
             state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
         }
         XCTAssertEqual(state.history.first?.isUnfinished, true)
-        XCTAssertEqual(state.lastNotice?.kind, .failure)
-        XCTAssertTrue(
-            state.lastNotice?.message.contains("No audio is arriving") ?? false,
-            "got \(String(describing: state.lastNotice?.message))"
-        )
+        // On a busy Mac the sound is saved after this was said, and a second notice says where it is.
+        try await waitFor("the reason is said") {
+            await self.overlay.notices.contains {
+                $0.kind == .failure && $0.message.contains("No audio is arriving")
+            }
+        }
     }
 
     /// Another audio engine in the process changed its route: History

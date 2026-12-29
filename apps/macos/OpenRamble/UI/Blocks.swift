@@ -297,8 +297,8 @@ enum GlassShape {
 }
 
 extension View {
-    /// Floating controls use regular material. Reading panels and both
-    /// accessibility overrides use solid paper.
+    /// Solid, whatever stands behind it: the words of another window that shine through make its
+    /// own unreadable.
     func glassBlock(_ shape: GlassShape = .capsule) -> some View {
         modifier(GlassBlock(shape: shape))
     }
@@ -317,27 +317,21 @@ extension View {
 private struct GlassBlock: ViewModifier {
     let shape: GlassShape
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
     @ViewBuilder
     func body(content: Content) -> some View {
         let outline = shape.shape
-        if shape == .panel || reduceTransparency || contrast == .increased {
+        if shape == .panel || contrast == .increased {
             content
                 .background(Bauspiel.Palette.page, in: outline)
                 .overlay { outline.stroke(
                     contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.divider,
                     lineWidth: Bauspiel.Line.capsuleEdge * 2
                 ).clipShape(outline) }
-        } else if #available(macOS 26.0, *) {
-            GlassEffectContainer {
-                content
-                    .glassEffect(.regular, in: .capsule)
-            }
         } else {
             content
-                .background(Bauspiel.Palette.card, in: outline)
+                .background(Bauspiel.Palette.raised, in: outline)
                 .overlay {
                     outline.stroke(Bauspiel.Palette.divider, lineWidth: Bauspiel.Line.capsuleEdge * 2)
                         .clipShape(outline)

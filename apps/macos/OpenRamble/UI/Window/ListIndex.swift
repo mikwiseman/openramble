@@ -336,7 +336,7 @@ struct RowWords: Equatable {
         spokenName = L10n.tr("Dictation")
         // Enough of the sentence to tell two rows apart, and not a word of it
         // aloud while the words are covered.
-        let words = isCovered ? L10n.tr("Covered dictation") : passage?.text ?? line
+        let words = isCovered ? L10n.tr("Hidden dictation") : passage?.text ?? line
         spokenValue = Self.list([
             words,
             RecordingTime.moment(entry.date),

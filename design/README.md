@@ -29,13 +29,13 @@ Onest has no Greek or Hebrew letters, so their face is chosen, never left to cha
 
 ## Movement
 
-The reeds are the one picture that moves, and they always mean something real: how loud the microphone hears you, or how many words a day had. One drawing serves the recording, the welcome and the page of numbers on every platform. Its rules, and how to change it, are in [motion/README.md](motion/README.md).
+The reeds are the one picture that moves, and they move in one place: the dictation window, while Ramble listens, because there they show how loud the microphone hears you. Nothing else is decorated with them. The Mac follows this from 0.78, the other platforms when each is next worked on. The rule is in [system/book/README.md](system/book/README.md), and the drawing and how to change it in [motion/README.md](motion/README.md).
 
 Everything else moves only to show what happened: a button goes down 1 point, the capsule arrives in 150 ms and is gone in 200. Nothing moves to decorate, and Reduce Motion turns a movement into a short fade.
 
 ## Materials
 
-Floating controls live over translucent material where the platform supports it. Content stays solid, never glass on glass, and dictated text never sits on glass.
+Floating controls live over translucent material where the platform supports it. Content stays solid, never glass on glass, and dictated text never sits on glass. The small window of a dictation is solid, too, on the Mac from 0.78: it lies over other people's pages, and their words shone through.
 
 | Platform | Glass control layer | Fallback |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ The mark in the menu bar and the system tray says the state by its shape, so it 
 | State | Mark | What it draws | Rule |
 | --- | --- | --- | --- |
 | Ready | `mark-ready` | The letter with a filled dot. | The shortcut or the Record action is easy to find. |
-| Turning on | `mark-turning-on` | The dot is an open ring. | Answers the press before sound flows, never in red. |
+| Turning on, or paused | `mark-turning-on` | The dot is an open ring. | Ramble doesn't hear you yet, or waits. Answers the press before sound flows, never in red. |
 | Listening | `mark-listening` | Three bars, in live red. | The bars stand still; the reeds in the capsule show the real loudness. |
 | Recording | `mark-recording` | The letter, with a ring around the dot, in live red. | A meeting or a screen recording never looks like a dictation. |
 | Writing | `mark-writing` | A text cursor between two dots. | Appears only when the words take longer than half a second. |

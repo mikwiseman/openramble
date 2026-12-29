@@ -2,8 +2,7 @@ import DictationCore
 import SwiftUI
 
 /// What Ramble does in one sentence, the two things that are the person's own choice,
-/// and the days below. While the person speaks the words come under the sentence, and
-/// the reeds and the red sun stand where the days were.
+/// and how much was said so far. While the person speaks the words come under the sentence.
 struct HomePage: View {
     var state: AppState
     let window: WindowModel
@@ -11,6 +10,8 @@ struct HomePage: View {
     @State private var need: HomeNeed?
     /// How much room the words take while nobody speaks, once that is known.
     @State private var words: CGSize?
+    /// How tall what stands over the two pictures is.
+    @State private var above: CGFloat?
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -18,37 +19,47 @@ struct HomePage: View {
         let isTaking = state.dictationState != .idle
         GeometryReader { place in
             let sheet = place.size.height
-            let news = state.whatsNewOffer
             let showsWhatsNew = WhatsNew.cardVisible(
-                isOffered: news != nil,
+                isOffered: state.offersWhatsNew,
                 isTaking: isTaking,
                 isRecording: state.meetingState != .idle,
                 needsHelp: need != nil
             )
             let hasCard = need != nil || showsWhatsNew
-            let field = HomeLayout.days(in: sheet, hasCard: true, words: words?.height)
             // A question is read to its end, and its buttons are seen: in a low window
-            // the days wait for the answer.
-            let showsDays = !window.asksAboutLips || isTaking
+            // the numbers wait for the answer.
+            let asks = window.asksAboutLips || state.has(.lips) && state.lipsHelp.needsTheClick
+            let showsNumbers = !asks || isTaking
                 || HomeLayout.hasRoom(for: words?.height ?? 0, in: sheet)
-            PageWithFoot(foot: showsDays ? HomeLayout.foot(days: field) : max(24, shape.lift)) {
+            PageWithFoot(foot: showsNumbers ? HomeLayout.foot(lift: shape.lift) : max(24, shape.lift)) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        HomeSentence(state: state)
-                        UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
-                        if showsWhatsNew, let news {
-                            WhatsNewCard(state: state, window: window, offer: news)
-                                .padding(.top, 24)
-                                .transition(.opacity)
+                        VStack(alignment: .leading, spacing: 0) {
+                            HomeSentence(state: state)
+                            UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
+                            if !isTaking { WhispersGetBetter(state: state) }
+                            if showsWhatsNew {
+                                WhatsNewCard(state: state, window: window)
+                                    .padding(.top, 24)
+                                    .transition(.opacity)
+                            }
+                            if let need, !isTaking {
+                                NeedCard(state: state, need: need)
+                                    .padding(.top, 24)
+                                    .transition(.opacity)
+                            }
                         }
-                        if let need, !isTaking {
-                            NeedCard(state: state, need: need)
-                                .padding(.top, 24)
-                                .transition(.opacity)
+                        .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
+                            guard let new, new != above else { return }
+                            // The page opens with it. After that a card came or went.
+                            var how = Transaction()
+                            how.disablesAnimations = above == nil
+                            withTransaction(how) { above = new }
                         }
                         if !isTaking {
                             HomeFacesView(
-                                state: state, window: window, sheet: sheet, hasCard: hasCard
+                                state: state, window: window, sheet: place.size, hasCard: hasCard,
+                                above: above.map { $0 + shape.top }
                             )
                             .transition(.opacity)
                         }
@@ -56,14 +67,14 @@ struct HomePage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, shape.side)
                     .padding(.top, shape.top)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, HomeLayout.end)
                     // Measured again when the person is done: the card may have
                     // gone meanwhile.
                     .onGeometryChange(for: CGSize?.self) { isTaking ? nil : $0.size } action: { new in
                         guard let new, new != words else { return }
-                        // At the same width a card came or went, and the days
-                        // go along with it. At another one the page opens, or
-                        // the window is drawn wider, and they keep up at once.
+                        // At the same width a card came or went. At another one the
+                        // page opens, or the window is drawn wider, and the page keeps
+                        // up at once.
                         withAnimation(still || new.width != words?.width ? nil : Bauspiel.Motion.move) { words = new }
                     }
                 }
@@ -71,25 +82,12 @@ struct HomePage: View {
                 .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
             } bottom: {
                 ZStack(alignment: .bottom) {
-                    if showsDays {
-                        // It stays where it is while the person speaks, so the reeds of
-                        // the days do not grow again after every dictation.
-                        HomeFoot(state: state, window: window, field: field)
-                            .opacity(isTaking ? 0 : 1)
-                            .allowsHitTesting(!isTaking)
-                            .accessibilityHidden(isTaking)
-                            .transition(.opacity)
+                    if showsNumbers {
+                        HomeFoot(state: state, window: window).transition(.opacity)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .animation(still ? nil : Bauspiel.Motion.move, value: showsDays)
-            }
-            .overlay(alignment: .bottom) {
-                if isTaking {
-                    HomeStage(state: state)
-                        .frame(height: HomeLayout.live(in: sheet))
-                        .transition(.opacity)
-                }
+                .animation(still ? nil : Bauspiel.Motion.move, value: showsNumbers)
             }
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: isTaking)
@@ -214,27 +212,6 @@ private struct WordsAsTheyCome: View {
         let quiet: Text = Text(verbatim: tail.quiet).foregroundStyle(Bauspiel.Palette.caption)
         let fresh: Text = Text(verbatim: tail.fresh).foregroundStyle(Bauspiel.Palette.ink)
         return quiet + fresh
-    }
-}
-
-// MARK: - The voice
-
-/// The reeds and the sun of one dictation. The sun is red for as long as the
-/// microphone is open, and a new dictation grows a new field.
-private struct HomeStage: View {
-    var state: AppState
-    @State private var reeds = ReedMotion(size: .stage)
-
-    var body: some View {
-        let take = state.shownTake
-        ReedsView(motion: reeds, phase: phase) { take?.loudness ?? 0 }
-    }
-
-    private var phase: ReedField.Phase {
-        switch state.dictationState {
-        case .preparing, .listening: state.isRamblePaused ? .paused : .listening
-        case .transcribing, .inserting, .idle: .writing
-        }
     }
 }
 

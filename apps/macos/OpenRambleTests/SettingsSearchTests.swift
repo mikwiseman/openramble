@@ -27,7 +27,7 @@ final class SettingsSearchTests: XCTestCase {
 
             // Existing terms still go to the actual switch, even if the umbrella
             // name now belongs to two rows.
-            let voice = L10n.mac("Learn my voice", language: language)
+            let voice = L10n.mac("Learn from my dictations", language: language)
             let lips = L10n.mac("Learn my lips", language: language)
             XCTAssertEqual(Setting.matching(voice, language: language).first, .speechModel)
             XCTAssertEqual(Setting.matching(lips, language: language).first, .learnMyLips)
@@ -81,17 +81,19 @@ final class SettingsSearchTests: XCTestCase {
     }
 
     /// A whisper is explained and tried at "My voice". What Ramble decides by itself has no
-    /// row, so the search doesn't lead to one.
+    /// row, so the search doesn't lead to one, and to nothing that rests. What waits for a
+    /// switch is found by its name.
     func testAWhisperIsFoundWhereItIsTried() {
         XCTAssertEqual(Setting.matching("whisper", language: .english).first, .voice)
         XCTAssertEqual(Setting.matching("шёпот", language: .russian).first, .voice)
+        let rows = Set(EarlyAccess(atRest: Experiment.atRest).rows().map(\.id))
         for language in AppLanguage.allCases {
+            let known = Setting.tryEarly.searchEntry(language: language).hints
             for experiment in Experiment.all {
                 let title = experiment.title(language)
-                XCTAssertEqual(
-                    Setting.matching(title, language: language).contains(.tryEarly), experiment.asksThePerson,
-                    "\(language.rawValue) \(title)"
-                )
+                XCTAssertEqual(known.contains(title), rows.contains(experiment.id), "\(language.rawValue) \(title)")
+                guard rows.contains(experiment.id) else { continue }
+                XCTAssertTrue(Setting.matching(title, language: language).contains(.tryEarly), "\(language.rawValue) \(title)")
             }
         }
     }
@@ -246,7 +248,7 @@ final class SettingsSearchTests: XCTestCase {
         try await waitUntil({ window.firstResponder is NSTextView }, "Settings search focus")
         let field = try XCTUnwrap(window.firstResponder as? NSTextView)
 
-        // Typing filters down to the single matching row ("Space after each dictation").
+        // Typing filters down to the single matching row ("Add a space after each dictation").
         field.insertText("trailing space", replacementRange: NSRange(location: 0, length: 0))
         try await waitUntil({ switches(in: window.contentView).count == 1 }, "filtered single switch")
 

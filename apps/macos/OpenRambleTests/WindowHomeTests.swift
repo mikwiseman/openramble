@@ -162,46 +162,21 @@ final class WindowHomeTests: XCTestCase {
         XCTAssertLessThan(starts.count, 35, "the lines do not break anew with every word")
     }
 
-    // MARK: - The days
-
-    func testTheDaysGiveWayInALowWindow() {
-        XCTAssertEqual(HomeLayout.days(in: 784, hasCard: false), WindowSize.days)
-        XCTAssertEqual(HomeLayout.days(in: 784, hasCard: true), 236, "a card needs room")
-        XCTAssertEqual(HomeLayout.days(in: 300, hasCard: true), 120, "but they never go")
-        XCTAssertLessThan(HomeLayout.days(in: 540, hasCard: false), WindowSize.days)
-        for sheet in stride(from: CGFloat(600), to: 1_400, by: 20) {
-            XCTAssertLessThanOrEqual(HomeLayout.foot(days: HomeLayout.days(in: sheet, hasCard: false)) + 250, sheet + 0.5)
-        }
-    }
-
-    /// A long name of a microphone breaks the sentence once more, and under it
-    /// the card stood right on the numbers.
-    func testTheDaysMakeRoomForTheWordsAsTallAsTheyAre() {
-        for hasCard in [false, true] {
-            for sheet in stride(from: CGFloat(640), to: 1_400, by: 7) {
-                for words in stride(from: CGFloat(180), through: 424, by: 13.5) {
-                    let days = HomeLayout.days(in: sheet, hasCard: hasCard, words: words)
-                    XCTAssertGreaterThanOrEqual(days, 120)
-                    if days > 120 { XCTAssertLessThan(HomeLayout.foot(days: days) + words, sheet - 1) }
-                }
-            }
-        }
-        // The window in which it was seen, on macOS 26 with fixed scroll bars.
-        XCTAssertLessThan(HomeLayout.foot(days: HomeLayout.days(in: 661, hasCard: true, words: 424)) + 424, 661)
-    }
+    // MARK: - The numbers
 
     /// Without the list the Record button lies on the foot of the page.
     func testTheNumbersStandClearOfTheRecordButton() {
-        let lift = WindowShape(width: 700, isListHidden: true).lift
-        for sheet in stride(from: CGFloat(300), to: 1_400, by: 50) {
-            XCTAssertGreaterThan(HomeLayout.lift(days: HomeLayout.days(in: sheet, hasCard: true)), lift)
+        let shapes = [WindowShape(width: 700, isListHidden: true), WindowShape(width: 1_200, isListHidden: false)]
+        XCTAssertEqual(shapes.map(\.lift), [72, 0])
+        for lift in shapes.map(\.lift) {
+            XCTAssertGreaterThan(HomeLayout.under(lift: lift), lift)
+            XCTAssertGreaterThan(HomeLayout.foot(lift: lift), HomeLayout.under(lift: lift))
+            // What is asked for room counts with the button, whether it is there or not.
+            for sheet in stride(from: CGFloat(596), through: 1_400, by: 7) {
+                XCTAssertTrue(HomeLayout.hasRoom(for: HomeLayout.room(in: sheet), in: sheet))
+                XCTAssertLessThan(HomeLayout.room(in: sheet) + HomeLayout.foot(lift: lift), sheet)
+            }
         }
-    }
-
-    func testTheFieldOfTheVoiceLeavesTheSentence() {
-        XCTAssertEqual(HomeLayout.live(in: 784), 440)
-        XCTAssertEqual(HomeLayout.live(in: 624), 324)
-        XCTAssertEqual(HomeLayout.live(in: 200), 160)
     }
 
     func testADayLeadsToTheFirstOfItInTheList() throws {
@@ -237,9 +212,9 @@ final class WindowHomeTests: XCTestCase {
         let locale = Locale(identifier: "en")
         XCTAssertEqual(
             HomeWords.facts(minutesSaved: 224.9, daysInARow: 12, locale: locale),
-            "3 h 44 min saved over typing · 12 days in a row"
+            "3 h 44 min saved, compared with typing · 12 days in a row"
         )
-        XCTAssertEqual(HomeWords.facts(minutesSaved: 60, daysInARow: 1, locale: locale), "1 h saved over typing")
+        XCTAssertEqual(HomeWords.facts(minutesSaved: 60, daysInARow: 1, locale: locale), "1 h saved, compared with typing")
         XCTAssertEqual(HomeWords.facts(minutesSaved: 0.5, daysInARow: 2, locale: locale), "2 days in a row")
         XCTAssertEqual(HomeWords.facts(minutesSaved: 0, daysInARow: 0, locale: locale), "")
     }

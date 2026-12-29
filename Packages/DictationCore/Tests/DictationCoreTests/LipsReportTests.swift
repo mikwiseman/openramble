@@ -47,11 +47,25 @@ final class LipsReportTests: XCTestCase {
         XCTAssertEqual(told, Set(LipsReport.Obstacle.allCases), "each of them can come")
     }
 
+    /// Whispering louder helps nobody whom the camera doesn't see, so that is said first.
+    func testAFaceThatNobodySawComesBeforeHowSomebodyWhispered() {
+        func obstacle(_ outcome: LipsReport.Outcome, face: Double?, camera: Bool = true) -> LipsReport.Obstacle? {
+            LipsReport(isCameraOpen: camera, face: face, outcome: outcome).obstacle
+        }
+        for outcome in [LipsReport.Outcome.spokenAloud, .nobodySpoke, .notSure, .anotherLanguage] {
+            XCTAssertEqual(obstacle(outcome, face: 0), .noFace, "\(outcome)")
+            XCTAssertNotEqual(obstacle(outcome, face: 0.8), .noFace, "\(outcome)")
+            XCTAssertNotEqual(obstacle(outcome, face: 0, camera: false), .noFace, "\(outcome)")
+        }
+        XCTAssertNil(obstacle(.hadASay, face: 0))
+    }
+
     func testWhoCannotBeAskedIsKnownWhenTheKeyIsUp() throws {
         func reason(_ signs: [Double], hasEnglishModel: Bool = true) throws -> LipsReport.Outcome? {
             try LipsReport.reason(XCTUnwrap(AimSigns(signs)), hasEnglishModel: hasEnglishModel)
         }
         XCTAssertEqual(LipsReport.reason(nil, hasEnglishModel: true), .notAimed)
+        XCTAssertEqual(LipsReport.reason(nil, isInPieces: true, hasEnglishModel: true), .tooLong)
         XCTAssertEqual(try reason([0, 0, 0.2, 0, 0.8, -20]), .nobodySpoke)
         XCTAssertEqual(try reason([0, 0, 1, 0, 0, -0.5]), .spokenAloud)
         XCTAssertEqual(try reason([1, 0, 0, 0, 0, -0.5], hasEnglishModel: false), .noEnglishModel)

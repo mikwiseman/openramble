@@ -275,7 +275,7 @@ struct ModelStatus: Equatable {
         case .notInstalled:
             status = ModelStatus(
                 title: L10n.tr("Hebrew"),
-                detail: L10n.tr("Optional. For audio files in Hebrew, and for dictating or recording while your keyboard is set to Hebrew."),
+                detail: L10n.tr("Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too."),
                 progress: nil,
                 progressLabel: nil,
                 actions: [.install],
@@ -411,7 +411,7 @@ struct ModelStatus: Equatable {
             let label = L10n.tr("File %@ of %@", String(describing: checked), String(describing: total))
             return ModelStatus(
                 title: L10n.tr("Verifying download"),
-                detail: L10n.tr("Checking every file against its checksum."),
+                detail: L10n.tr("Making sure that everything arrived."),
                 progress: state.progress,
                 progressLabel: label,
                 actions: [],
@@ -451,7 +451,7 @@ struct ModelStatus: Equatable {
                     progressLabel: nil,
                     actions: place == .settings ? [.delete] : [],
                     tone: .success,
-                    announcement: L10n.tr("Speech model ready, resting")
+                    announcement: L10n.tr("Speech model ready")
                 )
             }
             return ModelStatus(
@@ -520,8 +520,8 @@ struct ModelStatus: Equatable {
             return L10n.tr("Not enough disk space: %@ MB needed, %@ MB free.", String(describing: megabytes(required)), String(describing: megabytes(available)))
         case let .download(detail):
             return L10n.tr("Download failed: %@", String(describing: detail))
-        case let .verification(detail):
-            return L10n.tr("The download didn't match its checksums: %@", String(describing: detail))
+        case .verification:
+            return L10n.tr("The download arrived damaged. Try again.")
         case let .install(detail):
             return L10n.tr("Couldn't put the files in place: %@", String(describing: detail))
         case .repairRequired:
@@ -544,7 +544,7 @@ struct ModelStatus: Equatable {
             return nil
         case .notInstalled:
             return Supplement(
-                title: L10n.mac("Telling voices apart needs one more small download"),
+                title: L10n.mac("To tell voices apart, Ramble needs one small download"),
                 detail: L10n.tr("Separates your voice from others on this Mac."),
                 progress: nil,
                 progressLabel: nil,
@@ -554,7 +554,7 @@ struct ModelStatus: Equatable {
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: Self.megabytes(received)), String(describing: Self.megabytes(total)))
             return Supplement(
-                title: L10n.mac("Getting what tells voices apart"),
+                title: L10n.mac("Downloading what Ramble needs to tell voices apart"),
                 detail: nil,
                 progress: speakerState.progress,
                 progressLabel: label,
@@ -563,7 +563,7 @@ struct ModelStatus: Equatable {
             )
         case .verifying:
             return Supplement(
-                title: L10n.mac("Getting what tells voices apart"),
+                title: L10n.mac("Downloading what Ramble needs to tell voices apart"),
                 detail: nil,
                 progress: speakerState.progress,
                 progressLabel: nil,
@@ -572,7 +572,7 @@ struct ModelStatus: Equatable {
             )
         case .failed, .repairRequired:
             return Supplement(
-                title: L10n.mac("The download for telling voices apart failed"),
+                title: L10n.mac("The download to tell voices apart failed"),
                 detail: L10n.tr("Dictation keeps working without it."),
                 progress: nil,
                 progressLabel: nil,

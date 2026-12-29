@@ -118,7 +118,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertTrue(state.history.isEmpty)
         XCTAssertEqual(
             state.lastNotice?.message,
-            "Nothing was recognized, so nothing was inserted. Your audio is saved. The next time Ramble opens, you find it in your list.",
+            "Nothing was recognized, so nothing was inserted. Your recording is saved. You’ll find it in Ramble the next time you open it.",
             "never points at a row that is not there"
         )
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)
@@ -159,7 +159,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
             XCTAssertTrue(said.hasPrefix("Ramble can’t tell your voice from others now. Look at “My voice” in Settings."), said)
             XCTAssertEqual(state.history.map(\.text), retention == .never ? [] : [""])
             if retention == .never {
-                XCTAssertTrue(said.hasSuffix("you find it in the menu under Recovered Recordings."), said)
+                XCTAssertTrue(said.hasSuffix("you’ll find it in the menu under Recovered Recordings."), said)
                 let take = try AppPaths(root: harness.root).takes().appending(path: "test-take.wav")
                 XCTAssertTrue(FileManager.default.fileExists(atPath: take.path))
             }

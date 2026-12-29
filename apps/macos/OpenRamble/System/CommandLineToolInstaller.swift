@@ -9,11 +9,11 @@ enum CommandLineToolInstaller {
         var errorDescription: String? {
             switch self {
             case .missingExecutable:
-                return L10n.tr("This copy of Ramble does not contain the command-line tool.")
+                return L10n.tr("This copy of Ramble comes without the Terminal command.")
             case .unstableLocation:
-                return L10n.tr("Move Ramble to Applications first: the link would point at a location that disappears.")
+                return L10n.tr("Move Ramble to the Applications folder first. From here the Terminal command would stop working.")
             case let .destinationExists(path):
-                return L10n.tr("Something else already exists at %@. Move or remove it before installing the command-line tool.", String(describing: path))
+                return L10n.tr("Something else is already at %@. Move or remove it, then install the Terminal command.", String(describing: path))
             }
         }
     }
@@ -43,11 +43,7 @@ enum CommandLineToolInstaller {
         bundleURL: URL = Bundle.main.bundleURL,
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
     ) throws -> URL {
-        // A mounted DMG or Gatekeeper's translocated copy is gone after relaunch.
-        guard !bundleURL.path.hasPrefix("/Volumes/"),
-              !bundleURL.path.contains("/AppTranslocation/") else {
-            throw Failure.unstableLocation
-        }
+        guard !OneCopy.willDisappear(bundleURL) else { throw Failure.unstableLocation }
         let manager = FileManager.default
         let executable = executable(in: bundleURL)
         guard manager.isExecutableFile(atPath: executable.path) else {

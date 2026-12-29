@@ -103,6 +103,29 @@ struct FocusRing<Outline: InsettableShape>: ViewModifier {
     }
 }
 
+/// What stands in an empty field, as pale as it is meant.
+///
+/// macOS 26 writes it nearly black in the light and nearly white in the dark, whatever colour
+/// it was given, and it looks as if somebody had typed it. macOS 27 takes the colour. A text of
+/// our own over the field would show through an accent that is only half typed.
+struct PaleHint: ViewModifier {
+    let isEmpty: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content.opacity(Self.opacity(isEmpty: isEmpty, takesItsColour: Self.takesItsColour, contrast: contrast))
+    }
+
+    static func opacity(isEmpty: Bool, takesItsColour: Bool, contrast: ColorSchemeContrast) -> Double {
+        isEmpty && !takesItsColour && contrast != .increased ? 0.78 : 1
+    }
+
+    private static let takesItsColour: Bool = {
+        if #available(macOS 27.0, *) { return true }
+        return false
+    }()
+}
+
 /// The rest of what can be done here, behind three dots.
 struct MoreMenu<Items: View>: View {
     var kind = PillButtonStyle.Kind.soft
@@ -379,6 +402,7 @@ struct WellField: View {
         TextField(title, text: $text, prompt: Text(title).foregroundStyle(Bauspiel.Palette.caption))
             .textFieldStyle(.plain)
             .written(WindowType.text)
+            .modifier(PaleHint(isEmpty: text.isEmpty))
             .focused($isFocused)
             .padding(.horizontal, 14)
             .frame(height: WindowSize.field)

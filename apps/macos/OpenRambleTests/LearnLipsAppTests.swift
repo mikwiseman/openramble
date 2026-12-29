@@ -136,6 +136,7 @@ final class LearnLipsAppTests: XCTestCase {
 
         // Camera switch ON (with no explicit learn-lips preference) -> stays OFF until turned on!
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         let stateOn = harness.makeState()
         XCTAssertFalse(stateOn.learnsYourLipsEnabled)
         XCTAssertFalse(stateOn.showsLearnMyLipsSetting, "without the file to learn with it would do nothing")
@@ -179,6 +180,7 @@ final class LearnLipsAppTests: XCTestCase {
     func testCameraTimingRespectsSeparateLearningConsentAndVoiceLock() throws {
         harness.lipReadingBuildEnabled = true
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         let state = harness.makeState()
         let clock = Clock()
         state.voiceLockProfiles = ["mic": VoiceLockProfile(
@@ -209,6 +211,7 @@ final class LearnLipsAppTests: XCTestCase {
     private func checkOutstandingLesson(_ change: (AppState) -> Void) async throws {
         harness.lipReadingBuildEnabled = true
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         let state = harness.makeState()
         await state.refreshModelState()
         state.voiceLockProfiles = ["mic": VoiceLockProfile(
@@ -289,17 +292,17 @@ final class LearnLipsAppTests: XCTestCase {
         )
         XCTAssertEqual(
             LearnMyLipsCopy.settingsHint(for: empty),
-            "Keeps numbers about how your lips move on this Mac."
+            "Saves measurements of how your lips move, only on this Mac."
         )
 
         let learning = LearnLipsSummary(learnedSeconds: 210, isPersonalMapInUse: false, hasAnyStoredSums: true)
-        XCTAssertEqual(LipLearningWords.hint(for: learning), "Learned 3 min · not in use yet")
+        XCTAssertEqual(LipLearningWords.hint(for: learning), "Learned from 3 min · not in use yet")
 
         let active = LearnLipsSummary(learnedSeconds: 900, isPersonalMapInUse: true, hasAnyStoredSums: true)
-        XCTAssertEqual(LipLearningWords.hint(for: active), "Learned 15 min · your version is in use")
+        XCTAssertEqual(LipLearningWords.hint(for: active), "Learned from 15 min · in use")
         XCTAssertEqual(
             LearnMyLipsCopy.settingsHint(for: active),
-            "Keeps numbers about how your lips move on this Mac.\nLearned 15 min · your version is in use"
+            "Saves measurements of how your lips move, only on this Mac.\nLearned from 15 min · in use"
         )
     }
 
@@ -400,8 +403,7 @@ final class LearnLipsAppTests: XCTestCase {
         state.readsMyLips = true
         XCTAssertTrue(state.checksWordsTwice)
         XCTAssertFalse(state.early.isOn, "nobody gets early versions without being asked")
-        XCTAssertEqual(state.isTrying(.aimAtMe), EarlyAccess.isOffered, "whispering has no switch")
-        XCTAssertEqual(state.early.choices, [:])
+        XCTAssertEqual(state.isTrying(.aimAtMe), EarlyAccess.isOffered, "the lips can't do without it")
         // Somebody turned it off by hand, and wants their lips read now.
         state.readsMyLips = false
         state.early.choices[Experiment.aimAtMe.id] = false
@@ -477,11 +479,11 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertFalse(state.early.isOn)
         XCTAssertTrue(state.showsReadsMyLipsSetting, "on a MacBook everybody can have it")
         XCTAssertNil(state.lipReaderDownload, "off until somebody switches it on")
-        XCTAssertNil(state.lipReaderAlsoNeeds)
+        XCTAssertEqual(state.lipsHelp, .nothing)
 
         state.readsMyLips = true
         XCTAssertEqual(state.lipReaderDownload?.action, .download(megabytes: 1))
-        XCTAssertEqual(state.lipReaderAlsoNeeds, "Also needed: “More accurate English”, another 994 MB.")
+        XCTAssertEqual(state.lipsHelp, .download(megabytes: 994), "the better English is in it, so nobody is asked twice")
         XCTAssertFalse(state.checksWordsTwice)
         XCTAssertNil(state.lipReadingConfiguration().developerModelPath)
 
@@ -494,7 +496,7 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertFalse(models.appending(path: "PersonalLips").path.hasPrefix(
             URL(filePath: path).deletingLastPathComponent().path
         ), "a lesson isn't deleted together with the reader")
-        XCTAssertNil(state.lipReaderAlsoNeeds, "the row names the English model by itself now")
+        XCTAssertEqual(state.lipsHelp, .download(megabytes: 994), "a row that only says what is missing leads nowhere")
 
         for _ in 0..<1000 where !state.voicePack.asked.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
         state.voicePack.removeInstalled()
@@ -520,6 +522,7 @@ final class LearnLipsAppTests: XCTestCase {
         harness.lipReadingBuildEnabled = true
         let formPath = try writeStubFormFile()
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         harness.defaults.set(true, forKey: AppState.learnsYourLipsKey)
         harness.defaults.set(formPath, forKey: AppState.lipLearningFormPathKey)
 
@@ -623,9 +626,11 @@ final class LearnLipsAppTests: XCTestCase {
         harness.lipReadingBuildEnabled = true
         harness.makeLipCameraOverride = { Camera(isTheMacsOwn: isTheMacsOwn) }
         harness.defaults.set(isOn, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         harness.defaults.set(shared, forKey: AppState.eyesModelPathKey)
         if personal { harness.defaults.set(true, forKey: AppState.learnsYourLipsKey) }
         let state = harness.makeState()
+        state.lipsMaySeeForTests = true
         if personal { allowOnlyMyVoice(in: state) }
         return state
     }
@@ -900,6 +905,8 @@ final class LearnLipsAppTests: XCTestCase {
     func testStoredLipSumsKeepStandaloneForgetAvailableWithoutModelOrSwitch() throws {
         let lipSumsDir = try AppPaths(root: harness.root).lipSums()
 
+        // Where the camera row can be shown, what was learned keeps it in sight, and its own Forget
+        // takes everything. Where it can't, a row of its own does.
         for buildEnabled in [true, false] {
             try FileManager.default.createDirectory(at: lipSumsDir, withIntermediateDirectories: true)
             let sumsURL = lipSumsDir.appending(path: "cam-0123456789abcdef-normal.ormsum", directoryHint: .notDirectory)
@@ -912,9 +919,9 @@ final class LearnLipsAppTests: XCTestCase {
 
             let state = harness.makeState()
             XCTAssertTrue(state.learnsYourLipsSummary.hasAnyStoredSums)
-            XCTAssertFalse(state.showsReadsMyLipsSetting)
+            XCTAssertEqual(state.showsReadsMyLipsSetting, buildEnabled)
             XCTAssertFalse(state.showsLearnMyLipsSetting)
-            XCTAssertTrue(state.showsForgetLearnedLipsSetting)
+            XCTAssertEqual(state.showsForgetLearnedLipsSetting, !buildEnabled)
 
             let rows = SettingsPlan.rows(
                 of: .dictation,
@@ -923,8 +930,8 @@ final class LearnLipsAppTests: XCTestCase {
                 showsForgetLips: state.showsForgetLearnedLipsSetting,
                 hasAudioProcesses: true
             )
-            XCTAssertFalse(rows.contains(.readsMyLips))
-            XCTAssertTrue(rows.contains(.learnMyLips))
+            XCTAssertEqual(rows.contains(.readsMyLips), buildEnabled)
+            XCTAssertEqual(rows.contains(.learnMyLips), !buildEnabled)
 
             let matches = Setting.matching(
                 "lips",
@@ -932,8 +939,8 @@ final class LearnLipsAppTests: XCTestCase {
                 showsLearnMyLips: state.showsLearnMyLipsSetting,
                 showsForgetLips: state.showsForgetLearnedLipsSetting
             )
-            XCTAssertFalse(matches.contains(.readsMyLips))
-            XCTAssertTrue(matches.contains(.learnMyLips))
+            XCTAssertEqual(matches.contains(.readsMyLips), buildEnabled)
+            XCTAssertEqual(matches.contains(.learnMyLips), !buildEnabled)
 
             let finds = ListFind.matching(
                 "lips",
@@ -943,8 +950,8 @@ final class LearnLipsAppTests: XCTestCase {
                 showsLearnMyLips: state.showsLearnMyLipsSetting,
                 showsForgetLips: state.showsForgetLearnedLipsSetting
             )
-            XCTAssertFalse(finds.contains(.setting(.readsMyLips)))
-            XCTAssertTrue(finds.contains(.setting(.learnMyLips)))
+            XCTAssertEqual(finds.contains(.setting(.readsMyLips)), buildEnabled)
+            XCTAssertEqual(finds.contains(.setting(.learnMyLips)), !buildEnabled)
 
             let voiceHits = VoiceCommand.parse(
                 "Show me learn my lips",
@@ -952,10 +959,11 @@ final class LearnLipsAppTests: XCTestCase {
                 showsLearnMyLips: state.showsLearnMyLipsSetting,
                 showsForgetLips: state.showsForgetLearnedLipsSetting
             )
-            XCTAssertTrue(voiceHits.contains(.setting(.learnMyLips)))
+            XCTAssertEqual(voiceHits.contains(.setting(.learnMyLips)), !buildEnabled)
 
             XCTAssertTrue(state.forgetLearnedLips())
             XCTAssertFalse(state.learnsYourLipsSummary.hasAnyStoredSums)
+            XCTAssertFalse(state.showsReadsMyLipsSetting)
             XCTAssertFalse(state.showsForgetLearnedLipsSetting)
             let afterForget = SettingsPlan.rows(
                 of: .dictation,

@@ -13,9 +13,6 @@ import Observation
 enum WhatsNew {
     static let key = "lastSeenReleaseMilestone"
     static let currentMilestone = "0.75"
-    /// The last one whose news are in the sheet. Whoever saw them has only the
-    /// whisper left to find.
-    static let sheetMilestone = "0.72"
 
     /// Hardware and language capabilities used to filter which release cards
     /// apply to this Mac.
@@ -176,21 +173,6 @@ enum WhatsNew {
         returning && !features.isEmpty && isOlder(lastSeen, than: current)
     }
 
-    /// What the card on Home leads to.
-    enum Offer: Equatable, Sendable {
-        /// The whisper on the walk around Ramble.
-        case tryWhisper
-        case sheet
-    }
-
-    /// One press into the thing itself, where this Mac can do it. The sheet is only for
-    /// whoever hasn't seen it, and it stays in the Help menu.
-    static func offer(lastSeen: String?, isReady: Bool, features: [Feature]) -> Offer? {
-        guard isOlder(lastSeen) else { return nil }
-        if isReady { return .tryWhisper }
-        return isOlder(lastSeen, than: sheetMilestone) && !features.isEmpty ? .sheet : nil
-    }
-
     /// The calm Home card steps aside while dictating, recording, or when a
     /// critical recovery card needs attention.
     static func cardVisible(
@@ -200,11 +182,6 @@ enum WhatsNew {
         needsHelp: Bool
     ) -> Bool {
         isOffered && !isTaking && !isRecording && !needsHelp
-    }
-
-    static func cardSummary(for features: [Feature], language: AppLanguage = L10n.shared.language) -> String {
-        if let first = features.first(where: { $0.model != nil }) { return first.summary(language: language) }
-        return L10n.mac("Try what’s new in Ramble, right on this Mac.", language: language)
     }
 }
 
@@ -227,12 +204,11 @@ extension AppState {
         WhatsNew.features(for: whatsNewContext)
     }
 
-    /// What the card on Home offers now, and nil where there is none.
-    var whatsNewOffer: WhatsNew.Offer? {
-        guard showsWhatsNewCard else { return nil }
-        return WhatsNew.offer(
-            lastSeen: defaults.string(forKey: WhatsNew.key), isReady: aroundFacts.isReady, features: whatsNewFeatures
-        )
+    /// Whether the card on Home leads to a whisper now. It comes once a whisper can be tried,
+    /// and nothing else stands in its place before: a card that turns into another one, or
+    /// goes while the speech model starts, is only noise. All that is new stays in the Help menu.
+    var offersWhatsNew: Bool {
+        showsWhatsNewCard && aroundFacts.isReady && (isEngineReady || hasEngineBeenReady)
     }
 
     /// Called once on launch from `isPastTheFirstRun()`.
@@ -285,6 +261,8 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
     private let lock = NSLock()
     private var samples: [Float] = []
     private var currentLoudness: Double = 0
+    private var room = ReedWind()
+    private var currentWind: Double = 0
     private var closed = false
     private let result = AsyncStream<[Float]>.makeStream(bufferingPolicy: .bufferingOldest(1))
 
@@ -295,6 +273,11 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
 
     var loudness: Double {
         lock.withLock { closed ? 0 : currentLoudness }
+    }
+
+    /// The same for the reeds, which a whisper bends too.
+    var wind: Double {
+        lock.withLock { closed ? 0 : currentWind }
     }
 
     func listen(permission: @escaping @Sendable () -> Bool) async -> [Float] {
@@ -329,6 +312,7 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
                 let rms = (sumSq / Float(added.count)).squareRoot()
                 let db = rms > 0 ? 20 * log10(Double(rms)) : -120
                 currentLoudness = ReedField.loudness(decibels: db)
+                currentWind = room.blow(decibels: db, for: Double(added.count) / 16_000)
             }
             return samples.count >= limit
         }

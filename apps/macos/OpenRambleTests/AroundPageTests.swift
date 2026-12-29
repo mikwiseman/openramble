@@ -50,6 +50,35 @@ final class AroundPageTests: XCTestCase {
 
     // MARK: What it says
 
+    func testALineToReadStandsThereAlone() {
+        let line = WelcomeDare.line("The soup needs salt.", lead: "Look at the camera.")
+        XCTAssertEqual(WelcomeTrialRules.samplePrompt(for: line), "The soup needs salt.")
+        XCTAssertNil(WelcomeDare.lips.line)
+        let whispered = WelcomeDare.line("The soup needs salt.", lead: "", isWhispered: true)
+        XCTAssertEqual(WelcomeTrialRules.askFor(line), L10n.mac("Read this aloud"))
+        XCTAssertEqual(WelcomeTrialRules.askFor(whispered), L10n.mac("Whisper this"))
+        func lead(_ hasSentence: Bool, _ state: DictationState = .idle) -> String {
+            WelcomeTrialRules.leadOnTheWalk(
+                line, mode: .dictation, hasSentence: hasSentence, dictationState: state, isHandsFree: false,
+                hotkeyInSentence: "the right Command key", hotkeyShort: "right ⌘"
+            )
+        }
+        XCTAssertEqual(lead(false), "Look at the camera.")
+        XCTAssertNotEqual(lead(false, .listening), "Look at the camera.")
+    }
+
+    func testALessonOfTheLipsSaysHowItGoes() {
+        let nobody = TeachLipsCopy.lead(after: .again, wasSeen: false), misheard = TeachLipsCopy.lead(after: .again, wasSeen: true)
+        XCTAssertTrue(nobody.contains("camera"))
+        XCTAssertNotEqual(nobody, misheard)
+        XCTAssertEqual(TeachLipsCopy.lead(after: nil, wasSeen: true), TeachLipsCopy.lead(after: .passedOver, wasSeen: false))
+        let ends: [LipLesson.End] = [.better, .notBetter, .tooLittle, .failed]
+        XCTAssertEqual(Set(ends.map { TeachLipsCopy.title(.over($0)) }).count, ends.count)
+        for end in ends where end != .better {
+            XCTAssertTrue(TeachLipsCopy.lead(.over(end)).hasPrefix("Nothing has changed."), "\(end)")
+        }
+    }
+
     func testTheLeadSaysHowItWent() {
         func lead(
             _ dare: WelcomeDare, _ hasSentence: Bool, _ lips: LipsTold? = nil, missed: String? = nil,
@@ -72,11 +101,11 @@ final class AroundPageTests: XCTestCase {
                 "while the microphone is open, every page says the same"
             )
         }
-        XCTAssertTrue(lead(.whisper, false).contains("no button of its own"))
+        XCTAssertTrue(lead(.whisper, false).contains("the same key as always"))
         let why = [LipsTold.without(nil)] + LipsReport.Obstacle.allCases.map { .without($0) }
         let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing] + why
         XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count)
-        XCTAssertTrue(lead(.lips, false).contains("two people"), "nobody wonders who talks there")
+        XCTAssertEqual(lead(.lips, false), ReadsMyLipsCopy.howToTry())
         XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
 
         XCTAssertTrue(WelcomeTrialRules.isDone(.whisper, lips: nil))
@@ -109,7 +138,7 @@ final class AroundPageTests: XCTestCase {
         ] {
             XCTAssertEqual(
                 WelcomeTrialRules.missed(DictationNotice(kind: .info, message: told, wordsDidNotLand: true)),
-                L10n.mac("That was too quiet. Once more, closer to the Mac.")
+                L10n.mac("That was too quiet. Try again, closer to the Mac.")
             )
         }
         let quiet = DictationNotice(
@@ -175,8 +204,8 @@ final class AroundPageTests: XCTestCase {
         }
         for dare in [WelcomeDare.speak, .whisper, nil] {
             XCTAssertEqual(why(dare, .nothing, .noSound), WelcomeTrialRules.noWords)
-            XCTAssertEqual(why(dare, .tooQuiet), "That was too quiet. Once more, closer to the Mac.")
-            XCTAssertEqual(why(dare, .refused), "That didn’t sound like you. Once more, a little louder.")
+            XCTAssertEqual(why(dare, .tooQuiet), "That was too quiet. Try again, closer to the Mac.")
+            XCTAssertEqual(why(dare, .refused), "That didn’t sound like you. Try again, a little louder.")
         }
         // Only the lips moved, and the two who talk out of the Mac were heard instead.
         for obstacle in [nil, LipsReport.Obstacle.noSound, .aloud, .notEnglish] {
@@ -185,6 +214,11 @@ final class AroundPageTests: XCTestCase {
             }
         }
         XCTAssertEqual(why(.lips, .refused, .noFace), WelcomeTrialRules.withoutLips(.noFace))
+        XCTAssertEqual(why(.lips, .tooQuiet, .unclear), ReadsMyLipsCopy.louder(isSoundless: true))
+        XCTAssertEqual(
+            WelcomeTrialRules.whyNothingCame(.lips, hasTried: true, why: .tooQuiet, isSoundless: true),
+            ReadsMyLipsCopy.louder(isSoundless: true)
+        )
 
         // What can be pressed or repaired comes before all of it.
         let quiet = DictationNotice(kind: .info, message: "At 25%.", wordsDidNotLand: true, offersLouderMicrophone: true)
@@ -222,71 +256,36 @@ final class AroundPageTests: XCTestCase {
         XCTAssertTrue(state.history.isEmpty)
     }
 
-    // MARK: The field
+    // MARK: The page
 
-    func testTheNextTableTalksOnlyWhileTheKeyIsHeld() throws {
-        let harness = try AppHarness()
-        defer { harness.tearDown() }
-        let state = harness.makeState(), table = NextTable(), neighbour = AroundNeighbour()
-        state.makeGameOutput = { table }
-        neighbour.talk()
-        XCTAssertFalse(neighbour.isTalking, "nobody sits there")
-        neighbour.sitDown(beside: state)
-        XCTAssertTrue(state.hasNextTable)
-        XCTAssertTrue(table.isWatched)
-        XCTAssertFalse(table.isTalking)
-        neighbour.talk()
-        XCTAssertTrue(table.isTalking)
-        XCTAssertEqual(table.guests, [.neighbours])
-        XCTAssertLessThan(table.volume, 0.14, "softer than where the game begins")
-        neighbour.hush()
-        XCTAssertFalse(table.isTalking)
-        XCTAssertEqual(table.volume, 0)
-        neighbour.talk()
-        table.changeRoute()
-        XCTAssertFalse(neighbour.isTalking, "other speakers may be much louder")
-        neighbour.leave(state)
-        XCTAssertFalse(state.hasNextTable)
-        XCTAssertFalse(table.isWatched)
-    }
-
-    func testTheFieldLeavesRoomForTheWords() {
-        for isNarrow in [true, false] {
-            var last: CGFloat = 0
-            for height in stride(from: CGFloat(560), through: 1_400, by: 4) {
-                let field = AroundStage.height(in: height, isNarrow: isNarrow)
-                XCTAssertGreaterThanOrEqual(field, 80)
-                XCTAssertLessThanOrEqual(field, 300)
-                XCTAssertGreaterThanOrEqual(field, last, "a taller window has no lower field")
-                XCTAssertLessThanOrEqual(field - last, last == 0 ? 300 : 8, "and none of them jumps")
-                last = field
-            }
+    /// The walk and "Try it" are the window itself, without a second edge around them.
+    func testTheWalkFillsTheWindow() {
+        for width: CGFloat in [620, 1_200] {
+            XCTAssertEqual(WindowShape(width: width, isListHidden: nil, page: .welcome).margin, 0)
+            XCTAssertEqual(WindowShape(width: width, isListHidden: nil, page: .home).margin, WindowSize.margin)
         }
-        // The smallest window, less its margins: two lines of a title, two
-        // under it and the pad take 480 with the header and the buttons.
-        XCTAssertLessThanOrEqual(AroundStage.height(in: 596, isNarrow: true), 86)
     }
 
-    func testAGustRisesAtOnceAndLiesDown() {
-        XCTAssertEqual(AroundGust.level(after: -1), 0)
-        XCTAssertEqual(AroundGust.level(after: 0.15), 1, accuracy: 0.001)
-        XCTAssertLessThan(AroundGust.level(after: 1.2), AroundGust.level(after: 0.4))
-        XCTAssertEqual(AroundGust.level(after: 1.4), 0)
-        let gust = AroundGust()
-        XCTAssertEqual(gust.level, 0)
-        gust.blow()
-        XCTAssertGreaterThanOrEqual(gust.level, 0)
+    /// With the mouth over it, everything to try the lips stands in a window of 1,280 by 800.
+    func testTheMouthIsLargeAndKeepsItsShape() throws {
+        func half(_ size: CGSize) throws -> CGFloat {
+            let row = try XCTUnwrap(ReedPicture.mouthAlone.rows(in: size, ReedPicture.Moment(on: 1)).first)
+            return ((row.strokes.map(\.from.x).max() ?? 0) - (row.strokes.map(\.from.x).min() ?? 0)) / 2
+        }
+        let zoom = AroundStage.mouthZoom, stage = AroundStage.mouth
+        let near = try half(CGSize(width: stage.width / zoom, height: stage.height / zoom)) * zoom
+        XCTAssertGreaterThan(near, try half(CGSize(width: 220, height: 100)) * 1.3)
+        XCTAssertLessThan(near * 2, stage.width)
     }
 }
 
-/// The next table without a sound. No speaker of this Mac is opened.
+/// What a game plays, without a sound. No speaker of this Mac is opened.
 final class NextTable: GameNoiseOutput, @unchecked Sendable {
     private struct Table {
         var isWatched = false
         var isTalking = false
         var guests: [FfiGuest] = []
         var volume = 0.0
-        var route: (@MainActor @Sendable () -> Void)?
     }
 
     private let lock = NSLock()
@@ -296,12 +295,6 @@ final class NextTable: GameNoiseOutput, @unchecked Sendable {
     var guests: [FfiGuest] { lock.withLock { table.guests } }
     var volume: Double { lock.withLock { table.volume } }
 
-    @MainActor
-    func changeRoute() {
-        let route = lock.withLock { table.route }
-        route?()
-    }
-
     func observeOutput(_ visible: Bool) {
         lock.withLock {
             table.isWatched = visible
@@ -309,7 +302,7 @@ final class NextTable: GameNoiseOutput, @unchecked Sendable {
         }
     }
 
-    func watchRoute(_ change: @escaping @MainActor @Sendable () -> Void) { lock.withLock { table.route = change } }
+    func watchRoute(_: @escaping @MainActor @Sendable () -> Void) {}
     func start(language _: AppLanguage) { lock.withLock { table.isTalking = true } }
     func setGuests(_ shares: [FfiGuestShare], seconds _: Double) { lock.withLock { table.guests = shares.map(\.guest) } }
     func setVolume(_ volume: Double, seconds _: Double) { lock.withLock { table.volume = volume } }

@@ -415,9 +415,12 @@ protocol LipCameraHardwareBackend: Sendable {
     func isAuthorized() -> Bool
     /// Starts capturing upright unmirrored frames and returns the camera UID
     /// plus a stop closure for that exact session, or `nil` on failure.
+    /// - Parameter isWanted: Asked right before the camera would light up. Getting that far takes
+    ///   macOS a while, and the key may be up again by then.
     func startSession(
         delegate: any AVCaptureVideoDataOutputSampleBufferDelegate,
-        queue: DispatchQueue
+        queue: DispatchQueue,
+        isWanted: () -> Bool
     ) -> (cameraUID: String, stop: @Sendable () -> Void)?
 }
 
@@ -435,7 +438,8 @@ private struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
 
     func startSession(
         delegate: any AVCaptureVideoDataOutputSampleBufferDelegate,
-        queue: DispatchQueue
+        queue: DispatchQueue,
+        isWanted: () -> Bool
     ) -> (cameraUID: String, stop: @Sendable () -> Void)? {
         guard let device = AVCaptureDevice.default(for: .video) else { return nil }
 
@@ -476,6 +480,10 @@ private struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
         }
         captureSession.commitConfiguration()
 
+        guard isWanted() else {
+            output.setSampleBufferDelegate(nil, queue: nil)
+            return nil
+        }
         captureSession.startRunning()
         guard captureSession.isRunning else {
             output.setSampleBufferDelegate(nil, queue: nil)
@@ -823,7 +831,9 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, @unchecked Se
         // A release, cancellation or another press may have won while TCC answered.
         guard lock.withLock({ state.activeSession == sessionID }) else { return }
         let delegate = FrameDelegate(owner: self)
-        guard let started = backend.startSession(delegate: delegate, queue: queue) else {
+        guard let started = backend.startSession(delegate: delegate, queue: queue, isWanted: { [self] in
+            lock.withLock { state.activeSession == sessionID }
+        }) else {
             failStart(for: sessionID)
             return
         }

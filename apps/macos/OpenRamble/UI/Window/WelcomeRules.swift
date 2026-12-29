@@ -60,7 +60,7 @@ struct WelcomeStep: Equatable {
     static func typing(
         _ state: AccessibilityPermissionState, returnedWithoutGrant: Bool, modelState: ModelState
     ) -> WelcomeStep {
-        let status = PermissionStatus.accessibility(state: state, detail: L10n.mac("macOS calls it Accessibility"))
+        let status = PermissionStatus.accessibility(state: state, detail: L10n.mac("In macOS it’s called Accessibility"))
         let canRepair = AccessibilityRepairLink.isEnabled(modelState: modelState)
         let acts: [Act] = switch state {
         case .granted, .repairing: []
@@ -101,7 +101,7 @@ struct WelcomeModel: Equatable {
         case .downloading:
             let share = state.progress ?? 0
             let percent = share.formatted(.percent.precision(.fractionLength(0)).locale(locale))
-            hint = L10n.mac("The speech model, %@", percent)
+            hint = L10n.mac("Downloading the speech model, %@", percent)
             isDone = false
             progress = share
             acts = status.actions
@@ -116,18 +116,6 @@ struct WelcomeModel: Equatable {
             progress = nil
             acts = status.actions
         }
-    }
-
-    /// How much of the field has grown. Bare ground would look broken, so it
-    /// begins at a quarter. It grows in steps: every new height plants the
-    /// field again.
-    static func growth(_ state: ModelState) -> CGFloat {
-        let share: Double = switch state {
-        case .ready, .verifying: 1
-        case .downloading: state.progress ?? 0
-        case .notInstalled, .repairRequired, .failed, .deleting: 0
-        }
-        return 0.25 + 0.75 * CGFloat((share * 50).rounded(.down) / 50)
     }
 }
 
@@ -151,9 +139,9 @@ struct WelcomeVoice: Equatable {
         } else if isDone {
             HearsChoice.everyone.title()
         } else if isComing {
-            L10n.mac("Getting what tells voices apart")
+            L10n.mac("Downloading what Ramble needs to tell voices apart")
         } else {
-            L10n.mac("Optional. In a loud room, Ramble helps filter out other speakers.")
+            L10n.mac("Optional. Leaves out most of what others say.")
         }
     }
 
@@ -213,8 +201,13 @@ enum WelcomeDare: Equatable, Sendable {
     case speak
     /// The same, only quietly.
     case whisper
-    /// A whisper while two people talk, with the camera on.
+    /// A whisper with the camera on.
     case lips
+    /// This one, aloud. What was heard isn't shown: the next line stands there at once.
+    case line(String, lead: String, isWhispered: Bool = false)
+
+    /// What stands in the pad to be read.
+    var line: String? { if case let .line(line, _, _) = self { line } else { nil } }
 }
 
 /// Why a try brought no words where Ramble may not type yet.
@@ -307,6 +300,7 @@ enum WelcomeTrialRules {
         mode: Mode,
         hasSentence: Bool,
         lips: LipsTold? = nil,
+        isSoundless: Bool = false,
         missed: String? = nil,
         dictationState: DictationState,
         isHandsFree: Bool,
@@ -321,19 +315,20 @@ enum WelcomeTrialRules {
         switch dare {
         case .whisper:
             return hasSentence
-                ? L10n.mac("Whisper like this in any app.")
-                : L10n.mac("Whispering needs no button of its own. You dictate as always.")
+                ? L10n.mac("Whispering works in any app, too.")
+                : L10n.mac("Hold the same key as always. Ramble notices that you whisper.")
         case .lips:
             switch hasSentence ? lips : nil {
-            case .brought: return L10n.mac("The underlined words came from your lips.")
-            case .tookAway: return L10n.mac("Your lips sent some words away.")
-            case .nothing: return L10n.mac("Your lips changed nothing this time.")
+            case .brought: return L10n.mac("Lip reading added the underlined words.")
+            case .tookAway: return L10n.mac("Lip reading took out words that someone else said.")
+            case .nothing: return L10n.mac("Lip reading changed nothing this time.")
             case let .without(obstacle): return withoutLips(obstacle)
-            case nil: return ReadsMyLipsCopy.howToTry()
+            case nil: return ReadsMyLipsCopy.howToTry(isSoundless: isSoundless)
             }
+        case let .line(_, lead, _): return lead
         case .speak:
             if hasSentence, mode == .dictation {
-                return L10n.mac("Your words land at the cursor, in any app.")
+                return L10n.mac("Ramble types where your cursor is, in any app.")
             }
             return lead(
                 mode: mode, hasSentence: hasSentence, dictationState: dictationState, isHandsFree: isHandsFree,
@@ -345,16 +340,17 @@ enum WelcomeTrialRules {
     /// What to do another way, so that the lips help the next time.
     static func withoutLips(_ obstacle: LipsReport.Obstacle?) -> String {
         switch obstacle {
-        case nil: L10n.mac("Written without your lips this time. Once more.")
-        case .aloud: L10n.mac("Ramble heard a voice and no whisper. Once more, softer.")
+        case nil: L10n.mac("This was written without lip reading. Try again.")
+        case .aloud: L10n.mac("That was your normal voice, not a whisper. Try again, softer.")
         case .noSound: ReadsMyLipsCopy.louder()
-        case .noCamera: L10n.mac("The camera wasn’t ready. Once more.")
-        case .noFace: L10n.mac("Ramble couldn’t see your face. Look at the camera, and once more.")
-        case .severalFaces: L10n.mac("Somebody is as close to the camera as you. Come nearer, and once more.")
-        case .moved: L10n.mac("Ramble lost your face. Hold still, and once more.")
-        case .tooLong: L10n.mac("That was too long for your lips. Once more, shorter.")
-        case .notEnglish: L10n.mac("Lips are read in English only. Once more, in English.")
-        case .notAimed: L10n.mac("For your lips, use the MacBook’s own microphone, and keep it short.")
+        case .unclear: ReadsMyLipsCopy.louder(isSoundless: true)
+        case .noCamera: L10n.mac("The camera wasn’t ready. Try again.")
+        case .noFace: L10n.mac("Ramble couldn’t see your face. Look at the camera and try again.")
+        case .severalFaces: L10n.mac("Someone else is just as close to the camera. Move closer and try again.")
+        case .moved: L10n.mac("Ramble lost sight of your face. Hold still and try again.")
+        case .tooLong: L10n.mac("That was too long for lip reading. Try a shorter sentence.")
+        case .notEnglish: L10n.mac("Lip reading works only in English. Try again in English.")
+        case .notAimed: tooQuiet
         case .tooBusy: ReadsMyLipsCopy.tooBusy()
         case .noReader: ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.lipReader))
         case .noEnglishModel: ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper))
@@ -375,7 +371,7 @@ enum WelcomeTrialRules {
     /// long as nothing was tried. `why` is nil where the key was hardly held.
     static func whyNothingCame(
         _ dare: WelcomeDare?, notice: DictationNotice? = nil, hasTried: Bool, why: AppState.EmptyTake.Why? = nil,
-        obstacle: LipsReport.Obstacle? = nil
+        obstacle: LipsReport.Obstacle? = nil, isSoundless: Bool = false
     ) -> String? {
         // Something to press or to repair comes first: without it nothing else helps.
         if let notice, notice.kind != .info || notice.offersLouderMicrophone || notice.isOtherVoice {
@@ -385,26 +381,26 @@ enum WelcomeTrialRules {
         if notice == nil, why == nil { return L10n.mac("Nothing to write yet. Hold the key while you speak.") }
         if dare == .lips {
             switch obstacle {
-            // The two who talk out of this Mac may have been heard instead.
-            case nil, .noSound, .aloud, .notEnglish: return ReadsMyLipsCopy.louder()
+            case nil, .noSound, .aloud, .notEnglish: return ReadsMyLipsCopy.louder(isSoundless: isSoundless)
             default: return withoutLips(obstacle)
             }
         }
         switch why {
-        case .refused: return L10n.mac("That didn’t sound like you. Once more, a little louder.")
+        case .refused: return L10n.mac("That didn’t sound like you. Try again, a little louder.")
         case .tooQuiet: return tooQuiet
         case .nothing, nil: return notice.map(missed) ?? noWords
         }
     }
 
-    static var noWords: String { L10n.mac("Ramble didn’t catch any words. Once more, a little louder.") }
-    private static var tooQuiet: String { L10n.mac("That was too quiet. Once more, closer to the Mac.") }
+    static var noWords: String { L10n.mac("Ramble didn’t catch any words. Try again, a little louder.") }
+    private static var tooQuiet: String { L10n.mac("That was too quiet. Try again, closer to the Mac.") }
 
     /// The sentence did what the scene is about, and gets its check mark.
     static func isDone(_ dare: WelcomeDare?, lips: LipsTold?) -> Bool {
         switch dare {
         case .lips: lips?.isDone == true
         case .speak, .whisper, nil: true
+        case .line: false
         }
     }
 
@@ -414,6 +410,7 @@ enum WelcomeTrialRules {
         case .speak: L10n.mac("Try saying")
         case .whisper: L10n.mac("Whisper this")
         case .lips: L10n.mac("Whisper this in English")
+        case let .line(_, _, isWhispered): isWhispered ? L10n.mac("Whisper this") : L10n.mac("Read this aloud")
         }
     }
 
@@ -425,6 +422,7 @@ enum WelcomeTrialRules {
         case .speak: samplePrompt
         case .whisper: L10n.mac("“Nobody else has to hear this.”", language: language)
         case .lips: sampleForTheLips
+        case let .line(line, _, _): line
         }
     }
 
@@ -482,18 +480,10 @@ struct WelcomeTrialTake: Equatable, Sendable {
 /// Where the parts of the page stand in a sheet of this height.
 struct WelcomePlace: Equatable {
     let top: CGFloat
-    let foot: CGFloat
-    /// The full height of the reeds. Their tips reach up behind the way out,
-    /// which stays in front of them.
-    let field: CGFloat
 
-    /// `moreRows`: how many stand under the first three. The reeds make room
-    /// for them.
+    /// `moreRows`: how many stand under the first three.
     init(sheet: CGFloat, moreRows: Int = 0) {
-        let more = CGFloat(moreRows) * 74
         // Clear of the language in the corner.
-        top = min(104, max(84, sheet - 640 - more))
-        foot = min(220, max(48, sheet - 524 - more))
-        field = foot * 300 / 220
+        top = min(104, max(84, sheet - 640 - CGFloat(moreRows) * 74))
     }
 }

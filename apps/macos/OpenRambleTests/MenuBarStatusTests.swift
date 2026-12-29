@@ -36,7 +36,7 @@ final class MenuBarStatusTests: XCTestCase {
         )
         XCTAssertEqual(
             MenuBarStatus.recordingLine(isPaused: false, duration: 724, isDegraded: true, microphoneMissing: true),
-            "Recording · 12:04 · nothing arriving"
+            "Recording · 12:04 · no sound coming in"
         )
     }
 
@@ -64,6 +64,23 @@ final class MenuBarStatusTests: XCTestCase {
         // outrank it, and two signals at once would mean neither is readable.
         XCTAssertEqual(MenuBarStatus.picture(state: .listening, needsAttention: true), .listening)
         XCTAssertEqual(MenuBarStatus.picture(state: .transcribing, needsAttention: true), .writing)
+    }
+
+    /// Up to 0.77 the menu bar said "Listening" for as long as a hands-free dictation waited.
+    func testAPausedDictationDoesNotSayListening() {
+        XCTAssertEqual(MenuBarStatus.picture(state: .listening, isPaused: true), .turningOn, "the open ring")
+        XCTAssertEqual(MenuBarStatus.accessibilityLabel(state: .listening, isPaused: true, isDictationReady: true), "Ramble: paused")
+        XCTAssertEqual(
+            MenuBarStatus.statusLine(
+                state: .listening, isDictationReady: true, isHandsFreeActive: true, isPaused: true, hotkeyTitle: "Right Command"
+            ),
+            "Paused. Press Right Command to finish."
+        )
+        // A meeting goes on being recorded meanwhile.
+        XCTAssertEqual(MenuBarStatus.picture(state: .listening, isPaused: true, isRecordingMeeting: true), .recording)
+        // Its words are being written: the pause is over.
+        XCTAssertEqual(MenuBarStatus.picture(state: .transcribing, isPaused: true), .writing)
+        XCTAssertEqual(MenuBarStatus.accessibilityLabel(state: .transcribing, isPaused: true, isDictationReady: true), "Ramble: writing")
     }
 
     func testAPausedRecordingDoesNotClaimToBeCapturingOneSide() {
@@ -120,7 +137,7 @@ final class MenuBarStatusTests: XCTestCase {
                 hotkeyTitle: "Right Command",
                 voiceLockActive: true
             ),
-            "Ready · Only your voice · Hold Right Command"
+            "Ready · Only me · Hold Right Command"
         )
         XCTAssertEqual(
             MenuBarStatus.statusLine(state: .idle, isDictationReady: false, isHandsFreeActive: false, hotkeyTitle: "Right Command"),

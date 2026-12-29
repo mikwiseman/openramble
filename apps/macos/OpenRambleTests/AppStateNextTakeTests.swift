@@ -107,27 +107,6 @@ final class AppStateNextTakeTests: XCTestCase {
         try await until("the new volume") { speakers.current == 0.7 && state.dictationState == .idle }
     }
 
-    /// On the walk around Ramble somebody whispers beside the next table, which
-    /// comes out of these speakers.
-    func testTheNextTableStaysAsLoudAsItIs() async throws {
-        let speakers = TestSpeakers()
-        let state = try await startHandsFree(on: speakers)
-        try await until("quieter sound") { speakers.current < 0.8 }
-        harness.monitor.onSingleTapWhileHandsFree?()
-        try await until("the old volume") { speakers.current == 0.8 && state.dictationState == .idle }
-
-        state.hasNextTable = true
-        let checks = speakers.checks
-        harness.monitor.onDoubleTap?()
-        try await until("hands-free again") { state.isHandsFreeActive && state.dictationState == .listening }
-        state.turnSoundDown()
-        state.quieterSoundController.settleForTests()
-        XCTAssertEqual(speakers.current, 0.8)
-        XCTAssertEqual(speakers.checks, checks)
-        harness.monitor.onSingleTapWhileHandsFree?()
-        try await until("the end") { state.dictationState == .idle }
-    }
-
     func testMicrophoneWakingDuringAPauseLeavesSoundAloneUntilResume() async throws {
         let speakers = TestSpeakers()
         await harness.capture.holdWake()
@@ -274,6 +253,26 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertEqual(destinations.map { $0?.localizedName }, ["Letter", "Chat"])
     }
 
+    /// The dictation key can be the ⌘ of ⌘C, pressed while a side button is held.
+    func testTheKeyboardLeavesATakeOfTheMouseAlone() async throws {
+        let state = try await firstTakeIsBeingWritten()
+        let buttons = makeButtons(for: state)
+        let back = HardwareTriggerSource.mouseSideButton(buttonNumber: 3)
+        buttons.process(.down(source: back, timestamp: 1), isRecording: buttons.isRecordingProvider())
+        try await until("the second microphone") { await harness.capture.startCount == 2 }
+
+        harness.monitor.onPress?()
+        harness.monitor.onAbortShortcut?()
+        XCTAssertTrue(buttons.isRecordingProvider(), "the shortcut began nothing, so it drops nothing")
+        harness.monitor.onPress?()
+        harness.monitor.onRelease?()
+        XCTAssertTrue(buttons.isRecordingProvider(), "the side button is still held")
+
+        let release = HardwareTriggerEvent.up(source: back, timestamp: 2)
+        XCTAssertEqual(buttons.process(release, isRecording: buttons.isRecordingProvider()), .stop)
+        try await until("both") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+    }
+
     func testClickerStartsAndEndsTheNextTakeWhileTheFirstIsInserting() async throws {
         await harness.inserter.holdInsertions()
         defer { Task { await harness.inserter.releaseInsertions() } }
@@ -342,6 +341,40 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertFalse(isRecording)
     }
 
+    /// A short answer, then the key again for ⌘C. The app was busy, so the first
+    /// key-up and the second key-down arrive together.
+    func testAShortcutAfterALateReleaseKeepsTheShortAnswer() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        let source = FakeHotkeyEventSource()
+        let keys = GlobalHotkeyMonitor(source: source)
+        keys.onPress = harness.monitor.onPress
+        keys.onRelease = harness.monitor.onRelease
+        keys.onAbortShortcut = harness.monitor.onAbortShortcut
+        keys.start()
+        defer { keys.stop() }
+        let key = keys.hotkey
+        let start = Date(timeIntervalSinceReferenceDate: 100)
+        func send(down: Bool, after seconds: TimeInterval) {
+            source.sendFlags(HotkeyEvent(
+                keyCode: key.keyCode, rawFlags: down ? key.sideMask : 0, at: start.addingTimeInterval(seconds)
+            ))
+        }
+
+        send(down: true, after: 0)
+        try await until("the microphone") { state.dictationState == .listening }
+        send(down: false, after: 0.3)
+        send(down: true, after: 0.5)
+        source.sendKeyDown(HotkeyEvent(keyCode: 8, rawFlags: key.sideMask, at: start.addingTimeInterval(0.7)))
+        send(down: false, after: 0.8)
+
+        try await until("the answer") { state.dictationState == .idle }
+        let (inserted, isRecording) = await (harness.inserter.insertedTexts, harness.capture.isRecording)
+        XCTAssertEqual(inserted, ["Ping test"])
+        XCTAssertFalse(isRecording)
+    }
+
     func testEscapeTakesBackTheTakeSaidLast() async throws {
         let state = try await firstTakeIsBeingWritten()
         try await pressAgain()
@@ -352,6 +385,36 @@ final class AppStateNextTakeTests: XCTestCase {
         let (inserted, isRecording) = await (harness.inserter.insertedTexts, harness.capture.isRecording)
         XCTAssertEqual(inserted, ["Ping test"])
         XCTAssertFalse(isRecording)
+    }
+
+    /// The second take has its first words when Escape comes.
+    private func escapeAfterTheFirstWordsOfTheSecondTake() async throws -> AppState {
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setSamplesText("Second take")
+        harness.recognizer = recognizer
+        let state = try await firstTakeIsBeingWritten()
+        try await pressAgain()
+        await harness.capture.commit([Float](repeating: 0.1, count: 32_000))
+        try await until("the words of the second") { state.controller?.waitingTakeDraft != nil }
+        harness.monitor.onEscape?()
+        try await until("the first") { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ping test"])
+        return state
+    }
+
+    /// Pressed by accident, Escape takes back the second take, and its words can
+    /// be had again like those of any other take.
+    func testEscapeKeepsTheWordsOfTheSecondTakeAsADraft() async throws {
+        let state = try await escapeAfterTheFirstWordsOfTheSecondTake()
+        XCTAssertEqual(state.pendingRecoveryDrafts.map(\.partialTranscript), ["Second take"])
+        XCTAssertEqual(state.pendingRecoveryDrafts.map(\.status), [.canceledRecoverable])
+    }
+
+    func testWithoutHistoryEscapeKeepsNoWordsOfTheSecondTake() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        let state = try await escapeAfterTheFirstWordsOfTheSecondTake()
+        XCTAssertEqual(state.crashRecoveryDraftStore?.loadAll().count, 0)
     }
 
     func testADoubleTapListensHandsFree() async throws {
@@ -384,6 +447,23 @@ final class AppStateNextTakeTests: XCTestCase {
         state.registerInputLevel(0, at: start + .seconds(3))
         XCTAssertFalse(state.microphoneHears)
         XCTAssertFalse(state.isHandsFreeActive)
+        try await until("both takes") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+    }
+
+    /// The second one listens while the paused one is written. No window may say "Paused" or "Writing" then.
+    func testTheNextTakeLooksLikeListeningAfterAPausedOne() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer())
+        harness.overlayOverride = overlay
+        let state = try await startHandsFree(on: TestSpeakers())
+        XCTAssertTrue(state.handleHandsFreeSpacebar())
+        XCTAssertTrue(overlay.shownTake.isRamblePaused)
+        harness.monitor.onSingleTapWhileHandsFree?()
+        try await until("the first microphone to close") { await harness.capture.stopCount == 1 }
+        try await pressAgain()
+        try await until("the second microphone to hear") { state.microphoneHears }
+        XCTAssertEqual(state.dictationState, .transcribing)
+        XCTAssertFalse(overlay.shownTake.isRamblePaused)
+        harness.monitor.onRelease?()
         try await until("both takes") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
     }
 
@@ -497,6 +577,40 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertEqual(block.shown.last, state.waitingWords)
         harness.monitor.onEscape?()
         XCTAssertNil(state.waitingWords)
+    }
+
+    func testWithoutHistoryTheMenuKeepsBothTakesPutOff() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        let state = try await twoTakesThatCannotLand()
+        state.keepWaitingWordsForLater()
+        state.keepWaitingWordsForLater()
+        XCTAssertNil(state.waitingWords)
+        XCTAssertEqual(menuRows(state), ["Second take"])
+        state.copyTake(at: try XCTUnwrap(menuIndices(state).first))
+        XCTAssertEqual(harness.copied, ["Second take"])
+
+        XCTAssertEqual(menuRows(state), ["Ping test"], "putting off the second must not lose the first")
+        await harness.inserter.setError(nil)
+        state.pasteTake(at: try XCTUnwrap(menuIndices(state).first))
+        try await until("the first words") {
+            await harness.inserter.insertedTexts == ["Ping test"] && state.dictationState == .idle
+        }
+        XCTAssertEqual(menuRows(state), [])
+    }
+
+    func testWithoutHistoryTheShortcutPastesBothTakesPutOffWhereTheMenuIsHidden() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        harness.defaults.set(AppPresence.dock.rawValue, forKey: "presence")
+        let state = try await twoTakesThatCannotLand()
+        state.keepWaitingWordsForLater()
+        state.keepWaitingWordsForLater()
+        await harness.inserter.setError(nil)
+        state.pasteLastTake()
+        try await until("the second words") { state.dictationState == .idle }
+        state.pasteLastTake()
+        try await until("the first words") { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Second take", "Ping test"])
     }
 
     func testWithoutHistoryPastingTheFirstTakeRevealsTheSecond() async throws {

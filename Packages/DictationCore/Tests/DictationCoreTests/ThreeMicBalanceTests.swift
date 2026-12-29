@@ -5,7 +5,11 @@ final class ThreeMicBalanceTests: XCTestCase {
     /// As a healthy MacBook has them: the second 3 dB below, the third a little above.
     private func take(_ decibels: [Double] = [0, -3, 0.3], count: Int = 16_000) -> [[Float]] {
         decibels.map { level in
-            (0..<count).map { Float(0.01 * pow(10, level / 20) * sin(0.09 * Double($0)) * (0.5 + 0.5 * sin(Double($0) / 900))) }
+            let loud: Double = 0.01 * pow(10, level / 20)
+            return (0..<count).map { index -> Float in
+                let time = Double(index)
+                return Float(loud * sin(0.09 * time) * (0.5 + 0.5 * sin(time / 900)))
+            }
         }
     }
 

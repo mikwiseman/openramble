@@ -81,7 +81,7 @@ public final class RecordingDisposition: @unchecked Sendable {
 
     /// The controller still waits for this take's words. Until then recovery
     /// neither moves nor removes its files.
-    var isInWork: Bool { lock.withLock { inWork } }
+    public var isInWork: Bool { lock.withLock { inWork } }
     func beginWork() { lock.withLock { inWork = true } }
     func endWork() { lock.withLock { inWork = false } }
 
@@ -277,6 +277,11 @@ public struct CapturedRecording: Sendable {
     /// Total audio lost to skipped cycles and gaps while reopening the input.
     /// A capture that cannot measure this reports `nil`.
     public let lostAudio: Duration?
+    /// Shorter gaps hold no word. The three microphones leave one of some 13 ms where they
+    /// take over from the first.
+    public static let shortestGapWithAWord: Duration = .milliseconds(50)
+    /// Whether a word can be missing. Not where nothing was measured.
+    public var mayMissAWord: Bool { lostAudio.map { $0 >= Self.shortestGapWithAWord } ?? false }
     /// Which kind of microphone recorded this take, and at what rate. `nil`
     /// from a capture that does not know its device.
     public let microphone: TakeMicrophone?
@@ -290,13 +295,23 @@ public struct CapturedRecording: Sendable {
     public var holdsSeveralMicrophones = false
     /// What the small network said of the whole take, where it aimed it (`OreKeeper`).
     public var aimSigns: AimSigns?
+    /// The same of a take aimed piece by piece (`AimedPieces`), for each piece and where
+    /// it lies. `aimSigns` has nothing then: no sign is true of all of it.
+    public var pieceSigns: [(range: Range<Int>, signs: AimSigns)] = []
+    /// What the first of all signs speaks for. The next piece may be somebody else's, and so may the one
+    /// before it, which has none.
+    public var firstPiece: [Float]? {
+        guard let samples, let first = pieceSigns.first else { return samples }
+        let range = first.range.clamped(to: samples.indices)
+        return range.isEmpty ? nil : Array(samples[range])
+    }
     /// One-shot in-memory enroller attached only to an unbroken, unpaused, quiet,
     /// non-whispered built-in three-microphone take so verified solo owner speech
     /// can update the stored numeric direction prior (~51 KB POD, zero audio saved).
     public var quietThreeMicDirection: ThreeMicQuietDirectionEnroller? = nil
     /// Raw 48 kHz three-microphone audio kept only in memory up to 30 s when
     /// the whisper owner rule is on. Never on disk; freed right after judging,
-    /// on cancel, on "Delete all", or on "Forget my voice".
+    /// on cancel, on "Delete all", or on "Delete my voice".
     public var rawThreeMic48k: WhisperOwnerRawAudio? = nil
 
     private let readableTask: Task<URL, Error>
@@ -401,6 +416,10 @@ public enum LiveSegmentEvent: Sendable {
     /// the second recognizer alone (`EarlyReadings`). It says nothing about the
     /// take either, and does not advance `consumedSampleCount`.
     case unbroken(samples: [Float], baseOffset: Int)
+    /// The microphones of the take are joined on its way (`AimedPieces`), and a long
+    /// take will end as this sound and not as the one that comes in. Every stretch
+    /// follows the one before. For whoever reads ahead (`EarlyEnglish`).
+    case joined(samples: [Float], baseOffset: Int)
     /// A permanent overlapped piece committed when unbroken-speech streaming is
     /// enabled (`OverlappedStreamPolicy`). `samples` holds `overlap + coreCount`
     /// floats covering `[baseOffset - overlap ..< baseOffset + coreCount)`;
@@ -492,6 +511,11 @@ public protocol AudioCapturing: Sendable {
 
     /// Synthetic silence seam samples inserted when pausing (`6_400` = 400 ms).
     var pauseSeamSamples: Int { get }
+
+    /// The key of a take is up, or the take is over in another way. `true`: its microphone
+    /// hasn't begun to listen, and now never will, so nothing of what is said after the key
+    /// can get into the take. Answers at once, whatever the microphone waits for.
+    func callOffStart(of session: DictationSessionID) -> Bool
 
     /// Start recording. Returns the address of the file it goes to.
     ///
@@ -620,6 +644,7 @@ public protocol AudioCapturing: Sendable {
 extension AudioCapturing {
     public var hasPendingPreservation: Bool { false }
     public func setPaused(_ paused: Bool) -> Bool { false }
+    public func callOffStart(of session: DictationSessionID) -> Bool { false }
     public var recordedSampleCount: Int { 0 }
     public var pauseSeamSamples: Int { 6_400 }
 

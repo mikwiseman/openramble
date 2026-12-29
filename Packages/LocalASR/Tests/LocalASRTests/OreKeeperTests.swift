@@ -1,6 +1,7 @@
 import DictationCore
 import Foundation
 @testable import LocalASR
+import os
 import XCTest
 
 /// The small network that aims the MacBook's three microphones: where it works,
@@ -124,6 +125,53 @@ final class OreKeeperTests: XCTestCase {
         let off = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { false }, keepers: keepers)
         XCTAssertFalse(off.isEnabled())
         XCTAssertEqual(off.joinMode(), .live)
+    }
+
+    /// Only what was aimed and whispered can lead the next whisper, and its first seconds are enough.
+    func testOnlyAnAimedWhisperIsHandedOn() throws {
+        let keepers = OreKeeperLoader(), handed = OSAllocatedUnfairLock(initialState: [Int]())
+        try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
+        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true }, keepers: keepers)
+        provider.setWhisperListener { samples in handed.withLock { $0.append(samples.count) } }
+        let whisper = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, 0])), voice = try XCTUnwrap(AimSigns([0, 0, 0, 1, 0, 0]))
+        let seconds = { [Float](repeating: 0, count: $0 * 16_000) }
+        provider.heard(seconds(4), signs: [voice])
+        provider.heard(seconds(4), signs: [])
+        provider.heard(seconds(40), signs: [voice, whisper])
+        // Beside louder colleagues nobody knows whose voice is left.
+        provider.heard(seconds(4), signs: [try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, -3]))])
+        XCTAssertEqual(handed.withLock { $0 }, [])
+        provider.heard(seconds(4), signs: [whisper])
+        provider.heard(seconds(40), signs: [whisper, voice])
+        XCTAssertEqual(handed.withLock { $0 }, [4 * 16_000, Int(LastWhisper.longest) * 16_000])
+    }
+
+    /// Every take has the three where they are, however it is spoken. A lesson learns how one
+    /// microphone hears the person, and teaches nothing about the next whisper.
+    func testEveryTakeButALessonHasTheThreeMicrophones() throws {
+        let joined = OreThreeMicProvider(isEnabled: { true })
+        XCTAssertFalse(joined.isEnabled(), "the older way needs a voice to go by")
+        joined.knowsVoice = true
+        XCTAssertTrue(joined.isEnabled())
+        XCTAssertTrue(joined.wantsThreeMicrophones())
+        joined.hearsOneMicrophone = true
+        XCTAssertFalse(joined.wantsThreeMicrophones())
+
+        let keepers = OreKeeperLoader(), handed = OSAllocatedUnfairLock(initialState: 0)
+        try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
+        let aimed = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true }, keepers: keepers)
+        aimed.setWhisperListener { _ in handed.withLock { $0 += 1 } }
+        XCTAssertTrue(aimed.wantsThreeMicrophones())
+        aimed.hearsOneMicrophone = true
+        XCTAssertTrue(aimed.isEnabled(), "a call makes the MacBook quiet, and that is still put right")
+        XCTAssertFalse(aimed.wantsThreeMicrophones())
+        let whisper = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, 0])), take = [Float](repeating: 0, count: 32_000)
+        aimed.heard(take, signs: [whisper])
+        XCTAssertEqual(handed.withLock { $0 }, 0)
+        aimed.hearsOneMicrophone = false
+        XCTAssertTrue(aimed.wantsThreeMicrophones())
+        aimed.heard(take, signs: [whisper])
+        XCTAssertEqual(handed.withLock { $0 }, 1)
     }
 
     /// 48 kHz as the MacBook gives them: the aimed sound is exactly the take at 16 kHz.

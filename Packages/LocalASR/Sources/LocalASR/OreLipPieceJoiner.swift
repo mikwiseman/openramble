@@ -15,6 +15,10 @@ public protocol LipVisualReading: Sendable, LipJoin.LipDecoding, LipJoin.LipWord
     func begin(_ take: DictationSessionID) async -> Bool
     func feed(lip: [UInt8], face: [UInt8], frameCount: Int, for take: DictationSessionID) async -> Bool
     func finish(_ take: DictationSessionID, within deadline: Duration?) async -> Bool
+    /// Ends the film of a take that is too long to be read at once. Then `turn(to:of:)` opens
+    /// one stretch of it after another, and every answer is about that stretch alone.
+    func finishFilm(_ take: DictationSessionID, within deadline: Duration?) async -> Bool
+    func turn(to pictures: Range<Int>, of take: DictationSessionID) -> Bool
     var frameCount: Int { get }
     /// These sentences, word by word, will be asked for next. A reader that can
     /// computes them in one go; the answers stay the same.
@@ -29,6 +33,8 @@ public extension LipVisualReading {
     func expect(_ sentences: [[String]]) {}
     func prepare() {}
     func isLoaded() async -> Bool { true }
+    func finishFilm(_ take: DictationSessionID, within deadline: Duration?) async -> Bool { false }
+    func turn(to pictures: Range<Int>, of take: DictationSessionID) -> Bool { false }
 }
 
 /// The ear as `OreLipPieceJoiner` uses it: `LocalTranscriberLipEar`, or a
@@ -50,7 +56,7 @@ public protocol LipAcousticProviding: Sendable {
 private let earNBest = 8
 private let lipBeam = 10
 /// A take that has shown more pictures than this is too long for the lips.
-private let mostLivePictures = Int(LipReadingPolicy.longestTakeSeconds * LipCropSequence.targetFPS) + 1
+private let mostLivePictures = Int(LipReadingPolicy.longestWhisperSeconds * LipCropSequence.targetFPS) + 1
 
 /// Joins what the lips said with what the ear heard: `earSentences` and `say`
 /// side by side, then `slots` and `choose`.
@@ -216,19 +222,55 @@ public final class OreLipPieceJoiner<
             lookedAt = .now
         }
         return await withTaskCancellationHandler {
+            if !request.stretches.isEmpty { return await look(at: request.crops, in: request.stretches, turn: turn, until: end) }
             let seen = await look(at: request.crops, turn: turn, until: end)
             guard !turn.isStopped, let best = seen.first(where: { !$0.text.allSatisfy(\.isWhitespace) }) else { return nil }
-            return LipReading(sentence: best.text) { [weak self] in await self?.chances(of: $0, turn: turn) }
+            return LipReading(sentence: best.text, sureness: best.sureness) { [weak self] in await self?.chances(of: $0, turn: turn) }
         } onCancel: {
             self.end(request.sessionID)
         }
     }
 
+    /// Reads a long film stretch by stretch. A stretch without a word says nothing, and where that
+    /// is so of all of them, there is no answer.
+    private func look(
+        at crops: LipCropSequence, in stretches: [LipStretches.Stretch], turn: LipTurn, until end: ContinuousClock.Instant
+    ) async -> LipReading? {
+        guard await give(crops, to: turn),
+              await reader.finishFilm(turn.take, within: ContinuousClock.now.duration(to: end)) else { return nil }
+        var parts: [LipReading.Part] = [], sureness = 0.0, letters = 0.0
+        for stretch in stretches {
+            guard !stretch.pictures.isEmpty else {
+                parts.append(LipReading.Part(sentence: "", end: stretch.end) { _ in nil })
+                continue
+            }
+            let best = await awayFromThePool { [self] () -> LipJoin.LipSentence? in
+                guard ContinuousClock.now < end, reserveReader(for: turn) else { return nil }
+                defer { releaseReader() }
+                guard reader.turn(to: stretch.pictures, of: turn.take) else { return nil }
+                return LipJoin.say(decoder: reader, frameCount: reader.frameCount, beam: lipBeam)
+                    .first { !$0.text.allSatisfy(\.isWhitespace) }
+            }
+            guard !turn.isStopped, ContinuousClock.now < end else { return nil }
+            if let best {
+                sureness += best.sureness * Double(best.text.count)
+                letters += Double(best.text.count)
+            }
+            parts.append(LipReading.Part(sentence: best?.text ?? "", end: stretch.end) { [weak self] in
+                await self?.chances(of: $0, in: stretch.pictures, turn: turn)
+            })
+        }
+        guard letters > 0 else { return nil }
+        return LipReading(parts: parts, sureness: sureness / letters)
+    }
+
     /// How likely the lips find each word of each sentence, and its end.
-    private func chances(of sentences: [String], turn: LipTurn) async -> [[Double]]? {
+    /// - Parameter stretch: the pictures of a long film in which they were said.
+    private func chances(of sentences: [String], in stretch: Range<Int>? = nil, turn: LipTurn) async -> [[Double]]? {
         await awayFromThePool { [self] in
             guard reserveReader(for: turn) else { return nil }
             defer { releaseReader() }
+            if let stretch, !reader.turn(to: stretch, of: turn.take) { return nil }
             var told: [[Double]] = []
             let spoken = sentences.map { $0.split(whereSeparator: \.isWhitespace).flatMap { LipJoin.spoken(String($0)) } }
             reader.expect(spoken)
@@ -293,27 +335,31 @@ public final class OreLipPieceJoiner<
     private func look(
         at crops: LipCropSequence, turn: LipTurn, until end: ContinuousClock.Instant
     ) async -> [LipJoin.LipSentence] {
-        let take = turn.take
-        let given = lock.withLock {
-            defer { turn.live = nil }
-            return turn.live?.given(of: crops) ?? 0
-        }
-        if given == 0 {
-            guard await beginReading(turn) else { return [] }
-        }
-        if given < crops.frameCount {
-            let rest = (given * LipCropSequence.pixelsPerFrame)...
-            guard await reader.feed(
-                lip: Array(crops.lip[rest]), face: Array(crops.face[rest]),
-                frameCount: crops.frameCount - given, for: take
-            ) else { return [] }
-        }
-        guard await reader.finish(take, within: ContinuousClock.now.duration(to: end)) else { return [] }
+        guard await give(crops, to: turn),
+              await reader.finish(turn.take, within: ContinuousClock.now.duration(to: end)) else { return [] }
         return await awayFromThePool { [self] in
             guard ContinuousClock.now < end, reserveReader(for: turn) else { return [] }
             defer { releaseReader() }
             return LipJoin.say(decoder: reader, frameCount: reader.frameCount, beam: lipBeam)
         }
+    }
+
+    /// The reader has these pictures afterwards: what it was given while the key was held, if they
+    /// are the same ones, and the rest.
+    private func give(_ crops: LipCropSequence, to turn: LipTurn) async -> Bool {
+        let given = lock.withLock {
+            defer { turn.live = nil }
+            return turn.live?.given(of: crops) ?? 0
+        }
+        if given == 0 {
+            guard await beginReading(turn) else { return false }
+        }
+        guard given < crops.frameCount else { return true }
+        let rest = (given * LipCropSequence.pixelsPerFrame)...
+        return await reader.feed(
+            lip: Array(crops.lip[rest]), face: Array(crops.face[rest]),
+            frameCount: crops.frameCount - given, for: turn.take
+        )
     }
 
     /// What the ear may have heard, from the run that today's text came from.

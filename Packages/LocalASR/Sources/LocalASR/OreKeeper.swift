@@ -121,6 +121,8 @@ final class OreKeeperSession: ThreeMicSession {
     var needsVoiceLockMarks: Bool { false }
     /// It was made for whispers first of all.
     var joinsWhispers: Bool { true }
+    /// It needs no marks, so any window of a take will do.
+    var joinsPieces: Bool { true }
 
     func joinOffline(planar: [[Float]], fddt: [Float]?) -> [Float]? {
         joinedWithSigns(planar: planar, fddt: fddt)?.sound

@@ -22,6 +22,9 @@ import Foundation
 /// is known for good, for whispers only. That is a yes or a no, which the app may keep:
 /// Ramble can't tell faces apart, and nothing is learned about them. Two takes in a row in
 /// which the ears are sure of the person and the lips say something else take it back.
+///
+/// Where Ramble knows which line is being read (`OneReading`), one line that the lips say, too,
+/// shows as much.
 final class KnownMouth: @unchecked Sendable {
     /// How many letters of a sentence have to be the same.
     static let agrees = 0.5, earsAgree = 0.6
@@ -147,6 +150,16 @@ final class KnownMouth: @unchecked Sendable {
             guard !isForgotten else { return }
             accepted = now
             if proof == .forGood { know(true) }
+        }
+    }
+
+    /// It said a line that stood on the screen while the person read it (`OneReading`), and nobody
+    /// else in the room had those words.
+    func meet(now: ContinuousClock.Instant = .now) {
+        lock.withLock {
+            guard !isForgotten else { return }
+            (proven, accepted, doubts) = (now, now, 0)
+            know(true)
         }
     }
 

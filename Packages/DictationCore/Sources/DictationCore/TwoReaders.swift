@@ -20,10 +20,25 @@ public struct AimSigns: Sendable, Equatable {
     var whisper: Double { whisperBeside + whisperAlone }
     /// Everything that is done for a whisper begins here: the second reading, the lips, the
     /// question whose whisper it is.
-    var isWhisper: Bool { whisper >= Self.whisperFrom }
+    var isWhisper: Bool {
+        isOfOneMicrophone ? whisper >= Self.whisperOfOneMicrophone && nobody < 0.5 : whisper >= Self.whisperFrom
+    }
     static let whisperFrom = 0.5
+    /// The network was made for three microphones, but a whisper has no pitch in one either: it
+    /// finds most of them, unless others are louder, and hardly ever takes a voice for one.
+    static let whisperOfOneMicrophone = 0.1
     /// Nobody else speaks in the room.
     var isAlone: Bool { max(whisperAlone, voiceAlone) >= 0.5 }
+
+    /// The network got the sound of one microphone three times over (`ofOneMicrophone`).
+    private(set) var isOfOneMicrophone = false
+    /// The same for a take that only one microphone heard. How somebody spoke the network hears
+    /// there, too. Where they are it can't, so that nobody spoke to this Mac it isn't believed.
+    var ofOneMicrophone: AimSigns {
+        var signs = self
+        signs.isOfOneMicrophone = true
+        return signs
+    }
 
     /// So many decibels of the loud part are left at most where nobody spoke to this Mac.
     /// In a very quiet room the network says "nobody" about an ordinary voice, too, in 11 of
@@ -36,7 +51,32 @@ public struct AimSigns: Sendable, Equatable {
     /// Nobody spoke to this Mac. What was heard is somebody else's, or noise. Where Voice
     /// Lock heard none of the person's words either (`firstWords` is 0), the two agree.
     public func isNobody(firstWords: Int) -> Bool {
-        nobody >= Self.surelyNobody || (nobody >= 0.5 && (firstWords == 0 || kept <= Self.mostKeptOfNobody))
+        isSurelyNobody || (!isOfOneMicrophone && nobody >= 0.5 && (firstWords == 0 || kept <= Self.mostKeptOfNobody))
+    }
+
+    /// The same for a person whose voice Ramble doesn't know. Nobody tells it then that the
+    /// words are theirs, so only what is certain counts, however much of the sound is left.
+    var isSurelyNobody: Bool { !isOfOneMicrophone && nobody >= Self.surelyNobody }
+
+    /// The same of a take that was aimed piece by piece (`AimedPieces`). One piece in which
+    /// the person spoke is enough against it, and so is a moment that no piece holds.
+    public static func isNobody(_ pieces: [(range: Range<Int>, signs: AimSigns)], of count: Int, firstWords: Int) -> Bool {
+        isEveryPiece(pieces, of: count) { $0.isNobody(firstWords: firstWords) }
+    }
+
+    static func isSurelyNobody(_ pieces: [(range: Range<Int>, signs: AimSigns)], of count: Int) -> Bool {
+        isEveryPiece(pieces, of: count, \.isSurelyNobody)
+    }
+
+    private static func isEveryPiece(
+        _ pieces: [(range: Range<Int>, signs: AimSigns)], of count: Int, _ holds: (AimSigns) -> Bool
+    ) -> Bool {
+        var end = 0
+        for piece in pieces {
+            guard piece.range.lowerBound == end, holds(piece.signs) else { return false }
+            end = piece.range.upperBound
+        }
+        return end > 0 && end >= count
     }
 }
 
@@ -60,6 +100,11 @@ public enum TwoReaders {
         public init(text: String, certainty: Double, start: Double, end: Double) {
             (self.text, self.certainty, self.start, self.end) = (text, certainty, start, end)
         }
+    }
+
+    /// The words of the first one, as the second one tells them.
+    static func words(of first: ASRResult) -> [Word] {
+        first.words.map { Word(text: $0.text, certainty: 1, start: $0.start, end: $0.end) }
     }
 
     /// What becomes of a take before the second one is asked.

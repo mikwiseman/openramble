@@ -1,0 +1,304 @@
+{
+ "$comment": [
+  "Every number that Ramble shows in public about how well it hears, once.",
+  "draw.py makes the pictures from it. docs/numbers/test_numbers.py finds each number again in the page of results it comes from,",
+  "in the README and in docs/benchmarks.md. `row` is the first cell of the line in `from` that holds both.",
+  "Ramble's numbers are the ones of 0.76.0, except for the meeting room and the music, which only the engine of 19 December has read.",
+  "`other` is the best of the other makers' models and `others` how many of them read that test, Apple's among them: our own older versions stand in the same tables and don't count.",
+  "`cocktail` is CocktailASR-1, the one other model that can follow a voice. Where a test asks whose voice to follow it has a number of its own, and `other` and `others` are the rest.",
+  "A test with `bars` has a picture: the name to show, the title of the column in the results, and the number. The best of the others is always among them, and the ones people know; where a company has two models, the better one."
+ ],
+ "cocktail": {
+  "name": "CocktailASR-1",
+  "size": "17.8 GB",
+  "ramble-size": "0.9 GB"
+ },
+ "tests": {
+  "talk-over": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-TalkOver-EN",
+   "ramble": 12.45,
+   "cocktail": 6.37,
+   "other": 53.69,
+   "who": "Whisper large-v3-turbo",
+   "others": 10,
+   "bars": [
+    ["Xiaomi CocktailASR-1", "CocktailASR-1", 6.37],
+    ["OpenAI Whisper", "Whisper turbo", 53.69],
+    ["Apple's speech model", "SpeechTranscriber", 77.74]
+   ]
+  },
+  "talk-over-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-TalkOver-RU",
+   "ramble": 26.23,
+   "other": 70.73,
+   "who": "Parakeet TDT 0.6B v3",
+   "others": 10
+  },
+  "pause": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-Ramble-Pause-EN",
+   "ramble": 5.97,
+   "cocktail": 6.63,
+   "other": 15.82,
+   "who": "GigaAM Multilingual v2",
+   "others": 10,
+   "bars": [
+    ["Xiaomi CocktailASR-1", "CocktailASR-1", 6.63],
+    ["GigaAM", "GigaAM Multilingual v2", 15.82],
+    ["OpenAI Whisper", "Whisper turbo", 17.71],
+    ["Apple's speech model", "SpeechTranscriber", 33.43]
+   ]
+  },
+  "meeting-room": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "RR-LibriCSS-Overlap",
+   "ramble": 4.96,
+   "other": 7.55,
+   "who": "Cohere Transcribe 2",
+   "others": 3,
+   "bars": [
+    ["Cohere Transcribe", "Cohere-2", 7.55],
+    ["TheWhisper", "TheStage", 12.41],
+    ["OpenAI Whisper", "Whisper-v3-turbo", 23.06]
+   ]
+  },
+  "silent-cafe": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-Pause-EN",
+   "ramble": 3.81,
+   "cocktail": 112.17,
+   "other": 9.5,
+   "who": "Apple's DictationTranscriber",
+   "others": 10,
+   "unit": "words a minute",
+   "other-from": "research/crowded-rooms-2026-12/results/apple-macos-27.md",
+   "bars": [
+    ["Apple's speech model", "DictationTranscriber", 9.5],
+    ["OpenAI Whisper", "Whisper large-v3", 104.09],
+    ["Xiaomi CocktailASR-1", "CocktailASR-1", 112.17]
+   ]
+  },
+  "silent-cafe-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-Pause-RU",
+   "ramble": 3.96,
+   "other": 4.32,
+   "who": "Apple's DictationTranscriber",
+   "others": 10,
+   "unit": "words a minute",
+   "other-from": "research/crowded-rooms-2026-12/results/apple-macos-27.md"
+  },
+  "silent": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-Bystander-EN",
+   "ramble": 25.74,
+   "cocktail": 31.68,
+   "other": 133.82,
+   "who": "Apple's DictationTranscriber",
+   "others": 10,
+   "unit": "words a minute",
+   "other-from": "research/crowded-rooms-2026-12/results/apple-macos-27.md",
+   "bars": [
+    ["Xiaomi CocktailASR-1", "CocktailASR-1", 31.68],
+    ["Apple's speech model", "DictationTranscriber", 133.82],
+    ["OpenAI Whisper", "Whisper large-v3", 153.56]
+   ]
+  },
+  "silent-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-Bystander-RU",
+   "ramble": 14.79,
+   "other": 67.88,
+   "who": "Apple's DictationTranscriber",
+   "others": 10,
+   "unit": "words a minute",
+   "other-from": "research/crowded-rooms-2026-12/results/apple-macos-27.md"
+  },
+  "cafe": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-Cafe-EN",
+   "ramble": 11.93,
+   "other": 7.64,
+   "who": "Cohere Transcribe 2",
+   "others": 8,
+   "bars": [
+    ["Cohere Transcribe", "Cohere 2", 7.64],
+    ["Xiaomi CocktailASR-1", "CocktailASR-1", 11.64],
+    ["OpenAI Whisper", "Whisper large-v3", 17.5]
+   ]
+  },
+  "cafe-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-Cafe-RU",
+   "ramble": 28.85,
+   "other": 12.74,
+   "who": "GigaAM Multilingual v2",
+   "others": 9
+  },
+  "quiet": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "H-Quiet-EN",
+   "ramble": 2.61,
+   "other": 2.0,
+   "who": "Cohere Transcribe 2",
+   "others": 10,
+   "bars": [
+    ["Cohere Transcribe", "Cohere 2", 2.0],
+    ["OpenAI Whisper", "Whisper large-v3", 2.94],
+    ["Xiaomi CocktailASR-1", "CocktailASR-1", 3.4],
+    ["Apple's speech model", "SpeechTranscriber", 3.9]
+   ]
+  },
+  "quiet-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "H-Quiet-RU",
+   "ramble": 6.61,
+   "other": 1.51,
+   "who": "GigaAM Multilingual v2",
+   "others": 9
+  },
+  "music": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md",
+   "row": "CR-LoudMusic-EN",
+   "ramble": 6.44,
+   "other": 4.27,
+   "who": "Cohere Transcribe 2",
+   "others": 3
+  },
+  "english-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "H-Switch-EN-RU",
+   "ramble": 3.88,
+   "other": 7.16,
+   "who": "GigaAM v4",
+   "others": 9
+  },
+  "english-spanish": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "H-Switch-EN-ES",
+   "ramble": 2.99,
+   "other": 12.91,
+   "who": "Qwen3-ASR",
+   "others": 8,
+   "bars": [
+    ["Alibaba Qwen3-ASR", "Qwen3-ASR", 12.91],
+    ["Nvidia Parakeet", "Parakeet Ultra", 14.79],
+    ["OpenAI Whisper", "Whisper large-v3", 48.14]
+   ]
+  },
+  "english-german": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "H-Switch-EN-DE",
+   "ramble": 4.25,
+   "other": 10.51,
+   "who": "Parakeet Ultra",
+   "others": 8
+  },
+  "english-french": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "H-Switch-EN-FR",
+   "ramble": 4.67,
+   "other": 9.23,
+   "who": "Parakeet Ultra",
+   "others": 8
+  },
+  "english-russian-greek": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "H-Switch-EN-RU-EL",
+   "ramble": 6.05,
+   "other": 33.25,
+   "who": "Parakeet Ultra",
+   "others": 7
+  },
+  "sounds": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-Sounds-Open",
+   "ramble": 17.4,
+   "other": 24.4,
+   "who": "GigaAM Multilingual v2",
+   "others": 8,
+   "unit": "words for 100 recordings"
+  },
+  "greek": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "H-Greek-Quiet",
+   "ramble": 7.68,
+   "other": 5.96,
+   "who": "Cohere Transcribe 2",
+   "others": 7
+  },
+  "pause-russian": {
+   "from": "research/crowded-rooms-2026-12/results/voice-v5.1-engine-0.76.md",
+   "row": "CR-Ramble-Pause-RU",
+   "ramble": 19.73,
+   "other": 21.52,
+   "who": "GigaAM v4",
+   "others": 9
+  }
+ },
+ "apple": {
+  "$comment": [
+   "The better of the two speech models that macOS offers to apps, in each test. Not the microphone key: see `not-the-key`.",
+   "SpeechTranscriber has no Russian, so there it's always DictationTranscriber. `off` is Ramble without Only me. Ramble with it stands in `tests` under the same name."
+  ],
+  "from": "research/crowded-rooms-2026-12/results/apple-macos-27.md",
+  "name": "Apple's speech models for apps",
+  "system": "macOS 27.3.1",
+  "not-the-key": "In English, the microphone key of a Mac with an M3 chip or later uses a newer model of Apple's, which isn't measured.",
+  "tests": {
+   "talk-over": {
+    "apple": 77.74,
+    "who": "SpeechTranscriber",
+    "off": 75.37
+   },
+   "pause": {
+    "apple": 33.43,
+    "who": "SpeechTranscriber",
+    "off": 27.86
+   },
+   "silent": {
+    "apple": 133.82,
+    "who": "DictationTranscriber",
+    "off": 154.41
+   },
+   "quiet": {
+    "apple": 3.9,
+    "who": "SpeechTranscriber",
+    "off": 2.61
+   },
+   "silent-cafe": {
+    "apple": 9.5,
+    "who": "DictationTranscriber",
+    "off": 41.54
+   },
+   "silent-cafe-russian": {
+    "apple": 4.32,
+    "who": "DictationTranscriber",
+    "off": 38.03
+   },
+   "silent-russian": {
+    "apple": 67.88,
+    "who": "DictationTranscriber",
+    "off": 86.67
+   },
+   "talk-over-russian": {
+    "apple": 79.41,
+    "who": "DictationTranscriber",
+    "off": 81.95
+   }
+  }
+ },
+ "engine": {
+  "from": "research/ore-bench-2026-12/BOARD.md",
+  "rows": [
+   ["Ramble", 52.8],
+   ["FluidAudio", 59.6],
+   ["transcribe.cpp", 100.2],
+   ["parakeet-mlx", 161.9]
+  ],
+  "$comment": "Milliseconds for ten seconds of speech, on a Mac with an M4 Pro."
+ },
+ "better": "The shorter the bar, the better."
+}

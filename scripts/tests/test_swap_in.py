@@ -1,4 +1,7 @@
 """A private build in the installed Ramble's place: what changes, what stays, and the way back."""
+import datetime
+import hashlib
+import json
 import os
 import plistlib
 import subprocess
@@ -229,6 +232,129 @@ class SwapIn(unittest.TestCase):
         self.assertEqual(self.everything(), self.before)
         self.assertEqual([file.name for file in self.open.iterdir()], ["7"], "the Ramble that is open stays open, and nothing else")
         self.assertFalse((self.home / ".openramble").exists())
+
+
+OF_THE_IMAGE = {
+    # What is in the image lies in a folder beside it.
+    "hdiutil": '[[ "$1" != attach ]] || cp -R "$HOME/in-the-image/." "${@: -1}"; [[ "$1" != detach ]] || rm -r "$2"/*',
+    "pmset": 'cat "$HOME/awake" 2> /dev/null; exit 0',
+}
+
+
+class Bring(unittest.TestCase):
+    """scripts/bring.py: a finished early version comes at a quiet moment, and there is a way back."""
+
+    write, program = SwapIn.write, SwapIn.program
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name).resolve()
+        self.apps, self.open = self.home / "Applications", self.home / "open"
+        # In the made-up home that HOME names, like everything else here.
+        self.support = self.home / "Library/Application Support"
+        self.data = self.support / "OpenRamble"
+        self.open.mkdir()
+        for name, words in {**PROGRAMS, **OF_THE_IMAGE}.items():
+            self.write(self.home / "bin" / name, f"#!/bin/bash\n{words}\n".encode()).chmod(0o755)
+        self.write(self.home / "bin/sitecustomize.py", b"import time\ntime.sleep = lambda _: None\n")
+        self.program(self.apps / "OpenRamble.app", "156.1", b"old")
+        self.write(self.home / "is.waiwai.dictation.plist", plistlib.dumps({"voiceLockEnabled": True, "lipReadingEnabled": True}))
+        for file in ("History/history.json", "voice-lock-profile.json", "Models/voice/a.gguf", "Models/Personal/voice.json"):
+            self.write(self.data / file, file.encode())
+        self.write(self.data / "crash-recovery-drafts.json", b"[ ]\n")
+        self.noted(("dictationInserting", 700), ("dictationCompleted", 699), ("dictationLips", 698))
+        self.write(self.open / "4711", str(self.apps / "OpenRamble.app/Contents/MacOS").encode())
+        self.waits("156.2")
+
+    def waits(self, number, words=b"new", tested=True):
+        """What early.py leaves of a version that isn't out yet."""
+        self.program(self.home / "in-the-image/OpenRamble.app", number, words)
+        place = self.home / ".openramble/early/tried" / number
+        image = self.write(place / "OpenRamble.dmg", number.encode())
+        symbols = self.write(place / "symbols.zip", b"s")
+        self.write(place / "made.json", json.dumps({
+            "number": number, "commit": "c" * 40, "image": str(image), "symbols": str(symbols), "signature": "s",
+            "sha256": hashlib.sha256(number.encode()).hexdigest(), "tested": tested}).encode())
+
+    def noted(self, *events):
+        now = datetime.datetime.now(datetime.timezone.utc)
+        self.write(self.data / "SupportLogs/events-2026-12-29.jsonl", "".join(json.dumps(
+            {"time": (now - datetime.timedelta(seconds=ago)).strftime("%Y-%m-%dT%H:%M:%SZ"), "event": event}) + "\n"
+            for event, ago in events).encode())
+
+    def bring(self, *words):
+        return subprocess.run(
+            [sys.executable, ROOT / "scripts/bring.py", "--applications", self.apps, "--minutes", "0", *words],
+            capture_output=True, text=True, env={**os.environ, "PATH": f"{self.home}/bin:{os.environ['PATH']}",
+                                                 "HOME": str(self.home), "OPEN": str(self.open), "PYTHONPATH": str(self.home / "bin")})
+
+    def now(self):
+        return (self.apps / "OpenRamble.app/Contents/MacOS/OpenRamble").read_bytes(), len(list(self.open.iterdir()))
+
+    def test_it_comes_in_and_goes_back(self):
+        done = self.bring()
+        self.assertEqual((done.returncode, self.now()), (0, (b"new", 1)), done.stderr)
+        self.assertIn("This Mac has 156.2", done.stdout)
+        self.assertIn("are all there", done.stdout)
+        self.assertFalse(list((self.home / ".openramble").rglob("Personal")))
+        self.write(self.data / "History/history.json", b"dictated since")
+        done = self.bring("back")
+        self.assertEqual((done.returncode, self.now()), (0, (b"old", 1)), done.stderr)
+        self.assertEqual((self.data / "History/history.json").read_bytes(), b"dictated since")
+        self.assertTrue(plistlib.loads((self.home / "is.waiwai.dictation.plist").read_bytes())["lipReadingEnabled"])
+
+    def test_the_data_of_before_comes_back_if_somebody_asks(self):
+        self.assertEqual(self.bring("156.2").returncode, 0)
+        self.write(self.data / "History/history.json", b"dictated since")
+        done = self.bring("back", "156.2", "--with-old-data")
+        self.assertEqual((done.returncode, (self.data / "History/history.json").read_bytes()), (0, b"History/history.json"), done.stderr)
+
+    def test_nothing_happens_while_somebody_needs_ramble(self):
+        def dictating(): self.noted(("dictationListening", 600), ("recognitionFallback", 500))
+        def just_now(): self.noted(("dictationCompleted", 20))
+        def draft(): self.write(self.data / "crash-recovery-drafts.json", b'[{"id": 1}]')
+        def recording(): (self.data / "Recordings/.incomplete/one").mkdir(parents=True)
+        def call(): self.write(self.open / "1", b"/Applications/zoom.us.app/Contents/Frameworks/CptHost.app")
+        def listening(): self.write(self.home / "awake", b"com.apple.audio.BuiltInMicrophoneDevice.context.preventuseridlesleep")
+        for step, why in ((dictating, "a dictation"), (just_now, "did something 2"), (draft, "a draft"), (recording, "a recording"),
+                          (call, "a Zoom call"), (listening, "listens to the microphone")):
+            with self.subTest(why):
+                self.setUp()
+                step()
+                done = self.bring()
+                self.assertIn(why, done.stderr)
+                self.assertIn("Nothing was changed", done.stderr)
+                self.assertEqual((done.returncode, self.now()[0]), (1, b"old"))
+                self.assertFalse((self.home / ".openramble/before-156.2").exists())
+
+    def test_one_that_nobody_tested_waits_for_the_word(self):
+        self.waits("156.3", tested=False)
+        for word, came in (("failure", False), ("success", True)):
+            said = json.dumps([{"context": "round", "state": word}])
+            self.write(self.home / "bin/gh", f"#!/bin/bash\necho '{said}'\n".encode()).chmod(0o755)
+            done = self.bring()
+            self.assertEqual((done.returncode == 0, self.now()[0]), (came, b"new" if came else b"old"), done.stderr)
+
+    def test_one_that_does_not_stay_open_is_taken_back(self):
+        self.waits("156.3", b"exit(0)")
+        done = self.bring()
+        self.assertIn("156.1 is back", done.stderr)
+        self.assertEqual((done.returncode, self.now()), (1, (b"old", 1)))
+
+    def test_only_a_newer_one_that_waits_here(self):
+        self.assertIn("No such image", self.bring("156.9").stderr)
+        self.program(self.apps / "OpenRamble.app", "157", b"old")
+        self.assertIn("not newer", self.bring().stderr)
+        self.assertIn("Nothing was kept", self.bring("back").stderr)
+        self.assertEqual(self.now(), (b"old", 1))
+
+    def test_ramble_still_calls_it_that(self):
+        """The words by which the journal says that a dictation goes on."""
+        journal = (ROOT / "apps/macos/OpenRamble/System/DictationLogFile.swift").read_text()
+        for word in ("dictationPreparing", "dictationListening", "dictationTranscribing", "dictationInserting",
+                     "dictationIdle", "dictationCompleted", "dictationFailed"):
+            self.assertRegex(journal, rf"case [^\n]*\b{word}\b")
 
 
 if __name__ == "__main__":

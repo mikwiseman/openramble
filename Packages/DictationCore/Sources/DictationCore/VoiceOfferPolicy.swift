@@ -49,12 +49,30 @@ public enum VoiceOfferKind: String, Codable, Sendable, Equatable, CaseIterable {
     /// A voice is taught, no whispered sample exists yet, and the take sounded
     /// whispered.
     case whisper
+    /// A voice is taught, everybody is written, and somebody else was clearly heard.
+    case onlyMe
     /// Somebody whispered English, a second model writes it, and Ramble doesn't
     /// know their whisper. Said once, whether or not a voice is taught.
     case firstWhisper
     /// Somebody whispered English, and the better model for it isn't on this Mac.
     /// Nothing is downloaded without their click.
     case betterEnglish
+    /// The same for Russian.
+    case betterRussian
+
+    /// The better model for `language`.
+    public init(better language: SecondEar.Language) {
+        self = language == .english ? .betterEnglish : .betterRussian
+    }
+
+    /// The language of the model that is offered, if it is one.
+    public var model: SecondEar.Language? {
+        switch self {
+        case .betterEnglish: .english
+        case .betterRussian: .russian
+        case .voice, .whisper, .onlyMe, .firstWhisper: nil
+        }
+    }
 }
 
 /// Pure acoustic and speaker-count gates deciding whether a finished take
@@ -267,40 +285,51 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
 
     public var voice: Counter
     public var whisper: Counter
+    public var onlyMe: Counter
     public var firstWhisper: Counter
     public var betterEnglish: Counter
+    public var betterRussian: Counter
 
     public init(
-        voice: Counter = Counter(), whisper: Counter = Counter(), firstWhisper: Counter = Counter(),
-        betterEnglish: Counter = Counter()
+        voice: Counter = Counter(), whisper: Counter = Counter(), onlyMe: Counter = Counter(),
+        firstWhisper: Counter = Counter(),
+        betterEnglish: Counter = Counter(), betterRussian: Counter = Counter()
     ) {
         self.voice = voice
         self.whisper = whisper
+        self.onlyMe = onlyMe
         self.firstWhisper = firstWhisper
         self.betterEnglish = betterEnglish
+        self.betterRussian = betterRussian
     }
 
     private enum CodingKeys: String, CodingKey {
         case voice
         case whisper
+        case onlyMe
         case firstWhisper
         case betterEnglish
+        case betterRussian
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         voice = try container.decodeIfPresent(Counter.self, forKey: .voice) ?? Counter()
         whisper = try container.decodeIfPresent(Counter.self, forKey: .whisper) ?? Counter()
+        onlyMe = try container.decodeIfPresent(Counter.self, forKey: .onlyMe) ?? Counter()
         firstWhisper = try container.decodeIfPresent(Counter.self, forKey: .firstWhisper) ?? Counter()
         betterEnglish = try container.decodeIfPresent(Counter.self, forKey: .betterEnglish) ?? Counter()
+        betterRussian = try container.decodeIfPresent(Counter.self, forKey: .betterRussian) ?? Counter()
     }
 
     public func counter(for kind: VoiceOfferKind) -> Counter {
         switch kind {
         case .voice: voice
         case .whisper: whisper
+        case .onlyMe: onlyMe
         case .firstWhisper: firstWhisper
         case .betterEnglish: betterEnglish
+        case .betterRussian: betterRussian
         }
     }
 
@@ -310,9 +339,14 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
         voice.lastShownAt = now
     }
 
+    /// Somebody who has just turned "Only me" off wants to write everyone.
+    public mutating func recordTurnedOff(at now: Date) {
+        onlyMe.lastShownAt = now
+    }
+
     /// Most recent timestamp any voice/whisper offer was shown.
     public var lastShownAt: Date? {
-        [voice, whisper, firstWhisper, betterEnglish].compactMap(\.lastShownAt).max()
+        [voice, whisper, onlyMe, firstWhisper, betterEnglish, betterRussian].compactMap(\.lastShownAt).max()
     }
 
     public mutating func recordShown(_ kind: VoiceOfferKind, at now: Date) {
@@ -323,12 +357,18 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
         case .whisper:
             whisper.shownCount += 1
             whisper.lastShownAt = now
+        case .onlyMe:
+            onlyMe.shownCount += 1
+            onlyMe.lastShownAt = now
         case .firstWhisper:
             firstWhisper.shownCount += 1
             firstWhisper.lastShownAt = now
         case .betterEnglish:
             betterEnglish.shownCount += 1
             betterEnglish.lastShownAt = now
+        case .betterRussian:
+            betterRussian.shownCount += 1
+            betterRussian.lastShownAt = now
         }
     }
 
@@ -338,10 +378,14 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
             voice.notNowCount += 1
         case .whisper:
             whisper.notNowCount += 1
+        case .onlyMe:
+            onlyMe.notNowCount += 1
         case .firstWhisper:
             firstWhisper.notNowCount += 1
         case .betterEnglish:
             betterEnglish.notNowCount += 1
+        case .betterRussian:
+            betterRussian.notNowCount += 1
         }
     }
 }
@@ -353,10 +397,12 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
 /// - Voice offer: another voice was clearly heard and no voice is taught yet.
 /// - Whisper offer: the take sounded whispered, a voice is taught, and no
 ///   whispered sample exists yet.
+/// - Only me: another voice was clearly heard, the person's own is taught, and everybody
+///   is written. Not on the day on which they turned it off.
 /// - First whisper: whoever has the English model and whispers English hears once
 ///   that Ramble can learn it. A taught whisper is followed more closely.
-/// - Better English: whoever whispers English without that model is asked once whether
-///   they want it, and once more on another day if they said nothing.
+/// - Better English, better Russian: whoever whispers in one of them without its model is
+///   asked once whether they want it, and once more on another day if they said nothing.
 /// - At most once a day (`minimumInterval = 86_400` s), measured via the
 ///   explicit `now` clock parameter.
 /// - At most three times in all per offer kind, the first whisper once.
@@ -372,8 +418,8 @@ public enum VoiceOfferPolicy {
     public static func maxTotalOffers(of kind: VoiceOfferKind) -> Int {
         switch kind {
         case .firstWhisper: 1
-        case .betterEnglish: 2
-        case .voice, .whisper: maxTotalOffers
+        case .betterEnglish, .betterRussian: 2
+        case .voice, .whisper, .onlyMe: maxTotalOffers
         }
     }
 
@@ -388,9 +434,9 @@ public enum VoiceOfferPolicy {
     /// Number of explicit "Not now" clicks after which that offer never returns.
     public static let maxNotNowDismissals = 2
 
-    /// About a download one "Not now" is an answer. The switch stays in Settings.
+    /// About a download one "Not now" is an answer, and about a switch that is always in sight.
     public static func maxNotNowDismissals(of kind: VoiceOfferKind) -> Int {
-        kind == .betterEnglish ? 1 : maxNotNowDismissals
+        kind.model != nil || kind == .onlyMe ? 1 : maxNotNowDismissals
     }
 
     public struct Context: Sendable, Equatable {
@@ -404,8 +450,10 @@ public enum VoiceOfferPolicy {
         public var isOverlayBusy: Bool
         /// The take passed `mayOfferFirstWhisper`.
         public var isFirstWhisper: Bool
-        /// The take was English, and the better model for it can be had and isn't here.
-        public var lacksBetterEnglish: Bool
+        /// Whether only the person's own voice is written.
+        public var isOnlyMe: Bool
+        /// The language of the take, where the better model for it can be had and isn't here.
+        public var lacksModel: SecondEar.Language?
 
         public init(
             canTellVoices: Bool,
@@ -417,7 +465,8 @@ public enum VoiceOfferPolicy {
             isRecording: Bool,
             isOverlayBusy: Bool = false,
             isFirstWhisper: Bool = false,
-            lacksBetterEnglish: Bool = false
+            isOnlyMe: Bool = true,
+            lacksModel: SecondEar.Language? = nil
         ) {
             self.canTellVoices = canTellVoices
             self.hasTaughtVoice = hasTaughtVoice
@@ -428,7 +477,8 @@ public enum VoiceOfferPolicy {
             self.isRecording = isRecording
             self.isOverlayBusy = isOverlayBusy
             self.isFirstWhisper = isFirstWhisper
-            self.lacksBetterEnglish = lacksBetterEnglish
+            self.isOnlyMe = isOnlyMe
+            self.lacksModel = lacksModel
         }
     }
 
@@ -488,17 +538,20 @@ public enum VoiceOfferPolicy {
         state: VoiceOfferState,
         now: Date
     ) -> Decision {
-        let offersEnglish = context.lacksBetterEnglish && context.soundsWhispered
-        guard context.canTellVoices || offersEnglish else { return .suppress(.cannotTellVoices) }
+        let model = context.soundsWhispered ? context.lacksModel.map(VoiceOfferKind.init(better:)) : nil
+        guard context.canTellVoices || model != nil else { return .suppress(.cannotTellVoices) }
         guard !context.isRecording else { return .suppress(.recording) }
         guard !context.isOverFullScreenTalk else { return .suppress(.fullScreenTalk) }
         guard !context.isOverlayBusy else { return .suppress(.overlayBusy) }
         // First the model that hears whispers better, and then the lesson that it learns from.
-        if offersEnglish {
-            return canOffer(.betterEnglish, state: state, now: now).map(Decision.suppress) ?? .offer(.betterEnglish)
+        if let model {
+            return canOffer(model, state: state, now: now).map(Decision.suppress) ?? .offer(model)
         }
         if context.isFirstWhisper, context.soundsWhispered, !context.hasWhisperedSample {
             return canOffer(.firstWhisper, state: state, now: now).map(Decision.suppress) ?? .offer(.firstWhisper)
+        }
+        if context.hasTaughtVoice, !context.isOnlyMe, context.anotherVoiceHeard {
+            return canOffer(.onlyMe, state: state, now: now).map(Decision.suppress) ?? .offer(.onlyMe)
         }
         guard let kind = eligibleKind(
             canTellVoices: context.canTellVoices,
@@ -510,7 +563,7 @@ public enum VoiceOfferPolicy {
         switch kind {
         case .voice:
             guard context.anotherVoiceHeard else { return .suppress(.noSignal) }
-        case .whisper, .firstWhisper, .betterEnglish:
+        case .whisper, .onlyMe, .firstWhisper, .betterEnglish, .betterRussian:
             guard context.soundsWhispered else { return .suppress(.noSignal) }
         }
         if let suppression = canOffer(kind, state: state, now: now) {
@@ -534,27 +587,30 @@ public enum VoiceOfferPolicy {
     }
 }
 
-/// Visible offer sentences. The whisper messages are localized in all 26
-/// languages via `Localizable.strings`; the voice offer stays unchanged.
+/// Visible offer sentences, in all 26 languages via `Localizable.strings`.
 public enum VoiceOfferCopy {
     public static func message(
         for kind: VoiceOfferKind,
         language: AppLanguage = L10n.shared.language
     ) -> String {
-        switch (kind, language) {
-        case (.voice, .russian):
-            return "Рядом говорил кто-то ещё. Научите Ramble своему голосу, и он запишет только вас."
-        case (.voice, _):
-            return "Someone else was talking. Teach Ramble your voice, and it writes only you."
-        case (.whisper, _):
+        switch kind {
+        case .voice:
             return L10n.tr(
-                "Ramble doesn’t know your whisper yet. Your recording is in History.",
+                "Someone else was talking. Add your voice, and Ramble leaves out most of what others say.", language: language
+            )
+        case .whisper:
+            return L10n.tr(
+                "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.",
                 language: language
             )
-        case (.firstWhisper, _):
+        case .onlyMe:
+            return L10n.tr("Someone else was talking. Ramble can leave out most of that.", language: language)
+        case .firstWhisper:
             return L10n.tr("Whispering? Ramble makes fewer mistakes once it knows your whisper.", language: language)
-        case (.betterEnglish, _):
-            return L10n.tr("Whispering? Ramble can make fewer mistakes in English.", language: language)
+        case .betterEnglish:
+            return L10n.tr("Whispering in English? A better speech model makes fewer mistakes.", language: language)
+        case .betterRussian:
+            return L10n.tr("Whispering in Russian? You can try a second speech model.", language: language)
         }
     }
 }

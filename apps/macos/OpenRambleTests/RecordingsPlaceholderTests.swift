@@ -65,7 +65,7 @@ final class RecordingsPlaceholderTests: XCTestCase {
         )
         XCTAssertEqual(
             RecordingsPlaceholder.degradedNote(for: meeting),
-            "The other side of this call was recorded. Your microphone was not captured."
+            "The others in this call were recorded. Your microphone wasn’t."
         )
         let both = MeetingRecordingMetadata(
             startedAt: Date(),
@@ -74,14 +74,14 @@ final class RecordingsPlaceholderTests: XCTestCase {
         )
         XCTAssertEqual(
             RecordingsPlaceholder.degradedNote(for: both),
-            "Neither your microphone nor the other side of this call was captured."
+            "Neither you nor the others in this call were recorded."
         )
         let voice = MeetingRecordingMetadata(
             startedAt: Date(),
             microphoneEverDeliveredAudio: false,
             systemAudio: SystemAudioSummary(wasRequested: false)
         )
-        XCTAssertEqual(RecordingsPlaceholder.degradedNote(for: voice), "Your microphone was not captured.")
+        XCTAssertEqual(RecordingsPlaceholder.degradedNote(for: voice), "Your microphone wasn’t recorded.")
         let unknown = MeetingRecordingMetadata(
             startedAt: Date(),
             microphoneEverDeliveredAudio: nil,

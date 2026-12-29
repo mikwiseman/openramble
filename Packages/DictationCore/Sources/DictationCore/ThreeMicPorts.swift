@@ -39,11 +39,11 @@ public enum ThreeMicSettings {
     /// Private file in Application Support storing the quiet-learned 1,025-bin
     /// owner direction relative transfer function prior (~51 KB POD, zero audio
     /// and no voiceprint). Mode `0600`, excluded from backups, removed by
-    /// "Forget my voice" and "Delete all".
+    /// "Delete my voice" and "Delete all".
     public static let directionPriorFileName = "three-mic-direction.orr1"
     /// Private file in Application Support storing the quiet-learned owner mouth
     /// place for the whisper owner judge (64 KB POD, zero audio and no voiceprint).
-    /// Mode `0600`, excluded from backups, removed by "Forget my voice" and "Delete all".
+    /// Mode `0600`, excluded from backups, removed by "Delete my voice" and "Delete all".
     public static let whisperOwnerPlaceFileName = "whisper-owner-place.orr1"
     /// How much louder a raw channel is made for everything after the join.
     ///
@@ -272,6 +272,10 @@ public protocol ThreeMicSession: Sendable {
     /// Whether a whispered take is joined, too. `false` unless it says otherwise:
     /// then a whisper is read from one microphone.
     var joinsWhispers: Bool { get }
+    /// Whether a take too long to be joined at once is joined piece by piece while it
+    /// grows (`AimedPieces`). `false` unless it says otherwise: then such a take is
+    /// read from one microphone.
+    var joinsPieces: Bool { get }
     /// `joinOffline`, with what the session can say of the take besides.
     func joinedWithSigns(planar: [[Float]], fddt: [Float]?) -> (sound: [Float], signs: AimSigns?)?
 
@@ -346,8 +350,15 @@ public protocol ThreeMicCaptureProvider: Sendable {
     /// Current state of the hidden whisper experiment and its readiness.
     func isWhisperOwnerEnabled() -> Bool
 
+    /// Whether takes are to have them. `true` unless a lesson is heard.
+    func wantsThreeMicrophones() -> Bool
+
+    /// A take that the network aimed is over: its 16 kHz sound, and what the network said of it
+    /// or of each of its pieces.
+    func heard(_ samples: [Float], signs: [AimSigns])
+
     /// Registers a hook that immediately frees the active take's raw 48 kHz
-    /// three-microphone buffer on "Delete all" or "Forget my voice".
+    /// three-microphone buffer on "Delete all" or "Delete my voice".
     func registerRawAudioDiscard(
         for session: DictationSessionID,
         _ discard: @escaping @Sendable () -> Void
@@ -396,6 +407,7 @@ public extension ThreeMicLiveSession {
 public extension ThreeMicSession {
     var needsVoiceLockMarks: Bool { true }
     var joinsWhispers: Bool { false }
+    var joinsPieces: Bool { false }
     func joinedWithSigns(planar: [[Float]], fddt: [Float]?) -> (sound: [Float], signs: AimSigns?)? {
         joinOffline(planar: planar, fddt: fddt).map { ($0, nil) }
     }
@@ -408,6 +420,9 @@ public extension ThreeMicSession {
 }
 
 public extension ThreeMicCaptureProvider {
+    func wantsThreeMicrophones() -> Bool { true }
+    func heard(_: [Float], signs _: [AimSigns]) {}
+
     func isWhisperOwnerEnabled() -> Bool { false }
     func registerRawAudioDiscard(
         for _: DictationSessionID,

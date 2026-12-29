@@ -513,7 +513,8 @@ public actor OreSpeakerEngine {
     /// per-step raw long-window spoken vs whispered likenesses for `WhisperMode`
     /// in the same pass. Where those say the owner does not whisper, the take is
     /// read against the other marks alone, so a whispered mark changes nothing
-    /// in ordinary speech. A single zero-handicap mark stays bit-identical to
+    /// in ordinary speech, and where they do, without the handicap
+    /// (`WhisperMode.marks`). A single zero-handicap mark stays bit-identical to
     /// the legacy path.
     public func buildConditioning(
         samples: [Float],
@@ -535,10 +536,11 @@ public actor OreSpeakerEngine {
             whisperedIndex: whisperedIdx
         )
         var made: SpeakerConditioning? = both.made
-        let others = protos.filter { $0.slot != .whispered }
         let isWhispered = WhisperMode.assess(hasWhisperedMark: true, steps: steps).isActive
-        if !others.isEmpty, !isWhispered {
-            made = conditioning(samples: samples, protos: others, profile: profile, modelDirectory: modelDirectory)?.made
+        let marks = WhisperMode.marks(protos, isActive: isWhispered)
+        if !marks.isEmpty, marks != protos {
+            let again = conditioning(samples: samples, protos: marks, profile: profile, modelDirectory: modelDirectory)?.made
+            made = again ?? (isWhispered ? both.made : nil)
         }
         return made.flatMap {
             var whole = SpeakerConditioning(ownerEmbedding: $0.ownerEmbedding, fddt: $0.fddt, whisperSteps: steps)

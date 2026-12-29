@@ -24,23 +24,31 @@ struct Experiment: Identifiable, Sendable {
     /// Whether everybody has it, in every version, and not only who tries new things
     /// early. Whoever once turned it off keeps it off, and finds its row in Settings.
     var isForEverybody = false
+    /// Whether it lives on the three microphones that only a MacBook has, or on the lip
+    /// reader, which is offered only beside them.
+    var needsMacBook = false
 
     /// The small network aims the MacBook's three microphones at the person
-    /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`).
+    /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`). macOS gives the three
+    /// when a take is over, for a minute, so the first take after a pause has the ordinary
+    /// microphone (`MicrophoneOwner`). Everybody can have it, but it waits for them until real
+    /// takes on a MacBook show no hole and no lost first word.
     static let aimAtMe = Experiment(
         id: "aimAtMe",
-        title: { L10n.mac("Whisper beside people", language: $0) },
-        sentence: { L10n.mac("The MacBook aims its three microphones at you. Helps most when you whisper and others talk", language: $0) },
-        startsOn: true,
-        isForEverybody: true
+        title: { L10n.mac("Aim the microphones at me", language: $0) },
+        sentence: { L10n.mac("When you dictate again within a minute, your MacBook hears more of you and less of the room", language: $0) },
+        startsOn: false,
+        isForEverybody: true,
+        needsMacBook: true
     )
 
     /// Whose whisper it is, heard from where it comes (`WhisperOwnerRule`).
     static let whisperOwner = Experiment(
         id: "whisperOwner",
-        title: { L10n.mac("Tell my whisper from others", language: $0) },
-        sentence: { L10n.mac("Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first", language: $0) },
-        startsOn: false
+        title: { L10n.mac("Leave out other people’s whispers", language: $0) },
+        sentence: { L10n.mac("First add your voice and your whisper. Ramble also learns where you sit", language: $0) },
+        startsOn: false,
+        needsMacBook: true
     )
 
     /// TheWhisper instead of GigaAM behind "More accurate Russian" (`TheWhisperEar`).
@@ -48,7 +56,7 @@ struct Experiment: Identifiable, Sendable {
     static let otherRussian = Experiment(
         id: "otherRussian",
         title: { L10n.mac("Another model for Russian", language: $0) },
-        sentence: { L10n.mac("“More accurate Russian” then uses TheWhisper instead of GigaAM", language: $0) },
+        sentence: { L10n.mac("“More accurate Russian” then uses another speech model, TheWhisper", language: $0) },
         startsOn: false,
         asksThePerson: true
     )
@@ -60,18 +68,42 @@ struct Experiment: Identifiable, Sendable {
         title: { L10n.mac("Whisper in other languages", language: $0) },
         sentence: {
             L10n.mac(
-                "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first",
+                "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first",
                 language: $0
             )
         },
         startsOn: true
     )
 
+    /// Where nobody was heard the lips are asked alone, and their guess waits for a click
+    /// (`OnlyLips`). Such a take had no words at all, so it can lose none. But it works only
+    /// sometimes, so it waits until somebody wants it.
+    static let onlyLips = Experiment(
+        id: "onlyLips",
+        title: { L10n.mac("Dictate without a sound", language: $0) },
+        sentence: {
+            L10n.mac(
+                "Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”",
+                language: $0
+            )
+        },
+        startsOn: false,
+        asksThePerson: true,
+        needsMacBook: true
+    )
+
+    /// What this version leaves at rest: nothing. Nobody has what stands here and no page shows it,
+    /// and what somebody chose before stays on the disk, so it is back by itself with the version
+    /// that takes it out. Without the three microphones the lips are never asked, so "Read my lips"
+    /// rests with them (`AppEnvironment.readsLips`).
+    static let atRest: Set<String> = []
+
     /// What this version has, in the order of the page.
     /// Nobody sees a switch whose file this copy doesn't have.
     static let all: [Experiment] = (OreKeeper.bundledModelURL() == nil ? [] : [aimAtMe])
         + (OreWhisperOwner.bundledModelURL() == nil ? [] : [whisperOwner])
         + [otherWhispers]
+        + (VoicePackManifests.published.contains(.lipReader) ? [onlyLips] : [])
         + (SecondEarModel.readsTheWhisper && VoicePackManifests.published.contains(.otherRussianHelper) ? [otherRussian] : [])
 }
 
@@ -99,15 +131,19 @@ struct EarlyAccess: Equatable, Sendable {
     var isOn = false
     /// What the person chose for single experiments, by their ids.
     var choices: [String: Bool] = [:]
+    /// What nobody gets now, whatever they chose. It is never saved.
+    var atRest: Set<String> = []
 
-    init(isOn: Bool = false, choices: [String: Bool] = [:]) {
+    init(isOn: Bool = false, choices: [String: Bool] = [:], atRest: Set<String> = []) {
         self.isOn = isOn
         self.choices = choices
+        self.atRest = atRest
     }
 
-    init(in defaults: UserDefaults, isOffered: Bool = Self.isOffered) {
+    init(in defaults: UserDefaults, isOffered: Bool = Self.isOffered, atRest: Set<String> = Experiment.atRest) {
         isOn = isOffered && defaults.bool(forKey: Self.key)
         choices = defaults.dictionary(forKey: Self.choicesKey) as? [String: Bool] ?? [:]
+        self.atRest = atRest
     }
 
     func save(in defaults: UserDefaults) {
@@ -119,12 +155,13 @@ struct EarlyAccess: Equatable, Sendable {
     /// never saw the switch would get no other one, so it turns on by itself
     /// then, once. Whoever turned it off keeps it off.
     static func atLaunch(
-        in defaults: UserDefaults, build: String? = ownBuild, isOffered: Bool = Self.isOffered
+        in defaults: UserDefaults, build: String? = ownBuild, isOffered: Bool = Self.isOffered,
+        atRest: Set<String> = Experiment.atRest
     ) -> EarlyAccess {
         if isOffered, defaults.object(forKey: key) == nil, isEarly(build: build) {
             defaults.set(true, forKey: key)
         }
-        return EarlyAccess(in: defaults, isOffered: isOffered)
+        return EarlyAccess(in: defaults, isOffered: isOffered, atRest: atRest)
     }
 
     /// Early versions count in a second part, 153.1 and 153.2. The normal
@@ -146,21 +183,25 @@ struct EarlyAccess: Equatable, Sendable {
     /// The microphones ask the same from the saved settings, so it is decided only here.
     /// Intel Macs get none of it: nobody has timed it there.
     func tries(_ experiment: Experiment, isOffered: Bool = Self.isOffered) -> Bool {
-        (isOn || experiment.isForEverybody && isOffered) && (choices[experiment.id] ?? experiment.startsOn)
+        !atRest.contains(experiment.id) && (isOn || experiment.isForEverybody && isOffered)
+            && (choices[experiment.id] ?? experiment.startsOn)
     }
 
     /// Which of them have a row under the switch: what the person once chose otherwise, so
-    /// that it can be found again, and what only they can choose. While the switch is off,
-    /// Settings shows only those for everybody.
-    func rows(of experiments: [Experiment] = Experiment.all) -> [Experiment] {
-        experiments.filter { $0.asksThePerson || (choices[$0.id] ?? $0.startsOn) != $0.startsOn }
+    /// that it can be found again, what only they can choose, and what everybody has but
+    /// waits until somebody switches it on. While the switch is off, Settings shows only
+    /// those for everybody. Nobody finds a switch for microphones that this Mac hasn't got.
+    func rows(of experiments: [Experiment] = Experiment.all, isMacBook: Bool = ThisMac.isMacBook) -> [Experiment] {
+        experiments.filter { (isMacBook || !$0.needsMacBook) && !atRest.contains($0.id) }.filter {
+            $0.asksThePerson || $0.isForEverybody && !$0.startsOn || (choices[$0.id] ?? $0.startsOn) != $0.startsOn
+        }
     }
 
     /// The line under the switch, with these rows below it.
     func hint(rows: [Experiment], language: AppLanguage? = nil) -> String {
         !isOn || rows.allSatisfy(\.isForEverybody)
-            ? L10n.mac("New features reach you first. They can still have faults", language: language)
-            : L10n.mac("Early versions come as updates. Turn this off, and everything below stops", language: language)
+            ? L10n.mac("You get new features first. Some may not work well yet", language: language)
+            : L10n.mac("Early versions arrive as updates. Turning this off also turns off everything below", language: language)
     }
 }
 
@@ -183,7 +224,7 @@ enum EarlyFeedback {
         version: String, system: String, early: EarlyAccess, experiments: [Experiment] = Experiment.all
     ) -> URL {
         let facts = ["Ramble \(version), macOS \(system)"]
-            + experiments.map { "\($0.title(.english)): \(early.tries($0) ? "on" : "off")" }
+            + experiments.filter { !early.atRest.contains($0.id) }.map { "\($0.title(.english)): \(early.tries($0) ? "on" : "off")" }
         var letter = URLComponents()
         letter.scheme = "mailto"
         letter.path = address

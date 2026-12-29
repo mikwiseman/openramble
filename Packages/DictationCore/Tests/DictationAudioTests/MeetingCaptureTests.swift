@@ -408,6 +408,33 @@ final class MeetingCaptureTests: XCTestCase {
         XCTAssertEqual(audio.left.count, summary.frameCount, "and the file is whole")
     }
 
+    func testADiskThatFillsAtThePauseIsSaidAndTheRecordingDoesNotGoOn() async throws {
+        let microphone = ScriptedAudioSource()
+        let free = UncheckedBox<Int64>(10 * 1_024 * 1_024 * 1_024)
+        let reported = UncheckedBox<MeetingCapture.Failure?>(nil)
+        let capture = MeetingCapture(
+            directory: directory,
+            microphone: microphone,
+            systemAudio: nil,
+            onFailure: { reported.value = $0 },
+            freeBytes: { _ in free.value }
+        )
+        try await capture.start()
+        free.value = 50 * 1_024 * 1_024
+        // Exactly a minute. The aligner holds the end of it back, so the look
+        // at the disk comes with the block that the pause writes.
+        for _ in 0..<600 { microphone.deliver(constant(0.1, 1_600)) }
+        try await capture.pause()
+        await XCTAssertThrowsErrorAsync(try await capture.resume()) { error in
+            XCTAssertEqual(error as? MeetingCapture.Failure, .diskFull)
+        }
+        XCTAssertFalse(microphone.isRunning, "nothing listens for words that can't be kept")
+        try await waitUntil({ reported.value == .diskFull }, timeout: .seconds(10))
+        let summary = try await capture.stop()
+        XCTAssertEqual(summary.endReason, .diskFull)
+        XCTAssertEqual(summary.frameCount, 960_000, "what was said before the pause is kept")
+    }
+
     func testLevelsArePublishedForTheMeters() async throws {
         let microphone = ScriptedAudioSource()
         let seen = UncheckedBox<[MeetingCapture.Levels]>([])

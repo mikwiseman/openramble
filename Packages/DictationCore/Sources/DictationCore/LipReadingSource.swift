@@ -40,6 +40,12 @@ public final class LipTakeCoordinator: @unchecked Sendable {
         }
     }
 
+    private var nextPace = LipPace()
+    var pace: LipPace { lock.withLock { nextPace } }
+    func lipsTook(_ time: Duration, for film: Double, isDone: Bool) {
+        lock.withLock { nextPace.took(time, for: film, isDone: isDone) }
+    }
+
     /// The mouth that was filmed. One that was forgotten since counts for nothing any more,
     /// and the next one isn't it.
     func mouth(for session: DictationSessionID, take: UInt64) -> KnownMouth {
@@ -64,6 +70,9 @@ public final class LipTakeCoordinator: @unchecked Sendable {
             nextMouth = nextMouth.forgotten()
         }
     }
+
+    /// The person read a line from the screen, and the lips said that line.
+    public func meetMouth() { mouth.meet() }
 
     /// Whether the mouth is known for good.
     public var remembersMouth: Bool { mouth.isRemembered }
@@ -344,7 +353,7 @@ public final class LipLiveSound: @unchecked Sendable {
         let samples: [Float]
         switch event {
         case let .startSpeculative(heard, _), let .look(heard, _), let .unbroken(heard, _): samples = heard
-        case .commit, .commitOverlapped, .cancelSpeculative: return
+        case .commit, .commitOverlapped, .cancelSpeculative, .joined: return
         }
         guard verdict.given == nil, begin() else { return }
         Task.detached(priority: .utility) { [self] in
@@ -666,27 +675,71 @@ public enum LipReadingCoordinator {
         usedVoiceLock: Bool,
         source: LipReadingSource,
         sessionID: DictationSessionID,
-        until end: ContinuousClock.Instant
+        until end: ContinuousClock.Instant,
+        by coordinator: LipTakeCoordinator? = nil
+    ) async -> Result<LipReading, LipsReport.Outcome> {
+        await look(
+            at: pictures, lasting: Double(samples.count) / Double(defaultSampleRate), seen: LipFilm.isEnough, source: source,
+            sessionID: sessionID, until: end, by: coordinator, cutAt: { LipStretches.cuts(of: samples, sampleRate: defaultSampleRate) }
+        ) { film in
+            guard source.voiceMatcher?.isAvailable == true else { return true }
+            guard case .ready = await prepare(
+                samples: samples, sampleRate: defaultSampleRate, usedVoiceLock: usedVoiceLock, isWhisper: true,
+                pictures: { film }, source: source
+            ) else { return false }
+            return true
+        }
+    }
+
+    /// Whether the mouth is seen for that part of the sound.
+    static func isSeen(in pictures: LipCutTakeSnapshot, lasting seconds: Double, for share: Double) -> Bool {
+        let film = LipFilm(pictures), start = startOfSound(in: film.snapshot, lasting: seconds)
+        guard case .success = film.crops(ofSoundFrom: start, lasting: seconds, enough: share) else { return false }
+        return true
+    }
+
+    /// - Parameters:
+    ///   - seen: how much of the take the mouth has to be seen for.
+    ///   - cuts: where a film that is too long to be read at once is cut. Without them it isn't read.
+    ///   - fits: whether that mouth made the sound, where there is one.
+    ///   - coordinator: knows how fast this Mac reads. A long film that can't be in time isn't begun.
+    static func look(
+        at pictures: @Sendable () async -> LipCutTakeSnapshot,
+        lasting seconds: Double,
+        seen: Double,
+        source: LipReadingSource,
+        sessionID: DictationSessionID,
+        until end: ContinuousClock.Instant,
+        by coordinator: LipTakeCoordinator? = nil,
+        cutAt cuts: (() -> [Double])? = nil,
+        fits: (_ film: LipCutTakeSnapshot) async -> Bool = { _ in true }
     ) async -> Result<LipReading, LipsReport.Outcome> {
         guard LipReadingPolicy.shouldCapture(source.config) == .capture else { return .failure(.notAsked) }
-        let seconds = Double(samples.count) / Double(defaultSampleRate)
-        guard seconds <= LipReadingPolicy.longestTakeSeconds else { return .failure(.tooLong) }
+        let isLong = seconds > LipReadingPolicy.longestTakeSeconds
+        guard !isLong || cuts != nil && seconds <= LipReadingPolicy.longestWhisperSeconds else { return .failure(.tooLong) }
         let film = LipFilm(await pictures())
         let start = startOfSound(in: film.snapshot, lasting: seconds)
         let crops: LipCropSequence
-        switch film.crops(ofSoundFrom: start, lasting: seconds) {
+        switch film.crops(ofSoundFrom: start, lasting: seconds, enough: seen) {
         case let .success(found): crops = found
         case let .failure(why): return .failure(why)
         }
-        if source.voiceMatcher?.isAvailable == true {
-            guard case .ready = await prepare(
-                samples: samples, sampleRate: defaultSampleRate, usedVoiceLock: usedVoiceLock, isWhisper: true,
-                pictures: { film.snapshot }, source: source
-            ) else { return .failure(.noSay) }
-        }
+        guard await fits(film.snapshot) else { return .failure(.noSay) }
+        let stretches = isLong ? LipStretches.stretches(of: crops, soundFrom: start, lasting: seconds, cutAt: cuts?() ?? []) : []
         let left = source.deadlineClock.now.duration(to: end)
         guard left > .zero, !Task.isCancelled else { return .failure(.noAnswer) }
-        if let reading = await source.joiner.look(LipLookRequest(crops: crops, sessionID: sessionID, deadline: left)) {
+        if isLong, coordinator?.pace.isRead(seconds, within: left) == false { return .failure(.tooLate) }
+        let request = LipLookRequest(crops: crops, stretches: stretches, sessionID: sessionID, deadline: left)
+        let began = source.deadlineClock.now, seen = await source.joiner.look(request)
+        coordinator?.lipsTook(began.duration(to: source.deadlineClock.now), for: seconds, isDone: seen != nil)
+        if var reading = seen {
+            reading.gap = LipFilm.gap(in: crops, from: start, lasting: seconds)
+            var begins = 0.0
+            for index in reading.parts.indices {
+                let end = reading.parts[index].end
+                reading.parts[index].gap = LipFilm.gap(in: crops, from: start + begins, lasting: end - begins)
+                begins = end
+            }
             return .success(reading)
         }
         return .failure(await source.joiner.isOpen || Task.isCancelled ? .noAnswer : .notOpen)
@@ -1020,7 +1073,7 @@ public enum LipReadingCoordinator {
     /// The microphone opens a little after the key goes down, so the beginning is
     /// counted back from the key-up. A clock that ran for much less than the
     /// sound lasts is a made-up one, and its start is taken as it is.
-    private static func startOfSound(in snapshot: LipCutTakeSnapshot, lasting seconds: Double) -> Double {
+    static func startOfSound(in snapshot: LipCutTakeSnapshot, lasting seconds: Double) -> Double {
         let held = snapshot.audioEndTimestamp - snapshot.audioStartTimestamp
         return held > 0 && held >= seconds * 0.5 ? snapshot.audioEndTimestamp - seconds : snapshot.audioStartTimestamp
     }

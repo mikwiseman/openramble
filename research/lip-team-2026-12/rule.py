@@ -21,6 +21,8 @@ from lips import spoken  # noqa: E402
 
 # what the lips' opinion weighs, what it costs to be far from what was heard, to be longer, and to be far from `own`
 THREE, FOUR = (.2, 1.25, 1., 0.), (.75, 1.25, 4., 2.)
+# with four sentences: how far two are apart that have nothing to do with each other, and by how much the lips have to be better than the ears
+ELSE, CLEARLY = .5, .25
 
 
 def words(text):
@@ -35,6 +37,16 @@ def repetition(text):
     """how many of its pairs of words a sentence has said before"""
     w = words(text)
     return 0. if len(w) < 2 else 1 - len(set(zip(w, w[1:]))) / (len(w) - 1)
+
+
+def heard(r):
+    """whose sentence it is where the lips have no say"""
+    lock, eng, own = (words(r.get(k, '')) for k in ('lock', 'eng', 'own'))
+    if not own:
+        return r['lock']
+    if 4 * Levenshtein.distance(own, eng) <= len(own):
+        return r['eng']
+    return r['own'] if 2 * len(r['own'].split()) >= len(r['lock'].split()) else r['lock']
 
 
 def decide(r):
@@ -61,7 +73,16 @@ def decide(r):
     def price(t):
         return ((look * seen[t] + .5 * far(t, lips)) / doubt + (.05 + max(in_eng, in_own)) * cost(t, 1)
                 + audio * (1.3 * in_lock * far(t, lock) + .5 * in_eng * far(t, eng) + follow * in_own * far(t, own)) + length * excess(t))
-    return texts[min((t for t in (eng, own, lock, lips) if t), key=price)]
+    table = [t for t in (eng, own, lock, lips) if t]
+    if not fourth:
+        return texts[min(table, key=price)]
+    theirs, ears = [t for t in (lock, own) if t], [t for t in (lock, own, eng) if t]
+    if theirs and all(far(eng, t) > ELSE for t in theirs):
+        table = [t for t in table if t != eng]
+    if ears and circles > 0 and repetition(r['lips']) >= .5 and all(far(lips, t) > ELSE for t in ears):
+        table = [t for t in table if t != lips]
+    ours = letters(heard(r))
+    return texts[min(table, key=lambda t: price(t) - (CLEARLY if t == ours else 0))]
 
 
 if __name__ == '__main__':

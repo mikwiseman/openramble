@@ -4,19 +4,6 @@ import LocalASR
 
 /// What a dictation may ask of `SecondEars`.
 extension AppState {
-    /// What the top of Privacy says Ramble goes online for. It names the extra
-    /// models and the lesson files of "Learn my voice" only in a copy that can
-    /// fetch or already has them.
-    var privacyLead: String {
-        if lessons != nil {
-            L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only.")
-        } else if voicePack.canHaveAny {
-            L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only.")
-        } else {
-            L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only.")
-        }
-    }
-
     /// `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool YES`
     /// has dictations over 30 seconds read again as well, piece by piece while
     /// the person speaks. It is off: in the first count the pieces lost words
@@ -142,6 +129,14 @@ extension AppState {
         voicePack.switchOn(language)
     }
 
+    /// What makes whispers better while it is still on its way, or why it didn't come. Nil
+    /// where there is nothing to wait for, and where the card of the lips says it already.
+    var whisperGetsBetter: OneDownload? {
+        guard !lipsHelp.bringsTheEnglish else { return nil }
+        let download = voicePack.download(of: [.englishHelper])
+        return download.isOnItsWay || download.problem != nil ? download : nil
+    }
+
     /// Connects the store behind "Only my voice", "Read my lips" and the
     /// better models for a language.
     func connectVoicePack(modelsRoot: URL, downloader: any ModelDownloading) {
@@ -153,6 +148,7 @@ extension AppState {
                 cleansOtherVoicesAllowed: cleansOtherVoices
             )
         }
+        voicePack.offersLipReader = lipReadingBuildEnabled
         voicePack.wishes = defaults
         voicePack.mayFetchModels = { [weak self] in self?.modelState.isReady == true }
         voicePack.onExtraModelsRemoved = { [weak self] in
@@ -206,12 +202,18 @@ extension AppState {
         )
         source.russianNeverWritesAlone = secondEars.russianNeverWritesAlone
         source.whisperReaders = secondEars.whisperReaders
-        if voiceLockEnabled, isTrying(.aimAtMe) {
+        if isTrying(.aimAtMe) {
             source.sureEnglish = secondEars.sureEnglish
-            source.followingEnglish = secondEars.englishFollowing { [weak self] samples in
-                await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+            if voiceLockEnabled {
+                source.followingEnglish = secondEars.englishFollowing { [weak self] samples in
+                    await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+                }
+                source.lipListeners = lipListeners(following: source.followingEnglish)
+            } else if let clear = followingAWhisper(isClear: true), let louder = followingAWhisper(isClear: false) {
+                source.followingAWhisper = { english, samples, signs in
+                    await (LastWhisper.isClear(signs) ? clear : louder)(english, samples)
+                }
             }
-            source.lipListeners = lipListeners(following: source.followingEnglish)
         }
         if let limit = secondEars.limit { source.limit = { _ in limit } }
         if voiceLockEnabled {
@@ -250,6 +252,42 @@ extension AppState {
             return known
         }
         return await prepareSpeakerConditioningForCurrentTake(samples: samples).map(LeadingEarSource.Voice.init)
+    }
+
+    /// Somebody has whispered here whose voice Ramble was never taught: it leads the English
+    /// model through their next whisper (`LastWhisper`).
+    func rememberWhisper(_ samples: [Float]) async {
+        guard !isVoiceLockActive, diarizationModelState.isReady, let folder = diarizationModelDirectory else { return }
+        let voiceOf: @Sendable ([Float]) async -> [Float]? = voiceOfSound ?? { [speakerDiarizer] samples in
+            await speakerDiarizer.voiceEmbedding(samples: samples, modelDirectory: folder)
+        }
+        let forgotten = timesWhisperForgotten
+        let stats = await Task.detached(priority: .utility) { WhisperFromTake.heard(in: samples) }.value
+        guard WhisperFromTake.isAPiece(stats), let voice = await voiceOf(samples),
+              timesWhisperForgotten == forgotten else { return }
+        lastWhisper.heard(voice, stats: stats)
+    }
+
+    func forgetLastWhisper() {
+        timesWhisperForgotten += 1
+        lastWhisper = LastWhisper()
+    }
+
+    private func followingAWhisper(
+        isClear: Bool
+    ) -> (@Sendable (_ english: String, _ samples: [Float]) async -> String?)? {
+        secondEars.englishFollowing { [weak self] samples in await self?.whisperer(in: samples, isClear: isClear) }
+    }
+
+    /// Where whoever whispered last speaks in `samples`, or anybody who whispers
+    /// (`LastWhisper.leader`).
+    func whisperer(in samples: [Float], isClear: Bool) async -> SpeakerConditioning? {
+        guard let voice = lastWhisper.leader(isClear: isClear), diarizationModelState.isReady,
+              let folder = diarizationModelDirectory else { return nil }
+        let whisperer = VoiceLockProfile(
+            embedding: voice, enrolledSeconds: WhisperFromTake.shortest, sampleCount: 1, enrolledDeviceUID: nil
+        )
+        return await speakerDiarizer.speakerConditioning(samples: samples, profile: whisperer, modelDirectory: folder)
     }
 
     /// Numbers only: never what was said, nor what became of it.

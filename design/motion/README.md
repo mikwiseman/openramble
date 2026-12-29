@@ -2,13 +2,15 @@
 
 The recording animation, the same on every platform. Your voice is wind over a field of reeds, and the mark of Ramble is a reed.
 
+**Where it stands.** In one place: the dictation window, while Ramble listens. The grass was everywhere once, at the foot of pages, in progress and behind numbers, and lost its meaning. The rule is in [the book](../system/book/README.md). The Mac follows it from 0.78; the other platforms still show larger fields and follow when each is next worked on. What is said below about a sun, a stage, the welcome and the field of days is for them and for the game.
+
 | What happens | What you see |
 | --- | --- |
 | The microphone opens | The field grows out of the ground from the middle, and a red sun comes up. |
 | You speak | The reeds bend, from the first to the last. The louder, the deeper. A reed that leans turns its face to the light, so a gust is a bright wave. |
 | Nobody speaks | The reeds breathe. Noise that never stops, such as a fan, does not bend them. |
 | Pause | The sun goes down and the field turns pale. |
-| Stop | The reeds lie down, first to last, as lines of writing. The words come where the lines were. The lines are quiet, a tenth of the ink, beside a word that says what happens. In the small and the tiny window no word does, so there they have half of it. |
+| Stop | The reeds lie down, first to last, as lines of writing. The words come where the lines were. (On the Mac three plain dots stand there instead, from 0.78.) The lines are quiet, a tenth of the ink, beside a word that says what happens. In the small and the tiny window no word does, so there they have half of it. |
 
 ## Rules
 
@@ -24,15 +26,15 @@ The recording animation, the same on every platform. Your voice is wind over a f
 
 ## The numbers
 
-The page of numbers is the same field, seen by day: one reed for every day, as tall as the words said that day. A day without words is a short stub, and the best day carries an ear.
+On the Mac the numbers are plain bars that stand still, from 0.78, and Home has only the total. On the other platforms the page of numbers is still the same field, seen by day: one reed for every day, as tall as the words said that day. A day without words is a short stub, and the best day carries an ear.
 
 - The page shows four weeks, then eight, then twelve, as soon as there is something to fill them.
 - The days grow once, in 1.1 seconds, the first one first. Then the field stands still. There is no sun, because no microphone is open.
-- On Home of the window (Mac, Windows, Linux) the days also bend, as in the picture of the year: the longer the person spoke in one breath, the deeper (`YearDay.winds`). They rest there, and the last ones reach no further than the sheet. On the phones the days stand; without `winds` the field is the same everywhere.
+- On Home of the window (Windows, Linux) the days also bend, as in the picture of the year: the longer the person spoke in one breath, the deeper (`YearDay.winds`). They rest there, and the last ones reach no further than the sheet. On the phones the days stand; without `winds` the field is the same everywhere.
 - A finger or a pointer that moves along the field is a hand in the grass (`brush`): the reeds give way, and the day under it stands in full ink. Its date takes the place of the title, and its words take the place of the total. A phone gives a light tick for every day. When the hand is gone, today stands in full ink and the total is back.
 - The field is a slider for the keyboard and for a screen reader, and it says the day and its words.
 - **Reduce Motion:** the field is there at once, and no reed moves. The day under the hand still turns dark.
-- On a phone the way in is the total itself, quiet, beside the title of History. It appears with the first dictated word. In the window of a computer the field stands on Home.
+- On a phone the way in is the total itself, quiet, beside the title of History. It appears with the first dictated word. In the window of Windows and Linux the field stands on Home.
 
 ## The line
 
@@ -59,7 +61,7 @@ The page of numbers ends in a picture of up to twelve months: one reed for every
 - Under it stand how many words that is, which months, the address and the mark. Nothing the person said is on it.
 - The picture is 1080 by 1350 points, saved at twice that, in the colours the app has at that moment. For a language that is written from the right the writing is mirrored, and its caption changes sides.
 - The days grow once, in 1.6 seconds, the first one first. With Reduce Motion the page is there at once.
-- **Phones:** it is the end of the page of numbers, and Share gives it away. **Mac, Windows, Linux:** a small one stands beside the numbers; a press opens it large, with Save picture.
+- **Phones:** it is the end of the page of numbers, and Share gives it away. **Windows, Linux:** a small one stands beside the numbers; a press opens it large, with Save picture. **Mac:** it is the last tab of the numbers.
 
 ## One drawing, three languages
 

@@ -57,6 +57,10 @@ final class OreLipPieceJoinerTests: XCTestCase {
 
         private var _begins: [DictationSessionID] = []
         private var _finishCalls = 0
+        private var film = 0
+        private var _turns: [Range<Int>] = []
+        /// The stretches of a long film that were turned to, one after the other.
+        var turns: [Range<Int>] { lock.withLock { _turns } }
         private var _decodes = 0
         var decodes: Int { lock.withLock { _decodes } }
         private var _cancelled: [DictationSessionID] = []
@@ -190,6 +194,21 @@ final class OreLipPieceJoinerTests: XCTestCase {
         }
 
         var frameCount: Int { lock.withLock { encodedFrames } }
+
+        func finishFilm(_ take: DictationSessionID, within deadline: Duration?) async -> Bool {
+            guard await finish(take, within: deadline) else { return false }
+            lock.withLock { (film, encodedFrames) = (encodedFrames, 0) }
+            return true
+        }
+
+        func turn(to pictures: Range<Int>, of take: DictationSessionID) -> Bool {
+            lock.withLock {
+                guard take == self.take, !stopped, !pictures.isEmpty, pictures.upperBound <= film else { return false }
+                _turns.append(pictures)
+                encodedFrames = pictures.count
+                return true
+            }
+        }
 
         func cancel(_ take: DictationSessionID) {
             lock.withLock {
@@ -584,11 +603,11 @@ final class OreLipPieceJoinerTests: XCTestCase {
         let (joiner, reader, _) = makeJoiner()
         let take = DictationSessionID()
         await joiner.beginTake(session: take, gridStart: 0)
-        for slot in 0..<310 {
+        for slot in 0..<760 {
             await joiner.feedCut(makeCut(at: Double(slot) / 25), session: take)
         }
         XCTAssertEqual(reader.cancelled, [take])
-        XCTAssertLessThanOrEqual(reader.fedPictures.count, 301)
+        XCTAssertLessThanOrEqual(reader.fedPictures.count, 751, "30 seconds")
         let result = try await joiner.joinPiece(makeRequest(take))
         XCTAssertNil(result)
         XCTAssertEqual(reader.begins, [take])
@@ -673,6 +692,35 @@ final class OreLipPieceJoinerTests: XCTestCase {
         let superseded = try await firstTask.value
         XCTAssertEqual(reader.decodes, 1, "the first take must never decode the second take’s pictures")
         XCTAssertNil(superseded, "today's text stands")
+    }
+
+    func testALongWhisperIsReadStretchByStretch() async throws {
+        let (joiner, reader, _) = makeJoiner()
+        let take = DictationSessionID()
+        let stretches: [LipStretches.Stretch] = [
+            .init(pictures: 0..<4, end: 8), .init(pictures: 4..<4, end: 15), .init(pictures: 6..<9, end: 21),
+        ]
+        func request(_ deadline: Duration) -> LipLookRequest {
+            LipLookRequest(crops: makeCrops(frameCount: 9), stretches: stretches, sessionID: take, deadline: deadline)
+        }
+        let seen = await joiner.look(request(.seconds(5)))
+        let reading = try XCTUnwrap(seen)
+        XCTAssertEqual(reading.sentence, "the cat sat the cat sat")
+        XCTAssertEqual(reading.parts.map(\.sentence), ["the cat sat", "", "the cat sat"], "the mouth wasn't seen in the middle")
+        XCTAssertEqual(reading.parts.map(\.end), [8, 15, 21])
+        XCTAssertEqual(reader.turns, [0..<4, 6..<9])
+        XCTAssertGreaterThan(reading.sureness, -.infinity)
+
+        let chances = await reading.parts[0].chances(["the cat sat", "", "the hat"])
+        XCTAssertEqual(chances?.map(\.count), [4, 0, 3], "one for each word and one for the end")
+        XCTAssertEqual(reader.turns.last, 0..<4, "asked about the pictures in which it was said")
+        let ofNothing = await reading.parts[1].chances(["the cat sat"])
+        XCTAssertNil(ofNothing)
+        XCTAssertEqual(reader.begins, [take], "the film is seen once")
+
+        await joiner.cancelTake(session: take)
+        let late = await reading.parts[2].chances(["the cat sat"])
+        XCTAssertNil(late)
     }
 
     /// The key goes down again while the lips of a whisper are being read. The next take waits

@@ -28,8 +28,8 @@ struct RambleWindow: View {
                             .transition(.move(edge: .leading).combined(with: .opacity))
                     }
                     sheet(shape)
-                        .padding(.leading, shape.isListBeside ? 0 : WindowSize.margin)
-                        .padding([.top, .bottom, .trailing], WindowSize.margin)
+                        .padding(.leading, shape.isListBeside ? 0 : shape.margin)
+                        .padding([.top, .bottom, .trailing], shape.margin)
                 }
 
                 if shape.showsList, shape.isNarrow { listOverThePage }
@@ -94,7 +94,8 @@ struct RambleWindow: View {
     }
 
     private func sheet(_ shape: WindowShape) -> some View {
-        page
+        let radius = shape.margin > 0 ? WindowSize.sheetRadius : 0
+        return page
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .overlay(alignment: .top) {
                 // Without the list beside it the window's own buttons lie on
@@ -103,9 +104,9 @@ struct RambleWindow: View {
                 if !shape.isListBeside, window.page != .game { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
             }
             .background(Bauspiel.Palette.sheet)
-            .clipShape(.rect(cornerRadius: WindowSize.sheetRadius, style: .continuous))
+            .clipShape(.rect(cornerRadius: radius, style: .continuous))
             .background {
-                RoundedRectangle(cornerRadius: WindowSize.sheetRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(Bauspiel.Palette.sheet)
                     .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
             }
@@ -193,7 +194,7 @@ private struct GameSystemAudioQuestion: View {
                 .written(WindowType.small)
             Text(L10n.mac("Everything stays on this Mac. Ask the others before you record them: in many places the law requires it."))
                 .written(WindowType.small, Bauspiel.Palette.secondary)
-            Text(L10n.tr("Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart."))
+            Text(L10n.tr("With headphones, your microphone doesn’t pick up the others. That helps Ramble tell you apart from them."))
                 .written(WindowType.small, Bauspiel.Palette.secondary)
             HStack(spacing: 8) {
                 Spacer(minLength: 0)

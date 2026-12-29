@@ -233,49 +233,40 @@ final class WindowFirstRunTests: XCTestCase {
     /// In a small window 143 points are left for it under the sentence, and its
     /// button is what it is there for.
     func testTheCardIsLowEnoughForASmallWindow() {
-        harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
         let state = harness.makeState(), window = WindowModel()
-        XCTAssertTrue(state.showsReadsMyLipsSetting, "the longer one")
         for language in [AppLanguage.english, .russian] {
             L10n.shared.language = language
-            let card = WhatsNewCard(state: state, window: window, offer: .tryWhisper).frame(width: 620)
+            let card = WhatsNewCard(state: state, window: window).frame(width: 620)
             let height = NSHostingView(rootView: card).fittingSize.height
             XCTAssertGreaterThan(height, 60)
             XCTAssertLessThanOrEqual(height, 143, language.rawValue)
         }
     }
 
-    /// One press leads to the whisper itself, where this Mac can do it. What was
-    /// new before stands in the sheet, and whoever saw that isn't asked again.
+    /// One press leads to the whisper itself, once this Mac can do it, and nothing else
+    /// stands there before. What was new earlier is in the Help menu.
     func testTheCardLeadsToTheWhisperAndOnlyOnce() async throws {
-        let sheet: [WhatsNew.Feature] = [.voiceNoteVsMeeting]
-        XCTAssertEqual(WhatsNew.offer(lastSeen: "0.72", isReady: true, features: sheet), .tryWhisper)
-        XCTAssertNil(WhatsNew.offer(lastSeen: "0.72", isReady: false, features: sheet))
-        XCTAssertEqual(WhatsNew.offer(lastSeen: "0.71", isReady: false, features: sheet), .sheet)
-        XCTAssertNil(WhatsNew.offer(lastSeen: "0.71", isReady: false, features: []))
-        XCTAssertNil(WhatsNew.offer(lastSeen: WhatsNew.currentMilestone, isReady: true, features: sheet))
-
         harness.permissions.microphoneGranted = true
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
-        harness.defaults.set("0.72", forKey: WhatsNew.key)
+        harness.defaults.set("0.70", forKey: WhatsNew.key)
         try harness.installModelMarker()
         let state = harness.makeState()
         XCTAssertTrue(state.isPastTheFirstRun())
         state.refreshPermissions()
+        XCTAssertTrue(state.showsWhatsNewCard)
+        XCTAssertFalse(state.offersWhatsNew, "not while the speech model starts")
         await state.refreshModelState()
-        XCTAssertEqual(state.whatsNewOffer, .tryWhisper)
-        let speaks = L10n.shared.language
-        L10n.shared.language = .german
-        XCTAssertEqual(state.whatsNewOffer, .tryWhisper, "in every language")
-        L10n.shared.language = speaks
+        for _ in 0..<1500 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
+        XCTAssertTrue(state.offersWhatsNew)
 
         state.markWhatsNewSeen()
-        XCTAssertNil(state.whatsNewOffer)
+        XCTAssertFalse(state.offersWhatsNew)
         let next = harness.makeState()
         XCTAssertTrue(next.isPastTheFirstRun())
         next.refreshPermissions()
         await next.refreshModelState()
-        XCTAssertNil(next.whatsNewOffer)
+        for _ in 0..<1500 where !next.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
+        XCTAssertFalse(next.offersWhatsNew)
     }
 
     func testViewingWhatsNewSheetMarksMilestoneSeenAndSupportsCleanSheetHandoffToVoiceControls() {
@@ -361,7 +352,6 @@ final class WindowFirstRunTests: XCTestCase {
             WhatsNew.features(for: canHaveMore),
             [.russianModel, .englishModel, .cafeVoiceLock, .whisper, .voiceNoteVsMeeting]
         )
-        XCTAssertEqual(WhatsNew.cardSummary(for: [.englishModel, .cafeVoiceLock]), SecondEarWords.writesEnglish)
 
         // Before macOS 14.2 nothing records this Mac's sound.
         for language in AppLanguage.allCases {

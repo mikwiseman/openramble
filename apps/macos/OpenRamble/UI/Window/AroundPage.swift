@@ -3,11 +3,11 @@ import DictationAudio
 import DictationCore
 import LocalASR
 import Observation
-import RambleCore
 import SwiftUI
+import VoiceLessons
 
 /// The first minutes with Ramble. Nothing is explained that can be done: the
-/// person says hello and the reeds bend, lets Ramble type, holds the key and
+/// person says hello and is heard, lets Ramble type, holds the key and
 /// talks, and then whispers. One thing at a time, all of it on this Mac, and
 /// every scene can be passed over.
 ///
@@ -24,8 +24,6 @@ struct AroundPage: View {
     /// Behind another app no microphone opens by itself.
     @State private var isInFront = NSApplication.shared.isActive
     @State private var ear = AroundEar()
-    @State private var gust = AroundGust()
-    @State private var neighbour = AroundNeighbour()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -37,9 +35,13 @@ struct AroundPage: View {
         .onAppear(perform: arrive)
         .onDisappear {
             ear.close()
-            neighbour.leave(state)
+            // Not only where the walk stands at a lesson: another page has begun it anew by now.
+            // A lesson that nobody ended opened the camera in every dictation.
+            state.leaveLipLesson()
+            state.leaveReading()
         }
         .onChange(of: window.welcomeTrialText) { _, words in
+            window.around.hear(SecondEar.language(of: words, isEnglish: SecondEars.isEnglish))
             guard scene == .whisper || scene == .lips, WelcomeTrialRules.hasFirstSentence(words) else { return }
             state.markWhatsNewSeen()
         }
@@ -68,10 +70,8 @@ struct AroundPage: View {
         stagePage
         // The lips can be ready only later: a download, a voice, a permission.
         .onChange(of: scene == .lips && state.mayTryLips, initial: true) { _, isTheir in
-            if isTheir { neighbour.sitDown(beside: state) } else { neighbour.leave(state) }
-        }
-        .onChange(of: scene == .lips && isInFront && isListening) { _, isWhispering in
-            if isWhispering { neighbour.talk() } else { neighbour.hush() }
+            // The lips are asked only about what the three microphones heard, also here.
+            if isTheir { state.expectWhisper() }
         }
     }
 
@@ -108,6 +108,10 @@ struct AroundPage: View {
         if scene != .say { ear.close(forgetting: true) }
         // Who came to try just this has found what Home offers. Who only walks past hasn't.
         if window.around.isTrial { state.markWhatsNewSeen() }
+        if scene == .teachLips { state.beginLipLesson() } else { state.leaveLipLesson() }
+        if scene == .reading { state.beginReading() } else { state.leaveReading() }
+        if scene == .better { state.noteEnglishWasOffered() }
+        if scene == .whisper { state.expectWhisper() }
         listen()
     }
 
@@ -118,37 +122,29 @@ struct AroundPage: View {
 
     // MARK: - The stage
 
+    /// One group in the middle of the window: what to do, the words, and the buttons right
+    /// under them. In a small window the words scroll and the buttons stay in sight.
     private var stagePage: some View {
         GeometryReader { place in
-            let height = place.size.height
+            let isCompact = place.size.height < 700 || shape.isNarrow
             VStack(spacing: 0) {
-                PageWithFoot(foot: AroundStage.height(in: height, isNarrow: shape.isNarrow), reachesUp: true) {
-                    VStack(spacing: 0) {
-                        header
-                        ScrollView {
-                            ZStack(alignment: .topLeading) {
-                                AroundWords(
-                                    state: state, window: window, isAgain: isAgain, ear: ear,
-                                    localTrial: localTrial, isCompact: height < 700 || shape.isNarrow,
-                                    isWhispering: neighbour.isTalking, blow: gust.blow
-                                )
-                                .id(scene)
-                                .transition(.asymmetric(insertion: comes, removal: .identity))
-                            }
-                            .frame(maxWidth: 720, alignment: .leading)
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, shape.side)
-                            .padding(.vertical, 12)
+                header
+                GeometryReader { room in
+                    ScrollView {
+                        VStack(spacing: AroundStage.buttonsGap) {
+                            words(isCompact: isCompact)
+                            if !isCompact { buttons }
                         }
-                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(maxWidth: AroundStage.width)
+                        .padding(.horizontal, shape.side)
+                        .padding(.top, 12)
+                        // The header is empty in the middle, so the group stands a little higher.
+                        .padding(.bottom, isCompact ? 12 : AroundStage.lift)
+                        .frame(maxWidth: .infinity, minHeight: room.size.height)
                     }
-                } bottom: {
-                    field
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                AroundButtons(
-                    state: state, window: window, isAgain: isAgain, ear: ear, localTrial: localTrial,
-                    goOn: goOn, listen: listen, leave: leave
-                )
+                if isCompact { buttons.padding(.horizontal, shape.side).padding(.bottom, 16) }
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -156,6 +152,24 @@ struct AroundPage: View {
                 LanguageWord().padding(.top, WindowSize.bar).padding(.trailing, 32)
             }
         }
+    }
+
+    private func words(isCompact: Bool) -> some View {
+        ZStack(alignment: .top) {
+            AroundWords(
+                state: state, window: window, isAgain: isAgain, ear: ear,
+                localTrial: localTrial, isCompact: isCompact, isWhispering: isListening
+            )
+            .id(scene)
+            .transition(.asymmetric(insertion: comes, removal: .identity))
+        }
+    }
+
+    private var buttons: some View {
+        AroundButtons(
+            state: state, window: window, isAgain: isAgain, ear: ear, localTrial: localTrial,
+            goOn: goOn, listen: listen, leave: leave
+        )
     }
 
     private var comes: AnyTransition {
@@ -167,15 +181,20 @@ struct AroundPage: View {
             if scene != .hello {
                 if !window.around.isTrial {
                     let steps = window.around.steps(state.aroundFacts)
-                    StoryReeds(lines: AroundStage.reeds(standing: steps.stand), of: steps.of)
+                    StepDots(done: steps.stand, of: steps.of)
+                } else if scene == .teachLips, let lesson = state.lipLesson, lesson.stage == .reading {
+                    // One for every line that counts.
+                    StepDots(done: lesson.sitting.done, of: LipSitting.enough)
+                } else if scene == .reading, let reading = state.readingLesson?.reading {
+                    StepDots(done: reading.done, of: reading.all)
                 }
                 HStack(spacing: 12) {
                     // Waiting has a row of its own for it.
                     if scene != .wait { AroundDownload(state: state) }
                     Spacer(minLength: 0)
-                    // To try one thing has its way back under the field.
-                    if !window.around.isTrial {
-                        Button(L10n.mac("Finish"), action: leave)
+                    // To try one thing has its way back under the field, and so has the waiting.
+                    if !window.around.isTrial, scene != .better, scene != .wait {
+                        Button(isAgain ? L10n.tr("Done") : L10n.mac("Skip setup"), action: leave)
                             .buttonStyle(.pill(.quiet))
                             // Where a sentence is spoken, Escape takes it back.
                             .keyboardShortcut(isAgain && !scene.hasPad(state) ? KeyboardShortcut.cancelAction : nil)
@@ -186,19 +205,8 @@ struct AroundPage: View {
         .frame(minHeight: WindowSize.pill)
         .padding(.leading, max(shape.side, 76))
         .padding(.trailing, shape.side)
-        .padding(.top, WindowSize.bar - WindowSize.margin)
+        .padding(.top, WindowSize.bar)
         .padding(.bottom, 6)
-    }
-
-    private var field: some View {
-        GameField(
-            guests: [], playing: [], peeks: [:],
-            // The sun is the recording light, here as everywhere.
-            isLive: isListening,
-            wind: { [state, ear, localTrial] in ear.isOpen ? ear.loudness : localTrial.loudness(orOf: state) },
-            loud: { _ in 0 },
-            gust: { [gust] in gust.level }
-        )
     }
 
     private var isListening: Bool {
@@ -215,7 +223,7 @@ private struct AroundDownload: View {
         if case .downloading = state.modelState {
             let share = (state.modelState.progress ?? 0)
                 .formatted(.percent.precision(.fractionLength(0)).locale(L10n.shared.language.locale))
-            Text(L10n.mac("The speech model, %@", share))
+            Text(L10n.mac("Downloading the speech model, %@", share))
                 .written(WindowType.small, Bauspiel.Palette.caption)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -232,9 +240,8 @@ private struct AroundWords: View {
     var ear: AroundEar
     var localTrial: WelcomeLocalTrial
     let isCompact: Bool
-    /// The key is held beside the two who talk.
+    /// The microphone is open, and the mouth moves with whoever whispers.
     let isWhispering: Bool
-    let blow: () -> Void
 
     @State private var microphones = Microphones()
     @Environment(\.windowShape) private var shape
@@ -243,7 +250,7 @@ private struct AroundWords: View {
     private var scene: AroundScene { window.around.scene }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             switch scene {
             case .hello: hello
             case .say: say
@@ -251,19 +258,23 @@ private struct AroundWords: View {
             case .wait: wait
             case .key: key
             case .whisper: whisper
+            case .better: better
             case .lips: lips
+            case .reading: reading
+            case .teachLips: teachLips
             case .over: EmptyView()
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: The scenes
 
     @ViewBuilder
     private var hello: some View {
-        Text(L10n.mac("Think out loud."))
+        Text(L10n.mac("Talk instead of typing."))
             .written(isCompact ? WindowType.sentence : WindowType.welcome)
+            .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
         lead(L10n.mac("Ramble writes what you say. It all happens on this Mac."))
@@ -271,15 +282,24 @@ private struct AroundWords: View {
 
     @ViewBuilder
     private var say: some View {
-        title(ear.isHeard ? L10n.mac("There you are.") : L10n.mac("Say hello."))
+        title(ear.isHeard ? L10n.mac("Ramble hears you.") : L10n.mac("Say hello."))
         lead(sayLead)
-        if ear.isDeaf { ListeningMicrophone(state: state) }
+        if ear.isDeaf {
+            ListeningMicrophone(state: state)
+        } else {
+            // The one place where reeds move: a microphone is open, and they show the voice.
+            ZStack {
+                if ear.isOpen { ListeningSign(isHearing: true) { [ear] in ear.wind } }
+            }
+            .frame(minHeight: AroundStage.sign)
+            .padding(.top, 10)
+        }
     }
 
     private var sayLead: String {
-        if ear.isHeard { return L10n.mac("The red sun is up only while the microphone is open.") }
+        if ear.isHeard { return L10n.mac("Red means the microphone is on.") }
         if ear.isDeaf { return L10n.tr("Ramble cannot hear you. Check the microphone.") }
-        if state.microphoneGranted { return L10n.mac("The reeds bend when Ramble hears you.") }
+        if state.microphoneGranted { return L10n.mac("The grass bends when Ramble hears you.") }
         return state.microphoneRefused
             ? L10n.tr("The microphone is off for Ramble.")
             : L10n.tr("Allow the microphone so Ramble can hear you.")
@@ -294,7 +314,7 @@ private struct AroundWords: View {
     /// Nobody has to stay for it: the download goes on without this page.
     @ViewBuilder
     private var wait: some View {
-        title(L10n.mac("The words are on their way."))
+        title(L10n.mac("One download, then you can talk."))
         ModelStep(state: state)
     }
 
@@ -307,31 +327,88 @@ private struct AroundWords: View {
     /// The usual key, and that is all there is to it.
     @ViewBuilder
     private var whisper: some View {
-        hold(isWhispered: true)
+        holdToWhisper
+        pad(.whisper)
+    }
+
+    @ViewBuilder
+    private var holdToWhisper: some View {
+        hold(.whisper)
             .watches(microphones, of: state)
         if microphones.isLow, let level = microphones.level {
             LowMicrophone(microphones: microphones, level: level)
         }
-        pad(.whisper)
+    }
+
+    /// The same words as in the small window after somebody's first whisper.
+    @ViewBuilder
+    private var better: some View {
+        title(VoiceOfferCopy.message(for: .betterEnglish))
+        lead(VoiceOffer.size(state.voicePack.megabytes(for: .english)))
     }
 
     @ViewBuilder
     private var lips: some View {
         if !isCompact {
-            ReedPictureView(.mouthAlone, isOn: true, isHovered: isWhispering)
-                .frame(width: 220, height: 100)
-                // The mouth stands over the first word.
-                .padding(.leading, -46)
+            ReedPictureView(.mouthAlone, isOn: true, isHovered: isWhispering, zoom: AroundStage.mouthZoom)
+                .frame(width: AroundStage.mouth.width, height: AroundStage.mouth.height)
         }
-        hold(isWhispered: true)
+        hold(.whisper)
         if AroundScene.lips.hasPad(state) {
             pad(.lips)
         } else if !state.accessibilityGranted {
             TypingStep(state: state)
         } else {
-            LipsFoot(state: state, window: window, help: state.lipsHelp) {
-                if state.turnOnLips() { window.go(to: .teachVoice) }
+            lipsFoot
+        }
+    }
+
+    private var lipsFoot: some View {
+        LipsFoot(state: state, window: window, help: state.lipsHelp) {
+            if let first = state.turnOnLips() { window.carryOut(first) }
+        }
+        .frame(maxWidth: 420)
+    }
+
+    /// Three lines aloud and three whispered, and then Ramble knows who whispers here.
+    @ViewBuilder
+    private var reading: some View {
+        if let lesson = state.readingLesson, let line = lesson.reading.line, lesson.stage == .reading {
+            if lesson.reading.way == .whispered { holdToWhisper } else { hold(.read) }
+            pad(.line(
+                line, lead: ReadingCopy.lead(lesson.reading, looks: state.isReadingForLips),
+                isWhispered: lesson.reading.way == .whispered
+            ))
+        } else if state.readingLesson != nil || state.lipsNeedFirst != .tryIt(.reading) {
+            let end = state.readingEnd
+            title(ReadingCopy.title(end))
+            lead(ReadingCopy.lead(end, knowsVoice: state.knowsVoice))
+            if end == .done, state.isOn(.onlyMe) { SwitchIsOn(one: .onlyMe).padding(.top, 14) }
+            // A download goes on, or macOS has to allow the camera, or it can be tried now.
+            if end == .done { lipsFoot }
+        }
+    }
+
+    /// Line after line, and then what came of them.
+    @ViewBuilder
+    private var teachLips: some View {
+        if let lesson = state.lipLesson {
+            if lesson.stage == .reading {
+                hold(.read)
+                pad(.line(lesson.sitting.line ?? "", lead: TeachLipsCopy.lead(after: lesson.last, wasSeen: lesson.wasSeen)))
+            } else {
+                title(TeachLipsCopy.title(lesson.stage))
+                lead(TeachLipsCopy.lead(lesson.stage))
+                if case let .learning(share) = lesson.stage {
+                    BlockProgress(fraction: share)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(TeachLipsCopy.title(lesson.stage))
+                        .accessibilityValue(share.formatted(.percent.precision(.fractionLength(0))))
+                }
             }
+        } else {
+            title(TeachLipsCopy.title(.over(.failed)))
+            lead(TeachLipsCopy.lead(.over(.failed)))
         }
     }
 
@@ -339,21 +416,22 @@ private struct AroundWords: View {
 
     private var role: WindowType.Role { isCompact ? WindowType.sentenceNarrow : WindowType.sentence }
 
-    private func hold(isWhispered: Bool = false) -> some View {
-        HoldAndSpeak(state: state, role: role, isWhispered: isWhispered)
-            .onAppear { tell(HoldAndSpeak.spoken(in: state, isWhispered: isWhispered)) }
+    private func hold(_ how: HoldAndSpeak.How = .speak) -> some View {
+        HoldAndSpeak(state: state, role: role, how: how)
+            .onAppear { tell(HoldAndSpeak.spoken(in: state, how)) }
     }
 
     private func pad(_ dare: WelcomeDare) -> some View {
         WelcomeTryItView(
             state: state, window: window, isAgain: isAgain, localTrial: localTrial,
-            dare: dare, isCompact: isCompact, blow: blow
+            dare: dare, isCompact: isCompact
         )
     }
 
     private func title(_ text: String) -> some View {
         Text(text)
             .written(role)
+            .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .contentTransition(.opacity)
             .animation(still ? nil : Bauspiel.Motion.move, value: text)
@@ -371,6 +449,7 @@ private struct AroundWords: View {
     private func lead(_ text: String) -> some View {
         Text(text)
             .written(WindowType.lead, Bauspiel.Palette.secondary)
+            .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .contentTransition(.opacity)
             .animation(still ? nil : Bauspiel.Motion.move, value: text)
@@ -379,8 +458,7 @@ private struct AroundWords: View {
 
 // MARK: - What a scene offers
 
-/// The buttons stand in one place through the whole walk, under the field and
-/// never behind it.
+/// The buttons stand right under what the scene asks for.
 private struct AroundButtons: View {
     var state: AppState
     @Bindable var window: WindowModel
@@ -391,8 +469,6 @@ private struct AroundButtons: View {
     let listen: () -> Void
     let leave: () -> Void
 
-    @Environment(\.windowShape) private var shape
-
     private var scene: AroundScene { window.around.scene }
     /// A dictation or a recording has the microphone.
     private var isTaken: Bool { state.gameCaptureActive }
@@ -401,16 +477,14 @@ private struct AroundButtons: View {
         VStack(spacing: 10) {
             FlowRow(spacing: 10, lineSpacing: 10) { buttons }
                 .frame(minHeight: WindowSize.pillLarge)
-            Text(note ?? " ")
-                .written(WindowType.small, Bauspiel.Palette.caption)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityHidden(note == nil)
+            if let note {
+                Text(note)
+                    .written(WindowType.small, Bauspiel.Palette.caption)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, shape.side)
-        .padding(.top, 10)
-        .padding(.bottom, 20)
     }
 
     @ViewBuilder
@@ -424,11 +498,56 @@ private struct AroundButtons: View {
             if isAgain { quiet(L10n.tr("Not now"), leave) }
         case .say: say
         case .typing: skip()
-        case .wait: quiet(L10n.tr("Not now"), leave)
+        case .wait: quiet(L10n.tr("Not now"), leave).keyboardShortcut(.cancelAction)
         case .key, .whisper: key
-        case .lips: if scene.hasPad(state) { key } else { skip() }
+        case .better: better
+        case .lips:
+            if scene.hasPad(state) { key } else { skip() }
+            if state.mayTeachLips, !isTaken {
+                soft(L10n.mac("Let Ramble learn my lips")) { window.carryOut(.tryIt(.teachLips)) }
+            }
+        case .reading: reading
+        case .teachLips: teachLips
         case .over: EmptyView()
         }
+    }
+
+    @ViewBuilder
+    private var reading: some View {
+        if state.isReadingLines {
+            skip()
+        } else if state.readingEnd == .done {
+            main(L10n.tr("Done"), goOn)
+        } else {
+            main(L10n.tr("Try again"), state.beginReadingAgain)
+            skip()
+        }
+    }
+
+    @ViewBuilder
+    private var teachLips: some View {
+        switch state.lipLesson?.stage {
+        case .reading: skip()
+        case .learning, .over(.better): main(L10n.tr("Done"), goOn)
+        case .over, nil:
+            if state.mayTeachLips { main(L10n.tr("Try again")) { state.beginLipLessonAgain() } }
+            skip()
+        }
+    }
+
+    /// Return went from page to page until here, so it must not begin a download.
+    @ViewBuilder
+    private var better: some View {
+        Button(VoiceOffer.actionTitle(for: .betterEnglish)) {
+            state.switchOnModel(for: .english)
+            goOn()
+        }
+        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+        quiet(L10n.tr("Not now")) {
+            state.dismissVoiceOfferAsNotNow(.betterEnglish)
+            goOn()
+        }
+        .keyboardShortcut(.cancelAction)
     }
 
     private var onwards: String { window.around.isLast(state.aroundFacts) ? L10n.tr("Done") : L10n.mac("Next") }
@@ -515,46 +634,43 @@ extension AroundScene {
         switch self {
         case .key, .whisper: true
         case .lips: state.mayTryLips
-        case .hello, .say, .typing, .wait, .over: false
+        case .reading: state.isReadingLines
+        case .teachLips: state.lipLesson?.stage == .reading
+        case .hello, .say, .typing, .wait, .better, .over: false
         }
     }
 }
 
-// MARK: - The field
+// MARK: - The stage in numbers
 
 enum AroundStage {
-    /// One height through the whole walk, so the field stays the same field. In
-    /// the smallest window the words need the place more than the reeds do.
-    static func height(in sheet: CGFloat, isNarrow: Bool) -> CGFloat {
-        let wanted = isNarrow ? min(240, max(130, sheet * 0.30)) : min(300, max(160, sheet * 0.34))
-        let room = sheet - 480 - max(0, 640 - sheet) * 0.75
-        return max(80, min(wanted, room))
-    }
-
-    static func reeds(standing: Int) -> [FfiGameLine] {
-        (0..<max(0, standing)).map { at in
-            FfiGameLine(verdict: .through, height: 0.45 + Double(at * 5 % 7) / 14, guests: [], understood: nil)
-        }
-    }
+    /// No scene is wider than this.
+    static let width: CGFloat = 620
+    static let buttonsGap: CGFloat = 26
+    static let lift: CGFloat = 56
+    /// As high as the listening sign, so nothing moves when it comes.
+    static let sign: CGFloat = 44
+    static let mouth = CGSize(width: 340, height: 160)
+    /// The mouth of Home's card, seen from closer.
+    static let mouthZoom: CGFloat = 1.5
 }
 
-/// Wind that nobody spoke. It bends the reeds and carries words off, and no sun
-/// comes up with it.
-@MainActor
-final class AroundGust {
-    private var began: TimeInterval?
+/// How far the walk or a lesson is: a dot for every step, dark once it is done.
+struct StepDots: View {
+    let done: Int
+    let of: Int
 
-    func blow() { began = ProcessInfo.processInfo.systemUptime }
-
-    var level: Double {
-        guard let began else { return 0 }
-        return Self.level(after: ProcessInfo.processInfo.systemUptime - began)
-    }
-
-    /// Up at once, and slowly down again.
-    nonisolated static func level(after time: TimeInterval) -> Double {
-        guard time >= 0, time < 1.4 else { return 0 }
-        return time < 0.15 ? time / 0.15 : (1.4 - time) / 1.25
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(0..<max(0, of), id: \.self) { at in
+                Circle()
+                    .fill(at < done ? Bauspiel.Palette.ink : Bauspiel.Palette.divider)
+                    .frame(width: 7, height: 7)
+            }
+        }
+        .frame(height: 28)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -578,7 +694,7 @@ final class AroundEar {
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var work: [Task<Void, Never>] = []
 
-    var loudness: Double { capture?.loudness ?? 0 }
+    var wind: Double { capture?.wind ?? 0 }
 
     func open(for state: AppState) {
         guard !isOpen, !isHeard else { return }
@@ -623,61 +739,25 @@ final class AroundEar {
     }
 }
 
-// MARK: - The next table
-
-/// Two people at the next table, out of this Mac's own speakers. They talk only
-/// while a whisper is tried out beside them.
-@MainActor
-@Observable
-final class AroundNeighbour {
-    /// Half as loud as the game begins with: that one is read aloud.
-    static let volume = 0.07
-
-    private(set) var isTalking = false
-    @ObservationIgnored private var output: (any GameNoiseOutput)?
-
-    func sitDown(beside state: AppState) {
-        guard output == nil else { return }
-        let output: any GameNoiseOutput = state.makeGameOutput?() ?? GameSoundPlayer()
-        output.observeOutput(true)
-        self.output = output
-        // "Turn sound down while I talk" would turn them down, too.
-        state.hasNextTable = true
-    }
-
-    func talk() {
-        guard let output, !isTalking else { return }
-        isTalking = true
-        // Other speakers may be much louder.
-        output.watchRoute { [weak self] in self?.hush() }
-        // Lips are read in English, so the words that are in the way are English, too.
-        output.start(language: .english)
-        output.setGuests([FfiGuestShare(guest: .neighbours, share: 1)], seconds: 0)
-        output.setVolume(Self.volume, seconds: 0.3)
-    }
-
-    func hush() {
-        guard isTalking else { return }
-        isTalking = false
-        output?.setVolume(0, seconds: 0.2)
-        output?.pause(after: 0.2)
-    }
-
-    func leave(_ state: AppState) {
-        isTalking = false
-        state.hasNextTable = false
-        output?.observeOutput(false)
-        output = nil
-    }
-}
-
 // MARK: - What is here
 
 extension AppState {
     var aroundFacts: AroundFacts {
         AroundFacts(
-            hearsYou: microphoneGranted, typesForYou: accessibilityGranted, knowsTheWords: modelState.isReady
+            hearsYou: microphoneGranted, typesForYou: accessibilityGranted, knowsTheWords: modelState.isReady,
+            canGetEnglish: mayOfferEnglish, isInEnglish: L10n.shared.language == .english
         )
+    }
+
+    private var mayOfferEnglish: Bool {
+        !secondEars.readyLanguages.contains(.english) && voicePack.canHave(.englishHelper)
+            && voicePack.model(for: .english) == .off
+            && VoiceOfferPolicy.canOffer(.betterEnglish, state: voiceOfferState, now: voiceOfferClock()) == nil
+    }
+
+    /// Offered in the first steps counts like offered after a dictation.
+    func noteEnglishWasOffered() {
+        voiceOfferState.recordShown(.betterEnglish, at: voiceOfferClock())
     }
 }
 

@@ -299,13 +299,15 @@ final class StaysFastTakeTests: XCTestCase {
                             let old = OldLine(line: line, inked: inked ?? words.count, tappable: inked != nil)
                             let new = Paragraph(line: line, width: width, player: player, hasSound: true)
                             let pictures = try [AnyView(old), AnyView(new)].map { view in
-                                let renderer = ImageRenderer(content: view
-                                    .typeset(Bauspiel.Typography.wordsSmall)
-                                    .frame(width: width, alignment: .leading)
-                                    .environment(\.layoutDirection, direction)
-                                    .environment(\.dynamicTypeSize, size))
-                                renderer.scale = scale
-                                return try XCTUnwrap(renderer.cgImage)
+                                try inThreeTurns {
+                                    let renderer = ImageRenderer(content: view
+                                        .typeset(Bauspiel.Typography.wordsSmall)
+                                        .frame(width: width, alignment: .leading)
+                                        .environment(\.layoutDirection, direction)
+                                        .environment(\.dynamicTypeSize, size))
+                                    renderer.scale = scale
+                                    return renderer.cgImage
+                                }
                             }
                             XCTAssertNil(
                                 Self.difference(pictures[0], pictures[1]), "\(language) \(width) \(size) \(direction) \(inked ?? -1)"

@@ -640,13 +640,17 @@ public struct LipPieceJoinResult: Sendable, Equatable {
 /// A whole take whose lips are read by themselves, without the ear.
 public struct LipLookRequest: Sendable, Equatable {
     public let crops: LipCropSequence
+    /// A film that is too long to be read at once is read in these. Empty for any other.
+    public let stretches: [LipStretches.Stretch]
     /// The take. A newer one supersedes it.
     public let sessionID: DictationSessionID
     /// What is left of the take's time.
     public let deadline: Duration
 
-    public init(crops: LipCropSequence, sessionID: DictationSessionID, deadline: Duration) {
-        (self.crops, self.sessionID, self.deadline) = (crops, sessionID, deadline)
+    public init(
+        crops: LipCropSequence, stretches: [LipStretches.Stretch] = [], sessionID: DictationSessionID, deadline: Duration
+    ) {
+        (self.crops, self.stretches, self.sessionID, self.deadline) = (crops, stretches, sessionID, deadline)
     }
 }
 

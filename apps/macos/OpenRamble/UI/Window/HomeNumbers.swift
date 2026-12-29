@@ -2,29 +2,33 @@ import Combine
 import DictationCore
 import SwiftUI
 
-/// The foot of Home: how much was said altogether, and a field with one reed
-/// for each of the last days. Before the first dictation there are no zeros,
-/// only a sentence and bare ground.
+/// The foot of Home: how much was said altogether. Before the first dictation there are
+/// no zeros, only a sentence.
 struct HomeFoot: View {
     var state: AppState
     let window: WindowModel
-    /// How tall the field is.
-    let field: CGFloat
     @State private var days: HomeDays?
+    @Environment(\.windowShape) private var shape
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            if let days {
-                if days.numbers.words > 0 {
-                    DaysFoot(days: days, field: field) { window.openFirst(of: $0, in: state) } openNumbers: {
-                        window.openNumbers($0)
-                    }
+        ZStack(alignment: .bottomLeading) {
+            if let numbers = days?.numbers {
+                if numbers.words > 0 {
+                    NumbersWords(
+                        words: L10n.tr("%lld words", numbers.words),
+                        line: HomeWords.facts(minutesSaved: numbers.minutesSaved, daysInARow: numbers.daysInARow)
+                    ) { window.openNumbers(.days) }
                 } else {
-                    FirstDayFoot(field: field)
+                    Text(L10n.mac("Dictate something, and your numbers appear here."))
+                        .written(WindowType.lead, Bauspiel.Palette.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .padding(.horizontal, shape.side)
+        // Clear of the Record button.
+        .padding(.bottom, HomeLayout.under(lift: shape.lift))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .background { NumbersWatch(state: state, days: $days) }
     }
 }
@@ -38,7 +42,7 @@ private struct NumbersWatch: View {
     var body: some View {
         Color.clear
             .onChange(of: state.allNumbers, initial: true) { _, numbers in days = HomeDays(numbers) }
-            // At midnight every reed moves one place.
+            // At midnight every day moves one place.
             .onReceive(HomeDays.newTimes().receive(on: DispatchQueue.main)) { _ in days = HomeDays(state.allNumbers) }
             .accessibilityHidden(true)
     }
@@ -76,88 +80,6 @@ struct HomeDays: Equatable {
     func date(of day: Int) -> Date { numbers.date(of: start + day) }
 }
 
-// MARK: - The days
-
-private struct DaysFoot: View {
-    let days: HomeDays
-    let field: CGFloat
-    let open: (Date) -> Void
-    let openNumbers: (NumbersView) -> Void
-    /// The day under the pointer, or the one the arrow keys reached.
-    @State private var day: Int?
-    @FocusState private var isFocused: Bool
-    @Environment(\.windowShape) private var shape
-    @Environment(\.layoutDirection) private var direction
-
-    private var last: Int { days.words.count - 1 }
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            reeds
-            HStack(alignment: .bottom, spacing: 16) {
-                NumbersWords(words: L10n.tr("%lld words", shownWords), line: line) { openNumbers(.days) }
-                Spacer(minLength: 0)
-                if let year = days.year { YearThumbnail(year: year) { openNumbers(.year) } }
-            }
-            .padding(.bottom, HomeLayout.lift(days: field))
-        }
-        .padding(.horizontal, shape.side)
-    }
-
-    /// Everything, or the one day that is read out.
-    private var shownWords: Int { shown.map { days.words[$0] } ?? days.numbers.words }
-
-    private var line: String {
-        if let shown { return NumbersAnswers.longDay(days.date(of: shown)) }
-        return HomeWords.facts(minutesSaved: days.numbers.minutesSaved, daysInARow: days.numbers.daysInARow)
-    }
-
-    /// The field can become shorter than the day that was read out.
-    private var shown: Int? { day.flatMap { days.words.indices.contains($0) ? $0 : nil } }
-
-    private var reeds: some View {
-        DayField(words: days.words, winds: days.winds, day: $day, sides: shape.side - 12)
-            .frame(height: field)
-            .contentShape(.rect)
-            .onTapGesture(perform: openShown)
-            .focusable(interactions: .activate)
-            .focused($isFocused)
-            .modifier(FocusRing(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous), isShown: isFocused))
-            .onMoveCommand(perform: move)
-            .onKeyPress(keys: [.space, .return], phases: .down) { _ in
-                openShown()
-                return .handled
-            }
-            .onChange(of: isFocused) { _, isFocused in if !isFocused { day = nil } }
-            .accessibilityElement()
-            .accessibilityLabel(L10n.tr("Your numbers"))
-            .accessibilityValue([
-                NumbersAnswers.longDay(days.date(of: shown ?? last)), L10n.tr("%lld words", days.words[shown ?? last]),
-            ].joined(separator: ", "))
-            .accessibilityAdjustableAction { step in
-                switch step {
-                case .increment: go(1)
-                case .decrement: go(-1)
-                @unknown default: break
-                }
-            }
-            .accessibilityAction { open(days.date(of: shown ?? last)) }
-    }
-
-    private func openShown() {
-        guard let shown else { return }
-        open(days.date(of: shown))
-    }
-
-    private func move(_ way: MoveCommandDirection) {
-        let forward = direction == .rightToLeft ? MoveCommandDirection.left : .right
-        guard way == .left || way == .right else { return }
-        go(way == forward ? 1 : -1)
-    }
-
-    private func go(_ step: Int) { day = min(last, max(0, (shown ?? last) + step)) }
-}
-
 /// How much was said. A click goes on to the page with all the numbers.
 private struct NumbersWords: View {
     let words: String
@@ -183,34 +105,5 @@ private struct NumbersWords: View {
         .help(L10n.tr("Your numbers"))
         .accessibilityElement(children: .combine)
         .accessibilityHint(L10n.tr("Your numbers"))
-    }
-}
-
-// MARK: - Before the first dictation
-
-/// Stubs, and the one of today is dark. The first words raise it: that is
-/// another view, so the person sees it grow. Nothing moves here before.
-private struct FirstDayFoot: View {
-    let field: CGFloat
-    @Environment(\.windowShape) private var shape
-
-    /// The four weeks that the first dictation shows.
-    private static let days = [Int](repeating: 0, count: 28)
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            DayField(words: Self.days, day: .constant(nil), sides: shape.side - 12)
-                .frame(height: field)
-                .padding(.horizontal, shape.side)
-                .accessibilityHidden(true)
-            Text(L10n.mac("Say something, and your first reed grows here."))
-                .written(WindowType.lead, Bauspiel.Palette.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, shape.side)
-                // Close to the ground it speaks of, and clear of the Record
-                // button.
-                .padding(.bottom, 36 + shape.lift)
-        }
     }
 }

@@ -2,7 +2,7 @@ import DictationCore
 import Foundation
 
 // The first minutes with Ramble are played, not read: every scene asks for one
-// thing, and the field answers. What comes next is decided here, out of what
+// thing, and Ramble answers. What comes next is decided here, out of what
 // this Mac can do by now.
 
 /// One moment of the walk around Ramble, in the order they come.
@@ -18,9 +18,18 @@ enum AroundScene: CaseIterable, Hashable, Sendable {
     case key
     /// The same key, only quietly.
     case whisper
-    /// Two people talk along, and the lips tell whose words are the person's. Nobody
+    /// The better English is offered, once, to somebody who speaks it on a Mac that can
+    /// have it. Whispers gain most from it.
+    case better
+    /// A whisper with the camera on. Nobody
     /// comes here by walking: "Try it" leads here, once the lips can be read.
     case lips
+    /// Six lines, three of them whispered, and Ramble knows the person. The switch of the
+    /// lips leads here where it doesn't yet.
+    case reading
+    /// Sixteen lines are read aloud, and Ramble learns the lips that say them. Only
+    /// the page before leads here.
+    case teachLips
     /// The way out. It has no page of its own.
     case over
 
@@ -35,6 +44,10 @@ struct AroundFacts: Equatable, Sendable {
     var typesForYou = false
     /// The speech model is here.
     var knowsTheWords = false
+    /// The better English isn't here, this Mac can have it, and nobody has said no to it.
+    var canGetEnglish = false
+    /// Ramble itself speaks English with this person.
+    var isInEnglish = false
 
     /// Nothing stands between the person and a dictation but the key.
     var isReady: Bool { hearsYou && knowsTheWords }
@@ -48,6 +61,8 @@ struct AroundWalk: Equatable, Sendable {
     /// Somebody came only to try something, from Home or from Settings, and goes
     /// back there afterwards.
     let isTrial: Bool
+    /// The person said something in English on the way, or something that surely wasn't.
+    private(set) var saidEnglish: Bool?
 
     /// Whoever begins further on has seen what comes before.
     init(at scene: AroundScene = .hello) {
@@ -61,6 +76,12 @@ struct AroundWalk: Equatable, Sendable {
         self.scene = scene
         seen = Set(AroundScene.allCases).subtracting([scene])
         isTrial = true
+    }
+
+    /// What was said into a scene. One English sentence is enough, whatever came with it.
+    mutating func hear(_ language: SecondEar.Language?) {
+        guard let language, saidEnglish != true else { return }
+        saidEnglish = language == .english
     }
 
     /// On to the next scene that can be played now.
@@ -82,7 +103,8 @@ struct AroundWalk: Equatable, Sendable {
         case .typing: !facts.typesForYou
         case .wait: !facts.knowsTheWords
         case .key, .whisper: facts.isReady
-        case .lips, .over: false
+        case .better: facts.isReady && facts.canGetEnglish && (saidEnglish ?? facts.isInEnglish)
+        case .lips, .reading, .teachLips, .over: false
         }
     }
 
@@ -178,6 +200,8 @@ struct WindLine: Hashable, Sendable {
     var arrivals: String { words.filter { $0.fate == .comes }.map(\.text).joined(separator: ", ") }
     var before: String { words.filter { $0.fate != .comes }.map(\.text).joined(separator: " ") }
     var after: String { words.filter { $0.fate != .goes }.map(\.text).joined(separator: " ") }
+    /// By its own words, whatever the language of the window: English stays English in Hebrew.
+    var runsRightToLeft: Bool { (letsGo ? before : after).runsRightToLeft }
 
     private static func letters(_ word: String) -> String {
         String(word.lowercased().filter { $0.isLetter || $0.isNumber })

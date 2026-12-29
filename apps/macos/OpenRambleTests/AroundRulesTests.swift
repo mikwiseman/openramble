@@ -1,4 +1,6 @@
+import AppKit
 import DictationCore
+import SwiftUI
 import XCTest
 
 /// The walk around Ramble: what comes next, and what the wind does to a line.
@@ -27,7 +29,7 @@ final class AroundRulesTests: XCTestCase {
     // MARK: Only to try something
 
     func testOneThingIsTriedAndNothingElse() {
-        for scene in [AroundScene.whisper, .lips] {
+        for scene in [AroundScene.whisper, .lips, .reading, .teachLips] {
             var walk = AroundWalk(trying: scene)
             XCTAssertTrue(walk.isTrial)
             XCTAssertEqual(walk.scene, scene)
@@ -38,6 +40,40 @@ final class AroundRulesTests: XCTestCase {
         XCTAssertFalse(AroundWalk().isTrial)
         XCTAssertFalse(AroundWalk(at: .key).isLast(ready))
         XCTAssertTrue(AroundWalk(at: .whisper).isLast(ready))
+    }
+
+    // MARK: The better English
+
+    /// It comes last, for somebody who speaks English on a Mac that can have it.
+    func testTheBetterEnglishIsOfferedAtTheEnd() {
+        var facts = ready
+        facts.canGetEnglish = true
+        XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .over], "Ramble speaks another language with them")
+        facts.isInEnglish = true
+        XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .better, .over])
+        XCTAssertFalse(AroundWalk(at: .whisper).isLast(facts), "“Next”, not “Done”")
+        XCTAssertEqual(AroundWalk(at: .better).steps(facts).of, AroundWalk(at: .whisper).steps(facts).of, "it is no step")
+        facts.canGetEnglish = false
+        XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .over])
+        XCTAssertTrue(AroundWalk(trying: .whisper).isLast(facts))
+    }
+
+    /// What somebody says on the way counts more than the language of the buttons.
+    func testWhatWasSaidTellsWhoSpeaksEnglish() {
+        var facts = ready
+        facts.canGetEnglish = true
+        func next(after heard: [SecondEar.Language?], isInEnglish: Bool) -> AroundScene {
+            facts.isInEnglish = isInEnglish
+            var walk = AroundWalk(at: .whisper)
+            for language in heard { walk.hear(language) }
+            walk.goOn(facts)
+            return walk.scene
+        }
+        XCTAssertEqual(next(after: [.russian], isInEnglish: true), .over)
+        XCTAssertEqual(next(after: [.english], isInEnglish: false), .better)
+        XCTAssertEqual(next(after: [.english, .russian], isInEnglish: false), .better, "they speak both")
+        XCTAssertEqual(next(after: [.russian, .english], isInEnglish: false), .better)
+        XCTAssertEqual(next(after: [nil], isInEnglish: true), .better, "too short to tell")
     }
 
     func testWhatNeedsTheModelComesOnceTheModelIsThere() {
@@ -153,6 +189,30 @@ final class AroundRulesTests: XCTestCase {
         let line = WindLine(heard: "The release is on monday, I mean, tuesday.", written: "The release is on Tuesday.")
         XCTAssertEqual(line.words.filter { $0.fate == .goes }.map(\.text), ["monday,", "I", "mean,"])
         XCTAssertEqual(line.after, "The release is on Tuesday.")
+    }
+
+    /// The page in Hebrew plays an English sentence, and an English page a Hebrew one.
+    @MainActor
+    func testTheWordsRunTheirOwnWay() throws {
+        XCTAssertFalse(WindLine(heard: "This is my voice.", written: "This is my voice.").runsRightToLeft)
+        XCTAssertTrue(WindLine(heard: "זה הקול שלי.", written: "זה הקול שלי.").runsRightToLeft)
+        XCTAssertFalse(WindLine(heard: "two flat whites", written: "").runsRightToLeft, "all of it goes")
+        XCTAssertTrue(WindLine(heard: "", written: "זה הקול שלי.").runsRightToLeft, "all of it comes")
+
+        /// Where in the picture there is ink, column by column.
+        func ink(_ line: WindLine, in direction: LayoutDirection) throws -> [Bool] {
+            let words = WindWords(line: line, isBlown: false).frame(width: 300).background(.white)
+                .environment(\.layoutDirection, direction).environment(\.colorScheme, .light)
+            let image = NSBitmapImageRep(cgImage: try XCTUnwrap(ImageRenderer(content: words).cgImage))
+            return (0..<image.pixelsWide).map { x in
+                (0..<image.pixelsHigh).contains { (image.colorAt(x: x, y: $0)?.brightnessComponent ?? 1) < 0.5 }
+            }
+        }
+        for words in ["Meet me by the river.", "זה הקול שלי ביום רגיל."] {
+            let line = WindLine(heard: words, written: words), one = try ink(line, in: .leftToRight)
+            XCTAssertTrue(one.contains(true), words)
+            XCTAssertEqual(one, try ink(line, in: .rightToLeft), words)
+        }
     }
 
     func testTheEndIsAlwaysWhatIsWritten() {

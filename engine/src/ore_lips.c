@@ -1280,18 +1280,15 @@ ore_status ore_lips_feed(ore_lips * s, const uint8_t * lip, const uint8_t * face
     return ORE_OK;
 }
 
-ore_status ore_lips_finish(ore_lips * s, float * out_enc) {
+// The eyes look at the pictures that still wait for a neighbour. The stream is over then, however it ends,
+// and LB_JOINED holds the rows of all `*frames` pictures.
+static ore_status finish_eyes(ore_lips * s, int * frames) {
     if (!s || !s->streaming) return ORE_ERR_INVALID;
     const int T    = s->stream_received;
     const int left = T - s->stream_processed;
+    *frames        = T;
     s->oom         = 0;
-    if (T == 0) {
-        reset_stream(s);
-        s->T       = 0;
-        s->n_nodes = 0;
-        return ORE_OK;
-    }
-    if (ore_lips_stopped(s)) {
+    if (T > 0 && ore_lips_stopped(s)) {
         reset_stream(s);
         return ORE_ERR_ABORTED;
     }
@@ -1321,8 +1318,19 @@ ore_status ore_lips_finish(ore_lips * s, float * out_enc) {
         }
         s->timings.frontend_ms += ore_now_ms() - t0;
     }
-
     reset_stream(s);
+    return ORE_OK;
+}
+
+ore_status ore_lips_finish(ore_lips * s, float * out_enc) {
+    int              T      = 0;
+    const ore_status status = finish_eyes(s, &T);
+    if (status != ORE_OK) return status;
+    if (T == 0) {
+        s->T       = 0;
+        s->n_nodes = 0;
+        return ORE_OK;
+    }
     const double t1 = ore_now_ms();
     if (!run_conformer_and_cross_kv(s, T, out_enc)) {
         s->T       = 0;
@@ -1330,6 +1338,17 @@ ore_status ore_lips_finish(ore_lips * s, float * out_enc) {
         return s->oom ? ORE_ERR_MEMORY : ORE_ERR_ABORTED;
     }
     s->timings.encoder_ms = ore_now_ms() - t1;
+    return ORE_OK;
+}
+
+ore_status ore_lips_finish_rows(ore_lips * s, float * out_rows, int room) {
+    if (!s || !s->streaming || !out_rows || room < s->stream_received) return ORE_ERR_INVALID;
+    int              T      = 0;
+    const ore_status status = finish_eyes(s, &T);
+    if (status != ORE_OK) return status;
+    s->T       = 0;
+    s->n_nodes = 0;
+    if (T > 0) memcpy(out_rows, s->buf[LB_JOINED].p, (size_t) T * (size_t) s->m->d_model * sizeof(float));
     return ORE_OK;
 }
 

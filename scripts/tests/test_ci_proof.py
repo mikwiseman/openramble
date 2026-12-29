@@ -14,7 +14,10 @@ spec.loader.exec_module(module)
 
 TREE = [
     ("Packages/DictationCore/Package.swift", "100644 blob aaa"),
+    ("Packages/LocalASR/Package.swift", "100644 blob aab"),
     ("apps/ios/project.yml", "100644 blob bbb"),
+    ("apps/macos/project.yml", "100644 blob bbc"),
+    ("engine/ore.c", "100644 blob bbd"),
     ("apps/android/build.gradle.kts", "100644 blob ccc"),
     ("research/README.md", "100644 blob ddd"),
     (".github/workflows/ci.yml", "100644 blob eee"),
@@ -36,12 +39,21 @@ class Names(unittest.TestCase):
         self.assertEqual(module.name("packages", TREE), module.name("packages", TREE[::-1]))
 
     def test_code_settings_and_compiler_are_all_part_of_it(self):
-        for job in module.JOBS:
-            for path in ("Packages/DictationCore/Package.swift", ".github/workflows/ci.yml", "scripts/ci/xcode-version"):
+        for job in module.KNOWN:
+            for path in (".github/workflows/ci.yml", "scripts/ci/xcode-version"):
                 self.assertTrue(self.moves(job, path), f"{job} forgets {path}")
+        for job in module.JOBS:
+            self.assertTrue(self.moves(job, "Packages/DictationCore/Package.swift"), job)
+
+    def test_an_intel_mac_and_a_lesson_are_asked_again_only_for_what_they_use(self):
+        for job, moved in (("intel", True), ("lesson-helper", False)):
+            self.assertEqual(self.moves(job, "Packages/LocalASR/Package.swift"), moved)
+            self.assertTrue(self.moves(job, "engine/ore.c"))
+            for path in ("Packages/DictationCore/Package.swift", "apps/macos/project.yml"):
+                self.assertFalse(self.moves(job, path), f"{job}: {path}")
 
     def test_what_a_job_does_not_read_does_not_repeat_it(self):
-        for job in module.JOBS:
+        for job in module.KNOWN:
             self.assertFalse(self.moves(job, "research/README.md"), job)
             self.assertFalse(self.moves(job, ".github/workflows/some-probe.yml"), job)
         self.assertFalse(self.moves("packages", "apps/android/build.gradle.kts"))
@@ -55,7 +67,7 @@ class Names(unittest.TestCase):
         self.assertNotEqual(module.name("packages", TREE), module.name("packages", renamed))
 
     def test_two_jobs_never_share_a_proof(self):
-        self.assertEqual(len({module.name(job, TREE) for job in module.JOBS}), len(module.JOBS))
+        self.assertEqual(len({module.name(job, TREE) for job in module.KNOWN}), len(module.KNOWN))
 
 
 class WhatCounts(unittest.TestCase):
@@ -96,8 +108,10 @@ class Plan(unittest.TestCase):
 
 
 class Release(unittest.TestCase):
-    def missing(self, proven, jobs, second_recognizer=False):
+    def missing(self, proven, jobs, second_recognizer=False, words=()):
         def ask(path):
+            if "/statuses" in path:
+                return [{"context": context, "state": state} for context, state in words]
             if "/jobs" in path:
                 return {"jobs": [{"name": title, "conclusion": end} for title, end in jobs.items()]}
             ours = {"head_repository": {"full_name": module.REPOSITORY}}
@@ -124,6 +138,16 @@ class Release(unittest.TestCase):
         with mock.patch.object(module, "runs_of", return_value=[]):
             self.assertEqual(module.running("abc"), [])
 
+    def test_the_word_of_our_own_mac_counts_for_the_core_alone(self):
+        def lacks(*words):
+            return self.missing(lambda proof: False, self.GREEN, words=words)
+        everything = list(module.RELEASE_PROOFS.values())
+        self.assertEqual(lacks(), everything)
+        self.assertEqual(lacks(("Pages", "success")), everything)
+        self.assertEqual(lacks(("round", "success")), [job for job in everything if job != "core"])
+        # GitHub gives the newest first.
+        self.assertEqual(lacks(("round", "failure"), ("round", "success")), everything)
+
     def test_the_state_of_one_job_on_any_branch(self):
         def state(proven, status="in_progress", owner=module.REPOSITORY, **job):
             def ask(path):
@@ -147,8 +171,9 @@ class Release(unittest.TestCase):
 
     def test_with_transcribe_cpp_another_app_is_built_than_at_github(self):
         with mock.patch.object(module, "tree", return_value=[]), mock.patch.object(module, "proven", return_value=True), \
+             mock.patch.object(module, "said_green", return_value=False), \
              mock.patch.object(module, "runs_of", return_value=[]), mock.patch.object(module.os.path, "exists", return_value=True):
-            self.assertEqual([module.state(job, "abc") for job in ("dictation", "mac-core", "packages", "mac-app")],
+            self.assertEqual([module.state(job, "abc") for job in ("dictation", "lesson-helper", "core", "intel")],
                              ["green", "green", "no", "no"])
 
     def test_nothing_is_missing_when_all_is_proven(self):
@@ -158,12 +183,11 @@ class Release(unittest.TestCase):
         intel = module.name("intel", TREE)
         self.assertEqual(self.missing(lambda proof: proof != intel, self.GREEN), ["intel"])
         self.assertEqual(
-            self.missing(lambda proof: True, self.GREEN | {"Lesson helper": "failure"}), ["lesson-helper"])
+            self.missing(lambda proof: True, self.GREEN | {"Network surface": "failure"}), ["network-surface"])
 
     def test_another_app_than_the_tested_one_has_no_proof(self):
         self.assertEqual(
-            self.missing(lambda proof: True, self.GREEN, second_recognizer=True),
-            list(module.RELEASE_PROOFS.values()))
+            self.missing(lambda proof: True, self.GREEN, second_recognizer=True), ["core", "intel"])
 
 
 class Weights(unittest.TestCase):
@@ -194,11 +218,37 @@ class Weights(unittest.TestCase):
 
     def test_what_ci_tested_without_them_is_another_app(self):
         with mock.patch.object(module, "proven", return_value=True), mock.patch.object(module, "tree", return_value=TREE), \
-             mock.patch.object(module, "runs_of", return_value=[]):
-            self.assertEqual(module.state("packages", "abc"), "green")
+             mock.patch.object(module, "runs_of", return_value=[]), mock.patch.object(module, "said_green", return_value=False):
+            self.assertEqual(module.state("core", "abc"), "green")
             Path(self.path).write_bytes(b"weights")
-            self.assertEqual(module.state("packages", "abc"), "no")
-            self.assertEqual(module.state("mac-core", "abc"), "green")
+            self.assertEqual(module.state("core", "abc"), "no")
+            self.assertEqual(module.state("dictation", "abc"), "green")
+            # The right one changes nothing: a release runs the tests that read it.
+            right = (module.checksum(self.path), self.reader)
+            with mock.patch.dict(module.WEIGHTS, {self.path: right}):
+                self.assertEqual(module.state("core", "abc"), "green")
+
+    def test_a_normal_version_leaves_out_what_only_early_ones_have(self):
+        early_only, = module.EARLY_ONLY
+        reader = module.WEIGHTS[early_only][1]
+        Path(reader).touch()
+        self.assertEqual(module.not_here(normal=True), [])
+        self.assertEqual(module.not_here(), [early_only])
+        Path(early_only).write_bytes(b"whose whisper")
+        right = {early_only: (module.checksum(early_only), reader)}
+        with mock.patch.dict(module.WEIGHTS, right):
+            self.assertEqual(module.main(["weights"]), 0)
+            self.assertEqual(module.main(["weights", "normal"]), 1)
+            self.assertFalse(module.same_app())
+
+    def test_the_tests_that_read_them_are_run_at_every_release(self):
+        readers = [path for folder in ("Packages", "apps/macos") for path in (ROOT / folder).rglob("*Tests/**/*.swift")
+                   if ".build" not in path.parts and "OreKeeper.bundledModelURL" in path.read_text(errors="ignore")]
+        self.assertTrue(readers)
+        for path in readers:
+            self.assertIn("Packages/LocalASR/Tests", str(path))
+            self.assertIn(f"\n{path.stem}\n", (ROOT / "scripts/ci/core-tests.txt").read_text())
+        self.assertIn("./scripts/check.sh voice", (ROOT / "scripts/release.sh").read_text())
 
     def test_git_never_takes_them(self):
         ignored = (ROOT / ".gitignore").read_text().splitlines()
@@ -216,36 +266,98 @@ class TheWorkflow(unittest.TestCase):
             self.assertRegex(self.CI, rf"(?m)^    name: {re.escape(title)}$")
 
     def test_every_job_is_planned_and_leaves_its_proof(self):
-        planned = set(re.findall(r'(?m)^ +"?([a-z-]+)=\$', self.CI)) | set(re.findall(r"([a-z-]+)=\"?\$", self.CI))
+        planned = set(re.findall(r'(?m)^ +([a-z-]+)="\$[A-Z_]+"', self.CI))
         left = set(re.findall(r"(?m)^          job: ([a-z-]+)$", self.CI))
         left |= set(re.findall(r"'(iphone(?:-and-ipad)?)'", self.CI))
-        for job in module.JOBS:
-            self.assertIn(job, planned)
-            self.assertIn(job, left)
+        self.assertEqual(planned, set(module.KNOWN))
+        self.assertEqual(left, set(module.KNOWN))
 
-    def planned(self, **environment):
-        """What the workflow asks proof.py for, when everything has changed."""
-        begin = self.CI.index('          any() {')
-        part = self.CI[begin:self.CI.index("\n\n  test:\n", begin)]
+    def step(self, begin, end, **environment):
+        """Runs one part of the first job, with stand-ins for git and proof.py, and returns what it wrote."""
+        part = self.CI[self.CI.index(begin):self.CI.index(end)]
         with tempfile.TemporaryDirectory() as folder:
             place = Path(folder)
-            (place / "python3").write_text('#!/bin/bash\nshift 2\nprintf \'%s\\n\' "$@"\n')
-            (place / "python3").chmod(0o755)
-            areas = dict.fromkeys(["DICTATION", "APPLE", "IOS", "RUST", "DESKTOP", "MAC_RELEASE", "MAC_IMAGE"], "true")
-            return subprocess.run(
-                ["bash", "-euo", "pipefail", "-c", part], capture_output=True, text=True, check=True, timeout=20,
-                env={"PATH": f"{place}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(place / "output"), **areas, **environment}).stdout
+            for name, text in (("python3", 'shift 2; printf "%s\\n" "$@"'), ("git", '[[ -n "$CHANGED" ]] || exit 128; printf "%b" "$CHANGED"')):
+                (place / name).write_text(f"#!/bin/bash\n{text}\n")
+                (place / name).chmod(0o755)
+            ran = subprocess.run(["bash", "-euo", "pipefail", "-c", part], capture_output=True, text=True, timeout=20, env={
+                "PATH": f"{place}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(place / "output"), "CHANGED": "", **environment})
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            wrote = (place / "output").read_text()
+            return {line.split("=")[0] for line in wrote.splitlines() if line.endswith("=true")}, ran.stdout
+
+    def started(self, *changed, event="pull_request", ref="refs/pull/1/merge", no_mac="false", all_tests="false"):
+        """What a change starts, proofs left aside: the areas, and the jobs that proof.py is asked about."""
+        areas, _ = self.step(
+            "          # The areas that changed", "\n\n      - name: What of it is already proven", EVENT_NAME=event, GITHUB_REF=ref,
+            CHANGED="".join(f"{path}\\n" for path in changed), BASE_SHA="base", BEFORE="before", ALL_TESTS=all_tests)
+        names = ("night", "dictation", "core", "iphone", "intel", "mac_image", "lessons")
+        jobs, said = self.step("          # At night all tests of the Mac run", "\n\n  core:\n", EVENT_NAME=event, NO_MAC=no_mac,
+                               **{name.upper(): str(name in areas).lower() for name in names})
+        return jobs | (areas & {"android", "rust", "desktop", "web", "cli"}), said
+
+    NIGHT = {"packages", "mac-app", "mac-core", "iphone-and-ipad"}
+    LINUX = {"android", "rust", "desktop", "web", "cli", "dictation", "lesson-helper"}
+
+    def test_a_small_change_starts_little(self):
+        for path, jobs in {
+            "README.md": set(),
+            "docs/guide.md": set(),
+            "apps/macos/OpenRamble/UI/Window/Home.swift": {"dictation", "core"},
+            "Packages/DictationCore/Sources/DictationCore/TextPipeline.swift": {"dictation", "core"},
+            "scripts/ramble-lips.sh": {"dictation"},
+            "apps/ios/OpenRamble/App.swift": {"iphone"},
+            "apps/android/app/build.gradle.kts": {"android"},
+            "apps/desktop/ui/window/list.js": {"desktop", "rust"},
+        }.items():
+            for event, ref in (("pull_request", "refs/pull/1/merge"), ("push", "refs/heads/main")):
+                self.assertEqual(self.started(path, event=event, ref=ref)[0], jobs, (path, event))
+
+    def test_the_recognizer_is_asked_on_an_intel_mac_in_time_for_a_release(self):
+        path = "Packages/LocalASR/Sources/LocalASR/OreAdapter.swift"
+        self.assertEqual(self.started(path)[0], {"dictation", "core"})
+        self.assertEqual(self.started(path, event="push", ref="refs/heads/main")[0], {"dictation", "core", "intel"})
+
+    def test_everything_runs_at_night_and_whenever_the_workflow_changed(self):
+        self.assertEqual(self.started(event="schedule")[0], self.NIGHT | self.LINUX | {"intel", "mac-image"})
+        for asked in (self.started(".github/workflows/ci.yml"), self.started("README.md", all_tests="true")):
+            self.assertEqual(asked[0], self.NIGHT | self.LINUX | {"intel", "mac-image", "core"})
+        # Another workflow is no reason.
+        self.assertEqual(self.started(".github/workflows/speed.yml")[0], set())
+
+    def test_not_knowing_what_changed_means_testing(self):
+        self.assertEqual(self.started(event="push", ref="refs/heads/main")[0], self.LINUX | {"core", "iphone", "intel", "mac-image"})
 
     def test_a_pull_request_can_leave_the_macs_to_others(self):
-        self.assertIn("mac-app=true", self.planned(EVENT_NAME="pull_request", NO_MAC="false"))
-        without = self.planned(EVENT_NAME="pull_request", NO_MAC="true")
-        self.assertIn("mac-app=false", without)
+        jobs, said = self.started(".github/workflows/ci.yml", no_mac="true")
         # Linux machines are not short.
-        self.assertEqual(re.findall(r"(.+)=true", without), ["dictation"])
-        self.assertIn("::notice::", without)
+        self.assertEqual(jobs, self.LINUX)
+        self.assertIn("::notice::", said)
         # Only a pull request has labels, and taking this one off has to start the run.
-        self.assertIn("NO_MAC: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'no mac') }}", self.CI)
+        for label in ("no mac", "all tests"):
+            self.assertIn(f"${{{{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, '{label}') }}}}", self.CI)
         self.assertRegex(self.CI, r"pull_request:\n(?:    #.*\n)*    types: \[opened, synchronize, reopened, unlabeled\]")
+
+    def test_a_branch_for_an_early_version_runs_only_the_quick_answer(self):
+        self.assertEqual(self.started("README.md", event="push", ref="refs/heads/early/lips")[0], {"dictation"})
+        # And every job asks for its area, so none runs there by itself.
+        free = [re.search("name: (.+)", job)[1] for job in self.jobs().values()
+                if not re.search(r"(?m)^    if: (needs\.changes\.outputs\.|.*'schedule')", job)]
+        self.assertEqual(free, ["Changed areas", "Network surface", "Scripts and design", "Update feed"])
+
+    def jobs(self):
+        return {part.split(":")[0].strip(): part
+                for part in re.findall(r"(?ms)^  [a-z-]+:\n    name: .*?(?=^  [a-z-]+:\n    name: |\Z)", self.CI)}
+
+    def test_the_list_in_the_morning_waits_for_every_job(self):
+        jobs = self.jobs()
+        needs = re.search(r"needs: \[(.+)\]", jobs["morning"])[1].split(", ")
+        self.assertEqual(set(needs), set(jobs) - {"changes", "morning"})
+
+    def test_only_a_newer_push_to_a_pull_request_ends_a_run(self):
+        self.assertIn('branches: [main, "early/**"]', self.CI)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", self.CI)
+        self.assertIn("github.event_name == 'pull_request' && github.ref || github.sha }}", self.CI)
 
     def test_no_proof_step_runs_after_a_failure(self):
         # A step runs only while everything before it was green, unless it says so.
@@ -295,20 +407,35 @@ class ReleaseGate(unittest.TestCase):
             self.assertEqual(run.stderr, "")
             return run.stdout
 
+    def test_no_version_without_the_real_voice(self):
+        begin = self.SCRIPT.index("# A version has dictated for real")
+        part = self.SCRIPT[begin:self.SCRIPT.index("# Evidence that this commit was tested")]
+        with tempfile.TemporaryDirectory() as folder:
+            def said(**environment):
+                return subprocess.run(
+                    ["bash", "-c", 'set -euo pipefail\nfail() { echo "STOPPED $1"; exit 1; }\n' + part + "echo GOES ON"],
+                    capture_output=True, text=True, timeout=20, env={"PATH": os.environ["PATH"], **environment}).stdout
+
+            self.assertIn("STOPPED The real voice isn't here", said())
+            self.assertIn("STOPPED", said(WAI_MODELS_ROOT=folder))
+            (Path(folder) / "voice").mkdir()
+            (Path(folder) / "voice/saying.gguf").touch()
+            self.assertEqual(said(WAI_MODELS_ROOT=folder), "GOES ON\n")
+
     def test_everything_proven_goes_straight_to_the_build(self):
         said = self.gate([""])
         self.assertNotIn("TESTED", said)
         self.assertIn("BUILDING models_tested=0", said)
 
     def test_only_what_has_no_proof_runs_here(self):
-        said = self.gate(["mac-app"])
-        self.assertIn("TESTED mac-app\n", said)
+        said = self.gate(["network-surface"])
+        self.assertIn("TESTED network-surface\n", said)
         self.assertIn("BUILDING models_tested=0", said)
-        self.assertIn("BUILDING models_tested=1", self.gate(["packages network-surface"]))
+        self.assertIn("BUILDING models_tested=1", self.gate(["core network-surface"]))
 
     def test_another_compiler_or_a_wish_runs_all_of_it_here(self):
         for circumstance in ({"same_xcode": False}, {"VERIFY": "local"}):
-            self.assertIn("TESTED network-surface packages mac-core mac-app\n", self.gate([""], **circumstance))
+            self.assertIn("TESTED network-surface core\n", self.gate([""], **circumstance))
 
     def test_it_waits_for_the_intel_mac_while_github_is_at_it(self):
         said = self.gate(["intel", "intel", None, "intel", ""], running="intel")
@@ -317,7 +444,7 @@ class ReleaseGate(unittest.TestCase):
 
     def test_red_or_never_run_stops_it(self):
         for part in ("intel", "lesson-helper"):
-            said = self.gate([f"{part} mac-app"])
+            said = self.gate([f"{part} core"])
             self.assertIn(f"STOPPED Not green at GitHub, and it cannot run here: {part}", said)
             self.assertNotIn("BUILDING", said)
             self.assertNotIn("TESTED", said)
@@ -336,8 +463,8 @@ class ReleaseGate(unittest.TestCase):
         self.assertIn("STOPPED GitHub does not say", self.gate([None]))
 
     def test_asking_ci_alone_runs_nothing_here(self):
-        said = self.gate(["mac-app"], VERIFY="ci")
-        self.assertIn("STOPPED No proof from CI for abc: mac-app", said)
+        said = self.gate(["core"], VERIFY="ci")
+        self.assertIn("STOPPED No proof from CI for abc: core", said)
         self.assertNotIn("TESTED", said)
 
     def test_no_missing_part_goes_unnoticed(self):

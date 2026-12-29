@@ -245,6 +245,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         state?.mediaPlaybackController.setEnabled(false)
         state?.quieterSoundController.appQuits()
         state?.lessons?.quit()
+        state?.everydayLips?.quit()
         state?.forgetWhatStaysUntilQuit()
         state?.diagnostics.record(.appTerminating)
         state?.diagnostics.flush()
@@ -288,6 +289,11 @@ struct OpenRambleApp: App {
         L10n.shared.followTheMacUntilChosen()
         // Before AppKit starts: it decides once which way window frames run.
         InterfaceDirection.applyAtLaunch(language: L10n.shared.language)
+        // Before the state is made, which takes the keys, the models and the
+        // recordings. Builds of a developer may stand side by side.
+        #if !DEBUG
+        OneCopy.makeSure()
+        #endif
         // Guard against macOS 27 SwiftUI AccessibilityNode.accessibilityLabel()
         // infinite recursion before any window or accessibility client attaches.
         AccessibilityLabelRecursionGuard.install()
@@ -339,6 +345,7 @@ private struct MenuBarMark: View {
     var body: some View {
         MenuBarLabel(
             state: state.menuBarState,
+            isPaused: state.isRamblePaused,
             isDictationReady: state.isDictationReady,
             wordsAreWaiting: state.waitingWords != nil,
             setupNeedsAttention: MenuBarStatus.setupNeedsUserAction(

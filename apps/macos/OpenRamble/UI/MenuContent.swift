@@ -32,9 +32,10 @@ struct MenuContent: View {
         case .statusLine:
             Text(
                 MenuBarStatus.statusLine(
-                    state: state.dictationState,
+                    state: state.isRamblePaused ? .listening : state.menuBarState,
                     isDictationReady: state.isDictationReady,
                     isHandsFreeActive: state.isHandsFreeActive,
+                    isPaused: state.isRamblePaused,
                     hotkeyTitle: state.hotkey.titleInSentence,
                     waitingLine: state.waitingWords?.menuLine(key: state.hotkey.shortTitle),
                     voiceLockActive: state.isVoiceLockActive
@@ -117,7 +118,7 @@ struct MenuContent: View {
                 .shortcutColumn(state.recordingShortcut)
                 .accessibilityHint(
                     state.systemAudioMode == .enabled
-                        ? L10n.tr("Records you and the other side until you stop")
+                        ? L10n.tr("Records you and this Mac’s sound until you stop")
                         : L10n.tr("Records your microphone until you stop")
                 )
 
@@ -137,8 +138,8 @@ struct MenuContent: View {
         case .microphonePicker:
             MicrophoneMenu(state: state)
 
-        case .onlyMyVoice:
-            Toggle(L10n.mac("Only my voice"), isOn: writesOnlyMe)
+        case let .turn(one):
+            Toggle(one.title(), isOn: isOn(one))
 
         case .recoverDrafts:
             Button(L10n.tr("Restore an unfinished dictation")) {
@@ -154,7 +155,7 @@ struct MenuContent: View {
             Button(L10n.tr("Resume recording")) { state.resumeRecording() }
 
         case .markMoment:
-            Button(L10n.mac("Mark this moment")) { state.dropMomentFlag() }
+            Button(L10n.mac("Bookmark this moment")) { state.dropMomentFlag() }
                 .shortcutColumn(state.momentFlagShortcut)
 
         case .stopRecording:
@@ -182,14 +183,13 @@ struct MenuContent: View {
         .setup(microphoneGranted: state.microphoneGranted, accessibilityGranted: state.accessibilityGranted)
     }
 
-    /// The tick is there only when it is true. Ticked before Ramble knows the
-    /// voice, it opens the page that teaches it.
-    private var writesOnlyMe: Binding<Bool> {
+    /// The tick is there only when it is true. Where something comes first, a
+    /// voice to teach or a camera to allow, the window opens at it.
+    private func isOn(_ one: MainSwitch) -> Binding<Bool> {
         Binding {
-            state.isVoiceLockActive
-        } set: { onlyMe in
-            guard state.writeOnlyMe(onlyMe) else { return }
-            show(.page(.teachVoice))
+            state.isOn(one)
+        } set: { on in
+            if let first = state.turnFromTheMenu(one, on: on) { show(first) }
         }
     }
 
@@ -333,7 +333,7 @@ extension MenuSections {
             take: state.menuTake,
             recordingState: state.meetingState,
             hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil,
-            canTellVoicesApart: state.isDiarizationModelAvailable,
+            switches: MainSwitch.allCases.filter { state.has($0) },
             pendingRecoveryDrafts: state.pendingRecoveryDrafts.count
         )
     }

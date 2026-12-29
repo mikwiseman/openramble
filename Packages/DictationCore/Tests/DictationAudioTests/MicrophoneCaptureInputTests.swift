@@ -637,6 +637,54 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         XCTAssertEqual(lost / .seconds(1), 1_024.0 / 48_000, accuracy: 0.000_01)
     }
 
+    /// macOS switches the microphone of a MacBook off for a moment when another program asks
+    /// for voice processing, and hands out zeros as if nothing had happened.
+    func testZerosInTheMiddleOfATakeAreCountedAsLostAudio() async throws {
+        let opener = Opener(format: interleavedStereo)
+        let capture = MicrophoneCapture(directory: directory, openInput: opener.open)
+        let session = DictationSessionID()
+        let url = try await capture.startRecording(session: session, disposition: RecordingDisposition())
+        let input = try XCTUnwrap(opener.opened.first)
+        for index in 0..<30 {
+            let buffer = cycle(from: index * 512, frames: 512, format: interleavedStereo)
+            if (10..<20).contains(index) {
+                let sound = buffer.mutableAudioBufferList.pointee.mBuffers
+                memset(sound.mData, 0, Int(sound.mDataByteSize))
+            }
+            input.deliver(buffer, sampleTime: AVAudioFramePosition(index * 512))
+        }
+        _ = await capture.waitForFirstFrame()
+        let recording = try await capture.freezeRecording(session: session, expectedURL: url)
+        _ = try? await recording.durableURL()
+
+        let lost = try XCTUnwrap(recording.lostAudio)
+        XCTAssertEqual(lost / .seconds(1), 5_120.0 / 48_000, accuracy: 0.001)
+        XCTAssertTrue(recording.mayMissAWord)
+    }
+
+    /// A call brings three channels in the middle of a take, or takes them away: neither
+    /// loses the microphone, for as long as the rate stays.
+    func testAMicrophoneThatFollowsTheFirstChannelIsNotLostWhenTheirNumberChanges() throws {
+        func stream(_ channels: UInt32, _ rate: Double = 48_000) -> AudioStreamBasicDescription {
+            AudioStreamBasicDescription(
+                mSampleRate: rate, mFormatID: kAudioFormatLinearPCM,
+                mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked, mBytesPerPacket: 4 * channels,
+                mFramesPerPacket: 1, mBytesPerFrame: 4 * channels, mChannelsPerFrame: channels, mBitsPerChannel: 32,
+                mReserved: 0
+            )
+        }
+        for channels in [UInt32(1), 3] {
+            let opened = try XCTUnwrap(CaptureInputs.firstChannelFormat(of: stream(channels)))
+            XCTAssertEqual(opened.channelCount, 1)
+            for now in [UInt32(1), 3] {
+                XCTAssertTrue(CaptureInputs.isSameStream(stream(now), as: opened, followsFirstChannel: true))
+            }
+            XCTAssertFalse(CaptureInputs.isSameStream(stream(1, 24_000), as: opened, followsFirstChannel: true))
+            XCTAssertFalse(CaptureInputs.isSameStream(stream(3), as: opened), "others don't follow")
+        }
+        XCTAssertFalse(CaptureInputs.isSameStream(nil, as: try XCTUnwrap(CaptureInputs.firstChannelFormat(of: stream(1))), followsFirstChannel: true))
+    }
+
     func testAContinuousTakeLostNothing() async throws {
         let opener = Opener(format: interleavedStereo)
         let capture = MicrophoneCapture(directory: directory, openInput: opener.open)

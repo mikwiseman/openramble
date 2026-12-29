@@ -159,24 +159,10 @@ final class HistoryCommandTests: XCTestCase {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
         L10n.shared.language = .english
-        XCTAssertEqual(FlagHint.text(.controlCommandM), "Mark this moment (⌃⌘M)")
-        XCTAssertEqual(FlagHint.text(nil), "Mark this moment")
+        XCTAssertEqual(FlagHint.text(.controlCommandM), "Bookmark this moment (⌃⌘M)")
+        XCTAssertEqual(FlagHint.text(nil), "Bookmark this moment")
         L10n.shared.language = .hebrew
         XCTAssertTrue(FlagHint.text(.controlCommandM).hasSuffix("(\u{2066}⌃⌘M\u{2069})"))
-    }
-
-    // MARK: Space
-
-    /// Held down, Space would pause and go on many times a second. Its repeats
-    /// share the answer to the press, and never reach the document either.
-    func testSpaceHeldDownIsOnePress() {
-        var space = HeldSpacebar()
-        var asked = 0
-        XCTAssertTrue(space.takes(isRepeat: false) { asked += 1; return true })
-        XCTAssertTrue(space.takes(isRepeat: true) { asked += 1; return true })
-        XCTAssertEqual(asked, 1)
-        XCTAssertFalse(space.takes(isRepeat: false) { false }, "nothing to pause: a space is typed")
-        XCTAssertFalse(space.takes(isRepeat: true) { true }, "and so are its repeats")
     }
 
     // MARK: ⌘C

@@ -264,9 +264,9 @@ enum LipLearningWords {
         guard summary.learnedMinutes > 0 else { return nil }
         let minutes = String(summary.learnedMinutes)
         if summary.isPersonalMapInUse {
-            return L10n.mac("Learned %@ min · your version is in use", minutes)
+            return L10n.mac("Learned from %@ min · in use", minutes)
         }
-        return L10n.mac("Learned %@ min · not in use yet", minutes)
+        return L10n.mac("Learned from %@ min · not in use yet", minutes)
     }
 }
 

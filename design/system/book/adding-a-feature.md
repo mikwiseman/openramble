@@ -25,7 +25,7 @@ There are three places and no fourth. Take the first that fits.
 | A new thing to record | In the menu of the small arrow in Record. |
 | How words are written | On the Dictionary page. |
 | How Ramble behaves | A row in Settings, in a group that is there. |
-| How much and how often | At the foot of Home, in the sentence of figures or in the days. |
+| How much and how often | At the foot of Home, in the sentence of figures, or on the page of numbers. |
 | Something that is wrong or missing | The card on Home. In a row of Settings too, if there is one for it. |
 | What happens while the key is held | Nowhere on the screen. The capsule stays as it is, and many see only its reeds. |
 | A step that needs quiet, such as teaching a voice | A page with a way back, opened from one of the places above. |
@@ -43,7 +43,7 @@ There are three places and no fourth. Take the first that fits.
 | To be sure, because it cannot be undone | `Question`. If it can be undone, do it and offer Undo. |
 | To say that something is wrong, or done | `Note` where it happened |
 | To say how far it is | `Progress`, only for more than some seconds |
-| To show a voice | `VoiceLine`, or `Reeds` while it speaks |
+| To show a voice | `VoiceLine` where it is played. The reeds move only in the dictation window, and in its small sign on a page that listens |
 
 If none fits, the feature is probably two features. If it really needs a new part, build it from the tokens, put it into the shared file of controls on each platform, and add it here in the same pull request.
 

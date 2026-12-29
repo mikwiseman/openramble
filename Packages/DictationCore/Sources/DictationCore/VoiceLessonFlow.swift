@@ -8,7 +8,7 @@ import Foundation
 /// - When the spoken lesson finishes aloud, the page ALWAYS stays on `.spoken`
 ///   taught first so the real `CafeVisit` audio proof is shown and playable —
 ///   never silently auto-jumping past it to whisper.
-/// - From the spoken taught screen, choosing "Now whisper it" calls
+/// - From the spoken taught screen, choosing "Add my whisper" calls
 ///   `continueToWhisper()`, moving to `.whisper(afterSpoken: true)`.
 /// - "Later" (from ready, listening, or a failed whisper attempt) and a whisper that is
 ///   taught both lead back to the spoken taught screen.
@@ -106,7 +106,7 @@ public struct VoiceLessonFlow: Sendable, Equatable {
         step = .whisper(afterSpoken: true)
     }
 
-    /// Moves to an explicit extra mark step (for example clicking "Now whisper it"
+    /// Moves to an explicit extra mark step (for example clicking "Add my whisper"
     /// on an already-known profile or "Other language").
     public mutating func openExtra(_ mode: VoiceLockExtraMark) {
         hasLearnedWhisper = false

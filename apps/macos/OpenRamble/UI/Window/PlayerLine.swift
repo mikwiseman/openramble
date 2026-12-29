@@ -151,8 +151,7 @@ private struct VoiceLine: View {
             VoiceHandle(player: player, length: length, width: measure.width)
                 .background(alignment: .bottomLeading) {
                     VoiceReeds(player: player, line: wind.map { measure.line(of: $0) }, scale: measure.scale)
-                        // The last reeds lean over the end of the line.
-                        .frame(width: measure.width + LineMeasure.height * 0.7, height: LineMeasure.height)
+                        .frame(width: measure.width, height: LineMeasure.height)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -257,7 +256,7 @@ private struct MomentPin: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        let label = L10n.mac("Go to the moment at %@", moment.formattedTimestamp)
+        let label = L10n.mac("Go to the bookmark at %@", moment.formattedTimestamp)
         Button(action: go) {
             VStack(spacing: 0) {
                 Circle().frame(width: 8, height: 8).scaleEffect(isHovered ? 1.3 : 1)
@@ -273,16 +272,16 @@ private struct MomentPin: View {
         .onHover { isHovered = $0 }
         .animation(Bauspiel.Motion.quick, value: isHovered)
         .contextMenu {
-            Button(L10n.mac("Remove this moment"), role: .destructive, action: remove)
+            Button(L10n.mac("Remove this bookmark"), role: .destructive, action: remove)
         }
         .help(moment.label ?? label)
         .accessibilityLabel(label)
         .accessibilityValue(moment.label ?? "")
-        .accessibilityAction(named: Text(L10n.mac("Remove this moment")), remove)
+        .accessibilityAction(named: Text(L10n.mac("Remove this bookmark")), remove)
     }
 }
 
-// MARK: - The reeds
+// MARK: - The bars
 
 /// The line on a layer that draws itself, so a voice that plays costs a few
 /// strokes and not a page.
@@ -299,7 +298,7 @@ private struct VoiceReeds: NSViewRepresentable {
             line, scale: scale,
             ink: Bauspiel.Palette.ink.resolve(in: context.environment).cgColor,
             isMirrored: context.environment.layoutDirection == .rightToLeft,
-            isStill: still
+            grows: !still
         )
     }
 }
@@ -312,7 +311,6 @@ final class VoiceReedsView: NSView {
     private var scale: CGFloat = 1
     private var ink: CGColor?
     private var isMirrored = false
-    private var isStill = false
 
     private var position: TimeInterval = 0
     /// When the player said that position: between two of its ticks the line
@@ -339,13 +337,12 @@ final class VoiceReedsView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("VoiceReedsView is made in code") }
 
-    func show(_ line: ReedLine?, scale: CGFloat, ink: CGColor, isMirrored: Bool, isStill: Bool) {
-        if self.line == nil, line != nil, !isStill { growsSince = CACurrentMediaTime() }
+    func show(_ line: ReedLine?, scale: CGFloat, ink: CGColor, isMirrored: Bool, grows: Bool) {
+        if self.line == nil, line != nil, grows { growsSince = CACurrentMediaTime() }
         self.line = line
         self.scale = scale
         self.ink = ink
         self.isMirrored = isMirrored
-        self.isStill = isStill
         redraw()
     }
 
@@ -406,19 +403,45 @@ final class VoiceReedsView: NSView {
         let place = isPlaying ? min(length, position + min(0.25, now - saidAt)) : position
         canvas.translateBy(x: isMirrored ? bounds.width : 0, y: bounds.height - LineMeasure.height)
         canvas.scaleBy(x: isMirrored ? -scale : scale, y: scale)
-        line.draw(
+        line.drawBars(
             in: canvas, ink: ink,
             played: VoicePlace.heard(place, of: length, isPlaying: isPlaying),
-            grown: growsSince.map { min(1, (now - $0) / Self.growth) } ?? 1,
-            isStill: isStill
+            grown: growsSince.map { min(1, (now - $0) / Self.growth) } ?? 1
         )
+    }
+}
+
+extension ReedLine {
+    /// A sound that is over, as every player draws one: upright bars around one middle, the louder the
+    /// taller. What has been heard is dark and the rest is pale. The grass is kept for the moment in
+    /// which somebody speaks.
+    func drawBars(in context: CGContext, ink: CGColor, played: Double?, grown: Double) {
+        let thick = 1.7, middle = height / 2
+        let heard = CGMutablePath(), rest = CGMutablePath()
+        for (at, reed) in reeds.enumerated() {
+            let turn = (Double(at) + 0.5) / Double(reeds.count)
+            // It comes from its first bar to its last.
+            let share = min(1, max(0, (grown * 1.25 - turn) * 5))
+            guard share > 0 else { continue }
+            // Silence is a dot. The loudest reeds are taller than the line, because they lean.
+            let half = max(0.05, (min(height, reed.length * 0.82) * share - thick) / 2)
+            let path = turn <= played ?? 1 ? heard : rest
+            path.move(to: CGPoint(x: reed.x, y: middle - half))
+            path.addLine(to: CGPoint(x: reed.x, y: middle + half))
+        }
+        context.setLineWidth(thick)
+        context.setLineCap(.round)
+        for (path, share) in [(rest, 0.3), (heard, 1)] {
+            context.setStrokeColor(ink.faded(to: share))
+            context.addPath(path)
+            context.strokePath()
+        }
     }
 }
 
 // MARK: - How loud it was
 
-/// How loud each part of a sound was, as `ReedLine` takes it. The rows of the
-/// list and the foot of a page ask here and nowhere else.
+/// How loud each part of a sound was, as `ReedLine` takes it.
 @MainActor
 final class VoiceWinds {
     static let shared = VoiceWinds()

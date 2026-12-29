@@ -27,7 +27,7 @@ final class WaitingWordsTests: XCTestCase {
     /// sometimes there is none to make. The sentence never invents one.
     func testAnUnknownHolderIsNotNamed() {
         let waiting = WaitingWords(words: words, cause: .init(.secureInputActive))
-        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "Didn’t paste while typing is protected.")
+        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "macOS blocks typing right now, as in password fields.")
     }
 
     /// ⌘V was sent and nothing read it: focus is not in a text field. The
@@ -67,11 +67,11 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(waiting.cause, .targetChanged)
         XCTAssertEqual(waiting.action, .paste)
         XCTAssertTrue(waiting.canKeepForLater)
-        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "The active app changed. Not pasted.")
+        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "You switched to another app. Not pasted.")
         waiting.isCopied = true
         XCTAssertFalse(waiting.canKeepForLater)
-        XCTAssertEqual(waiting.copiedDetail, "The active app changed", "a line under Copied, like its siblings")
-        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "The active app changed. Copied. Press ⌘V to paste.")
+        XCTAssertEqual(waiting.copiedDetail, "You switched to another app", "a line under Copied, like its siblings")
+        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "You switched to another app. Copied. Press ⌘V to paste.")
     }
 
     /// Every other failure has the same answer: try the paste again.
@@ -123,6 +123,18 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertFalse(waiting.leavesByItself, "the only copy stays")
         XCTAssertTrue(WaitingWords(words: words, cause: .notPasted).keyActs)
         XCTAssertFalse(WaitingWords(words: words, cause: .notPasted).leavesByItself)
+    }
+
+    /// Whether it was them only the words can say, so nobody has to ask for them first.
+    func testWordsThatAskWhoseTheyAreStandOpen() {
+        for reason in DraftHoldReason.allCases {
+            var waiting = WaitingWords(words: words, cause: .otherVoice, holdReason: reason)
+            XCTAssertTrue(waiting.standsOpen, "\(reason)")
+            waiting.isCovered = true
+            XCTAssertFalse(waiting.standsOpen, "the person hides the text of their dictations")
+        }
+        XCTAssertFalse(WaitingWords(words: words, cause: .notPasted).standsOpen, "they know what they said")
+        XCTAssertFalse(WaitingWords(words: words, cause: .otherVoice, editFailure: "It failed.").standsOpen)
     }
 
     /// The moment typing works again, the key pastes again.

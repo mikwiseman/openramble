@@ -122,7 +122,7 @@ final class TakeEndingNoticeTests: XCTestCase {
         }
 
         let shown = await overlay.notices.map(\.message)
-        XCTAssertEqual(shown, ["Nothing left to insert after cleanup. Not kept."])
+        XCTAssertEqual(shown, ["There were no words left to type. Not kept."])
         XCTAssertEqual(events, ["kept", "amended"])
     }
 }

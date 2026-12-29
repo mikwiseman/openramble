@@ -26,8 +26,9 @@ SECOND_TRIES = 5
 # Its 100,000 made-up dictations take twelve minutes and count known faults too.
 # The class skips itself unless its name was asked for, and here every class is.
 ONLY_BY_NAME = {"Fuzz100k"}
-# Draws every page in every size: over three of the app's three and a half minutes.
-ONE_BY_ONE = {"WindowPicturesTests"}
+# Draw every page in every size, or listen to every one: each of them alone would take
+# longer than everything else beside it.
+ONE_BY_ONE = {"WindowPicturesTests", "ScreenReaderTests", "QuieterSoundTests", "ListHeightsTests"}
 
 
 class Group(NamedTuple):
@@ -44,6 +45,12 @@ def listed(said: str) -> dict[str, dict[str, list[str]]]:
         if found := LISTED.fullmatch(line.strip()):
             modules.setdefault(found[1], {}).setdefault(found[2], []).append(f"{found[2]}/{found[3]}")
     return modules
+
+
+def core() -> set[str]:
+    """The classes that have to be green before anybody gets a version."""
+    lines = Path(__file__).with_name("core-tests.txt").read_text().splitlines()
+    return {line.strip() for line in lines if line.strip() and line[0] not in "#["}
 
 
 def run(groups: list[Group], workers: int, limit: float, ended) -> dict[str, str]:

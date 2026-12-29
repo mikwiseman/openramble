@@ -16,8 +16,8 @@ enum NumbersView: String, CaseIterable, Sendable {
         switch self {
         case .days: L10n.mac("Days")
         case .hours: L10n.mac("Hours")
-        case .pace: L10n.mac("Pace")
-        case .word: L10n.mac("A word")
+        case .pace: L10n.mac("Speed")
+        case .word: L10n.mac("One word")
         case .whispers: L10n.mac("Whispers")
         case .lips: L10n.mac("Lips")
         case .year: L10n.mac("Year")
@@ -114,7 +114,7 @@ enum NumbersAnswers {
         guard let busiest = spoken.busiestHour else { return nothing }
         return NumbersAnswer(
             sentence: L10n.mac("I talk most around %@."), value: hour(busiest),
-            lines: [L10n.mac("One reed for each hour, from midnight to midnight, in the dictations Ramble still has.")],
+            lines: [L10n.mac("Each line is one hour of the day. Only dictations still saved in Ramble count.")],
             field: NumbersField(
                 values: spoken.hours, resting: busiest,
                 reading: { said(spoken.hours[$0], on: hour($0)) },
@@ -145,7 +145,7 @@ enum NumbersAnswers {
     /// question. `nil`: no word was said often enough to begin with. While there
     /// are words at all, the question can still be asked.
     static func word(_ word: SpokenFacts.Word?, canAsk: Bool = false) -> NumbersAnswer {
-        let eightWeeks = L10n.mac("The field shows the last eight weeks.")
+        let eightWeeks = L10n.mac("The picture shows the last eight weeks.")
         guard let word else {
             guard canAsk else { return nothing }
             return NumbersAnswer(sentence: L10n.mac("How often do I say %@?"), value: "…", lines: [eightWeeks])
@@ -156,7 +156,7 @@ enum NumbersAnswers {
         // than all of those words together.
         let before = word.count - word.days.reduce(0, +)
         let line = if best > 0, best >= before, let day {
-            L10n.mac("Its best day: %@", longDay(SpokenFacts.date(of: day)) + " · " + times(best))
+            L10n.mac("The day I said it most: %@", longDay(SpokenFacts.date(of: day)) + " · " + times(best))
         } else {
             eightWeeks
         }
@@ -197,17 +197,17 @@ enum NumbersAnswers {
     static func lips(_ counted: WhispersAndLips, isOn: Bool) -> NumbersAnswer {
         guard counted.looks > 0 else {
             return NumbersAnswer(
-                sentence: L10n.mac("My lips have said nothing yet."),
+                sentence: L10n.mac("No lip reading yet."),
                 lines: [
-                    isOn ? L10n.mac("Ramble reads them when I whisper in English, and counts from now on.")
-                        : L10n.mac("Ramble can read them when I whisper in English."),
+                    isOn ? L10n.mac("Ramble reads my lips when I whisper in English, and counts from now on.")
+                        : L10n.mac("Ramble can read my lips when I whisper in English."),
                 ]
             )
         }
         return NumbersAnswer(
-            sentence: L10n.mac("%@ changed by my lips."), value: L10n.tr("%lld words", counted.changedWords),
+            sentence: L10n.mac("%@ changed by lip reading."), value: L10n.tr("%lld words", counted.changedWords),
             lines: [
-                L10n.mac("What I said stands above the water. What my lips changed lies below it."),
+                L10n.mac("Above the line: the words I said. Below it: the words lip reading changed."),
                 facts(
                     L10n.mac("Dictations: %@", counted.looks.formatted(.number.locale(locale))),
                     L10n.mac("Changed: %@", counted.changedLooks.formatted(.number.locale(locale))),
@@ -227,7 +227,7 @@ enum NumbersAnswers {
 
     private static var nothing: NumbersAnswer {
         NumbersAnswer(
-            sentence: L10n.mac("Nothing to count here yet."), lines: [L10n.mac("Say something, and your first reed grows here.")]
+            sentence: L10n.mac("Nothing to count here yet."), lines: [L10n.mac("Dictate something, and your numbers appear here.")]
         )
     }
 

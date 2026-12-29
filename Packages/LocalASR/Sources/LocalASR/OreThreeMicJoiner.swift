@@ -58,7 +58,7 @@ public final class OreThreeMicPrior: @unchecked Sendable {
 ///   `LocalFile.writeOutOfBackup(_:to:)`.
 /// - Never creates an empty file before the first verified quiet solo take enrolls.
 /// - `invalidateInMemory` / `clear` bump a generation counter so an in-flight
-///   background enroll can never write back after "Forget my voice" or "Delete all".
+///   background enroll can never write back after "Delete my voice" or "Delete all".
 public final class OreThreeMicDirectionStore: @unchecked Sendable {
     public static let fileName = ThreeMicSettings.directionPriorFileName
 
@@ -629,6 +629,8 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     private var directionStore: OreThreeMicDirectionStore?
     private var voiceIsKnown = false
     private var whisperIsKnown = false
+    private var isOneEnough = false
+    private var onAimedWhisper: (@Sendable ([Float]) -> Void)?
     private var activeRawDiscard: (session: DictationSessionID, discard: @Sendable () -> Void)?
     private let liveMarkRouter = ThreeMicLiveMarkRouter()
 
@@ -673,17 +675,50 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         set { lock.withLock { whisperIsKnown = newValue } }
     }
 
+    /// A lesson hears one microphone, whatever was dictated before it.
+    public var hearsOneMicrophone: Bool {
+        get { lock.withLock { isOneEnough } }
+        set { lock.withLock { isOneEnough = newValue } }
+    }
+
     public func isEnabled() -> Bool { aims() || (enabledCheck() && knowsVoice) }
 
     /// Whether the small network aims the next take. It hears by itself who speaks to
     /// the laptop, so it needs no taught voice.
     public func aims() -> Bool { aimCheck() && keepers.loaded != nil }
 
+    /// Every take, however it is spoken. One microphone can't tell a whisper beside louder people,
+    /// which is where the three are worth most.
+    public func wantsThreeMicrophones() -> Bool { !hearsOneMicrophone }
+
+    public func heard(_ samples: [Float], signs: [AimSigns]) {
+        // Of a take in pieces the first one speaks for its own seconds only.
+        guard aimCheck(), let first = signs.first, LastWhisper.mayLearn(from: first),
+              let onWhisper = lock.withLock({ isOneEnough ? nil : onAimedWhisper }) else { return }
+        onWhisper(Array(samples.prefix(Int(LastWhisper.longest) * 16_000)))
+    }
+
+    /// What the network says of a take that one microphone heard, for the lips. Nil where it is
+    /// switched off or isn't loaded.
+    public func signs(ofOneMicrophone samples: [Float]) -> AimSigns? {
+        guard aimCheck() else { return nil }
+        return keepers.loaded?.aim([samples, samples, samples])?.signs
+    }
+
+    /// Who wants to hear the beginning of every whisper that teaches whose it is (`LastWhisper`).
+    public func setWhisperListener(_ listener: (@Sendable ([Float]) -> Void)?) {
+        lock.withLock { onAimedWhisper = listener }
+    }
+
     /// Has the network ready before the first take that wants it.
-    public func prepareToAim() {
-        guard aimCheck(), keepers.loaded == nil else { return }
+    public func prepareToAim(then isReady: @escaping @Sendable () -> Void = {}) {
+        guard aimCheck() else { return }
+        guard keepers.loaded == nil else { return isReady() }
         let keepers = keepers
-        Task.detached(priority: .utility) { keepers.load() }
+        Task.detached(priority: .utility) {
+            keepers.load()
+            isReady()
+        }
     }
 
     public func isWhisperOwnerEnabled() -> Bool { whisperOwnerCheck() && knowsWhisper }
@@ -702,7 +737,7 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     }
 
     /// Immediately frees any raw 48 kHz three-microphone audio held by an active capture
-    /// (called on "Delete all" and "Forget my voice").
+    /// (called on "Delete all" and "Delete my voice").
     public func discardActiveRawAudio() {
         let work: (@Sendable () -> Void)? = lock.withLock {
             defer { activeRawDiscard = nil }

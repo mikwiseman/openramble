@@ -3,7 +3,7 @@ import Foundation
 import LocalASR
 import VoiceLessons
 
-/// What the row "Learn my voice" says and offers. One or two short sentences
+/// What the row "Learn from my dictations" says and offers. One or two short sentences
 /// about what is true now, and never more than one button.
 struct LearnMyVoicePlan: Equatable {
     enum Press: Hashable {

@@ -6,7 +6,7 @@ The benchmark addresses two limits of earlier 100-clip evaluations. First, train
 
 No audio files, raw utterance transcripts, model weights, ESC-50 clips, or private data are stored in Git.
 
-Read the [Voice v5.2 results](results/voice-v5.2.md), the earlier [Voice v5.1 results](results/voice-v5.1.md), or [try the two-voice demo](DEMO_TWO_VOICES.md).
+Read the [results of Ramble 0.76.0](results/voice-v5.1-engine-0.76.md), which people download, the [Voice v5.2 results](results/voice-v5.2.md), the earlier [Voice v5.1 results](results/voice-v5.1.md), or [try the two-voice demo](DEMO_TWO_VOICES.md).
 
 ## Scope and verified archive hashes
 
@@ -75,6 +75,8 @@ All committed research summaries live in [`results/`](results/) alongside the so
 | [`DATA_LICENSES.md`](DATA_LICENSES.md) | Forensic license audit of every dataset, RIR bank, base checkpoint, and teacher model with license URLs |
 | [`results/TRAINING_RECIPE.md`](results/TRAINING_RECIPE.md) | Complete clean-license training recipe for `openramble-voice-v4-cr2` (`cr-runA-hybrid` + `cr-polish-v2`), training source license table, dev-only selection tables, and final SHA-256 / S3 restore hashes |
 | [`results/rivals-9-sealed-matrix.md`](results/rivals-9-sealed-matrix.md) | Full 9-rival baseline matrix across all `12,491` open sealed clips with Voice Lock OFF (note: the `OR-v4` column in that baseline table is the earlier pre-retrain `v4-final-C` baseline in the declared rival roster) |
+| [`results/voice-v5.1-engine-0.76.md`](results/voice-v5.1-engine-0.76.md) | All 23 suites read again with Ramble 0.76.0, beside every other model, with CocktailASR-1 and GigaAM Multilingual v2 as the newest. [`page_engine_076.py`](page_engine_076.py) writes its table |
+| [`results/apple-macos-27.md`](results/apple-macos-27.md) | The two speech models that macOS 27 offers to apps, on four English suites. The program is [`read_apple.swift`](read_apple.swift) |
 | [`results/v4-cr2-sealed-q4-lock-off.md`](results/v4-cr2-sealed-q4-lock-off.md) | Final clean-license `openramble-voice-v4-cr2` (`Q4_K_M`, `3240900a`) on all `12,491` sealed clips, Voice Lock OFF, with paired 95% cluster-bootstrap CIs against all 9 rivals |
 | [`results/v4-cr2-sealed-q4-lock-on.md`](results/v4-cr2-sealed-q4-lock-on.md) | Final `openramble-voice-v4-cr2` (`Q4_K_M`) on all `12,491` sealed clips with Voice Lock ON (includes note on synthetic multi-speaker `H-Switch-*` clips) |
 | [`results/v4-cr2-sealed-q8-lock-off.md`](results/v4-cr2-sealed-q8-lock-off.md) | Final `openramble-voice-v4-cr2` (`Q8_0`, `171f2b0d`) on all `12,491` sealed clips, Voice Lock OFF |

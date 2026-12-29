@@ -170,7 +170,7 @@ private struct TypingNeed: View {
 
     var body: some View {
         let status = PermissionStatus.accessibility(
-            state: state.accessibilityState, detail: L10n.tr("Allow Accessibility so your words can land.")
+            state: state.accessibilityState, detail: L10n.tr("Allow Accessibility, so Ramble can type for you.")
         )
         let offersRepair = AccessibilityRepairLink.isShown(
             state: state.accessibilityState, returnedWithoutGrant: state.accessibilityReturnedWithoutGrant
@@ -279,8 +279,8 @@ private struct VoiceModelNeed: View {
 
     private var whereDictationsWait: String {
         state.historyRetention == .never
-            ? L10n.tr("Until it is here, dictations wait under Recovered Recordings in the menu.")
-            : L10n.mac("Until it is here, dictations wait in the list.")
+            ? L10n.tr("Until then, your dictations wait in the menu under Recovered Recordings.")
+            : L10n.mac("Until then, your dictations wait in Ramble.")
     }
 }
 
@@ -293,7 +293,7 @@ private struct WaitingNeed: View {
         if let waiting = state.waitingWords {
             HomeCard(
                 about: waiting.reason(key: state.hotkey.shortTitle),
-                words: state.coverHistoryText ? L10n.tr("Covered dictation") : waiting.words,
+                words: state.coverHistoryText ? L10n.tr("Hidden dictation") : waiting.words,
                 note: waiting.note ?? waiting.lastingFix,
                 isNoteUrgent: waiting.isKeptNowhereElse,
                 lines: 4
@@ -342,7 +342,7 @@ private struct InterruptedNeed: View {
     private func words(of draft: CrashRecoveryDraft) -> String {
         let words = draft.partialTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
         if words.isEmpty { return RecordingTime.moment(draft.startedAt) }
-        return state.coverHistoryText ? L10n.tr("Covered dictation") : words
+        return state.coverHistoryText ? L10n.tr("Hidden dictation") : words
     }
 }
 
@@ -354,19 +354,19 @@ private struct KeptAudioNeed: View {
         let isOff = state.recordingRecoveryStorageFaulted
         HomeCard(
             words: isOff
-                ? L10n.tr("Keeping interrupted recordings is switched off")
+                ? L10n.tr("Ramble stopped bringing back unfinished dictations")
                 : L10n.tr("Unfinished dictations: %@", String(describing: state.recoveredRecordingCount)),
             note: isOff
-                ? L10n.tr("The app could not record what is safe to delete, so it stops rather than guess about your voice data.")
+                ? L10n.tr("Ramble couldn’t check which files are safe to delete, so it deleted nothing.")
                 : state.historyRetention == .never
-                    ? L10n.tr("Their audio was kept so nothing was lost. It is deleted within seven days.")
+                    ? L10n.tr("Their sound is saved, so nothing is lost. Ramble deletes it after seven days.")
                     // They could not be put into the list. They wait here
                     // until that works, and nothing deletes them.
                     : nil
         ) {
             Button(L10n.tr("Show in Finder")) { state.revealRecoveredRecordings() }
                 .buttonStyle(.pill(.ink))
-                .accessibilityHint(L10n.tr("Opens the folder holding the kept audio"))
+                .accessibilityHint(L10n.tr("Opens the folder with the saved sound"))
             if !isOff {
                 Button(L10n.tr("Not now")) {
                     putAway = (state.newestRecoveredRecording ?? Date()).timeIntervalSinceReferenceDate

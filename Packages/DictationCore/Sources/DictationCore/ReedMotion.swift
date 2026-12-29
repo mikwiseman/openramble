@@ -97,10 +97,13 @@ public final class ReedMotion {
     /// Reduce Motion: the reeds stand, and only the sun says how loud it is.
     public func move(width: Double, height: Double, at time: TimeInterval, still: Bool = false) {
         guard width > 0, height > 0, isMoving || field != nil else { return }
+        let isNew = field == nil
         if field?.width != width || field?.height != height {
             field = field?.replanted(width: width, height: height, seed: seed)
                 ?? .planted(width: width, height: height, size: size, seed: seed)
         }
+        // The microphone doesn't hear yet, so the reeds grow without a sun, and it comes up when it does.
+        if isNew, phase == .paused { field?.setSun(down: 1) }
         field?.written = written
         if still {
             field?.stand(level: hears ? level : 0, phase: phase)
@@ -131,10 +134,52 @@ extension ReedField {
         decibels.isFinite ? min(1, max(0, (decibels + 50) / 35)) : 0
     }
 
-    /// The same where only the highest sample of about a tenth of a second is
-    /// known. In 2,028 such moments of speech it stood 11.4 dB over the
-    /// average, in the middle.
+    /// How far the highest sample of about a tenth of a second stands over the average, in
+    /// decibels: in the middle of 2,028 such moments of speech.
+    static let peakOverAverage = 11.4
+
+    /// The same where only that highest sample is known.
     public static func loudness(peak: Float) -> Double {
-        loudness(decibels: 20 * log10(Double(max(0, peak))) - 11.4)
+        loudness(decibels: 20 * log10(Double(max(0, peak))) - peakOverAverage)
+    }
+}
+
+/// The wind that a voice makes in the listening window. Loudness alone leaves the reeds still
+/// under a whisper, and whoever whispers for the first time takes that for not being heard. So
+/// a sound also counts by how far it stands over the room it is made in. A steady noise is the
+/// room itself and moves nothing.
+public struct ReedWind: Sendable, Equatable {
+    /// Quieter than this no room is taken to be, in dBFS: some microphones send plain silence
+    /// between two words, and a rustle would stand high over that.
+    static let quietest = -66.0
+    /// How loud a room can be before anything was heard, so that a take that begins with a
+    /// voice doesn't take the voice for the room.
+    static let loudestAtFirst = -48.0
+    /// So many decibels over the room say nothing yet.
+    static let unnoticed = 6.0
+    /// And so many are as much as a whisper ever moves.
+    static let clear = 21.0
+    /// A voice bends the reeds further than any whisper.
+    static let whisper = 0.55
+
+    /// How loud it is while nobody speaks, in dBFS.
+    private(set) var room: Double?
+
+    public init() {}
+
+    /// - Parameter seconds: How long this sound was, or how long ago the last one came.
+    public mutating func blow(decibels: Double, for seconds: TimeInterval) -> Double {
+        let loud = decibels.isFinite ? max(Self.quietest, decibels) : Self.quietest
+        var room = room ?? min(loud, Self.loudestAtFirst)
+        // The gaps between words say how loud the room is, and the words don't.
+        room += (loud - room) * (1 - exp(-min(1, max(0, seconds)) / (loud < room ? 0.15 : 9)))
+        self.room = room
+        let over = (loud - room - Self.unnoticed) / (Self.clear - Self.unnoticed)
+        return max(ReedField.loudness(decibels: decibels), min(1, max(0, over)) * Self.whisper)
+    }
+
+    /// The same where only the highest sample is known, as in `ReedField.loudness(peak:)`.
+    public mutating func blow(peak: Float, for seconds: TimeInterval) -> Double {
+        blow(decibels: 20 * log10(Double(max(0, peak))) - ReedField.peakOverAverage, for: seconds)
     }
 }

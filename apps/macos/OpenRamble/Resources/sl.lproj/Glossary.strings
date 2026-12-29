@@ -5,9 +5,10 @@
 "Writing" = "Zapisujem";
 "Ready. Hold %@ and speak." = "Pripravljeno. Držite %@ in govorite.";
 "Listening. Press %@ to finish." = "Poslušam. Za konec pritisnite %@.";
+"Paused. Press %@ to finish." = "Začasno ustavljeno. Za konec pritisnite %@.";
 "only your microphone" = "samo vaš mikrofon";
 "not your microphone" = "vaš mikrofon se ne snema";
-"nothing arriving" = "zvok ne prihaja";
+"no sound coming in" = "ni zvoka";
 "Pasted" = "Prilepljeno";
 
 /* A push names its size after a middle dot, never a dash. */
@@ -15,16 +16,16 @@
 "%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Poskusi znova · %@ MB";
 
-"The file is copied into your history. Nothing leaves this Mac." = "Datoteka se kopira v Zgodovino. Nič ne zapusti tega Maca.";
-"Couldn't add “%@” to history." = "Datoteke »%@« ni bilo mogoče dodati v Zgodovino.";
-"The active app changed." = "Aktivna aplikacija se je spremenila.";
+"The file is copied into Ramble. Nothing leaves this Mac." = "Datoteka se kopira v Ramble. Nič ne zapusti tega Maca.";
+"Couldn’t add “%@” to Ramble." = "Datoteke »%@« ni bilo mogoče dodati v Ramble.";
+"You switched to another app." = "Preklopili ste v drugo aplikacijo.";
 
 "Audio unavailable" = "Zvok ni na voljo";
 "Download again · %@ MB" = "Prenesi znova · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Učenje vašega glasu: %@ od %@ sekund.";
-"Think out loud." = "Razmišljajte na glas.";
+"Talk instead of typing." = "Govorite, namesto da tipkate.";
 "Only me" = "Samo jaz";
-"Everyone here" = "Vsi tukaj";
+"Everyone" = "Vsi";
 "Appearance" = "Videz";
 "Light" = "Svetlo";
 "Dark" = "Temno";
@@ -34,24 +35,22 @@
 "Record the screen…" = "Snemaj zaslon …";
 
 /* AppState+Roadmap */
-"The draft is back in Ramble." = "Osnutek je spet v Ramblu.";
+"The unfinished dictation is back in Ramble." = "Nedokončan narek je spet v Ramblu.";
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Datoteka z vašimi nareki je bila poškodovana. Ramble je obnovil, kar je lahko. Nareke brez besedila je mogoče znova prepoznati.";
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Vašega glasu ni bilo slišati. Posnetek bo izginil, ko zaprete Ramble.";
 "This dictation couldn’t be saved." = "Tega nareka ni bilo mogoče shraniti.";
-"Only in memory. Paste or delete these words before quitting." = "Samo v pomnilniku. Pred izhodom prilepite ali izbrišite te besede.";
+"These words aren’t saved. Paste or delete them before you quit Ramble." = "Te besede niso shranjene. Prilepite ali izbrišite jih, preden zaprete Ramble.";
 "Saved in Ramble." = "Shranjeno v Ramblu.";
 "It is no longer in Ramble." = "Tega ni več v Ramblu.";
-"Ramble needs its speech model first. It is in Settings." = "Ramble najprej potrebuje govorni model. Najdete ga v Nastavitvah.";
 
 /* MenuContent */
-"Only my voice" = "Samo moj glas";
-"Mark this moment" = "Označi ta trenutek";
+"Bookmark this moment" = "Dodaj zaznamek tukaj";
 "Quit" = "Končaj Ramble";
 
 /* AppCommands */
-"Record with this Mac’s sound" = "Snemaj z zvokom tega Maca";
+"Record me and this Mac’s sound" = "Snemaj mene in zvok tega Maca";
 "Search" = "Išči";
 "Home" = "Domov";
 "Give feedback on GitHub…" = "Pošlji povratne informacije na GitHubu…";
@@ -61,7 +60,7 @@
 "Keeps the words in Ramble" = "Obdrži besede v Ramblu";
 
 /* MenuBarStatus */
-"Ready · Only your voice · Hold %@" = "Pripravljeno · Samo vaš glas · Držite %@";
+"Ready · Only me · Hold %@" = "Pripravljeno · Samo jaz · Držite %@";
 
 /* DictationReadiness */
 "Dictation needs Accessibility access. Open Ramble." = "Narekovanje potrebuje dovoljenje za Dostopnost. Odprite Ramble.";
@@ -76,56 +75,54 @@
 
 /* SettingsShortcuts */
 "Both" = "Oboje";
-"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Page Up na daljincu začne prostoročni narek. Za konec ga pritisnite znova.";
+"Press Page Up on the remote to start dictating. Press it again to finish." = "Za začetek narekovanja pritisnite Page Up na daljincu. Za konec ga pritisnite znova.";
 
 /* WelcomePage */
 "Ramble writes what you say. It all happens on this Mac." = "Ramble zapiše, kar poveste. Vse se zgodi v tem Macu.";
 "Hear you" = "Da vas sliši";
 "Type for you" = "Da tipka namesto vas";
-"Know the words" = "Da pozna besede";
-"Optional. In a loud room, Ramble helps filter out other speakers." = "Neobvezno. V hrupnem prostoru Ramble pomaga izločiti druge govorce.";
+"Understand you" = "Da vas razume";
+"Optional. Leaves out most of what others say." = "Neobvezno. Izpusti večino tega, kar govorijo drugi.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Ko končate, pritisnite %@. Escape prekliče narek.";
 "Let go when you are done. Escape cancels it." = "Ko končate, spustite tipko. Escape prekliče narek.";
-"Your words land at the cursor, in any app." = "Besede se zapišejo na mestu kazalke, v vsaki aplikaciji.";
+"Ramble types where your cursor is, in any app." = "Ramble piše tja, kjer je kazalka, v vsaki aplikaciji.";
 
 /* WindowSidebar */
 "Clear search" = "Počisti iskanje";
 
 /* SettingsPage */
-"Press twice to start hands-free. Press once more to finish." = "Pritisnite dvakrat za narekovanje brez držanja tipke. Za konec pritisnite še enkrat.";
-"Only with your hands free" = "Samo v prostoročnem načinu";
-"Sound in a browser keeps playing" = "Zvok v brskalniku se ne ustavi";
+"Press it twice to talk without holding it. Press once more to finish." = "Pritisnite jo dvakrat, če želite govoriti brez držanja. Za konec jo pritisnite še enkrat.";
+"Only when you don’t hold the key" = "Samo ko ne držite tipke";
+"Music in a browser keeps playing" = "Glasba v brskalniku se predvaja naprej";
 "Nothing is recorded until you press Record" = "Nič se ne snema, dokler ne pritisnete »Snemaj«";
 "Only on this Mac" = "Samo v tem Macu";
-"Never your words" = "Brez vaših besed";
+"Only on this Mac, and never your words" = "Samo v tem Macu in nikoli vaše besede";
 
 /* RecordingTalk */
 "Play from %@" = "Predvajaj od %@";
 
 /* PlayerLine */
-"Go to the moment at %@" = "Pojdi na trenutek pri %@";
-"Remove this moment" = "Odstrani ta trenutek";
+"Go to the bookmark at %@" = "Pojdi na zaznamek pri %@";
+"Remove this bookmark" = "Odstrani ta zaznamek";
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Želite izbrisati starejše nareke?";
-"Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder." = "Zvok brez besedila lahko ostane do zaprtja aplikacije. Nedokončani nareki lahko ostanejo v mapi »Obnovljeni posnetki«. Med delovanjem Ramble iz nje odstranjuje datoteke, starejše od 7 dni.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Če besedila ni bilo, lahko zvok ostane, dokler ne zaprete Rambla. Nedokončani nareki čakajo v meniju pod »Obnovljeni posnetki«. Ramble jih izbriše po 7 dneh ali ko ga naslednjič odprete.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Izbrisani bodo shranjeni nareki z zvokom, tudi pripeti nareki in zvok v mapi »Obnovljeni posnetki«.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Nareki, starejši od %@, in njihov zvok bodo odstranjeni iz tega Maca. Pripeti ostanejo.";
-"On this Mac" = "V tem Macu";
+"Export or delete" = "Izvoz ali brisanje";
 "Nothing yet" = "Še nič";
 "Something is missing" = "Nekaj manjka";
-"macOS asks about its sound when you record for the first time" = "macOS za svoj zvok vpraša ob prvem snemanju";
+"macOS asks for the Mac’s sound the first time you record it" = "macOS vpraša za dovoljenje za zvok Maca, ko ga prvič snemate";
 "Add a device nearby…" = "Dodaj napravo v bližini …";
 "Show my devices…" = "Prikaži moje naprave …";
 "Remove %@" = "Odstrani %@";
-"The same dictionary and numbers, without the internet" = "Isti slovar in iste številke, brez interneta";
+"Share your dictionary and word count between your devices, without the internet" = "Vaš slovar in število besed v vseh vaših napravah, brez interneta";
 
 /* RecordingParts */
-"Telling the voices apart" = "Ločevanje glasov";
-"Decided" = "Dogovorjeno";
-"To do" = "Treba narediti";
+"Finding out who said what" = "Ugotavljanje, kdo je kaj rekel";
 "Make a summary" = "Ustvari povzetek";
 "Nobody spoke at this moment." = "V tem trenutku ni nihče govoril.";
 
@@ -133,7 +130,7 @@
 "Find a word" = "Poišči besedo";
 "Bring in words from a file…" = "Dodaj besede iz datoteke …";
 "Save the words to a file…" = "Shrani besede v datoteko …";
-"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Naučite Ramble kakšnega imena ali kratke fraze za dolgo besedilo: recite »moja e-pošta« in zapisal bo vaš naslov.";
+"Add a name that Ramble gets wrong. Or a shortcut: say “my email”, and Ramble writes your email address." = "Dodajte ime, ki ga Ramble napačno zapiše. Ali bližnjico: recite »moja e-pošta« in Ramble zapiše vaš e-poštni naslov.";
 "Undo" = "Razveljavi";
 "Removed “%@”." = "Odstranjeno: »%@«.";
 "Ramble writes" = "Ramble zapiše";
@@ -143,19 +140,19 @@
 "Ramble will listen for this word and spell it this way." = "Ramble bo prisluhnil tej besedi in jo zapisal točno tako.";
 "This is already in the dictionary." = "To je že v slovarju.";
 "Ramble writes “%@” for it now. Add changes that." = "Ramble zdaj zapiše »%@«. Gumb »Dodaj« to spremeni.";
-"Takes back what you just said" = "Izbriše, kar ste pravkar povedali";
-"Goes on in the next line" = "Nadaljuje v novi vrstici";
-"Starts a paragraph" = "Začne nov odstavek";
-"Starts a point of a list" = "Začne točko seznama";
-"Presses Return, where you allow it" = "Pritisne Return, kjer to dovolite";
-"Learn the words I fix by hand" = "Zapomni si besede, ki jih popravim ročno";
-"Read the field I dictate into, to spell its names right" = "Preberi polje, v katero narekujem, da bodo imena prav zapisana";
+"Deletes what you just said" = "Izbriše, kar ste pravkar povedali";
+"Starts a new line" = "Začne novo vrstico";
+"Starts a new paragraph" = "Začne nov odstavek";
+"Adds a bullet point" = "Doda alinejo";
+"Presses Return, in the apps you choose" = "Pritisne Return v aplikacijah, ki jih izberete";
+"Learn from the words I correct" = "Uči se iz besed, ki jih popravim";
+"Read the text where I dictate, to spell names right" = "Preberi besedilo tam, kjer narekujem, da bodo imena prav zapisana";
 
 /* RambleWindow */
 "Show or hide the list" = "Prikaži ali skrij seznam";
 
 /* SettingsRamble */
-"Like the Mac" = "Enako kot Mac";
+"Same as the Mac" = "Enako kot Mac";
 "Connect your AI apps?" = "Želite povezati svoje aplikacije UI?";
 "Turn off publishing after every recording" = "Izklopi objavljanje po vsakem posnetku";
 "Copy a prompt that fills my dictionary" = "Kopiraj poziv, ki napolni moj slovar";
@@ -163,14 +160,14 @@
 "Installed" = "Nameščeno";
 "How to use it…" = "Kako se uporablja …";
 "Remove…" = "Odstrani …";
-"Remove the command line tool?" = "Želite odstraniti orodje za ukazno vrstico?";
+"Remove the Terminal command?" = "Želite odstraniti ukaz za Terminal?";
 "Terminals and AI apps that call openramble will not find it anymore." = "Terminali in aplikacije UI, ki kličejo openramble, ga ne bodo več našli.";
 "25 languages" = "25 jezikov";
-"Newer speech model" = "Novejši govorni model";
+"New speech model" = "Nov govorni model";
 "Remove Hebrew…" = "Odstrani hebrejščino …";
 "Ready" = "Pripravljeno";
 "You choose when to install" = "Kdaj namestiti, izberete sami";
-"Never your words. It goes nowhere until you send it" = "Brez vaših besed. Nikamor ne gre, dokler ga ne pošljete";
+"The report has none of your words. Nobody gets it until you send it" = "V poročilu ni vaših besed. Nihče ga ne dobi, dokler ga ne pošljete";
 "Save a report" = "Shrani poročilo";
 "Credits" = "Avtorji";
 "Models and libraries…" = "Modeli in knjižnice …";
@@ -188,16 +185,16 @@
 "no camera" = "brez kamere";
 
 /* NeedsYou */
-"Until it is here, dictations wait in the list." = "Do takrat nareki čakajo na seznamu.";
+"Until then, your dictations wait in Ramble." = "Do takrat vaši nareki čakajo v Ramblu.";
 
 /* ScreenPage */
 "Record %@ with %@, %@ and %@." = "Snemaj %@ %@, %@ in %@.";
 
 /* CoveredPage */
-"Your words are covered" = "Vaše besede so skrite";
+"Your text is hidden" = "Vaše besedilo je skrito";
 
 /* ShapeTabs */
-"Ways to read it" = "Načini branja";
+"Versions of this text" = "Različice tega besedila";
 
 /* SaidWords */
 "Hear it" = "Poslušaj";
@@ -205,10 +202,10 @@
 
 /* WelcomeRules */
 "The microphone" = "Mikrofon";
-"macOS calls it Accessibility" = "macOS to imenuje Dostopnost";
+"In macOS it’s called Accessibility" = "V macOS se to imenuje Dostopnost";
 "The speech model is here" = "Govorni model je tu";
 "The speech model. One download, no account." = "Govorni model. En prenos, brez računa.";
-"The speech model, %@" = "Govorni model, %@";
+"Downloading the speech model, %@" = "Prenašanje govornega modela, %@";
 
 /* RecordPill */
 "What to record" = "Kaj posneti";
@@ -220,57 +217,56 @@
 "Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Vse ostane v tem Macu. Preden druge posnamete, jih vprašajte: marsikje to zahteva zakon.";
 
 /* Setting */
-"Key to hold" = "Tipka za narekovanje";
-"Ramble hears" = "Ramble sliši";
-"“%@” helps keep other voices out of the text. Saved audio can still include them." = "Možnost »%@« pomaga izpustiti besede drugih iz besedila. Njihovi glasovi so lahko še vedno slišni na shranjenem posnetku.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Vaš glasovni profil ostane v tem Macu. Ko končate glasno branje, se vklopi »%@«. V nastavitvah lahko izberete »%@« ali izbrišete profil.";
+"Who Ramble listens to" = "Kdo se sliši";
+"“%@” leaves out most of what others say. The saved sound can still have their voices." = "»%@« izpusti večino tega, kar govorijo drugi. V shranjenem posnetku so njihovi glasovi lahko še vedno slišni.";
+"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Ko preberete vrstice, se vklopi »%@«. V Nastavitvah lahko preklopite na »%@« ali izbrišete svoj glas. Ta ostane v tem Macu.";
 "My voice" = "Moj glas";
-"Where the words show" = "Kje prikazati besede";
-"Size of the listening window" = "Velikost okna med narekovanjem";
+"Where the dictation window appears" = "Kje se prikaže okno za narekovanje";
+"Size of the dictation window" = "Velikost okna za narekovanje";
 "Normal" = "Običajna";
 "Small" = "Majhna";
 "Tiny" = "Drobcena";
 "Like this" = "Takole";
-"It still grows when something needs you" = "Še vedno se poveča, ko nekaj potrebuje pozornost";
+"It gets bigger when you need to do something" = "Poveča se, ko morate kaj narediti";
 "Finish when I stop talking" = "Končaj, ko neham govoriti";
 "Hands-free" = "Brez držanja";
 "Pause music while I talk" = "Začasno ustavi glasbo, ko govorim";
 "Turn sound down while I talk" = "Zmanjšaj glasnost, ko govorim";
-"Only on built-in speakers, unless Ramble detects a call" = "Samo na vgrajenih zvočnikih, razen če Ramble zazna klic";
-"Space after each dictation" = "Presledek za vsakim narekom";
-"Sound when words did not land" = "Zvok, ko se besede ne prilepijo";
-"“Send it” presses Return" = "»Send it« pritisne Return";
-"Offer to record when a call starts" = "Ponudi snemanje, ko se začne klic";
-"Voices Ramble knows" = "Glasovi, ki jih Ramble pozna";
+"Only on the Mac’s own speakers, and not during calls" = "Samo na zvočnikih samega Maca in ne med klici";
+"Add a space after each dictation" = "Dodaj presledek za vsakim narekom";
+"Play a sound if the text wasn’t pasted" = "Predvajaj zvok, če besedilo ni prilepljeno";
+"Say “send it” to press Return" = "Ko rečem »send it«, pritisni Return";
+"Ask to record when a call starts" = "Ponudi snemanje, ko se začne klic";
+"People I named in recordings" = "Osebe, poimenovane v posnetkih";
 "Record the screen" = "Snemaj zaslon";
 "Paste the last dictation" = "Prilepi zadnji narek";
 "Edit selected text by voice" = "Uredi izbrano besedilo z glasom";
 "Keep my dictations" = "Hrani moje nareke";
-"Cover the text in this window" = "Skrij besedilo v tem oknu";
+"Hide the text in this window" = "Skrij besedilo v tem oknu";
 "Find my words in Spotlight" = "Najdi moje besede v Spotlightu";
-"Everything I have said" = "Vse moje besede";
-"Microphone, typing and Mac sound" = "Mikrofon, tipkanje in zvok Maca";
+"My dictations on this Mac" = "Moji nareki v tem Macu";
+"Permissions" = "Dovoljenja";
 "My devices" = "Moje naprave";
 "Language" = "Jezik";
 "Start at login" = "Zaženi ob prijavi";
-"Work with AI apps" = "Delo z aplikacijami UI";
+"Let AI apps use my dictations" = "Dovoli aplikacijam UI, da uporabljajo moje nareke";
 "Look for updates" = "Preverjaj posodobitve";
 "Version" = "Različica";
-"Keep a problem log on this Mac" = "Vodi dnevnik težav v tem Macu";
-"Something is wrong" = "Nekaj ni v redu";
+"Keep notes about problems" = "Vodi zapiske o težavah";
+"Report a problem" = "Prijavi težavo";
 "Made with" = "Narejeno z";
 
 /* VoicePage */
 "Read it again" = "Preberi znova";
 "Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble pozna vaš glas. V kavarni, kjer ob vas govori neznanec, zapiše to:";
-"Without your voice it would write this:" = "Brez vašega glasu bi zapisal to:";
-"Without your voice it would write nothing." = "Brez vašega glasu ne bi zapisal ničesar.";
-"Made on this Mac from what you just read. It is gone when you leave this page." = "Narejeno v tem Macu iz tega, kar je bilo pravkar prebrano. Izgine, ko zapustite to stran.";
-"Try it in a café" = "Preizkusite v kavarni";
+"If Ramble didn’t know your voice, it would write this:" = "Če Ramble ne bi poznal vašega glasu, bi zapisal to:";
+"If Ramble didn’t know your voice, it would write nothing." = "Če Ramble ne bi poznal vašega glasu, ne bi zapisal ničesar.";
+"A test made from what you just read. It’s deleted when you leave this page." = "Preizkus, narejen iz tega, kar ste pravkar prebrali. Izbriše se, ko zapustite to stran.";
+"Test it in café noise" = "Preizkusite v hrupu kavarne";
 
 /* SettingsRecordings */
 "None yet" = "Še nobenega";
-"Forget %@" = "Pozabi glas: %@";
+"Delete the voice of %@" = "Izbriši glas: %@";
 "Name a person in a recording, and Ramble can remember their voice" = "Poimenujte osebo v posnetku in Ramble si bo lahko zapomnil njen glas";
 "Kept only on this Mac" = "Samo v tem Macu";
 "The voice of %@ was not deleted. Try again." = "Glas »%@« ni bil izbrisan. Poskusite znova.";
@@ -284,52 +280,52 @@
 
 /* SaidRules */
 "%lld people" = "Osebe: %lld";
-"As said" = "Dobesedno";
+"Original" = "Izvirno";
 "Shorter" = "Krajše";
-"Moments, %lld" = "Trenutki, %lld";
+"Bookmarks, %lld" = "Zaznamki, %lld";
 "The sound could not be played." = "Zvoka ni bilo mogoče predvajati.";
 
 /* HomeNumbers */
-"Say something, and your first reed grows here." = "Povejte nekaj in tu bo zrasla vaša prva trstika.";
+"Dictate something, and your numbers appear here." = "Narekujte nekaj in tu se bodo prikazale vaše številke.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Držite %@ in govorite.";
 "only you" = "samo vas";
 "everyone" = "vsakogar";
-"Teach it my voice…" = "Nauči Ramble mojega glasu …";
+"Add my voice…" = "Dodaj moj glas …";
 
 /* RecordedPage */
 "Share" = "Deli";
-"Tell the voices apart" = "Loči glasove";
-"A page with words and sound" = "Stran z besedami in zvokom";
-"Film" = "Video";
+"Show who said what" = "Pokaži, kdo je kaj rekel";
+"Web page with words and sound" = "Spletna stran z besedami in zvokom";
+"Video" = "Video";
 "For an AI app" = "Za aplikacijo UI";
 
 /* SettingsDictation */
-"Forget my voice" = "Pozabi moj glas";
-"Ramble hears everyone again until you teach it your voice." = "Ramble bo spet slišal vsakogar, dokler ga ne naučite svojega glasu.";
+"Delete my voice" = "Izbriši moj glas";
+"Ramble then goes back to writing down what everyone says, until you add your voice again." = "Ramble bo spet zapisoval, kar povejo vsi, dokler znova ne dodate svojega glasu.";
 "Ramble knows it" = "Ramble ga pozna";
-"Teach again…" = "Nauči znova …";
-"Forget my voice…" = "Pozabi moj glas …";
-"Getting what tells voices apart" = "Prenaša se model za ločevanje glasov";
-"Telling voices apart needs one more small download" = "Ločevanje glasov potrebuje še en majhen prenos";
-"The download for telling voices apart failed" = "Prenos modela za ločevanje glasov ni uspel";
+"Read the lines again…" = "Znova preberi vrstice …";
+"Delete my voice…" = "Izbriši moj glas …";
+"Downloading what Ramble needs to tell voices apart" = "Prenaša se tisto, kar Ramble potrebuje za ločevanje glasov";
+"To tell voices apart, Ramble needs one small download" = "Za ločevanje glasov Ramble potrebuje en majhen prenos";
+"The download to tell voices apart failed" = "Prenos za ločevanje glasov ni uspel";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble pozna vaš glas. V hrupnem prostoru Ramble zdaj pomaga izločiti druge govorce.";
+"Ramble knows your voice now, and leaves out most of what others say." = "Ramble zdaj pozna vaš glas in izpusti večino tega, kar govorijo drugi.";
 "Learned from your latest dictations on this Mac." = "Naučeno iz vaših zadnjih narekov v tem Macu.";
 "Read it aloud instead" = "Raje preberi na glas";
-"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Preberite to na glas, tako kot običajno govorite. Traja približno 15 sekund, samo enkrat.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, and only once." = "Preberite to na glas, tako kot običajno govorite. Traja približno 15 sekund, in to samo enkrat.";
 
 /* HomeRules */
-"%@ saved over typing" = "%@ prihranjeno pri tipkanju";
+"%@ saved, compared with typing" = "%@ hitreje kot s tipkanjem";
 "%@ in a row" = "%@ zapored";
 
 /* ChosenPage */
-"%lld chosen" = "Izbrano: %lld";
+"%lld selected" = "Izbrano: %lld";
 
 /* WindowList */
-"Everything you have said" = "Vse, kar ste povedali";
+"Your dictations and recordings" = "Vaši nareki in posnetki";
 "Settings and dictionary" = "Nastavitve in slovar";
 
 /* LiveRules */
@@ -341,7 +337,7 @@
 "On macOS 15, translate in Ramble’s window." = "V macOS 15 prevajajte v oknu aplikacije Ramble.";
 
 /* LearnMyVoiceRow */
-"Learn my voice" = "Uči se moj glas";
+"Learn from my dictations" = "Uči se iz mojih narekov";
 "Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac." = "Ramble se lahko uči iz shranjenih narekov, medtem ko se Mac ponoči polni. Vse ostane na tem Macu.";
 "Needs one download of %@ MB." = "Potreben je en prenos, velik %@ MB.";
 "Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble uporablja standardni model. Kar se je naučil, ostane v tem Macu, dokler tega ne izbrišete.";
@@ -362,46 +358,46 @@
 "Deleting what Ramble learned" = "Brisanje tega, kar se je Ramble naučil";
 "Delete what it learned…" = "Izbriši naučeno …";
 "Delete what Ramble learned?" = "Želite izbrisati, kar se je Ramble naučil?";
-"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble bo spet pisal s standardnim modelom. Naučeno in kar je bilo za to preneseno se izbriše, kar sprosti do %@. Vaši nareki ostanejo.";
-"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Neobvezni učitelj za »Uči se moj glas« je TheWhisper large-v3-turbo © TheStage AI z licenco CC BY 4.0, narejen iz modela Whisper © OpenAI (MIT). Pretvorba v MLX: EnConvo.";
+"This deletes what Ramble learned and its download, and frees up to %@. Ramble then uses its normal model. Your dictations stay." = "To izbriše, kar se je Ramble naučil in kar je bilo za to preneseno, ter sprosti do %@. Ramble nato uporablja svoj običajni model. Vaši nareki ostanejo.";
+"The optional teacher for “Learn from my dictations” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Neobvezni učitelj za »Uči se iz mojih narekov« je TheWhisper large-v3-turbo © TheStage AI z licenco CC BY 4.0, narejen iz modela Whisper © OpenAI (MIT). Pretvorba v MLX: EnConvo.";
 
 /* PersonalModelRow */
-"Your voice" = "Vaš glas";
+"Use what Ramble learned" = "Uporabi, kar se je Ramble naučil";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ta različica govornega modela se je učila iz vaših narekov. Ko je izklopljena, Ramble uporablja standardni model.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Narejena je bila za starejši govorni model, zato Ramble uporablja standardnega.";
 "This version is damaged, so Ramble uses the standard one." = "Ta različica je poškodovana, zato Ramble uporablja standardni model.";
 "That is how it works. Now click into any app and hold %@." = "Tako deluje. Zdaj kliknite v katero koli aplikacijo in držite %@.";
-"Cover the text" = "Skrij besedilo";
+"Hide the text" = "Skrij besedilo";
 "Deleted." = "Izbrisano.";
 "Deleted %lld items." = "Izbrisano: %lld.";
 "Your correction was kept." = "Vaš popravek je ohranjen.";
 "Not written down yet" = "Še ni zapisano";
-"An unfinished dictation is in your list again, with its sound." = "Nedokončan narek je spet na seznamu, skupaj z zvokom.";
-"Unfinished dictations in your list again, with their sound: %@" = "Nedokončani nareki spet na seznamu, skupaj z zvokom: %@";
+"An unfinished dictation is back in Ramble, with its sound." = "Nedokončan narek je spet v Ramblu, skupaj z zvokom.";
+"Unfinished dictations are back in Ramble, with their sound: %@" = "Nedokončani nareki so spet v Ramblu, skupaj z zvokom: %@";
 
 /* SecondEarWords */
 "More accurate Russian" = "Natančnejša ruščina";
 "More accurate English" = "Natančnejša angleščina";
 "More accurate Russian and English" = "Natančnejši ruščina in angleščina";
-"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Drugi govorni model preveri besede, o katerih Ramble ni prepričan. Besedilo pride trenutek pozneje.";
-"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Drugi govorni model piše vašo angleščino, z manj napakami v hrupu in pri šepetanju. Besedilo pride trenutek pozneje.";
+"Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Še enkrat preveri besede, o katerih Ramble ni prepričan. Besedilo pride trenutek pozneje.";
+"Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Manj napak, tudi v hrupu in ko šepetate. Besedilo pride trenutek pozneje.";
 "Optional. Fewer mistakes, and your text comes a moment later." = "Neobvezno. Manj napak, besedilo pride trenutek pozneje.";
-"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Še vedno lahko narekujete. Za obnovitev modelov morate znova prenesti %@ MB.";
+"Dictation keeps working without it. To get it back, you download %@ MB again." = "Narekovanje deluje tudi brez tega. Za vrnitev bo treba znova prenesti %@ MB.";
 
 /* LearnLips */
-"Learned %@ min · your version is in use" = "Učenje: %@ min · vaša različica je v uporabi";
-"Learned %@ min · not in use yet" = "Učenje: %@ min · še ni v uporabi";
-"Forget what Ramble learned about your lips?" = "Pozabiti, kar se je Ramble naučil o vaših ustnicah?";
+"Learned from %@ min · in use" = "Naučeno iz %@ min · v uporabi";
+"Learned from %@ min · not in use yet" = "Naučeno iz %@ min · še ni v uporabi";
+"Delete what Ramble learned about your lips?" = "Želite izbrisati, kar se je Ramble naučil o vaših ustnicah?";
 "What it learned about your lips is deleted from this Mac." = "Iz tega Maca bodo izbrisani podatki o gibanju ustnic.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble to besedo uporabi le tam, kjer ustreza.";
 
 /* Privacy & Credits */
-"Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay." = "Glasovni profil, osebni model, ločeni posnetki, uvožene datoteke, statistika in slovar ostanejo.";
-"Your voice profile, separate recordings, imported files, statistics and dictionary stay." = "Glasovni profil, ločeni posnetki, uvožene datoteke, statistika in slovar ostanejo.";
-"Couldn’t forget your voice completely. Ramble will try again next time it starts." = "Vašega glasu ni bilo mogoče popolnoma pozabiti. Ramble bo ob naslednjem zagonu poskusil znova.";
-"Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Ni bilo mogoče pozabiti, kaj se je Ramble naučil o vaših ustnicah. Ramble bo ob naslednjem zagonu poskusil znova.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Če jih izbrišete, vaši posnetki, datoteke, število besed, slovar in glas ostanejo. Ostane tudi to, kar se je Ramble naučil iz vaših narekov.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Če jih izbrišete, vaši posnetki, datoteke, število besed, slovar in glas ostanejo.";
+"Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Vašega glasu ni bilo mogoče povsem izbrisati. Ramble bo ob naslednjem zagonu poskusil znova.";
+"Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Ni bilo mogoče izbrisati tega, kar se je Ramble naučil o vaših ustnicah. Ramble bo ob naslednjem zagonu poskusil znova.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Ni bilo mogoče izbrisati vsega, kar se je Ramble naučil. Ramble bo ob naslednjem zagonu poskusil znova.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Izbirni dodatni modeli uporabljajo WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) in uteži za branje z ustnic (CC BY-SA 4.0).";
 "The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Izbirno čiščenje zvoka je WeSep skupine WeNet z licenco Apache 2.0 in glasovnim kodirnikom WeSpeaker. Oba sta naučena na zbirki VoxCeleb (CC BY 4.0).";
@@ -420,7 +416,7 @@
 "Aloud" = "Na glas";
 "Last whisper" = "Prejšnji šepet";
 "Whisper" = "Šepet";
-"Choose “Only me” to help keep nearby voices out of your text." = "Izberite »Samo jaz«, da bo Ramble lažje izločil glasove iz okolice.";
+"Choose “Only me” to leave out most of what others say." = "Izberite »Samo jaz«, da izpustite večino tega, kar govorijo drugi.";
 "Try three built-in microphones" = "Preizkusi tri vgrajene mikrofone";
 "With “%@” until you quit Ramble" = "V načinu »%@« do izhoda iz aplikacije Ramble";
 
@@ -448,9 +444,7 @@
 "Speak a test sentence" = "Povejte preizkusni stavek";
 "Allow typing" = "Dovoli tipkanje";
 "What’s New in Ramble" = "Novosti v Ramblu";
-"See what’s new" = "Poglej novosti";
-"Try what’s new in Ramble, right on this Mac." = "Preizkusite novosti v Ramblu neposredno na tem Macu.";
-"Every demo runs locally on this Mac." = "Vsak prikaz deluje lokalno na tem Macu.";
+"Everything here runs on this Mac." = "Vse tukaj deluje v tem Macu.";
 "Find this anytime in the Help menu." = "Vedno na voljo v meniju Pomoč.";
 "Try it now" = "Preizkusi zdaj";
 "Hide demo" = "Skrij prikaz";
@@ -473,51 +467,51 @@
 "Start meeting recording" = "Posnemi sestanek";
 "For a group, first choose “%@”." = "Za skupino najprej izberite »%@«.";
 "Try new things early" = "Preizkusi novosti prej";
-"New features reach you first. They can still have faults" = "Nove funkcije najprej dobite vi. V njih so lahko še napake";
-"Early versions come as updates. Turn this off, and everything below stops" = "Zgodnje različice pridejo kot posodobitve. Če to izklopite, se vse spodaj ustavi";
-"What worked, what didn’t?" = "Kaj je delovalo in kaj ne?";
+"You get new features first. Some may not work well yet" = "Nove funkcije najprej dobite vi. Nekatere morda še ne delujejo dobro";
+"Early versions arrive as updates. Turning this off also turns off everything below" = "Zgodnje različice pridejo kot posodobitve. Če to izklopite, se izklopi tudi vse spodaj";
+"Tell us what works and what doesn’t" = "Povejte nam, kaj deluje in kaj ne";
 "You write it and send it yourself. Ramble sends nothing" = "Napišete in pošljete sami. Ramble ne pošilja ničesar";
 "Another model for Russian" = "Drug model za ruščino";
-"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "»Natančnejša ruščina« potem uporablja TheWhisper namesto GigaAM";
+"“More accurate Russian” then uses another speech model, TheWhisper" = "»Natančnejša ruščina« potem uporablja drug govorni model, TheWhisper";
 "Whisper in other languages" = "Šepetanje v drugih jezikih";
-"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "»Natančnejša angleščina« potem sliši tudi šepet v italijanščini, nemščini, francoščini in španščini. Najprej naučite Ramble svojega šepeta";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "»Natančnejša angleščina« potem razume tudi šepet v italijanščini, nemščini, francoščini in španščini. Najprej dodajte svoj šepet";
+"Dictate without a sound" = "Narekovanje brez zvoka";
+"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Premikajte ustnice v angleščini, brez zvoka. Ramble ugiba besede, vi pa kliknete, če so prave. Vklopljeno mora biti »Beri z ustnic«";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi neobvezni ruski model je TheWhisper large-v3-turbo © TheStage AI, z licenco CC BY 4.0, narejen iz modela Whisper © OpenAI (MIT). Pomanjšali smo ga.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Neobvezni model za branje z ustnic je FLARE © Jing-Xuan Zhang in drugi, z licenco MIT. Pomanjšali smo ga.";
-"Whisper beside people" = "Šepetanje med ljudmi";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook usmeri svoje tri mikrofone v vas. Najbolj pomaga, ko šepetate, drugi pa govorijo";
-"Tell my whisper from others" = "Loči moj šepet od tujega";
-"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble se nauči, kje sedite za MacBookom. Najprej ga naučite svojega glasu in šepeta";
+"Leave out other people’s whispers" = "Izpusti tuj šepet";
+"First add your voice and your whisper. Ramble also learns where you sit" = "Najprej dodajte svoj glas in šepet. Ramble se nauči tudi, kje sedite";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Neobvezno. Manj napak, tudi pri šepetanju. Besedilo pride trenutek pozneje.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dnevi";
 "Hours" = "Ure";
-"Pace" = "Tempo";
-"A word" = "Beseda";
+"Speed" = "Hitrost";
+"One word" = "Ena beseda";
 "Whispers" = "Šepet";
 "Lips" = "Ustnice";
 "Year" = "Leto";
 "%@ spoken, not typed." = "%@ izgovorjenih, ne natipkanih.";
 "I talk most around %@." = "Največ govorim okoli %@.";
-"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Ena trstika za vsako uro, od polnoči do polnoči, iz narekov, ki jih Ramble še ima.";
+"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Vsaka črta je ena ura dneva. Štejejo samo nareki, ki so še shranjeni v Ramblu.";
 "My fastest dictation: %@." = "Moj najhitrejši narek: %@.";
 "%@ words a minute" = "%@ besed na minuto";
 "Usually %@. People type about %@." = "Običajno %@. Ljudje tipkajo s hitrostjo okoli %@.";
 "How often do I say %@?" = "Kako pogosto rečem %@?";
 "Not yet." = "Še nikoli.";
-"Its best day: %@" = "Njen najboljši dan: %@";
-"The field shows the last eight weeks." = "Polje kaže zadnjih osem tednov.";
+"The day I said it most: %@" = "Največkrat v enem dnevu: %@";
+"The picture shows the last eight weeks." = "Slika kaže zadnjih osem tednov.";
 "Another word" = "Druga beseda";
 "No whispers yet." = "Šepeta še ni bilo.";
 "Hold the key and whisper something. Ramble counts from now on." = "Držite tipko in nekaj zašepetajte. Ramble šteje od zdaj naprej.";
 "%@ whispered." = "%@ šepetaje.";
 "Dictations: %@" = "Nareki: %@";
 "Counted since %@" = "Šteto od %@";
-"My lips have said nothing yet." = "Moje ustnice še niso povedale ničesar.";
-"Ramble reads them when I whisper in English, and counts from now on." = "Ramble bere z njih, ko šepetam v angleščini, in šteje od zdaj naprej.";
-"Ramble can read them when I whisper in English." = "Ramble lahko bere z njih, ko šepetam v angleščini.";
-"%@ changed by my lips." = "%@ so spremenile moje ustnice.";
-"What I said stands above the water. What my lips changed lies below it." = "Nad vodo je izgovorjeno. Pod njo je tisto, kar so spremenile ustnice.";
+"No lip reading yet." = "Branja z ustnic še ni bilo.";
+"Ramble reads my lips when I whisper in English, and counts from now on." = "Ramble bere z mojih ustnic, ko šepetam v angleščini, in šteje od zdaj naprej.";
+"Ramble can read my lips when I whisper in English." = "Ramble lahko bere z mojih ustnic, ko šepetam v angleščini.";
+"%@ changed by lip reading." = "Spremenjeno z branjem z ustnic: %@.";
+"Above the line: the words I said. Below it: the words lip reading changed." = "Nad črto: besede, ki so bile izgovorjene. Pod njo: besede, ki jih je spremenilo branje z ustnic.";
 "Changed: %@" = "Spremenjeno: %@";
 "Nothing to count here yet." = "Tu še ni česa šteti.";
 "That is %@ × %@." = "To je %@ × %@.";
@@ -527,57 +521,95 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Začne se en prenos, %@ MB. Brez računa.";
 "Say hello." = "Recite živjo.";
-"The reeds bend when Ramble hears you." = "Trsje se upogne, ko vas Ramble sliši.";
-"There you are." = "Tukaj ste.";
-"The red sun is up only while the microphone is open." = "Rdeče sonce sije samo, dokler je mikrofon vklopljen.";
+"The grass bends when Ramble hears you." = "Trava se upogne, ko vas Ramble sliši.";
+"Ramble hears you." = "Ramble vas sliši.";
+"Red means the microphone is on." = "Rdeča pomeni, da je mikrofon vklopljen.";
 "Next" = "Naprej";
-"Finish" = "Končaj";
+"Skip setup" = "Preskoči nastavitev";
 "Let Ramble type for you." = "Naj Ramble tipka namesto vas.";
-"In English it can read your lips too." = "V angleščini zna brati tudi z ustnic.";
-"The words are on their way." = "Besede so na poti.";
+"One download, then you can talk." = "En prenos in že lahko govorite.";
 "Show me around" = "Razkaži mi";
-"Also needed: “%@”, another %@ MB." = "Potrebno je tudi: »%@«, še %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Držite %@ in šepetajte.";
 "Whisper a sentence." = "Zašepetajte stavek.";
-"Whispering needs no button of its own. You dictate as always." = "Šepet nima svojega gumba. Narekujte kot vedno.";
+"Hold the same key as always. Ramble notices that you whisper." = "Držite isto tipko kot vedno. Ramble sam opazi, da šepetate.";
 "“Nobody else has to hear this.”" = "»Tega ne rabi slišati nihče drug.«";
-"Whisper like this in any app." = "Tako lahko šepetate v vsaki aplikaciji.";
-"The underlined words came from your lips." = "Podčrtane besede so prebrane z vaših ustnic.";
-"Your lips sent some words away." = "Vaše ustnice so odgnale nekaj besed.";
-"Your lips changed nothing this time." = "Tokrat vaše ustnice niso ničesar spremenile.";
-"Ramble heard a voice and no whisper. Once more, softer." = "Ramble je slišal glas, ne šepeta. Še enkrat, tišje.";
-"Teach my whisper" = "Nauči moj šepet";
+"Whispering works in any app, too." = "Tudi šepetanje deluje v vsaki aplikaciji.";
+"Lip reading added the underlined words." = "Podčrtane besede je dodalo branje z ustnic.";
+"Lip reading took out words that someone else said." = "Branje z ustnic je odstranilo besede, ki jih je rekel nekdo drug.";
+"Lip reading changed nothing this time." = "Branje z ustnic tokrat ni ničesar spremenilo.";
+"That was your normal voice, not a whisper. Try again, softer." = "To je bil vaš običajni glas, ne šepet. Poskusite znova, tišje.";
+"Add my whisper" = "Dodaj moj šepet";
 "Whisper, and Ramble writes it." = "Šepetajte in Ramble zapiše.";
 "Microphone level" = "Raven mikrofona";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Povečajte raven ali pridite bližje.";
 "Turn it up" = "Povečaj raven";
 "Too quiet to hear. Your microphone is at %@." = "Pretiho, ni slišati. Mikrofon je na %@.";
 "Hold %@ and speak, or whisper." = "Držite %@ in govorite ali šepetajte.";
-"Helps keep other voices out." = "Pomaga, da drugi glasovi ostanejo zunaj.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kamera je vklopljena le, dokler držite tipko, in nobena slika se ne shrani.";
+"The camera is on only while you dictate, and no picture is saved." = "Kamera je vklopljena le, dokler narekujete, in nobena slika se ne shrani.";
 "One download, %@." = "En prenos, %@.";
-"“%@” goes on, too." = "Vklopi se tudi »%@«.";
+"This also turns on “%@”." = "S tem se vklopi tudi »%@«.";
+"Whispering works. This download makes it better in English." = "Šepetate lahko že zdaj. S tem prenosom bo v angleščini še bolje.";
 "First read a few lines aloud, so that Ramble knows you." = "Najprej na glas preberite nekaj vrstic, da vas bo Ramble poznal.";
 "Works together with “%@”." = "Deluje skupaj z možnostjo »%@«.";
 "Get it" = "Prenesi";
 "Ramble couldn’t write that down. Say it once more." = "Ramble tega ni mogel zapisati. Povej še enkrat.";
-"Written without your lips this time. Once more." = "Tokrat zapisano brez vaših ustnic. Še enkrat.";
-"The camera wasn’t ready. Once more." = "Kamera ni bila pripravljena. Še enkrat.";
-"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble ni videl vašega obraza. Poglejte v kamero in še enkrat.";
-"Somebody is as close to the camera as you. Come nearer, and once more." = "Nekdo je kameri tako blizu kot vi. Približajte se in še enkrat.";
-"Ramble lost your face. Hold still, and once more." = "Ramble je izgubil vaš obraz. Bodite pri miru in še enkrat.";
-"That was too long for your lips. Once more, shorter." = "To je bilo predolgo za vaše ustnice. Še enkrat, krajše.";
-"Lips are read in English only. Once more, in English." = "Z ustnic se bere samo v angleščini. Še enkrat, v angleščini.";
-"For your lips, use the MacBook’s own microphone, and keep it short." = "Za ustnice uporabite mikrofon samega MacBooka in govorite na kratko.";
-"That was too quiet. Once more, closer to the Mac." = "Bilo je pretiho. Še enkrat, bližje Macu.";
-"That didn’t sound like you. Once more, a little louder." = "To ni zvenelo kot vi. Še enkrat, malo glasneje.";
+"This was written without lip reading. Try again." = "To je zapisano brez branja z ustnic. Poskusite znova.";
+"The camera wasn’t ready. Try again." = "Kamera še ni bila pripravljena. Poskusite znova.";
+"Ramble couldn’t see your face. Look at the camera and try again." = "Ramble ni videl vašega obraza. Poglejte v kamero in poskusite znova.";
+"Someone else is just as close to the camera. Move closer and try again." = "Nekdo drug je enako blizu kameri. Približajte se in poskusite znova.";
+"Ramble lost sight of your face. Hold still and try again." = "Ramble ne vidi več vašega obraza. Bodite pri miru in poskusite znova.";
+"That was too long for lip reading. Try a shorter sentence." = "To je bilo predolgo za branje z ustnic. Poskusite s krajšim stavkom.";
+"Lip reading works only in English. Try again in English." = "Branje z ustnic deluje samo v angleščini. Poskusite znova v angleščini.";
+"That was too quiet. Try again, closer to the Mac." = "To je bilo pretiho. Poskusite znova, bližje Macu.";
+"That didn’t sound like you. Try again, a little louder." = "To ni zvenelo kot vi. Poskusite znova, malo glasneje.";
 "Whisper softly in English and look at the camera." = "Tiho šepetajte v angleščini in glejte v kamero.";
-"Your lips help Ramble hear your whisper while others talk." = "Vaše ustnice pomagajo Rambleu slišati vaš šepet, medtem ko drugi govorijo.";
-"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Tiho, a ne brez glasu. Glejte v kamero. Ta Mac predvaja pogovor dveh ljudi.";
+"Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble gleda tudi vaše ustnice, da bolje razume vaš šepet, ko govorijo drugi.";
+"An experiment." = "Poskus.";
 "Whisper this" = "Zašepetajte to";
 "Whisper this in English" = "Zašepetajte to v angleščini";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Samo ustnice še niso dovolj. Šepetajte malo glasneje.";
+"Let Ramble learn my lips" = "Nauči Ramble mojih ustnic";
+"Hold %@ and read aloud." = "Držite %@ in berite na glas.";
+"Read this aloud" = "Preberite to na glas";
+"In your usual voice. Look at the camera." = "S svojim običajnim glasom. Glejte v kamero.";
+"Got it. Here’s the next one." = "Tako. Naslednja.";
+"Ramble heard something else. Read it again, word for word." = "Ramble je slišal nekaj drugega. Še enkrat, natanko tako, kot piše.";
+"Ramble is learning your lips." = "Ramble se uči vaših ustnic.";
+"It takes about two minutes. You can go on working." = "Traja približno dve minuti. Medtem lahko delate naprej.";
+"Ramble knows your lips now." = "Ramble zdaj pozna vaše ustnice.";
+"Ramble reads them better, starting with your next whisper." = "Od naslednjega šepeta naprej bo z njih bolje bral.";
+"It didn’t help this time." = "Tokrat ni pomagalo.";
+"That wasn’t enough to learn from." = "To ni bilo dovolj za učenje.";
+"That didn’t work." = "Ni uspelo.";
+"Nothing has changed. Try again closer to the Mac, in good light." = "Nič se ni spremenilo. Poskusite znova bližje Macu in pri dobri svetlobi.";
+"Nothing has changed." = "Nič se ni spremenilo.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Najprej preberite nekaj kratkih vrstic v angleščini, nekatere šepetaje, da vas bo Ramble poznal.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Najprej zašepetajte nekaj kratkih vrstic v angleščini, da bo Ramble poznal vaš šepet.";
+"In your usual voice." = "S svojim običajnim glasom.";
+"As quietly as you would beside a colleague." = "Tako tiho kot ob sodelavcu.";
+"It’s too loud here. Try again, closer to the Mac." = "Tukaj je preveč hrupa. Še enkrat, bližje Macu.";
+"Ramble knows you now." = "Ramble vas zdaj pozna.";
+"You can whisper now." = "Zdaj lahko šepetate.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nič se ni spremenilo. Poskusite znova bližje Macu, na tišjem mestu.";
+"Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble tega ni mogel prebrati z vaših ustnic. Poskusite znova, malo razločneje.";
 "Nothing to write yet. Hold the key while you speak." = "Še ni kaj zapisati. Držite tipko, medtem ko govorite.";
-"Ramble didn’t catch any words. Once more, a little louder." = "Ramble ni ujel nobene besede. Še enkrat, malo glasneje.";
+"Ramble didn’t catch any words. Try again, a little louder." = "Ramble ni slišal nobene besede. Poskusite znova, malo glasneje.";
+"English whispers come out best with “%@”." = "Angleški šepet najbolje uspe z možnostjo »%@«.";
+"Aim the microphones at me" = "Usmeri mikrofone vame";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Ko v eni minuti znova narekujete, MacBook bolj sliši vas in manj prostor";
+"Without a sound it works only sometimes." = "Brez zvoka uspe le včasih.";
+"“%@” is on." = "»%@« je vklopljeno.";
+"“%@” is off." = "»%@« je izklopljeno.";
+"You can also say “%@”." = "Lahko tudi rečete »%@«.";
+"Ramble, only me" = "Ramble, samo jaz";
+"Ramble, everyone" = "Ramble, poslušaj vse";
+"Ramble, read my lips" = "Ramble, beri z ustnic";
+"Ramble, lips off" = "Ramble, izklopi ustnice";
+"Leaves out most of what others say." = "Izpusti večino tega, kar govorijo drugi.";
+"To turn it off, say “%@”." = "Za izklop recite »%@«.";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble ni prepričan, da ste bili to vi. Raje kliknite »%@« v Ramblu.";
+"If you paste it, Ramble also learns your whisper." = "Če to prilepite, se Ramble nauči tudi vašega šepeta.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble se uči, kako se premikajo vaše ustnice. Hrani samo številke in samo v tem Macu.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Se sme Ramble učiti, kako se premikajo vaše ustnice? Hrani samo številke in samo v tem Macu.";

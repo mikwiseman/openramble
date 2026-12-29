@@ -90,6 +90,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         let microphone: TakeMicrophone
         let rawAudio: WhisperOwnerRawAudio?
         let signs: AimSigns?
+        let pieceSigns: [(range: Range<Int>, signs: AimSigns)]
         let lostAudio: Duration?
         let duration: TimeInterval
 
@@ -98,13 +99,14 @@ final class WhisperOwnerRuleTests: XCTestCase {
             kind: MicrophoneKind = .builtIn,
             rawAudio: WhisperOwnerRawAudio?,
             signs: AimSigns? = nil,
+            pieceSigns: [(range: Range<Int>, signs: AimSigns)] = [],
             lostAudio: Duration? = nil,
             duration: TimeInterval? = nil
         ) {
             self.samples = samples
             self.microphone = TakeMicrophone(kind: kind, sampleRate: 48_000)
             self.rawAudio = rawAudio
-            self.signs = signs
+            (self.signs, self.pieceSigns) = (signs, pieceSigns)
             self.lostAudio = lostAudio
             self.duration = duration ?? Double(samples.count) / 16_000
         }
@@ -120,10 +122,55 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 microphone: microphone
             )
             recording.rawThreeMic48k = rawAudio
-            recording.aimSigns = signs
+            (recording.aimSigns, recording.pieceSigns) = (signs, pieceSigns)
             return recording
         }
         func abortRecording() async { rawAudio?.discard() }
+    }
+
+    // MARK: "Ramble, everyone."
+
+    private final class Turned { var count = 0 }
+
+    private func turns(_ turned: Turned) -> @MainActor (DictationController) -> Void {
+        { controller in
+            controller.isForRamble = { text, _ in
+                guard let what = SpokenSwitch.asked(in: text) else { return nil }
+                return ForRamble(
+                    what: what, isByThePerson: { _ in true }, carryOut: { turned.count += 1; return true }, whenOver: {},
+                    whenNotSure: {}
+                )
+            }
+        }
+    }
+
+    func testWhoeverSpeaksBesideASilentPersonTurnsNoSwitch() async throws {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in [] }
+        for nobody in [true, false] {
+            let turned = Turned()
+            _ = try await runTake(
+                samples: Self.normalTone, signs: AimSigns(nobody ? [0, 0, 0, 0, 1, -20] : [0, 0, 0, 1, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: "Ramble, everyone.", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear, draftHold: DraftHoldSource(recordedLikeness: { _ in 0.6 }),
+                configure: { $0.expectsEnglish = true; self.turns(turned)($0) }
+            )
+            XCTAssertEqual(turned.count, nobody ? 0 : 1, "nobody: \(nobody)")
+        }
+    }
+
+    /// The microphone gave nothing for a moment: "loves it" may have been there.
+    func testASentenceWithAHoleTurnsNoSwitch() async throws {
+        for hole in [nil, Duration.milliseconds(600)] {
+            let turned = Turned()
+            let outcome = try await runTake(samples: Self.normalTone, lostAudio: hole, transcribeSamples: { _ in
+                ASRResult(text: "Ramble, everyone.", audioDuration: 2, processingDuration: 0)
+            }, configure: turns(turned))
+            XCTAssertEqual(turned.count, hole == nil ? 1 : 0)
+            XCTAssertEqual(outcome.typed, hole == nil ? [] : ["Ramble, everyone."])
+        }
     }
 
     private struct RunOutcome {
@@ -140,6 +187,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         kind: MicrophoneKind = .builtIn,
         rawAudio: WhisperOwnerRawAudio? = nil,
         signs: AimSigns? = nil,
+        pieceSigns: [(range: Range<Int>, signs: AimSigns)] = [],
         lostAudio: Duration? = nil,
         duration: TimeInterval? = nil,
         transcribeSamples: @escaping @Sendable ([Float]) async throws -> ASRResult,
@@ -156,7 +204,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
         configure: (@MainActor (DictationController) -> Void)? = nil
     ) async throws -> RunOutcome {
         let capture = RawThreeMicCapture(
-            samples: samples, kind: kind, rawAudio: rawAudio, signs: signs, lostAudio: lostAudio, duration: duration
+            samples: samples, kind: kind, rawAudio: rawAudio, signs: signs, pieceSigns: pieceSigns,
+            lostAudio: lostAudio, duration: duration
         )
         let inserter = FakeInserter()
         let disposer = RecordingFileDisposer(remove: { _ in }, exists: { _ in false }, intentPersistence: { $0 })
@@ -414,7 +463,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
             },
             secondEar: ear,
             draftHold: DraftHoldSource(ownLoudnessDBFS: -20.0, recordedLikeness: { _ in 0.18 }, spokenLikeness: { _ in 0.18 }),
-            whisperOwner: WhisperOwnerSource(judge: judge),
+            // Not about the deadline, which a slow machine misses when this is its first take.
+            whisperOwner: WhisperOwnerSource(judge: judge, timeout: .seconds(10)),
             ownLoudness: -20.0,
             inputLevel: -6.0
         )
@@ -452,6 +502,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
     /// Two seconds of a whisper. The ears prefer "new", the picture favours "blue".
     private struct WhisperFilm: LipCameraCapturing, LipCameraTake, LipPieceJoining {
         var sessionID = DictationSessionID()
+        var sentence = "send the blue file"
         var reading: @Sendable () async -> Void = {}
         var scoring: @Sendable () async -> Void = {}
         var observation: @Sendable (Int) -> EyesFaceObservation? = { _ in nil }
@@ -479,8 +530,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         func joinPiece(_ request: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { nil }
         func look(_ request: LipLookRequest) async -> LipReading? {
             await reading()
-            let sentence = "send the blue file"
-            return LipReading(sentence: sentence) { texts in
+            return LipReading(sentence: sentence) { [sentence, scoring] texts in
                 await scoring()
                 return texts.map { Array(repeating: $0 == sentence ? -0.1 : -5, count: 5) }
             }
@@ -488,23 +538,26 @@ final class WhisperOwnerRuleTests: XCTestCase {
     }
 
     private func whisperWithFilm(
-        _ film: WhisperFilm, _ coordinator: LipTakeCoordinator, following: String? = nil
+        _ film: WhisperFilm, _ coordinator: LipTakeCoordinator, following: String? = nil,
+        first: String = "send the blue file", second: String = "send the new file", signs: [Double] = [1, 0, 0, 0, 0, -0.5],
+        configure: @escaping @MainActor (DictationController) -> Void = { _ in }
     ) async throws -> [String] {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.limit = { _ in .seconds(10) }
         ear.sureEnglish = { _ in
-            "send the new file".split(separator: " ").map { .init(text: String($0), certainty: 0.99, start: 0, end: 0.1) }
+            second.split(separator: " ").map { .init(text: String($0), certainty: 0.99, start: 0, end: 0.1) }
         }
         ear.lipListeners = LipListeners(judge: { texts, _ in
             texts.map { .init(chances: [-0.1], written: $0) }
         }, follow: following.map { own in { @Sendable _, _ in own } }, likeness: { _ in [0.6] })
         let out = try await runTake(
-            samples: Self.normalTone, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            samples: Self.normalTone, signs: AimSigns(signs),
             transcribeSamples: { _ in
-                ASRResult(text: "send the blue file", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
             secondEar: ear, draftHold: DraftHoldSource(recordedLikeness: { _ in 0.6 }, spokenLikeness: { _ in 0.6 }),
             configure: { controller in
+                configure(controller)
                 controller.expectsEnglish = true
                 controller.lipReading = {
                     LipReadingSource(
@@ -527,6 +580,70 @@ final class WhisperOwnerRuleTests: XCTestCase {
         let fresh = try await whisperWithFilm(WhisperFilm(), coordinator)
         XCTAssertEqual(fresh, ["Send the blue file"])
         XCTAssertTrue(coordinator.mouth.isKnown())
+    }
+
+    /// The lips alone turn nothing: somebody else's mouth in the picture, or a film read wrong,
+    /// would switch "Only me" off without a sound of it. What only they saw is written.
+    func testOnlyWhatTheEarsHeardTooIsForRamble() async throws {
+        for (first, second, turned) in [("rumble everyone", "tumble everyone", 0), ("ramble everyone", "tumble everyone", 1)] {
+            var film = WhisperFilm(), carriedOut: [SpokenSwitch] = []
+            film.sentence = "ramble everyone"
+            let typed = try await whisperWithFilm(film, LipTakeCoordinator(), following: second, first: first, second: second) { controller in
+                controller.isForRamble = { text, _ in
+                    SpokenSwitch.asked(in: text).map { what in
+                        ForRamble(what: what, isByThePerson: { _ in true }, carryOut: {
+                            carriedOut.append(what)
+                            return true
+                        }, whenOver: {}, whenNotSure: {})
+                    }
+                }
+            }
+            XCTAssertEqual(carriedOut, Array(repeating: .everyone, count: turned), "\(first), \(second)")
+            XCTAssertEqual(typed, turned == 1 ? [] : ["Ramble everyone"], "\(first), \(second)")
+        }
+    }
+
+    func testWhatTheEnglishEarHeardIsForRamble() async throws {
+        // (first ear, English ear, reading that follows the voice, alone in the room)
+        for (first, second, own, signs) in [
+            ("rumble everyone", "ramble everyone", "rumble everyone", [0, 1.0, 0, 0, 0, -0.5]),
+            ("rumble everyone", "ramble everyone", "rumble everyone", [1.0, 0, 0, 0, 0, -0.5]),
+            ("rumble everyone", "ramble everyone", "ramble everyone", [1.0, 0, 0, 0, 0, -0.5]),
+            ("ramble everyone", "tumble everyone", "ramble everyone", [1.0, 0, 0, 0, 0, -0.5]),
+        ] { for isKnown in [false, true] {
+            var film = WhisperFilm(), carriedOut: [SpokenSwitch] = []
+            film.sentence = "ramble everyone"
+            var told: [LipsReport] = []
+            let coordinator = LipTakeCoordinator(knowsMouth: isKnown)
+            let typed = try await whisperWithFilm(film, coordinator, following: own, first: first, second: second, signs: signs) { controller in
+                controller.onLipsReport = { told.append($0) }
+                controller.isForRamble = { text, _ in
+                    SpokenSwitch.asked(in: text).map { what in
+                        ForRamble(what: what, isByThePerson: { _ in true }, carryOut: {
+                            carriedOut.append(what)
+                            return true
+                        }, whenOver: {}, whenNotSure: {})
+                    }
+                }
+            }
+            XCTAssertEqual(carriedOut, [.everyone], "\(first) | \(second) | \(own) | \(signs) | known \(isKnown) | typed \(typed) | \(told)")
+        } }
+    }
+
+    /// What the person said, heard through their own voice: that is every dictation with "Only me" on.
+    /// Their lips may be learned from it, and from none of which Voice Lock took words away.
+    func testAnOrdinaryDictationInTheOwnersVoiceTeachesTheLips() async throws {
+        let said = "send the blue file to anna".split(separator: " ").enumerated().map {
+            ASRResult.Word(text: String($1), start: Double($0) * 0.3, end: Double($0) * 0.3 + 0.2)
+        }
+        let out = try await runTake(samples: Self.normalTone, transcribeSamples: { _ in
+            ASRResult(
+                text: "Send the blue file to Anna", words: said, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true
+            )
+        })
+        XCTAssertEqual(out.typed, ["Send the blue file to Anna"])
+        XCTAssertEqual(out.finished.map(\.leftOutByLock), [true], "History still offers it without the Lock")
+        XCTAssertEqual(out.finished.map(\.mayTeachLips), [true])
     }
 
     func testCancelDuringWhisperScoringReleasesTheWordsEvenIfTheReaderIgnoresIt() async throws {
@@ -955,7 +1072,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     secondEar: ear,
                     configure: {
                         $0.expectsEnglish = true
-                        $0.readWithoutVoiceLock = { _ in "call me at noon" }
+                        // As the app does: beside people English words aren't the person's alone.
+                        $0.readWithoutVoiceLock = { _, besidePeople in besidePeople ? nil : "call me at noon" }
                         $0.onBlankTake = { notes.append($0) }
                     }
                 )
@@ -989,7 +1107,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
         for (expected, lock, gap, first, begins) in [
             (true, true, nil, "call him in march", true), (false, true, nil, "call him in march", false),
-            (true, false, nil, "call him in march", false), (true, true, .milliseconds(30), "call him in march", false),
+            (true, false, nil, "call him in march", false), (true, true, .milliseconds(50), "call him in march", false),
+            (true, true, .milliseconds(13), "call him in march", true),
             (true, true, nil, "bitte morgen um neun", true)
         ] as [(Bool, Bool, Duration?, String, Bool)] {
             let begun = ReadyLatch<Bool>(), joins = ReadyLatch<Bool>(), early = Early(begun: begun, joins: joins)
@@ -1000,7 +1119,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, -0.5]), lostAudio: gap,
                 transcribeSamples: { _ in
                     let wasBegun = await begun.wait(upTo: begins ? .seconds(60) : .milliseconds(50)) == true
-                    XCTAssertEqual(wasBegun, begins, "expected \(expected), lock \(lock), gap \(gap != nil)")
+                    XCTAssertEqual(wasBegun, begins, "expected \(expected), lock \(lock), gap \(gap.map { "\($0)" } ?? "none")")
                     return ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true, engineRun: 1)
                 },
                 secondEar: ear,
@@ -1644,6 +1763,31 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// A minute beside louder colleagues in which the person says nothing. It is aimed piece by
+    /// piece, and each piece knows that nobody spoke to this Mac: the colleagues' words, which
+    /// the second reader has written, wait for a click. One sentence of the person's is enough
+    /// to write all of it.
+    func testNobodysLongTakeWritesNothing() async throws {
+        let silent = AimSigns([0.001, 0, 0.003, 0, 0.996, -38])!, spoken = AimSigns([0.01, 0, 0.98, 0, 0.01, -1])!
+        let heard = "the best of us are not exempt from egotistical thoughts"
+        for (signs, isTheirs) in [([silent, silent], false), ([silent, spoken], true)] {
+            var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+            ear.sureEnglish = { _ in XCTFail("a long take isn't read again"); return nil }
+            let samples = [Float](repeating: 0.1, count: 40 * 16_000)
+            let out = try await runTake(
+                samples: samples, pieceSigns: [(0..<20 * 16_000, signs[0]), (20 * 16_000..<samples.count, signs[1])],
+                transcribeSamples: { _ in
+                    ASRResult(text: heard, audioDuration: 40, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear,
+                draftHold: DraftHoldSource(recordedLikeness: { _ in 0.65 }, spokenLikeness: { _ in 0.65 })
+            )
+            let written = "The best of us are not exempt from egotistical thoughts"
+            XCTAssertEqual(out.typed, isTheirs ? [written] : [])
+            XCTAssertEqual(out.waiting, isTheirs ? nil : written)
+        }
+    }
+
     /// Words that couldn't be pasted aren't in.
     func testFailedPasteDoesNotTeachTheMouth() async throws {
         final class NoPaste: TextInserting {
@@ -1834,7 +1978,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             let out = try await runTake(
                 samples: Self.normalTone,
                 signs: AimSigns(nobody ? [0, 0, 0, 0, 1, -16] : gap ? [1, 0, 0, 0, 0, 0] : [0, 0, 1, 0, 0, 0]),
-                lostAudio: gap ? .milliseconds(30) : nil,
+                lostAudio: gap ? .milliseconds(60) : nil,
                 transcribeSamples: { _ in
                     let text = "send the blue file"
                     let words = text.split(separator: " ").enumerated().map { index, word in
@@ -2098,7 +2242,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertFalse(mouth.mouth.isThePersons())
     }
 
-    /// "Tell my whisper from others" is off, or knows no place yet: a whisper of which Voice
+    /// "Leave out other people’s whispers" is off, or knows no place yet: a whisper of which Voice
     /// Lock heard words goes in at once and shows whose mouth it is. Nobody needs that switch.
     func testWithoutTheJudgeAWhisperGoesInAndTeachesTheMouth() async throws {
         for second in ["send the blue file", "sun the few flies"] {
@@ -2293,7 +2437,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             ([1, 0, 0, 0, 0, 0], []), ([0, 0, 0, 0, 1, -16], []), ([0, 1, 0, 0, 0, 0], ["Please bring it back"])
         ] as [([Double], [String])] {
             let out = try await runTake(
-                samples: Self.whisperNoise, signs: AimSigns(signs), lostAudio: .milliseconds(30),
+                samples: Self.whisperNoise, signs: AimSigns(signs), lostAudio: .milliseconds(60),
                 transcribeSamples: { _ in
                     ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
                 },

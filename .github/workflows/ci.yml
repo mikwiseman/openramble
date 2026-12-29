@@ -2,12 +2,17 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # early/anything holds one commit that may become an early version. Only what
+    # scripts/early.py waits for runs there, and ten of them run side by side.
+    branches: [main, "early/**"]
   pull_request:
-    # Taking a label off starts a run, because "no mac" held jobs back.
+    # Taking a label off starts a run, because "no mac" held jobs back. A new label,
+    # "all tests" for everything that otherwise runs at night, counts from the next push on.
     types: [opened, synchronize, reopened, unlabeled]
   schedule:
-    - cron: "37 2 * * *"
+    # GitHub starts this six to eight hours late: 02:37 became noon in Moscow, when
+    # everybody waits for the same five Macs. So it is asked for in the evening before.
+    - cron: "7 20 * * *"
 
 # The repository is public, and the task has nothing to write here: it only collects
 # and checks. Default rights are wider than necessary.
@@ -15,20 +20,23 @@ permissions:
   contents: read
 
 concurrency:
-  # Superseded pull-request pushes are worth cancelling; pushes to main are not.
+  # Superseded pull-request pushes are worth cancelling; everything else is not.
   # A release waits for the run on the exact commit it is publishing, and
   # cancelling that run means the release cannot proceed until somebody notices
-  # and starts another — which cost most of an afternoon once. Every commit of
-  # main therefore has a group of its own: in one group GitHub keeps a single
-  # waiting run and drops the others.
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # and starts another — which cost most of an afternoon once. Every commit that
+  # isn't a pull request's therefore has a group of its own: in one group GitHub
+  # keeps a single waiting run and drops the others.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # On pull requests, heavy platform jobs whose inputs did not change are left
-  # out. A Mac job is left out everywhere, on main too, when it was green for
-  # exactly these files: it left a proof then (scripts/ci/proof.py), and a
-  # release asks for the proofs, not for a second run. At night everything runs.
+  # What a change starts. A pull request and a merge start only what they touch.
+  # Linux and Windows have an answer within minutes, and that is the one to wait for.
+  # One Mac runs the core (scripts/ci/core-tests.txt), which a version needs and a
+  # pull request needn't wait for. Everything else runs at night, on the newest commit
+  # of main, and "Red this morning" names what it found.
+  # Whatever was green for exactly these files left a proof (scripts/ci/proof.py) and
+  # isn't run again; a release asks for the proofs.
   changes:
     name: Changed areas
     runs-on: ubuntu-latest
@@ -37,8 +45,8 @@ jobs:
       contents: read
       actions: read
     outputs:
-      apple: ${{ steps.detect.outputs.apple }}
       dictation: ${{ steps.proven.outputs.dictation }}
+      core: ${{ steps.proven.outputs.core }}
       packages: ${{ steps.proven.outputs.packages }}
       mac_app: ${{ steps.proven.outputs.mac_app }}
       mac_image: ${{ steps.proven.outputs.mac_image }}
@@ -46,12 +54,12 @@ jobs:
       iphone_and_ipad: ${{ steps.proven.outputs.iphone_and_ipad }}
       mac_core: ${{ steps.proven.outputs.mac_core }}
       intel: ${{ steps.proven.outputs.intel }}
+      lesson_helper: ${{ steps.proven.outputs.lesson_helper }}
       android: ${{ steps.detect.outputs.android }}
       rust: ${{ steps.detect.outputs.rust }}
       desktop: ${{ steps.detect.outputs.desktop }}
       cli: ${{ steps.detect.outputs.cli }}
       web: ${{ steps.detect.outputs.web }}
-      lessons: ${{ steps.detect.outputs.lessons }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -62,79 +70,103 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          ALL_TESTS: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'all tests') }}
         run: |
-          if [[ "$EVENT_NAME" != "pull_request" ]]; then
-            apple=true; ios=true; android=true; mac_release=true; mac_image=true; rust=true; desktop=true; cli=true; web=true; lessons=true
+          # The areas that changed, and `night` for what is too much for the day.
+          all=false; night=false; only=""; changed=""
+          if [[ "$EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/early/* ]]; then
+            only=dictation
+          elif [[ "$EVENT_NAME" == schedule || "$ALL_TESTS" == true ]]; then
+            all=true; night=true
           else
-            changed=$(git diff --name-only "$BASE_SHA...HEAD")
+            since=$([[ "$EVENT_NAME" == pull_request ]] && echo "$BASE_SHA...HEAD" || echo "$BEFORE..HEAD")
+            # Not knowing means testing.
+            changed=$(git diff --name-only "$since") || all=true
             printf 'Changed files:\n%s\n' "$changed"
-            has() { grep -Eq "$1" <<<"$changed"; }
-
-            if has '^(\.github/(workflows/ci\.yml|actions/)|scripts/(check|release)\.sh$|scripts/ci/)'; then
-              apple=true; ios=true; android=true; mac_release=true; mac_image=true; rust=true; desktop=true; cli=true; web=true; lessons=true
-            else
-              apple=$(has '^(Packages/|apps/macos/|core/|engine/|scripts/|design/|plugins/)' && echo true || echo false)
-              android=$(has '^(apps/android/|engine/|core/|design/|rust-toolchain\.toml|scripts/(test-android\.sh|build-android-native\.sh|generate-tokens\.py|check-network-surface\.sh))' && echo true || echo false)
-              ios=$(has '^(apps/ios/|Packages/|engine/|core/|design/|scripts/build-ffi\.sh|scripts/test-ios\.sh|scripts/pinned-xcodegen\.sh)' && echo true || echo false)
-              mac_release=$(has '^(apps/macos/|Packages/|core/|engine/|scripts/|design/|docs/(release|appcast)|LICENSE|NOTICE|THIRD_PARTY)' && echo true || echo false)
-              # The image takes nine minutes and is built again on main. A pull request needs it only where it changes how the image is made.
-              mac_image=$(has '^(apps/macos/(project\.yml|DiskImage/|OpenRamble/[^/]+\.(plist|entitlements)$)|Packages/LessonHelper/|scripts/(build-dmg|build-lesson-helper|smoke-installed-artifact|release|ship|lib/|tests/test-(release|notary|bootstrap))|docs/release\.md|LICENSE|NOTICE|THIRD_PARTY)' && echo true || echo false)
-              rust=$(has '^(core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/|apps/cli/)' && echo true || echo false)
-              desktop=$(has '^(apps/desktop/|core/|engine/|Cargo\.|rust-toolchain\.toml|design/|glass/)' && echo true || echo false)
-              # Of the desktop app's page the browser version has the look, the reeds and the words, and nothing of ui/window.
-              web=$(has '^(web/|core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/(ui/[^/]+$|ui/fonts/|src-tauri/l10n/[^/]+$)|scripts/(build|test)-web\.sh)' && echo true || echo false)
-              lessons=$(has '^(Packages/(LessonHelper|VoiceLessons)/|engine/)' && echo true || echo false)
-              cli=$(has '^(apps/cli/|core/|engine/|Cargo\.|rust-toolchain\.toml|scripts/tests/test-server-install\.sh)' && echo true || echo false)
-            fi
+            # Whoever changes this file sees every job of it run.
+            if grep -Eq '^\.github/(workflows/ci\.yml|actions/)' <<<"$changed"; then all=true; night=true; fi
           fi
-
-          {
-            echo "apple=$apple"
-            echo "ios=$ios"
-            echo "android=$android"
-            echo "mac_release=$mac_release"
-            echo "mac_image=$mac_image"
-            echo "rust=$rust"
-            echo "desktop=$desktop"
-            echo "cli=$cli"
-            echo "web=$web"
-            echo "lessons=$lessons"
-          } >> "$GITHUB_OUTPUT"
+          area() {
+            if [[ "$1" == "$only" || "$all" == true ]] || grep -Eq "$2" <<<"$changed"; then
+              echo "$1=true"
+            else
+              echo "$1=false"
+            fi >> "$GITHUB_OUTPUT"
+          }
+          echo "night=$night" >> "$GITHUB_OUTPUT"
+          area dictation '^(Packages/|apps/macos/|core/|engine/|scripts/|design/|plugins/)'
+          area core '^(Packages/|apps/macos/|core/|engine/|design/|scripts/(check\.sh|build-ffi\.sh|pinned-xcodegen\.sh|ci/))'
+          area iphone '^(apps/ios/|scripts/test-ios\.sh)'
+          # Only where it changes how the image is made: a release builds the real one.
+          area mac_image '^(apps/macos/(project\.yml|DiskImage/|OpenRamble/[^/]+\.(plist|entitlements)$)|Packages/LessonHelper/|scripts/(build-dmg|build-lesson-helper|smoke-installed-artifact|release|ship|lib/|tests/test-(release|notary|bootstrap))|docs/release\.md|LICENSE|NOTICE|THIRD_PARTY)'
+          area intel '^(Packages/(LocalASR|CohereEar)/|engine/)'
+          area lessons '^(Packages/(LessonHelper|VoiceLessons)/|engine/)'
+          area android '^(apps/android/|engine/|core/|design/|rust-toolchain\.toml|scripts/(test-android\.sh|build-android-native\.sh|generate-tokens\.py|check-network-surface\.sh))'
+          area rust '^(core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/|apps/cli/)'
+          area desktop '^(apps/desktop/|core/|engine/|Cargo\.|rust-toolchain\.toml|design/|glass/)'
+          # Of the desktop app's page the browser version has the look, the reeds and the words, and nothing of ui/window.
+          area web '^(web/|core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/(ui/[^/]+$|ui/fonts/|src-tauri/l10n/[^/]+$)|scripts/(build|test)-web\.sh)'
+          area cli '^(apps/cli/|core/|engine/|Cargo\.|rust-toolchain\.toml|scripts/tests/test-server-install\.sh)'
 
       - name: What of it is already proven
         id: proven
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          DICTATION: ${{ steps.detect.outputs.apple }}
-          APPLE: ${{ steps.detect.outputs.apple }}
-          IOS: ${{ steps.detect.outputs.ios }}
-          RUST: ${{ steps.detect.outputs.rust }}
-          DESKTOP: ${{ steps.detect.outputs.desktop }}
-          MAC_RELEASE: ${{ steps.detect.outputs.mac_release }}
+          NIGHT: ${{ steps.detect.outputs.night }}
+          DICTATION: ${{ steps.detect.outputs.dictation }}
+          CORE: ${{ steps.detect.outputs.core }}
+          IPHONE: ${{ steps.detect.outputs.iphone }}
+          INTEL: ${{ steps.detect.outputs.intel }}
           MAC_IMAGE: ${{ steps.detect.outputs.mac_image }}
+          LESSONS: ${{ steps.detect.outputs.lessons }}
           NO_MAC: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'no mac') }}
         run: |
-          any() { [[ " $* " == *" true "* ]] && echo true || echo false; }
+          # At night all tests of the Mac run, and the core is a part of them.
+          if [[ "$EVENT_NAME" == schedule ]]; then CORE=false; fi
+          # The iPad comes with the iPhone, but only at night.
+          if [[ "$NIGHT" == true ]]; then IPHONE=false; fi
+          # An Intel Mac takes a quarter of an hour. Main asks it, in time for a release.
+          if [[ "$EVENT_NAME" == pull_request && "$NIGHT" != true ]]; then INTEL=false; fi
           # GitHub gives this account five Macs for all branches together. With the
           # label "no mac" a pull request leaves them to the others and runs the rest.
           # Nothing gets past it: these jobs leave no proof, so main runs them.
           if [[ "$NO_MAC" == true ]]; then
-            APPLE=false; IOS=false; RUST=false; DESKTOP=false; MAC_RELEASE=false; MAC_IMAGE=false
+            CORE=false; IPHONE=false; INTEL=false; MAC_IMAGE=false; NIGHT=false
             echo "::notice::No Mac tested this: the pull request has the label \"no mac\". Take it off to start the Mac jobs."
           fi
-          # A pull request tests the iPhone, main the iPad as well.
-          pull=$([[ "$EVENT_NAME" == pull_request ]] && echo "$IOS" || echo false)
-          main=$([[ "$EVENT_NAME" == pull_request ]] && echo false || echo "$IOS")
           python3 scripts/ci/proof.py plan \
             dictation="$DICTATION" \
-            packages="$APPLE" \
-            mac-app="$(any "$APPLE" "$MAC_RELEASE")" \
+            core="$CORE" \
+            packages="$NIGHT" \
+            mac-app="$NIGHT" \
             mac-image="$MAC_IMAGE" \
-            iphone="$pull" \
-            iphone-and-ipad="$main" \
-            mac-core="$(any "$APPLE" "$RUST" "$DESKTOP" "$MAC_RELEASE")" \
-            intel="$MAC_RELEASE" | tee -a "$GITHUB_OUTPUT"
+            iphone="$IPHONE" \
+            iphone-and-ipad="$NIGHT" \
+            mac-core="$NIGHT" \
+            intel="$INTEL" \
+            lesson-helper="$LESSONS" | tee -a "$GITHUB_OUTPUT"
+
+  core:
+    name: Core on a Mac
+    needs: changes
+    if: needs.changes.outputs.core == 'true'
+    # What a version of the Mac app waits for, in one command that is the same on our
+    # own Macs. On the pinned Xcode, so its proof counts for the release.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: ./scripts/ci/xcode.sh
+      - name: The shared core for Swift
+        uses: ./.github/actions/shared-core
+        with:
+          platforms: macos
+      - run: ./scripts/check.sh core
+      - uses: ./.github/actions/proof
+        with:
+          job: core
 
   test:
     name: Package tests
@@ -166,21 +198,6 @@ jobs:
 
       - name: Test, side by side
         run: ./scripts/ci/mac-tests.py DictationCore LocalASR VoiceLessons
-
-      - name: Persistent benchmark protocol
-        run: |
-          python3 -m py_compile scripts/benchmark-local-asr.py scripts/tests/test_benchmark_local_asr.py
-          python3 -m unittest scripts.tests.test_benchmark_local_asr
-
-      - name: Scorecard measures
-        run: |
-          python3 -m py_compile scripts/scorecard/scorecard.py scripts/tests/test_scorecard.py
-          python3 -m unittest scripts.tests.test_scorecard
-
-      - name: AI plugin
-        run: |
-          python3 -m py_compile plugins/openramble/scripts/*.py plugins/openramble/tests/*.py
-          python3 -m unittest discover -s plugins/openramble/tests
 
       - uses: ./.github/actions/proof
         with:
@@ -226,7 +243,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build-for-testing
           ../../scripts/ci/mac-tests.py app
 
-      # Before the image: a release needs the tests and builds its own image.
       - uses: ./.github/actions/proof
         if: needs.changes.outputs.mac_app == 'true'
         with:
@@ -363,21 +379,21 @@ jobs:
 
       # The app links DictationCore and LocalASR, which now build for iOS: a
       # change that breaks them there fails here, not on someone's iPhone.
-      # PRs test iPhone quickly; pushes to main test both iPhone and iPad.
+      # A change of the iPhone app tests the iPhone, the night the iPad as well.
       - name: Build and test in the iOS Simulator
         env:
-          IOS_PRIMARY_ONLY: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+          IOS_PRIMARY_ONLY: ${{ needs.changes.outputs.iphone == 'true' && '1' || '0' }}
           FFI_PLATFORMS: ios-simulator
         run: ./scripts/test-ios.sh
 
       - uses: ./.github/actions/proof
         with:
-          job: ${{ github.event_name == 'pull_request' && 'iphone' || 'iphone-and-ipad' }}
+          job: ${{ needs.changes.outputs.iphone == 'true' && 'iphone' || 'iphone-and-ipad' }}
 
   android:
     name: Android app
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.android == 'true'
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -424,9 +440,8 @@ jobs:
   shared-core:
     name: Shared core
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.rust == 'true'
-    # Linux and Windows run here; macOS runs inside "Mac core and bridge", so the
-    # whole workflow needs no more than the five Macs that GitHub gives us.
+    if: needs.changes.outputs.rust == 'true'
+    # Linux and Windows run here; at night a Mac does, in "Mac core and bridge".
     strategy:
       fail-fast: false
       matrix:
@@ -478,10 +493,9 @@ jobs:
         shell: bash
         run: scripts/check-desktop-portability.sh --objects "$(ls -td target/debug/build/ramble-engine-*/out | head -1)"
 
-  # 3,100 tests of DictationCore and LocalASR, on machines that nobody waits for.
-  # Whoever broke something knows it here after a few minutes, while the Macs of
-  # "Package tests" are still being waited for. They run everything and have the
-  # last word.
+  # Nearly all tests of DictationCore and LocalASR, on machines that nobody waits
+  # for, and whether the text steps still write what the Rust side repeats. Whoever
+  # broke something knows it here after a few minutes.
   dictation-on-linux:
     name: Dictation on Linux
     needs: changes
@@ -502,7 +516,7 @@ jobs:
   lesson-helper:
     name: Lesson helper
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.lessons == 'true'
+    if: needs.changes.outputs.lesson_helper == 'true'
     runs-on: ubuntu-24.04
     # MLX Swift needs Swift 6.3. This is 6.4.4.
     container: swift:6.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
@@ -539,10 +553,15 @@ jobs:
       - name: LessonHelper
         run: swift test --package-path Packages/LessonHelper
 
+      - run: apt-get install -y --no-install-recommends python3
+      - uses: ./.github/actions/proof
+        with:
+          job: lesson-helper
+
   linux-server:
     name: Linux server
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.cli == 'true'
+    if: needs.changes.outputs.cli == 'true'
     # The server's target is an Arm VPS with no graphics card, so it is built
     # and tested on Arm Linux, with the ffmpeg it runs in production.
     runs-on: ubuntu-24.04-arm
@@ -595,12 +614,12 @@ jobs:
   desktop:
     name: Desktop app
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.desktop == 'true'
+    if: needs.changes.outputs.desktop == 'true'
     strategy:
       fail-fast: false
       # Fail fast is off on purpose: when one platform breaks, the others'
       # results are exactly what tells you whether it is that platform or the
-      # change itself. macOS runs inside "Mac core and bridge".
+      # change itself. Nobody gets this app on a Mac, so no Mac tests it.
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -634,7 +653,7 @@ jobs:
 
       # Every test of the window: a new file is run without being named here.
       # Those that need a browser say so and are left out where Playwright is
-      # not installed, as on Windows and on the Mac. The rest is the rules, the
+      # not installed, as on Windows. The rest is the rules, the
       # language tables, and that the window and the tables name the same
       # strings. The window has no build step, so this is Node's own test
       # runner and nothing is installed.
@@ -660,7 +679,7 @@ jobs:
   web:
     name: Browser version
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.web == 'true'
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -706,8 +725,8 @@ jobs:
     name: Mac core and bridge
     needs: changes
     if: needs.changes.outputs.mac_core == 'true'
-    # Combines the five fast macOS Rust/Swift checks onto one machine sharing one
-    # Rust target/ cache so the whole workflow uses 5 macOS slots total (down from 12).
+    # What only a Mac can say about the shared core, at night. Linux has compared the
+    # text steps with the fixtures already; here they are written by Apple's own Foundation.
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -727,13 +746,6 @@ jobs:
           cargo test --no-fail-fast -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi -p ramble-game \
             --all-features
 
-      - name: Desktop app (macOS build, test, lint)
-        run: |
-          cargo build -p openramble-desktop --locked
-          cargo test --no-fail-fast -p openramble-desktop --locked
-          node --test apps/desktop/tests/*.test.mjs
-          cargo clippy -p openramble-desktop --all-targets -- -D warnings
-
       - name: The shared core for Swift
         uses: ./.github/actions/shared-core
         with:
@@ -741,11 +753,7 @@ jobs:
           rust-cache: "false"
 
       - name: Swift calls the core
-        run: |
-          swift test --package-path Packages/RambleCoreFFI
-          ./scripts/generate-tokens.py --check
-          python3 scripts/tests/test_paper.py
-          python3 scripts/tests/test_design_system.py
+        run: swift test --package-path Packages/RambleCoreFFI
 
       - name: Core matches macOS
         run: |
@@ -790,8 +798,22 @@ jobs:
       - name: Check the gate
         run: ./scripts/tests/test-network-gate.sh
 
-      # So does the script that builds the helper which learns a voice: here
-      # with stand-ins for Apple's tools, for real in "Mac app and release".
+  # What takes seconds and needs no machine of its own.
+  scripts:
+    name: Scripts and design
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Check that every platform looks like the design says
+        run: |
+          ./scripts/generate-tokens.py --check
+          python3 scripts/tests/test_paper.py
+          python3 scripts/tests/test_design_system.py
+
+      # The script that builds the helper which learns a voice: here with
+      # stand-ins for Apple's tools, for real in "Mac app and release".
       - name: Check that a broken lesson helper is refused
         run: ./scripts/tests/test-lesson-helper.sh
 
@@ -801,7 +823,12 @@ jobs:
         run: ./scripts/check-long-functions.py
 
       - name: Check what decides which tests run
-        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_early scripts.tests.test_private_copy scripts.tests.test_swap_in scripts.tests.test_mac_tests scripts.tests.test_rust_licenses
+        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_core_tests scripts.tests.test_morning scripts.tests.test_on_linux scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_early scripts.tests.test_private_copy scripts.tests.test_swap_in scripts.tests.test_mac_tests scripts.tests.test_rust_licenses
+
+      - name: Check the benchmark, the scorecard and the AI plugin
+        run: |
+          python3 -m unittest scripts.tests.test_benchmark_local_asr scripts.tests.test_scorecard
+          python3 -m unittest discover -s plugins/openramble/tests
 
   # The Intel half of the universal app, built and run where it will run.
   #
@@ -900,3 +927,21 @@ jobs:
             exit 1
           fi
           echo "The tape behaves as agreed."
+
+  # One list of what the night found, for whoever changed it last. It stops no version.
+  morning:
+    name: Red this morning
+    needs: [core, test, mac-app-release, ios, android, shared-core, dictation-on-linux, lesson-helper, linux-server, desktop, web, mac-core-bridge, network-surface, scripts, intel, feed]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/ci/morning.py "$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}

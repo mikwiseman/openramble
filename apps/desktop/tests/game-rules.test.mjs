@@ -34,7 +34,7 @@ const WORDS = allWords?.en ?? {
   counting: "Ramble is still writing.",
   credits: "Music: Josh Woodward, CC BY 4.0, shortened.",
   done: "Done",
-  door: "Out-read a goose",
+  door: "A reading game",
   endAll: "The goose respects you now.",
   endGoose: "The goose won this time.",
   endSome: "You read to the end.",

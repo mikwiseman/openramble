@@ -73,8 +73,8 @@ machine has been prepared.
 The release script requires:
 
 - a clean `main` branch exactly matching `origin/main`;
-- every test green for exactly this code, wherever it ran; see
-  [Nothing is tested twice](#nothing-is-tested-twice);
+- the core of the tests green for exactly this code, wherever it ran; see
+  [What a version waits for](#what-a-version-waits-for);
 - matching marketing and bundle versions in `apps/macos/project.yml`;
 - English release notes at `docs/release-notes/<version>.md`;
 - an installed recognition model for both offline runtime checks;
@@ -107,11 +107,36 @@ and its image downloads, or it fails.
 Use `./scripts/ship.sh --dry-run` to check that a release could run — version,
 notes, keys, identity, model — without building anything.
 
+Nobody merges into main between the last commit of a version and its feed: the script builds
+only the newest main, and pushes the feed on top of it.
+
 That last step is not ceremony. `release.sh` alone ends by printing four things
 to do by hand, and those four steps are where releases die: 0.11.1 was built
 and version-bumped and never existed for anyone, because the tail was never
 run and nothing said so. The feed kept serving 0.11.0 and looked healthy doing
 it. A release is not a build that succeeded; it is a feed that serves it.
+
+### What a version waits for
+
+The core, and nothing else: the classes of [`scripts/ci/core-tests.txt`](../scripts/ci/core-tests.txt),
+one test in five. No word is lost, the microphone opens and closes, what is private stays
+private, the next update arrives, Ramble opens and does what the keys say.
+`./scripts/check.sh core` runs them, and it is the same command at GitHub ("Core on a Mac"),
+on the Mac mini and on the Mac that makes the version. The first green answer counts.
+
+| | Runs | Holds back |
+|---|---|---|
+| a pull request, a merge | what the change touches: Linux and Windows in five minutes, the core on one Mac | a merge waits for Linux and Windows, not for the Mac |
+| a version for whoever tries things early | the core, beside the build | the version |
+| a version for everybody | the core; an Intel Mac and the lesson helper if their code changed | the version |
+| the night | every test on every platform, on the newest commit of main | nothing |
+
+What the night found stands on the page of its run, under "Red this morning", with the last
+change of each red test. `python3 scripts/ci/morning.py RUN` prints the same list for any run.
+A pull request that should see all of it before a merge gets the label `all tests`.
+
+Measured in December 2026: of 87 red tests in two days 12 had found a fault. Three times
+fewer tests found 95 of 100 planted faults that all of them found, ten times fewer 78.
 
 ### Nothing is tested twice
 
@@ -123,9 +148,12 @@ finds the proof of its pull request, and the release finds it too. So
 - `release.sh` runs here only what has no proof, by itself;
 - `./scripts/check.sh` keeps the same kind of note on this Mac, committed or not,
   and `CHECK_AGAIN=1` runs everything nevertheless;
-- the Intel half and the lesson helper's sums cannot run here. The script waits
-  for GitHub while they run and stops if one is red. `RELEASE_WITHOUT="intel"`
-  goes ahead without, when GitHub has no machine and somebody decided it;
+- the word of a Mac of our own counts for the core as well: `./scripts/early.py word green`
+  sets it for one commit;
+- the Intel half and the lesson helper's sums cannot run here. Their proofs hold until
+  something changes in what they read, `engine/` above all. The script waits for GitHub
+  while they run and stops if one is red. `RELEASE_WITHOUT="intel"` goes ahead without,
+  when GitHub has no machine and somebody decided it;
 - the proofs count only while this Mac has the Xcode that CI tests with
   (`scripts/ci/xcode-version`). To move to a new one, install it here, change the
   file, and check that GitHub's image named in `ci.yml` has it;
@@ -133,19 +161,46 @@ finds the proof of its pull request, and the release finds it too. So
   GitHub's machines have no model, and the image itself is always built, signed,
   opened and checked anew.
 
-At night CI asks for no proof and runs everything. When GitHub has no machine for
+At night CI asks for no proof and runs everything. GitHub starts that run six to eight hours
+late, so `ci.yml` asks for it in the evening. When GitHub has no machine for
 a job and drops it, `again.yml` starts it again.
 
 GitHub gives the account five Macs at a time, for all branches together. A pull
 request that can wait gets the label `no mac`: it runs everything but the Mac
-jobs, and taking the label off starts them.
+jobs, and taking the label off starts them. The label counts from the next push
+on, so a new pull request asks for Macs until something is pushed to it again.
 
 ### Early versions
 
 ```bash
-./scripts/early.py --try      # everything but publishing
-./scripts/early.py            # and out it goes
+git push origin COMMIT:refs/heads/early/NAME   # GitHub gives a first answer, beside all others
+./scripts/early.py                             # builds, tests the core, and out it goes
+
+./scripts/early.py --after-round               # or: another Mac tests it, and out it goes after:
+./scripts/early.py word green                  # said for this commit where `gh` is signed in
 ```
+
+This Mac runs the core once it has compiled, while Apple checks the image, so it adds a
+minute or two. With `--after-round` it runs no tests at all: when the image is finished, the
+command waits for the word about the core on another Mac, and publishes within a minute and
+a half of it. The word is a status named `round` of
+the commit at GitHub, so only somebody who may push can say it; `word red` stops the version
+and keeps the image. While one waits, the next is built, and each has its own number.
+A number is given once, also when its image was never published: somebody may have it.
+
+The person at this Mac can have it as soon as its core is green. `./scripts/bring.py`
+waits for a quiet moment, without a dictation, a recording, a waiting draft, a call or an app
+that listens, keeps the program with its settings and data in `~/.openramble/before-156.2`, and
+puts the finished image into Applications under the number that the others will get.
+`./scripts/bring.py back` is the way back.
+
+`--try` does everything but publishing, and `./scripts/early.py` publishes
+that image later, without standing in line behind a build. An image is kept
+for a day, and built again only if the commit or the image is another one or something newer
+went out meanwhile. On a branch under `early/` GitHub runs only the dictation tests on
+Linux, so whoever made the change knows after five minutes if it lost a word, no Mac is
+needed, and ten commits are tested at once. A push to a pull request, however, ends the tests of the push before it. `early.py`
+deletes the branch when its version is out: the tag holds the commit from then on.
 
 For the people who switched on early versions in Settings. It is made of any commit that
 is on GitHub, needs no merge, and is for Apple silicon only. It stands in the same feed
@@ -155,17 +210,17 @@ the normal way by themselves. On GitHub it is a pre-release with the tag `early-
 
 It is built in `~/.openramble/early/folder`, wherever it was asked for, so only what has
 changed since the last one is compiled; a fresh checkout compiles for ten minutes and more.
-The folder it was asked from can be worked in at once. Two at a time wait for each other.
+The folder it was asked from can be worked in at once. Two builds wait for each other, a
+finished image waits for nobody.
+Everything runs with the lowest priority, so whoever works on that Mac goes first, their
+dictation above all.
 `./scripts/early.py --from-nothing` compiles all of it again.
 
 Before anybody gets it, three questions are asked, because nothing repairs them later: are
-the dictation tests green, does the finished app dictate without a network and open in an
-empty home, and would the version that people have accept it as an update. The dictation
-tests run on GitHub's Linux machines from the push on, and on this Mac once it has compiled
-and only waits for Apple; the first green answer counts. All other tests
-run when it is out, and if one is red the version leaves the feed again. With
-`--rest-elsewhere` they are left to another Mac, so that this one is free at once, and
-whoever sees red there runs `take-out` here. That does not help those who have it already:
+the core of the tests green, does the finished app dictate without a network and open in an
+empty home, and would the version that people have accept it as an update. All other tests
+run at night and stop no version. If one turns out to be bad, `take-out` stops offering it.
+That does not help those who have it already:
 
 ```bash
 ./scripts/early.py back early-153.1   # the last good one again, as 153.3
@@ -186,8 +241,8 @@ without them their tests are skipped. No version for people is built without the
 `python3 scripts/ci/proof.py weights` says which one is missing or another one.
 
 `back` compiles nothing. It takes the published program, gives it a higher number and has
-it signed and notarized once more. How long every step took is in
-`~/.openramble/early/times.jsonl`.
+it signed and notarized once more. How long every step took, and which parts of the image
+took longest, is in `~/.openramble/early/times.jsonl`.
 
 An early version compiles file by file, a release each module as one whole: the optimizer
 does a whole module on one processor core, minutes after every change. And it is made by

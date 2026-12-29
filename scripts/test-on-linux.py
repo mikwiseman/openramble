@@ -3,11 +3,15 @@
 
     scripts/test-on-linux.py              all of them (four minutes, then two)
     scripts/test-on-linux.py Lips|Whisper only the classes or tests that fit
+    scripts/test-on-linux.py --fixtures   write anew what the Rust side has to repeat
 
-Needs Swift 6.2 or newer. 3,100 of their 3,300 tests run here, the whole way of a
-take and the list of models among them, so most mistakes show before a Mac has to be
-found. It doesn't replace the Mac: drawing, sound files, the camera and what Apple's
-own frameworks do are left out, and the job "Package tests" still runs everything.
+Needs Swift 6.2 or newer. Nearly all of their tests run here, the whole way of a take
+and the list of models among them, so most mistakes show before a Mac has to be found.
+Drawing, sound files, the camera and what Apple's own frameworks do are left out: the
+core on a Mac (`scripts/check.sh core`) and the night run those.
+
+It also asks if the text steps still write what core/conformance/fixtures holds, which
+the Rust side repeats.
 
 The packages are copied to .build-linux with the few changes below. A change that no
 longer fits stops with the name of the file. What Apple brings along has a small
@@ -16,11 +20,14 @@ stand-in in scripts/linux.
 
 from __future__ import annotations
 
+import json
+import math
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -243,6 +250,46 @@ def swift_testing() -> int:
     return count
 
 
+def same(one, other) -> bool:
+    """Two values from JSON. Another processor may round the last digit of a number differently."""
+    if isinstance(one, float) and isinstance(other, (int, float)):
+        return math.isclose(one, other, rel_tol=1e-9)
+    if type(one) is not type(other):
+        return isinstance(other, float) and same(other, one)
+    if isinstance(one, dict):
+        return one.keys() == other.keys() and all(same(one[key], other[key]) for key in one)
+    if isinstance(one, list):
+        return len(one) == len(other) and all(map(same, one, other))
+    return one == other
+
+
+def values(path: Path) -> list:
+    if not path.exists():
+        return []
+    text = path.read_text()
+    return [json.loads(line) for line in text.splitlines()] if path.suffix == ".jsonl" else [json.loads(text)]
+
+
+def fixtures(keep: bool) -> list[str]:
+    """Which recordings of core/conformance the text steps would write differently now."""
+    ours = ROOT / "core/conformance"
+    with tempfile.TemporaryDirectory() as place:
+        theirs = Path(place) / "conformance"
+        shutil.copytree(ours, theirs, ignore=shutil.ignore_patterns("generator"))
+        wrote = run([str(COPY / ".build/debug/GenerateFixtures"), str(theirs / "corpus-text.json"),
+                     str(theirs / "fixtures/text/pipeline.json")])
+        if wrote.returncode != 0:
+            raise SystemExit(f"The fixtures could not be written:\n{(wrote.stdout + wrote.stderr)[-2000:]}")
+        changed = []
+        for path in sorted((theirs / "fixtures").rglob("*.json*")):
+            name = path.relative_to(theirs)
+            if not same(values(ours / name), values(path)):
+                changed.append(str(name))
+                if keep:
+                    shutil.copyfile(path, ours / name)
+        return changed
+
+
 def main(arguments: list[str]) -> int:
     if len(arguments) > 1 or arguments[:1] in (["-h"], ["--help"]):
         print(__doc__)
@@ -251,6 +298,9 @@ def main(arguments: list[str]) -> int:
     lay_all()
     build()
     print(f"Built in {time.monotonic() - begun:.0f} s", flush=True)
+    if arguments == ["--fixtures"]:
+        print("Written anew: " + (", ".join(fixtures(keep=True)) or "nothing, they are as they were"))
+        return 0
     pattern = arguments[0] if arguments else ""
     listed = side_by_side.listed(run(["swift", "test", "list", "--skip-build"]).stdout)
     classes = [
@@ -276,7 +326,11 @@ def main(arguments: list[str]) -> int:
         gone = sorted(KNOWN_NAMES - results.keys())
         if better or gone:
             print("KNOWN in scripts/test-on-linux.py needn't name these any more: " + ", ".join(better + gone))
-    return 1 if red else 0
+    changed = [] if pattern else fixtures(keep=False)
+    if changed:
+        print("\nThe text steps write something else than core/conformance/fixtures holds: " + ", ".join(changed)
+              + "\nBring the change into core/ too and run scripts/test-on-linux.py --fixtures, or it is a mistake.")
+    return 1 if red or changed else 0
 
 
 if __name__ == "__main__":

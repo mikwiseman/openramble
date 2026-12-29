@@ -119,7 +119,7 @@ struct DictationPage: View {
                 ProgressView()
                     .controlSize(.small)
                     .frame(height: WindowSize.pill)
-                    .accessibilityLabel(translating != nil ? L10n.tr("Translate") : L10n.tr("Shape"))
+                    .accessibilityLabel(translating != nil ? L10n.tr("Translate") : L10n.tr("Rewrite"))
             }
         }
     }
@@ -140,7 +140,7 @@ struct DictationPage: View {
             .disabled(state.isRetranscribing || !hasSound || state.dictationState != .idle)
         if !entry.text.isEmpty {
             if !hasTabs {
-                Menu(L10n.tr("Shape")) { ShapeItems(state: state, entry: entry) }
+                Menu(L10n.tr("Rewrite")) { ShapeItems(state: state, entry: entry) }
                     .disabled(state.shapingEntryID != nil)
                 Menu(L10n.tr("Translate")) { TranslateItems(translate: translate) }
             }

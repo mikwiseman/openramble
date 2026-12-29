@@ -5,6 +5,7 @@ import SwiftUI
 /// Each state has a static image. Only the recording dot adds color.
 struct MenuBarLabel: View {
     let state: DictationState
+    var isPaused = false
     let isDictationReady: Bool
     let wordsAreWaiting: Bool
     let setupNeedsAttention: Bool
@@ -15,6 +16,7 @@ struct MenuBarLabel: View {
     var body: some View {
         let picture = MenuBarStatus.picture(
             state: state,
+            isPaused: isPaused,
             isRecordingMeeting: isRecordingMeeting,
             needsAttention: wordsAreWaiting || setupNeedsAttention,
             recordingIsDegraded: recordingIsDegraded || microphoneMissing
@@ -26,6 +28,7 @@ struct MenuBarLabel: View {
             .accessibilityLabel(
                 MenuBarStatus.accessibilityLabel(
                     state: state,
+                    isPaused: isPaused,
                     isDictationReady: isDictationReady,
                     wordsAreWaiting: wordsAreWaiting,
                     isRecordingMeeting: isRecordingMeeting,
