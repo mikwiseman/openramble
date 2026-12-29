@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "מוריד את המודל שמבחין בין קולות";
 "Telling voices apart needs one more small download" = "כדי להבחין בין קולות נדרשת עוד הורדה קטנה אחת";
 "The download for telling voices apart failed" = "הורדת המודל שמבחין בין קולות נכשלה";
-"They stay hidden while Voice Lock is on." = "הן מוסתרות כל עוד Voice Lock פעיל.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble מכיר את הקול שלך. בחדר רועש, Ramble עוזר עכשיו לסנן דוברים אחרים.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "זמן למידה: %@ דק׳ · הגרסה שלך פעילה";
 "Learned %@ min · not in use yet" = "זמן למידה: %@ דק׳ · עדיין לא בשימוש";
 "Forget what Ramble learned about your lips?" = "לשכוח את מה ש-Ramble למד על השפתיים שלך?";
-"The saved lip sums are removed from this Mac." = "נתוני תנועת השפתיים יימחקו מ-Mac זה.";
+"What it learned about your lips is deleted from this Mac." = "נתוני תנועת השפתיים יימחקו מ-Mac זה.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble משתמש במילה הזו רק כשהיא מתאימה.";
@@ -450,20 +449,17 @@
 "Allow typing" = "לאפשר הקלדה";
 "What’s New in Ramble" = "מה חדש ב‑Ramble";
 "See what’s new" = "לראות מה חדש";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "שמעו את Voice Lock בבית קפה, בדקו לחישה ונסו שליטה קולית.";
 "Try what’s new in Ramble, right on this Mac." = "נסו את החידושים ב‑Ramble, ישירות על ה‑Mac הזה.";
 "Every demo runs locally on this Mac." = "כל הדגמה רצה באופן מקומי ב‑Mac הזה.";
 "Find this anytime in the Help menu." = "זמין בכל עת בתפריט העזרה.";
 "Try it now" = "לנסות עכשיו";
 "Hide demo" = "הסתרת הדגמה";
-"Café Voice Lock" = "Voice Lock בבית קפה";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "שמעו איך Ramble שומר על הקול שלכם ומסנן זר שמדבר לידכם.";
 "Read this line aloud, then press Stop to hear the café mix." = "קראו את השורה בקול ולחצו על עצירה כדי לשמוע את המיקס מבית הקפה.";
 "Mixing with the café…" = "משלב עם רעש בית הקפה…";
 "Speak for about 4 seconds so the café mix can run." = "דברו כ‑4 שניות כדי שאפשר יהיה ליצור את המיקס של בית הקפה.";
-"Open Voice Lock" = "פתיחת Voice Lock";
 "Voice controls" = "שליטה קולית";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "חלון פקודות מקומי למעבר להגדרות או לשינוי מי ש‑Ramble שומע.";
+"Ask Ramble to open a setting or to hear only you." = "בקשו מ-Ramble לפתוח הגדרה או להקשיב רק לכם.";
 "Voice note or meeting" = "פתק קולי או פגישה";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "לחצו %@ לפתק קולי מהמיקרופון בלבד. לפגישה עם השמע של ה‑Mac השתמשו בחץ שליד ״הקלטה״.";
 "Meeting or call" = "פגישה או שיחה";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "הכתבות: %@";
 "Counted since %@" = "נספר מאז %@";
 "My lips have said nothing yet." = "השפתיים שלי עוד לא אמרו כלום.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble קורא אותן כשרועש או כשלוחשים, וסופר מעכשיו.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble יכול לקרוא אותן כשרועש או כשלוחשים.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble קורא אותן כשלוחשים באנגלית, וסופר מעכשיו.";
+"Ramble can read them when I whisper in English." = "Ramble יכול לקרוא אותן כשלוחשים באנגלית.";
 "%@ changed by my lips." = "%@ שהשפתיים שלי שינו.";
 "What I said stands above the water. What my lips changed lies below it." = "מעל המים נמצא מה שנאמר. מתחתם נמצא מה שהשפתיים שינו.";
 "Changed: %@" = "שונו: %@";
@@ -537,7 +533,7 @@
 "Next" = "הלאה";
 "Finish" = "סיום";
 "Let Ramble type for you." = "תנו ל‑Ramble להקליד בשבילכם.";
-"It can read your lips too." = "הוא יודע גם לקרוא שפתיים.";
+"In English it can read your lips too." = "באנגלית הוא יודע גם לקרוא שפתיים.";
 "The words are on their way." = "המילים בדרך.";
 "Show me around" = "סיור קצר";
 "Also needed: “%@”, another %@ MB." = "נדרש גם: ״%@״, עוד %@ מ״ב.";

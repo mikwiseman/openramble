@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Prenaša se model za ločevanje glasov";
 "Telling voices apart needs one more small download" = "Ločevanje glasov potrebuje še en majhen prenos";
 "The download for telling voices apart failed" = "Prenos modela za ločevanje glasov ni uspel";
-"They stay hidden while Voice Lock is on." = "Skrite ostanejo, dokler je Voice Lock vklopljen.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble pozna vaš glas. V hrupnem prostoru Ramble zdaj pomaga izločiti druge govorce.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Učenje: %@ min · vaša različica je v uporabi";
 "Learned %@ min · not in use yet" = "Učenje: %@ min · še ni v uporabi";
 "Forget what Ramble learned about your lips?" = "Pozabiti, kar se je Ramble naučil o vaših ustnicah?";
-"The saved lip sums are removed from this Mac." = "Iz tega Maca bodo izbrisani podatki o gibanju ustnic.";
+"What it learned about your lips is deleted from this Mac." = "Iz tega Maca bodo izbrisani podatki o gibanju ustnic.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble to besedo uporabi le tam, kjer ustreza.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Dovoli tipkanje";
 "What’s New in Ramble" = "Novosti v Ramblu";
 "See what’s new" = "Poglej novosti";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Prisluhnite Voice Locku v kavarni, preizkusite šepet in glasovne ukaze.";
 "Try what’s new in Ramble, right on this Mac." = "Preizkusite novosti v Ramblu neposredno na tem Macu.";
 "Every demo runs locally on this Mac." = "Vsak prikaz deluje lokalno na tem Macu.";
 "Find this anytime in the Help menu." = "Vedno na voljo v meniju Pomoč.";
 "Try it now" = "Preizkusi zdaj";
 "Hide demo" = "Skrij prikaz";
-"Café Voice Lock" = "Voice Lock v kavarni";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Prisluhnite, kako Ramble ohrani vaš glas in izloči neznanca ob vas.";
 "Read this line aloud, then press Stop to hear the café mix." = "Preberite vrstico na glas in kliknite Ustavi, da slišite posnetek iz kavarne.";
 "Mixing with the café…" = "Mešanje s kavarno…";
 "Speak for about 4 seconds so the café mix can run." = "Govorite približno 4 sekunde, da se lahko pripravi posnetek kavarne.";
-"Open Voice Lock" = "Odpri Voice Lock";
 "Voice controls" = "Glasovni ukazi";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Odprite lokalno okno ukazov za nastavitve ali izbiro, koga Ramble posluša.";
+"Ask Ramble to open a setting or to hear only you." = "Prosite Ramble, naj odpre nastavitev ali posluša samo vas.";
 "Voice note or meeting" = "Glasovna beležka ali sestanek";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Pritisnite %@ za glasovno beležko samo z mikrofona. Za sestanek z zvokom tega Maca uporabite puščico ob Snemaj.";
 "Meeting or call" = "Sestanek ali klic";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Nareki: %@";
 "Counted since %@" = "Šteto od %@";
 "My lips have said nothing yet." = "Moje ustnice še niso povedale ničesar.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble bere z njih, ko je hrup ali ko šepetam, in šteje od zdaj naprej.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble lahko bere z njih, ko je hrup ali ko šepetam.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble bere z njih, ko šepetam v angleščini, in šteje od zdaj naprej.";
+"Ramble can read them when I whisper in English." = "Ramble lahko bere z njih, ko šepetam v angleščini.";
 "%@ changed by my lips." = "%@ so spremenile moje ustnice.";
 "What I said stands above the water. What my lips changed lies below it." = "Nad vodo je izgovorjeno. Pod njo je tisto, kar so spremenile ustnice.";
 "Changed: %@" = "Spremenjeno: %@";
@@ -537,7 +533,7 @@
 "Next" = "Naprej";
 "Finish" = "Končaj";
 "Let Ramble type for you." = "Naj Ramble tipka namesto vas.";
-"It can read your lips too." = "Zna brati tudi z ustnic.";
+"In English it can read your lips too." = "V angleščini zna brati tudi z ustnic.";
 "The words are on their way." = "Besede so na poti.";
 "Show me around" = "Razkaži mi";
 "Also needed: “%@”, another %@ MB." = "Potrebno je tudi: »%@«, še %@ MB.";

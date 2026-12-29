@@ -1015,10 +1015,10 @@ private struct VoiceStep: View {
     let open: () -> Void
 
     var body: some View {
-        let title = L10n.tr("Voice Lock")
+        let title = HearsChoice.onlyMe.title()
         let act = switch action {
         case .cafe: L10n.mac("Try it in a café")
-        case .onlyMe: HearsChoice.onlyMe.title()
+        case .onlyMe: L10n.tr("Turn on")
         case .teach, .finished: L10n.tr("Teach")
         }
         StepRow(title: title, hint: step.hint, isDone: step.isFiltering, keepsControl: action == .cafe) {

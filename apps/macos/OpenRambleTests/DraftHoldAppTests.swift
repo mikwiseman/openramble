@@ -160,11 +160,11 @@ final class DraftHoldAppTests: XCTestCase {
         XCTAssertEqual(entry.holdReason, .veryQuietAmbiguous)
         XCTAssertTrue(entry.isHeldForReview)
 
-        // Reloading from disk preserves holdReason and accessibility announces Held for review.
+        // Reloading from disk preserves holdReason and accessibility says that it wasn’t pasted.
         let reloaded = harness.makeState()
         XCTAssertEqual(reloaded.history.first?.holdReason, .veryQuietAmbiguous)
         let row = RowWords(entry, isCovered: false)
-        XCTAssertTrue(row.spokenValue.contains("Held for review"))
+        XCTAssertTrue(row.spokenValue.contains("Not pasted."))
     }
 
     func testShortReplyUsesElevatedConfirmationBar() async throws {

@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Изтегля се моделът, който различава гласовете";
 "Telling voices apart needs one more small download" = "За различаване на гласовете е нужно още едно малко изтегляне";
 "The download for telling voices apart failed" = "Моделът, който различава гласовете, не можа да се изтегли";
-"They stay hidden while Voice Lock is on." = "Остават скрити, докато Voice Lock е включен.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble познава гласа ви. В шумна стая Ramble вече помага да отсее другите говорещи.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Обучение: %@ мин · използва се вашата версия";
 "Learned %@ min · not in use yet" = "Обучение: %@ мин · все още не се използва";
 "Forget what Ramble learned about your lips?" = "Да забрави ли Ramble наученото за устните ви?";
-"The saved lip sums are removed from this Mac." = "Данните за движението на устните се изтриват от този Mac.";
+"What it learned about your lips is deleted from this Mac." = "Данните за движението на устните се изтриват от този Mac.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble използва тази дума само там, където подхожда.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Разреши писане";
 "What’s New in Ramble" = "Какво ново в Ramble";
 "See what’s new" = "Виж новостите";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Чуйте Voice Lock в кафене, тествайте шепот и опитайте гласовите команди.";
 "Try what’s new in Ramble, right on this Mac." = "Опитайте новостите в Ramble директно на този Mac.";
 "Every demo runs locally on this Mac." = "Всяка демонстрация работи локално на този Mac.";
 "Find this anytime in the Help menu." = "Достъпно по всяко време от менюто „Помощ“.";
 "Try it now" = "Опитай сега";
 "Hide demo" = "Скрий демото";
-"Café Voice Lock" = "Voice Lock в кафене";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Чуйте как Ramble пази вашия глас и отсява непознат, който говори до вас.";
 "Read this line aloud, then press Stop to hear the café mix." = "Прочетете реда на глас, след това натиснете Стоп, за да чуете микса от кафенето.";
 "Mixing with the café…" = "Смесване с кафенето…";
 "Speak for about 4 seconds so the café mix can run." = "Говорете около 4 секунди, за да може да се направи миксът от кафенето.";
-"Open Voice Lock" = "Отвори Voice Lock";
 "Voice controls" = "Гласово управление";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Отворете локален прозорец с команди за настройки или избор кого чува Ramble.";
+"Ask Ramble to open a setting or to hear only you." = "Помолете Ramble да отвори настройка или да слуша само вас.";
 "Voice note or meeting" = "Гласова бележка или среща";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Натиснете %@ за гласова бележка само от микрофона. Използвайте стрелката до Запис за среща със звука на този Mac.";
 "Meeting or call" = "Среща или разговор";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Диктовки: %@";
 "Counted since %@" = "Броено от %@";
 "My lips have said nothing yet." = "Устните ми още не са казали нищо.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble чете по тях, когато е шумно или когато шепна, и брои от сега нататък.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble може да чете по тях, когато е шумно или когато шепна.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble чете по тях, когато шепна на английски, и брои от сега нататък.";
+"Ramble can read them when I whisper in English." = "Ramble може да чете по тях, когато шепна на английски.";
 "%@ changed by my lips." = "%@ променени от устните ми.";
 "What I said stands above the water. What my lips changed lies below it." = "Над водата е казаното. Под нея е това, което устните ми промениха.";
 "Changed: %@" = "Променени: %@";
@@ -537,7 +533,7 @@
 "Next" = "Напред";
 "Finish" = "Край";
 "Let Ramble type for you." = "Нека Ramble пише вместо вас.";
-"It can read your lips too." = "Може и да чете по устните ви.";
+"In English it can read your lips too." = "На английски може да чете и по устните ви.";
 "The words are on their way." = "Думите пътуват насам.";
 "Show me around" = "Разведи ме";
 "Also needed: “%@”, another %@ MB." = "Нужно е и: „%@“, още %@ МБ.";

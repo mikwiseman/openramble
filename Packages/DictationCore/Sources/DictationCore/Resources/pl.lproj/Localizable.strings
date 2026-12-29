@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Zbyt głośno, by mieć pewność. Twoje nagranie jest w Historii.";
 "Read it again" = "Rozpoznaj ponownie";
-"Read again without the Lock" = "Rozpoznaj ponownie bez Voice Lock";
+"Transcribe anyway" = "Transkrybuj mimo to";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Później";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Szepczesz? Po angielsku Ramble może robić mniej błędów.";
 
 /* DraftHoldRule */
-"Held for review" = "Wstrzymano do sprawdzenia";
-"Your voice wasn't clear enough. Held for review." = "Twój głos nie był wystarczająco wyraźny. Wstrzymano do sprawdzenia.";
-"Short take wasn't confirmed as your voice. Held for review." = "Krótkie nagranie nie zostało potwierdzone jako twój głos. Wstrzymano do sprawdzenia.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Szept nie został potwierdzony jako twój głos. Wstrzymano do sprawdzenia.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Mikrofon się zmienił, a głos nie został potwierdzony. Wstrzymano do sprawdzenia.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Ciche nagranie nie zostało potwierdzone jako twój głos. Wstrzymano do sprawdzenia.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble nie ma pewności, czy to był Twój głos. Nie wklejono.";

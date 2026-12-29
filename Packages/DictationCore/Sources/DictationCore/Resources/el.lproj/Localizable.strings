@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Υπάρχει υπερβολικός θόρυβος για βεβαιότητα. Η εγγραφή σας βρίσκεται στο Ιστορικό.";
 "Read it again" = "Αναγνώριση ξανά";
-"Read again without the Lock" = "Αναγνώριση ξανά χωρίς Voice Lock";
+"Transcribe anyway" = "Απομαγνητοφώνηση ούτως ή άλλως";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Αργότερα";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Ψιθυρίζετε; Το Ramble μπορεί να κάνει λιγότερα λάθη στα αγγλικά.";
 
 /* DraftHoldRule */
-"Held for review" = "Κρατήθηκε για έλεγχο";
-"Your voice wasn't clear enough. Held for review." = "Η φωνή σας δεν ήταν αρκετά καθαρή. Κρατήθηκε για έλεγχο.";
-"Short take wasn't confirmed as your voice. Held for review." = "Η σύντομη εγγραφή δεν επιβεβαιώθηκε ως η φωνή σας. Κρατήθηκε για έλεγχο.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Ο ψίθυρος δεν επιβεβαιώθηκε ως η φωνή σας. Κρατήθηκε για έλεγχο.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Το μικρόφωνο άλλαξε και η φωνή δεν επιβεβαιώθηκε. Κρατήθηκε για έλεγχο.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Η χαμηλόφωνη εγγραφή δεν επιβεβαιώθηκε ως η φωνή σας. Κρατήθηκε για έλεγχο.";
+"Ramble isn’t sure that was you. Not pasted." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Δεν επικολλήθηκε.";

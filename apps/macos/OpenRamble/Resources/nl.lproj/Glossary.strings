@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Het model voor stemmen wordt gedownload";
 "Telling voices apart needs one more small download" = "Om stemmen uit elkaar te houden is nog één kleine download nodig";
 "The download for telling voices apart failed" = "De download van het model voor stemmen is mislukt";
-"They stay hidden while Voice Lock is on." = "Ze blijven verborgen zolang Voice Lock aanstaat.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble kent je stem. In een rumoerige ruimte helpt Ramble nu andere sprekers weg te filteren.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Leertijd: %@ min · jouw versie is in gebruik";
 "Learned %@ min · not in use yet" = "Leertijd: %@ min · nog niet in gebruik";
 "Forget what Ramble learned about your lips?" = "Vergeten wat Ramble over je lippen heeft geleerd?";
-"The saved lip sums are removed from this Mac." = "Gegevens over je lipbewegingen worden van de Mac gewist.";
+"What it learned about your lips is deleted from this Mac." = "Gegevens over je lipbewegingen worden van de Mac gewist.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble gebruikt dit woord alleen waar het past.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Typen toestaan";
 "What’s New in Ramble" = "Nieuw in Ramble";
 "See what’s new" = "Bekijk wat nieuw is";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Hoor Voice Lock in een café, test fluisteren en probeer spraakcommando’s.";
 "Try what’s new in Ramble, right on this Mac." = "Probeer wat nieuw is in Ramble, rechtstreeks op deze Mac.";
 "Every demo runs locally on this Mac." = "Elke demo draait lokaal op deze Mac.";
 "Find this anytime in the Help menu." = "Altijd terug te vinden in het menu Help.";
 "Try it now" = "Nu proberen";
 "Hide demo" = "Demo verbergen";
-"Café Voice Lock" = "Café Voice Lock";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hoor hoe Ramble jouw stem behoudt en een vreemde naast je wegfiltert.";
 "Read this line aloud, then press Stop to hear the café mix." = "Lees deze regel hardop en klik op Stop om de cafémix te horen.";
 "Mixing with the café…" = "Mixen met het café…";
 "Speak for about 4 seconds so the café mix can run." = "Spreek ongeveer 4 seconden zodat de cafémix gemaakt kan worden.";
-"Open Voice Lock" = "Voice Lock openen";
 "Voice controls" = "Spraakbediening";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Open een lokaal opdrachtenpaneel om naar instellingen te gaan of te wisselen wie Ramble hoort.";
+"Ask Ramble to open a setting or to hear only you." = "Vraag Ramble een instelling te openen of alleen naar jou te luisteren.";
 "Voice note or meeting" = "Spraaknotitie of vergadering";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Druk op %@ voor een spraaknotitie met alleen je microfoon. Gebruik het pijltje naast Opnemen voor een vergadering met het geluid van deze Mac.";
 "Meeting or call" = "Vergadering of gesprek";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Dictaten: %@";
 "Counted since %@" = "Geteld sinds %@";
 "My lips have said nothing yet." = "Mijn lippen hebben nog niets gezegd.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble leest ze mee als het lawaaiig is of als ik fluister, en telt vanaf nu.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble kan ze meelezen als het lawaaiig is of als ik fluister.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble leest ze mee als ik in het Engels fluister, en telt vanaf nu.";
+"Ramble can read them when I whisper in English." = "Ramble kan ze meelezen als ik in het Engels fluister.";
 "%@ changed by my lips." = "%@ veranderd door mijn lippen.";
 "What I said stands above the water. What my lips changed lies below it." = "Boven het water staat wat ik zei. Eronder ligt wat mijn lippen veranderden.";
 "Changed: %@" = "Veranderd: %@";
@@ -537,7 +533,7 @@
 "Next" = "Volgende";
 "Finish" = "Stoppen";
 "Let Ramble type for you." = "Laat Ramble voor je typen.";
-"It can read your lips too." = "Het kan ook je lippen lezen.";
+"In English it can read your lips too." = "In het Engels kan het ook je lippen lezen.";
 "The words are on their way." = "De woorden zijn onderweg.";
 "Show me around" = "Leid me rond";
 "Also needed: “%@”, another %@ MB." = "Ook nodig: “%@”, nog eens %@ MB.";

@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Laadin alla hääli eristavat mudelit";
 "Telling voices apart needs one more small download" = "Häälte eristamiseks on vaja veel üht väikest allalaadimist";
 "The download for telling voices apart failed" = "Hääli eristavat mudelit ei õnnestunud alla laadida";
-"They stay hidden while Voice Lock is on." = "Sõnad on peidus, kui Voice Lock on sees.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble tunneb teie häält. Lärmakas ruumis aitab Ramble nüüd teisi kõnelejaid välja filtreerida.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Õppimiseks kasutatud %@ min · teie versioon on kasutusel";
 "Learned %@ min · not in use yet" = "Õppimiseks kasutatud %@ min · pole veel kasutusel";
 "Forget what Ramble learned about your lips?" = "Kas unustada, mida Ramble teie huulte kohta õppis?";
-"The saved lip sums are removed from this Mac." = "Sellest Macist kustutatakse huulte liikumise andmed.";
+"What it learned about your lips is deleted from this Mac." = "Sellest Macist kustutatakse huulte liikumise andmed.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble kasutab seda sõna ainult seal, kus see sobib.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Luba tippimine";
 "What’s New in Ramble" = "Mis on Ramble’is uut";
 "See what’s new" = "Vaata uuendusi";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Kuule Voice Locki kohvikus, testi sosistamist ja proovi häälkäsklusi.";
 "Try what’s new in Ramble, right on this Mac." = "Proovi Ramble’i uuendusi otse selles Macis.";
 "Every demo runs locally on this Mac." = "Iga näidis töötab kohapeal selles Macis.";
 "Find this anytime in the Help menu." = "Leiad selle igal ajal menüüst Abi.";
 "Try it now" = "Proovi kohe";
 "Hide demo" = "Peida näidis";
-"Café Voice Lock" = "Kohviku Voice Lock";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Kuule, kuidas Ramble hoiab sinu hääle alles ja filtreerib kõrval rääkiva võõra välja.";
 "Read this line aloud, then press Stop to hear the café mix." = "Loe see rida ette ja vajuta Peata, et kuulda kohvikumiksi.";
 "Mixing with the café…" = "Sega kohviku heliga…";
 "Speak for about 4 seconds so the café mix can run." = "Räägi umbes 4 sekundit, et kohvikumiksi saaks luua.";
-"Open Voice Lock" = "Ava Voice Lock";
 "Voice controls" = "Häälkäsklused";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Ava kohalik käsuaken seadete avamiseks või kuulamisrežiimi vahetamiseks.";
+"Ask Ramble to open a setting or to hear only you." = "Paluge Ramble’il avada seade või kuulata ainult teid.";
 "Voice note or meeting" = "Häälmärge või koosolek";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Vajuta %@ ainult mikrofoniga häälmärkme jaoks. Kasuta Salvesta kõrval olevat noolt koosolekuks selle Maci heliga.";
 "Meeting or call" = "Koosolek või kõne";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Dikteerimisi: %@";
 "Counted since %@" = "Loendatud alates %@";
 "My lips have said nothing yet." = "Minu huuled pole veel midagi öelnud.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble loeb neid, kui on lärmakas või kui ma sosistan, ja loendab nüüdsest.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble oskab neid lugeda, kui on lärmakas või kui ma sosistan.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble loeb neid, kui ma sosistan inglise keeles, ja loendab nüüdsest.";
+"Ramble can read them when I whisper in English." = "Ramble oskab neid lugeda, kui ma sosistan inglise keeles.";
 "%@ changed by my lips." = "%@ minu huulte muudetud.";
 "What I said stands above the water. What my lips changed lies below it." = "Vee kohal on see, mida ma ütlesin. Vee all on see, mida huuled muutsid.";
 "Changed: %@" = "Muudetud: %@";
@@ -537,7 +533,7 @@
 "Next" = "Edasi";
 "Finish" = "Lõpeta";
 "Let Ramble type for you." = "Laske Ramble'il enda eest kirjutada.";
-"It can read your lips too." = "See oskab ka huultelt lugeda.";
+"In English it can read your lips too." = "Inglise keeles oskab see ka huultelt lugeda.";
 "The words are on their way." = "Sõnad on teel.";
 "Show me around" = "Näita mulle kõike";
 "Also needed: “%@”, another %@ MB." = "Vaja on ka: „%@“, veel %@ MB.";

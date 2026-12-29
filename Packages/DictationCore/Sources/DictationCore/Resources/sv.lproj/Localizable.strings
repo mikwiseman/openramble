@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "För högt ljud för att vara säker. Din inspelning finns i Historik.";
 "Read it again" = "Läs igen";
-"Read again without the Lock" = "Läs igen utan Voice Lock";
+"Transcribe anyway" = "Transkribera ändå";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Senare";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Viskar du? På engelska kan Ramble göra färre fel.";
 
 /* DraftHoldRule */
-"Held for review" = "Hållen för granskning";
-"Your voice wasn't clear enough. Held for review." = "Din röst var inte tillräckligt tydlig. Hållen för granskning.";
-"Short take wasn't confirmed as your voice. Held for review." = "Kort inspelning bekräftades inte som din röst. Hållen för granskning.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Viskad inspelning bekräftades inte som din röst. Hållen för granskning.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Mikrofonen ändrades och rösten bekräftades inte. Hållen för granskning.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Tyst inspelning bekräftades inte som din röst. Hållen för granskning.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble är inte säker på att det var du. Inte inklistrad.";

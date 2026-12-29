@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Túl zajos a biztos felismeréshez. A felvétele az Előzményekben van.";
 "Read it again" = "Újbóli felismerés";
-"Read again without the Lock" = "Újbóli felismerés Voice Lock nélkül";
+"Transcribe anyway" = "Átírás mindenképp";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Később";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Suttog? Angolul a Ramble kevesebbet is hibázhat.";
 
 /* DraftHoldRule */
-"Held for review" = "Ellenőrzésre félretéve";
-"Your voice wasn't clear enough. Held for review." = "A hangod nem volt elég tiszta. Ellenőrzésre félretéve.";
-"Short take wasn't confirmed as your voice. Held for review." = "A rövid felvétel nem igazolódott a te hangodként. Ellenőrzésre félretéve.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "A suttogás nem igazolódott a te hangodként. Ellenőrzésre félretéve.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Megváltozott a mikrofon, és a hang nem igazolódott. Ellenőrzésre félretéve.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "A halk felvétel nem igazolódott a te hangodként. Ellenőrzésre félretéve.";
+"Ramble isn’t sure that was you. Not pasted." = "A Ramble nem biztos benne, hogy Ön volt az. Nincs beillesztve.";

@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Te luid om zeker te zijn. Je opname staat in Geschiedenis.";
 "Read it again" = "Opnieuw herkennen";
-"Read again without the Lock" = "Opnieuw herkennen zonder Voice Lock";
+"Transcribe anyway" = "Toch transcriberen";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Later";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Fluister je? In het Engels kan Ramble minder fouten maken.";
 
 /* DraftHoldRule */
-"Held for review" = "Vastgehouden voor controle";
-"Your voice wasn't clear enough. Held for review." = "Je stem was niet duidelijk genoeg. Vastgehouden voor controle.";
-"Short take wasn't confirmed as your voice. Held for review." = "Korte opname werd niet bevestigd als jouw stem. Vastgehouden voor controle.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Gefluisterde opname werd niet bevestigd als jouw stem. Vastgehouden voor controle.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "De microfoon is gewijzigd en de stem werd niet bevestigd. Vastgehouden voor controle.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Zachte opname werd niet bevestigd als jouw stem. Vastgehouden voor controle.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble weet niet zeker of jij het was. Niet geplakt.";

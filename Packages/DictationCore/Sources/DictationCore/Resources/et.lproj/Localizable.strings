@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Kindluseks liiga vali. Teie salvestis on Ajaloos.";
 "Read it again" = "Tuvasta uuesti";
-"Read again without the Lock" = "Tuvasta uuesti ilma Voice Lockita";
+"Transcribe anyway" = "Tekstista ikkagi";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Hiljem";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Sosistate? Inglise keeles saab Ramble vähem eksida.";
 
 /* DraftHoldRule */
-"Held for review" = "Hoitud ülevaatamiseks";
-"Your voice wasn't clear enough. Held for review." = "Sinu hääl ei olnud piisavalt selge. Hoitud ülevaatamiseks.";
-"Short take wasn't confirmed as your voice. Held for review." = "Lühikest salvestist ei kinnitatud sinu häälena. Hoitud ülevaatamiseks.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Sosistatud salvestist ei kinnitatud sinu häälena. Hoitud ülevaatamiseks.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Mikrofon muutus ja häält ei kinnitatud. Hoitud ülevaatamiseks.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Vaikset salvestist ei kinnitatud sinu häälena. Hoitud ülevaatamiseks.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble pole kindel, et see olite teie. Ei kleebitud.";

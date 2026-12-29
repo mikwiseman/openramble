@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Занадто шумно для впевненості. Ваш запис в Історії.";
 "Read it again" = "Розпізнати ще раз";
-"Read again without the Lock" = "Розпізнати ще раз без Voice Lock";
+"Transcribe anyway" = "Усе одно розпізнати";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Пізніше";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Шепочете? Англійською Ramble може помилятися рідше.";
 
 /* DraftHoldRule */
-"Held for review" = "Відкладено на перевірку";
-"Your voice wasn't clear enough. Held for review." = "Ваш голос був недостатньо чітким. Відкладено на перевірку.";
-"Short take wasn't confirmed as your voice. Held for review." = "Короткий запис не підтверджено як ваш голос. Відкладено на перевірку.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Шепіт не підтверджено як ваш голос. Відкладено на перевірку.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Мікрофон змінився, і голос не підтверджено. Відкладено на перевірку.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Тихий запис не підтверджено як ваш голос. Відкладено на перевірку.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble не впевнений, що це були ви. Не вставлено.";

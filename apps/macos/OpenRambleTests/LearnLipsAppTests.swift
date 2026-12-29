@@ -413,7 +413,7 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertTrue(state.isTrying(.aimAtMe))
         XCTAssertFalse(state.isTrying(.whisperOwner), "it makes whispers wait in a chair that it doesn't know")
         XCTAssertFalse(state.voiceLockEnabled, "whose voice counts is the person's choice")
-        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")))
+        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()))
 
         state.readsMyLips = false
         XCTAssertTrue(state.checksWordsTwice, "each has a switch of its own")

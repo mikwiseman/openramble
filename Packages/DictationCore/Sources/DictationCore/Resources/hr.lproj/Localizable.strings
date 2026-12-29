@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Previše je bučno za sigurnost. Vaša snimka je u Povijesti.";
 "Read it again" = "Prepoznaj ponovno";
-"Read again without the Lock" = "Prepoznaj ponovno bez Voice Lock";
+"Transcribe anyway" = "Svejedno transkribiraj";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Kasnije";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Šapćete? Na engleskom Ramble može manje griješiti.";
 
 /* DraftHoldRule */
-"Held for review" = "Zadržano na pregled";
-"Your voice wasn't clear enough. Held for review." = "Vaš glas nije bio dovoljno jasan. Zadržano na pregled.";
-"Short take wasn't confirmed as your voice. Held for review." = "Kratka snimka nije potvrđena kao vaš glas. Zadržano na pregled.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Šapat nije potvrđen kao vaš glas. Zadržano na pregled.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Mikrofon se promijenio i glas nije potvrđen. Zadržano na pregled.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Tiha snimka nije potvrđena kao vaš glas. Zadržano na pregled.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble nije siguran da ste to bili vi. Nije zalijepljeno.";

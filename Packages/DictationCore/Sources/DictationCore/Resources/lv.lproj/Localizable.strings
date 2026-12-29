@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Pārāk skaļš, lai būtu droši. Jūsu ieraksts ir Vēsturē.";
 "Read it again" = "Atpazīt vēlreiz";
-"Read again without the Lock" = "Atpazīt vēlreiz bez Voice Lock";
+"Transcribe anyway" = "Tomēr atšifrēt";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Vēlāk";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Čukstat? Angļu valodā Ramble var kļūdīties retāk.";
 
 /* DraftHoldRule */
-"Held for review" = "Aizturēts pārskatīšanai";
-"Your voice wasn't clear enough. Held for review." = "Jūsu balss nebija pietiekami skaidra. Aizturēts pārskatīšanai.";
-"Short take wasn't confirmed as your voice. Held for review." = "Īsais ieraksts netika apstiprināts kā jūsu balss. Aizturēts pārskatīšanai.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Čuksts netika apstiprināts kā jūsu balss. Aizturēts pārskatīšanai.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Mainījās mikrofons, un balss netika apstiprināta. Aizturēts pārskatīšanai.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Klusais ieraksts netika apstiprināts kā jūsu balss. Aizturēts pārskatīšanai.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble nav drošs, ka tas bijāt jūs. Nav ielīmēts.";

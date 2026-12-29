@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Prea mult zgomot pentru certitudine. Înregistrarea dvs. este în Istoric.";
 "Read it again" = "Recunoașteți din nou";
-"Read again without the Lock" = "Recunoașteți din nou fără Voice Lock";
+"Transcribe anyway" = "Transcrieți oricum";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Mai târziu";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Șoptiți? În engleză, Ramble poate greși mai rar.";
 
 /* DraftHoldRule */
-"Held for review" = "Reținut pentru verificare";
-"Your voice wasn't clear enough. Held for review." = "Vocea ta nu a fost suficient de clară. Reținut pentru verificare.";
-"Short take wasn't confirmed as your voice. Held for review." = "Înregistrarea scurtă nu a fost confirmată ca fiind vocea ta. Reținut pentru verificare.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Șoapta nu a fost confirmată ca fiind vocea ta. Reținut pentru verificare.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Microfonul s-a schimbat și vocea nu a fost confirmată. Reținut pentru verificare.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Înregistrarea încetă nu a fost confirmată ca fiind vocea ta. Reținut pentru verificare.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble nu este sigur că ați fost dvs. Nu s-a lipit.";

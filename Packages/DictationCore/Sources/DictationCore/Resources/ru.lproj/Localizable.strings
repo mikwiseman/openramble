@@ -852,7 +852,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Слишком шумно, чтобы разобрать наверняка. Ваша запись в Истории.";
 "Read it again" = "Распознать ещё раз";
-"Read again without the Lock" = "Распознать ещё раз без Voice Lock";
+"Transcribe anyway" = "Всё равно расшифровать";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Позже";
@@ -866,9 +866,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Шепчете? По-английски Ramble может ошибаться реже.";
 
 /* DraftHoldRule */
-"Held for review" = "Отложено на проверку";
-"Your voice wasn't clear enough. Held for review." = "Ваш голос был недостаточно чётким. Отложено на проверку.";
-"Short take wasn't confirmed as your voice. Held for review." = "Короткая запись не подтверждена как ваш голос. Отложено на проверку.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Шёпот не подтверждён как ваш голос. Отложено на проверку.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Микрофон сменился, и голос не подтверждён. Отложено на проверку.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Тихая запись не подтверждена как ваш голос. Отложено на проверку.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble не уверен, что это были вы. Не вставлено.";

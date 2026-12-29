@@ -36,6 +36,10 @@ final class NumbersPageTests: XCTestCase {
         }
         XCTAssertEqual(NumbersAnswers.whispers(WhispersAndLips()).sentence, "No whispers yet.")
         XCTAssertEqual(NumbersAnswers.lips(WhispersAndLips(), isOn: true).sentence, "My lips have said nothing yet.")
+        for isOn in [true, false] {
+            let line = NumbersAnswers.lips(WhispersAndLips(), isOn: isOn).lines[0]
+            XCTAssertTrue(line.contains("when I whisper in English"), "only a whisper in English has them read: \(line)")
+        }
         XCTAssertNotEqual(
             NumbersAnswers.lips(WhispersAndLips(), isOn: true).lines, NumbersAnswers.lips(WhispersAndLips(), isOn: false).lines,
             "while they are off, nothing is counted from now on"

@@ -72,7 +72,7 @@ enum WhatsNew {
             switch self {
             case .englishModel: SecondEarWords.title(for: [.english])
             case .russianModel: SecondEarWords.title(for: [.russian])
-            case .cafeVoiceLock: L10n.mac("Café Voice Lock", language: language)
+            case .cafeVoiceLock: HearsChoice.onlyMe.title(language: language)
             case .whisper: L10n.mac("Whisper", language: language)
             case .voiceControls: L10n.mac("Voice controls", language: language)
             case .voiceNoteVsMeeting where !hasSystemAudio: L10n.tr("Voice note", language: language)
@@ -93,7 +93,7 @@ enum WhatsNew {
             case .whisper:
                 L10n.mac("Whisper, and Ramble writes it.", language: language)
             case .voiceControls:
-                L10n.mac("Open a local command sheet to jump to settings or switch who Ramble hears.", language: language)
+                L10n.mac("Ask Ramble to open a setting or to hear only you.", language: language)
             case .voiceNoteVsMeeting where !hasSystemAudio:
                 L10n.mac(
                     "Press %@ or click Record. Starts right away.",
@@ -204,9 +204,6 @@ enum WhatsNew {
 
     static func cardSummary(for features: [Feature], language: AppLanguage = L10n.shared.language) -> String {
         if let first = features.first(where: { $0.model != nil }) { return first.summary(language: language) }
-        if features.contains(.cafeVoiceLock), features.contains(.voiceControls) {
-            return L10n.mac("Hear Voice Lock in a café, check a whisper, and try voice controls.", language: language)
-        }
         return L10n.mac("Try what’s new in Ramble, right on this Mac.", language: language)
     }
 }
