@@ -49,6 +49,14 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(LipsHelp(facts), .nothing)
     }
 
+    /// Without the lip reader the camera stays shut, so the picture doesn't move either.
+    func testThePictureOfTheLipsOnlyMovesWhenTheyAreRead() {
+        for help in [LipsHelp.ready, .tooBusy, .nothing] { XCTAssertTrue(help.letsThemBeRead) }
+        for help in [LipsHelp.camera, .fetching(OneDownload()), .failed("No internet"), .download(megabytes: 1), .onlyMe, .other("a file")] {
+            XCTAssertFalse(help.letsThemBeRead, "\(help)")
+        }
+    }
+
     /// The camera and the download are said before the first of them, and nobody is
     /// asked twice about what they have.
     func testTheQuestionSaysOnlyWhatIsNew() throws {

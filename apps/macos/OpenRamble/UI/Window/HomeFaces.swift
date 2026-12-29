@@ -20,6 +20,15 @@ enum LipsHelp: Equatable {
     /// Something else is missing, by its name.
     case other(String)
 
+    /// Whether the lips take part in the next dictation. Until their reader is here the camera stays
+    /// shut, and the picture is as still as with the switch off.
+    var letsThemBeRead: Bool {
+        switch self {
+        case .nothing, .tooBusy, .ready: true
+        case .camera, .fetching, .failed, .download, .onlyMe, .other: false
+        }
+    }
+
     struct Facts: Equatable {
         var isOn = true
         var isCameraRefused = false
@@ -155,7 +164,7 @@ struct HomeFacesView: View {
             title: ReadsMyLipsCopy.title,
             line: L10n.mac("For whispers while others talk. In English."),
             picture: .mouth, tall: picture,
-            isOn: state.readsMyLips || window.asksAboutLips, isAlive: state.readsMyLips && help != .camera
+            isOn: state.readsMyLips || window.asksAboutLips, isAlive: state.readsMyLips && help.letsThemBeRead
         ) { isOn in
             if !isOn {
                 window.asksAboutLips = false
