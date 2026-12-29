@@ -117,7 +117,7 @@
 "Export or delete" = "Esporta o elimina";
 "Nothing yet" = "Ancora niente";
 "Something is missing" = "Manca qualcosa";
-"macOS asks for the Mac’s sound the first time you record it." = "macOS chiede l’accesso all’audio del Mac la prima volta che lo registri.";
+"You can dictate. macOS asks once more when you first record." = "Puoi dettare. Alla prima registrazione macOS chiede ancora una volta.";
 "Add a device nearby…" = "Aggiungi un dispositivo vicino…";
 "Show my devices…" = "Mostra i miei dispositivi…";
 "Remove %@" = "Rimuovi %@";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Ora Ramble scrive “%@”. Con “Aggiungi” lo cambi.";
 "Deletes what you just said" = "Cancella quello che hai appena detto";
 "What you can say" = "Cosa puoi dire";
-"New lines, lists and taking something back" = "Nuove righe, elenchi e ripensamenti";
+"“New line”, “Scratch that” and more" = "“New line”, “Scratch that” e altro";
 "Starts a new line" = "Va a capo";
 "Starts a new paragraph" = "Inizia un nuovo paragrafo";
 "Adds a bullet point" = "Aggiunge un punto elenco";
@@ -245,7 +245,7 @@
 "Paste the last dictation" = "Incolla l'ultima dettatura";
 "Edit selected text by voice" = "Modifica con la voce il testo selezionato";
 "Keep my dictations" = "Conserva le mie dettature";
-"Hide the text in this window" = "Nascondi il testo in questa finestra";
+"For when others can see your screen" = "Per quando altri possono vedere il tuo schermo";
 "Find my words in Spotlight" = "Trova le mie parole in Spotlight";
 "My dictations on this Mac" = "Le mie dettature su questo Mac";
 "Permissions" = "Permessi";
@@ -485,18 +485,18 @@
 "Start meeting recording" = "Avvia registrazione riunione";
 "For a group, first choose “%@”." = "Per un gruppo, scegli prima «%@».";
 "Try new things early" = "Prova le novità in anticipo";
-"You get new features first. Some may not work well yet" = "Le novità arrivano prima a te. Alcune potrebbero non funzionare ancora bene";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Le versioni anticipate arrivano come aggiornamenti. Se disattivi questa opzione, si disattiva anche tutto ciò che è sotto";
+"You get new features first. Some may not work well yet." = "Le novità arrivano prima a te. Alcune potrebbero non funzionare ancora bene.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Le versioni anticipate arrivano come aggiornamenti. Se disattivi questa opzione, si disattiva anche tutto ciò che è sotto.";
 "Tell us what works and what doesn’t" = "Raccontaci cosa funziona e cosa no";
 "You write it and send it yourself. Ramble sends nothing." = "Lo scrivi e lo invii tu. Ramble non invia nulla.";
 "Another model for Russian" = "Un altro modello per il russo";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "“Russo più preciso” userà un altro modello vocale, TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "“Russo più preciso” userà un altro modello vocale, TheWhisper.";
 "Whisper in other languages" = "Sussurrare in altre lingue";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "“Inglese più preciso” capirà anche i sussurri in italiano, tedesco, francese e spagnolo. Prima aggiungi il tuo sussurro";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "“Inglese più preciso” capirà anche i sussurri in italiano, tedesco, francese e spagnolo. Prima aggiungi il tuo sussurro.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "L’altro modello russo facoltativo è TheWhisper large-v3-turbo © TheStage AI, con licenza CC BY 4.0, creato da Whisper © OpenAI (MIT). Lo abbiamo reso più piccolo.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Il modello facoltativo di lettura labiale è FLARE © Jing-Xuan Zhang e altri, con licenza MIT. Lo abbiamo reso più piccolo.";
 "Leave out other people’s whispers" = "Escludi i sussurri degli altri";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Prima aggiungi la tua voce e il tuo sussurro. Ramble impara anche dove siedi";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Prima aggiungi la tua voce e il tuo sussurro. Ramble impara anche dove siedi.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Giorni";
@@ -608,7 +608,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Ancora niente da scrivere. Tieni premuto il tasto mentre parli.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble non ha capito nessuna parola. Riprova, un po’ più forte.";
 "Aim the microphones at me" = "Punta i microfoni verso di me";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Quando detti di nuovo entro cinque minuti, il MacBook sente di più te e meno la stanza";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Quando detti di nuovo entro cinque minuti, il MacBook sente di più te e meno la stanza.";
 "Without a sound it works only sometimes." = "Senza suono funziona solo a volte.";
 "“%@” is on." = "“%@” è attivo.";
 "“%@” is off." = "“%@” è disattivato.";

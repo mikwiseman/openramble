@@ -117,7 +117,7 @@
 "Export or delete" = "Exportera eller radera";
 "Nothing yet" = "Inget än";
 "Something is missing" = "Något saknas";
-"macOS asks for the Mac’s sound the first time you record it." = "macOS frågar om Macens ljud första gången du spelar in det.";
+"You can dictate. macOS asks once more when you first record." = "Du kan diktera. macOS frågar en gång till första gången du spelar in.";
 "Add a device nearby…" = "Lägg till en enhet i närheten…";
 "Show my devices…" = "Visa mina enheter…";
 "Remove %@" = "Ta bort %@";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Hittills skriver Ramble ”%@”. ”Lägg till” ändrar det.";
 "Deletes what you just said" = "Raderar det du nyss sa";
 "What you can say" = "Vad du kan säga";
-"New lines, lists and taking something back" = "Nya rader, listor och att ångra något";
+"“New line”, “Scratch that” and more" = "”New line”, ”Scratch that” och mer";
 "Starts a new line" = "Börjar på en ny rad";
 "Starts a new paragraph" = "Börjar ett nytt stycke";
 "Adds a bullet point" = "Lägger till en punkt i en lista";
@@ -245,7 +245,7 @@
 "Paste the last dictation" = "Klistra in senaste dikteringen";
 "Edit selected text by voice" = "Redigera markerad text med rösten";
 "Keep my dictations" = "Behåll mina dikteringar";
-"Hide the text in this window" = "Dölj texten i det här fönstret";
+"For when others can see your screen" = "För när andra kan se din skärm";
 "Find my words in Spotlight" = "Hitta mina ord i Spotlight";
 "My dictations on this Mac" = "Mina dikteringar på den här Macen";
 "Permissions" = "Behörigheter";
@@ -485,18 +485,18 @@
 "Start meeting recording" = "Spela in möte";
 "For a group, first choose “%@”." = "Om ni är flera väljer du först ”%@”.";
 "Try new things early" = "Prova nyheter tidigt";
-"You get new features first. Some may not work well yet" = "Du får nya funktioner först. En del kanske inte fungerar så bra än";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Tidiga versioner kommer som uppdateringar. Om du stänger av det här stängs även allt nedanför av";
+"You get new features first. Some may not work well yet." = "Du får nya funktioner först. En del kanske inte fungerar så bra än.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Tidiga versioner kommer som uppdateringar. Om du stänger av det här stängs även allt nedanför av.";
 "Tell us what works and what doesn’t" = "Berätta vad som fungerar och vad som inte gör det";
 "You write it and send it yourself. Ramble sends nothing." = "Du skriver och skickar själv. Ramble skickar ingenting.";
 "Another model for Russian" = "En annan modell för ryska";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "”Mer exakt ryska” använder då en annan talmodell, TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "”Mer exakt ryska” använder då en annan talmodell, TheWhisper.";
 "Whisper in other languages" = "Viska på andra språk";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "”Mer exakt engelska” förstår då även viskningar på italienska, tyska, franska och spanska. Lägg först till din viskning";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "”Mer exakt engelska” förstår då även viskningar på italienska, tyska, franska och spanska. Lägg först till din viskning.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den andra valfria ryska modellen är TheWhisper large-v3-turbo © TheStage AI, licensierad under CC BY 4.0 och gjord av Whisper © OpenAI (MIT). Vi har gjort den mindre.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valfria läppläsaren är FLARE © Jing-Xuan Zhang m.fl., licensierad under MIT. Vi har gjort den mindre.";
 "Leave out other people’s whispers" = "Utelämna andras viskningar";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Lägg först till din röst och din viskning. Ramble lär sig också var du sitter";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Lägg först till din röst och din viskning. Ramble lär sig också var du sitter.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dagar";
@@ -608,7 +608,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Inget att skriva än. Håll ned tangenten medan du pratar.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble uppfattade inga ord. Försök igen, lite högre.";
 "Aim the microphones at me" = "Rikta mikrofonerna mot mig";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "När du dikterar igen inom fem minuter hör din MacBook mer av dig och mindre av rummet";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "När du dikterar igen inom fem minuter hör din MacBook mer av dig och mindre av rummet.";
 "Without a sound it works only sometimes." = "Utan ljud fungerar det bara ibland.";
 "“%@” is on." = "”%@” är på.";
 "“%@” is off." = "”%@” är av.";

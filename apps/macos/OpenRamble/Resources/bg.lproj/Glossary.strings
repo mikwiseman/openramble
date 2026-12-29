@@ -117,7 +117,7 @@
 "Export or delete" = "Експортиране или изтриване";
 "Nothing yet" = "Още нищо";
 "Something is missing" = "Нещо липсва";
-"macOS asks for the Mac’s sound the first time you record it." = "macOS иска разрешение за звука на Mac, когато го записвате за първи път.";
+"You can dictate. macOS asks once more when you first record." = "Можете да диктувате. При първия запис macOS ще попита още веднъж.";
 "Add a device nearby…" = "Добави устройство наблизо…";
 "Show my devices…" = "Покажи моите устройства…";
 "Remove %@" = "Премахни %@";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Сега Ramble пише „%@“. Бутонът „Добави“ ще го промени.";
 "Deletes what you just said" = "Изтрива току-що казаното";
 "What you can say" = "Какво можете да кажете";
-"New lines, lists and taking something back" = "Нови редове, списъци и връщане назад";
+"“New line”, “Scratch that” and more" = "„New line“, „Scratch that“ и още";
 "Starts a new line" = "Започва нов ред";
 "Starts a new paragraph" = "Започва нов абзац";
 "Adds a bullet point" = "Добавя точка от списък";
@@ -245,7 +245,7 @@
 "Paste the last dictation" = "Постави последната диктовка";
 "Edit selected text by voice" = "Редактирай избрания текст с глас";
 "Keep my dictations" = "Пази диктовките ми";
-"Hide the text in this window" = "Скривай текста в този прозорец";
+"For when others can see your screen" = "За моментите, когато и други виждат екрана ви";
 "Find my words in Spotlight" = "Намирай думите ми в Spotlight";
 "My dictations on this Mac" = "Моите диктовки на този Mac";
 "Permissions" = "Разрешения";
@@ -485,18 +485,18 @@
 "Start meeting recording" = "Запиши среща";
 "For a group, first choose “%@”." = "За група първо изберете „%@“.";
 "Try new things early" = "Опитвай новостите първи";
-"You get new features first. Some may not work well yet" = "Новите функции стигат първо до вас. Някои може още да не работят добре";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Ранните версии идват като актуализации. Ако изключите това, се изключва и всичко отдолу";
+"You get new features first. Some may not work well yet." = "Новите функции стигат първо до вас. Някои може още да не работят добре.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Ранните версии идват като актуализации. Ако изключите това, се изключва и всичко отдолу.";
 "Tell us what works and what doesn’t" = "Кажете ни какво работи и какво не";
 "You write it and send it yourself. Ramble sends nothing." = "Вие го пишете и изпращате. Ramble не изпраща нищо.";
 "Another model for Russian" = "Друг модел за руски";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "Тогава „По-точен руски“ използва друг модел за реч, TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "Тогава „По-точен руски“ използва друг модел за реч, TheWhisper.";
 "Whisper in other languages" = "Шепот на други езици";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "Тогава „По-точен английски“ разбира и шепот на италиански, немски, френски и испански. Първо добавете шепота си";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "Тогава „По-точен английски“ разбира и шепот на италиански, немски, френски и испански. Първо добавете шепота си.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другият незадължителен руски модел е TheWhisper large-v3-turbo © TheStage AI, с лиценз CC BY 4.0, създаден от Whisper © OpenAI (MIT). Направихме го по-малък.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Незадължителният модел за четене по устни е FLARE © Jing-Xuan Zhang и други, с лиценз MIT. Направихме го по-малък.";
 "Leave out other people’s whispers" = "Пропускай чуждия шепот";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Първо добавете гласа и шепота си. Ramble научава и къде седите";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Първо добавете гласа и шепота си. Ramble научава и къде седите.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Дни";
@@ -608,7 +608,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Още няма какво да се запише. Дръжте клавиша, докато говорите.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не чу никакви думи. Опитайте отново, малко по-силно.";
 "Aim the microphones at me" = "Насочване на микрофоните към мен";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Когато диктувате отново до пет минути, MacBook чува повече вас и по-малко стаята";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Когато диктувате отново до пет минути, MacBook чува повече вас и по-малко стаята.";
 "Without a sound it works only sometimes." = "Без звук се получава само понякога.";
 "“%@” is on." = "„%@“ е включено.";
 "“%@” is off." = "„%@“ е изключено.";

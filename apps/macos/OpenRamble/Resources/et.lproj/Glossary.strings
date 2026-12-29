@@ -117,7 +117,7 @@
 "Export or delete" = "Ekspordi või kustuta";
 "Nothing yet" = "Veel pole midagi";
 "Something is missing" = "Midagi on puudu";
-"macOS asks for the Mac’s sound the first time you record it." = "Luba Maci helile küsib macOS siis, kui seda esimest korda salvestate.";
+"You can dictate. macOS asks once more when you first record." = "Saate dikteerida. Esimesel salvestusel küsib macOS veel korra.";
 "Add a device nearby…" = "Lisa lähedal olev seade…";
 "Show my devices…" = "Näita minu seadmeid…";
 "Remove %@" = "Eemalda %@";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Praegu kirjutab Ramble selle asemel „%@“. Nupuga Lisa saate seda muuta.";
 "Deletes what you just said" = "Kustutab selle, mida just ütlesite";
 "What you can say" = "Mida saate öelda";
-"New lines, lists and taking something back" = "Uued read, loendid ja tagasivõtmine";
+"“New line”, “Scratch that” and more" = "„New line“, „Scratch that“ ja muud";
 "Starts a new line" = "Alustab uut rida";
 "Starts a new paragraph" = "Alustab uut lõiku";
 "Adds a bullet point" = "Lisab loendisse uue punkti";
@@ -245,7 +245,7 @@
 "Paste the last dictation" = "Kleebi viimane dikteerimine";
 "Edit selected text by voice" = "Muuda valitud teksti häälega";
 "Keep my dictations" = "Säilita minu dikteerimised";
-"Hide the text in this window" = "Peida tekst selles aknas";
+"For when others can see your screen" = "Selleks ajaks, kui teised näevad teie ekraani";
 "Find my words in Spotlight" = "Leia minu sõnad Spotlightist";
 "My dictations on this Mac" = "Minu dikteerimised selles Macis";
 "Permissions" = "Load";
@@ -485,18 +485,18 @@
 "Start meeting recording" = "Salvesta koosolek";
 "For a group, first choose “%@”." = "Mitme kõneleja korral vali esmalt „%@“.";
 "Try new things early" = "Proovi uut varem";
-"You get new features first. Some may not work well yet" = "Saate uued funktsioonid esimesena. Mõni ei pruugi veel hästi töötada";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Varased versioonid tulevad värskendustena. Kui lülitate selle välja, lülitub välja ka kõik allpool";
+"You get new features first. Some may not work well yet." = "Saate uued funktsioonid esimesena. Mõni ei pruugi veel hästi töötada.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Varased versioonid tulevad värskendustena. Kui lülitate selle välja, lülitub välja ka kõik allpool.";
 "Tell us what works and what doesn’t" = "Öelge meile, mis töötab ja mis mitte";
 "You write it and send it yourself. Ramble sends nothing." = "Kirjutate ja saadate ise. Ramble ei saada midagi.";
 "Another model for Russian" = "Teine mudel vene keele jaoks";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "„Täpsem vene keel“ kasutab siis teist kõnemudelit, mille nimi on TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "„Täpsem vene keel“ kasutab siis teist kõnemudelit, mille nimi on TheWhisper.";
 "Whisper in other languages" = "Sosistamine teistes keeltes";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Täpsem inglise keel“ mõistab siis ka itaalia-, saksa-, prantsus- ja hispaaniakeelset sosinat. Lisage esmalt oma sosin";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "„Täpsem inglise keel“ mõistab siis ka itaalia-, saksa-, prantsus- ja hispaaniakeelset sosinat. Lisage esmalt oma sosin.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Teine valikuline vene keele mudel on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). Tegime selle väiksemaks.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valikuline huultelt lugemise mudel on FLARE © Jing-Xuan Zhang jt, litsents MIT. Tegime selle väiksemaks.";
 "Leave out other people’s whispers" = "Jäta teiste sosin välja";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Lisage esmalt oma hääl ja sosin. Ramble õpib ka, kus te istute";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Lisage esmalt oma hääl ja sosin. Ramble õpib ka, kus te istute.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Päevad";
@@ -608,7 +608,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Veel pole midagi kirjutada. Hoidke klahvi all, kuni räägite.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanud sõnadest aru. Proovige uuesti, veidi valjemini.";
 "Aim the microphones at me" = "Suuna mikrofonid minu poole";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Kui dikteerite viie minuti jooksul uuesti, kuuleb MacBook teid rohkem ja ruumi vähem";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Kui dikteerite viie minuti jooksul uuesti, kuuleb MacBook teid rohkem ja ruumi vähem.";
 "Without a sound it works only sometimes." = "Ilma hääleta õnnestub see ainult vahel.";
 "“%@” is on." = "„%@“ on sees.";
 "“%@” is off." = "„%@“ on väljas.";

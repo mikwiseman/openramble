@@ -117,7 +117,7 @@
 "Export or delete" = "Εξαγωγή ή διαγραφή";
 "Nothing yet" = "Τίποτα ακόμη";
 "Something is missing" = "Κάτι λείπει";
-"macOS asks for the Mac’s sound the first time you record it." = "Για τον ήχο του Mac, το macOS θα ρωτήσει την πρώτη φορά που θα τον καταγράψετε.";
+"You can dictate. macOS asks once more when you first record." = "Μπορείτε να υπαγορεύετε. Στην πρώτη εγγραφή, το macOS θα ρωτήσει άλλη μία φορά.";
 "Add a device nearby…" = "Προσθήκη κοντινής συσκευής…";
 "Show my devices…" = "Εμφάνιση των συσκευών μου…";
 "Remove %@" = "Αφαίρεση «%@»";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Τώρα το Ramble γράφει «%@». Πατήστε «Προσθήκη» για να το αλλάξετε.";
 "Deletes what you just said" = "Διαγράφει ό,τι μόλις είπατε";
 "What you can say" = "Τι μπορείτε να πείτε";
-"New lines, lists and taking something back" = "Νέες γραμμές, λίστες και αναίρεση";
+"“New line”, “Scratch that” and more" = "«New line», «Scratch that» και άλλα";
 "Starts a new line" = "Ξεκινά νέα γραμμή";
 "Starts a new paragraph" = "Ξεκινά νέα παράγραφο";
 "Adds a bullet point" = "Προσθέτει κουκκίδα σε λίστα";
@@ -245,7 +245,7 @@
 "Paste the last dictation" = "Επικόλληση της τελευταίας υπαγόρευσης";
 "Edit selected text by voice" = "Επεξεργασία επιλεγμένου κειμένου με τη φωνή";
 "Keep my dictations" = "Διατήρηση των υπαγορεύσεών μου";
-"Hide the text in this window" = "Απόκρυψη του κειμένου σε αυτό το παράθυρο";
+"For when others can see your screen" = "Για όταν βλέπουν και άλλοι την οθόνη σας";
 "Find my words in Spotlight" = "Εύρεση των λέξεών μου στο Spotlight";
 "My dictations on this Mac" = "Οι υπαγορεύσεις μου σε αυτό το Mac";
 "Permissions" = "Άδειες";
@@ -485,18 +485,18 @@
 "Start meeting recording" = "Εγγραφή σύσκεψης";
 "For a group, first choose “%@”." = "Για ομάδα, επιλέξτε πρώτα «%@».";
 "Try new things early" = "Δοκιμή νέων λειτουργιών νωρίτερα";
-"You get new features first. Some may not work well yet" = "Οι νέες λειτουργίες έρχονται πρώτα σε εσάς. Κάποιες ίσως δεν λειτουργούν ακόμη καλά";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Οι πρώιμες εκδόσεις έρχονται ως ενημερώσεις. Αν το απενεργοποιήσετε, απενεργοποιούνται και όλα τα παρακάτω";
+"You get new features first. Some may not work well yet." = "Οι νέες λειτουργίες έρχονται πρώτα σε εσάς. Κάποιες ίσως δεν λειτουργούν ακόμη καλά.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Οι πρώιμες εκδόσεις έρχονται ως ενημερώσεις. Αν το απενεργοποιήσετε, απενεργοποιούνται και όλα τα παρακάτω.";
 "Tell us what works and what doesn’t" = "Πείτε μας τι λειτουργεί και τι όχι";
 "You write it and send it yourself. Ramble sends nothing." = "Το γράφετε και το στέλνετε εσείς. Το Ramble δεν στέλνει τίποτα.";
 "Another model for Russian" = "Ένα άλλο μοντέλο για τα ρωσικά";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε άλλο μοντέλο ομιλίας, το TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε άλλο μοντέλο ομιλίας, το TheWhisper.";
 "Whisper in other languages" = "Ψίθυρος σε άλλες γλώσσες";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "Τα «Πιο ακριβή αγγλικά» καταλαβαίνουν τότε και ψιθύρους στα ιταλικά, γερμανικά, γαλλικά και ισπανικά. Προσθέστε πρώτα τον ψίθυρό σας";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "Τα «Πιο ακριβή αγγλικά» καταλαβαίνουν τότε και ψιθύρους στα ιταλικά, γερμανικά, γαλλικά και ισπανικά. Προσθέστε πρώτα τον ψίθυρό σας.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Το άλλο προαιρετικό ρωσικό μοντέλο είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Το κάναμε μικρότερο.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Το προαιρετικό μοντέλο ανάγνωσης χειλιών είναι το FLARE © Jing-Xuan Zhang και άλλοι, με άδεια MIT. Το κάναμε μικρότερο.";
 "Leave out other people’s whispers" = "Χωρίς τους ψιθύρους άλλων";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Προσθέστε πρώτα τη φωνή και τον ψίθυρό σας. Το Ramble μαθαίνει και πού κάθεστε";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Προσθέστε πρώτα τη φωνή και τον ψίθυρό σας. Το Ramble μαθαίνει και πού κάθεστε.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Ημέρες";
@@ -608,7 +608,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Δεν υπάρχει τίποτα να γραφτεί ακόμη. Κρατήστε το πλήκτρο όσο μιλάτε.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Το Ramble δεν έπιασε καμία λέξη. Δοκιμάστε ξανά, λίγο πιο δυνατά.";
 "Aim the microphones at me" = "Στρέψε τα μικρόφωνα σε μένα";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Όταν υπαγορεύετε ξανά μέσα σε πέντε λεπτά, το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Όταν υπαγορεύετε ξανά μέσα σε πέντε λεπτά, το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο.";
 "Without a sound it works only sometimes." = "Χωρίς ήχο λειτουργεί μόνο μερικές φορές.";
 "“%@” is on." = "Το «%@» είναι ενεργό.";
 "“%@” is off." = "Το «%@» είναι ανενεργό.";

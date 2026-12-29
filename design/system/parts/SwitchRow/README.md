@@ -4,7 +4,7 @@ A switch is on or off, and a click anywhere on its row turns it.
 - The name says what happens while it is on: "Pause music while I talk". Never a question, and never "Enable".
 - A hint under it only where the name leaves something open. One sentence.
 - It works at once. Where the computer refuses, the switch goes back and the row says why.
-- On is an ink track with the knob at its end, off an empty one with an edge. The Mac app has one drawing for all its switches, because the system's own turns grey in a window that is not in front.
+- On is an ink track with the knob at its end. Off is a grey track with a white knob of the same size on the Mac, as in the Mac's own switch, and an empty track with an edge on Windows and Linux. The Mac app has one drawing for all its switches, because the system's own turns grey in a window that is not in front.
 - Two states only. For three use a word that can be changed.
 
 ```js

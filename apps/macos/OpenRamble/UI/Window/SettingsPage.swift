@@ -201,7 +201,7 @@ private struct SettingsRow: View {
         case .editKeys: keys(\.editSelectionShortcut, SettingsDefaults.editSelectionShortcut, hint: howToEdit)
         case .clicker: ClickerRow(triggers: state.hardwareTriggers)
         case .keep: KeepRow(state: state)
-        case .cover: turn(\.coverHistoryText)
+        case .cover: turn(\.coverHistoryText, L10n.mac("For when others can see your screen"))
         case .spotlight: turn(\.spotlightIndexingEnabled, L10n.mac("Only on this Mac"))
         case .everything: EverythingRow(state: state)
         case .permissions: PermissionsRow(state: state)

@@ -65,7 +65,7 @@ struct DictionaryPage: View {
         HStack(spacing: 12) {
             PageTitle(L10n.tr("Dictionary"))
             Spacer(minLength: 0)
-            MoreMenu(kind: .quiet) {
+            MoreMenu {
                 Button(L10n.mac("Bring in words from a file…"), action: bringIn)
                     .disabled(!state.isDictionaryEditable)
                 Button(L10n.mac("Save the words to a file…"), action: saveToFile)
@@ -523,7 +523,7 @@ private struct WhatYouCanSay: View {
     var body: some View {
         SettingsBlock {
             DoorRow(
-                title: L10n.mac("What you can say"), hint: L10n.mac("New lines, lists and taking something back"),
+                title: L10n.mac("What you can say"), hint: L10n.mac("“New line”, “Scratch that” and more"),
                 isOpen: isOpen
             ) {
                 withAnimation(still ? nil : Bauspiel.Motion.move) { isOpen.toggle() }

@@ -544,8 +544,11 @@ struct PageScroll<Content: View>: View {
     var spacing: CGFloat = 20
     @ViewBuilder let content: () -> Content
     @Environment(\.windowShape) private var shape
+    /// Whether something is left under the foot of the window.
+    @State private var goesOn = false
 
     var body: some View {
+        let foot = 32 + shape.lift
         ScrollView {
             VStack(alignment: .leading, spacing: spacing, content: content)
                 .frame(maxWidth: width - shape.side * 2, alignment: .leading)
@@ -553,9 +556,21 @@ struct PageScroll<Content: View>: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, shape.side)
                 .padding(.top, shape.top)
-                .padding(.bottom, 32 + shape.lift)
+                .padding(.bottom, foot)
+                .onGeometryChange(for: Bool.self) { page in
+                    let seen = page.bounds(of: .scrollView)?.height ?? .infinity
+                    return page.frame(in: .scrollView).maxY - seen > foot
+                } action: { goesOn = $0 }
         }
         .scrollIndicators(.automatic)
+        .overlay(alignment: .bottom) {
+            // Without the list Record floats there, and the window lays the fade that it needs.
+            if shape.lift == 0 {
+                SheetFade(edge: .bottom, height: 24)
+                    .opacity(goesOn ? 1 : 0)
+                    .animation(Bauspiel.Motion.quick, value: goesOn)
+            }
+        }
     }
 }
 

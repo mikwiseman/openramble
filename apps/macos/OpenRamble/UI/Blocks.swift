@@ -525,13 +525,15 @@ struct KeyHint: View {
 
 // MARK: - Switch
 
-/// The one switch of the app, in two sizes. The system's own turns grey in a window that is not in
-/// front, and there on looks like off. This one looks the same everywhere: on is an ink track, off
-/// an empty one with an edge.
+/// The one switch of the app, in two sizes, with the shape of the Mac's own: a long knob on a
+/// filled track. The system's turns grey in a window that is not in front, and there on looks like
+/// off. This one looks the same everywhere: on is an ink track, off a grey one.
 struct SwitchFace: View {
     static let normal = CGSize(width: Bauspiel.Size.switchWidth, height: Bauspiel.Size.switchHeight)
     /// As high as a line of words.
-    static let small = CGSize(width: 28, height: 16)
+    static let small = CGSize(width: 32, height: 16)
+    /// Back from a press and over to the other side.
+    private static let settle = Animation.spring(duration: 0.25, bounce: 0.25)
 
     let isOn: Bool
     var size = SwitchFace.normal
@@ -542,23 +544,25 @@ struct SwitchFace: View {
 
     var body: some View {
         let track = Capsule(style: .circular)
-        let inset = size.height / 8
-        let knob = size.height - inset * 2
+        let inset = size.height < Self.normal.height ? 1.5 : Bauspiel.Size.switchInset
+        let knob = CGSize(width: (size.width * 0.59).rounded(), height: size.height - inset * 2)
         track
-            .fill(isOn ? Bauspiel.Palette.onInk : Bauspiel.Palette.secondary)
+            .fill(isOn ? Bauspiel.Palette.onInk : Color.white)
+            .shadow(color: .black.opacity(0.22), radius: 1.5, y: 0.5)
             // Under a press it reaches for the other side, as the system's does.
-            .frame(width: isPressed && !still ? knob * 1.2 : knob, height: knob)
-            .scaleEffect(isOn ? 1 : 0.8)
+            .frame(width: isPressed && !still ? knob.width * 1.15 : knob.width, height: knob.height)
             .padding(inset)
             .frame(width: size.width, height: size.height, alignment: isOn ? .trailing : .leading)
-            .background(isOn ? Bauspiel.Palette.ink : Bauspiel.Palette.well, in: track)
+            // Half of the edge is a grey that the white knob and the paper both stand clear of, in
+            // the light and in the dark.
+            .background(isOn ? Bauspiel.Palette.ink : Bauspiel.Palette.edge.opacity(0.5), in: track)
             .overlay {
-                if !isOn {
-                    track.strokeBorder(contrast == .increased ? Bauspiel.Palette.ink : Bauspiel.Palette.edge, lineWidth: 1)
+                if !isOn, contrast == .increased {
+                    track.strokeBorder(Bauspiel.Palette.ink, lineWidth: Bauspiel.Line.contrastEdge)
                 }
             }
-            .animation(still ? nil : Bauspiel.Motion.slide, value: isOn)
-            .animation(still ? nil : Bauspiel.Motion.press, value: isPressed)
+            .animation(still ? nil : Self.settle, value: isOn)
+            .animation(still ? nil : isPressed ? Bauspiel.Motion.press : Self.settle, value: isPressed)
             .accessibilityHidden(true)
     }
 }
