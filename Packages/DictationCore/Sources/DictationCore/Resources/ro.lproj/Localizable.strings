@@ -253,6 +253,7 @@
 "The export was cancelled." = "Exportul a fost anulat.";
 "The file couldn't be opened." = "Fișierul nu a putut fi deschis.";
 "The key you hold down while dictating" = "Tasta pe care o țineți apăsată în timp ce dictați";
+"The microphone cut out for %@ s. Check the text." = "Microfonul nu a funcționat timp de %@ s. Verificați textul.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Microfonul sau dispozitivul audio a fost deconectat. Dictarea s-a oprit.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Nu sosește niciun sunet de la microfon. Verificați dacă căștile sunt conectate la acest Mac.";
 "The microphone stopped (%@)." = "Microfonul s-a oprit (%@).";

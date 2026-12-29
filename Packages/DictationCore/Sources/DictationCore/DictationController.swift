@@ -679,7 +679,8 @@ public final class DictationController {
     /// take shows what this returns, through the same ordered queue as
     /// everything else it showed. One notice per take: an owner that could
     /// not keep the take adds that here instead of posting a second notice
-    /// that would hide the first, or be hidden by it.
+    /// that would hide the first, or be hidden by it. Only a take left with
+    /// no notice can mention a microphone gap.
     public var amendTakeNotice: (@MainActor (DictationNotice?) -> DictationNotice?)?
 
     /// Nobody was heard in a take. Its owner is given what would be said about it, `nil`
@@ -5630,7 +5631,10 @@ public final class DictationController {
             if notice?.insertionFailure == .pasteNotRead, let last = nextTakes.last, case .taken = last.microphone {
                 forgetNextTake(at: nextTakes.count - 1)
             }
-            let finalNotice = await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+            let finalNotice = await end(
+                session, saying: notice, audioNotSaved: archive == .textOnly,
+                lostAudio: notice == nil && !transformed ? recording.lostAudio : nil
+            )
             if state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted,
                let bufferedSamples, !bufferedSamples.isEmpty {
                 onTakeFinishedAudio?(session, bufferedSamples, finalNotice)
@@ -5952,16 +5956,18 @@ public final class DictationController {
     /// notice, with whatever the owner adds to it, then cleanup.
     @discardableResult
     private func end(
-        _ session: DictationSessionID, saying notice: DictationNotice?, audioNotSaved: Bool = false
+        _ session: DictationSessionID, saying notice: DictationNotice?, audioNotSaved: Bool = false,
+        lostAudio: Duration? = nil
     ) async -> DictationNotice? {
-        let said: DictationNotice?
+        let amended: DictationNotice?
         if let amendTakeNotice {
-            said = amendTakeNotice(notice)
+            amended = amendTakeNotice(notice)
         } else if audioNotSaved {
-            said = Self.withAudioNotSaved(notice)
+            amended = Self.withAudioNotSaved(notice)
         } else {
-            said = notice
+            amended = notice
         }
+        let said = amended ?? DictationNotice.microphoneGap(lostAudio)
         if let said { await report(said, session: session) }
         await cleanup(session: session)
         return said

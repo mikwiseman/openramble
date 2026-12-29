@@ -253,6 +253,7 @@
 "The export was cancelled." = "Exporteren is geannuleerd.";
 "The file couldn't be opened." = "Kan het bestand niet openen.";
 "The key you hold down while dictating" = "De toets die je ingedrukt houdt tijdens het dicteren";
+"The microphone cut out for %@ s. Check the text." = "De microfoon viel %@ s uit. Controleer de tekst.";
 "The microphone or audio device was disconnected. Dictation stopped." = "De microfoon of het audioapparaat is losgekoppeld. Dicteren is gestopt.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Er komt geen audio van de microfoon. Controleer of je headset met deze Mac is verbonden.";
 "The microphone stopped (%@)." = "De microfoon is gestopt (%@).";

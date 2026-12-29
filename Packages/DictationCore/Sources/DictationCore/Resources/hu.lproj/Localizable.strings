@@ -253,6 +253,7 @@
 "The export was cancelled." = "Exportálás megszakítva.";
 "The file couldn't be opened." = "Nem sikerült megnyitni a fájlt.";
 "The key you hold down while dictating" = "A billentyű, amelyet diktálás közben nyomva tart";
+"The microphone cut out for %@ s. Check the text." = "A mikrofon %@ másodpercre elnémult. Ellenőrizze a szöveget.";
 "The microphone or audio device was disconnected. Dictation stopped." = "A mikrofon vagy a hangeszköz lecsatlakozott. A diktálás leállt.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Nem érkezik hang a mikrofonból. Ellenőrizze, hogy a fejhallgató csatlakozik-e ehhez a Machez.";
 "The microphone stopped (%@)." = "A mikrofon leállt (%@).";

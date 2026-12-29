@@ -253,6 +253,7 @@
 "The export was cancelled." = "Der Export wurde abgebrochen.";
 "The file couldn't be opened." = "Die Datei konnte nicht geöffnet werden.";
 "The key you hold down while dictating" = "Die Taste, die du beim Diktieren gedrückt hältst";
+"The microphone cut out for %@ s. Check the text." = "Das Mikrofon ist für %@ s ausgefallen. Prüfe den Text.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Das Mikrofon oder Audiogerät wurde getrennt. Das Diktieren wurde gestoppt.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Vom Mikrofon kommt kein Ton. Prüfe, ob dein Headset mit diesem Mac verbunden ist.";
 "The microphone stopped (%@)." = "Das Mikrofon wurde gestoppt (%@).";

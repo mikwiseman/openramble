@@ -253,6 +253,7 @@
 "The export was cancelled." = "Export bol zrušený.";
 "The file couldn't be opened." = "Súbor sa nepodarilo otvoriť.";
 "The key you hold down while dictating" = "Kláves, ktorý pri diktovaní držíte";
+"The microphone cut out for %@ s. Check the text." = "Mikrofón na %@ s vypadol. Skontrolujte text.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofón alebo zvukové zariadenie sa odpojilo. Diktovanie sa zastavilo.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Z mikrofónu neprichádza zvuk. Skontrolujte, či sú slúchadlá pripojené k tomuto Macu.";
 "The microphone stopped (%@)." = "Mikrofón sa zastavil (%@).";

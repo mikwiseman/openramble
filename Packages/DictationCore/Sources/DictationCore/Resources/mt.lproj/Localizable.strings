@@ -253,6 +253,7 @@
 "The export was cancelled." = "L-esportazzjoni ġiet ikkanċellata.";
 "The file couldn't be opened." = "Il-fajl ma setax jinfetaħ.";
 "The key you hold down while dictating" = "It-tasta li żżomm magħfusa waqt li tiddetta";
+"The microphone cut out for %@ s. Check the text." = "Il-mikrofonu waqaf jaħdem għal %@ s. Iċċekkja t-test.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Il-mikrofonu jew l-apparat tal-awdjo ġie skonnettjat. Id-dettatura waqfet.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Ma qed jasal l-ebda awdjo mill-mikrofonu. Iċċekkja li l-headset tiegħek huwa mqabbad ma' dan il-Mac.";
 "The microphone stopped (%@)." = "Il-mikrofonu waqaf (%@).";

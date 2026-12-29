@@ -253,6 +253,7 @@
 "The export was cancelled." = "Exporten avbröts.";
 "The file couldn't be opened." = "Filen kunde inte öppnas.";
 "The key you hold down while dictating" = "Tangenten du håller ned medan du dikterar";
+"The microphone cut out for %@ s. Check the text." = "Ljudet från mikrofonen försvann i %@ s. Kontrollera texten.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofonen eller ljudenheten kopplades från. Dikteringen stoppades.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Inget ljud kommer från mikrofonen. Kontrollera att headsetet är anslutet till den här Macen.";
 "The microphone stopped (%@)." = "Mikrofonen stannade (%@).";

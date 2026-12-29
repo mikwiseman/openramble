@@ -253,6 +253,7 @@
 "The export was cancelled." = "Экспорт отменён.";
 "The file couldn't be opened." = "Не удалось открыть файл.";
 "The key you hold down while dictating" = "Клавиша, которую нужно удерживать во время диктовки";
+"The microphone cut out for %@ s. Check the text." = "Звук с микрофона пропал на %@ с. Проверьте текст.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Микрофон или аудиоустройство отключены. Диктовка остановлена.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "С микрофона не поступает звук. Проверьте, что наушники подключены к этому Mac.";
 "The microphone stopped (%@)." = "Микрофон остановился (%@).";

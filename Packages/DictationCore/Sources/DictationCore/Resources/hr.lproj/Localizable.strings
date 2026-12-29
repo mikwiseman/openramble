@@ -253,6 +253,7 @@
 "The export was cancelled." = "Eksportiranje je otkazano.";
 "The file couldn't be opened." = "Datoteku nije moguće otvoriti.";
 "The key you hold down while dictating" = "Tipka koju držite dok diktirate";
+"The microphone cut out for %@ s. Check the text." = "Mikrofon nije radio %@ s. Provjerite tekst.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofon ili audiouređaj je odspojen. Diktat je zaustavljen.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "S mikrofona ne stiže zvuk. Provjerite jesu li slušalice spojene na ovaj Mac.";
 "The microphone stopped (%@)." = "Mikrofon se zaustavio (%@).";

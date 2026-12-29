@@ -253,6 +253,7 @@
 "The export was cancelled." = "Eksportavimas atšauktas.";
 "The file couldn't be opened." = "Nepavyko atidaryti failo.";
 "The key you hold down while dictating" = "Klavišas, kurį laikote diktuodami";
+"The microphone cut out for %@ s. Check the text." = "Mikrofonas neveikė %@ s. Patikrinkite tekstą.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofonas arba garso įrenginys atjungtas. Diktavimas sustabdytas.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Iš mikrofono negaunama garso. Patikrinkite, ar ausinės prijungtos prie šio Mac kompiuterio.";
 "The microphone stopped (%@)." = "Mikrofonas sustojo (%@).";

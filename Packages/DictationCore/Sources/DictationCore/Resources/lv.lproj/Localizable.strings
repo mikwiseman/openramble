@@ -253,6 +253,7 @@
 "The export was cancelled." = "Eksportēšana atcelta.";
 "The file couldn't be opened." = "Failu neizdevās atvērt.";
 "The key you hold down while dictating" = "Taustiņš, ko turat nospiestu diktēšanas laikā";
+"The microphone cut out for %@ s. Check the text." = "Mikrofons nedarbojās %@ s. Pārbaudiet tekstu.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofons vai audio ierīce ir atvienota. Diktēšana apturēta.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "No mikrofona nepienāk skaņa. Pārbaudiet, vai austiņas ir pievienotas šim Mac.";
 "The microphone stopped (%@)." = "Mikrofons apstājās (%@).";

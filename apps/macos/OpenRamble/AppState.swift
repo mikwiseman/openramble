@@ -4370,11 +4370,12 @@ public final class AppState {
     /// reason this app stopped the take, instead of hiding it or being hidden
     /// by it.
     private func takeEndingNotice(_ notice: DictationNotice?) -> DictationNotice? {
-        guard let problem = takeSaveNotice?.takeProblem() else { return notice }
+        let said = notice ?? noticeAfterSession
+        guard let problem = takeSaveNotice?.takeProblem() else { return said }
         let notKept = problem == .dictation
             ? L10n.mac("This dictation couldn’t be saved.")
             : L10n.tr("Couldn't save the audio.")
-        guard let said = notice ?? noticeAfterSession else {
+        guard let said else {
             return DictationNotice(kind: .warning, message: notKept, wordsDidNotLand: false, reason: .storage)
         }
         noticeAfterSession = nil

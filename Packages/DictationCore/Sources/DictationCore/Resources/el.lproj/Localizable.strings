@@ -253,6 +253,7 @@
 "The export was cancelled." = "Η εξαγωγή ακυρώθηκε.";
 "The file couldn't be opened." = "Δεν ήταν δυνατό το άνοιγμα του αρχείου.";
 "The key you hold down while dictating" = "Το πλήκτρο που κρατάτε πατημένο κατά την υπαγόρευση";
+"The microphone cut out for %@ s. Check the text." = "Ο ήχος του μικροφώνου κόπηκε για %@ δευτ. Ελέγξτε το κείμενο.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Το μικρόφωνο ή η συσκευή ήχου αποσυνδέθηκε. Η υπαγόρευση σταμάτησε.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Δεν φτάνει ήχος από το μικρόφωνο. Βεβαιωθείτε ότι τα ακουστικά σας είναι συνδεδεμένα σε αυτό το Mac.";
 "The microphone stopped (%@)." = "Το μικρόφωνο σταμάτησε (%@).";

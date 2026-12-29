@@ -253,6 +253,7 @@
 "The export was cancelled." = "Eksport tühistati.";
 "The file couldn't be opened." = "Faili ei õnnestunud avada.";
 "The key you hold down while dictating" = "Klahv, mida dikteerimise ajal all hoiate";
+"The microphone cut out for %@ s. Check the text." = "Mikrofon ei töötanud %@ s. Vaadake tekst üle.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofon või heliseade ühendati lahti. Dikteerimine peatus.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Mikrofonist heli ei saabu. Kontrollige, kas peakomplekt on selle Maciga ühendatud.";
 "The microphone stopped (%@)." = "Mikrofon peatus (%@).";

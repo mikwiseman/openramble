@@ -253,6 +253,7 @@
 "The export was cancelled." = "הייצוא בוטל.";
 "The file couldn't be opened." = "לא ניתן היה לפתוח את הקובץ.";
 "The key you hold down while dictating" = "המקש שמחזיקים לחוץ בזמן ההכתבה";
+"The microphone cut out for %@ s. Check the text." = "הקול מהמיקרופון נקטע למשך %@ שנ׳. כדאי לבדוק את הטקסט.";
 "The microphone or audio device was disconnected. Dictation stopped." = "המיקרופון או התקן השמע נותקו. ההכתבה נעצרה.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "לא מתקבל שמע מהמיקרופון. יש לוודא שהאוזניות מחוברות ל-Mac זה.";
 "The microphone stopped (%@)." = "המיקרופון נעצר (%@).";
