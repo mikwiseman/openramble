@@ -1,0 +1,31 @@
+name: Numbers
+
+# A number in the README or in docs/benchmarks.md is the measured one. It takes
+# seconds and no Mac, so it has its own file: ci.yml starts every platform.
+on:
+  pull_request:
+    paths: &shown
+      - README.md
+      - docs/benchmarks.md
+      - docs/numbers/**
+      - docs/images/numbers/**
+      - research/crowded-rooms-2026-12/results/**
+      - research/ore-bench-2026-12/BOARD.md
+      - .github/workflows/numbers.yml
+  push:
+    branches: [main]
+    paths: *shown
+
+permissions:
+  contents: read
+
+jobs:
+  numbers:
+    name: The numbers we show are the measured ones
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: python3 docs/numbers/test_numbers.py
