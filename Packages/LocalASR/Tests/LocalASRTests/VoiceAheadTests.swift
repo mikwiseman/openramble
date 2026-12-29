@@ -11,10 +11,9 @@ final class VoiceAheadTests: XCTestCase {
         let looks = OSAllocatedUnfairLock(initialState: [Int]())
         let ahead = VoiceAhead(work: { sound, _ in looks.withLock { $0.append(sound.count) } }, done: {})
         ahead.hear(Array(second.prefix(8_000)))
-        for _ in 0..<3 {
+        for count in 1...3 {
             ahead.hear(second)
-            let count = looks.withLock { $0.count }
-            try await wait { looks.withLock { $0.count } > count }
+            try await wait { looks.withLock { $0.count } == count }
         }
         XCTAssertEqual(looks.withLock { $0 }, [24_000, 40_000, 56_000])
     }

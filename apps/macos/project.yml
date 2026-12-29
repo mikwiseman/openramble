@@ -71,6 +71,10 @@ settings:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG $(OPENRAMBLE_DIAGNOSTICS_CONDITION)"
     Release:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(OPENRAMBLE_DIAGNOSTICS_CONDITION)"
+      # Xcode leaves in what nothing calls, unless it is told. In 0.72 that was
+      # most of the shared core's functions, for each chip and twice: in the app
+      # and in the command line.
+      DEAD_CODE_STRIPPING: YES
 
 targets:
   OpenRamble:

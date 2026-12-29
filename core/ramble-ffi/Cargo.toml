@@ -11,13 +11,6 @@ publish = false
 # XCFramework the Mac links contains.
 crate-type = ["lib", "staticlib"]
 
-[[bin]]
-# The bindings generator, run at build time by scripts/build-ffi.sh. A binary
-# rather than a build script so generating Swift is an explicit step someone can
-# run and inspect, not a hidden side effect of `cargo build`.
-name = "uniffi-bindgen"
-path = "src/bin/uniffi-bindgen.rs"
-
 [dependencies]
 ramble-core = { path = "../ramble-core" }
 ramble-game = { path = "../ramble-game" }
@@ -29,7 +22,8 @@ ramble-text = { path = "../ramble-text" }
 getrandom = "0.3"
 serde_json = "1"
 thiserror = "2"
-uniffi = { version = "0.32", features = ["cli"] }
+# Without its command line: see ramble-bindgen.
+uniffi = { version = "0.32", default-features = false }
 
 [lints]
 workspace = true

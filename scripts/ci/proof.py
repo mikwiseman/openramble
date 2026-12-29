@@ -19,7 +19,6 @@ a commit is still green after it.
     proof.py missing SHA                 what a release of this commit still lacks
     proof.py running SHA                 what of it GitHub hasn't finished yet
     proof.py state JOB SHA               green, running or no, on any branch of ours
-    proof.py wait JOB SHA                waits while it is running; 0 if it was green
     proof.py here JOB                    the file that says JOB was green on this Mac
     proof.py weights                     which unpublished files are missing; 1 if any
 """
@@ -33,7 +32,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY") or "mikwiseman/openramble"
@@ -229,13 +227,6 @@ def state(job: str, sha: str) -> str:
     return "running" if any(jobs.get(TITLES[job], {}).get("status") != "completed" for jobs in unfinished) else "no"
 
 
-def wait(job: str, sha: str, pause: float = 15) -> int:
-    while (now := state(job, sha)) == "running":
-        time.sleep(pause)
-    print(f"{job}: {now} at GitHub")
-    return 0 if now == "green" else 1
-
-
 def said(*command: str) -> str:
     return subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
 
@@ -287,9 +278,7 @@ def main(arguments: list[str]) -> int:
     if command in ("missing", "running") and len(rest) == 1:
         print("\n".join((missing if command == "missing" else running)(rest[0])))
         return 0
-    if command in ("state", "wait") and len(rest) == 2 and rest[0] in TITLES:
-        if command == "wait":
-            return wait(*rest)
+    if command == "state" and len(rest) == 2 and rest[0] in TITLES:
         print(state(*rest))
         return 0
     if command == "here" and len(rest) == 1 and rest[0] in JOBS:

@@ -383,7 +383,9 @@ The dependency is pinned immutably:
 
 The Swift/Kotlin bindings and shared text, sync, history, game and page logic
 (`core/ramble-ffi`, linked into the Mac, iPhone and Android apps) also compile
-these Rust crates (exact versions in `Cargo.lock`):
+these Rust crates (exact versions in `Cargo.lock`). The licence texts of all of
+them, and of the crates that they bring along, are in
+`Contents/Resources/Rust-LICENSES.txt` inside the Mac app bundle:
 
 | Component | Version | License | Purpose |
 |---|---|---|---|

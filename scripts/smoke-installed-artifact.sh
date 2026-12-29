@@ -66,7 +66,12 @@ MOUNT_DIRECTORY=""
 TEMP_DIRECTORY=""
 cleanup() {
   if [[ -n "$MOUNT_DIRECTORY" ]]; then
-    hdiutil detach "$MOUNT_DIRECTORY" >/dev/null 2>&1 || true
+    # "Resource busy" for a moment after the app in it has ended.
+    local pause
+    for pause in 1 2 4 0; do
+      hdiutil detach "$MOUNT_DIRECTORY" >/dev/null 2>&1 && break
+      sleep "$pause"
+    done
     rmdir "$MOUNT_DIRECTORY" >/dev/null 2>&1 || true
   fi
   if [[ -n "$TEMP_DIRECTORY" ]]; then

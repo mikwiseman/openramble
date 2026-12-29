@@ -222,7 +222,8 @@ No package depends on the application layer.
   person's devices), `ramble-page` (a recording as one HTML file that asks
   nothing of the internet), `ramble-game` (Reed aloud, the game that proves a
   taught voice: its rules, its noise and its texts, held to `web/voices/game` by
-  a recording), and `ramble-ffi` (the Swift boundary).
+  a recording), and `ramble-ffi` (the Swift boundary), whose Swift side the build
+  writes with `ramble-bindgen`, which is no part of any app.
 - `ramble-core` and `ramble-text` perform no I/O whatsoever: no files, no
   devices, no network, no clock of their own. Time arrives as a parameter and
   effects leave as values. `SessionMachine` is the whole dictation flow in that
@@ -295,6 +296,10 @@ See [docs/release.md](docs/release.md) and [AGENTS.md](AGENTS.md).
 ## Development
 
 - Prefer a failing test before the implementation.
+- Without a Mac, on Linux with Swift 6.4: `scripts/test-on-linux.py` runs 3,100 of
+  the 3,300 tests of `DictationCore` and `LocalASR` in two minutes, and
+  `scripts/test-on-linux.py VoicePack` only those that fit. Run it before you ask
+  for a Mac.
 - Keep policy decisions in small, pure types rather than view models.
 - Before committing, run `./scripts/check.sh` or at minimum all three Swift
   package test suites.

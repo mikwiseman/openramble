@@ -1,0 +1,18 @@
+[package]
+name = "ramble-bindgen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# Writes the Swift that calls `ramble-ffi`. A crate of its own, because what a
+# library depends on goes into the archive the apps link: in 0.72 this generator,
+# with its parsers and templates, was 12 MB of the finished app.
+
+[dependencies]
+# The same version as in ramble-ffi, or the two don't understand each other.
+uniffi = { version = "0.32", features = ["cli"] }
+
+[lints]
+workspace = true
