@@ -3394,8 +3394,8 @@ public final class AppState {
                     guard let own, EmptyTakeFallback.hasSpokenContent(own.text) else {
                         return await self?.readAloneWithHelper(samples)
                     }
-                    return await LoudEmptyTake.whisper(own.text) {
-                        await self?.readAloneWithHelper(samples, in: [.russian], for: AppState.whisperHelperPatience)
+                    return await LoudEmptyTake.whisper(own.text, isEnglish: SecondEars.isEnglish) {
+                        await self?.readAloneWithHelper(samples, in: [$0], for: AppState.whisperHelperPatience)
                     }
                 }
             }

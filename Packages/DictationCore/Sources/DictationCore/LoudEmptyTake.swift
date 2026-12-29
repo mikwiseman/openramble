@@ -90,16 +90,18 @@ public enum LoudEmptyTake {
     }
 
     /// The words of a whisper that Voice Lock left blank: `own`, which Voice 5.1 wrote without
-    /// the Lock, or the Russian helper's, which hears Russian whispers far better, beside other
-    /// people most of all.
+    /// the Lock, or those of the helper for its language, which hears whispers far better,
+    /// beside other people most of all.
     ///
-    /// It is asked only about Russian words, and it knows no other language, so a sentence with
-    /// an English word in it stays as it is. So does one of which it has less than half.
+    /// The Russian one knows no other language, so a sentence with an English word in it stays
+    /// as it is. So does one of which the helper has less than half.
     public static func whisper(
-        _ own: String, isolation: isolated (any Actor)? = #isolation, helper: () async -> String?
+        _ own: String, isEnglish: (String) -> Bool, isolation: isolated (any Actor)? = #isolation,
+        helper: (SecondEar.Language) async -> String?
     ) async -> String {
-        guard acceptsHelperText(own, for: .russian), !own.contains(where: { $0.isASCII && $0.isLetter }),
-              let helped = await helper(), acceptsHelperText(helped, for: .russian),
+        guard let language = SecondEar.language(of: own, isEnglish: isEnglish),
+              language != .russian || !own.contains(where: { $0.isASCII && $0.isLetter }),
+              let helped = await helper(language), acceptsHelperText(helped, for: language),
               2 * TwoReaders.wordCount(helped) >= TwoReaders.wordCount(own) else { return own }
         return helped
     }

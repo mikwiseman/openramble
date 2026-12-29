@@ -88,25 +88,28 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertFalse(LoudEmptyTake.ownerLikelySpoke(in: .init(mark: [1], lock: withInf)))
     }
 
-    /// The Russian helper writes Russian whispers better, and nothing else.
-    func testTheWordsOfABlankRussianWhisperComeFromTheHelper() async {
-        func words(_ own: String, _ helped: String?) async -> (String, asked: Bool) {
-            var asked = false
-            let text = await LoudEmptyTake.whisper(own) { asked = true; return helped }
+    /// Each helper writes whispers of its own language better, and nothing else.
+    func testTheWordsOfABlankWhisperComeFromTheHelperOfItsLanguage() async {
+        func words(_ own: String, _ helped: String?) async -> (String, asked: SecondEar.Language?) {
+            var asked: SecondEar.Language?
+            let text = await LoudEmptyTake.whisper(own, isEnglish: { $0.contains("Meet") }) { asked = $0; return helped }
             return (text, asked)
         }
-        let own = "Встретимся завтра у старой аптеки."
+        let own = "Встретимся завтра у старой аптеки.", english = "Meet me at the old pharmacy."
         for (own, helped, expected, asks) in [
-            (own, "Встретимся завтра у старой библиотеки.", "Встретимся завтра у старой библиотеки.", true),
-            (own, nil, own, true), (own, "", own, true), (own, "…", own, true),
+            (own, "Встретимся завтра у старой библиотеки.", "Встретимся завтра у старой библиотеки.", .russian),
+            (own, nil, own, .russian), (own, "", own, .russian), (own, "…", own, .russian),
             // Too little of it, or not Russian.
-            (own, "Встретимся завтра.", own, true),
-            (own, "Meet me tomorrow at the pharmacy.", own, true),
+            (own, "Встретимся завтра.", own, .russian),
+            (own, "Meet me tomorrow at the pharmacy.", own, .russian),
+            (english, "Meet me at the old library.", "Meet me at the old library.", .english),
+            (english, nil, english, .english), (english, "Meet me.", english, .english),
+            (english, "Мит ми эт зе олд фармаси.", english, .english),
             // What it doesn't know stays, and so does every other language.
-            ("Открой Safari и найди аптеку.", "Открой сафари и найди аптеку.", "Открой Safari и найди аптеку.", false),
-            ("Meet me at nine.", "Мит ми эт найн.", "Meet me at nine.", false),
-            ("Зустрінемося завтра біля аптеки.", "Встретимся завтра у аптеки.", "Зустрінемося завтра біля аптеки.", false),
-        ] as [(String, String?, String, Bool)] {
+            ("Открой Safari и найди аптеку.", "Открой сафари и найди аптеку.", "Открой Safari и найди аптеку.", nil),
+            ("Triff mich an der alten Apotheke.", "Trip me at the old pharmacy.", "Triff mich an der alten Apotheke.", nil),
+            ("Зустрінемося завтра біля аптеки.", "Встретимся завтра у аптеки.", "Зустрінемося завтра біля аптеки.", nil),
+        ] as [(String, String?, String, SecondEar.Language?)] {
             let (text, asked) = await words(own, helped)
             XCTAssertEqual(text, expected)
             XCTAssertEqual(asked, asks, own)
