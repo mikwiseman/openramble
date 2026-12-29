@@ -47,7 +47,7 @@ for proof_gate in \
   'python3 scripts/ci/proof.py missing "$HEAD_SHA"' \
   './scripts/ci/xcode.sh --check' \
   'FFI_REBUILD=1 ./scripts/build-ffi.sh' \
-  'swift test --package-path Packages/LocalASR'
+  './scripts/check.sh voice'
 do
   grep -Fq -- "$proof_gate" "$RELEASE_SCRIPT" \
     || fail_test "a release no longer proves that its code was tested: $proof_gate"
