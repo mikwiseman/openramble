@@ -15,7 +15,8 @@ Beside them stand the moments at which each word was said, and not the word. The
 is kept like the voice: for its owner alone, outside of backups, gone with one press.
 
 A dictation may teach only if it is **surely the owner's**: a mouth Ramble knows (`KnownMouth`) and a voice that Voice Lock let in. Otherwise
-the reader learns the neighbour. That isn't only a waste: five minutes of somebody else made the reader worse for its owner.
+the reader learns the neighbour. That isn't only a waste: five minutes of somebody else made the reader worse for its owner. The helper can't know
+who spoke, so the app leaves out every dictation that waited for a click, came from a recording or a file, or is no longer in History.
 
 `LipLessonChooser` cuts a dictation at its pauses into sentences of 2 to 12 seconds and leaves out what can't teach: numbers, signs, letters
 that aren't English, speech that is far too fast or slow, a text that was corrected later. The newest dictations come first, up to 15 minutes.
