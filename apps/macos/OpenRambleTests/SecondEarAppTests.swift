@@ -721,6 +721,29 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertNil(SecondEars.language(of: "123"))
     }
 
+    /// A whisper at a third of the microphone's level comes louder to the English one. An
+    /// ordinary voice stays as it was, and an empty room is no speech for being turned up.
+    func testTheEnglishOneHearsAQuietTakeTurnedUp() {
+        var random = SystemRandomNumberGenerator()
+        func noise(_ level: Float, _ seconds: Double) -> [Float] {
+            (0 ..< Int(seconds * 16_000)).map { _ in Float.random(in: -1 ... 1, using: &random) * level * 3.squareRoot() }
+        }
+        func loudness(_ samples: ArraySlice<Float>) -> Float {
+            10 * log10(samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count))
+        }
+        func take(room: Float, speech: Float) -> [Float] {
+            noise(pow(10, room / 20), 1) + noise(pow(10, speech / 20), 2) + noise(pow(10, room / 20), 1)
+        }
+        let whisper = take(room: -70, speech: -52), heard = SecondEars.turnedUp(whisper)
+        XCTAssertEqual(heard.count, whisper.count)
+        XCTAssertGreaterThan(loudness(heard[16_000 ..< 48_000]), -36)
+        XCTAssertLessThan(loudness(heard[0 ..< 16_000]), -41)
+        let voice = take(room: -60, speech: -24)
+        XCTAssertEqual(SecondEars.turnedUp(voice), voice)
+        XCTAssertLessThan(loudness(SecondEars.turnedUp(noise(0.0005, 4))[...]), -41)
+        XCTAssertEqual(SecondEars.turnedUp([]), [])
+    }
+
     // MARK: Helpers
 
     private func started(

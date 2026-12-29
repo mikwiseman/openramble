@@ -579,21 +579,26 @@ public struct VoiceLockWhisperSigns: Sendable, Equatable {
     public let pitch: Double?
     /// How far the loud part stands over the room in the band of speech, measured there, too.
     public let overRoomDB: Double?
+    /// How much more of a pitch the loud part has than the room behind it, measured there, too.
+    /// A fan or the mains has a pitch of its own.
+    public let pitchOverRoom: Double?
 
     public init(
-        voiceBandDBFS: Double, voicingRatio: Double, breathRiseDB: Double, pitch: Double? = nil, overRoomDB: Double? = nil
+        voiceBandDBFS: Double, voicingRatio: Double, breathRiseDB: Double, pitch: Double? = nil,
+        overRoomDB: Double? = nil, pitchOverRoom: Double? = nil
     ) {
         self.voiceBandDBFS = voiceBandDBFS
         self.voicingRatio = voicingRatio
         self.breathRiseDB = breathRiseDB
         self.pitch = pitch
         self.overRoomDB = overRoomDB
+        self.pitchOverRoom = pitchOverRoom
     }
 
-    public func with(pitch: Double?, overRoomDB: Double? = nil) -> Self {
+    public func with(pitch: Double?, overRoomDB: Double? = nil, pitchOverRoom: Double? = nil) -> Self {
         Self(
             voiceBandDBFS: voiceBandDBFS, voicingRatio: voicingRatio, breathRiseDB: breathRiseDB, pitch: pitch,
-            overRoomDB: overRoomDB
+            overRoomDB: overRoomDB, pitchOverRoom: pitchOverRoom
         )
     }
 
@@ -1908,9 +1913,10 @@ public struct VoiceLockGate: Sendable, Equatable {
 
     /// The signs of a whisper in one piece of a lesson, with its pitch.
     public static func lessonSigns(samples: [Float]) -> VoiceLockWhisperSigns {
-        let look = WhenToLook.evaluate(samples: samples)
+        let look = WhenToLook.measureAll(samples: samples.map(Double.init), besidesRoom: true)
+        guard look.hasSignal else { return whisperSigns(samples: samples) }
         return whisperSigns(samples: samples).with(
-            pitch: look.hasSignal ? look.voicing : nil, overRoomDB: look.hasSignal ? look.voiceOverRoomDB : nil
+            pitch: look.voicing, overRoomDB: look.voiceOverRoomDB, pitchOverRoom: look.voicingOverRoom
         )
     }
 

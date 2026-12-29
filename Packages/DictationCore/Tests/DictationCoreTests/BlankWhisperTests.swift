@@ -33,6 +33,35 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertFalse(isAVoice([]))
     }
 
+    /// The first whisper of an evening, 2 dB over a room that hums: Ramble called it somebody
+    /// else's voice, because the hum has a pitch. Whoever talks there has more of it than the hum.
+    func testTheHumOfTheRoomIsNobodysVoice() {
+        func inTheHum(_ said: [Float], hum: Double) -> [Float] {
+            said.indices.map { i in
+                let turn = 2 * Double.pi * Double(i) / 16_000
+                return said[i] + Float(hum * (sin(turn * 117) + 0.6 * sin(turn * 234 + 1) + 0.4 * sin(turn * 351 + 2)))
+            }
+        }
+        let whisper = BlankWhisper.signs(of: inTheHum(Self.sound(breath: 0.004, voice: 0), hum: 0.003))
+        XCTAssertGreaterThan(whisper.pitch ?? 0, VoiceLockGate.defaultMostPitchOfAWhisper)
+        XCTAssertGreaterThan(whisper.breathRiseDB, VoiceLockGate.defaultMinWhisperBreathRiseDB)
+        XCTAssertTrue(BlankWhisper.isTheHumOfTheRoom(whisper), "\(whisper)")
+        XCTAssertFalse(BlankWhisper.isAVoice(whisper))
+        XCTAssertFalse(BlankWhisper.isOne(whisper), "its words aren't offered without the Lock for that")
+
+        let talk = BlankWhisper.signs(of: inTheHum(Self.sound(breath: 0.004, voice: 0.02), hum: 0.003))
+        XCTAssertFalse(BlankWhisper.isTheHumOfTheRoom(talk), "\(talk)")
+        XCTAssertTrue(BlankWhisper.isAVoice(talk))
+
+        // Somebody who talks without a pause has no quiet part, and stands far over the room.
+        func signs(over: Double, more: Double?) -> VoiceLockWhisperSigns {
+            .init(voiceBandDBFS: -40, voicingRatio: 1, breathRiseDB: 9, pitch: 0.7, overRoomDB: over, pitchOverRoom: more)
+        }
+        XCTAssertTrue(BlankWhisper.isAVoice(signs(over: 7.3, more: -0.02)))
+        XCTAssertFalse(BlankWhisper.isAVoice(signs(over: 2.1, more: -0.02)))
+        XCTAssertTrue(BlankWhisper.isAVoice(signs(over: 2.1, more: nil)), "nobody measured it")
+    }
+
     /// Lips without a sound at a MacBook, 2.1, 1.1 and 1.9 s, and a soft whisper beside them.
     func testARoomWithoutAVoiceIsOnlyTheRoom() {
         func isOnlyTheRoom(_ overRoomDB: Double?, _ pitch: Double?) -> Bool {

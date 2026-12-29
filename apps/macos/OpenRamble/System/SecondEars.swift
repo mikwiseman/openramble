@@ -404,11 +404,16 @@ final class SecondEars {
         return readers
     }
 
+    /// What the English one hears of a whisper: a quiet take is turned up as it is for Ramble's
+    /// own model (`QuietTake`). Without that it loses more words of a whisper that hardly stands
+    /// over the room.
+    nonisolated static func turnedUp(_ samples: [Float]) -> [Float] { QuietTake().raised(samples) }
+
     /// The English one with the certainty of each word, if it is ready.
     var sureEnglish: (@Sendable ([Float]) async -> [TwoReaders.Word]?)? {
         guard isEnabled, ears[.english] is CohereSecondEar, state(of: .english).isReady else { return nil }
         return { [weak self, turn] samples in
-            await self?.askSure(turn: turn) { await $0.readWithCertainty(samples) }
+            await self?.askSure(turn: turn) { await $0.readWithCertainty(Self.turnedUp(samples)) }
         }
     }
 
@@ -416,7 +421,7 @@ final class SecondEars {
     var englishJudge: (@Sendable ([String], [Float]) async -> [LipListeners.Judged]?)? {
         guard sureEnglish != nil else { return nil }
         return { [weak self, turn] sentences, samples in
-            await self?.askSure(turn: turn) { await $0.judge(sentences, in: samples) }
+            await self?.askSure(turn: turn) { await $0.judge(sentences, in: Self.turnedUp(samples)) }
         }
     }
 
@@ -427,9 +432,10 @@ final class SecondEars {
     ) -> (@Sendable (_ english: String, _ samples: [Float]) async -> String?)? {
         guard sureEnglish != nil, hearsVoicesInEnglish else { return nil }
         return { [weak self, turn] english, samples in
+            // Voice Lock knows the voice as the microphone hears it.
             guard let whom = await person(samples) else { return nil }
             return await self?.askSure(turn: turn) {
-                await $0.read(samples, knowing: english, speakerConditioning: whom, isWhispered: true)
+                await $0.read(Self.turnedUp(samples), knowing: english, speakerConditioning: whom, isWhispered: true)
             }
         }
     }

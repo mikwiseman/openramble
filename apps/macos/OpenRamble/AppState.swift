@@ -1182,6 +1182,9 @@ public final class AppState {
         session.map { practice.sessions.contains($0) } ?? false
     }
 
+    /// The take that is said into a pad with an English sentence over it.
+    @ObservationIgnored var askedForEnglish: DictationSessionID?
+
     /// Whether the take that runs is for the pad.
     func practise(_ session: DictationSessionID, isForThePad: Bool) {
         lipTakeCoordinatorStorage?.setPractice(session, isForThePad: isForThePad)
@@ -3955,6 +3958,7 @@ public final class AppState {
             }
             controller.isOnlyTried = { [weak self] in self?.isPractice($0) == true }
             controller.onUnsureWordsWritten = { [weak self] in self?.offerToTakeBack($0, from: $1) }
+            controller.isAskedForEnglish = { [weak self] in self?.askedForEnglish == $0 }
             controller.explainSilence = { [weak self] usual, unheard in
                 self?.explainSilence(usual, unheard)
             }

@@ -189,6 +189,25 @@ final class AroundPageTests: XCTestCase {
         XCTAssertNil(state.padSigns)
     }
 
+    /// "Whisper this in English" was read as a guess at English after a Russian dictation.
+    func testAPadWithAnEnglishSentenceExpectsEnglish() throws {
+        for language in AppLanguage.allCases {
+            XCTAssertTrue(WelcomeTrialRules.isInEnglish(.lips, language: language), "that sentence is English everywhere")
+            XCTAssertEqual(WelcomeTrialRules.isInEnglish(.whisper, language: language), language == .english)
+            for dare in [WelcomeDare.speak, .line("Read this.", lead: ""), nil] {
+                XCTAssertFalse(WelcomeTrialRules.isInEnglish(dare, language: language))
+            }
+        }
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState(), session = DictationSessionID()
+        let isAsked = try XCTUnwrap(state.controller?.isAskedForEnglish)
+        XCTAssertFalse(isAsked(session))
+        state.askedForEnglish = session
+        XCTAssertTrue(isAsked(session))
+        XCTAssertFalse(isAsked(DictationSessionID()), "a dictation into another app isn't asked for")
+    }
+
     /// A try without words never leaves the page as if nobody had done anything, and it
     /// says what to do another way.
     func testATryWithoutWordsAlwaysSaysWhatToDo() {

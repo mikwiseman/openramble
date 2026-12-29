@@ -777,6 +777,11 @@ public final class DictationController {
     /// went. Nothing of it is in History, so no message about it may say so.
     public var isOnlyTried: (@MainActor (DictationSessionID) -> Bool)?
 
+    /// Whether the app asked for an English sentence in this take. After a dictation in another
+    /// language the English of a whisper is only a guess otherwise, and one that isn't sure
+    /// enough is left out before anybody asks the lips.
+    public var isAskedForEnglish: (@MainActor (DictationSessionID) -> Bool)?
+
     /// Asked with the words of a whole take before they are written: what to do where the
     /// person spoke to Ramble itself ("Ramble, only me."), or nil where it is a dictation.
     public var isForRamble: (@MainActor (_ text: String, _ session: DictationSessionID) -> ForRamble?)?
@@ -3478,6 +3483,7 @@ public final class DictationController {
             return true
         }
         guard await isWorthReading() else { return }
+        if isAskedForEnglish?(session) == true { scope.expectEnglish() }
         note(
             LipsReport.reason(
                 recording.aimSigns, isInPieces: !recording.pieceSigns.isEmpty, hasEnglishModel: readers?.sureEnglish != nil
