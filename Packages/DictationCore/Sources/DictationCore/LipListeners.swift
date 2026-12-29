@@ -30,6 +30,9 @@ struct LipLook: Sendable {
     var sawNobody: @Sendable () -> Bool = { false }
     /// What is left of the longest a person waits for them (`LipPatience`).
     var left: @Sendable () -> Duration? = { nil }
+    /// Told what is written without the lips as soon as that is known, because the wait for
+    /// them can end at any moment.
+    var hasHeard: @Sendable (LipListeners.Said) -> Void = { _ in }
 }
 
 /// The ears in `LipTeam`: they say how likely a sentence is, and whose voice it was.
@@ -100,6 +103,7 @@ public struct LipListeners: Sendable {
             }
         }
         let withoutLips = (earsAgree ? second : possible(heard, in: samples)).map { Said(text: $0, byMouth: false) }
+        if let withoutLips { look.hasHeard(withoutLips) }
         guard let near = await likeness(samples).flatMap(Self.middle), let seen = await look.read() else { return withoutLips }
         let mayCount = look.mouth.mayCount(
             lips: seen.sentence, locked: first, english: second, following: own, likeness: near

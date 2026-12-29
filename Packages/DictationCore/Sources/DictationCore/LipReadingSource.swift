@@ -13,6 +13,8 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     /// What the takes so far say about whose mouth the camera sees.
     var mouth: KnownMouth { lock.withLock { nextMouth } }
     private var nextMouth: KnownMouth
+    /// The one that was forgotten last, and the last take that filmed it.
+    private var forgotten: (mouth: KnownMouth, upTo: UInt64)?
 
     private struct InFlight {
         let takeNumber: UInt64
@@ -38,8 +40,13 @@ public final class LipTakeCoordinator: @unchecked Sendable {
         }
     }
 
-    func mouth(for session: DictationSessionID) -> KnownMouth {
-        lock.withLock { practice == session ? nextMouth.forPractice() : nextMouth }
+    /// The mouth that was filmed. One that was forgotten since counts for nothing any more,
+    /// and the next one isn't it.
+    func mouth(for session: DictationSessionID, take: UInt64) -> KnownMouth {
+        lock.withLock {
+            if let forgotten, take <= forgotten.upTo { return forgotten.mouth }
+            return practice == session ? nextMouth.forPractice() : nextMouth
+        }
     }
 
     /// - Parameters:
@@ -49,9 +56,14 @@ public final class LipTakeCoordinator: @unchecked Sendable {
         nextMouth = KnownMouth(isKnownForGood: knowsMouth, remember: remember)
     }
 
-    /// The next mouth has to prove itself anew. A take that is still being read keeps the
-    /// old one, which can't be known any more.
-    public func forgetMouth() { lock.withLock { nextMouth = nextMouth.forgotten() } }
+    /// The next mouth has to prove itself anew. The takes until now keep the old one, which
+    /// can't be known any more, also where nobody has looked at their film yet.
+    public func forgetMouth() {
+        lock.withLock {
+            forgotten = (nextMouth, latestNumber)
+            nextMouth = nextMouth.forgotten()
+        }
+    }
 
     /// Whether the mouth is known for good.
     public var remembersMouth: Bool { mouth.isRemembered }
@@ -742,7 +754,7 @@ public enum LipReadingCoordinator {
 
         let answer = Promised<LipReadingPolicy.Resolution>()
         let giveUp: @Sendable () -> Void = { answer.give(today(.cancelled)) }
-        let mouth = coordinator?.mouth(for: sessionID) ?? KnownMouth()
+        let mouth = coordinator?.mouth(for: sessionID, take: takeNumber) ?? KnownMouth()
         if let coordinator,
            !coordinator.registerFlight(takeNumber: takeNumber, sessionID: sessionID, supersede: giveUp) {
             return today(.cancelled)
