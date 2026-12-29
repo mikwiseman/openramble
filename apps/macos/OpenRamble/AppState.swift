@@ -10265,6 +10265,7 @@ public final class AppState {
 
                 let observation = ring.poll(at: Date(), lastActivity: &lastVoicedAt,
                                             minimumDBFS: self.voiceLockGate.minEnrollmentRMSDBFS)
+                if observation.gone { return self.stopVoiceLockTeaching() }
                 let level = observation.level
                 if observation.active, feedback == .silence { feedback = nil }
                 if observation.silent {
@@ -11657,6 +11658,8 @@ final class VoiceLockTeachingRing: @unchecked Sendable {
     private var pending: [Float] = []
     private var currentLevel: Float = 0
     private var strongestNewRMS: Float = 0
+    private var hasNewBlock = false
+    private var lastBlockAt: Date?
 
     func append(_ samples: [Float]) {
         guard !samples.isEmpty else { return }
@@ -11667,6 +11670,7 @@ final class VoiceLockTeachingRing: @unchecked Sendable {
         lock.withLock {
             pending.append(contentsOf: samples)
             currentLevel = scaled
+            hasNewBlock = true
             if rms.isFinite { strongestNewRMS = max(strongestNewRMS, rms) }
         }
     }
@@ -11674,19 +11678,24 @@ final class VoiceLockTeachingRing: @unchecked Sendable {
     /// The pace bar shows the last block. A lesson may be quieter than the bar.
     /// Only clear on a pause if no fresh block reached this lesson's own input
     /// floor. The enrollment gate still judges the whole piece and its identity.
+    /// `gone`: not even silence comes, so the microphone was unplugged. One that
+    /// works sends blocks in a quiet room too.
     func poll(at now: Date, lastActivity: inout Date, minimumDBFS: Double)
-        -> (level: Float, active: Bool, silent: Bool) {
+        -> (level: Float, active: Bool, silent: Bool, gone: Bool) {
         let floor = Float(pow(10.0, minimumDBFS / 20))
         return lock.withLock {
             let active = strongestNewRMS >= floor
             strongestNewRMS = 0
             if active { lastActivity = now }
+            let lastBlock = hasNewBlock ? now : lastBlockAt ?? now
+            lastBlockAt = lastBlock
+            hasNewBlock = false
             let silent = now.timeIntervalSince(lastActivity) >= 6
             if silent {
                 pending.removeAll(keepingCapacity: true)
                 currentLevel = 0
             }
-            return (currentLevel, active, silent)
+            return (currentLevel, active, silent, now.timeIntervalSince(lastBlock) >= 6)
         }
     }
 

@@ -127,6 +127,7 @@ extension AppState {
 
                 let observation = ring.poll(at: Date(), lastActivity: &lastVoicedAt,
                                             minimumDBFS: floor)
+                if observation.gone { return self.stopVoiceLockTeaching() }
                 let level = observation.level
                 if observation.active, feedback == .silence { feedback = nil }
                 if observation.silent {
