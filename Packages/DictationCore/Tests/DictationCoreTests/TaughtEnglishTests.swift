@@ -94,6 +94,34 @@ final class TaughtEnglishTests: XCTestCase {
         XCTAssertNil(write(nil, isTaught: true))
     }
 
+    /// The first one missed most of what he said beside louder people. What it missed was
+    /// cut as a stranger's; now it stands, as long as it isn't much shorter.
+    func testAimedAtHimWhatWasWrittenForHimStands() {
+        let words = words("we should call")
+        func write(_ second: String?, isTaught: Bool = true, isAimed: Bool = true) -> String? {
+            var writer = LeadingEnglish(first: words, length: 6)
+            XCTAssertNotNil(writer.piece())
+            writer.take(second, isLocked: true, isTaught: isTaught, isAimed: isAimed)
+            return writer.outcome()?.text
+        }
+        let all = "We should call the printer tomorrow, and ask about the paper."
+        XCTAssertEqual(write(all), all)
+        XCTAssertEqual(write(all, isAimed: false), "We should call.")
+        XCTAssertEqual(write(all, isTaught: false), "We should call.", "written for everybody in the room")
+        XCTAssertNil(write("Nobody has seen it.", isAimed: false))
+        XCTAssertEqual(write("Nobody has seen it."), "Nobody has seen it.")
+        XCTAssertNil(write(""), "it failed")
+        XCTAssertNil(write(nil))
+    }
+
+    func testHalfAsManyWordsAreEnough() {
+        let five = ["One", "two,", "three", "four", "–", "five."]
+        XCTAssertTrue(TaughtEnglish.saysEnough("six seven eight", beside: five))
+        XCTAssertFalse(TaughtEnglish.saysEnough("six seven", beside: five))
+        XCTAssertFalse(TaughtEnglish.saysEnough(" … ", beside: []))
+        XCTAssertTrue(TaughtEnglish.saysEnough("six", beside: []))
+    }
+
     // MARK: At work
 
     private final class Heard: @unchecked Sendable {
@@ -109,11 +137,13 @@ final class TaughtEnglishTests: XCTestCase {
     /// lesson, and `loudest` how much the loudest voice of the recorded take is his.
     private func writing(
         _ text: String?, likeness: Float? = 0.6, loudest: Float = 0.1, free: String? = nil,
-        samples: [Float], early: EarlyEnglish? = nil, door: LeadingEnglishSource.Door = .loudest
+        samples: [Float], early: EarlyEnglish? = nil, door: LeadingEnglishSource.Door = .loudest,
+        isAimed: Bool = false
     ) -> EnglishWriting {
         var source = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         source.leadingEnglish = taught(text, likeness: likeness, loudest: loudest, free: free)
         source.leadingEnglish?.door = door
+        source.leadingEnglish?.isAimed = isAimed
         return EnglishWriting(source, samples: samples, early: early) { samples.map { $0 / 2 } }
     }
 
@@ -181,6 +211,42 @@ final class TaughtEnglishTests: XCTestCase {
         }
     }
 
+    /// Three microphones were aimed at him: any other text than the first one's is written
+    /// once more for him, and that is the take unless it is much shorter.
+    func testAimedAtHimAnotherTextIsWrittenForHim() async {
+        let other = "Has anybody seen where the bus to the station stops on a Sunday?"
+        let once = ["read 80000 at 0.25, for everybody"], twice = once + ["read 80000 at 0.25, for him"]
+        for (what, free, text, expected, notes) in [
+            ("the two agree", written, other, Optional(written), once),
+            ("the first one heard something else", "Nobody knows where the bus stops.", "He said that nobody has seen it.",
+             "He said that nobody has seen it.", twice),
+            ("the reading for him failed", "\(written) \(other)", "Nobody has.", written, twice),
+        ] {
+            let before = heard.notes.count
+            let writing = writing(text, loudest: 0.6, free: free, samples: samples, door: .aimed, isAimed: true)
+            writing.begin(first(printer))
+            let answer = await writing.finish(by: .now + .seconds(20))
+            XCTAssertEqual(answer?.writer?.outcome()?.text, expected, what)
+            XCTAssertEqual(Array(heard.notes.dropFirst(before)), notes, what)
+        }
+        // The door before knows nothing of that.
+        let before = writing("He said that nobody has seen it.", loudest: 0.6, free: "Nobody knows where the bus stops.",
+                             samples: samples, door: .early, isAimed: true)
+        before.begin(first(printer))
+        let answer = await before.finish(by: .now + .seconds(20))
+        XCTAssertNil(answer?.writer?.outcome()?.text)
+        XCTAssertEqual(heard.notes.last, once[0])
+        // Too long for two: one reading, and for him where he may not be the loudest.
+        let long = [Float](repeating: 0.5, count: 13 * 16_000)
+        for (loudest, isAimed, whom) in [(Float(0.4), true, "him"), (0.4, false, "everybody"), (0.6, true, "everybody")] {
+            let before = heard.notes.count
+            let writing = writing(written, loudest: loudest, free: other, samples: long, door: .aimed, isAimed: isAimed)
+            writing.begin(first(printer))
+            _ = await writing.finish(by: .now + .seconds(20))
+            XCTAssertEqual(Array(heard.notes.dropFirst(before)), ["read 208000 at 0.25, for \(whom)"])
+        }
+    }
+
     /// The person's words end long before the take does, and a stranger goes on. The
     /// whole take was looked at, and in a part of it nobody listens for the person.
     func testAShortTakeIsReadWholeWhereOthersAreHeard() async {
@@ -194,7 +260,7 @@ final class TaughtEnglishTests: XCTestCase {
 
     /// The wide one asks once, for him or for everybody, and is not in use.
     func testTheWideDoorNeverReadsTwice() async {
-        XCTAssertEqual(taught("", likeness: nil).door, .early)
+        XCTAssertEqual(taught("", likeness: nil).door, .aimed)
         let other = "Has anybody seen where the bus to the station stops on a Sunday?"
         for (loudest, whom) in [(Float(0.1), "him"), (0.22, "him"), (0.6, "everybody")] {
             let before = heard.notes.count

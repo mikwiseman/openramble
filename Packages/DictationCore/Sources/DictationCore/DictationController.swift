@@ -3090,7 +3090,9 @@ public final class DictationController {
 
         // An English take is written by the second recognizer, which begins as
         // soon as the first one has heard it once.
-        let writing = startWriting(bufferedSamples, source: readers, session: session)
+        var writers = readers
+        writers?.leadingEnglish?.isAimed = recording.aimSigns != nil
+        let writing = startWriting(bufferedSamples, source: writers, session: session)
         if let writing {
             currentTake?.addCancelHandler { [weak writing] in writing?.cancel() }
         } else {

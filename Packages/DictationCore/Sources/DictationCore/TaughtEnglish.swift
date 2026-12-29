@@ -18,6 +18,11 @@ import Foundation
 ///   failed, and the take is written without the second one.
 /// - It isn't? Then only others spoke, and nothing is written.
 ///
+/// Where three microphones were aimed at the person (`LeadingEnglishSource.Door.aimed`), the
+/// first question is an easier one. Beside louder people the first one misses the person's
+/// words more often than this one, and what it missed was taken out of the text as a
+/// stranger's. So there it is enough that the text isn't much shorter.
+///
 /// **The numbers were chosen on practice takes.** Another number is another rule.
 enum TaughtEnglish {
     /// So near to the person's own is his voice where he speaks at all.
@@ -229,6 +234,13 @@ enum TaughtEnglish {
         guard !second.isEmpty else { return false }
         return first.isEmpty
             || Double(distance(first, second)) <= far * Double(max(first.count, second.count))
+    }
+
+    /// Whether what was written for the person may stand where it was aimed at him, whatever
+    /// the first one heard: much less than that is a reading that failed.
+    static func saysEnough(_ text: String, beside first: [String]) -> Bool {
+        let first = first.count { !key($0).isEmpty }, second = keys(of: text).count
+        return second > 0 && 2 * second >= first
     }
 
     static func hasWords(_ text: String) -> Bool { !keys(of: text).isEmpty }
