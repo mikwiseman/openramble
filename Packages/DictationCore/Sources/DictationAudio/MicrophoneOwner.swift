@@ -118,7 +118,10 @@ final class MicrophoneOwner: @unchecked Sendable {
         lane.async { [self] in
             guard !press.isGone else { return }
             let wasThere = request != nil
-            let hasThree = bring(microphone, mayAsk: mayAsk && !press.isGone)
+            var microphone = microphone
+            // Looking can hang, too. Nobody asks for a take that listens already.
+            microphone.isFree = { [isFree = microphone.isFree] in isFree() && !press.isGone }
+            let hasThree = bring(microphone, mayAsk: mayAsk)
             if press.answer(hasThree) {
                 aiming += hasThree ? 1 : 0
             } else if hasThree, !wasThere {
@@ -126,6 +129,8 @@ final class MicrophoneOwner: @unchecked Sendable {
                 // hole of this change now, and would be quiet from here on.
                 close()
                 fail()
+            } else if hasThree, aiming == 0 {
+                close(after: isWanted ? keep : .zero)
             }
         }
         guard press.wait(limit) == true else { return nil }
@@ -148,7 +153,8 @@ final class MicrophoneOwner: @unchecked Sendable {
 
     private func bring(_ microphone: Microphone, mayAsk: Bool) -> Bool {
         turn += 1
-        if request != nil, !isOver, microphone.hasThree() { return true }
+        // Under a take that still closes, giving them back would tear a hole into this one.
+        if request != nil, !isOver || aiming > 0, microphone.hasThree() { return true }
         if aiming == 0 { close() }
         guard mayAsk, mayTry, request == nil, aiming + ordinary == 0, microphone.isFree() else { return false }
         return changing {
@@ -180,7 +186,9 @@ final class MicrophoneOwner: @unchecked Sendable {
         // of a call that came under the take, and it is quiet still. Our own microphone needs a
         // moment until it counts as stopped, on a busy Mac a longer one.
         for wait in [moment / 4, moment] {
-            lane.asyncAfter(deadline: .now() + wait / .seconds(1)) { [self] in makeWay() }
+            lane.asyncAfter(deadline: .now() + wait / .seconds(1)) { [self, turn] in
+                if turn == self.turn { makeWay() }
+            }
         }
     }
 
@@ -209,6 +217,8 @@ final class MicrophoneOwner: @unchecked Sendable {
         lane.async { [self] in
             isOver = request != nil
             fail()
+            // Told only after the take has left: nobody else would end it for a minute.
+            if aiming == 0 { close() }
         }
     }
 

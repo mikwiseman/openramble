@@ -714,7 +714,8 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
 
     /// Has the network ready before the first take that wants it.
     public func prepareToAim(then isReady: @escaping @Sendable () -> Void = {}) {
-        guard aimCheck(), keepers.loaded == nil else { return }
+        guard aimCheck() else { return }
+        guard keepers.loaded == nil else { return isReady() }
         let keepers = keepers
         Task.detached(priority: .utility) {
             keepers.load()

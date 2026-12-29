@@ -2011,6 +2011,10 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
                 microphone = try openOrdinary(device())
                 lease.adopt(microphone)
                 attachPauseStamp(microphone)
+                // It may have been called off meanwhile, and `mayBegin` has had its one answer.
+                guard !RecordingEngineStartContainment.shared.isCancelled(reservation) else {
+                    return .failure(.engineUnavailable("the take ended before the microphone opened"))
+                }
                 if !microphone.handlerMayFollowStart { try prepare(microphone) }
                 try microphone.start()
             }
@@ -6496,9 +6500,11 @@ public actor MicrophoneCapture: AudioCapturing {
             // The words come first, and until they are there Esc can still take it all back.
             let latest = ContinuousClock.now + Self.longestWaitToLearn
             while take.isInWork, .now < latest { try? await Task.sleep(for: .milliseconds(200)) }
-            guard !take.isDeleted else { return }
+            // Still not written: Esc can take it back, so it doesn't count.
+            guard !take.isInWork, !take.isDeleted else { return }
             provider.heard(samples, signs: signs)
-            if isReal { MicrophoneOwner.shared.want(provider.wantsThreeMicrophones()) }
+            // Aiming may have been switched off while the words were written.
+            if isReal, provider.isEnabled() { MicrophoneOwner.shared.want(provider.wantsThreeMicrophones()) }
         }
     }
 

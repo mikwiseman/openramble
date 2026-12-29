@@ -1260,7 +1260,7 @@ public final class DictationController {
             inserter.endTheReadWait()
         }
         if state == .inserting || (state == .transcribing && finalizationTask != nil && !cancellationRequested)
-            || (state == .preparing && deferredStopRequested && !cancellationRequested) {
+            || (state == .preparing && deferredStopRequested) {
             // The person goes on before the last take is done, or before it has begun.
             guard isEnabled, isModelReady, !isNextTakeOpen else { return }
             beginNextTake(handsFree: handsFree, target: snapshot())
@@ -7034,8 +7034,11 @@ public final class DictationController {
         take.disposition.requestDelete()
         forgetNextTake(at: index)
         let url: URL? = if case let .open(url, _) = take.microphone { url } else { nil }
+        // One that never had its turn has nothing to abort. The capture would throw away every
+        // take before it, too, and the first may still be on its way.
+        let hadItsTurn = if case .taken = take.microphone { false } else { true }
         Task.detached(priority: .userInitiated) { [capture, disposer] in
-            await capture.abortRecording(session: take.session, expectedURL: url)
+            if hadItsTurn { await capture.abortRecording(session: take.session, expectedURL: url) }
             if let recording = try? await take.recording?.value {
                 disposer.submit(recording.url)
             }

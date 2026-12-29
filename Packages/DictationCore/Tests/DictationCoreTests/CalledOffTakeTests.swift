@@ -44,6 +44,7 @@ final class CalledOffTakeTests: XCTestCase {
             }
             await gate?.pass()
             if !beginsAtOnce { try begin(session) }
+            if lock.withLock({ through.map { session <= $0 } ?? false }) { throw CancellationError() }
             return URL(fileURLWithPath: "/tmp/called-off.wav")
         }
 
@@ -52,7 +53,11 @@ final class CalledOffTakeTests: XCTestCase {
         }
 
         func abortRecording() async {}
-        func abortRecording(session _: DictationSessionID, expectedURL _: URL?) async {}
+        /// As `RecordingSessionTombstones`: whoever is thrown away takes everybody before with them.
+        private var through: DictationSessionID?
+        func abortRecording(session: DictationSessionID, expectedURL _: URL?) async {
+            lock.withLock { through = max(through ?? session, session) }
+        }
         func containRecording(session _: DictationSessionID, expectedURL _: URL?) async {}
     }
 
@@ -150,5 +155,40 @@ final class CalledOffTakeTests: XCTestCase {
         await wait("over") { controller.state == .idle && !controller.isNextTakeOpen }
         XCTAssertEqual(microphone.takesThatBegan, 1)
         XCTAssertEqual(notices.filter { $0.reason == .microphoneStartTimedOut }.count, 0)
+    }
+
+    /// The keyboard holds a tap's release back, and on a busy Mac gives it with the next press.
+    func testAPressInTheSameTurnAsTheLateRelease() async {
+        let gate = Gate(), microphone = Microphone(gates: [gate]), controller = controller(microphone)
+        press(controller)
+        await wait("macOS is asked") { microphone.isWaiting }
+        release(controller, after: .milliseconds(120))
+        press(controller)
+        await gate.open()
+        try? await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(microphone.takesThatBegan, 1)
+        release(controller, after: .seconds(2))
+        await wait("written") { controller.state == .idle && !controller.isNextTakeOpen }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted.count, 1)
+        XCTAssertEqual(notices.map(\.reason), [])
+    }
+
+    /// Esc takes back the second press, which never had a microphone. The first take stays.
+    func testEscOnAWaitingPressLeavesTheTakeBeforeIt() async {
+        let gate = Gate(), microphone = Microphone(gates: [gate], beginsAtOnce: true), controller = controller(microphone)
+        press(controller)
+        await wait("the microphone begins") { microphone.isWaiting }
+        release(controller, after: .milliseconds(600))
+        press(controller)
+        XCTAssertTrue(controller.isNextTakeOpen)
+        controller.cancel()
+        XCTAssertFalse(controller.isNextTakeOpen)
+        try? await Task.sleep(for: .milliseconds(50))
+        await gate.open()
+        await wait("over") { controller.state == .idle }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted.count, 1)
+        XCTAssertEqual(notices.map(\.message), [])
     }
 }
