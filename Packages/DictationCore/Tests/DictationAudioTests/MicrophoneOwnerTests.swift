@@ -106,6 +106,22 @@ final class MicrophoneOwnerTests: XCTestCase {
 
     // MARK: - Only after a dictation
 
+    /// A lesson hears one microphone. Its last line is over, and right after it the lesson.
+    func testTheLastLineOfALessonAsksForNothing() {
+        let mac = Mac(), owner = MicrophoneOwner(moment: .milliseconds(60), slip: .zero)
+        owner.want(false)
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: false))
+        let line = owner.sit()
+        mac.listen(true)
+        pause(0.05)
+        mac.listen(false)
+        line.leave()
+        pause(0.02)
+        owner.want(true)
+        pause(0.4)
+        XCTAssertTrue(mac.isOrdinary, "macOS is asked when the next dictation ends")
+    }
+
     /// A recording that ends, the switch in Settings, a lesson that is over: nobody dictated.
     func testOnlyATakeThatEndsAsks() {
         let mac = Mac(), owner = owner(keep: .milliseconds(40))

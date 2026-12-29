@@ -161,7 +161,8 @@ final class MicrophoneOwner: @unchecked Sendable {
             let isSlip = now() - begins < slip
             lane.async { [self] in
                 ordinary -= 1
-                if !isRecording { afterATake(isSlip: isSlip) { [self] in getReady() } }
+                // Nor after a lesson, which may be over a moment later.
+                if !isRecording, isWanted { afterATake(isSlip: isSlip) { [self] in getReady() } }
             }
         }
     }
