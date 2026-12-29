@@ -344,7 +344,7 @@ private struct SettingsRow: View {
         case .microphone: MicrophoneRow(state: state)
         case .whoIsHeard: HearsRow(state: state, window: window)
         case .voice: VoiceRow(state: state, window: window)
-        case .readsMyLips: ReadsMyLipsRow(state: state)
+        case .readsMyLips: ReadsMyLipsRow(state: state, window: window)
         case .learnMyLips: LearnMyLipsRow(state: state)
         case .liveWords: LiveWordsRow(state: state)
         case .wordsPlace: WordsPlaceRow(state: state)

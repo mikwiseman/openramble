@@ -555,6 +555,8 @@ private struct VoiceModelBlock: View {
 /// separate "Learn my lips" row directly under it where there is one.
 struct VoiceCameraChoiceRow: View {
     var state: AppState
+    /// To the lesson of the voice, from a page that isn't the lesson itself.
+    var teach: (() -> Void)?
     @State private var asksToForget = false
 
     var body: some View {
@@ -578,6 +580,7 @@ struct VoiceCameraChoiceRow: View {
                         Button(settings) { state.openCameraSettings() }
                             .buttonStyle(.pill)
                     }
+                    if let teach { VoiceForTheLips(state: state, teach: teach) }
                     if forgetsSums || state.knowsYourMouth {
                         // A mouth is known again after the next clear whisper, so nobody is asked twice.
                         Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
@@ -624,6 +627,22 @@ struct VoiceCameraChoiceRow: View {
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text(L10n.mac("The saved lip sums are removed from this Mac."))
+        }
+    }
+}
+
+/// The lips are switched on and have no voice to go by: one press puts that right.
+struct VoiceForTheLips: View {
+    var state: AppState
+    let teach: () -> Void
+
+    var body: some View {
+        if state.lipsNeedVoiceLock, state.lipsCameraRefusal == nil {
+            Button(state.knowsVoice ? HearsChoice.onlyMe.title() : HearsChoice.teachTitle()) {
+                if state.writeOnlyMe(true) { teach() }
+            }
+            .buttonStyle(.pill)
+            .disabled(state.dictationState != .idle || !state.isDiarizationModelAvailable)
         }
     }
 }

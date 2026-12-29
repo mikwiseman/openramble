@@ -148,7 +148,8 @@ struct AroundPage: View {
                             ZStack(alignment: .topLeading) {
                                 AroundWords(
                                     state: state, window: window, isAgain: isAgain, ear: ear, cafe: cafe,
-                                    localTrial: localTrial, isCompact: height < 700 || shape.isNarrow, blow: gust.blow
+                                    localTrial: localTrial, isCompact: height < 700 || shape.isNarrow, blow: gust.blow,
+                                    teach: { goOn(toTheLesson: true) }
                                 )
                                 .id(scene)
                                 .transition(.asymmetric(insertion: comes, removal: .identity))
@@ -255,6 +256,8 @@ private struct AroundWords: View {
     var localTrial: WelcomeLocalTrial
     let isCompact: Bool
     let blow: () -> Void
+    /// To the lesson of the voice.
+    let teach: () -> Void
 
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
@@ -394,7 +397,7 @@ private struct AroundWords: View {
     @ViewBuilder
     private var lips: some View {
         title(L10n.mac("It can read your lips too."), face: .hushes)
-        VoiceCameraChoiceRow(state: state)
+        VoiceCameraChoiceRow(state: state, teach: teach)
     }
 
     @ViewBuilder
@@ -781,6 +784,7 @@ extension AppState {
             knowsYourVoice: knowsVoice,
             canLearnYourVoice: isDiarizationModelAvailable,
             hasCafe: diarizationModelState.isReady && language != .hebrew,
+            heardTheCafe: cafeVisit != nil,
             canWhisper: GameRules.supports(language),
             readsLips: showsReadsMyLipsSetting,
             followsYou: ChangedMind.line(in: language.rawValue) != nil

@@ -425,6 +425,7 @@ struct VoiceRow: View {
 
 struct ReadsMyLipsRow: View {
     var state: AppState
+    let window: WindowModel
     @State private var asksToForget = false
 
     var body: some View {
@@ -436,6 +437,7 @@ struct ReadsMyLipsRow: View {
                 Button(settings) { state.openCameraSettings() }
                     .buttonStyle(.pill)
             }
+            VoiceForTheLips(state: state) { window.go(to: .teachVoice) }
             if forgetsSums || state.knowsYourMouth {
                 Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                     .buttonStyle(.pill)

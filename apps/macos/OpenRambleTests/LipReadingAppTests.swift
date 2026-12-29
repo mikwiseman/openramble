@@ -578,10 +578,32 @@ final class LipReadingAppTests: XCTestCase {
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
         XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, file.path)
         XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")), "the lips need a taught voice")
+        XCTAssertTrue(state.lipsNeedVoiceLock)
+        XCTAssertTrue(state.writeOnlyMe(true), "the press beside it leads into the lesson")
+        state.voiceLockEnabled = true
+        XCTAssertTrue(state.lipsNeedVoiceLock, "switched on, but nobody's voice is known")
         XCTAssertNil(state.eyesTakeSource())
 
         try FileManager.default.removeItem(at: file)
         XCTAssertNil(state.lipReadingSource())
+    }
+
+    /// A busy Mac writes a whisper without the lips, and the row says so until they are in time again.
+    func testTheRowKnowsThatTheLipsWereLate() async throws {
+        let state = try await configureReadyApp(
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock(), switchOn: true
+        )
+        XCTAssertFalse(state.lipsWereLate)
+        state.controller?.onLips?(false)
+        XCTAssertTrue(state.lipsWereLate)
+        state.controller?.onLips?(true)
+        XCTAssertFalse(state.lipsWereLate)
+        state.controller?.onLips?(false)
+        state.readsMyLips = false
+        XCTAssertFalse(state.lipsWereLate)
+        for language in AppLanguage.allCases where language != .english {
+            XCTAssertNotEqual(ReadsMyLipsCopy.tooBusy(language: language), ReadsMyLipsCopy.tooBusy(language: .english), "\(language)")
+        }
     }
 
     func testReleaseBuildIgnoresHiddenSwitchAndDoesZeroWork() async throws {

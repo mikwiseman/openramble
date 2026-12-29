@@ -43,6 +43,8 @@ struct AroundFacts: Equatable, Sendable {
     var canLearnYourVoice = false
     /// There is a recording of a café in this language.
     var hasCafe = false
+    /// The lesson has shown already what became of the voice in it.
+    var heardTheCafe = false
     var canWhisper = false
     var readsLips = false
     /// Ramble follows a change of mind in the language of the app.
@@ -80,8 +82,8 @@ struct AroundWalk: Equatable, Sendable {
         seen.insert(scene)
         seen.formUnion(skipped)
         if toTheLesson { wantsLesson = true }
-        // The lesson ends in the café by itself.
-        if scene == .lesson, facts.knowsTheWords { seen.insert(.cafe) }
+        // The lesson ends in the café by itself, unless somebody is through before it is mixed.
+        if scene == .lesson, facts.heardTheCafe { seen.insert(.cafe) }
         scene = AroundScene.allCases.first { !seen.contains($0) && isOpen($0, facts) } ?? .done
     }
 
