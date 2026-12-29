@@ -1958,6 +1958,8 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
     private let reservation: RecordingEngineStartReservation
     private let device: @Sendable () -> AudioDeviceID?
     private let open: CaptureInputOpener
+    private let openOrdinary: CaptureInputOpener
+    private let mayBegin: @Sendable () -> Bool
     private let lease: RecordingEngineShutdownLease
     private let attachPauseStamp: @Sendable (any CaptureInput) -> Void
     private let prepare: Prepare
@@ -1966,6 +1968,8 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
         reservation: RecordingEngineStartReservation,
         device: @escaping @Sendable () -> AudioDeviceID?,
         open: @escaping CaptureInputOpener,
+        openOrdinary: @escaping CaptureInputOpener,
+        mayBegin: @escaping @Sendable () -> Bool,
         lease: RecordingEngineShutdownLease,
         attachPauseStamp: @escaping @Sendable (any CaptureInput) -> Void = { _ in },
         prepare: @escaping Prepare
@@ -1973,6 +1977,8 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
         self.reservation = reservation
         self.device = device
         self.open = open
+        self.openOrdinary = openOrdinary
+        self.mayBegin = mayBegin
         self.lease = lease
         self.attachPauseStamp = attachPauseStamp
         self.prepare = prepare
@@ -1980,7 +1986,7 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
 
     func run() -> Result<Void, AudioCaptureError> {
         do {
-            let microphone = try open(device())
+            var microphone = try open(device())
             // From here on, whatever happens, this microphone is closed by
             // the lease and by nobody else.
             lease.adopt(microphone)
@@ -1994,10 +2000,20 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
             // Starting now would light the microphone after the person was
             // told "Dictation was stopped". Its abandon closes it unstarted,
             // and the containment ignores this result.
-            guard !RecordingEngineStartContainment.shared.isCancelled(reservation) else {
+            guard !RecordingEngineStartContainment.shared.isCancelled(reservation), mayBegin() else {
                 return .failure(.engineUnavailable("the take ended before the microphone opened"))
             }
-            try microphone.start()
+            do {
+                try microphone.start()
+            } catch where microphone is any ThreeMicTaggedCaptureInput && microphone.handlerMayFollowStart {
+                // macOS showed the three and didn't let them begin. Nobody loses a take to them.
+                microphone.stop()
+                microphone = try openOrdinary(device())
+                lease.adopt(microphone)
+                attachPauseStamp(microphone)
+                if !microphone.handlerMayFollowStart { try prepare(microphone) }
+                try microphone.start()
+            }
             if microphone.handlerMayFollowStart { try prepare(microphone) }
             return .success(())
         } catch let error as AudioCaptureError {
@@ -2499,8 +2515,8 @@ final class DeviceContinuity: @unchecked Sendable {
     /// silence and a leaping clock for one reason alone: macOS has switched it off.
     func begin(with kind: MicrophoneKind, onHole: (@Sendable () -> Void)? = nil) {
         lock.withLock {
-            next = nil
-            extraLost += holes?.missing ?? .zero
+            extraLost = totalLost
+            (next, missing) = (nil, 0)
             (holes, self.onHole) = (kind == .builtIn ? MicrophoneHoles() : nil, onHole)
         }
     }
@@ -2533,12 +2549,13 @@ final class DeviceContinuity: @unchecked Sendable {
         lock.withLock { extraLost += duration }
     }
 
-    var lost: Duration {
-        lock.withLock {
-            let sampleLoss: Duration = sampleRate > 0 ? .seconds(Double(missing) / sampleRate) : .zero
-            // The clock knows of a gap in the samples, too: the longer of the two is true.
-            return max(sampleLoss, holes?.missing ?? .zero) + extraLost
-        }
+    var lost: Duration { lock.withLock { totalLost } }
+
+    /// Under the lock.
+    private var totalLost: Duration {
+        let sampleLoss: Duration = sampleRate > 0 ? .seconds(Double(missing) / sampleRate) : .zero
+        // The clock knows of a gap in the samples, too: the longer of the two is true.
+        return max(sampleLoss, holes?.missing ?? .zero) + extraLost
     }
 }
 
@@ -4397,6 +4414,10 @@ public actor MicrophoneCapture: AudioCapturing {
     private let preferredInputDevice: @Sendable () -> AudioDeviceID?
     /// Opens the microphone for one take, at the key-down and never earlier.
     private let openInput: CaptureInputOpener
+    private let calledOff = CalledOffStarts()
+    /// Goes through the finished takes one after the other (`noteHowTheySpoke`).
+    private var learning: Task<Void, Never>?
+    private static let longestWaitToLearn: Duration = .seconds(60)
     /// Optional live microphone feed published by an active `MeetingCapture`.
     /// Reused on normal starts so dictation never contends with a background
     /// recording on Bluetooth/Core Audio, and bypassed on stall recovery.
@@ -5294,20 +5315,23 @@ public actor MicrophoneCapture: AudioCapturing {
         let directOpen = openInput
         let threeMicOpener = openThreeMicInput
         let resolvePreferred = preferredInputDevice
+        let calledOff = calledOff
         let openWithShared: CaptureInputOpener = { device in
             if let shared = sharedFeed?.openSharedInput(for: device) {
                 return shared
             }
-            // When the hidden three-mic switch is OFF (`activeThreeMicProvider == nil`),
-            // not one call differs from today's single-channel path.
-            // Whoever speaks aloud has the ordinary microphone, unless the three are still there.
-            if let provider = activeThreeMicProvider,
-               provider.wantsThreeMicrophones() || threeMicOpener == nil && ThreeMicMode.shared.isOn {
+            // With the switch off nothing here is asked, and `directOpen` is every take's way.
+            if let provider = activeThreeMicProvider, threeMicOpener == nil || provider.wantsThreeMicrophones() {
                 let opener = threeMicOpener ?? { preferred, enabled, hasShared in
                     ThreeMicCaptureInput.openIfEligible(
                         preferredDevice: preferred,
                         isFeatureEnabled: enabled,
                         hasSharedFeed: hasShared,
+                        isWhisperer: provider.wantsThreeMicrophones(),
+                        isOver: {
+                            calledOff.isOver(session)
+                                || RecordingEngineStartContainment.shared.isCancelled(startReservation)
+                        },
                         resolvePreferredDevice: resolvePreferred
                     )
                 }
@@ -5322,6 +5346,10 @@ public actor MicrophoneCapture: AudioCapturing {
             reservation: startReservation,
             device: preferredInputDevice,
             open: openWithShared,
+            openOrdinary: { device in
+                threeMicOpener == nil ? try CaptureInputs.open(device, followsFirstChannel: true) : try directOpen(device)
+            },
+            mayBegin: { calledOff.mayBegin(session) },
             lease: shutdownLease,
             attachPauseStamp: { microphone in
                 microphone.attachPauseStampTarget { pauseGate.attachStampSink($0) }
@@ -5331,7 +5359,7 @@ public actor MicrophoneCapture: AudioCapturing {
                 guard inputFormat.sampleRate > 0 else {
                     throw AudioCaptureError.engineUnavailable("microphone unavailable")
                 }
-                let heardAHole: @Sendable () -> Void = { ThreeMicMode.shared.heardAHole() }
+                let heardAHole: @Sendable () -> Void = { MicrophoneOwner.shared.heardAHole() }
                 continuity.begin(with: microphone.kind, onHole: microphone is ThreeMicCaptureInput ? heardAHole : nil)
                 let handler: StampedCaptureHandler
                 if let provider = activeThreeMicProvider,
@@ -6451,27 +6479,40 @@ public actor MicrophoneCapture: AudioCapturing {
         }
 
         context.freezeRecoveryLease.release()
-        noteHowTheySpoke(in: recording)
+        noteHowTheySpoke(in: recording, by: context.disposition)
         return recording
     }
 
-    /// Whether this take was whispered decides about the microphones of the next one.
-    private func noteHowTheySpoke(in recording: CapturedRecording) {
+    /// Whether this take was whispered decides about the microphones of the next one. Takes
+    /// count in the order in which they were said, and one that the person threw away doesn't.
+    private func noteHowTheySpoke(in recording: CapturedRecording, by take: RecordingDisposition) {
         guard let provider = threeMicProvider, provider.isEnabled(), recording.microphone?.kind == .builtIn,
               let samples = recording.samples else { return }
         let signs = recording.aimSigns.map { [$0] } ?? recording.pieceSigns.map { $0.signs }
         let isReal = openThreeMicInput == nil
-        Task.detached(priority: .utility) {
-            // The words come first.
-            if signs.isEmpty { try? await Task.sleep(for: .seconds(1)) }
+        let before = learning
+        learning = Task.detached(priority: .utility) {
+            await before?.value
+            // The words come first, and until they are there Esc can still take it all back.
+            let latest = ContinuousClock.now + Self.longestWaitToLearn
+            while take.isInWork, .now < latest { try? await Task.sleep(for: .milliseconds(200)) }
+            guard !take.isDeleted else { return }
             provider.heard(samples, signs: signs)
-            if isReal { ThreeMicMode.shared.want(provider.wantsThreeMicrophones()) }
+            if isReal { MicrophoneOwner.shared.want(provider.wantsThreeMicrophones()) }
         }
     }
 
     /// The next take is expected to be a whisper: what asks macOS for the three microphones
     /// is made now, so that the take waits less for them. Nobody hears it.
-    public static func getThreeMicrophonesReady() { ThreeMicMode.shared.want(true) }
+    public static func getThreeMicrophonesReady() { MicrophoneOwner.shared.want(true) }
+
+    /// Aiming was switched off.
+    public static func stopWantingThreeMicrophones() { MicrophoneOwner.shared.want(false) }
+
+    /// The screen was locked, or the Mac goes to sleep.
+    public static func letThreeMicrophonesGo() { MicrophoneOwner.shared.letGo() }
+
+    public nonisolated func callOffStart(of session: DictationSessionID) -> Bool { calledOff.callOff(session) }
 
     public func takeBufferedSamples() async -> [Float]? {
         guard let samples = legacyBufferedSamples, !samples.isEmpty else { return nil }

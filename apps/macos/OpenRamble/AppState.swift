@@ -6036,6 +6036,7 @@ public final class AppState {
         gameRunner?.interrupt()
         stopVoiceLockTeaching()
         cancelLipCameraCapture()
+        MicrophoneCapture.letThreeMicrophonesGo()
     }
 
     private func forgetKeyGestures() {
@@ -6061,6 +6062,7 @@ public final class AppState {
         gameRunner?.interrupt()
         stopVoiceLockTeaching()
         cancelLipCameraCapture()
+        MicrophoneCapture.letThreeMicrophonesGo()
         diagnostics.record(.systemSleeping)
         switch dictationState {
         case .listening:
@@ -10338,6 +10340,8 @@ public final class AppState {
             let inputLevel = await Self.inputLevel(of: input)
             // Stopped meanwhile: the microphone must not open any more.
             guard !Task.isCancelled else { return }
+            await MicrophoneAudioSource.makeReady(preferredInputDeviceID: input)
+            guard !Task.isCancelled else { return }
             let source = MicrophoneAudioSource(preferredInputDeviceID: input)
             do {
                 try source.start(
@@ -10605,6 +10609,8 @@ public final class AppState {
         let hasVoice = voiceLockEnabled && !isReadingLines && diarizationModelState.isReady
             && diarizationModelDirectory != nil && !readyProfiles.isEmpty
         threeMicProvider?.knowsVoice = hasVoice
+        // Switched off within the minute after a whisper: the ordinary microphone comes back now.
+        if !isTrying(.aimAtMe) { MicrophoneCapture.stopWantingThreeMicrophones() }
         threeMicProvider?.prepareToAim { [weak provider = threeMicProvider] in
             guard let provider, provider.aims(), provider.wantsThreeMicrophones() else { return }
             MicrophoneCapture.getThreeMicrophonesReady()

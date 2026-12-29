@@ -81,7 +81,7 @@ public final class RecordingDisposition: @unchecked Sendable {
 
     /// The controller still waits for this take's words. Until then recovery
     /// neither moves nor removes its files.
-    var isInWork: Bool { lock.withLock { inWork } }
+    public var isInWork: Bool { lock.withLock { inWork } }
     func beginWork() { lock.withLock { inWork = true } }
     func endWork() { lock.withLock { inWork = false } }
 
@@ -505,6 +505,11 @@ public protocol AudioCapturing: Sendable {
     /// Synthetic silence seam samples inserted when pausing (`6_400` = 400 ms).
     var pauseSeamSamples: Int { get }
 
+    /// The key of a take is up, or the take is over in another way. `true`: its microphone
+    /// hasn't begun to listen, and now never will, so nothing of what is said after the key
+    /// can get into the take. Answers at once, whatever the microphone waits for.
+    func callOffStart(of session: DictationSessionID) -> Bool
+
     /// Start recording. Returns the address of the file it goes to.
     ///
     /// The implementation must begin device startup promptly without blocking
@@ -632,6 +637,7 @@ public protocol AudioCapturing: Sendable {
 extension AudioCapturing {
     public var hasPendingPreservation: Bool { false }
     public func setPaused(_ paused: Bool) -> Bool { false }
+    public func callOffStart(of session: DictationSessionID) -> Bool { false }
     public var recordedSampleCount: Int { 0 }
     public var pauseSeamSamples: Int { 6_400 }
 

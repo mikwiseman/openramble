@@ -127,12 +127,21 @@ enum CaptureInputs {
     /// See `HALCaptureInput.followTheFirstChannel`.
     static func open(_ device: AudioDeviceID?, followsFirstChannel: Bool) throws -> any CaptureInput {
         kept.watchSystem()
+        // Two property reads, about 40 µs. No other microphone has anything to do with the three.
+        let isBuiltIn = (device ?? MicrophoneAudioSource.defaultInputDevice()).map {
+            transportType(of: $0) == kAudioDeviceTransportTypeBuiltIn
+        } ?? false
+        let seat = isBuiltIn ? MicrophoneOwner.shared.sit() : nil
         if let input = kept.reopen(for: device), !followsFirstChannel || input.format.channelCount == 1 {
             if followsFirstChannel { input.followTheFirstChannel() }
+            input.keep(seat)
             return input
         }
-        if let input = HALCaptureInput(device: device, followsFirstChannel: followsFirstChannel) { return input }
-        return try EngineCaptureInput(device: device)
+        if let input = HALCaptureInput(device: device, followsFirstChannel: followsFirstChannel) {
+            input.keep(seat)
+            return input
+        }
+        return try EngineCaptureInput(device: device, seat: seat)
     }
 
     /// The device's own stream format, as an I/O proc hands it over.
@@ -707,6 +716,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     private var procID: AudioDeviceIOProcID
     private var take: Take?
     private var drainingTake: Take?
+    private var seat: MicrophoneOwner.Seat?
     /// A start has succeeded: the I/O proc works, and may be kept.
     private var proven = false
     /// Its device disappeared or changed format: it is never kept again.
@@ -877,6 +887,16 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         return status == noErr ? made : nil
     }
 
+    /// As long as the take listens, or is about to.
+    func keep(_ seat: MicrophoneOwner.Seat?) { lock.withLock { self.seat = seat } }
+
+    private func leaveSeat() {
+        lock.withLock { () -> MicrophoneOwner.Seat? in
+            defer { seat = nil }
+            return seat
+        }?.leave()
+    }
+
     /// Before `start`. macOS may go over to several channels under it, or back to one, when
     /// a call begins or ends: it goes on with the first of them, in this take and the next.
     func followTheFirstChannel() {
@@ -1014,6 +1034,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     func stop() {
         stopDefaultInputListening()
         AudioDeviceStop(device, lock.withLock { procID })
+        leaveSeat()
         let (take, keep): (Take?, Bool) = lock.withLock {
             let current = self.take
             self.take = nil
@@ -1137,6 +1158,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         guard let procID else { return }
         stopListening()
         AudioDeviceDestroyIOProcID(device, procID)
+        leaveSeat()
     }
 
     /// The device's I/O cycle in frames; 512 when it will not say.
@@ -1185,8 +1207,10 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
     private var observer: NSObjectProtocol?
     private var tapped = false
     private var stopped = false
+    private let seat: MicrophoneOwner.Seat?
 
-    init(device: AudioDeviceID?) throws {
+    init(device: AudioDeviceID?, seat: MicrophoneOwner.Seat? = nil) throws {
+        self.seat = seat
         input = engine.inputNode
         // Point the engine at the chosen microphone before anything reads a
         // format from it. After that the node has already negotiated with a
@@ -1337,6 +1361,7 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
         }
         engine.stop()
         if hadTap { input.removeTap(onBus: 0) }
+        seat?.leave()
     }
 
     /// Refuses loudly rather than recording from the wrong microphone. Someone

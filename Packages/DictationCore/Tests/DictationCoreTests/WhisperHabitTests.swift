@@ -49,4 +49,11 @@ final class WhisperHabitTests: XCTestCase {
         habit.expect()
         XCTAssertTrue(habit.isWhispering)
     }
+
+    /// A breath looks like a whisper, and an hour with others says little about the next take.
+    func testOnlyTakesOfAnOrdinaryLengthTeachIt() {
+        for (seconds, learns) in [(0.4, false), (0.99, false), (1, true), (12, true), (300, true), (301, false)] {
+            XCTAssertEqual(WhisperHabit.learns(from: seconds), learns, "\(seconds) s")
+        }
+    }
 }

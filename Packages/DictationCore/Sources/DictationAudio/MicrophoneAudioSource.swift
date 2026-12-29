@@ -44,6 +44,7 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
     private var runningDeviceID: AudioDeviceID?
     private var runningKind: MicrophoneKind = .other
     private var session: Session = .idle
+    private var seat: MicrophoneOwner.Seat?
     private var defaultInputListener: AudioObjectPropertyListenerBlock?
     private var deviceListener: AudioObjectPropertyListenerBlock?
     private var listenedDevice: AudioDeviceID?
@@ -90,8 +91,12 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         guard case .idle = session else { throw MeetingSourceFailure.startFailed("already running") }
 
         let preferred = preferredInputDeviceID
+        let seat = Self.sit(for: preferred)
+        defer { if case .idle = session {} else { self.seat = seat } }
         do {
-            try startHAL(preferred: preferred, onBlock: onBlock, onFailure: onFailure)
+            try startHAL(
+                preferred: preferred, isQuiet: seat?.isQuiet ?? false, onBlock: onBlock, onFailure: onFailure
+            )
         } catch let failure as MeetingSourceFailure {
             if case .startFailed(let message) = failure, message.contains("exclusive access") {
                 throw failure
@@ -121,17 +126,38 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         session = .idle
         runningDeviceID = nil
         runningKind = .other
+        seat?.leave()
+        seat = nil
+    }
+
+    /// A recording hears one channel, and a change under it would tear a hole into it.
+    private static func sit(for preferred: AudioDeviceID?) -> MicrophoneOwner.Seat? {
+        guard let device = preferred ?? defaultInputDevice(),
+              CaptureInputs.transportType(of: device) == kAudioDeviceTransportTypeBuiltIn else { return nil }
+        return MicrophoneOwner.shared.sit(isRecording: true)
+    }
+
+    /// Before `start` on the main thread: after a whisper macOS can take a third of a second
+    /// to give the ordinary microphone back, and the window mustn't stand still for it.
+    public static func makeReady(preferredInputDeviceID: AudioDeviceID?) async {
+        await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .userInteractive).async {
+                sit(for: preferredInputDeviceID)?.leave()
+                done.resume()
+            }
+        }
     }
 
     // MARK: - HAL
 
+    /// - Parameter isQuiet: a take is aiming with the three microphones. When it is over their
+    ///   number changes, and the recording opens its microphone again.
     private func startHAL(
         preferred: AudioDeviceID?,
+        isQuiet: Bool,
         onBlock: @escaping @Sendable (MeetingAudioBlock) -> Void,
         onFailure: @escaping @Sendable (MeetingSourceFailure) -> Void
     ) throws {
-        // A recording hears one channel. The change back would tear a hole into its start.
-        ThreeMicMode.shared.giveBack()
         guard let device = preferred ?? Self.defaultInputDevice(), device != 0 else {
             throw MeetingSourceFailure.unavailable("microphone unavailable")
         }
@@ -185,7 +211,7 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
                 return
             }
             guard buffer.frameLength > 0 else { return }
-            let samples: [Float]
+            var samples: [Float]
             do {
                 samples = try MicrophoneCapture.extractSamples(from: buffer, using: converter, target: target)
             } catch {
@@ -196,6 +222,7 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
                 return
             }
             guard !samples.isEmpty else { return }
+            if isQuiet { for index in samples.indices { samples[index] = ThreeMicSettings.raised(samples[index]) } }
             let stamp = inputTime.pointee
             let host: UInt64? = stamp.mFlags.contains(.hostTimeValid)
                 ? UInt64(AVAudioTime.seconds(forHostTime: stamp.mHostTime) * 1_000_000_000)

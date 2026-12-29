@@ -141,7 +141,10 @@ final class OreKeeperTests: XCTestCase {
         provider.expectWhisper()
         XCTAssertTrue(provider.wantsThreeMicrophones())
         let voice = try XCTUnwrap(AimSigns([0, 0, 0, 1, 0, 0]))
-        for _ in 0..<2 { provider.heard([], signs: [voice]) }
+        let second = [Float](repeating: 0, count: 16_000)
+        for _ in 0..<2 { provider.heard(Array(second.dropFirst()), signs: [voice]) }
+        XCTAssertTrue(provider.wantsThreeMicrophones(), "too short to say anything")
+        for _ in 0..<2 { provider.heard(second, signs: [voice]) }
         XCTAssertFalse(provider.wantsThreeMicrophones())
         XCTAssertEqual(kept.withLock { $0 }, [true, false])
         XCTAssertTrue(OreThreeMicProvider(

@@ -17,8 +17,14 @@ public struct WhisperHabit: Sendable, Equatable {
     static let fromOneMicrophone = 0.1
     /// Some whispers have a little voice in them. One of those doesn't end it.
     static let spokenEnds = 2
+    /// A breath or a cough looks like a whisper, and an hour with other people says little
+    /// about the next sentence.
+    static let telling: ClosedRange<TimeInterval> = 1...300
 
     public init(isWhispering: Bool = false) { self.isWhispering = isWhispering }
+
+    /// Whether a take of this length says anything about the next one.
+    public static func learns(from length: TimeInterval) -> Bool { telling.contains(length) }
 
     /// `signs` of a take, one for each of its pieces.
     public mutating func heard(_ signs: [AimSigns], fromOneMicrophone: Bool = false) {

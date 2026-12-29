@@ -692,10 +692,11 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     static let telling = 10 * 16_000
 
     public func heard(_ samples: [Float], signs: [AimSigns]) {
-        guard aimCheck(), let keeper = keepers.loaded else { return }
+        guard aimCheck(), WhisperHabit.learns(from: Double(samples.count) / 16_000),
+              let keeper = keepers.loaded else { return }
         if !signs.isEmpty { return change { $0.heard(signs) } }
         let one = Array(samples.prefix(Self.telling))
-        guard one.count >= 16_000, let signs = keeper.aim([one, one, one])?.signs else { return }
+        guard let signs = keeper.aim([one, one, one])?.signs else { return }
         change { $0.heard([signs], fromOneMicrophone: true) }
     }
 
