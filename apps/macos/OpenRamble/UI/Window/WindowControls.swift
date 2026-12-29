@@ -57,7 +57,7 @@ struct PillButtonStyle: ButtonStyle {
                 .frame(height: height)
                 .fixedSize(horizontal: true, vertical: false)
                 .modifier(PillFace(
-                    isGlass: isGlass, tint: style.kind == .ink ? Bauspiel.Palette.ink : nil, fill: fill(isPressed)
+                    isGlass: isGlass, paper: style.kind == .ink ? Bauspiel.Palette.ink : nil, fill: fill(isPressed)
                 ))
                 .overlay {
                     if contrast == .increased, style.kind != .ink, isEnabled {
@@ -91,13 +91,13 @@ struct PillButtonStyle: ButtonStyle {
 
     private struct PillFace: ViewModifier {
         let isGlass: Bool
-        let tint: Color?
+        let paper: Color?
         let fill: Color
 
         @ViewBuilder
         func body(content: Content) -> some View {
             if isGlass {
-                content.floats(tint: tint, answersPress: true)
+                content.floats(paper: paper, answersPress: true)
             } else {
                 content.background(fill, in: .capsule)
             }
