@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Törli a régebbi diktálásokat?";
-"Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that." = "A szöveg nélküli hang a kilépésig megmaradhat. A befejezetlen diktálások a menüben, a „Helyreállított felvételek” alatt várnak. A Ramble 7 nap után törli őket, vagy amikor legközelebb megnyitja.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ha nem lett belőle szöveg, a hang a kilépésig megmaradhat. A befejezetlen diktálások a menüben, a „Helyreállított felvételek” alatt várnak. A Ramble 7 nap után törli őket, vagy amikor legközelebb megnyitja.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "A mentett diktálások és hanganyaguk törlődnek, a rögzített diktálások és a „Helyreállított felvételek” mappában lévő hanganyagok is.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "A diktálások és a hangjuk %@ maradnak ezen a Macen, a régebbiek törlődnek. A kitűzöttek megmaradnak.";
 "Export or delete" = "Exportálás vagy törlés";
@@ -322,7 +322,7 @@
 "%@ in a row" = "%@ egymás után";
 
 /* ChosenPage */
-"%lld chosen" = "%lld kijelölve";
+"%lld selected" = "%lld kijelölve";
 
 /* WindowList */
 "Your dictations and recordings" = "Diktálásai és felvételei";
@@ -394,8 +394,8 @@
 "Ramble uses this word only where it fits." = "A Ramble csak ott használja ezt a szót, ahol illik.";
 
 /* Privacy & Credits */
-"Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations." = "A felvételei, az importált fájlok, a számai, a szótára és a hangja megmarad, és az is, amit a Ramble a diktálásaiból tanult.";
-"Your recordings, imported files, numbers, dictionary and voice stay." = "A felvételei, az importált fájlok, a számai, a szótára és a hangja megmarad.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "A törlés nem érinti a felvételeit, a fájljait, a szavai számát, a szótárát és a hangját. Az is megmarad, amit a Ramble a diktálásaiból tanult.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "A törlés nem érinti a felvételeit, a fájljait, a szavai számát, a szótárát és a hangját.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Nem sikerült teljesen törölni a hangját. A Ramble a következő indításkor újra próbálja.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Nem sikerült törölni, amit a Ramble az ajkairól tanult. A Ramble a következő indításkor újra próbálja.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Nem sikerült mindent törölni, amit a Ramble tanult. A Ramble a következő indításkor újra próbálja.";

@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Ștergeți dictările mai vechi?";
-"Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that." = "Sunetul fără text poate rămâne până când ieșiți din Ramble. Dictările neterminate așteaptă în „Înregistrări recuperate”. Ramble le șterge după 7 zile sau, dacă atunci este închis, la următoarea deschidere.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Dacă nu a ieșit niciun text, sunetul poate rămâne până când ieșiți din Ramble. Dictările neterminate așteaptă în meniu, la „Înregistrări recuperate”. Ramble le șterge după 7 zile sau la următoarea deschidere.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Se vor șterge dictările salvate și sunetul lor, inclusiv dictările fixate și sunetul din „Înregistrări recuperate”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dictările mai vechi de %@ și sunetul lor vor fi șterse de pe acest Mac. Cele fixate rămân.";
 "Export or delete" = "Export sau ștergere";
@@ -322,7 +322,7 @@
 "%@ in a row" = "%@ la rând";
 
 /* ChosenPage */
-"%lld chosen" = "Selectate: %lld";
+"%lld selected" = "Selectate: %lld";
 
 /* WindowList */
 "Your dictations and recordings" = "Ce ați dictat și înregistrat";
@@ -394,8 +394,8 @@
 "Ramble uses this word only where it fits." = "Ramble folosește cuvântul doar unde se potrivește.";
 
 /* Privacy & Credits */
-"Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations." = "Înregistrările, fișierele importate, cifrele, dicționarul și vocea dvs. rămân, la fel și ce a învățat Ramble din dictările dvs.";
-"Your recordings, imported files, numbers, dictionary and voice stay." = "Înregistrările, fișierele importate, cifrele, dicționarul și vocea dvs. rămân.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Dacă le ștergeți, înregistrările, fișierele, numărul de cuvinte, dicționarul și vocea dvs. rămân. Rămâne și ce a învățat Ramble din dictările dvs.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Dacă le ștergeți, înregistrările, fișierele, numărul de cuvinte, dicționarul și vocea dvs. rămân.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Vocea dvs. nu a putut fi ștearsă complet. Ramble va încerca din nou la următoarea pornire.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Nu s-a putut șterge ce a învățat Ramble despre buzele dvs. Ramble va încerca din nou la următoarea pornire.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Nu s-a putut șterge tot ce a învățat Ramble. Ramble va încerca din nou la următoarea pornire.";

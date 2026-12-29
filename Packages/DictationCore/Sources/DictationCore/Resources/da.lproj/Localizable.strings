@@ -852,7 +852,7 @@
 "Later" = "Senere";
 "Now the same, whispered. It takes about 12 seconds." = "Nu det samme, hvisket. Det tager omkring 12 sekunder.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Din stemme er gemt. Du kan også tilføje din hvisken senere i Indstillinger.";
-"Then Ramble understands your whisper better when others talk." = "Så forstår Ramble bedre din hvisken, når andre taler.";
+"Add your whisper, and Ramble understands it better when others talk." = "Tilføj din hvisken, så forstår Ramble den bedre, når andre taler.";
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Intet blev skrevet: Ramble kender ikke din hvisken endnu. Optagelsen ligger i Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Hvisker du? Ramble laver færre fejl, når den kender din hvisken.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Hvisker du på engelsk? En bedre talemodel laver færre fejl.";

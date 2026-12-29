@@ -852,7 +852,7 @@
 "Later" = "Myöhemmin";
 "Now the same, whispered. It takes about 12 seconds." = "Nyt sama kuiskaten. Tämä kestää noin 12 sekuntia.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Äänesi on tallennettu. Voit lisätä myös kuiskauksesi myöhemmin asetuksissa.";
-"Then Ramble understands your whisper better when others talk." = "Silloin Ramble ymmärtää kuiskauksesi paremmin, kun muut puhuvat.";
+"Add your whisper, and Ramble understands it better when others talk." = "Lisää kuiskauksesi, niin Ramble ymmärtää sitä paremmin, kun muut puhuvat.";
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Mitään ei kirjoitettu: Ramble ei vielä tunne kuiskaustasi. Tallenne on Ramblessa.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Kuiskaatko? Ramble tekee vähemmän virheitä, kun se tuntee kuiskauksesi.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Kuiskaatko englanniksi? Parempi puhemalli tekee vähemmän virheitä.";

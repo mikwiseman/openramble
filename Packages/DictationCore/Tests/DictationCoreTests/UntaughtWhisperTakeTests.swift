@@ -446,7 +446,7 @@ final class UntaughtWhisperTakeTests: XCTestCase {
             "Later",
             "Now the same, whispered. It takes about 12 seconds.",
             "Your voice is saved. You can add your whisper later in Settings, too.",
-            "Then Ramble understands your whisper better when others talk.",
+            "Add your whisper, and Ramble understands it better when others talk.",
             "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.",
         ]
         for key in keys {

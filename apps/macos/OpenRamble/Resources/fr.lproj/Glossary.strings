@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Supprimer les anciennes dictées ?";
-"Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that." = "L’audio sans texte peut rester jusqu’à ce que vous quittiez Ramble. Les dictées inachevées attendent dans « Enregistrements récupérés ». Ramble les supprime après 7 jours, ou à sa prochaine ouverture.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Si aucun texte n’est sorti, l’audio peut rester jusqu’à ce que vous quittiez Ramble. Les dictées inachevées attendent dans le menu, sous « Enregistrements récupérés ». Ramble les supprime après 7 jours, ou à sa prochaine ouverture.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Les dictées enregistrées et leur audio seront supprimés, y compris les dictées épinglées et l’audio du dossier « Enregistrements récupérés ».";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Les dictées de plus de %@ et leur audio seront supprimés de ce Mac. Les dictées épinglées restent.";
 "Export or delete" = "Exporter ou supprimer";
@@ -322,7 +322,7 @@
 "%@ in a row" = "%@ d’affilée";
 
 /* ChosenPage */
-"%lld chosen" = "Sélection : %lld";
+"%lld selected" = "Sélection : %lld";
 
 /* WindowList */
 "Your dictations and recordings" = "Vos dictées et enregistrements";
@@ -394,8 +394,8 @@
 "Ramble uses this word only where it fits." = "Ramble n’utilise ce mot que là où il convient.";
 
 /* Privacy & Credits */
-"Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations." = "Vos enregistrements, vos fichiers importés, vos chiffres, votre dictionnaire et votre voix restent, tout comme ce que Ramble a appris de vos dictées.";
-"Your recordings, imported files, numbers, dictionary and voice stay." = "Vos enregistrements, vos fichiers importés, vos chiffres, votre dictionnaire et votre voix restent.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Si vous les supprimez, vos enregistrements, vos fichiers, votre nombre de mots, votre dictionnaire et votre voix restent. Ce que Ramble a appris de vos dictées reste aussi.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Si vous les supprimez, vos enregistrements, vos fichiers, votre nombre de mots, votre dictionnaire et votre voix restent.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Impossible de supprimer complètement votre voix. Ramble réessaiera au prochain démarrage.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Impossible de supprimer ce que Ramble a appris sur vos lèvres. Ramble réessaiera au prochain démarrage.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Impossible de supprimer tout ce que Ramble a appris. Ramble réessaiera au prochain démarrage.";

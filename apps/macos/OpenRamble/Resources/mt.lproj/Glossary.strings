@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Tħassar id-dettaturi eqdem?";
-"Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that." = "Il-ħoss mingħajr test jista’ jibqa’ sakemm toħroġ minn Ramble. Id-dettaturi mhux mitmuma jistennew taħt “Reġistrazzjonijiet irkuprati”. Ramble iħassarhom wara 7 ijiem, jew meta jerġa’ jinfetaħ.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Jekk ma ħareġ l-ebda test, il-ħoss jista’ jibqa’ sakemm toħroġ minn Ramble. Id-dettaturi mhux mitmuma jistennew fil-menu taħt “Reġistrazzjonijiet irkuprati”. Ramble iħassarhom wara 7 ijiem, jew meta terġa’ tiftħu.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Jitħassru d-dettaturi ssejvjati u l-awdjo tagħhom, inklużi d-dettaturi miżmuma u l-awdjo fil-fowlder “Reġistrazzjonijiet irkuprati”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Id-dettaturi eqdem minn %@ u l-awdjo tagħhom jitneħħew minn dan il-Mac. Dawk miżmuma jibqgħu.";
 "Export or delete" = "Esporta jew ħassar";
@@ -322,7 +322,7 @@
 "%@ in a row" = "%@ wara xulxin";
 
 /* ChosenPage */
-"%lld chosen" = "Magħżula: %lld";
+"%lld selected" = "Magħżula: %lld";
 
 /* WindowList */
 "Your dictations and recordings" = "Id-dettaturi u r-reġistrazzjonijiet tiegħek";
@@ -394,8 +394,8 @@
 "Ramble uses this word only where it fits." = "Ramble juża din il-kelma biss fejn tgħodd.";
 
 /* Privacy & Credits */
-"Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations." = "Ir-reġistrazzjonijiet, il-fajls importati, in-numri, id-dizzjunarju u leħnek jibqgħu, u hekk ukoll dak li Ramble tgħallem mid-dettaturi tiegħek.";
-"Your recordings, imported files, numbers, dictionary and voice stay." = "Ir-reġistrazzjonijiet, il-fajls importati, in-numri, id-dizzjunarju u leħnek jibqgħu.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Jekk tħassarhom, ir-reġistrazzjonijiet, il-fajls, l-għadd ta’ kliem, id-dizzjunarju u leħnek jibqgħu. Jibqa’ wkoll dak li Ramble tgħallem mid-dettaturi tiegħek.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Jekk tħassarhom, ir-reġistrazzjonijiet, il-fajls, l-għadd ta’ kliem, id-dizzjunarju u leħnek jibqgħu.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Leħnek ma setax jitħassar għalkollox. Ramble jerġa’ jipprova d-darba li jmiss li jiftaħ.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Dak li Ramble tgħallem dwar xufftejk ma setax jitħassar. Ramble jerġa’ jipprova d-darba li jmiss li jiftaħ.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Ma setax jitħassar dak kollu li tgħallem Ramble. Ramble jerġa’ jipprova d-darba li jmiss li jiftaħ.";

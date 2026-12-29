@@ -22,7 +22,7 @@ struct KeepRow: View {
     /// distinction between history and recovery visible on the row.
     private var recoveryHint: String {
         L10n.mac(
-            "Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that."
+            "If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it."
         )
     }
 
@@ -112,8 +112,8 @@ struct EverythingRow: View {
         let errorHint = state.problem(of: .deleteAllHistory)
             ?? (state.historyClearFailed ? L10n.tr("Couldn’t delete your dictations.") : problem)
         let hint = errorHint ?? (state.lessons != nil || state.personalModel.directory != nil
-            ? L10n.mac("Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations.")
-            : L10n.mac("Your recordings, imported files, numbers, dictionary and voice stay."))
+            ? L10n.mac("Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too.")
+            : L10n.mac("Deleting them doesn’t touch your recordings, files, word count, dictionary or voice."))
         SettingRow(title: Setting.everything.title, hint: hint) {
             if state.isClearingHistory {
                 WritingSign().accessibilityLabel(L10n.tr("Working"))

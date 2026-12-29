@@ -852,7 +852,7 @@
 "Later" = "Pozneje";
 "Now the same, whispered. It takes about 12 seconds." = "Zdaj enako, šepetaje. Traja približno 12 sekund.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Vaš glas je shranjen. Tudi šepet lahko dodate pozneje, v Nastavitvah.";
-"Then Ramble understands your whisper better when others talk." = "Potem Ramble bolje razume vaš šepet, ko govorijo drugi.";
+"Add your whisper, and Ramble understands it better when others talk." = "Dodajte svoj šepet in Ramble ga bo bolje razumel, ko govorijo drugi.";
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nič ni zapisano: Ramble še ne pozna vašega šepeta. Posnetek je v Ramblu.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šepetate? Ramble dela manj napak, ko pozna vaš šepet.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Šepetate v angleščini? Boljši govorni model dela manj napak.";

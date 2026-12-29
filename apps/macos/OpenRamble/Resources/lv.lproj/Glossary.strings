@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Vai dzēst vecākus diktātus?";
-"Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that." = "Skaņa bez teksta var saglabāties, līdz aizverat Ramble. Nepabeigtie diktāti gaida pie „Atkoptie ieraksti”. Ramble tos dzēš pēc 7 dienām vai, ja tad nav atvērts, nākamajā atvēršanas reizē.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ja teksts neiznāca, skaņa var saglabāties, līdz aizverat Ramble. Nepabeigtie diktāti gaida izvēlnē pie „Atkoptie ieraksti”. Ramble tos dzēš pēc 7 dienām vai nākamajā atvēršanas reizē.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Tiks dzēsti saglabātie diktāti un to skaņa, arī piespraustie diktāti un skaņa mapē “Atkoptie ieraksti”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktāti, kas glabājas ilgāk nekā %@, un to audio tiks izdzēsti no šī Mac. Piespraustie paliks.";
 "Export or delete" = "Eksportēt vai dzēst";
@@ -322,7 +322,7 @@
 "%@ in a row" = "%@ pēc kārtas";
 
 /* ChosenPage */
-"%lld chosen" = "Izvēlēts: %lld";
+"%lld selected" = "Izvēlēts: %lld";
 
 /* WindowList */
 "Your dictations and recordings" = "Jūsu diktāti un ieraksti";
@@ -394,8 +394,8 @@
 "Ramble uses this word only where it fits." = "Ramble šo vārdu lieto tikai tur, kur tas iederas.";
 
 /* Privacy & Credits */
-"Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations." = "Jūsu ieraksti, importētie faili, skaitļi, vārdnīca un balss paliks. Paliks arī tas, ko Ramble iemācījies no jūsu diktātiem.";
-"Your recordings, imported files, numbers, dictionary and voice stay." = "Jūsu ieraksti, importētie faili, skaitļi, vārdnīca un balss paliks.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Dzēšana neskar jūsu ierakstus, failus, vārdu skaitu, vārdnīcu un balsi. Paliks arī tas, ko Ramble iemācījies no jūsu diktātiem.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Dzēšana neskar jūsu ierakstus, failus, vārdu skaitu, vārdnīcu un balsi.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Neizdevās pilnībā izdzēst jūsu balsi. Ramble mēģinās vēlreiz nākamajā palaišanas reizē.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Neizdevās izdzēst to, ko Ramble iemācījies par jūsu lūpām. Ramble mēģinās vēlreiz nākamajā palaišanas reizē.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Neizdevās izdzēst visu, ko Ramble iemācījās. Ramble mēģinās vēlreiz nākamajā palaišanas reizē.";

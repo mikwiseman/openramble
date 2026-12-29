@@ -852,7 +852,7 @@
 "Later" = "По-късно";
 "Now the same, whispered. It takes about 12 seconds." = "Сега същото, но шепнешком. Отнема около 12 секунди.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Гласът ви е запазен. Можете да добавите и шепота си по-късно в Настройки.";
-"Then Ramble understands your whisper better when others talk." = "Тогава Ramble разбира по-добре шепота ви, когато други говорят.";
+"Add your whisper, and Ramble understands it better when others talk." = "Добавете шепота си и Ramble ще го разбира по-добре, когато други говорят.";
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Нищо не е написано: Ramble още не познава шепота ви. Записът е в Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепнете? Ramble греши по-малко, след като опознае шепота ви.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Шепнете на английски? По-добър модел за реч прави по-малко грешки.";

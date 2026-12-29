@@ -852,7 +852,7 @@
 "Later" = "Plus tard";
 "Now the same, whispered. It takes about 12 seconds." = "Maintenant la même chose, en chuchotant. Cela prend environ 12 secondes.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Votre voix est enregistrée. Vous pourrez aussi ajouter votre chuchotement plus tard, dans Réglages.";
-"Then Ramble understands your whisper better when others talk." = "Ramble comprend alors mieux votre chuchotement quand d’autres parlent.";
+"Add your whisper, and Ramble understands it better when others talk." = "Ajoutez votre chuchotement, et Ramble le comprendra mieux quand d’autres parlent.";
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Rien n’a été écrit : Ramble ne connaît pas encore votre chuchotement. L’enregistrement est dans Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Vous chuchotez ? Ramble fait moins d’erreurs une fois qu’il connaît votre chuchotement.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Vous chuchotez en anglais ? Un meilleur modèle vocal fait moins d’erreurs.";

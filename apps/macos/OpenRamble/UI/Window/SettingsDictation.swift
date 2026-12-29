@@ -382,7 +382,7 @@ struct VoiceRow: View {
         case .all:
             var lines = [knownHint]
             if showsMissingWhisperHint {
-                lines.append(L10n.tr("Then Ramble understands your whisper better when others talk."))
+                lines.append(L10n.tr("Add your whisper, and Ramble understands it better when others talk."))
             }
             if state.cleanerNeedsLesson {
                 lines.append(L10n.mac("To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds."))

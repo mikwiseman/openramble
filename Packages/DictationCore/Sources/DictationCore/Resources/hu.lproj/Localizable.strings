@@ -852,7 +852,7 @@
 "Later" = "Később";
 "Now the same, whispered. It takes about 12 seconds." = "Most ugyanez suttogva. Körülbelül 12 másodpercig tart.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "A hangja el van mentve. A suttogását később is hozzáadhatja a Beállításokban.";
-"Then Ramble understands your whisper better when others talk." = "Így a Ramble jobban érti a suttogását, amikor mások beszélnek.";
+"Add your whisper, and Ramble understands it better when others talk." = "Adja hozzá a suttogását, és a Ramble jobban érti majd, amikor mások beszélnek.";
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Semmi sem lett leírva: a Ramble még nem ismeri a suttogását. A felvétel a Ramble-ben van.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Suttog? A Ramble kevesebbet hibázik, ha már ismeri a suttogását.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Angolul suttog? Egy jobb beszédmodell kevesebbet hibázik.";

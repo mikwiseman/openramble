@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Διαγραφή παλαιότερων υπαγορεύσεων;";
-"Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that." = "Ο ήχος χωρίς κείμενο μπορεί να μείνει μέχρι την έξοδο από το Ramble. Οι ημιτελείς υπαγορεύσεις περιμένουν στις «Ανακτημένες εγγραφές». Το Ramble τις διαγράφει μετά από 7 ημέρες ή όταν ανοίξει την επόμενη φορά.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Αν δεν βγήκε κείμενο, ο ήχος μπορεί να μείνει μέχρι την έξοδο από το Ramble. Οι ημιτελείς υπαγορεύσεις περιμένουν στο μενού, στις «Ανακτημένες εγγραφές». Το Ramble τις διαγράφει μετά από 7 ημέρες ή όταν το ανοίξετε την επόμενη φορά.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Θα διαγραφούν οι αποθηκευμένες υπαγορεύσεις και ο ήχος τους, μαζί με τις καρφιτσωμένες υπαγορεύσεις και τον ήχο στον φάκελο «Ανακτημένες εγγραφές».";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Οι υπαγορεύσεις άνω των %@ και ο ήχος τους διαγράφονται από αυτό το Mac. Οι καρφιτσωμένες μένουν.";
 "Export or delete" = "Εξαγωγή ή διαγραφή";
@@ -322,7 +322,7 @@
 "%@ in a row" = "%@ στη σειρά";
 
 /* ChosenPage */
-"%lld chosen" = "Επιλεγμένα: %lld";
+"%lld selected" = "Επιλεγμένα: %lld";
 
 /* WindowList */
 "Your dictations and recordings" = "Οι υπαγορεύσεις και οι εγγραφές σας";
@@ -394,8 +394,8 @@
 "Ramble uses this word only where it fits." = "Το Ramble βάζει τη λέξη μόνο όπου ταιριάζει.";
 
 /* Privacy & Credits */
-"Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations." = "Οι εγγραφές σας, τα αρχεία που εισαγάγατε, οι αριθμοί, το λεξικό και η φωνή σας παραμένουν, όπως και όσα έμαθε το Ramble από τις υπαγορεύσεις σας.";
-"Your recordings, imported files, numbers, dictionary and voice stay." = "Οι εγγραφές σας, τα αρχεία που εισαγάγατε, οι αριθμοί, το λεξικό και η φωνή σας παραμένουν.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Αν τις διαγράψετε, οι εγγραφές, τα αρχεία, ο αριθμός λέξεων, το λεξικό και η φωνή σας παραμένουν. Παραμένουν και όσα έμαθε το Ramble από τις υπαγορεύσεις σας.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Αν τις διαγράψετε, οι εγγραφές, τα αρχεία, ο αριθμός λέξεων, το λεξικό και η φωνή σας παραμένουν.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Δεν ήταν δυνατή η πλήρης διαγραφή της φωνής σας. Το Ramble θα δοκιμάσει ξανά στην επόμενη εκκίνηση.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Δεν ήταν δυνατή η διαγραφή όσων έμαθε το Ramble για τα χείλη σας. Το Ramble θα δοκιμάσει ξανά στην επόμενη εκκίνηση.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Δεν ήταν δυνατή η διαγραφή όλων όσων έμαθε το Ramble. Το Ramble θα δοκιμάσει ξανά στην επόμενη εκκίνηση.";

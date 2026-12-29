@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Vymazať staršie diktáty?";
-"Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that." = "Zvuk bez textu môže zostať, kým Ramble neukončíte. Nedokončené diktáty čakajú v priečinku „Obnovené nahrávky“. Ramble ich vymaže po 7 dňoch, alebo keď ho potom prvýkrát otvoríte.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ak nevznikol žiadny text, zvuk môže zostať, kým Ramble neukončíte. Nedokončené diktáty čakajú v menu pod „Obnovené nahrávky“. Ramble ich vymaže po 7 dňoch, alebo keď ho nabudúce otvoríte.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Vymažú sa uložené diktáty aj so zvukom vrátane pripnutých diktátov a zvuku v priečinku „Obnovené nahrávky“.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktáty staršie ako %@ aj ich nahrávky sa z tohto Macu odstránia. Pripnuté zostanú.";
 "Export or delete" = "Exportovať alebo vymazať";
@@ -322,7 +322,7 @@
 "%@ in a row" = "%@ po sebe";
 
 /* ChosenPage */
-"%lld chosen" = "Vybrané: %lld";
+"%lld selected" = "Vybrané: %lld";
 
 /* WindowList */
 "Your dictations and recordings" = "Vaše diktáty a nahrávky";
@@ -394,8 +394,8 @@
 "Ramble uses this word only where it fits." = "Ramble toto slovo použije len tam, kde sa hodí.";
 
 /* Privacy & Credits */
-"Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations." = "Vaše čísla, nahrávky, importované súbory, slovník a hlas zostanú, rovnako ako to, čo sa Ramble naučil z vašich diktátov.";
-"Your recordings, imported files, numbers, dictionary and voice stay." = "Vaše čísla, nahrávky, importované súbory, slovník a hlas zostanú.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Vymazanie sa netýka vašich nahrávok, súborov, počtu slov, slovníka ani hlasu. Zostane aj to, čo sa Ramble naučil z vašich diktátov.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Vymazanie sa netýka vašich nahrávok, súborov, počtu slov, slovníka ani hlasu.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Váš hlas sa nepodarilo úplne vymazať. Ramble to skúsi znova pri ďalšom spustení.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Nepodarilo sa vymazať, čo sa Ramble naučil o vašich perách. Ramble to skúsi znova pri ďalšom spustení.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Nepodarilo sa vymazať všetko, čo sa Ramble naučil. Ramble to skúsi znova pri ďalšom spustení.";

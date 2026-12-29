@@ -570,7 +570,7 @@ test("several are copied and deleted together", { skip }, async () => {
   await openRow(page, "take-3");
   await page.click('.row[data-id="take-1"]', { modifiers: ["Shift"] });
   await isOn(page, "chosen");
-  assert.equal(await text(page, ".sheet .title"), "3 chosen");
+  assert.equal(await text(page, ".sheet .title"), "3 selected");
   await page.click(at("copy"));
   assert.match(await copied(page), /^נפגש[^]+\n\nПоезд[^]+\n\nLet’s meet/);
   await page.click(at("delete"));
@@ -578,7 +578,7 @@ test("several are copied and deleted together", { skip }, async () => {
   assert.match(await text(page, ".record-note"), /Deleted 3 items\./);
   await page.click(does("undo"));
   await isOn(page, "chosen");
-  assert.equal(await text(page, ".sheet .title"), "3 chosen");
+  assert.equal(await text(page, ".sheet .title"), "3 selected");
 
   // Where there is nothing to copy, there is no Copy.
   await openRow(page, "take-4");

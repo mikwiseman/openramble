@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Poistetaanko vanhemmat sanelut?";
-"Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that." = "Ääni ilman tekstiä voi säilyä, kunnes lopetat Ramblen. Keskeneräiset sanelut odottavat kohdassa Palautetut tallenteet. Ramble poistaa ne 7 päivän kuluttua tai, jos se ei silloin ole auki, kun seuraavan kerran avaat sen.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Jos tekstiä ei syntynyt, ääni voi säilyä, kunnes lopetat Ramblen. Keskeneräiset sanelut odottavat valikossa kohdassa Palautetut tallenteet. Ramble poistaa ne 7 päivän kuluttua tai kun seuraavan kerran avaat sen.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Tallennetut sanelut ja niiden ääni poistetaan, myös kiinnitetyt sanelut ja kansion ”Palautetut tallenteet” äänitiedostot.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Yli %@ vanhat sanelut ja niiden äänet poistetaan tältä Macilta. Kiinnitetyt pysyvät tallessa.";
 "Export or delete" = "Vie tai poista";
@@ -322,7 +322,7 @@
 "%@ in a row" = "%@ peräkkäin";
 
 /* ChosenPage */
-"%lld chosen" = "%lld valittu";
+"%lld selected" = "%lld valittu";
 
 /* WindowList */
 "Your dictations and recordings" = "Sanelusi ja tallenteesi";
@@ -394,8 +394,8 @@
 "Ramble uses this word only where it fits." = "Ramble käyttää tätä sanaa vain silloin, kun se sopii.";
 
 /* Privacy & Credits */
-"Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations." = "Tallenteesi, tuomasi tiedostot, lukusi, sanastosi ja äänesi säilyvät, samoin se, mitä Ramble on oppinut saneluistasi.";
-"Your recordings, imported files, numbers, dictionary and voice stay." = "Tallenteesi, tuomasi tiedostot, lukusi, sanastosi ja äänesi säilyvät.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Poistaminen ei koske tallenteitasi, tiedostojasi, sanamäärääsi, sanastoasi eikä ääntäsi. Myös se, mitä Ramble on oppinut saneluistasi, säilyy.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Poistaminen ei koske tallenteitasi, tiedostojasi, sanamäärääsi, sanastoasi eikä ääntäsi.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Ääntäsi ei voitu poistaa kokonaan. Ramble yrittää uudelleen, kun se seuraavan kerran käynnistyy.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Ei voitu poistaa sitä, mitä Ramble on oppinut huulistasi. Ramble yrittää uudelleen, kun se seuraavan kerran käynnistyy.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Kaikkea opittua ei voitu poistaa. Ramble yrittää uudelleen seuraavalla käynnistyksellä.";

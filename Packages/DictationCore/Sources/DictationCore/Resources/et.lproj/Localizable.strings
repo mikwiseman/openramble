@@ -852,7 +852,7 @@
 "Later" = "Hiljem";
 "Now the same, whispered. It takes about 12 seconds." = "Nüüd sama asi sosinal. See võtab umbes 12 sekundit.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Teie hääl on salvestatud. Ka oma sosina saate hiljem seadetes lisada.";
-"Then Ramble understands your whisper better when others talk." = "Siis saab Ramble teie sosinast paremini aru, kui teised räägivad.";
+"Add your whisper, and Ramble understands it better when others talk." = "Lisage oma sosin ja Ramble saab sellest paremini aru, kui teised räägivad.";
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Midagi ei kirjutatud: Ramble ei tunne veel teie sosinat. Salvestis on Ramble’is.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Sosistate? Ramble eksib vähem, kui ta tunneb teie sosinat.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Sosistate inglise keeles? Parem kõnemudel teeb vähem vigu.";

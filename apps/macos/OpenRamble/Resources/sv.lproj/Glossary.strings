@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Radera äldre dikteringar?";
-"Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that." = "Ljud utan text kan finnas kvar tills du avslutar Ramble. Ofullständiga dikteringar väntar i ”Återställda inspelningar”. Ramble raderar dem efter 7 dagar, eller nästa gång appen öppnas därefter.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Om det inte blev någon text kan ljudet finnas kvar tills du avslutar Ramble. Ofullständiga dikteringar väntar i menyn under ”Återställda inspelningar”. Ramble raderar dem efter 7 dagar, eller nästa gång du öppnar appen.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Sparade dikteringar och deras ljud tas bort, även fästa dikteringar och ljud i ”Återställda inspelningar”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dikteringar äldre än %@ och deras ljud tas bort från den här Macen. De fastnålade blir kvar.";
 "Export or delete" = "Exportera eller radera";
@@ -322,7 +322,7 @@
 "%@ in a row" = "%@ i rad";
 
 /* ChosenPage */
-"%lld chosen" = "Markerade: %lld";
+"%lld selected" = "Markerade: %lld";
 
 /* WindowList */
 "Your dictations and recordings" = "Dina dikteringar och inspelningar";
@@ -394,8 +394,8 @@
 "Ramble uses this word only where it fits." = "Ramble använder bara det här ordet där det passar.";
 
 /* Privacy & Credits */
-"Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations." = "Dina inspelningar, importerade filer, siffror, din ordlista och din röst finns kvar. Det gör också det som Ramble har lärt sig av dina dikteringar.";
-"Your recordings, imported files, numbers, dictionary and voice stay." = "Dina inspelningar, importerade filer, siffror, din ordlista och din röst finns kvar.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Om du raderar dem finns dina inspelningar, filer, ditt antal ord, din ordlista och din röst kvar. Det som Ramble har lärt sig av dina dikteringar finns också kvar.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Om du raderar dem finns dina inspelningar, filer, ditt antal ord, din ordlista och din röst kvar.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Kunde inte radera din röst helt. Ramble försöker igen vid nästa start.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Kunde inte radera det som Ramble har lärt sig om dina läppar. Ramble försöker igen vid nästa start.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Det gick inte att radera allt som Ramble lärt sig. Ramble försöker igen nästa gång det startar.";

@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Želite izbrisati starejše nareke?";
-"Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that." = "Zvok brez besedila lahko ostane, dokler ne zaprete Rambla. Nedokončani nareki čakajo pod »Obnovljeni posnetki«. Ramble jih izbriše po 7 dneh ali, če je takrat zaprt, ko ga spet odprete.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Če besedila ni bilo, lahko zvok ostane, dokler ne zaprete Rambla. Nedokončani nareki čakajo v meniju pod »Obnovljeni posnetki«. Ramble jih izbriše po 7 dneh ali ko ga naslednjič odprete.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Izbrisani bodo shranjeni nareki z zvokom, tudi pripeti nareki in zvok v mapi »Obnovljeni posnetki«.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Nareki, starejši od %@, in njihov zvok bodo odstranjeni iz tega Maca. Pripeti ostanejo.";
 "Export or delete" = "Izvoz ali brisanje";
@@ -322,7 +322,7 @@
 "%@ in a row" = "%@ zapored";
 
 /* ChosenPage */
-"%lld chosen" = "Izbrano: %lld";
+"%lld selected" = "Izbrano: %lld";
 
 /* WindowList */
 "Your dictations and recordings" = "Vaši nareki in posnetki";
@@ -394,8 +394,8 @@
 "Ramble uses this word only where it fits." = "Ramble to besedo uporabi le tam, kjer ustreza.";
 
 /* Privacy & Credits */
-"Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations." = "Vaši posnetki, uvožene datoteke, številke, slovar in glas ostanejo, prav tako to, kar se je Ramble naučil iz vaših narekov.";
-"Your recordings, imported files, numbers, dictionary and voice stay." = "Vaši posnetki, uvožene datoteke, številke, slovar in glas ostanejo.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Če jih izbrišete, vaši posnetki, datoteke, število besed, slovar in glas ostanejo. Ostane tudi to, kar se je Ramble naučil iz vaših narekov.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Če jih izbrišete, vaši posnetki, datoteke, število besed, slovar in glas ostanejo.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Vašega glasu ni bilo mogoče povsem izbrisati. Ramble bo ob naslednjem zagonu poskusil znova.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Ni bilo mogoče izbrisati tega, kar se je Ramble naučil o vaših ustnicah. Ramble bo ob naslednjem zagonu poskusil znova.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Ni bilo mogoče izbrisati vsega, kar se je Ramble naučil. Ramble bo ob naslednjem zagonu poskusil znova.";
