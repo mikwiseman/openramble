@@ -36,7 +36,12 @@ else: at least 20 of 100 fewer beside colleagues with a range above zero, quiet 
 ways of counting. Those people had been used once before, so there is no number here and none for the public: it is good enough to build and
 to try. A number needs new people.
 
-A stranger's face in the picture makes it worse than Ramble alone. The app has to keep its guard.
+**Somebody else's face in the picture.** The same practice whispers with a stranger's film, 328 takes: in a quiet room the seat makes 9.0 of 100 wrong
+where Ramble without a camera makes 5.2. Beside colleagues it is better than Ramble without a camera, 25.1 to 37.6, but far from its 12.4 with the right
+lips. A guard for a mouth that Ramble doesn't know yet: the new sentence counts only if it shares at least 0.4 of its letters with what the lips
+say by themselves. Then no stranger got in (0 of 70) and the person in 59 of 85, and beside colleagues 14.8 are left with one's own lips instead of
+12.3. A mouth that Ramble knows needs no guard. 0.4 was picked on these takes, out of three. Nobody has tried a colleague who talks into the camera: there
+lips and ear agree on the wrong person.
 
 ## In our own engine
 
