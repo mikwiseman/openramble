@@ -1,39 +1,52 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/ramble-night.svg">
-  <img alt="Ramble. Think out loud. Even in a noisy room." src="docs/images/ramble.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/opening-night.png">
+  <img alt="Ramble. Whisper instead of typing. Free, open source, offline. Somebody at a long desk whispers: i got the job, don't tell anyone yet. Ramble types into a message to Anna: I got the job. Don't tell anyone yet." src="docs/images/opening.png" width="100%">
 </picture>
 
-**Ramble types what you say, in any app.** Hold a key, talk or whisper, let go. Read a few lines aloud once, and it can follow your voice while other people talk. Speech becomes text on your own device: free, open source, no account, no cloud.
+**Ramble types what you say, in any app.** Hold a key, speak or whisper, let go. Your voice never leaves your device, so it works without the internet, too. Free, open source, no account.
 
-| | Get it | You need |
-|---|---|---|
-| **Mac** | [Download](https://github.com/mikwiseman/openramble/releases/latest) | macOS 14, Apple silicon or Intel |
-| **iPhone, iPad** | [App Store](https://apps.apple.com/app/openramble/id6841435208) | iOS 26 |
-| **Android** | [Google Play](https://play.google.com/store/apps/details?id=is.waiwai.dictation) | Android 10 |
-| **Windows** | [Download](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | Windows 10, x64 |
-| **Linux** | [AppImage, deb, rpm](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | x86-64, an [X11 session](docs/guide.md#linux) |
+[**Mac**](https://github.com/mikwiseman/openramble/releases/latest) · [**iPhone and iPad**](https://apps.apple.com/app/openramble/id6841435208) · [**Android**](https://play.google.com/store/apps/details?id=is.waiwai.dictation) · [**Windows and Linux**](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) · [**Try it in the browser**](https://ramble.is/talk)
 
-The first start downloads the speech model once: 894 MB on a computer, 489 MB on a phone. After that Ramble works without the internet. The app is called Ramble, and its website is [ramble.is](https://ramble.is/). The project and its files are called OpenRamble.
+<a id="noisy-rooms"></a>
+## When somebody talks over you, Ramble still hears you
 
-**Want new features before everybody else?** On a Mac with Apple silicon you can [try new things early](https://mikwiseman.github.io/openramble/early/).
+We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. Here somebody talks over you:
 
-[Noisy rooms](#noisy-rooms) · [Whispers](#whispers) · [What it does](#what-it-does) · [Privacy](#privacy) · [The engine](#the-engine) · [Build from source](#build-from-source) · [Help and bugs](#help-and-bugs)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/talk-over-night.svg">
+  <img alt="Somebody talks over you. Ramble gets 13 of 100 words wrong, the best of seven others gets 54 wrong." src="docs/images/numbers/talk-over.svg" width="100%">
+</picture>
 
-## Noisy rooms
+**Four times fewer wrong words.** Ramble can do this because it knows your voice. Turn on **Only me** and read a few lines aloud, once. It makes all the difference: without it, Ramble gets 80 words of 100 wrong here.
 
-**Voice Lock** helps keep nearby conversations out of your text. On a Mac, choose **Only me** in Settings and press **Start** to read a few lines aloud. Ramble builds a small voice profile on your device. Opening **My voice** does not enroll you from saved dictations. The first completed spoken lesson turns on **Only me**. Choose **Everyone here** when you want to include other people. You can add a whispered sample later. [The guide](docs/guide.md#voice-lock) covers the lesson.
+| Wrong words of 100 | Ramble | Best of the others |
+|:---|---:|---:|
+| **Somebody talks over you**<br>4 times fewer wrong words | **13** | 54 |
+| **You stop to think, and others keep talking**<br>3 times fewer | **6** | 18 |
+| **Two people talk at once in a meeting room**<br>A third fewer | **5** | 8 |
+| **Somebody talks over you in Russian**<br>Less than half | **30** | 71 |
 
-We mixed a second person into 500 English and 500 Russian recordings, as loud as the speaker or louder. This is how many words came out wrong (word error rate, lower is better):
+| Their words in your text, each minute | Ramble | Best of the others |
+|:---|---:|---:|
+| **You say nothing, and somebody near you talks**<br>Almost 7 times fewer | **23** | 153 |
+| **The same in Russian**<br>7 times fewer | **12** | 86 |
 
-| Two people talk at once | English | Russian |
-|---|---:|---:|
-| **Ramble, knows your voice** | **13.4%** | **29.8%** |
-| Best other open model we tested | 53.7% | 70.7% |
-| Ramble, does not know your voice | 79.6% | 89.9% |
+**Where others are better:** in a loud café Cohere Transcribe gets 8 words of 100 wrong, and Ramble 12. In a quiet room it's 2.0 and 2.6. We're working on both.
 
-The other models are Whisper large-v3-turbo in English and Parakeet TDT 0.6B v3 in Russian. They cannot learn a voice, so the table shows what a voice profile does. It does not rank the models. Without a second voice near you others can be better: with a café behind the speaker, Cohere Transcribe gets 7.6% of English words wrong and Ramble 11.8%.
+<sub>December 2026, 500 recordings for each test, people speaking aloud. We mixed the voices ourselves; in the meeting room they came from loudspeakers, and three of the others took part. In Russian there were eight. Ramble had heard a short sample of each voice before, which none of them can use. CocktailASR-1 can, but wasn't in these tests: in a smaller one it made fewer mistakes than Ramble, and it needs 17 GB of memory. We tested open speech models, not apps.</sub>
 
-[Every result, with the losses](research/crowded-rooms-2026-12/results/voice-v5.1.md) · [How the test is made](research/crowded-rooms-2026-12/README.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
+[**All our tests, also the ones we lose**](docs/benchmarks.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
+
+## And it's fast
+
+On a Mac with an M4 Pro, our [engine](engine/README.md) turns ten seconds of speech into text in 53 milliseconds. We wrote it ourselves, and with the same speech model no other engine we tested was faster:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/engine-night.svg">
+  <img alt="Time for ten seconds of speech, with the same speech model. Ramble 53 milliseconds, FluidAudio 60, transcribe.cpp 100, parakeet-mlx 162." src="docs/images/numbers/engine.svg" width="100%">
+</picture>
+
+On Windows, without a graphics card, it needs half the time of transcribe.cpp. [How we measured](docs/benchmarks.md#speed)
 
 ## Whispers
 
@@ -52,13 +65,27 @@ Whispers got better only in English so far. We tested them beside other people w
 - **Writes in 25 European languages** and hears by itself which one you speak. Hebrew is an extra download on the Mac, and can be added by hand on Windows and Linux.
 - **Cleans up, never rewords.** Fillers, repeats and "scratch that" go: "I I think" becomes "I think". This works in English and Russian.
 - **Spells your names.** Add names and terms to the dictionary.
-- **Keeps a history** with the sound, so you can search it and play a word again. It keeps every one until you delete it, unless you set a shorter time. New in 0.67: every dictation has a small drawing of your voice, and your year becomes a picture.
+- **Keeps a history** with the sound, so you can search it and play a word again. It keeps every one until you delete it, unless you set a shorter time. Every dictation has a small drawing of your voice, and your year becomes a picture.
 - **Records meetings** on Mac, Windows and Linux, with both sides of a call in writing. Nobody joins the call.
 - **Turns files into text** on the Mac, iPhone and Android, and from the [command line](docs/guide.md#command-line-tool-openramble).
 - **Has a keyboard** on iPhone and Android, for dictation in every app.
-- **Listens on Apple Watch,** new in iPhone version 1.11. The watch records, and your iPhone writes.
+- **Listens on Apple Watch.** The watch records, and your iPhone writes.
 
 The [guide](docs/guide.md) has the voice commands, shortcuts and limits.
+
+## Get it
+
+| | Where | You need |
+|---|---|---|
+| **Mac** | [Download](https://github.com/mikwiseman/openramble/releases/latest) | macOS 14, Apple silicon or Intel |
+| **iPhone, iPad** | [App Store](https://apps.apple.com/app/openramble/id6841435208) | iOS 26 |
+| **Android** | [Google Play](https://play.google.com/store/apps/details?id=is.waiwai.dictation) | Android 10 |
+| **Windows** | [Download](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | Windows 10, x64 |
+| **Linux** | [AppImage, deb, rpm](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | x86-64, an [X11 session](docs/guide.md#linux) |
+
+The first start downloads the speech model once: 894 MB on a computer, 489 MB on a phone. The app is called Ramble, and its website is [ramble.is](https://ramble.is/). The project and its files are called OpenRamble.
+
+**Want new features before everybody else?** On a Mac with Apple silicon you can [try new things early](https://mikwiseman.github.io/openramble/early/).
 
 ## Privacy
 
@@ -74,7 +101,8 @@ The Mac app reaches the internet from two places, and your local network from on
 
 An [automatic check](scripts/check-network-surface.sh) fails the build if any other code reaches for the network (besides two local-file-only audio wrappers). [Everything Ramble stores and sends](docs/privacy.md)
 
-### Models downloaded by the app
+<details>
+<summary><b>Models downloaded by the app</b></summary>
 
 | Model | Size | Licence | Where it comes from |
 |---|---:|---|---|
@@ -88,6 +116,8 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 | Optional Hebrew model (Mac) | 741 MB | CC BY 4.0 | Hugging Face (`vladkens/parakeet-tdt-0.6b-v3-he-gguf`) |
 | Lip reader FLARE, an experiment (MacBook with Apple silicon and 16 GB of memory) | 430 MB | MIT | Hugging Face (`mikwiseman/openramble-lip-reader`), GitHub Releases fallback |
 
+</details>
+
 ### Not in this version
 
 The source code also includes a sound cleaner and "Learn my voice", which are not published yet. The app hides and does not offer them.
@@ -98,7 +128,8 @@ The source code also includes a sound cleaner and "Learn my voice", which are no
 
 **Camera (Mac).** Off by default. Ramble uses the camera for two things. The camera bubble of a screen recording is saved with it in Recordings. **Read my lips** opens the camera while you dictate, and keeps no picture.
 
-### What stays on your Mac
+<details>
+<summary><b>What stays on your Mac, file by file</b></summary>
 
 **Dictations and recordings.** **Keep my dictations** controls your history, including sound, word times and flagged moments. Saved sound can include voices that Voice Lock left out of the text. With **Never**, audio without text can stay until you quit. Interrupted dictations and failed voice checks can leave audio in **Recovered Recordings** after a restart. A hidden setting (`otherVoiceWaits`, off by default) can hold uncertain Voice Lock dictations in `history.json` instead of pasting them; deleting that entry or choosing **Delete all** removes them. [What stays and how to delete it](docs/privacy.md#on-the-mac). Separate recordings stay until you delete them.
 
@@ -126,11 +157,11 @@ The separate `scripts/private-copy.py` tool can also copy your settings and voic
 
 **Windows, Linux and iPhone.** On Windows and Linux, `volume.json` holds the output device and previous channel volumes while **Turn sound down while I talk** lowers speakers, and is deleted when sound returns or at the next launch. Playing "Reed aloud" on Windows and Linux saves only the next story number (`nextGameStory`) in `preferences.json`; **Delete all** resets it. If you place the sound cleaner file by hand and turn it on on Windows or Linux, `machine-speed.json` stores processor details and speed numbers with no in-app delete button. On iPhone and iPad, the shared keyboard folder also stores your enabled keyboard language names in `languages.txt` (never what you type) and your keyboard style choice.
 
-## The engine
+</details>
 
-Ramble recognizes speech with its own [engine](engine/README.md), written in C, with Metal on Apple silicon. On an M4 Pro, with the same Parakeet v3 model and the same 200 recordings, a typical one of ten seconds takes 53 ms. FluidAudio on the Neural Engine takes 60 ms and transcribe.cpp 100 ms. [All numbers and how they were measured](research/ore-bench-2026-12/BOARD.md)
+## Use it in your own program
 
-You can use the engine and the [open speech model](https://huggingface.co/mikwiseman/openramble-voice-v5-gguf) in your own program, or run a [transcription server](docs/server.md) on Linux.
+Take the [engine](engine/README.md), written in C with Metal on Apple silicon, and the [open speech model](https://huggingface.co/mikwiseman/openramble-voice-v5-gguf), or run a [transcription server](docs/server.md) on Linux.
 
 ## Build from source
 

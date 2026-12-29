@@ -1,14 +1,145 @@
-# Benchmarks
+# Our tests
 
-Where the published numbers come from, and how to measure again.
+We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. **When somebody talks over you, Ramble still hears you:** it gets four times fewer words wrong than the best of the seven. In a loud café and in a quiet room others are better, and you find that here, too.
 
-| Question | Record |
-|---|---|
-| How fast is the engine, next to others? | [`research/ore-bench-2026-12/BOARD.md`](../research/ore-bench-2026-12/BOARD.md) |
-| How many words does the app's model get wrong in a noisy room? | [`voice-v5.1.md`](../research/crowded-rooms-2026-12/results/voice-v5.1.md) |
-| How do other open models do on the same clips? | [`rivals-9-sealed-matrix.md`](../research/crowded-rooms-2026-12/results/rivals-9-sealed-matrix.md) |
-| Which parts of the engine were measured, and on which machines? | [`research/own-engine-2026-11/`](../research/own-engine-2026-11/) |
-| What was measured with the engines before it? | [August 2026](../research/asr-performance-2026-08/engine-measurements-2026-08.md) |
+[Where Ramble is ahead](#where-ramble-is-ahead) · [Where it's level](#where-its-level) · [Where others are better](#where-others-are-better) · [Speed](#speed) · [How we test](#how-we-test) · [Measure it yourself](#measure-it-yourself)
+
+## Where Ramble is ahead
+
+In all these tests Ramble knows whose words to write: you turn on **Only me** and read a few lines aloud, once.
+
+### Somebody talks over you
+
+A second person talks at the same time, as loud as you or louder.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/talk-over-night.svg">
+  <img alt="Ramble gets 13 of 100 words wrong, the best of seven others gets 54 wrong." src="images/numbers/talk-over.svg" width="100%">
+</picture>
+
+That's four times fewer wrong words. The best of the seven here is Whisper large-v3-turbo. In Russian, Ramble gets 30 words of 100 wrong, and the best of eight others, Parakeet TDT 0.6B v3, 71.
+
+Without the few lines you read aloud, Ramble can't know which of the two is you. Then it gets 80 words of 100 wrong in English and 90 in Russian.
+
+### You stop to think, and others keep talking
+
+You say a sentence, stop for a few seconds and go on. Other people don't stop.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/pause-night.svg">
+  <img alt="Ramble gets 6 of 100 words wrong, the best of seven others gets 18 wrong." src="images/numbers/pause.svg" width="100%">
+</picture>
+
+Three times fewer. The best of the seven is Whisper large-v3-turbo again.
+
+### Two people talk at once in a meeting room
+
+These recordings, called LibriCSS, were made in a real meeting room. The voices came from loudspeakers.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/meeting-room-night.svg">
+  <img alt="Ramble gets 5 of 100 words wrong, the best of three others gets 8 wrong." src="images/numbers/meeting-room.svg" width="100%">
+</picture>
+
+A third fewer: 4.96 against 7.55. Three others read this test, and the best of them is Cohere Transcribe 2.
+
+### You say nothing, and somebody near you talks
+
+The right text is an empty one.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/silent-night.svg">
+  <img alt="Ramble writes 23 words a minute of the other person, the best of seven others writes 153." src="images/numbers/silent.svg" width="100%">
+</picture>
+
+The other models write down everything they hear, because nobody can tell them whose voice to follow. In Russian it's 12 words a minute for Ramble, and 86 for the best of eight others, GigaAM v4.
+
+## Where it's level
+
+The difference is so small here that it could be chance.
+
+| Wrong words of 100 | Ramble | Best of the others |
+|:---|---:|:---|
+| You stop to think, and others keep talking, in Russian | 20.1 | 21.5, GigaAM v4 |
+| English and Russian in one dictation, without **Only me** | 7.6 | 7.2, GigaAM v4. The best model for many languages gets 15.6 |
+| Five more recorded rooms with several people: NOTSOFAR, CHiME-6, DiPCo, AMI, ICSI | 16.5 to 41.3 | 1 to 3 more in every room |
+
+## Where others are better
+
+### In a loud café
+
+You speak, with four people talking behind you and the noise of a café. We added them by computer.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/cafe-night.svg">
+  <img alt="Ramble gets 12 of 100 words wrong, the best of seven others gets 8 wrong." src="images/numbers/cafe.svg" width="100%">
+</picture>
+
+Cohere Transcribe 2 is better in English. In Russian it's GigaAM v4, with 18 words of 100 wrong against 29.
+
+### In a quiet room
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/quiet-night.svg">
+  <img alt="Ramble gets 2.6 of 100 words wrong, the best of seven others gets 2.0 wrong." src="images/numbers/quiet.svg" width="100%">
+</picture>
+
+Cohere Transcribe 2 is a little better in English. In Russian, GigaAM v4 gets 2.5 words of 100 wrong. Ramble gets 5.0, or 7.1 with **Only me**.
+
+### Beside loud music
+
+Cohere Transcribe 2 gets 4.3 words of 100 wrong in English, and Ramble 6.4. In Russian it's 16.2 for GigaAM v4 and 22.8 for Ramble, or 19.2 without **Only me**.
+
+### More tests we lose
+
+| Wrong words of 100 | Ramble | Best of the others |
+|:---|---:|:---|
+| One more recorded room with noise, VOiCES | 11.1 | 7.7, Cohere Transcribe 2 |
+| Questions with voices behind them, Google SVQ, in English, without **Only me** | 15.1 | 7.7, Qwen3-ASR |
+| The same in Russian | 28.7 | 17.0, GigaAM v4 |
+| Greek in a quiet room, without **Only me** | 18.5 | 6.0, Cohere Transcribe 2 |
+
+### Whispers
+
+We haven't published a number yet. It has to come from people whose whispers we've never heard, counted once.
+
+## Speed
+
+How long until the text is there? Same speech model, same 200 recordings, on a Mac with an M4 Pro. A typical recording lasts ten seconds.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/engine-night.svg">
+  <img alt="Ramble 53 milliseconds, FluidAudio 60, transcribe.cpp 100, parakeet-mlx 162." src="images/numbers/engine.svg" width="100%">
+</picture>
+
+FluidAudio is close behind, on another part of the same chip. Without a graphics chip the distance is larger. This is the time for eight seconds of speech, with four threads:
+
+| | Ramble | transcribe.cpp | |
+|:---|---:|---:|:---|
+| Windows, AMD EPYC | **374 ms** | 729 ms | almost twice as fast |
+| Linux, Intel Xeon | **705 ms** | 1,038 ms | 1.5 times |
+| Linux on ARM, Neoverse N2 | **492 ms** | 1,317 ms | 2.7 times |
+| Mac with Intel, Core i7, smaller model file | **778 ms** | 1,931 ms | 2.5 times |
+
+[All machines, memory and other engines](../research/ore-bench-2026-12/BOARD.md)
+
+## How we test
+
+- **What we compare.** Open speech models, not finished apps: Whisper large-v3 and large-v3-turbo, Parakeet TDT 0.6B v3, Parakeet Ultra, Cohere Transcribe 2, Qwen3-ASR, TheWhisper, and GigaAM v4 in Russian. In the meeting room and beside music it was Whisper large-v3-turbo, Cohere Transcribe 2, TheWhisper and, in Russian, GigaAM v4.
+- **One that knows a voice, too.** CocktailASR-1, from Xiaomi, takes a voice sample like Ramble. It wasn't in these tests. In a smaller one of ours, with 160 recordings, it made fewer mistakes than Ramble when somebody talks over you. In recordings of real meetings it made more. It needs about 17 GB of memory.
+- **What Ramble brings.** Its own speech model, Voice 5.1, which comes with every app. The extra English and Russian models were not part of these tests.
+- **What Ramble knows and the others don't.** It heard about twelve seconds of each voice before. None of the others has a way to use that. So the tests show what knowing your voice is worth, not who has the better model.
+- **How many.** 500 recordings for each test, from open collections. None of them was used to teach Ramble. December 2026.
+- **What we call ahead.** The distance to the best of the others is larger than chance can explain, with 95% certainty.
+- **What's missing.** A real café, a real office, and the finished apps.
+
+| Read more | |
+|:---|:---|
+| Every number of Ramble's speech model, with the losses | [voice-v5.1.md](../research/crowded-rooms-2026-12/results/voice-v5.1.md) |
+| Every number of the other models | [rivals-9-sealed-matrix.md](../research/crowded-rooms-2026-12/results/rivals-9-sealed-matrix.md) |
+| How the recordings were made and chosen | [crowded-rooms-2026-12](../research/crowded-rooms-2026-12/README.md) |
+| The engine, on every machine | [BOARD.md](../research/ore-bench-2026-12/BOARD.md) and [own-engine-2026-11](../research/own-engine-2026-11/) |
+| What we measured with the engines before it | [August 2026](../research/asr-performance-2026-08/engine-measurements-2026-08.md) |
 
 ## Rules for a published number
 
