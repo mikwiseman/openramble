@@ -284,7 +284,7 @@ final class DraftHoldAppTests: XCTestCase {
     /// lesson, and goes with "Delete my voice". Whoever is known is led by their own.
     func testAWhisperLeadsTheNextOneWhereNoVoiceIsTaught() async throws {
         let state = try await enrolledState()
-        state.voiceOfSound = { _ in Self.whisperVoiceprint }
+        state.voiceOfSound = { [voice = Self.whisperVoiceprint] _ in voice }
         await state.rememberWhisper(Self.whisperNoise(seconds: 6))
         XCTAssertNil(state.lastWhisper.voice, "their lesson knows more")
 
