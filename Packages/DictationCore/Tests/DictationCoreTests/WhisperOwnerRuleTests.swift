@@ -1430,6 +1430,42 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(out.typed, ["Send the new file", "Send the new file"])
     }
 
+    /// Beside a loud neighbour the free reading writes the neighbour. When the next dictation
+    /// is said before the lips are through, the reading that follows the person's voice counts,
+    /// and the judge says as ever whether it needs a click.
+    func testTheNextReleaseLeavesTheWordsInThePersonsVoice() async throws {
+        for (first, isThePersons) in [("so I told him", true), ("", true), ("so I told him", false), ("", false)] {
+            let gate = Gate(), reading = ReadyLatch<Bool>()
+            let film = WhisperFilm(reading: {
+                reading.resolve(true)
+                await gate.pass()
+            })
+            let out = try await runTake(
+                samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: Self.withLips(second: "so I told him that", own: "send the blue file"),
+                draftHold: DraftHoldSource(recordedLikeness: { _ in 0.08 }, spokenLikeness: { _ in 0.08 }),
+                whisperOwner: Self.judge(lands: isThePersons),
+                configure: { controller in
+                    Self.lookAtOneFace(controller, says: "", joiner: film)
+                    Task { @MainActor [weak controller] in
+                        _ = await reading.wait(upTo: .seconds(10))
+                        controller?.lipReading = nil
+                        controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
+                        try? await Task.sleep(for: .milliseconds(500))
+                        controller?.stop(releasedAt: .now)
+                    }
+                }
+            )
+            await gate.open()
+            let what = "\(first), the person's \(isThePersons), typed \(out.typed)"
+            XCTAssertEqual(out.finished.first?.text, "Send the blue file", what)
+            XCTAssertEqual(out.finished.first?.holdReason, isThePersons ? nil : .unverifiedWhisper, what)
+        }
+    }
+
     /// Everybody in this room is a neighbour: the only face, the voice and both readings. The
     /// judge says so, and the voice is nothing like the person's. Whatever is known about the
     /// mouth that usually sits there, the words wait. And the neighbour's mouth learns nothing

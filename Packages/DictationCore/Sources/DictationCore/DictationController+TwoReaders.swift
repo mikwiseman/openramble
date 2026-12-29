@@ -109,6 +109,7 @@ extension DictationController {
             let ordinary = limit - asked.duration(to: .now)
             let wait = LipPatience.wait(ordinary: ordinary, left: look.left(), isAlone: isAlone, isProven: isProven)
             let lipsEnd = wait > ordinary ? scope.clock.now + wait - LipPatience.toChoose : nil
+            let heard = ReadyLatch<LipListeners.Said>()
             let seen = LipLook(mouth: look.mouth, read: { [look] in
                 let reading = if let lipsEnd {
                     await scope.inTime(upTo: scope.clock.now.duration(to: lipsEnd)) { await looking.value }
@@ -116,14 +117,15 @@ extension DictationController {
                     await looking.value
                 }
                 return !Task.isCancelled && look.isWanted ? reading : nil
-            }, sawNobody: look.sawNobody)
-            let said = await look.decide(in: scope, upTo: ordinary, orWhileSeen: wait) {
+            }, sawNobody: look.sawNobody, hasHeard: { heard.resolve($0) })
+            let decided = await look.decide(in: scope, upTo: ordinary, orWhileSeen: wait) {
                 await listeners.sentence(
                     first: recognized.text, second: second.map(\.text).joined(separator: " "),
                     isAlone: isAlone, isProven: isProven, look: seen, in: samples
                 )
             }
-            if let said, let words = keeping(said.text) {
+            // The next dictation is said, or the camera is off: the ears had their say already.
+            if let said = decided ?? heard.currentValue, let words = keeping(said.text) {
                 let waited = asked.duration(to: .now)
                 var lips = said.lips
                 if lips != nil, firstWords > 0, source.language(of: recognized.text) != .english {

@@ -326,6 +326,40 @@ final class TwiceReadTests: XCTestCase {
         guard case .text("call him in march", _, false, _) = read else { return XCTFail("\(read)") }
     }
 
+    /// The next dictation has been said, so nobody waits for the lips any longer. What the
+    /// second one heard of the person's voice lies there already and is written, just as it
+    /// is where the camera sees no mouth.
+    func testWhenTheNextTakeIsSaidTheReadingThatFollowsTheVoiceWrites() async throws {
+        for (first, isScoring) in [("", false), ("so I told him that", false), ("", true), ("so I told him that", true)] {
+            let scope = TakeScope(), known = look("call him in march", isKnown: true), earsAreThrough = ReadyLatch<Bool>()
+            var source = source(hears: "so I told him", likeness: 0.1)
+            source.lipListeners = LipListeners(
+                judge: { _, _ in nil }, follow: { _, _ in "call him in march" },
+                likeness: { _ in
+                    earsAreThrough.resolve(true)
+                    return [0.1]
+                }
+            )
+            let nextIsSaid: @Sendable () async -> Void = {
+                _ = await earsAreThrough.wait(upTo: .seconds(10))
+                scope.endOptionalWaits()
+                try? await Task.sleep(for: .seconds(30))
+            }
+            let look = LipLook(mouth: known.mouth) {
+                if !isScoring { await nextIsSaid() }
+                return LipReading(sentence: "call him in march") { _ in
+                    await nextIsSaid()
+                    return nil
+                }
+            }
+            let read = try await DictationController.readTwice(
+                XCTUnwrap(AimSigns(whisper)), recognized: take(first), samples: [Float](repeating: 0.1, count: 32_000), by: source,
+                expectsEnglish: true, scope: scope, look: look, begins: {}
+            )
+            guard case .text("call him in march", _, false, nil) = read else { return XCTFail("\(isScoring), \(first): \(read)") }
+        }
+    }
+
     /// No face in the picture: today's limit holds for all that is still being read.
     func testWithoutAFaceNobodyWaitsLonger() async throws {
         let read = try await readSlowly(
