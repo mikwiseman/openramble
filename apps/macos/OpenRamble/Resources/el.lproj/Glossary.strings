@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Το Ramble άκουσε φωνή, όχι ψίθυρο. Άλλη μία φορά, πιο σιγά.";
 "Teach my whisper" = "Μάθε τον ψίθυρό μου";
 "Whisper, and Ramble writes it." = "Ψιθυρίστε, και το Ramble το γράφει.";
+"Microphone level" = "Στάθμη μικροφώνου";
+"Your microphone is at %@. Turn it up, or come closer." = "Το μικρόφωνο είναι στο %@. Ανεβάστε το ή ελάτε πιο κοντά.";
+"Turn it up" = "Ανέβασμα";
+"Too quiet to hear. Your microphone is at %@." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@.";

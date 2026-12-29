@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble je čuo glas, a ne šapat. Još jednom, tiše.";
 "Teach my whisper" = "Nauči moj šapat";
 "Whisper, and Ramble writes it." = "Šapćite, a Ramble zapisuje.";
+"Microphone level" = "Razina mikrofona";
+"Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Pojačajte ga ili priđite bliže.";
+"Turn it up" = "Pojačaj";
+"Too quiet to hear. Your microphone is at %@." = "Pretiho, ne čuje se. Mikrofon je na %@.";

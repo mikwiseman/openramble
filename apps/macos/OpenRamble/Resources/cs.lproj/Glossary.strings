@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble slyšel hlas, ne šepot. Ještě jednou, tišeji.";
 "Teach my whisper" = "Naučit můj šepot";
 "Whisper, and Ramble writes it." = "Šeptejte a Ramble to zapíše.";
+"Microphone level" = "Úroveň mikrofonu";
+"Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Zesilte ho, nebo mluvte blíž.";
+"Turn it up" = "Zesílit";
+"Too quiet to hear. Your microphone is at %@." = "Moc potichu, není slyšet. Mikrofon je na %@.";

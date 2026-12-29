@@ -161,7 +161,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .key:
             DictationHotkey.allCases.flatMap { [$0.title(language: language), $0.shortTitle(language: language)] }
         case .microphone:
-            MicrophoneChoice.menuTitles(language: language)
+            MicrophoneChoice.menuTitles(language: language) + [MicrophoneLevelSlider.title(language: language)]
         case .whoIsHeard:
             HearsChoice.menuTitles(language: language)
         case .voice:

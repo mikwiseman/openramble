@@ -87,6 +87,7 @@ protocol WaitingWordsPresenting: AnyObject {
 protocol NoticeActionPresenting: AnyObject {
     var canTriggerNoticeAction: ((DictationSessionID) -> Bool)? { get set }
     var onNoticeAction: ((DictationSessionID) -> Void)? { get set }
+    var onLouderMicrophone: (() -> Void)? { get set }
 }
 
 /// A quiet post-dictation offer card leading straight to `VoicePage`.
@@ -356,7 +357,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     private func applyWordsMode() {
         guard let panel else { return }
         let hasWaiting = model.waiting != nil
-        let hasNoticeAction = model.notice?.readAgainSession != nil
+        let hasNoticeAction = model.notice?.hasButton == true
         let hasVoiceOffer = model.voiceOffer != nil
         let showsWords = hasWaiting || !(model.livePreview ?? "").isEmpty
         panel.ignoresMouseEvents = !hasWaiting && !hasNoticeAction && !hasVoiceOffer
@@ -461,6 +462,11 @@ extension DictationOverlay: NoticeActionPresenting {
         get { model.onNoticeAction }
         set { model.onNoticeAction = newValue }
     }
+
+    var onLouderMicrophone: (() -> Void)? {
+        get { model.onLouderMicrophone }
+        set { model.onLouderMicrophone = newValue }
+    }
 }
 
 extension DictationOverlay: VoiceOfferPresenting {
@@ -502,7 +508,7 @@ final class OverlayModel: ObservableObject {
     @Published private(set) var elapsed: TimeInterval = 0
     @Published private(set) var notice: DictationNotice? {
         didSet {
-            guard (oldValue?.readAgainSession != nil) != (notice?.readAgainSession != nil) else { return }
+            guard (oldValue?.hasButton == true) != (notice?.hasButton == true) else { return }
             onWordsShownChange?()
         }
     }
@@ -571,6 +577,7 @@ final class OverlayModel: ObservableObject {
     var onWaitingHoverChange: ((Bool) -> Void)?
     var canTriggerNoticeAction: ((DictationSessionID) -> Bool)?
     var onNoticeAction: ((DictationSessionID) -> Void)?
+    var onLouderMicrophone: (() -> Void)?
     var onVoiceOfferAction: ((VoiceOfferKind) -> Void)?
     var onVoiceOfferNotNow: ((VoiceOfferKind) -> Void)?
     /// The block started or stopped showing dictated words.
@@ -977,10 +984,10 @@ final class OverlayModel: ObservableObject {
 
     /// Runs the button on the active notice card and closes the card once its action can begin.
     func triggerNoticeAction() {
-        guard let session = notice?.readAgainSession else { return }
-        guard canTriggerNoticeAction?(session) ?? true else { return }
+        guard let notice, notice.hasButton else { return }
+        if let session = notice.readAgainSession, canTriggerNoticeAction?(session) == false { return }
         cancelAutoHide()
-        notice = nil
+        self.notice = nil
         lastAnnouncement = nil
         if dismissAfterNotice {
             finishHiding()
@@ -993,7 +1000,7 @@ final class OverlayModel: ObservableObject {
                 setVisible(restsVisible)
             }
         }
-        onNoticeAction?(session)
+        if let session = notice.readAgainSession { onNoticeAction?(session) } else { onLouderMicrophone?() }
     }
 
     /// Remove the panel.

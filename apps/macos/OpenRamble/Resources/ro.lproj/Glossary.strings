@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble a auzit o voce, nu o șoaptă. Încă o dată, mai încet.";
 "Teach my whisper" = "Învață șoapta mea";
 "Whisper, and Ramble writes it." = "Șoptiți, iar Ramble scrie.";
+"Microphone level" = "Nivelul microfonului";
+"Your microphone is at %@. Turn it up, or come closer." = "Microfonul este la %@. Măriți nivelul sau veniți mai aproape.";
+"Turn it up" = "Mărește nivelul";
+"Too quiet to hear. Your microphone is at %@." = "Prea încet, nu se aude. Microfonul este la %@.";

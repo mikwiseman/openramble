@@ -117,9 +117,6 @@ extension AppState {
 
             var lastVoicedAt = Date()
             var piece = VoiceLockLessonPiece()
-            // After the first refusal the lesson takes the best whisper there is, so that
-            // nobody stays at nothing.
-            var again = false
 
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(60))
@@ -166,7 +163,7 @@ extension AppState {
                 }
 
                 if let rejection = gate.diagnoseExtraMarkCandidate(
-                    mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile, again: again
+                    mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile
                 ) {
                     switch rejection {
                     case .tooShort:
@@ -177,7 +174,6 @@ extension AppState {
                     case .anotherVoice: feedback = .anotherVoice
                     case .notAWhisper: feedback = .notAWhisper
                     }
-                    again = true
                     piece.beginAnew()
                     hearAgain()
                     continue
@@ -196,8 +192,7 @@ extension AppState {
                     pending: pending,
                     embedding: embedding,
                     stats: stats.readAloud(seconds: Double(chunk.count) / 16_000),
-                    signs: signs,
-                    again: again
+                    signs: signs
                 ) {
                 case let .success(result):
                     pending = result.pending
@@ -219,7 +214,6 @@ extension AppState {
                         return
                     }
                 case let .failure(reason):
-                    again = true
                     hearAgain()
                     switch reason {
                     case .tooShort: break

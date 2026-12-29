@@ -20,7 +20,7 @@ Everything a person can do is one of five things, and each looks like only one o
 | Go somewhere | A row | `SideList` |
 | Look at it another way | A text tab | `TextTabs` |
 
-There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, steppers, chips, toolbars, accordions, or links in the middle of a text. What seems to need one is an underlined word with a menu, or is not needed.
+There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, steppers, chips, toolbars, accordions, or links in the middle of a text. What seems to need one is an underlined word with a menu, or is not needed. The one slider is the level of the microphone (Mac): it is the Mac's own control, and stands where a person whispers.
 
 ## Where things stand
 

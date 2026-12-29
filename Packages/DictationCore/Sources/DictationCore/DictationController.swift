@@ -670,6 +670,11 @@ public final class DictationController {
     /// that would hide the first, or be hidden by it.
     public var amendTakeNotice: (@MainActor (DictationNotice?) -> DictationNotice?)?
 
+    /// Nobody was heard in a take. Its owner is given what would be said about it, `nil`
+    /// for nothing, and whether the microphone gave no sound at all, and may know better
+    /// why. Never asked about a touched key, nor where the message already says what to do.
+    public var explainSilence: (@MainActor (_ usual: DictationNotice?, _ isDeadSilent: Bool) -> DictationNotice?)?
+
     /// Called when the recognizer goes over to a take that was said while the one
     /// before it was written: before its first piece, and once for each. Every
     /// other take has the recognizer from its beginning.
@@ -2108,7 +2113,7 @@ public final class DictationController {
             if interruption == nil, isEmptyTap(recording) || (short && !empty && !silent) {
                 return await finishWithoutInsertion(session: session)
             }
-            notice = short ? DictationNotice(
+            let silence = short ? DictationNotice(
                 kind: .failure,
                 message: L10n.tr("The microphone recorded nothing. Check that the right input device is selected and not muted."),
                 reason: .silentInput
@@ -2118,6 +2123,7 @@ public final class DictationController {
                     ?? L10n.tr("Nothing was recognized, so nothing was inserted."),
                 wordsDidNotLand: true
             )
+            notice = explainSilence?(silence, empty || silent) ?? silence
         } else {
             // History needs the take's file, which may still be on its
             // way, and the person who was just told nothing was
@@ -2190,6 +2196,14 @@ public final class DictationController {
                 ? L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
                 : L10n.tr("Nothing was recognized, so nothing was inserted.")
             func noticeFor(
+                _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
+                kept: Bool
+            ) -> DictationNotice? {
+                let usual = usualNotice(source, kept: kept)
+                guard kept, !isTap, !lockCouldNotCheck, usual?.readAgainSession == nil else { return usual }
+                return explainSilence?(usual, false) ?? usual
+            }
+            func usualNotice(
                 _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
                 kept: Bool
             ) -> DictationNotice? {

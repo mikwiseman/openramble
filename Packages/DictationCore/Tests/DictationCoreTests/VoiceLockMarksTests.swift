@@ -205,46 +205,6 @@ final class VoiceLockMarksTests: XCTestCase {
         )
     }
 
-    /// A person who had taught the voice softly whispered and stayed at 0%: the hum of the
-    /// room lay nearer to that voice than the limit allows, and nothing ever ended it.
-    func testFromTheSecondTryOnASoftOrBreathyVoiceIsEnough() {
-        let gate = VoiceLockGate()
-        func verdict(
-            _ band: Double, _ ratio: Double, _ breath: Double, rms: Double = -50, own: Double? = 246,
-            taught: Double = -37.7, again: Bool = true
-        ) -> VoiceLockEnrollmentRejection? {
-            gate.diagnoseExtraMarkCandidate(
-                mode: .whispered,
-                stats: .init(rmsDBFS: rms, voicingRatio: 150, spectralFlatness: 0.1, voicedSeconds: 3.4),
-                signs: .init(voiceBandDBFS: band, voicingRatio: ratio, breathRiseDB: breath),
-                anchorProfile: VoiceLockProfile(
-                    embedding: unitAxis(0), enrolledSeconds: 14, sampleCount: 4, enrolledDeviceUID: "BuiltInMic",
-                    prototypes: [VoiceLockPrototype(
-                        slot: .anchorClean, embedding: unitAxis(0), voicedSeconds: 14, rmsDBFS: taught, immutable: true
-                    )],
-                    spokenVoicingRatio: own
-                ),
-                again: again
-            )
-        }
-        // Breathy, and only 7 dB under a softly taught voice.
-        XCTAssertEqual(verdict(-45, 22, 6, again: false), .notAWhisper)
-        XCTAssertNil(verdict(-45, 22, 6))
-        // Clearly softer, with some voice or music in it. It counts without the person's own ratio, too.
-        XCTAssertEqual(verdict(-47, 160, 9, again: false), .notAWhisper)
-        XCTAssertNil(verdict(-47, 160, 9))
-        XCTAssertNil(verdict(-47, 160, 9, own: nil))
-        // Barely over the room, with the microphone turned down.
-        XCTAssertEqual(verdict(-60, 22, 3.2, rms: -62.4, again: false), .tooQuiet)
-        XCTAssertNil(verdict(-60, 22, 3.2, rms: -62.4))
-
-        // A voice as usual, an empty room and silence never count.
-        XCTAssertEqual(verdict(-38, 200, 20), .notAWhisper)
-        XCTAssertEqual(verdict(-38, 60, 20, own: nil), .notAWhisper)
-        XCTAssertEqual(verdict(-52, 36, 2.9), .tooQuiet)
-        XCTAssertEqual(verdict(-75, 22, 6, rms: -74), .tooQuiet)
-    }
-
     func testHumOfTheRoomIsNotTakenForAVoice() {
         let inQuiet = VoiceLockGate.whisperSigns(samples: roomSignal(hum: 0, breath: 0.01, voice: 0))
         let inHum = VoiceLockGate.whisperSigns(samples: roomSignal(hum: 0.01, breath: 0.01, voice: 0))
@@ -720,7 +680,6 @@ final class VoiceLockMarksTests: XCTestCase {
                 let axis: Int
                 let stats: Stats
                 let signs: Signs?
-                let again: Bool?
             }
             struct Signs: Decodable {
                 let voiceBandDBFS: Double
@@ -769,7 +728,7 @@ final class VoiceLockMarksTests: XCTestCase {
         let data = try Data(contentsOf: fixtureURL)
         let fixtures = try JSONDecoder().decode(FixtureFile.self, from: data)
         XCTAssertEqual(fixtures.stepCases.count, 7)
-        XCTAssertEqual(fixtures.enrollmentCases.count, 26)
+        XCTAssertEqual(fixtures.enrollmentCases.count, 18)
         XCTAssertEqual(fixtures.soundCases.count, 4)
         XCTAssertEqual(fixtures.viterbiWhisperCases.count, 3)
 
@@ -812,8 +771,7 @@ final class VoiceLockMarksTests: XCTestCase {
                     pending: pending,
                     embedding: unitAxis(ch.axis, cosineWithAxis0: ch.cosAnchor),
                     stats: st,
-                    signs: ch.signs?.signs ?? .init(st),
-                    again: ch.again ?? false
+                    signs: ch.signs?.signs ?? .init(st)
                 ) {
                 case let .success(res):
                     pending = res.pending

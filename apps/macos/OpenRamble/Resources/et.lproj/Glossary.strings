@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble kuulis häält, mitte sosinat. Veel kord, vaiksemalt.";
 "Teach my whisper" = "Õpeta minu sosin";
 "Whisper, and Ramble writes it." = "Sosistage ja Ramble kirjutab üles.";
+"Microphone level" = "Mikrofoni tase";
+"Your microphone is at %@. Turn it up, or come closer." = "Mikrofon on tasemel %@. Keerake juurde või tulge lähemale.";
+"Turn it up" = "Keera juurde";
+"Too quiet to hear. Your microphone is at %@." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@.";

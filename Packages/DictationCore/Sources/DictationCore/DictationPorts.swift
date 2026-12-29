@@ -1027,6 +1027,9 @@ public struct DictationNotice: Sendable, Equatable {
     /// Non-nil when the card offers a "Read it again" button for this wordless
     /// take kept in History (`LoudEmptyTake`).
     public let readAgainSession: DictationSessionID?
+    /// The microphone stood so low that nobody could be heard, so the card offers a
+    /// button that turns it up.
+    public let offersLouderMicrophone: Bool
 
     public init(
         kind: Kind,
@@ -1038,7 +1041,8 @@ public struct DictationNotice: Sendable, Equatable {
         insertionFailure: TextInsertionError? = nil,
         isOtherVoice: Bool = false,
         holdReason: DraftHoldReason? = nil,
-        readAgainSession: DictationSessionID? = nil
+        readAgainSession: DictationSessionID? = nil,
+        offersLouderMicrophone: Bool = false
     ) {
         self.kind = kind
         self.message = message
@@ -1052,6 +1056,7 @@ public struct DictationNotice: Sendable, Equatable {
         self.isOtherVoice = isOtherVoice || holdReason != nil
         self.holdReason = holdReason
         self.readAgainSession = readAgainSession
+        self.offersLouderMicrophone = offersLouderMicrophone
     }
 }
 

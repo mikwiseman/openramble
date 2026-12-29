@@ -273,6 +273,7 @@ private struct AroundWords: View {
     /// To the lesson of the voice.
     let teach: () -> Void
 
+    @State private var microphones = Microphones()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -362,6 +363,10 @@ private struct AroundWords: View {
             HoldAndSpeak(state: state, role: role, isWhispered: true)
         }
         .onAppear { tell(HoldAndSpeak.spoken(in: state, isWhispered: true)) }
+        .watches(microphones, of: state)
+        if microphones.isLow, let level = microphones.level {
+            LowMicrophone(microphones: microphones, level: level)
+        }
         pad(.whisper)
     }
 
