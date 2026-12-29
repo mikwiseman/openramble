@@ -1333,7 +1333,7 @@ private struct SummarySheetItem: Identifiable {
 private extension ShapeRecipe {
     var title: String {
         switch self {
-        case .bullets: String(localized: "Bullets")
+        case .bullets: String(localized: "List")
         case .actionItems: String(localized: "Tasks")
         case .spec: String(localized: "Spec")
         case .email: String(localized: "Email")
@@ -1493,7 +1493,7 @@ private struct TakeSummarySheet: View {
                         }
                     }
                     bulletSection("Decisions", items: summary.decisions)
-                    bulletSection("Action items", items: summary.actionItems)
+                    bulletSection("Tasks", items: summary.actionItems)
                     bulletSection("Open questions", items: summary.openQuestions)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -518,7 +518,6 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Η εγγραφή σας αποθηκεύτηκε. Την επόμενη φορά που θα ανοίξετε το Ramble, θα τη βρείτε στο μενού, στις «Ανακτημένες εγγραφές».";
 "%@ is blocking paste" = "Το %@ αποκλείει την επικόλληση";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Εγγραφή με το Ramble. Αυτή η απομαγνητοφώνηση δημιουργήθηκε σε αυτό το Mac.";
-"To do" = "Να γίνουν";
 "After that, Ramble works without the internet." = "Μετά, το Ramble λειτουργεί χωρίς διαδίκτυο.";
 "Allow microphone…" = "Να επιτραπεί το μικρόφωνο…";
 "Allow the microphone so Ramble can hear you." = "Επιτρέψτε το μικρόφωνο για να σας ακούει το Ramble.";
@@ -666,7 +665,7 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Η σύνδεση εγκαθιστά ένα πρόσθετο στο Mac. Η εφαρμογή ΤΝ μπορεί να κάνει αναζήτηση στις υπαγορεύσεις και εγγραφές σας, να μαθαίνει τα ονόματα που χρησιμοποιείτε και να δημοσιεύει τις εγγραφές που επιλέγετε. Το Ramble δεν στέλνει τίποτα.";
 "Your numbers" = "Οι αριθμοί σας";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Η εντολή και ο διακομιστής MCP του πρόσθετου (openramble-mcp) λειτουργούν μόνο σε αυτό το Mac και δεν ανοίγουν θύρες δικτύου.";
-"Bullets" = "Κουκκίδες";
+"List" = "Λίστα";
 "Tasks" = "Εργασίες";
 "Spec" = "Προδιαγραφές";
 "Email" = "Email";

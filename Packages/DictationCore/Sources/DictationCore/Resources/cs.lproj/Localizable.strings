@@ -518,7 +518,6 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Vaše nahrávka je uložená. Až Ramble příště otevřete, najdete ji v nabídce pod „Obnovené nahrávky“.";
 "%@ is blocking paste" = "%@ blokuje vkládání";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Nahráno v Ramble. Tento přepis vznikl na tomto Macu.";
-"To do" = "K vyřízení";
 "After that, Ramble works without the internet." = "Potom už Ramble funguje bez internetu.";
 "Allow microphone…" = "Povolit mikrofon…";
 "Allow the microphone so Ramble can hear you." = "Povolte mikrofon, ať vás Ramble uslyší.";
@@ -666,7 +665,7 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Propojení přidá plugin na tento Mac. Vaše AI aplikace pak může hledat ve vašich diktováních a nahrávkách, naučit se vaše jména a publikovat vybrané nahrávky. Samotný Ramble nic neodesílá.";
 "Your numbers" = "Vaše čísla";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Příkaz i MCP server pluginu (openramble-mcp) běží jen na tomto Macu a neotevírají žádné síťové porty.";
-"Bullets" = "Odrážky";
+"List" = "Seznam";
 "Tasks" = "Úkoly";
 "Spec" = "Specifikace";
 "Email" = "E-mail";

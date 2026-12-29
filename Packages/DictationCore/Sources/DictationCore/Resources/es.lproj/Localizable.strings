@@ -518,7 +518,6 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Tu grabación está guardada. La próxima vez que abras Ramble, la encontrarás en el menú, en «Grabaciones recuperadas».";
 "%@ is blocking paste" = "%@ está bloqueando el pegado";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Grabado con Ramble. Esta transcripción se creó en este Mac.";
-"To do" = "Por hacer";
 "After that, Ramble works without the internet." = "Después, Ramble funciona sin internet.";
 "Allow microphone…" = "Permitir micrófono…";
 "Allow the microphone so Ramble can hear you." = "Permite el acceso al micrófono para que Ramble te oiga.";
@@ -666,7 +665,7 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Al conectar, se añade un complemento a este Mac. Tu app de IA podrá buscar en tus dictados y grabaciones, aprender tus nombres y publicar las grabaciones que elijas. Ramble en sí sigue sin enviar nada.";
 "Your numbers" = "Tus cifras";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "El comando y el servidor MCP del complemento (openramble-mcp) funcionan solo en este Mac y no abren puertos de red.";
-"Bullets" = "Viñetas";
+"List" = "Lista";
 "Tasks" = "Tareas";
 "Spec" = "Especificación";
 "Email" = "Correo";

@@ -59,7 +59,7 @@ enum SaidTab: Hashable {
 
     static func name(_ recipe: ShapeRecipe) -> String {
         switch recipe {
-        case .bullets: L10n.tr("Bullets")
+        case .bullets: L10n.tr("List")
         case .actionItems: L10n.tr("Tasks")
         case .spec: L10n.tr("Spec")
         case .email: L10n.tr("Email")

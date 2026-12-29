@@ -518,7 +518,6 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Ir-reġistrazzjoni tiegħek ġiet issejvjata. Meta terġa’ tiftaħ Ramble, issibha fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
 "%@ is blocking paste" = "%@ qed jimblokka t-twaħħil";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Irreġistrat b'Ramble. Din it-traskrizzjoni saret fuq dan il-Mac.";
-"To do" = "Xi jrid isir";
 "After that, Ramble works without the internet." = "Wara dan, Ramble jaħdem mingħajr internet.";
 "Allow microphone…" = "Ippermetti l-mikrofonu…";
 "Allow the microphone so Ramble can hear you." = "Ippermetti l-mikrofonu biex Ramble ikun jista' jisimgħek.";
@@ -666,7 +665,7 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Il-konnessjoni żżid plugin fuq dan il-Mac. L-app tal-AI tiegħek tkun tista' tfittex fid-dettaturi u r-reġistrazzjonijiet tiegħek, titgħallem l-ismijiet tiegħek u tippubblika r-reġistrazzjonijiet li tagħżel. Ramble innifsu xorta ma jibgħat xejn.";
 "Your numbers" = "In-numri tiegħek";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Il-kmand u s-server MCP tal-plugin (openramble-mcp) jaħdmu fuq dan il-Mac biss u ma jiftħux ports tan-netwerk.";
-"Bullets" = "Lista";
+"List" = "Lista";
 "Tasks" = "Kompiti";
 "Spec" = "Speċifikazzjoni";
 "Email" = "Email";
