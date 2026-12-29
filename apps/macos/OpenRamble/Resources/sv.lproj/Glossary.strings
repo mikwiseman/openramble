@@ -482,7 +482,6 @@
 "For a group, first choose “%@”." = "Om ni är flera väljer du först ”%@”.";
 "Try new things early" = "Prova nyheter tidigt";
 "New features reach you first. They can still have faults" = "Nya funktioner når dig först. De kan fortfarande ha fel";
-"Early versions come as updates. There is nothing to try in this one yet" = "Tidiga versioner kommer som uppdateringar. Det finns inget att prova i den här ännu";
 "Early versions come as updates. Turn this off, and everything below stops" = "Tidiga versioner kommer som uppdateringar. Stäng av detta så stannar allt nedanför";
 "What worked, what didn’t?" = "Vad fungerade och vad gjorde det inte?";
 "You write it and send it yourself. Ramble sends nothing" = "Du skriver och skickar själv. Ramble skickar ingenting";
@@ -590,3 +589,4 @@
 "“%@” goes on, too." = "”%@” slås också på.";
 "First read a few lines aloud, so that Ramble knows you." = "Läs först några rader högt, så att Ramble känner dig.";
 "Works together with “%@”." = "Fungerar tillsammans med ”%@”.";
+"Get it" = "Hämta";

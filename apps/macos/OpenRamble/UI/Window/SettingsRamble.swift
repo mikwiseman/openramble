@@ -605,16 +605,18 @@ struct UpdatesRow: View {
 struct EarlyRow: View {
     var state: AppState
     var experiments = Experiment.all
+    /// As it was when the page opened: no row goes away under the pointer.
+    @State private var opened: [Experiment]?
 
     var body: some View {
-        let title = Setting.tryEarly.title
+        let title = Setting.tryEarly.title, rows = opened ?? state.early.rows(of: experiments)
         if EarlyAccess.isOffered {
             VStack(alignment: .leading, spacing: 0) {
                 SwitchRow(
-                    title: title, hint: state.early.hint(experiments: experiments), isOn: state.binding(\.early.isOn)
+                    title: title, hint: state.early.hint(rows: rows), isOn: state.binding(\.early.isOn)
                 )
                 if state.early.isOn {
-                    ForEach(experiments) { experiment in
+                    ForEach(rows) { experiment in
                         SwitchRow(
                             title: experiment.title(nil), hint: experiment.sentence(nil), isOn: isTrying(experiment)
                         )
@@ -629,6 +631,7 @@ struct EarlyRow: View {
                     }
                 }
             }
+            .onAppear { opened = state.early.rows(of: experiments) }
         } else {
             SettingRow(title: title) { RowFact(L10n.tr("Unavailable on this Mac")) }
         }

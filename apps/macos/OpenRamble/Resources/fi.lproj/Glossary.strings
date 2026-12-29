@@ -482,7 +482,6 @@
 "For a group, first choose “%@”." = "Jos puhujia on useita, valitse ensin ”%@”.";
 "Try new things early" = "Kokeile uutta etuajassa";
 "New features reach you first. They can still have faults" = "Saat uudet ominaisuudet ensimmäisenä. Niissä voi vielä olla vikoja";
-"Early versions come as updates. There is nothing to try in this one yet" = "Varhaiset versiot tulevat päivityksinä. Tässä ei ole vielä mitään kokeiltavaa";
 "Early versions come as updates. Turn this off, and everything below stops" = "Varhaiset versiot tulevat päivityksinä. Kun poistat tämän käytöstä, kaikki alla pysähtyy";
 "What worked, what didn’t?" = "Mikä toimi, mikä ei?";
 "You write it and send it yourself. Ramble sends nothing" = "Kirjoitat ja lähetät itse. Ramble ei lähetä mitään";
@@ -590,3 +589,4 @@
 "“%@” goes on, too." = "Myös ”%@” menee päälle.";
 "First read a few lines aloud, so that Ramble knows you." = "Lue ensin muutama rivi ääneen, jotta Ramble tuntee sinut.";
 "Works together with “%@”." = "Toimii yhdessä valinnan ”%@” kanssa.";
+"Get it" = "Lataa";

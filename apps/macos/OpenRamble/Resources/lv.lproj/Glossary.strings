@@ -482,7 +482,6 @@
 "For a group, first choose “%@”." = "Ja runā vairāki cilvēki, vispirms izvēlieties „%@”.";
 "Try new things early" = "Izmēģināt jaunumus agrāk";
 "New features reach you first. They can still have faults" = "Jaunās funkcijas vispirms nonāk pie jums. Tajās vēl var būt kļūdas";
-"Early versions come as updates. There is nothing to try in this one yet" = "Agrīnās versijas pienāk kā atjauninājumi. Šajā vēl nav ko izmēģināt";
 "Early versions come as updates. Turn this off, and everything below stops" = "Agrīnās versijas pienāk kā atjauninājumi. Izslēdziet šo, un viss zemāk apstājas";
 "What worked, what didn’t?" = "Kas izdevās un kas ne?";
 "You write it and send it yourself. Ramble sends nothing" = "Jūs rakstāt un nosūtāt pats. Ramble neko nesūta";
@@ -590,3 +589,4 @@
 "“%@” goes on, too." = "Ieslēdzas arī “%@”.";
 "First read a few lines aloud, so that Ramble knows you." = "Vispirms skaļi izlasiet dažas rindas, lai Ramble jūs pazītu.";
 "Works together with “%@”." = "Darbojas kopā ar “%@”.";
+"Get it" = "Lejupielādēt";

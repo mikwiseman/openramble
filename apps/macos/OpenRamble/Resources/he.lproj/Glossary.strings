@@ -482,7 +482,6 @@
 "For a group, first choose “%@”." = "לקבוצה בחרו תחילה ״%@״.";
 "Try new things early" = "לנסות חידושים לפני כולם";
 "New features reach you first. They can still have faults" = "תכונות חדשות מגיעות אליך ראשונות. עדיין יכולות להיות בהן תקלות";
-"Early versions come as updates. There is nothing to try in this one yet" = "גרסאות מוקדמות מגיעות כעדכונים. בגרסה הזו עדיין אין מה לנסות";
 "Early versions come as updates. Turn this off, and everything below stops" = "גרסאות מוקדמות מגיעות כעדכונים. אם מכבים את זה, כל מה שלמטה נעצר";
 "What worked, what didn’t?" = "מה עבד ומה לא?";
 "You write it and send it yourself. Ramble sends nothing" = "הכתיבה והשליחה בידיים שלך. Ramble לא שולח כלום";
@@ -590,3 +589,4 @@
 "“%@” goes on, too." = "גם ״%@״ נדלק.";
 "First read a few lines aloud, so that Ramble knows you." = "קודם קוראים כמה שורות בקול, כדי ש-Ramble יכיר אתכם.";
 "Works together with “%@”." = "עובד יחד עם ״%@״.";
+"Get it" = "להורדה";

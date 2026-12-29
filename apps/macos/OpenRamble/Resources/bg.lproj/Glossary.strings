@@ -482,7 +482,6 @@
 "For a group, first choose “%@”." = "За група първо изберете „%@“.";
 "Try new things early" = "Опитвай новостите първи";
 "New features reach you first. They can still have faults" = "Новите функции стигат първо до вас. В тях още може да има грешки";
-"Early versions come as updates. There is nothing to try in this one yet" = "Ранните версии идват като актуализации. В тази още няма какво да опитате";
 "Early versions come as updates. Turn this off, and everything below stops" = "Ранните версии идват като актуализации. Изключите ли това, всичко отдолу спира";
 "What worked, what didn’t?" = "Какво проработи и какво не?";
 "You write it and send it yourself. Ramble sends nothing" = "Вие го пишете и изпращате. Ramble не изпраща нищо";
@@ -590,3 +589,4 @@
 "“%@” goes on, too." = "Включва се и „%@“.";
 "First read a few lines aloud, so that Ramble knows you." = "Първо прочетете няколко реда на глас, за да ви познава Ramble.";
 "Works together with “%@”." = "Работи заедно с „%@“.";
+"Get it" = "Изтегляне";

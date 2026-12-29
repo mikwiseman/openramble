@@ -609,7 +609,8 @@ final class LipReadingAppTests: XCTestCase {
         let camera = FakeLipCamera(mode: .normal(delay: 0, duration: 2.0))
         let joiner = FakeJoiner { LipPieceJoinResult(joinedText: $0.todayText.replacingOccurrences(of: "bat", with: "cat")) }
         let state = try await configureReadyApp(text: "the bat sat", camera: camera, joiner: joiner, clock: clock)
-        for early in [EarlyAccess(isOn: true), EarlyAccess(isOn: false, choices: Self.aiming.choices)] {
+        let without = EarlyAccess(isOn: true, choices: [Experiment.aimAtMe.id: false])
+        for early in [without, EarlyAccess(isOn: false, choices: Self.aiming.choices)] {
             state.early = early
             XCTAssertNil(state.lipReadingSource())
             let pasted = try await dictate(state, clock: clock)

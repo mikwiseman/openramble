@@ -859,6 +859,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble se může naučit váš šepot z této nahrávky. Vše zůstane na tomto Macu.";
 "Learn it from this one" = "Naučit z této nahrávky";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šeptáte? Jakmile Ramble pozná váš šepot, dělá méně chyb.";
+"Whispering? Ramble can make fewer mistakes in English." = "Šeptáte? V angličtině může Ramble dělat méně chyb.";
 
 /* DraftHoldRule */
 "Held for review" = "Podrženo ke kontrole";

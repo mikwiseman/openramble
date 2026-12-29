@@ -482,7 +482,6 @@
 "For a group, first choose “%@”." = "Jei kalba keli žmonės, pirmiausia pasirinkite „%@“.";
 "Try new things early" = "Išbandyti naujoves anksčiau";
 "New features reach you first. They can still have faults" = "Naujos funkcijos pirmiausia pasiekia jus. Jose dar gali būti klaidų";
-"Early versions come as updates. There is nothing to try in this one yet" = "Ankstyvosios versijos ateina kaip naujiniai. Šioje dar nėra ko išbandyti";
 "Early versions come as updates. Turn this off, and everything below stops" = "Ankstyvosios versijos ateina kaip naujiniai. Išjunkite tai, ir viskas žemiau sustos";
 "What worked, what didn’t?" = "Kas pavyko, o kas ne?";
 "You write it and send it yourself. Ramble sends nothing" = "Rašote ir siunčiate patys. „Ramble“ nieko nesiunčia";
@@ -590,3 +589,4 @@
 "“%@” goes on, too." = "Įsijungia ir „%@“.";
 "First read a few lines aloud, so that Ramble knows you." = "Pirmiausia garsiai perskaitykite kelias eilutes, kad Ramble jus pažintų.";
 "Works together with “%@”." = "Veikia kartu su „%@“.";
+"Get it" = "Atsisiųsti";

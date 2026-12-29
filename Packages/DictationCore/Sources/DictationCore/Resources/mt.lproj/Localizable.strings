@@ -859,6 +859,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble jista' jitgħallem it-tpespis tiegħek minn din ir-reġistrazzjoni. Kollox jibqa' fuq dan il-Mac.";
 "Learn it from this one" = "Tgħallmu minn din";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Qed tpespes? Ramble jagħmel inqas żbalji meta jkun jaf it-tpespis tiegħek.";
+"Whispering? Ramble can make fewer mistakes in English." = "Qed tpespes? Bl-Ingliż Ramble jista’ jagħmel inqas żbalji.";
 
 /* DraftHoldRule */
 "Held for review" = "Miżmum għar-reviżjoni";

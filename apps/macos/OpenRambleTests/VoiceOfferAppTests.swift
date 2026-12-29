@@ -185,6 +185,17 @@ final class VoiceOfferAppTests: XCTestCase {
             VoiceOffer(kind: .firstWhisper, knowsVoice: true, language: .english).actionTitle, "Now whisper it…"
         )
 
+        // A download says how much it is before anybody presses.
+        let english = VoiceOffer(kind: .betterEnglish, megabytes: 994, language: .english)
+        XCTAssertEqual(english.message, "Whispering? Ramble can make fewer mistakes in English. One download, 994 MB.")
+        XCTAssertEqual(english.actionTitle, "Get it")
+        XCTAssertEqual(english.dismissTitle, "Not now")
+        for language in AppLanguage.allCases where language != .english {
+            let offer = VoiceOffer(kind: .betterEnglish, megabytes: 994, language: language)
+            XCTAssertTrue(offer.message.contains("994"), "\(language)")
+            XCTAssertNotEqual(offer.actionTitle, english.actionTitle, "\(language)")
+        }
+
         let heWhisper = VoiceOffer(kind: .whisper, language: .hebrew)
         XCTAssertEqual(heWhisper.message.unicodeScalars.first?.value, 0x200F)
     }

@@ -859,6 +859,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble gali išmokti jūsų šnabždesį iš šio įrašo. Viskas lieka šiame Mac.";
 "Learn it from this one" = "Išmokti iš šio įrašo";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šnabždate? Ramble rečiau klysta, kai pažįsta jūsų šnabždesį.";
+"Whispering? Ramble can make fewer mistakes in English." = "Šnabždate? Anglų kalba Ramble gali klysti rečiau.";
 
 /* DraftHoldRule */
 "Held for review" = "Atidėta peržiūrai";

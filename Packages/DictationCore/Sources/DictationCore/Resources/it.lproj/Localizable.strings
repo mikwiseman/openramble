@@ -859,6 +859,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble può imparare il tuo sussurro da questa registrazione. Tutto resta su questo Mac.";
 "Learn it from this one" = "Imparalo da questa";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Stai sussurrando? Ramble sbaglia meno quando conosce il tuo sussurro.";
+"Whispering? Ramble can make fewer mistakes in English." = "Stai sussurrando? In inglese Ramble può sbagliare meno.";
 
 /* DraftHoldRule */
 "Held for review" = "In attesa di revisione";

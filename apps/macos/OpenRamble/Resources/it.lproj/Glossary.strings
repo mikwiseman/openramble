@@ -482,7 +482,6 @@
 "For a group, first choose “%@”." = "Per un gruppo, scegli prima «%@».";
 "Try new things early" = "Prova le novità in anticipo";
 "New features reach you first. They can still have faults" = "Le nuove funzioni arrivano prima a te. Possono ancora avere difetti";
-"Early versions come as updates. There is nothing to try in this one yet" = "Le versioni anticipate arrivano come aggiornamenti. In questa non c'è ancora nulla da provare";
 "Early versions come as updates. Turn this off, and everything below stops" = "Le versioni anticipate arrivano come aggiornamenti. Disattiva questa opzione e tutto ciò che è sotto si ferma";
 "What worked, what didn’t?" = "Cosa ha funzionato e cosa no?";
 "You write it and send it yourself. Ramble sends nothing" = "Lo scrivi e lo invii tu. Ramble non invia nulla";
@@ -590,3 +589,4 @@
 "“%@” goes on, too." = "Si attiva anche “%@”.";
 "First read a few lines aloud, so that Ramble knows you." = "Prima leggi qualche riga ad alta voce, così Ramble ti conosce.";
 "Works together with “%@”." = "Funziona insieme a “%@”.";
+"Get it" = "Scarica";

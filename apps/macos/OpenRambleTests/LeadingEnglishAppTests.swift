@@ -162,7 +162,7 @@ final class LeadingEnglishAppTests: XCTestCase {
     }
 
     /// Four seconds of syllables: breath alone, or a hum with overtones, over a hiss.
-    private static func sound(whispered: Bool, hiss: Float = 0.0005) -> [Float] {
+    static func sound(whispered: Bool, hiss: Float = 0.0005) -> [Float] {
         var seed: UInt32 = 1, before: Float = 0
         return (0..<64_000).map { index in
             seed = seed &* 1_664_525 &+ 1_013_904_223
@@ -254,8 +254,8 @@ final class LeadingEnglishAppTests: XCTestCase {
         XCTAssertNil(voices["headset"])
     }
 
-    /// Only for whoever tries it, and only for a whisper that was taught.
-    func testItWritesAWhisperInAnotherLanguageForWhoeverTriesIt() async throws {
+    /// Only in early versions, and only for a whisper that was taught.
+    func testItWritesAWhisperInAnotherLanguageInEarlyVersions() async throws {
         let state = try await started()
         harness.keyboardLanguages = KeyboardLanguages(current: "it", enabled: ["en", "it"], preferred: ["it-IT"])
         ear.hearsVoices = true
@@ -273,7 +273,7 @@ final class LeadingEnglishAppTests: XCTestCase {
         teach(whispered)
         XCTAssertTrue(state.hasWhisperedVoiceMark)
         XCTAssertNil(state.secondEarSource()?.tongue)
-        state.early = EarlyAccess(isOn: true, choices: [Experiment.otherWhispers.id: true])
+        state.early = EarlyAccess(isOn: true)
         let tongue = try XCTUnwrap(state.secondEarSource()?.tongue)
         XCTAssertEqual(tongue.personal, ["en", "it"])
         let samples = [Float](repeating: 0.1, count: 32_000)

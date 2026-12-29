@@ -482,7 +482,6 @@
 "For a group, first choose “%@”." = "Pentru un grup, alegeți mai întâi „%@”.";
 "Try new things early" = "Încercați noutățile mai devreme";
 "New features reach you first. They can still have faults" = "Funcțiile noi ajung mai întâi la dvs. Mai pot avea defecte";
-"Early versions come as updates. There is nothing to try in this one yet" = "Versiunile timpurii vin ca actualizări. În aceasta nu este încă nimic de încercat";
 "Early versions come as updates. Turn this off, and everything below stops" = "Versiunile timpurii vin ca actualizări. Dezactivați opțiunea și tot ce este mai jos se oprește";
 "What worked, what didn’t?" = "Ce a mers și ce nu?";
 "You write it and send it yourself. Ramble sends nothing" = "Dvs. scrieți și trimiteți. Ramble nu trimite nimic";
@@ -590,3 +589,4 @@
 "“%@” goes on, too." = "Se activează și „%@”.";
 "First read a few lines aloud, so that Ramble knows you." = "Citiți mai întâi câteva rânduri cu voce tare, ca Ramble să vă cunoască.";
 "Works together with “%@”." = "Funcționează împreună cu „%@”.";
+"Get it" = "Descarcă";

@@ -859,6 +859,7 @@
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble voi oppia kuiskauksesi tästä tallenteesta. Kaikki pysyy tällä Macilla.";
 "Learn it from this one" = "Opi tästä tallenteesta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Kuiskaatko? Ramble tekee vähemmän virheitä, kun se tuntee kuiskauksesi.";
+"Whispering? Ramble can make fewer mistakes in English." = "Kuiskaatko? Englanniksi Ramble voi tehdä vähemmän virheitä.";
 
 /* DraftHoldRule */
 "Held for review" = "Pidätetty tarkistusta varten";

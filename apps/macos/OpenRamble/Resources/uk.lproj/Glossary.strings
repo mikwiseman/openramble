@@ -482,7 +482,6 @@
 "For a group, first choose “%@”." = "Якщо вас кілька, спершу виберіть «%@».";
 "Try new things early" = "Пробувати нове раніше за всіх";
 "New features reach you first. They can still have faults" = "Нові функції приходять до вас першими. У них ще можуть бути помилки";
-"Early versions come as updates. There is nothing to try in this one yet" = "Ранні версії приходять як оновлення. У цій поки нічого пробувати";
 "Early versions come as updates. Turn this off, and everything below stops" = "Ранні версії приходять як оновлення. Вимкніть, і все нижче зупиниться";
 "What worked, what didn’t?" = "Що спрацювало, а що ні?";
 "You write it and send it yourself. Ramble sends nothing" = "Ви пишете й надсилаєте самі. Ramble нічого не надсилає";
@@ -590,3 +589,4 @@
 "“%@” goes on, too." = "«%@» теж увімкнеться.";
 "First read a few lines aloud, so that Ramble knows you." = "Спершу прочитайте вголос кілька рядків, щоб Ramble вас упізнавав.";
 "Works together with “%@”." = "Працює разом із «%@».";
+"Get it" = "Завантажити";

@@ -403,7 +403,12 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertFalse(state.early.isOn, "nobody gets early versions without being asked")
         state.readsMyLips = false
         state.early.isOn = true
-        XCTAssertFalse(state.isTrying(.aimAtMe))
+        XCTAssertTrue(state.isTrying(.aimAtMe), "whispering has no switch")
+        state.readsMyLips = true
+        XCTAssertEqual(state.early.choices, [:])
+        // Somebody turned it off by hand, and wants their lips read now.
+        state.readsMyLips = false
+        state.early.choices[Experiment.aimAtMe.id] = false
         state.readsMyLips = true
         XCTAssertTrue(state.isTrying(.aimAtMe))
         XCTAssertFalse(state.isTrying(.whisperOwner), "it makes whispers wait in a chair that it doesn't know")
