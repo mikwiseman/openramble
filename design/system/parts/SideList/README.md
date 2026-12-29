@@ -5,7 +5,7 @@ The list on the left holds the search, three places, and everything that was eve
 - On the Mac a row is only words: when it was, and the app or the length. The grass is for the moment in which somebody speaks. Elsewhere the voice line in a row goes when that app is next worked on.
 - The search looks through words, settings and the dictionary at once.
 - What the list shows, everything or only dictations or only recordings, is chosen on the Mac with the sign at the end of the search. Whatever is left out is said under the places, and a click shows it again.
-- On the Mac the list stands on glass, and Record floats over its foot.
+- On the Mac the list stands on glass. Record lies over its foot as paper, and the rows end before it. The search is round at both ends, and its signs are 28 wide.
 - There are three places: Home, Dictionary, Settings. A new feature is not a fourth one. It lives on the page it belongs to.
 - Under 860 the list goes away and comes back over the page with the button at the top.
 

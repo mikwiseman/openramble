@@ -7,7 +7,7 @@ A pill is pressed: it does one thing, at once.
 - A round pill holds a sign and no word, so `title` is its name for a pointer and a screen reader. Use one only where the sign is known: play, pause, close, three dots.
 - What deletes is written in danger. It asks first only when nothing can bring it back; otherwise it does it and offers Undo.
 - Under the pointer it is one step darker. Pressed it goes down by one point. It never grows by our doing.
-- On the Mac an ink or a soft pill that stands on a page is glass, and answers the pointer and the press as the Mac's own buttons do. In a row, in the dock and in everything else that floats it lies flat (`pillsLieFlat`). A quiet one is always flat.
+- On the Mac an ink or a soft pill that stands free on a page is glass, and answers the pointer and the press as the Mac's own buttons do. In a row, a card, a form, the dock and everything else that floats it lies flat (`pillsLieFlat`). A quiet one is always flat.
 
 ```js
 pill({ label: "Copy", kind: "ink", does: "copy", act: () => copy(text) })
