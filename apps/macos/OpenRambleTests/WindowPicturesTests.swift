@@ -1126,6 +1126,7 @@ final class WindowPicturesTests: XCTestCase {
         let all = CGRect(origin: .zero, size: stage.size)
         XCTAssertGreaterThan(picture.ink(in: all), 0.002, "\(name): the window is one flat colour", file: file, line: line)
         XCTAssertGreaterThan(picture.ink(in: stage.page), NSBitmapImageRep.emptyInk, "\(name): the page is empty", file: file, line: line)
+        XCTAssertLessThan(picture.black(in: stage.page), 0.3, "\(name): the page is black", file: file, line: line)
         if let list = stage.list {
             XCTAssertGreaterThan(picture.ink(in: list), NSBitmapImageRep.emptyInk, "\(name): the list is empty", file: file, line: line)
         }
@@ -1465,6 +1466,22 @@ private extension NSBitmapImageRep {
             }
         }
         return total == 0 ? 0 : 1 - Double(counts.max() ?? 0) / Double(total)
+    }
+
+    /// The share of a part that is black or not there at all. No page of ours has such a ground, not
+    /// even in the dark.
+    func black(in part: CGRect) -> Double {
+        guard let bitmapData, samplesPerPixel == 4, bitsPerSample == 8 else { return 1 }
+        let pixels = pixels(of: part)
+        var black = 0, total = 0
+        for y in stride(from: pixels.top, to: pixels.bottom, by: 4) {
+            for x in stride(from: pixels.left, to: pixels.right, by: 4) {
+                let pixel = bitmapData + y * bytesPerRow + x * 4
+                if pixel[0] < 4, pixel[1] < 4, pixel[2] < 4 { black += 1 }
+                total += 1
+            }
+        }
+        return total == 0 ? 0 : Double(black) / Double(total)
     }
 
     /// Whether a part is the same in another picture of the same size.

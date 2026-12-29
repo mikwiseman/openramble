@@ -879,9 +879,15 @@ final class ScreenReaderTests: XCTestCase {
     private func click(_ name: String, in window: NSWindow) async throws {
         func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == name } }
         try await wait(name) { button() != nil }
-        // The page comes to rest before its place is read.
+        // The page comes to rest before its place is read. On a busy Mac it scrolls for longer.
         try await Task.sleep(for: .milliseconds(400))
-        let place = try place(of: XCTUnwrap(button()), in: window)
+        var place = try place(of: XCTUnwrap(button()), in: window)
+        for _ in 0..<20 {
+            try await Task.sleep(for: .milliseconds(100))
+            let now = try self.place(of: XCTUnwrap(button()), in: window)
+            if now == place { break }
+            place = now
+        }
         XCTAssertGreaterThanOrEqual(place.minY, 0, "\(name) is in sight in \(window.frame.size)")
         // Near its lower edge, which the reeds reach first.
         try click(at: NSPoint(x: place.midX, y: place.minY + 6), in: window)
