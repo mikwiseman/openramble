@@ -28,6 +28,22 @@ enum TwiceRead: Sendable, Equatable {
 }
 
 extension DictationController {
+    /// Three words or fewer don't say which language they are in.
+    private nonisolated static func mayBeEnglish(_ text: String, by source: SecondEarSource, expectsEnglish: Bool) -> Bool {
+        TwoReaders.wordCount(text) == 0 || SecondEar.mayBeShortEnglish(text)
+            ? expectsEnglish : source.language(of: text) == .english
+    }
+
+    /// Whether a long take, aimed piece by piece, holds nobody who spoke to this Mac. What a
+    /// take aimed as a whole is asked in `readTwice`, where the same readers are there.
+    nonisolated static func isNobodys(
+        _ recording: CapturedRecording, recognized: ASRResult, by source: SecondEarSource?, expectsEnglish: Bool
+    ) -> Bool {
+        guard let source, source.sureEnglish != nil, let samples = recording.samples, recognized.usedSpeakerConditioning,
+              mayBeEnglish(recognized.text, by: source, expectsEnglish: expectsEnglish) else { return false }
+        return AimSigns.isNobody(recording.pieceSigns, of: samples.count, firstWords: TwoReaders.wordCount(recognized.text))
+    }
+
     /// Reads an English whisper the second time and decides between the two readings.
     ///
     /// A take spoken aloud goes on as ever: the second one has its own rule there.
@@ -44,8 +60,7 @@ extension DictationController {
         let isEnglish = source.language(of: recognized.text) == .english
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
               signs.isWhisper || signs.isNobody(firstWords: firstWords),
-              // Three words or fewer don't say which language they are in.
-              firstWords == 0 || SecondEar.mayBeShortEnglish(recognized.text) ? expectsEnglish : isEnglish else {
+              mayBeEnglish(recognized.text, by: source, expectsEnglish: expectsEnglish) else {
             return .notAsked
         }
         let look = mayRead && signs.isWhisper && source.lipListeners != nil ? look : nil

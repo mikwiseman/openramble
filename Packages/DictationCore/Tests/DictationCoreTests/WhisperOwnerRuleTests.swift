@@ -90,6 +90,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         let microphone: TakeMicrophone
         let rawAudio: WhisperOwnerRawAudio?
         let signs: AimSigns?
+        let pieceSigns: [(range: Range<Int>, signs: AimSigns)]
         let lostAudio: Duration?
         let duration: TimeInterval
 
@@ -98,13 +99,14 @@ final class WhisperOwnerRuleTests: XCTestCase {
             kind: MicrophoneKind = .builtIn,
             rawAudio: WhisperOwnerRawAudio?,
             signs: AimSigns? = nil,
+            pieceSigns: [(range: Range<Int>, signs: AimSigns)] = [],
             lostAudio: Duration? = nil,
             duration: TimeInterval? = nil
         ) {
             self.samples = samples
             self.microphone = TakeMicrophone(kind: kind, sampleRate: 48_000)
             self.rawAudio = rawAudio
-            self.signs = signs
+            (self.signs, self.pieceSigns) = (signs, pieceSigns)
             self.lostAudio = lostAudio
             self.duration = duration ?? Double(samples.count) / 16_000
         }
@@ -120,7 +122,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 microphone: microphone
             )
             recording.rawThreeMic48k = rawAudio
-            recording.aimSigns = signs
+            (recording.aimSigns, recording.pieceSigns) = (signs, pieceSigns)
             return recording
         }
         func abortRecording() async { rawAudio?.discard() }
@@ -140,6 +142,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         kind: MicrophoneKind = .builtIn,
         rawAudio: WhisperOwnerRawAudio? = nil,
         signs: AimSigns? = nil,
+        pieceSigns: [(range: Range<Int>, signs: AimSigns)] = [],
         lostAudio: Duration? = nil,
         duration: TimeInterval? = nil,
         transcribeSamples: @escaping @Sendable ([Float]) async throws -> ASRResult,
@@ -156,7 +159,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
         configure: (@MainActor (DictationController) -> Void)? = nil
     ) async throws -> RunOutcome {
         let capture = RawThreeMicCapture(
-            samples: samples, kind: kind, rawAudio: rawAudio, signs: signs, lostAudio: lostAudio, duration: duration
+            samples: samples, kind: kind, rawAudio: rawAudio, signs: signs, pieceSigns: pieceSigns,
+            lostAudio: lostAudio, duration: duration
         )
         let inserter = FakeInserter()
         let disposer = RecordingFileDisposer(remove: { _ in }, exists: { _ in false }, intentPersistence: { $0 })
@@ -1497,6 +1501,31 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     XCTAssertEqual(out.typed, [], "nobody \(likelihood) kept \(kept) whisper \(whisper)")
                 }
             }
+        }
+    }
+
+    /// A minute beside louder colleagues in which the person says nothing. It is aimed piece by
+    /// piece, and each piece knows that nobody spoke to this Mac: the colleagues' words, which
+    /// the second reader has written, wait for a click. One sentence of the person's is enough
+    /// to write all of it.
+    func testNobodysLongTakeWritesNothing() async throws {
+        let silent = AimSigns([0.001, 0, 0.003, 0, 0.996, -38])!, spoken = AimSigns([0.01, 0, 0.98, 0, 0.01, -1])!
+        let heard = "the best of us are not exempt from egotistical thoughts"
+        for (signs, isTheirs) in [([silent, silent], false), ([silent, spoken], true)] {
+            var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+            ear.sureEnglish = { _ in XCTFail("a long take isn't read again"); return nil }
+            let samples = [Float](repeating: 0.1, count: 40 * 16_000)
+            let out = try await runTake(
+                samples: samples, pieceSigns: [(0..<20 * 16_000, signs[0]), (20 * 16_000..<samples.count, signs[1])],
+                transcribeSamples: { _ in
+                    ASRResult(text: heard, audioDuration: 40, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear,
+                draftHold: DraftHoldSource(recordedLikeness: { _ in 0.65 }, spokenLikeness: { _ in 0.65 })
+            )
+            let written = "The best of us are not exempt from egotistical thoughts"
+            XCTAssertEqual(out.typed, isTheirs ? [written] : [])
+            XCTAssertEqual(out.waiting, isTheirs ? nil : written)
         }
     }
 

@@ -3907,6 +3907,9 @@ public final class DictationController {
                     waited: waited, answered: true, changes: 1, whisper: .second
                 ))
             }
+        } else if !suppressedByVoiceLock, effectiveText == recognized.text, eyes(for: session) == nil,
+                  Self.isNobodys(recording, recognized: recognized, by: helper, expectsEnglish: scope.expectsEnglish) {
+            (isReadTwice, heardNobody) = (true, true)
         }
         whisperOwnerState?.heardNobody = heardNobody
         // Read ahead for nothing: the reader is busy with it, nobody else can ask it now.
