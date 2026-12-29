@@ -231,7 +231,8 @@ if [[ "$APPLE_SILICON_ONLY" == "1" ]]; then
   # As one whole, the optimizer goes through all of DictationCore on one processor
   # core, over three minutes after every change. File by file it uses all of them,
   # and does only what changed. The text steps are as quick either way.
-  ARCH_ARGS=(ARCHS=arm64 -derivedDataPath artifacts/early/derived
+  DERIVED="artifacts/early/derived"
+  ARCH_ARGS=(ARCHS=arm64 -derivedDataPath "$DERIVED"
              "SWIFT_COMPILATION_MODE=${SWIFT_COMPILATION_MODE:-singlefile}")
   step "For Apple silicon only"
 fi
@@ -266,12 +267,16 @@ compile_app() {
   # assemblies silently deleted licenses/CC-BY-4.0.txt, after which release.sh crashed
   # on a "dirty tree" with no hint of a reason.
   trap 'rm -f "$ARCHIVE_LOG"' EXIT
+  # `archive` forgets what it compiled the last time and takes minutes for one
+  # changed line. An early version is made by `build`, told to finish the program
+  # as an archive does, and laid out like one below.
+  local how=(archive -archivePath "$BUILD_DIR/$SCHEME.xcarchive")
+  [[ "$APPLE_SILICON_ONLY" != "1" ]] || how=(build DEPLOYMENT_POSTPROCESSING=YES COMPILER_INDEX_STORE_ENABLE=NO)
   set +e
-  xcodebuild archive \
+  xcodebuild "${how[@]}" \
     -project "$PROJECT" \
     -scheme "$SCHEME" \
     -configuration "$BUILD_CONFIGURATION" \
-    -archivePath "$BUILD_DIR/$SCHEME.xcarchive" \
     -destination 'generic/platform=macOS' \
     ONLY_ACTIVE_ARCH=NO \
     ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} \
@@ -279,12 +284,21 @@ compile_app() {
     -showBuildTimingSummary \
     "${SIGN_ARGS[@]}" ${BUILD_OVERRIDES[@]+"${BUILD_OVERRIDES[@]}"} 2>&1 \
     | tee "$ARCHIVE_LOG" \
-    | grep -E "error:|warning: .*deprecated|ARCHIVE|\| [0-9.]+ seconds"
+    | grep -E "error:|warning: .*deprecated|^\*\* |\| [0-9.]+ seconds"
   ARCHIVE_STATUS=${PIPESTATUS[0]}
   set -e
   if [[ $ARCHIVE_STATUS -ne 0 ]]; then
     echo "Archive failed with exit code $ARCHIVE_STATUS" >&2
     exit "$ARCHIVE_STATUS"
+  fi
+  if [[ "$APPLE_SILICON_ONLY" == "1" ]]; then
+    # A copy, because licences, the helper and the signature go into the app from
+    # here on, and the next build should find its own as it left it.
+    local made="$DERIVED/Build/Products/$BUILD_CONFIGURATION"
+    local archive="$BUILD_DIR/$SCHEME.xcarchive"
+    mkdir -p "$archive/Products/Applications" "$archive/dSYMs"
+    /usr/bin/ditto "$made/$APP_NAME.app" "$archive/Products/Applications/$APP_NAME.app"
+    cp -R "$made"/*.dSYM "$archive/dSYMs/"
   fi
 }
 

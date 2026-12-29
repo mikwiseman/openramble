@@ -189,7 +189,8 @@ it signed and notarized once more. How long every step took is in
 `~/.openramble/early/times.jsonl`.
 
 An early version compiles file by file, a release each module as one whole: the optimizer
-does a whole module on one processor core, minutes after every change.
+does a whole module on one processor core, minutes after every change. And it is made by
+`xcodebuild build`, because `archive` always begins from nothing.
 `SWIFT_COMPILATION_MODE=wholemodule ./scripts/early.py` builds an early one like a release.
 
 ### Build, sign, notarize, and update the feed
