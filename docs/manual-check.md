@@ -186,7 +186,7 @@ for the check.
     button; ⌘N again shows it and stops nothing. ⌘M puts the window away,
     during a recording too. ⌘F puts the caret into the search, also with the
     list hidden and also a second time; ⌘O asks for a file. ⌘1 opens Home and
-    ⌘2 the dictionary. With Settings open, and with the window closed, ⌘N, ⌘F
+    ⌘2 the dictionary. ⌃⌘S hides the list and brings it back. With Settings open, and with the window closed, ⌘N, ⌘F
     and ⌘O do the same. Do it once with the Russian keyboard on. On a finished
     recording, ⌃⌘M marks the moment that plays; with nothing recording and
     another app in front it says so.

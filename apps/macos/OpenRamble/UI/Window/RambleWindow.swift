@@ -115,7 +115,8 @@ struct RambleWindow: View {
                 // on the Mac's own ground, where a strip of paper would show.
                 if !shape.isListBeside, window.page != .game, !window.page.isAlone { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
             }
-            .background(Bauspiel.Palette.sheet)
+            // The first run brings a ground of its own, which shows what lies behind the window.
+            .background { if !window.page.isAlone { Bauspiel.Palette.sheet } }
             .overlay(alignment: .leading) {
                 if shape.isListBeside { Bauspiel.Palette.hairline.frame(width: 1).allowsHitTesting(false) }
             }
@@ -261,13 +262,17 @@ private struct WindowBar: ViewModifier {
         strip(over: content.navigationTitle("Ramble"))
             .toolbarBackground(.hidden, for: .windowToolbar)
             .background(WindowFrameStyle())
+            .onGeometryChange(for: Bool.self) { $0.size.width < WindowShape.narrow } action: { window.isNarrow = $0 }
     }
 
-    /// macOS 26 lays glass under whatever stands in the strip, also under nothing.
+    /// macOS 26 lays glass under whatever stands in the strip, also under nothing. On the list, which
+    /// is glass itself, the button lies flat, as in the Mac's own apps.
+    private var isBare: Bool { window.page.isAlone || !(window.isListHidden ?? window.isNarrow) }
+
     @ViewBuilder
     private func strip(over page: some View) -> some View {
         if #available(macOS 26.0, *) {
-            page.toolbar { item.sharedBackgroundVisibility(window.page.isAlone ? .hidden : .automatic) }
+            page.toolbar { item.sharedBackgroundVisibility(isBare ? .hidden : .automatic) }
         } else {
             page.toolbar { item }
         }
@@ -282,7 +287,7 @@ private struct WindowBar: ViewModifier {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             } else {
-                ListButton(window: window)
+                ListButton(turn: window.turnTheList)
             }
         }
     }
@@ -290,15 +295,11 @@ private struct WindowBar: ViewModifier {
 
 /// Hides the list and brings it back, always at the same place.
 private struct ListButton: View {
-    let window: WindowModel
+    let turn: () -> Void
 
     var body: some View {
         let label = L10n.mac("Show or hide the list")
-        Button {
-            let width = NSApp.keyWindow?.contentView?.bounds.width ?? WindowShape.narrow
-            let shape = WindowShape(width: width, isListHidden: window.isListHidden, page: window.page)
-            window.isListHidden = shape.showsList
-        } label: {
+        Button(action: turn) {
             Image(systemName: "sidebar.leading")
         }
         .help(label)

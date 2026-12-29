@@ -159,11 +159,12 @@ private struct RowHead: View {
     let words: RowWords
     /// What the bar stands for.
     let covered: String
+    @Environment(\.inkOfTheList) private var ink
 
     var body: some View {
         if let head = words.head {
             Text(WholeWords.of(head, in: ListRow.width))
-                .written(WindowType.row, words.isHeadQuiet ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
+                .written(WindowType.row, words.isHeadQuiet ? Bauspiel.Palette.secondary : ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
         } else {

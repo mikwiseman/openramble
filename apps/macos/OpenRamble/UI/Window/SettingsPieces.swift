@@ -184,8 +184,7 @@ struct SettingsSheet<Content: View>: View {
                     .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(24)
-        .frame(width: width)
+        .calmSheet(width: width)
         .onExitCommand { dismiss() }
         .followingInterfaceLanguage()
     }

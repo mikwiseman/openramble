@@ -9,8 +9,31 @@ struct RecordPill: View {
     var state: AppState
     let window: WindowModel
     let spot: RecordPlace.Spot
+    @State private var isHovered = false
+    @Namespace private var glass
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    /// The list is glass, and Record lies on it as paper. Over the page it is glass itself.
+    private var isOnGlass: Bool { spot == .list }
+    /// While it records it only holds buttons.
+    private var isButton: Bool { state.meetingState == .idle || state.meetingState == .starting }
+    /// Glass answers the pointer by itself, and paper is told to.
+    private var isLit: Bool { isHovered && isButton && (isOnGlass || !Floating.answersPointer) }
 
     var body: some View {
+        FloatingGroup(spacing: DockSize.gap) { pill }
+            // What is said over it flows out of it and back.
+            .animation(still ? nil : Bauspiel.Motion.move, value: state.justDeleted?.entries.count)
+            .popover(isPresented: Binding(
+                get: { state.isSystemAudioIntroPresented },
+                set: { if !$0, state.isSystemAudioIntroPresented { state.dismissSystemAudioIntro() } }
+            ), arrowEdge: .top) {
+                SoundQuestion(state: state).followingInterfaceLanguage()
+            }
+            .modifier(WorksWithoutTheList(state: state, window: window))
+    }
+
+    private var pill: some View {
         HStack(spacing: 0) {
             // One view from rest to the end of a recording: a finger that is
             // held on it must not lose it when the recording starts.
@@ -28,24 +51,24 @@ struct RecordPill: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .floats(answersPress: true)
+        .background { if isLit { Capsule(style: .circular).fill(Bauspiel.Palette.well) } }
+        .animation(Bauspiel.Motion.quick, value: isLit)
+        .floats(paper: isOnGlass ? Self.paper : nil, isOnGlass: isOnGlass, answersPress: isButton)
+        .piece("Record", of: glass)
+        .onHover { isHovered = $0 }
         .overlay(alignment: spot == .besideDock ? .topTrailing : .top) {
-            VStack(spacing: 8) {
-                DeletedNote(state: state, window: window)
-                SoundNote(state: state, window: window)
+            VStack(spacing: DockSize.gap) {
+                DeletedNote(state: state, window: window, isOnGlass: isOnGlass, group: glass)
+                SoundNote(state: state, window: window, isOnGlass: isOnGlass, group: glass)
             }
             .frame(width: WindowSize.recordWidth)
             .fixedSize(horizontal: false, vertical: true)
             .alignmentGuide(.top) { $0[.bottom] + DockSize.gap }
         }
-        .popover(isPresented: Binding(
-            get: { state.isSystemAudioIntroPresented },
-            set: { if !$0, state.isSystemAudioIntroPresented { state.dismissSystemAudioIntro() } }
-        ), arrowEdge: .top) {
-            SoundQuestion(state: state).followingInterfaceLanguage()
-        }
-        .modifier(WorksWithoutTheList(state: state, window: window))
     }
+
+    /// A little of the desk still comes through. No words lie behind it: the rows end before it.
+    private static let paper = Bauspiel.Palette.raised.opacity(0.7)
 
     /// How wide the dot and the word are, with the room round them.
     static var shortWidth: CGFloat {
@@ -452,6 +475,9 @@ private final class UpwardMenu {
 private struct SoundNote: View {
     var state: AppState
     let window: WindowModel
+    /// The list lies under it.
+    let isOnGlass: Bool
+    let group: Namespace.ID
 
     var body: some View {
         if state.isRecordingInProgress, window.page.open != state.liveRecording?.id {
@@ -482,7 +508,8 @@ private struct SoundNote: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .floats(in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
+        .floats(in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous), isOnGlass: isOnGlass)
+        .piece("Sound", of: group)
         .accessibilityElement(children: .contain)
     }
 }
@@ -516,6 +543,8 @@ private struct SoundQuestion: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(20)
         .frame(width: 320)
+        // The Mac makes a popover of glass.
+        .environment(\.pillsLieFlat, true)
         .tint(Bauspiel.Palette.ink)
     }
 }

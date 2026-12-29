@@ -125,8 +125,12 @@ struct RecordedPage: View {
                 }
                 RecordingLine(recording: recording, people: talk.people, isNote: isNote)
             }
-            RecordingWork(state: state, recording: recording)
-            RecordingWarnings(state: state, recording: recording, hasWords: !talk.turns.isEmpty)
+            // Their buttons stand in a line of words.
+            Group {
+                RecordingWork(state: state, recording: recording)
+                RecordingWarnings(state: state, recording: recording, hasWords: !talk.turns.isEmpty)
+            }
+            .environment(\.pillsLieFlat, true)
             if recording.captureKind == .screen { RecordingFilm(player: player) }
             if !tabs.isEmpty {
                 TextTabs(

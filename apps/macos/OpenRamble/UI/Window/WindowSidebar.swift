@@ -100,7 +100,7 @@ struct SearchWell<Focus: Hashable>: View {
 
     var body: some View {
         let title = L10n.mac("Search")
-        let shape = RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
+        let shape = Capsule(style: .circular)
         HStack(spacing: 12) {
             ToolIcon(symbol: "magnifyingglass", size: 18)
                 .foregroundStyle(Bauspiel.Palette.secondary)
@@ -116,7 +116,7 @@ struct SearchWell<Focus: Hashable>: View {
             .onKeyPress(.downArrow) { onDownArrow?() ?? .ignored }
             .onExitCommand { leave() }
             .accessibilityLabel(title)
-            HStack(spacing: 4) {
+            HStack(spacing: 0) {
                 if !text.isEmpty {
                     ClearSearch {
                         text = ""
@@ -125,17 +125,18 @@ struct SearchWell<Focus: Hashable>: View {
                 } else if filter == nil {
                     Text(verbatim: "⌘F")
                         .written(WindowType.tiny, Bauspiel.Palette.secondary)
-                        .padding(.trailing, 4)
+                        .padding(.trailing, 8)
                         .accessibilityHidden(true)
                 }
                 if let filter { FilterMenu(scope: filter) }
             }
         }
         .padding(.leading, 12)
-        // The signs at the end stand in rounds of their own.
-        .padding(.trailing, 8)
+        // The signs at the end stand in rounds of their own, as far from the end as from the edge.
+        .padding(.trailing, (WindowSize.row - SearchSign.size) / 2)
         .frame(height: WindowSize.row)
         .background(Bauspiel.Palette.well, in: shape)
+        .modifier(ContrastEdge(shape: shape))
         .modifier(FocusRing(shape: shape, isShown: focus.wrappedValue == focusedValue))
         .contentShape(.rect)
         .onTapGesture { focus.wrappedValue = focusedValue }
@@ -145,6 +146,11 @@ struct SearchWell<Focus: Hashable>: View {
     private func leave() {
         if text.isEmpty { onEscapeWhenEmpty?() } else { text = "" }
     }
+}
+
+/// What is pressed inside the field.
+private enum SearchSign {
+    static let size: CGFloat = 28
 }
 
 private struct ClearSearch: View {
@@ -157,7 +163,7 @@ private struct ClearSearch: View {
         Button(action: act) {
             ToolIcon(symbol: "xmark.circle.fill", size: 16)
                 .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                .frame(width: 24, height: 24)
+                .frame(width: SearchSign.size, height: SearchSign.size)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -189,7 +195,7 @@ private struct FilterMenu: View {
             ToolIcon(symbol: "line.3.horizontal.decrease", size: 16)
                 .accessibilityHidden(false)
                 .foregroundStyle(isHovered || scope != .all ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                .frame(width: 24, height: 24)
+                .frame(width: SearchSign.size, height: SearchSign.size)
                 .contentShape(.circle)
         }
         .menuStyle(.button)
@@ -218,11 +224,16 @@ private struct FilterPill: View {
             }
         }
         .buttonStyle(.pill(.soft, height: 28))
-        // It stands in the list, which is glass itself where it lies over the page.
+        // It stands in the list, which is glass itself.
         .environment(\.pillsLieFlat, true)
         .help(L10n.tr("Show all"))
         .accessibilityHint(L10n.tr("Show all"))
     }
+}
+
+extension EnvironmentValues {
+    /// As in the Mac's own lists, the names in it step back while the window is not in front.
+    var inkOfTheList: Color { controlActiveState == .inactive ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink }
 }
 
 // MARK: - Places
@@ -296,15 +307,16 @@ private struct PlaceRow<Icon: View>: View {
     @ViewBuilder let icon: () -> Icon
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
+    @Environment(\.inkOfTheList) private var ink
 
     var body: some View {
         Button(action: act) {
             HStack(spacing: 12) {
                 icon()
-                Text(title).written(WindowType.button).lineLimit(1)
+                Text(title).written(WindowType.button, ink).lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(Bauspiel.Palette.ink)
+            .foregroundStyle(ink)
             .padding(.horizontal, 12)
             .frame(height: 32)
             .background { RowBlock(isChosen: isChosen, isHovered: isHovered) }

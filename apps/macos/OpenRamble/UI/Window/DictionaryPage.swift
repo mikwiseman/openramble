@@ -104,6 +104,7 @@ struct DictionaryPage: View {
                 .lineLimit(2)
             Button(L10n.mac("Undo")) { undo(removal) }.buttonStyle(.pill)
         }
+        .environment(\.pillsLieFlat, true)
     }
 
     private func removedLine(_ removal: DictionaryRemoval) -> String {
@@ -292,6 +293,8 @@ private struct DictionaryForm: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        // One line with the fields, and flat as they are.
+        .environment(\.pillsLieFlat, true)
         .disabled(!isOpen)
         .onChange(of: draft) {
             isAsked = false
@@ -361,6 +364,7 @@ private struct DictionaryField: View {
             .padding(.vertical, 12)
             .frame(minHeight: WindowSize.field)
             .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
+            .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous)))
             .modifier(FocusRing(
                 shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous),
                 isShown: focus.wrappedValue == place

@@ -387,16 +387,19 @@ private struct PlaceButton: View {
     let canHear: Bool
     let play: (TimeInterval) -> Void
     @State private var isHovered = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         Button { play(seconds) } label: {
             Text(RecordingTime.clock(seconds))
                 .written(Self.role)
-                .underlined(Self.role, isLit: isHovered)
+                .underlined(Self.role, isLit: isHovered || isFocused)
                 .fixedSize()
-                .contentShape(.rect)
+                .contentShape(Rectangle().inset(by: -4))
         }
         .buttonStyle(.plain)
+        .focused($isFocused)
+        .modifier(FocusRing(shape: .rect(cornerRadius: 4), isShown: isFocused))
         .disabled(!canHear)
         .onHover { isHovered = $0 }
         .help(L10n.mac("Play from %@", RecordingTime.clock(seconds)))

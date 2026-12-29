@@ -57,7 +57,8 @@ struct PillButtonStyle: ButtonStyle {
                 .frame(height: height)
                 .fixedSize(horizontal: true, vertical: false)
                 .modifier(PillFace(
-                    isGlass: isGlass, paper: style.kind == .ink ? Bauspiel.Palette.ink : nil, fill: fill(isPressed)
+                    isGlass: isGlass, isLit: isPressed || isHovered,
+                    tint: style.kind == .ink ? Bauspiel.Palette.ink : nil, fill: fill(isPressed)
                 ))
                 .overlay {
                     if contrast == .increased, style.kind != .ink, isEnabled {
@@ -91,17 +92,22 @@ struct PillButtonStyle: ButtonStyle {
 
     private struct PillFace: ViewModifier {
         let isGlass: Bool
-        let paper: Color?
+        let isLit: Bool
+        let tint: Color?
         let fill: Color
 
         @ViewBuilder
         func body(content: Content) -> some View {
             if isGlass {
-                content.floats(paper: paper, answersPress: true)
+                content
+                    .background(isLit && !Floating.answersPointer ? veil : .clear, in: .capsule)
+                    .floats(tint: tint, answersPress: true)
             } else {
                 content.background(fill, in: .capsule)
             }
         }
+
+        private var veil: Color { tint == nil ? Bauspiel.Palette.well : Bauspiel.Palette.onInk.opacity(0.14) }
     }
 }
 
@@ -130,6 +136,21 @@ struct FocusRing<Outline: InsettableShape>: ViewModifier {
                         .allowsHitTesting(false)
                 }
             }
+    }
+}
+
+/// The edge of whatever has only a pale ground, for who asked for more contrast.
+struct ContrastEdge<Outline: InsettableShape>: ViewModifier {
+    let shape: Outline
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if contrast == .increased {
+                shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 }
 
@@ -231,6 +252,7 @@ struct MenuWord: View {
         .padding(.trailing, 8)
         .frame(height: Self.height)
         .background(isLit ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well, in: .capsule)
+        .modifier(ContrastEdge(shape: Capsule(style: .circular)))
         .animation(Bauspiel.Motion.quick, value: isLit)
         .contentShape(.capsule)
     }
@@ -339,6 +361,7 @@ private struct TextTab: View {
                 .background {
                     if isChosen {
                         Capsule(style: .circular).fill(Bauspiel.Palette.wellHi)
+                            .modifier(ContrastEdge(shape: Capsule(style: .circular)))
                             .matchedGeometryEffect(id: "block", in: block)
                     } else if isHovered {
                         Capsule(style: .circular).fill(Bauspiel.Palette.well)
@@ -503,6 +526,7 @@ struct WellField: View {
             .padding(.horizontal, 14)
             .frame(height: WindowSize.field)
             .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
+            .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous)))
             .modifier(FocusRing(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous), isShown: isFocused))
             .contentShape(.rect)
             .onTapGesture { isFocused = true }

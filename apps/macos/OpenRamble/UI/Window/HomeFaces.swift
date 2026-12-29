@@ -314,6 +314,8 @@ private struct FaceCard<Beside: View, Foot: View>: View {
         .padding(HomeFaces.inside)
         .frame(maxWidth: isAlone ? .infinity : HomeFaces.widest, maxHeight: .infinity, alignment: .topLeading)
         .background(Bauspiel.Palette.well, in: shape)
+        .modifier(ContrastEdge(shape: shape))
+        .environment(\.pillsLieFlat, true)
         .contentShape(shape)
         .onTapGesture { if isEnabled { turn(!isOn) } }
         .onHover { isHovered = $0 }
@@ -545,6 +547,8 @@ private struct LipsAsk: View {
         .padding(HomeFaces.inside)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
+        .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous)))
+        .environment(\.pillsLieFlat, true)
         .accessibilityElement(children: .contain)
         .onAppear { AccessibilityNotification.Announcement(words).post() }
     }

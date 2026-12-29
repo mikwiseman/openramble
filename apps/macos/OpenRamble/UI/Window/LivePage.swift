@@ -50,6 +50,7 @@ private struct LiveHeader: View {
             }
             // Its own height, so that the words stay where they are when a button comes into it.
             .frame(height: WindowSize.pill)
+            .environment(\.pillsLieFlat, true)
             ForEach(troubles) { TroubleBlock(state: state, trouble: $0) }
         }
         .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
