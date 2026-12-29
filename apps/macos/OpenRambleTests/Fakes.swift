@@ -321,6 +321,8 @@ final class FakePasteboard: DictationPasteboard, @unchecked Sendable {
         }
     }
 
+    func stillHolds(_ transaction: PasteboardTransaction) -> Bool { true }
+
     func restore(_ transaction: PasteboardTransaction) throws {
         log.record("restore")
         lock.lock()
