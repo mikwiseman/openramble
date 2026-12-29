@@ -63,7 +63,9 @@ extension AppState {
                 await diarizer.countVoices(samples: audio, modelDirectory: modelDir)
             }
         } else {
-            return
+            // Nobody can count voices yet. A whisper is still one.
+            guard mayWhisper else { return }
+            countVoices = { _ in nil }
         }
 
         voiceOfferTask = Task(priority: .utility) { @MainActor [weak self] in

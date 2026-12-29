@@ -86,6 +86,7 @@ final class BetterEnglishOfferTests: XCTestCase {
         await state.voicePack.refresh()
         try await waitUntil { state.isEngineReady }
         XCTAssertFalse(state.writesEnglish)
+        XCTAssertFalse(state.diarizationModelState.isReady, "a new person hasn't fetched what tells voices apart")
         return state
     }
 
