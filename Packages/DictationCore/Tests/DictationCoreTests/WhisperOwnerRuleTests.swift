@@ -614,9 +614,11 @@ final class WhisperOwnerRuleTests: XCTestCase {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.sureEnglish = { _ in XCTFail("it was spoken aloud"); return nil }
         for review in [false, true] {
-            for (kept, isOwn) in [(-0.4, true), (-4, true), (-14, false), (-85, false)] {
+            for (nobody, kept, isOwn) in [
+                (0.9, -0.4, true), (0.994, -4, true), (0.9, -14, false), (1, -85, false), (0.997, -0.6, false)
+            ] {
                 let out = try await runTake(
-                    samples: Self.normalTone, signs: AimSigns([0, 0, 0, 0.1, 0.9, kept]),
+                    samples: Self.normalTone, signs: AimSigns([0, 0, 0, 1 - nobody, nobody, kept]),
                     transcribeSamples: { _ in
                         ASRResult(text: "please bring the blue folder back", audioDuration: 2, processingDuration: 0,
                                   usedSpeakerConditioning: true)
@@ -624,7 +626,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     secondEar: ear, draftHold: review ? DraftHoldSource(recordedLikeness: { _ in 0.6 }) : nil,
                     configure: { $0.expectsEnglish = true }
                 )
-                let what = "kept \(kept), review \(review)"
+                let what = "nobody \(nobody), kept \(kept), review \(review)"
                 XCTAssertEqual(out.typed, isOwn ? ["Please bring the blue folder back"] : [], what)
                 XCTAssertEqual(out.waiting, !isOwn && review ? "Please bring the blue folder back" : nil, what)
             }
