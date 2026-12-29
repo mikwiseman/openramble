@@ -182,6 +182,11 @@ final class WindowHomeTests: XCTestCase {
             }
         }
         XCTAssertEqual(HomeLayout.start(of: 900, in: 612, top: 80, under: 96), 80, "what is too tall begins at the top")
+        // A line about the microphone comes, and the sentence over it stays where it was.
+        XCTAssertEqual(
+            HomeLayout.start(of: 284 + 95, passing: 95, in: 800, top: 64, under: 24),
+            HomeLayout.start(of: 284, in: 800, top: 64, under: 24)
+        )
     }
 
     func testADayLeadsToTheFirstOfItInTheList() throws {

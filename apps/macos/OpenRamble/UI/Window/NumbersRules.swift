@@ -132,7 +132,7 @@ enum NumbersAnswers {
         guard let busiest = spoken.busiestHour else { return nothing }
         return NumbersAnswer(
             sentence: L10n.mac("I talk most around %@."), value: hour(busiest),
-            lines: [L10n.mac("Each line is one hour of the day. Only dictations still saved in Ramble count.")],
+            lines: [L10n.mac("Only dictations still saved in Ramble count.")],
             field: NumbersField(
                 values: spoken.hours,
                 marks: NumbersField.Marks(first: hour(0), middle: hour(12), last: hour(23)), resting: busiest,

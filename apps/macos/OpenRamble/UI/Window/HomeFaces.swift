@@ -160,14 +160,30 @@ struct LipsQuestion: Equatable {
 /// The two cards and what they measure.
 enum HomeFaces {
     static let gap: CGFloat = 12
-    static let widest: CGFloat = 340
+    static let widest: CGFloat = 368
     static let inside: CGFloat = 16
     static let underPicture: CGFloat = 12
     static let tallest: CGFloat = 124
     /// Lower than this a picture shows nothing.
     static let lowest: CGFloat = 56
-    /// The picture of a card that stands alone is beside its words.
-    static let beside = CGSize(width: 208, height: 84)
+    /// No line under a name is wider, so that no single word is left over in the next.
+    static let line: CGFloat = 250
+
+    /// The picture of a card that stands alone is beside its words, and larger where the page is
+    /// wide.
+    struct Beside: Equatable {
+        let size: CGSize
+        let zoom: CGFloat
+
+        init(isNarrow: Bool) {
+            (size, zoom) = isNarrow ? (CGSize(width: 208, height: 84), 0.68) : (CGSize(width: 256, height: 104), 0.84)
+        }
+
+        /// The strokes begin a little inside their picture. Moved out by this and with this more air
+        /// at the other end, they are as far from the edge of the card as its switch.
+        static let outwards: CGFloat = 7
+        static let atTheEnd: CGFloat = 13
+    }
 
     /// How tall the words of each card are, and the question of the lips. The pictures get what
     /// these leave.
@@ -176,11 +192,11 @@ enum HomeFaces {
         var question: CGFloat = 0
 
         /// The cards without their pictures, and the air over them, or `nil` until it is known.
-        func whole(of shown: [MainSwitch], asks: Bool) -> CGFloat? {
+        func whole(of shown: [MainSwitch], asks: Bool, isNarrow: Bool) -> CGFloat? {
             let heights = shown.compactMap { words[$0] }
             guard heights.count == shown.count else { return nil }
             guard let tallest = heights.max() else { return 0 }
-            let card = shown.count == 1 ? max(HomeFaces.beside.height, tallest) : tallest
+            let card = shown.count == 1 ? max(HomeFaces.Beside(isNarrow: isNarrow).size.height, tallest) : tallest
             return HomeLayout.betweenParts + 2 * HomeFaces.inside + card + (asks ? HomeFaces.gap + question : 0)
         }
     }
@@ -282,6 +298,7 @@ private struct FaceCard<Foot: View>: View {
     @ViewBuilder let foot: () -> Foot
     @State private var isHovered = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.windowShape) private var window
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .continuous)
@@ -318,9 +335,10 @@ private struct FaceCard<Foot: View>: View {
     }
 
     private var row: some View {
-        HStack(spacing: 20) {
-            ReedPictureView(picture, isOn: isAlive, isHovered: isHovered, zoom: 0.68)
-                .frame(width: HomeFaces.beside.width, height: HomeFaces.beside.height)
+        let beside = HomeFaces.Beside(isNarrow: window.isNarrow)
+        return HStack(spacing: 16) {
+            ReedPictureView(picture, isOn: isAlive, isHovered: isHovered, zoom: beside.zoom)
+                .frame(width: beside.size.width, height: beside.size.height)
             VStack(alignment: .leading, spacing: 0) {
                 name
                 about.padding(.top, 2)
@@ -330,6 +348,8 @@ private struct FaceCard<Foot: View>: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($0) }
             control
         }
+        .padding(.leading, -HomeFaces.Beside.outwards)
+        .padding(.trailing, HomeFaces.Beside.atTheEnd)
     }
 
     private var name: some View {
@@ -340,6 +360,7 @@ private struct FaceCard<Foot: View>: View {
         Text(line)
             .written(WindowType.small, Bauspiel.Palette.secondary)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: HomeFaces.line, alignment: .leading)
             .accessibilityHidden(true)
     }
 
@@ -387,9 +408,10 @@ struct LipsFoot: View {
 private struct DownloadBar: View {
     let name: String
     let download: OneDownload
+    var side = HorizontalAlignment.leading
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: side, spacing: 4) {
             ProgressView(value: download.fraction)
                 .progressViewStyle(.linear)
                 .tint(Bauspiel.Palette.ink)
@@ -409,19 +431,20 @@ struct WhispersGetBetter: View {
     var body: some View {
         if let download = state.whisperGetsBetter {
             let words = download.isOnItsWay ? L10n.mac("Whispering works. This download makes it better in English.") : download.problem
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 10) {
                 if let words {
                     Text(words)
                         .written(WindowType.text, Bauspiel.Palette.secondary)
+                        .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if download.isOnItsWay {
-                    DownloadBar(name: words ?? "", download: download)
+                    DownloadBar(name: words ?? "", download: download, side: .center)
                 } else {
                     Button(L10n.tr("Try again")) { state.switchOnModel(for: .english) }.buttonStyle(.pill)
                 }
             }
-            .frame(maxWidth: HomeFaces.widest, alignment: .leading)
+            .frame(maxWidth: HomeFaces.widest)
             .padding(.top, 20)
             .saysAloud(download.isOnItsWay ? nil : download.problem)
         }

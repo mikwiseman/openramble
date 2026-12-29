@@ -237,6 +237,7 @@ struct WindowList: View {
                 state: state, window: window, list: list,
                 showsAllRows: showsAllRows, fullLibrary: showsAllRows && contents == .library
             ))
+            .safeAreaInset(edge: .top, spacing: 0) { ListStart(state: state, list: list) }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
             }
@@ -441,7 +442,7 @@ private struct ListRows: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(note).written(WindowType.row, Bauspiel.Palette.secondary)
                 if !window.search.isBlank {
-                    Text(L10n.mac("Try one word, or part of it.")).written(WindowType.tiny, Bauspiel.Palette.caption)
+                    Text(L10n.mac("Try one word, or part of it.")).written(WindowType.tiny, Bauspiel.Palette.secondary)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -572,7 +573,9 @@ private struct ListHeading: View {
 
     var body: some View {
         Text(title)
-            .written(WindowType.tiny, Bauspiel.Palette.caption)
+            // As grey as the times under it, and a little stronger: it names what follows.
+            .bauspiel(WindowType.tiny, weight: .medium)
+            .foregroundStyle(Bauspiel.Palette.secondary)
             .textCase(nil)
             .padding(.leading, ListRow.inset)
             // With the room a row keeps round its words, 24 points from those above and 8 from
@@ -583,17 +586,38 @@ private struct ListHeading: View {
     }
 }
 
-/// The rows go away without a hard edge: at the top before they touch what stands there, and at
-/// the bottom over Record. Behind its glass they are only a trace: words that are cut in half there
-/// would still be read.
+/// A heading brings the air over itself. A recording that runs does not, nor does a note, and at
+/// the very top they would stand in the fade.
+private struct ListStart: View {
+    var state: AppState
+    let list: ListModel
+
+    var body: some View {
+        let hasHeading = !list.finds.isEmpty || !list.lines.isEmpty && state.liveRecording == nil
+        Color.clear
+            .frame(height: hasHeading ? 0 : 10)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The rows go away without a hard edge: at the top they are gone before they touch what stands
+/// there, and at the bottom over Record. Behind its glass they are only a trace: words that are cut
+/// in half there would still be read.
 private struct ListEdges: View {
+    /// The first words of a list that stands at its top begin right under this.
+    private static let top: CGFloat = 28
+
     var body: some View {
         VStack(spacing: 0) {
             LinearGradient(
-                stops: [.init(color: .clear, location: 0.3), .init(color: .black, location: 1)],
+                stops: [
+                    .init(color: .clear, location: 0.2),
+                    .init(color: .black.opacity(0.35), location: 0.6),
+                    .init(color: .black, location: 1),
+                ],
                 startPoint: .top, endPoint: .bottom
             )
-            .frame(height: 12)
+            .frame(height: Self.top)
             Color.black
             LinearGradient(
                 stops: [

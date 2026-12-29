@@ -13,6 +13,8 @@ struct HomePage: View {
     /// How tall the group is while nobody speaks, and the part of it over the cards.
     @State private var whole: CGFloat?
     @State private var above: CGFloat?
+    /// What is said under the sentence now, which comes and goes.
+    @State private var said: CGFloat = 0
     @State private var cards = HomeFaces.Heights()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
@@ -25,7 +27,7 @@ struct HomePage: View {
                 AboveTheMiddle(
                     page: place.size.height, top: shape.top, under: HomeLayout.under(lift: shape.lift),
                     // The sentence stays where it is when the words begin.
-                    standsAs: isTaking ? whole : nil
+                    standsAs: isTaking ? whole : nil, passing: said
                 ) {
                     group(fit, isTaking: isTaking)
                 }
@@ -35,6 +37,7 @@ struct HomePage: View {
                 SheetFade(edge: .bottom, height: shape.lift > 0 ? HomeLayout.under(lift: shape.lift) : 28)
             }
             .animation(still ? nil : Bauspiel.Motion.move, value: fit)
+            .animation(still ? nil : Bauspiel.Motion.move, value: said)
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: isTaking)
         .animation(still ? nil : Bauspiel.Motion.move, value: need)
@@ -82,6 +85,9 @@ struct HomePage: View {
             }
             HomeSentence(state: state)
             UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
+                .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
+                    if let new { said = new }
+                }
             if !isTaking { WhispersGetBetter(state: state) }
             if WhatsNew.cardVisible(
                 isOffered: state.offersWhatsNew, isTaking: isTaking,
@@ -99,7 +105,7 @@ struct HomePage: View {
         HomeFit(
             room: HomeLayout.room(in: page, top: shape.top, lift: shape.lift),
             above: above,
-            cards: cards.whole(of: MainSwitch.allCases.filter { state.has($0) }, asks: window.asksAboutLips),
+            cards: cards.whole(of: MainSwitch.allCases.filter { state.has($0) }, asks: window.asksAboutLips, isNarrow: shape.isNarrow),
             hasNumbers: (days?.numbers.words ?? 0) > 0
         )
     }
@@ -186,6 +192,8 @@ private struct UnderLine: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        // Two short lines are read more easily than one from edge to edge.
+        .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
         .padding(.top, 20)
         .accessibilityElement(children: .combine)

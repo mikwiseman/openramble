@@ -110,9 +110,11 @@ struct AboveTheMiddle: Layout {
     let under: CGFloat
     /// It stands as if it were as tall as this.
     var standsAs: CGFloat?
+    /// How much of that comes and goes.
+    var passing: CGFloat = 0
 
     private func start(of height: CGFloat) -> CGFloat {
-        HomeLayout.start(of: standsAs ?? height, in: page, top: top, under: under)
+        HomeLayout.start(of: standsAs ?? height, passing: passing, in: page, top: top, under: under)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

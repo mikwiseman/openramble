@@ -12,7 +12,7 @@ import SwiftUI
 /// here, and whispers and lips from the day this page came.
 struct NumbersPage: View {
     /// The words, the bars and the tabs end at one edge.
-    static let width: CGFloat = 748
+    static let width = HomeLayout.width
 
     var state: AppState
     let window: WindowModel
@@ -37,11 +37,13 @@ struct NumbersPage: View {
         VStack(alignment: .leading, spacing: 0) {
             head(views, chosen: view)
                 .frame(maxWidth: Self.width, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, shape.side)
             if view == .year {
                 if let year = days?.year {
                     YearSheet(year: year)
                         .frame(maxWidth: Self.width)
+                        .frame(maxWidth: .infinity)
                         .padding(.top, 28)
                         .padding(.horizontal, shape.side)
                 } else {
@@ -132,14 +134,20 @@ struct NumbersPage: View {
                 name: L10n.tr("Your numbers"), options: views.filter(\.isTab), choice: chosen, title: { $0.title }
             ) { window.numbersView = $0 }
             if !more.isEmpty {
-                MoreMenu {
-                    ForEach(more, id: \.self) { view in
-                        Toggle(view.title, isOn: Binding(
-                            get: { view == chosen }, set: { if $0 { window.numbersView = view } }
-                        ))
-                    }
+                if chosen.isTab {
+                    MoreMenu { rest(more, chosen: chosen) }
+                } else {
+                    OpenQuestion(title: chosen.title) { rest(more, chosen: chosen) }
                 }
             }
+        }
+    }
+
+    private func rest(_ more: [NumbersView], chosen: NumbersView) -> some View {
+        ForEach(more, id: \.self) { view in
+            Toggle(view.title, isOn: Binding(
+                get: { view == chosen }, set: { if $0 { window.numbersView = view } }
+            ))
         }
     }
 
@@ -210,6 +218,43 @@ struct NumbersPage: View {
     }
 }
 
+/// Where the dots were while one of the questions behind them is open: its name, marked as a chosen
+/// tab is, and the Mac's own sign for a menu.
+private struct OpenQuestion<Items: View>: View {
+    let title: String
+    @ViewBuilder let items: () -> Items
+    @FocusState private var isFocused: Bool
+
+    /// Between the mark and the edge of the glass, as in the tabs beside it.
+    private var inset: CGFloat { 4 }
+
+    var body: some View {
+        Menu(content: items) {
+            HStack(spacing: 6) {
+                Text(title).bauspiel(WindowType.button, weight: .medium).lineLimit(1)
+                ToolIcon(symbol: "chevron.up.chevron.down", size: 12)
+            }
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .padding(.leading, 12)
+            .padding(.trailing, 8)
+            .frame(height: WindowSize.pill - 2 * inset)
+            .background(Bauspiel.Palette.wellHi, in: Capsule(style: .circular))
+            .padding(inset)
+            .contentShape(.capsule)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .focused($isFocused)
+        .modifier(FocusRing(shape: .capsule, isShown: isFocused))
+        .floats()
+        .help(L10n.tr("More"))
+        .accessibilityLabel(L10n.tr("More"))
+        .accessibilityValue(title)
+    }
+}
+
 /// The sentence, what else is true, and the bars that show the same.
 private struct NumbersAnswerView<Value: View, Extra: View>: View {
     let answer: NumbersAnswer
@@ -240,7 +285,7 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
                     if !answer.isEmpty { chart }
                 }
                 .frame(maxWidth: NumbersPage.width, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, shape.side)
                 .padding(.top, 28)
                 .padding(.bottom, under)

@@ -176,10 +176,10 @@ struct RambleWindow: View {
             WindowSidebar(state: state, window: window, player: player)
                 .frame(width: WindowShape.listWidth)
                 .clipShape(.rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
-                // Dense enough that a page full of words does not mix with the list.
+                // Dense enough that a page full of words does not mix with the list, and still glass.
                 .floats(
                     in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous),
-                    tint: Bauspiel.Palette.sheet.opacity(0.7)
+                    tint: Bauspiel.Palette.sheet.opacity(0.5)
                 )
                 .padding(WindowSize.paneInset)
                 .transition(.move(edge: .leading))
