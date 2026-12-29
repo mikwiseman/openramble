@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Mova os lábios em inglês, sem som. O Ramble dá um palpite, e você clica se estiver certo. Funciona junto com “Ler meus lábios”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "O outro modelo opcional de russo é o TheWhisper large-v3-turbo © TheStage AI, licenciado sob CC BY 4.0, feito a partir do Whisper © OpenAI (MIT). Nós o deixamos menor.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "O modelo opcional de leitura labial é o FLARE © Jing-Xuan Zhang e outros, licenciado sob MIT. Nós o deixamos menor.";
-"Whisper beside people" = "Sussurrar entre pessoas";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "O MacBook aponta os seus três microfones para si. Ajuda sobretudo quando sussurra e outros falam. O primeiro segundo pode perder-se";
 "Tell my whisper from others" = "Distinguir o meu sussurro do dos outros";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "O Ramble aprende onde se senta em frente ao MacBook. Primeiro, ensine-lhe a sua voz e o seu sussurro";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Opcional. Menos erros, também ao sussurrar. O texto chega um instante depois.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Ainda não há nada para escrever. Segure a tecla enquanto fala.";
 "Ramble didn’t catch any words. Once more, a little louder." = "O Ramble não captou nenhuma palavra. Mais uma vez, um pouco mais alto.";
 "English whispers come out best with “%@”." = "Sussurros em inglês saem melhor com «%@».";
+"Aim the microphones at me" = "Apontar os microfones para mim";
+"Your MacBook hears more of you and less of the room" = "O MacBook ouve-o mais a si e menos à sala";

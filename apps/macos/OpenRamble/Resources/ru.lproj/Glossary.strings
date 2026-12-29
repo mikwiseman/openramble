@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Шевелите губами по-английски без звука. Ramble угадывает, а вы нажимаете, если всё верно. Работает вместе с «Читать по губам»";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другая необязательная русская модель — TheWhisper large-v3-turbo © TheStage AI, лицензия CC BY 4.0, создана на основе Whisper © OpenAI (MIT). Мы сделали её меньше.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Необязательная модель чтения по губам — FLARE © Jing-Xuan Zhang и другие, лицензия MIT. Мы сделали её меньше.";
-"Whisper beside people" = "Шёпот рядом с людьми";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook направляет на вас все три микрофона. Больше всего помогает, когда вы шепчете, а рядом говорят. Первая секунда может потеряться";
 "Tell my whisper from others" = "Отличать мой шёпот от чужого";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble запоминает, где вы сидите за MacBook. Сначала научите его своему голосу и шёпоту";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Необязательно. Меньше ошибок, и в шёпоте тоже. Текст появится на мгновение позже.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Пока нечего записать. Держите клавишу, пока говорите.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble не разобрал слов. Ещё раз, чуть громче.";
 "English whispers come out best with “%@”." = "Шёпот на английском лучше всего выходит с «%@».";
+"Aim the microphones at me" = "Направлять микрофоны на меня";
+"Your MacBook hears more of you and less of the room" = "MacBook слышит вас громче, а комнату тише";

@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Ċaqlaq xufftejk bl-Ingliż mingħajr ħoss. Ramble jaqta’, u inti tikklikkja jekk ikun tajjeb. Jaħdem flimkien ma’ “Aqra xufftejja”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Il-mudell Russu l-ieħor mhux obbligatorju huwa TheWhisper large-v3-turbo © TheStage AI, liċenzjat taħt CC BY 4.0, magħmul minn Whisper © OpenAI (MIT). Għamilnieh iżgħar.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Il-mudell mhux obbligatorju għall-qari tax-xufftejn huwa FLARE © Jing-Xuan Zhang u oħrajn, liċenzjat taħt MIT. Għamilnieh iżgħar.";
-"Whisper beside people" = "Għid bil-baxx ħdejn in-nies";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "Il-MacBook jimmira t-tliet mikrofoni tiegħu lejk. Jgħin l-aktar meta titkellem bil-baxx u ħaddieħor ikun qed jitkellem. L-ewwel sekonda tista’ tintilef";
 "Tell my whisper from others" = "Agħraf it-tfesfisa tiegħi minn ta’ ħaddieħor";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble jitgħallem fejn toqgħod bilqiegħda quddiem il-MacBook. L-ewwel għallmu l-vuċi u t-tfesfisa tiegħek";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Mhux obbligatorju. Inqas żbalji, anke meta titkellem bil-baxx. It-test jasal mument wara.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Għad m’hemm xejn x’jinkiteb. Żomm it-tasto waqt li titkellem.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble ma qabad l-ebda kelma. Darb’oħra, ftit ogħla.";
 "English whispers come out best with “%@”." = "It-tfesfis bl-Ingliż joħroġ l-aħjar b’“%@”.";
+"Aim the microphones at me" = "Immira l-mikrofoni lejja";
+"Your MacBook hears more of you and less of the room" = "Il-MacBook jisma’ aktar lilek u inqas lill-kamra";

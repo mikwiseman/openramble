@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Muovi le labbra in inglese senza suono. Ramble prova a indovinare e tu fai clic se è giusto. Funziona insieme a “Leggi le mie labbra”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "L’altro modello russo facoltativo è TheWhisper large-v3-turbo © TheStage AI, con licenza CC BY 4.0, creato da Whisper © OpenAI (MIT). Lo abbiamo reso più piccolo.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Il modello facoltativo di lettura labiale è FLARE © Jing-Xuan Zhang e altri, con licenza MIT. Lo abbiamo reso più piccolo.";
-"Whisper beside people" = "Sussurrare tra la gente";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "Il MacBook punta i suoi tre microfoni verso di te. Aiuta soprattutto quando sussurri e altri parlano. Il primo secondo può andare perso";
 "Tell my whisper from others" = "Distinguere il mio sussurro da quello altrui";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble impara dove siedi davanti al MacBook. Prima insegnagli la tua voce e il tuo sussurro";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Facoltativo. Meno errori, anche quando sussurri. Il testo arriva un attimo dopo.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Ancora niente da scrivere. Tieni premuto il tasto mentre parli.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble non ha colto parole. Ancora una volta, un po’ più forte.";
 "English whispers come out best with “%@”." = "I sussurri in inglese riescono meglio con “%@”.";
+"Aim the microphones at me" = "Punta i microfoni verso di me";
+"Your MacBook hears more of you and less of the room" = "Il MacBook sente di più te e meno la stanza";

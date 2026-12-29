@@ -31,13 +31,8 @@ struct Experiment: Identifiable, Sendable {
     /// on, the first sound comes up to a second after it.
     static let aimAtMe = Experiment(
         id: "aimAtMe",
-        title: { L10n.mac("Whisper beside people", language: $0) },
-        sentence: {
-            L10n.mac(
-                "The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost",
-                language: $0
-            )
-        },
+        title: { L10n.mac("Aim the microphones at me", language: $0) },
+        sentence: { L10n.mac("Your MacBook hears more of you and less of the room", language: $0) },
         startsOn: false,
         isForEverybody: true
     )

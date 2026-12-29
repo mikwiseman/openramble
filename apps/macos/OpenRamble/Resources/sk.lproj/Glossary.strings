@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Pohybujte perami po anglicky bez hlasu. Ramble háda a vy kliknete, ak to sedí. Funguje spolu s „Odčítavať z pier“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Druhý voliteľný ruský model je TheWhisper large-v3-turbo © TheStage AI, licencia CC BY 4.0, vytvorený z modelu Whisper © OpenAI (MIT). Zmenšili sme ho.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Voliteľný model na odčítavanie z pier je FLARE © Jing-Xuan Zhang a ďalší, licencia MIT. Zmenšili sme ho.";
-"Whisper beside people" = "Šepkanie medzi ľuďmi";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook namieri svoje tri mikrofóny na vás. Najviac pomáha, keď šepkáte a ostatní hovoria. Prvá sekunda sa môže stratiť";
 "Tell my whisper from others" = "Rozoznať môj šepot od cudzieho";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble sa naučí, kde pri MacBooku sedíte. Najprv ho naučte svoj hlas a šepot";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Voliteľné. Menej chýb, aj pri šepkaní. Text príde o chvíľku neskôr.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Zatiaľ nie je čo zapísať. Držte kláves, kým hovoríte.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble nezachytil žiadne slová. Ešte raz, trochu hlasnejšie.";
 "English whispers come out best with “%@”." = "Anglický šepot vychádza najlepšie s voľbou „%@“.";
+"Aim the microphones at me" = "Namieriť mikrofóny na mňa";
+"Your MacBook hears more of you and less of the room" = "MacBook počuje viac vás a menej miestnosť";

@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Liigutage huuli inglise keeles ilma hääleta. Ramble pakub oletuse ja teie klõpsate, kui see on õige. Töötab koos valikuga „Loe huultelt“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Teine valikuline vene keele mudel on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). Tegime selle väiksemaks.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valikuline huultelt lugemise mudel on FLARE © Jing-Xuan Zhang jt, litsents MIT. Tegime selle väiksemaks.";
-"Whisper beside people" = "Sosistamine teiste kõrval";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook suunab oma kolm mikrofoni sinu poole. Aitab kõige rohkem, kui sosistad ja teised räägivad. Esimene sekund võib kaduma minna";
 "Tell my whisper from others" = "Erista minu sosinat teiste omast";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble õpib, kus sa MacBooki ees istud. Õpeta talle enne oma häält ja sosinat";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Pole kohustuslik. Vähem vigu, ka sosistades. Tekst tuleb hetk hiljem.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Veel pole midagi kirjutada. Hoidke klahvi all, kuni räägite.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble ei kuulnud ühtegi sõna. Veel kord, veidi valjemini.";
 "English whispers come out best with “%@”." = "Ingliskeelne sosin õnnestub kõige paremini valikuga „%@“.";
+"Aim the microphones at me" = "Suuna mikrofonid minu poole";
+"Your MacBook hears more of you and less of the room" = "MacBook kuuleb sind rohkem ja ruumi vähem";

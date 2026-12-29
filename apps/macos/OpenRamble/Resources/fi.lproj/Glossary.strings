@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Liikuta huuliasi englanniksi ilman ääntä. Ramble arvaa, ja sinä klikkaat, jos se on oikein. Toimii yhdessä valinnan ”Lue huuliltani” kanssa";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Toinen valinnainen venäjän malli on TheWhisper large-v3-turbo © TheStage AI, lisenssi CC BY 4.0, tehty mallista Whisper © OpenAI (MIT). Pienensimme sitä.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valinnainen huuliltalukija on FLARE © Jing-Xuan Zhang ja muut, lisenssi MIT. Pienensimme sitä.";
-"Whisper beside people" = "Kuiskaa muiden lähellä";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook suuntaa kolme mikrofoniaan sinuun. Auttaa eniten, kun kuiskaat ja muut puhuvat. Ensimmäinen sekunti voi jäädä pois";
 "Tell my whisper from others" = "Erota kuiskaukseni muiden kuiskauksista";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble oppii, missä istut MacBookin ääressä. Opeta sille ensin äänesi ja kuiskauksesi";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valinnainen. Vähemmän virheitä, myös kuiskatessa. Teksti tulee hetken myöhemmin.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble ei saanut selvää sanoista. Vielä kerran, hieman kovempaa.";
 "English whispers come out best with “%@”." = "Englanninkielinen kuiskaus onnistuu parhaiten valinnalla ”%@”.";
+"Aim the microphones at me" = "Suuntaa mikrofonit minuun";
+"Your MacBook hears more of you and less of the room" = "MacBook kuulee sinua enemmän ja huonetta vähemmän";

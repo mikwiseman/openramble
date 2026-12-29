@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Mueve los labios en inglés sin sonido. Ramble adivina y tú haces clic si acierta. Funciona junto con «Leer mis labios»";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "El otro modelo opcional de ruso es TheWhisper large-v3-turbo © TheStage AI, con licencia CC BY 4.0, creado a partir de Whisper © OpenAI (MIT). Lo hicimos más pequeño.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "El modelo opcional de lectura de labios es FLARE © Jing-Xuan Zhang y otros, con licencia MIT. Lo hicimos más pequeño.";
-"Whisper beside people" = "Susurrar entre gente";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "El MacBook dirige sus tres micrófonos hacia ti. Ayuda sobre todo cuando susurras y otros hablan. El primer segundo puede perderse";
 "Tell my whisper from others" = "Distinguir mi susurro del de otros";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble aprende dónde te sientas frente al MacBook. Antes enséñale tu voz y tu susurro";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Opcional. Menos errores, también al susurrar. El texto llega un instante después.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Aún no hay nada que escribir. Mantén la tecla mientras hablas.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble no captó ninguna palabra. Otra vez, un poco más alto.";
 "English whispers come out best with “%@”." = "Los susurros en inglés salen mejor con «%@».";
+"Aim the microphones at me" = "Dirigir los micrófonos hacia mí";
+"Your MacBook hears more of you and less of the room" = "Tu MacBook te oye más a ti y menos a la sala";

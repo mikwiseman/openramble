@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Mičite usnama na engleskom bez zvuka. Ramble pogađa, a vi kliknete ako je točno. Radi zajedno s opcijom „Čitaj s mojih usana”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi neobavezni ruski model je TheWhisper large-v3-turbo © TheStage AI, licenca CC BY 4.0, nastao iz modela Whisper © OpenAI (MIT). Smanjili smo ga.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Neobavezni model za čitanje s usana je FLARE © Jing-Xuan Zhang i drugi, licenca MIT. Smanjili smo ga.";
-"Whisper beside people" = "Šaptanje među ljudima";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook usmjerava svoja tri mikrofona prema vama. Najviše pomaže kad šapćete, a drugi govore. Prva sekunda može se izgubiti";
 "Tell my whisper from others" = "Razlikuj moj šapat od tuđeg";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble uči gdje sjedite za MacBookom. Prvo ga naučite svoj glas i šapat";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Nije obavezno. Manje pogrešaka, i kad šapćete. Tekst stiže trenutak kasnije.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Još nema što zapisati. Držite tipku dok govorite.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble nije čuo nijednu riječ. Još jednom, malo glasnije.";
 "English whispers come out best with “%@”." = "Šapat na engleskom najbolje uspijeva s opcijom „%@”.";
+"Aim the microphones at me" = "Usmjeri mikrofone prema meni";
+"Your MacBook hears more of you and less of the room" = "MacBook više čuje vas, a manje prostoriju";

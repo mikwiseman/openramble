@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Judinkite lūpas angliškai be garso. „Ramble“ spėja, o jūs spustelite, jei teisingai. Veikia kartu su „Skaityti iš lūpų“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Kitas pasirenkamas rusų kalbos modelis yra TheWhisper large-v3-turbo © TheStage AI, licencija CC BY 4.0, sukurtas iš Whisper © OpenAI (MIT). Mes jį sumažinome.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Pasirenkamas skaitymo iš lūpų modelis yra FLARE © Jing-Xuan Zhang ir kiti, licencija MIT. Mes jį sumažinome.";
-"Whisper beside people" = "Šnabždesys tarp žmonių";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "„MacBook“ nukreipia tris savo mikrofonus į jus. Labiausiai padeda, kai šnabždate, o kiti kalba. Pirmoji sekundė gali dingti";
 "Tell my whisper from others" = "Atskirti mano šnabždesį nuo kitų";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "„Ramble“ išmoksta, kur sėdite prie „MacBook“. Pirma išmokykite ją atpažinti savo balsą ir šnabždesį";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Neprivaloma. Mažiau klaidų, ir kai šnabždate. Tekstas pasirodo akimirką vėliau.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Dar nėra ko užrašyti. Laikykite klavišą, kol kalbate.";
 "Ramble didn’t catch any words. Once more, a little louder." = "„Ramble“ neišgirdo žodžių. Dar kartą, truputį garsiau.";
 "English whispers come out best with “%@”." = "Angliškas šnabždesys geriausiai pavyksta su „%@“.";
+"Aim the microphones at me" = "Nukreipti mikrofonus į mane";
+"Your MacBook hears more of you and less of the room" = "„MacBook“ geriau girdi jus ir mažiau kambarį";

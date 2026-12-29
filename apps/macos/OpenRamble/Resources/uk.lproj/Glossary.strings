@@ -482,8 +482,6 @@
 "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Ворушіть губами англійською без звуку. Ramble вгадує, а ви натискаєте, якщо все правильно. Працює разом із «Читати по губах»";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Інша необов’язкова російська модель — TheWhisper large-v3-turbo © TheStage AI, ліцензія CC BY 4.0, створена на основі Whisper © OpenAI (MIT). Ми зробили її меншою.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Необов’язкова модель читання по губах — FLARE © Jing-Xuan Zhang та інші, ліцензія MIT. Ми зробили її меншою.";
-"Whisper beside people" = "Шепіт поруч із людьми";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook спрямовує на вас усі три мікрофони. Найбільше допомагає, коли ви шепочете, а поруч говорять. Перша секунда може загубитися";
 "Tell my whisper from others" = "Відрізняти мій шепіт від чужого";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble запам’ятовує, де ви сидите за MacBook. Спершу навчіть його свого голосу й шепоту";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Необов’язково. Менше помилок, і в шепоті теж. Текст з’явиться на мить пізніше.";
@@ -582,3 +580,5 @@
 "Nothing to write yet. Hold the key while you speak." = "Поки нема чого записати. Тримайте клавішу, поки говорите.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble не розібрав слів. Ще раз, трохи гучніше.";
 "English whispers come out best with “%@”." = "Шепіт англійською найкраще виходить із «%@».";
+"Aim the microphones at me" = "Спрямовувати мікрофони на мене";
+"Your MacBook hears more of you and less of the room" = "MacBook чує вас голосніше, а кімнату тихіше";
