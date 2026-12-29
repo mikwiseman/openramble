@@ -575,8 +575,9 @@ struct BlockSwitchStyle: ToggleStyle {
         }
         .buttonStyle(SwitchButtonStyle(isOn: configuration.isOn, showsLabel: showsLabel))
         .accessibilityRepresentation {
-            Toggle(isOn: configuration.$isOn) { configuration.label }
-                .toggleStyle(.switch)
+            let native = Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
+            // A label that isn't drawn would push the switch away from its place and take its name.
+            if showsLabel { native } else { native.labelsHidden() }
         }
     }
 }
