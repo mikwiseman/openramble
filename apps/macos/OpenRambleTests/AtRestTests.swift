@@ -3,9 +3,9 @@
 import os
 import XCTest
 
-/// What this version leaves at rest: the MacBook's three microphones and "Read my lips". Nobody
-/// gets them, whatever they switched on before, and with the version that has them again
-/// everything is as they left it.
+/// What a version does that leaves the MacBook's three microphones and "Read my lips" at rest.
+/// Nobody gets them, whatever they switched on before, and with the version that has them again
+/// everything is as they left it. Which ones rest now is said in `Experiment.atRest`.
 @MainActor
 final class AtRestTests: XCTestCase {
     private var harness: AppHarness!
@@ -38,9 +38,9 @@ final class AtRestTests: XCTestCase {
     /// The recording gets nothing that could open them, so a take goes the way it went
     /// before there were three.
     func testNoTakeGetsTheThreeMicrophones() async throws {
-        XCTAssertNil(AppEnvironment.threeMicrophones(isEnabled: { true }), "whatever was switched on by hand")
+        XCTAssertNil(AppEnvironment.threeMicrophones(isEnabled: { true }, atRest: Self.atRest), "whatever was switched on by hand")
         XCTAssertNotNil(AppEnvironment.threeMicrophones(isEnabled: { true }, atRest: []))
-        XCTAssertFalse(AppEnvironment.defaultLipReadingBuildEnabled, "the lips are only asked about what those heard")
+        XCTAssertFalse(AppEnvironment.readsLips(whileAtRest: Self.atRest), "the lips are only asked about what those heard")
 
         let state = try await makeState()
         for experiment in Self.resting { XCTAssertFalse(state.isTrying(experiment), experiment.id) }
@@ -131,12 +131,13 @@ final class AtRestTests: XCTestCase {
     // MARK: Helpers
 
     private static let resting: [Experiment] = [.aimAtMe, .whisperOwner, .onlyLips]
+    private static let atRest = Set(resting.map(\.id))
     private static let wanted = Dictionary(uniqueKeysWithValues: resting.map { ($0.id, true) })
     private static let voice = [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension)
 
     private func makeState() async throws -> AppState {
-        harness.atRest = Experiment.atRest
-        harness.lipReadingBuildEnabled = AppEnvironment.defaultLipReadingBuildEnabled
+        harness.atRest = Self.atRest
+        harness.lipReadingBuildEnabled = AppEnvironment.readsLips(whileAtRest: Self.atRest)
         let state = harness.makeState()
         await state.refreshModelState()
         try await waitUntil { state.isEngineReady }
