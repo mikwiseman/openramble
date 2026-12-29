@@ -73,7 +73,7 @@ final class AtRestTests: XCTestCase {
     func testNothingShowsThem() async throws {
         let state = try await makeState()
         state.voicePack.isMacBook = true
-        XCTAssertEqual(state.early.rows(of: Self.resting).map(\.id), [])
+        XCTAssertEqual(state.early.rows(of: Self.resting, isMacBook: true).map(\.id), [])
         let found = Setting.matching(
             Experiment.aimAtMe.title(.english), showsReadsMyLips: state.showsReadsMyLipsSetting, language: .english
         )

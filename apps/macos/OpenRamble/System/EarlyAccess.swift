@@ -24,6 +24,9 @@ struct Experiment: Identifiable, Sendable {
     /// Whether everybody has it, in every version, and not only who tries new things
     /// early. Whoever once turned it off keeps it off, and finds its row in Settings.
     var isForEverybody = false
+    /// Whether it lives on the three microphones that only a MacBook has, or on the lip
+    /// reader, which is offered only beside them.
+    var needsMacBook = false
 
     /// The small network aims the MacBook's three microphones at the person
     /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`). Ramble notices by
@@ -35,7 +38,8 @@ struct Experiment: Identifiable, Sendable {
         title: { L10n.mac("Aim the microphones at me", language: $0) },
         sentence: { L10n.mac("When you whisper, your MacBook hears more of you and less of the room", language: $0) },
         startsOn: false,
-        isForEverybody: true
+        isForEverybody: true,
+        needsMacBook: true
     )
 
     /// Whose whisper it is, heard from where it comes (`WhisperOwnerRule`).
@@ -43,7 +47,8 @@ struct Experiment: Identifiable, Sendable {
         id: "whisperOwner",
         title: { L10n.mac("Leave out other people’s whispers", language: $0) },
         sentence: { L10n.mac("First add your voice and your whisper. Ramble also learns where you sit", language: $0) },
-        startsOn: false
+        startsOn: false,
+        needsMacBook: true
     )
 
     /// TheWhisper instead of GigaAM behind "More accurate Russian" (`TheWhisperEar`).
@@ -83,7 +88,8 @@ struct Experiment: Identifiable, Sendable {
             )
         },
         startsOn: false,
-        asksThePerson: true
+        asksThePerson: true,
+        needsMacBook: true
     )
 
     /// What this version leaves at rest. Nobody has it and no page shows it, and what somebody
@@ -184,11 +190,10 @@ struct EarlyAccess: Equatable, Sendable {
     /// Which of them have a row under the switch: what the person once chose otherwise, so
     /// that it can be found again, what only they can choose, and what everybody has but
     /// waits until somebody switches it on. While the switch is off, Settings shows only
-    /// those for everybody.
-    func rows(of experiments: [Experiment] = Experiment.all) -> [Experiment] {
-        experiments.filter {
-            !atRest.contains($0.id)
-                && ($0.asksThePerson || $0.isForEverybody && !$0.startsOn || (choices[$0.id] ?? $0.startsOn) != $0.startsOn)
+    /// those for everybody. Nobody finds a switch for microphones that this Mac hasn't got.
+    func rows(of experiments: [Experiment] = Experiment.all, isMacBook: Bool = ThisMac.isMacBook) -> [Experiment] {
+        experiments.filter { (isMacBook || !$0.needsMacBook) && !atRest.contains($0.id) }.filter {
+            $0.asksThePerson || $0.isForEverybody && !$0.startsOn || (choices[$0.id] ?? $0.startsOn) != $0.startsOn
         }
     }
 

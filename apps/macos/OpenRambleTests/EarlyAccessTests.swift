@@ -213,7 +213,34 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertFalse(early.tries(.aimAtMe))
         XCTAssertTrue(early.tries(.otherWhispers))
         XCTAssertFalse(early.tries(.whisperOwner), "in a new chair it lets whispers wait for a click")
-        XCTAssertEqual(early.rows(of: whispers).map(\.id), [Experiment.aimAtMe.id])
+        XCTAssertEqual(early.rows(of: whispers, isMacBook: true).map(\.id), [Experiment.aimAtMe.id])
+    }
+
+    /// On a Mac mini a switch said that "your MacBook" would hear more of the person.
+    func testOnlyAMacBookHasASwitchForItsMicrophones() {
+        let chosen = EarlyAccess(isOn: true, choices: [Experiment.aimAtMe.id: true, Experiment.whisperOwner.id: true])
+        for early in [EarlyAccess(), chosen] {
+            XCTAssertEqual(
+                early.rows(of: [.aimAtMe, .whisperOwner, .onlyLips, .otherRussian], isMacBook: false).map(\.id),
+                [Experiment.otherRussian.id]
+            )
+        }
+        XCTAssertEqual(chosen.rows(of: [.aimAtMe, .whisperOwner], isMacBook: true).count, 2)
+    }
+
+    /// A Mac mini has the part that watches a battery, too, so Ramble took it for a MacBook
+    /// and offered it the lip reader, which nobody would ever ask there.
+    func testAMacMiniIsNoMacBook() throws {
+        for name in ["MacBook Pro (14-inch, Nov 2024)", "MacBook Air (13-inch, M4, 2025)"] {
+            XCTAssertTrue(ThisMac.isMacBook(name: name), name)
+        }
+        for name in ["Mac mini (2024)", "iMac (24-inch, 2024)", "Mac Studio (2025)", "Mac Pro (2023)", "", nil] {
+            XCTAssertFalse(ThisMac.isMacBook(name: name), name ?? "no name")
+        }
+        guard let name = ThisMac.name else { throw XCTSkip("this Mac doesn't say its name") }
+        XCTAssertFalse(name.isEmpty)
+        XCTAssertFalse(name.contains("\0"))
+        XCTAssertEqual(ThisMac.isMacBook, name.contains("MacBook"))
     }
 
     /// It works only sometimes. So nobody gets a guess of the lips without asking for it, the
@@ -221,7 +248,7 @@ final class EarlyAccessTests: XCTestCase {
     func testDictatingWithoutASoundWaitsUntilSomebodySwitchesItOn() {
         let early = EarlyAccess(isOn: true)
         XCTAssertFalse(early.tries(.onlyLips))
-        XCTAssertEqual(early.rows(of: [.onlyLips]).map(\.id), [Experiment.onlyLips.id])
+        XCTAssertEqual(early.rows(of: [.onlyLips], isMacBook: true).map(\.id), [Experiment.onlyLips.id])
         EarlyAccess(isOn: true, choices: [Experiment.onlyLips.id: true]).save(in: harness.defaults)
         XCTAssertEqual(EarlyAccess(in: harness.defaults, atRest: []).tries(.onlyLips), EarlyAccess.isOffered)
         XCTAssertFalse(EarlyAccess().tries(.onlyLips, isOffered: true), "a normal version has no such guesses")

@@ -268,6 +268,7 @@ private struct NameField: View {
         )
         .textFieldStyle(.plain)
         .written(WindowType.row)
+        .modifier(PaleHint(isEmpty: list.name.isEmpty))
         .focused($isFocused)
         .onSubmit { finish() }
         .onExitCommand { list.cancelNaming() }
