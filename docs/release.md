@@ -145,7 +145,7 @@ jobs, and taking the label off starts them.
 ```bash
 git push origin COMMIT:refs/heads/early/NAME   # GitHub tests it, beside all others
 ./scripts/early.py --after-round               # builds and checks it, and out it goes after:
-./scripts/early.py word green                  # said on any machine, for this commit
+./scripts/early.py word green                  # said for this commit where `gh` is signed in
 ```
 
 The quickest way for a small change: push it to a branch of its own under `early/`, start

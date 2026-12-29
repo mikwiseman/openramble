@@ -4,7 +4,7 @@
     early.py                    build, check and publish the commit that is checked out here
     early.py --try              everything but publishing; the next call without it publishes that image
     early.py --after-round      build and check, wait for the word about the round of tests, then publish
-    early.py word green         say it for the commit that is checked out here, or `word red`; from any machine
+    early.py word green         say it for the commit that is checked out here, or `word red`, where gh is signed in
     early.py --from-nothing     first forget what was compiled for the versions before
     early.py --rest-elsewhere   another Mac runs the tests that come afterwards
     early.py back early-153.1   put an older version out again, or v0.72.0
