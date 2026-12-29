@@ -3,7 +3,7 @@ import SwiftUI
 
 // Two layers. What is read lies on paper, still and solid. What is pressed floats over it and is
 // the Mac's own Liquid Glass: Ramble draws no glass of its own. Glass never lies on glass, so
-// whatever stands inside something that floats lies flat.
+// whatever stands inside something that floats lies flat, and what floats over the list is paper.
 
 /// Who gets glass: macOS 26 and later, unless the person asked for less to see through or for
 /// more contrast. Everybody else gets paper with an edge.
@@ -15,24 +15,30 @@ enum Floating {
 }
 
 extension EnvironmentValues {
-    /// Buttons here stand on something that floats already, or in a row of a list.
+    /// Buttons here stand on something that floats already, in a card, or in a row of a list.
     @Entry var pillsLieFlat = false
 }
 
 extension View {
     /// Floats over the page. `paper` is a sheet that lies on the glass, for what floats over
-    /// something else than Ramble's own page and is read. `answersPress` is for what is itself a
-    /// button.
+    /// something else than Ramble's own page and is read. `tint` is for the one main button, and
+    /// `answersPress` for what is itself a button. `isOnGlass` says that glass lies under it: then
+    /// it is only paper, and glass again as soon as it stands on the page.
     func floats<Outline: InsettableShape>(
-        in outline: Outline = Capsule(style: .circular), paper: Color? = nil, answersPress: Bool = false
+        in outline: Outline = Capsule(style: .circular), paper: Color? = nil, tint: Color? = nil,
+        isOnGlass: Bool = false, answersPress: Bool = false
     ) -> some View {
-        modifier(Floats(outline: outline, paper: paper, answersPress: answersPress))
+        modifier(Floats(
+            outline: outline, paper: paper, tint: tint, isOnGlass: isOnGlass, answersPress: answersPress
+        ))
     }
 }
 
 private struct Floats<Outline: InsettableShape>: ViewModifier {
     let outline: Outline
     let paper: Color?
+    let tint: Color?
+    let isOnGlass: Bool
     let answersPress: Bool
     @Environment(\.accessibilityReduceTransparency) private var isOpaque
     @Environment(\.colorSchemeContrast) private var contrast
@@ -44,22 +50,58 @@ private struct Floats<Outline: InsettableShape>: ViewModifier {
             // A tint would not do for the paper: it only colours the glass, and in the dark that
             // turns light over something white.
             content
-                .background { outline.fill(paper ?? .clear) }
-                .glassEffect(Glass.regular.interactive(answersPress), in: outline)
+                .background {
+                    if isOnGlass { sheet(paper ?? Bauspiel.Palette.raised) } else { outline.fill(paper ?? .clear) }
+                }
+                // One modifier for both, so that what is held down stays the same view on its way
+                // from the list to the page.
+                .glassEffect(isOnGlass ? Glass.identity : Glass.regular.tint(tint).interactive(answersPress), in: outline)
         } else {
-            let shade = scheme == .light ? 1.0 : 0
-            content.background {
-                outline
-                    .fill(Bauspiel.Palette.raised)
-                    .shadow(color: .black.opacity(0.05 * shade), radius: 1, y: 1)
-                    .shadow(color: .black.opacity(0.06 * shade), radius: 10, y: 6)
-                    .overlay {
-                        outline.strokeBorder(
-                            contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.hairline,
-                            lineWidth: Bauspiel.Line.contrastEdge
-                        )
-                    }
+            content.background { sheet(tint ?? Bauspiel.Palette.raised) }
+        }
+    }
+
+    private func sheet(_ colour: Color) -> some View {
+        let shade = scheme == .light ? 1.0 : 0
+        return outline
+            .fill(colour)
+            .shadow(color: .black.opacity(0.05 * shade), radius: 1, y: 1)
+            .shadow(color: .black.opacity(0.06 * shade), radius: 10, y: 6)
+            .overlay {
+                outline.strokeBorder(
+                    contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.hairline,
+                    lineWidth: Bauspiel.Line.contrastEdge
+                )
             }
+    }
+}
+
+// MARK: - What floats beside each other
+
+/// Pieces of glass that belong together. They are drawn as one, and what comes flows out of what
+/// it stands beside, and back into it. `spacing` is the room between them: with more, they would
+/// melt together at rest.
+struct FloatingGroup<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing, content: content)
+        } else {
+            content()
+        }
+    }
+}
+
+extension View {
+    /// Which piece of a `FloatingGroup` this is. Stands after `floats`.
+    @ViewBuilder
+    func piece(_ name: String, of group: Namespace.ID) -> some View {
+        if #available(macOS 26.0, *) {
+            glassEffectID(name, in: group)
+        } else {
+            self
         }
     }
 }
@@ -88,8 +130,8 @@ enum DockSize {
     /// width, and one middle with the words over it.
     static let width: CGFloat = 520
     static let height: CGFloat = 52
-    /// Under it, to the edge of the window.
-    static let foot: CGFloat = 16
+    /// Under it, to the edge of the window: as much as Record has at its side in the list.
+    static let foot: CGFloat = 12
     /// Between two things that float beside or over each other.
     static let gap: CGFloat = 10
     /// Over it, before the words begin to go away.
@@ -162,11 +204,11 @@ struct DockFade: View {
     }
 }
 
-// MARK: - The ground under the list
+// MARK: - The grounds
 
-/// What the list and the first run stand on: glass that shows what lies behind the window, with
-/// enough paper on it to read. Before macOS 26, and for whoever asked for less to see through, it is the
-/// Mac's own ground for a sidebar, which turns solid by itself.
+/// What the list stands on: glass that shows what lies behind the window, with enough paper on it to
+/// read. Before macOS 26, and for whoever asked for less to see through, it is the Mac's own ground
+/// for a sidebar, which turns solid by itself.
 struct SidebarGround: View {
     /// How much of the window's own colour lies on the glass. With less, the small grey lines are
     /// under 4.5:1 where a dark or a glaring part of the desk lies behind them.
@@ -181,19 +223,39 @@ struct SidebarGround: View {
                 .glassEffect(.regular, in: .rect)
                 .accessibilityHidden(true)
         } else {
-            SystemGround().accessibilityHidden(true)
+            SystemGround(material: .sidebar).accessibilityHidden(true)
         }
     }
+}
 
-    private struct SystemGround: NSViewRepresentable {
-        func makeNSView(context: Context) -> NSVisualEffectView {
-            let ground = NSVisualEffectView()
-            ground.material = .sidebar
-            ground.blendingMode = .behindWindow
-            ground.state = .followsWindowActiveState
-            return ground
-        }
+/// What the first run stands on, which has the whole window and no list. A window is no control, so
+/// this is no glass: it is the Mac's own material under a window, the desk shines softly through it,
+/// and the buttons on it can be glass. It turns solid by itself for whoever asked for that, and in a
+/// window that is not in front.
+struct StageGround: View {
+    /// Over a black desk in the light, and over a white one in the dark, grey words keep 4.5:1.
+    static let paper = 0.6
 
-        func updateNSView(_ ground: NSVisualEffectView, context: Context) {}
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        SystemGround(material: .underWindowBackground)
+            .overlay { Bauspiel.Palette.ground.opacity(contrast == .increased ? 1 : Self.paper) }
+            .accessibilityHidden(true)
     }
+}
+
+/// A material of the Mac's own that shows what lies behind the window.
+private struct SystemGround: NSViewRepresentable {
+    let material: NSVisualEffectView.Material
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let ground = NSVisualEffectView()
+        ground.material = material
+        ground.blendingMode = .behindWindow
+        ground.state = .followsWindowActiveState
+        return ground
+    }
+
+    func updateNSView(_ ground: NSVisualEffectView, context: Context) {}
 }

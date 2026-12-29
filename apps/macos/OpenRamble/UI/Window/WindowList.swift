@@ -213,7 +213,7 @@ extension WindowModel {
 /// Everything that was said, the running recording first. What a search finds
 /// elsewhere in the window stands above it.
 struct WindowList: View {
-    /// Free at the end for Record, which reaches 66 points up from the edge, and for the air over it.
+    /// Free at the end for Record, which reaches 64 points up from the edge, and for the air over it.
     static let end: CGFloat = 96
     /// The same where nothing lies there.
     static let bareEnd: CGFloat = 24

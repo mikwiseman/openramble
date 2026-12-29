@@ -34,8 +34,7 @@ struct WelcomePage: View {
             }
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: window.welcomeStage)
-        // No list is beside it, so the whole window is glass. Words of the person lie on paper.
-        .background { SidebarGround().ignoresSafeArea() }
+        .background { StageGround().ignoresSafeArea() }
         .onAppear {
             if state.hasCompletedOnboarding { isAgain = true }
         }
