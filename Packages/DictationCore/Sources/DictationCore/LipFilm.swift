@@ -78,6 +78,18 @@ struct LipFilm: Sendable {
         return Double(seen) >= enough * seconds * LipCropSequence.targetFPS ? .success(crops) : .failure(.noFace)
     }
 
+    /// The longest time of that sound without the mouth: before the camera was awake, or while the person looked away.
+    static func gap(in crops: LipCropSequence, from start: Double, lasting seconds: Double) -> Double {
+        let before = Int(((start - crops.firstFrameTimestamp) * LipCropSequence.targetFPS).rounded())
+        var longest = 0, now = 0
+        for index in 0..<max(0, Int(seconds * LipCropSequence.targetFPS)) {
+            let picture = index + before
+            now = crops.faceSeen.indices.contains(picture) && crops.faceSeen[picture] ? 0 : now + 1
+            longest = max(longest, now)
+        }
+        return Double(longest) / LipCropSequence.targetFPS
+    }
+
     /// One face, followed from picture to picture.
     private struct Person {
         var last: EyesFaceObservation

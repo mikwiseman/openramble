@@ -8,7 +8,7 @@ final class LateFilmTests: XCTestCase {
     /// What is written beside others. The lips are sure of the words in the film and find each one
     /// before it very unlikely, as a reader does that has no pictures of it.
     private func written(
-        first: String, second: String, following own: String?, lips: String, isAlone: Bool = false
+        first: String, second: String, following own: String?, lips: String, isAlone: Bool = false, gap: Double = 0.6
     ) async -> String? {
         let looks: @Sendable (String) -> [Double] = { text in
             let words = text.split(separator: " ").map(String.init), seen = Set(lips.split(separator: " ").map(String.init))
@@ -21,7 +21,9 @@ final class LateFilmTests: XCTestCase {
             follow: own.map { own in { @Sendable _, _ in own } }, likeness: { _ in [0.5] }
         )
         let look = LipLook(mouth: KnownMouth(), read: {
-            LipReading(sentence: lips, sureness: -0.2, chances: { $0.map(looks) })
+            var reading = LipReading(sentence: lips, sureness: -0.2, chances: { $0.map(looks) })
+            reading.gap = gap
+            return reading
         })
         return await listeners.sentence(
             first: first, second: second, isAlone: isAlone, isProven: true, look: look,
@@ -54,9 +56,38 @@ final class LateFilmTests: XCTestCase {
             first: "send the blue file", second: "send a few files", following: "send the blue file", lips: "send the new file"
         )
         XCTAssertEqual(whole, "send the new file")
-        XCTAssertFalse(LipListeners.isOnlyTheEnd("tovi peka davo", of: "nalu veko bivo ranu sako"))
-        XCTAssertFalse(LipListeners.isOnlyTheEnd("tovi peka davo", of: "tovi beka davo"), "as long")
-        XCTAssertFalse(LipListeners.isOnlyTheEnd("tovi peka davo", of: nil))
-        XCTAssertFalse(LipListeners.isOnlyTheEnd("tovi peka davo", of: ""))
+        XCTAssertFalse(LipListeners.isOnlyAPart("tovi peka davo", of: "nalu ziku bixi runu sakuzi"))
+        XCTAssertFalse(LipListeners.isOnlyAPart("tovi peka davo", of: "tovi beka davo"), "as long")
+        XCTAssertFalse(LipListeners.isOnlyAPart("tovi peka davo", of: nil))
+        XCTAssertFalse(LipListeners.isOnlyAPart("tovi peka davo", of: ""))
+        XCTAssertTrue(LipListeners.isOnlyAPart("peka tavo", of: "tovi peka davo luma"), "somebody looked away at the end")
+    }
+
+    /// The camera saw all of it: what the ears have before that nobody said.
+    func testWhereNothingIsMissingTheLipsMayLeaveAWordOut() async {
+        let text = await written(
+            first: "um at the station", second: "um at the nation", following: "um at the station", lips: "at the station", gap: 0.1
+        )
+        XCTAssertEqual(text, "at the station")
+    }
+
+    func testHowLongTheMouthWasNotSeen() {
+        func gap(_ seen: ClosedRange<Double>, away: ClosedRange<Double>? = nil) -> Double {
+            let size = LipCropSequence.pixelsPerFrame
+            let cuts = (0..<100).map { index -> LipCutFrame in
+                let time = Double(index) / 25
+                let isSeen = seen.contains(time) && away?.contains(time) != true
+                return LipCutFrame(
+                    timestampSeconds: time, lip: Array(repeating: 1, count: size), face: Array(repeating: 1, count: size), faceSeen: isSeen
+                )
+            }
+            let film = LipFilm(LipCutTakeSnapshot(cameraUID: "film", audioStartTimestamp: 0, audioEndTimestamp: 4, cuts: cuts))
+            guard case let .success(crops) = film.crops(ofSoundFrom: 0, lasting: 4) else { return -1 }
+            return LipFilm.gap(in: crops, from: 0, lasting: 4)
+        }
+        XCTAssertEqual(gap(0...4), 0, accuracy: 0.05)
+        XCTAssertEqual(gap(0.6...4), 0.6, accuracy: 0.05)
+        XCTAssertEqual(gap(0...4, away: 2...2.8), 0.8, accuracy: 0.09)
+        XCTAssertEqual(gap(0...3), 1, accuracy: 0.09)
     }
 }
