@@ -79,21 +79,40 @@ export const person = () => within(["person"], "readonly", (store) => asked(stor
 export const savePerson = (value) => within(["person"], "readwrite", (store) => asked(store.put(value, "me")));
 
 const piecesOf = (id) => IDBKeyRange.bound([id, 0], [id, Infinity]);
+/** Behind the pieces of a take stands its film, if it has one. */
+const filmOf = (id) => [id, "film"];
+const allOf = (id) => IDBKeyRange.bound([id, 0], filmOf(id));
 
 export const takes = () => within(["takes"], "readonly", (store) => asked(store.getAll()));
 export const saveTake = (take) => within(["takes"], "readwrite", (store) => asked(store.put(take)));
 export const savePiece = (id, turn, piece) => within(["pieces"], "readwrite", (store) => asked(store.put(piece, [id, turn])));
 
 /** Takes a take away for good. */
-export const drop = (id) => within(["takes", "pieces"], "readwrite", (takes, pieces) => Promise.all([asked(takes.delete(id)), asked(pieces.delete(piecesOf(id)))]));
+export const drop = (id) => within(["takes", "pieces"], "readwrite", (takes, pieces) => Promise.all([asked(takes.delete(id)), asked(pieces.delete(allOf(id)))]));
 
 /** The take was sent long ago, or room is needed: its sound goes, and what it was stays. */
-export const letGo = (take) => within(["takes", "pieces"], "readwrite", (takes, pieces) => Promise.all([asked(takes.put({ ...take, state: "gone" })), asked(pieces.delete(piecesOf(take.id)))]));
+export const letGo = (take) => within(["takes", "pieces"], "readwrite", (takes, pieces) => Promise.all([asked(takes.put({ ...take, state: "gone" })), asked(pieces.delete(allOf(take.id)))]));
 
 /** The sound of a take, as the bytes it was written in. */
 export const pieces = (id) => within(["pieces"], "readonly", (store) => asked(store.getAll(piecesOf(id))));
 
+export const saveFilm = (id, film) => within(["pieces"], "readwrite", (store) => asked(store.put(film, filmOf(id))));
+export const film = (id) => within(["pieces"], "readonly", (store) => asked(store.get(filmOf(id))));
+
 export const forget = () => within(["person", "takes", "pieces"], "readwrite", (...stores) => Promise.all(stores.map((store) => asked(store.clear()))));
+
+/** What the first microphone of a take heard, between -1 and 1. */
+export function firstOf(parts, { channels = 1, bits = 16 }) {
+  const [size, whole] = [bits / 8, (channels * bits) / 8];
+  const sound = new Float32Array(parts.reduce((sum, part) => sum + part.byteLength, 0) / whole);
+  let at = 0;
+  for (const part of parts) {
+    const bytes = new DataView(part.buffer ?? part, part.byteOffset ?? 0, part.byteLength);
+    // The two highest bytes: 16 of 24 bits are more than enough to look for a pitch.
+    for (let from = size - 2; from + 1 < part.byteLength; from += whole) sound[at++] = bytes.getInt16(from, true) / 32_768;
+  }
+  return sound;
+}
 
 /** Samples as a WAV file, in parts. */
 export function wav(parts, { rate, channels = 1, bits = 16 }) {

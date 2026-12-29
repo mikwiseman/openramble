@@ -587,19 +587,30 @@ jobs:
       # Without the music, which comes from other places.
       - name: Build the app and open it
         run: |
-          for name in song-1 song-2 cafe talk-ru talk-en band goose; do touch "web/voices/sounds/$name.mp3"; done
+          for name in song-1 song-2 cafe talk-ru talk-en band goose colleagues; do touch "web/voices/sounds/$name.mp3"; done
           ./apps/voices-mac/build.sh "$RUNNER_TEMP"
           codesign --verify --strict "$RUNNER_TEMP/Voices for Ramble.app"
           open "$RUNNER_TEMP/Voices for Ramble.app"
           sleep 20
           pgrep -x Voices
           screencapture -x "$RUNNER_TEMP/voices-mac.png"
+          pkill -x Voices
+
+      # The same program with other papers and a camera.
+      - name: Build the whisper round and open it
+        run: |
+          ROUND=whisper ./apps/voices-mac/build.sh "$RUNNER_TEMP"
+          codesign --verify --strict "$RUNNER_TEMP/Whisper Round.app"
+          open "$RUNNER_TEMP/Whisper Round.app"
+          sleep 20
+          pgrep -x Voices
+          screencapture -x "$RUNNER_TEMP/whisper-round-mac.png"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: voices-mac
-          path: ${{ runner.temp }}/voices-mac.png
+          path: ${{ runner.temp }}/*-mac.png
           retention-days: 7
 
   mac-core-bridge:

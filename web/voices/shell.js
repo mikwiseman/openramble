@@ -1,6 +1,7 @@
 // The Mac app (apps/voices-mac) shows these same pages in a window of its own and
-// gives them two things that a browser doesn't have: the three microphones of a
-// MacBook side by side, and the Mac's share menu. Everywhere else this is unused.
+// gives them what a browser doesn't have: the three microphones of a MacBook side
+// by side, a film that keeps time with them, and the Mac's share menu. Everywhere
+// else this is unused.
 
 const shell = globalThis.webkit?.messageHandlers?.voices;
 export const isMacApp = Boolean(shell);
@@ -10,11 +11,12 @@ const ask = (what) => shell.postMessage(what).catch((error) => { throw Object.as
 
 /**
  * The Mac's microphones, as whole 24 bit samples with the channels side by side.
- * They come as the body of an answer that ends when the microphone does.
+ * They come as the body of an answer that ends when the microphone does. With
+ * `isSeen` the camera opens as well, which only the whisper round's app may do.
  */
-export async function listen(hear, gone) {
+export async function listen(hear, gone, isSeen) {
   // The three are quieter than the sound a Mac usually gives: `lift` dB are added to what is measured, never to what is kept.
-  const { rate, channels, lift, model } = await ask({ ask: "listen" });
+  const { rate, channels, lift, model } = await ask({ ask: "listen", ...(isSeen ? { look: true } : {}) });
   const reader = (await fetch(new URL("./ear", import.meta.url))).body.getReader();
   const size = channels * 3;
   const scale = 10 ** (lift / 20) / 8_388_608;
@@ -37,7 +39,26 @@ export async function listen(hear, gone) {
       hear(sound, bytes.slice(0, frames * size));
     }
   })().catch(gone);
-  return { shape: { rate, channels, bits: 24, model }, close: () => { reader.cancel().catch(() => {}); ask({ ask: "stop" }).catch(() => {}); } };
+  return { shape: { rate, channels, bits: 24, lift, model }, close: () => { reader.cancel().catch(() => {}); ask({ ask: "stop" }).catch(() => {}); } };
+}
+
+/** What the camera sees now: a small picture, null before the first one, and whether a face is in it. */
+export async function look() {
+  const answer = await fetch(new URL("./eye", import.meta.url));
+  return { picture: answer.status === 200 ? await answer.blob() : null, isFaceThere: answer.headers.get("Face") === "yes" };
+}
+
+/** From now on the camera's pictures are kept. */
+export const film = () => ask({ ask: "film" });
+
+/**
+ * Ends the film. `about` has its first picture as `began`, in seconds since the
+ * microphones opened, `seconds`, `pictures`, `width`, `height`, and `faces`, the
+ * share of its pictures with a face. `body` is the MP4.
+ */
+export async function cut() {
+  const about = await ask({ ask: "cut" });
+  return { about, body: await (await fetch(new URL("./film", import.meta.url))).arrayBuffer() };
 }
 
 /**

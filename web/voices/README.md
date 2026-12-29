@@ -251,28 +251,47 @@ back" is on "My voice", as large as everything else there.
 
 ## The whisper round
 
-`whisper/` is a small page beside the game: somebody reads 15 seconds aloud, whispers
-ten sentences to their MacBook, and sends one file. It takes about six minutes.
+`whisper/` is a small round beside the game: somebody reads 15 seconds aloud, whispers
+ten sentences to their MacBook, first alone and then beside two voices from a phone, is
+silent for half a minute, and sends one file. It takes about eight minutes.
 
 It is for something else than the game. These recordings are played to dictation apps,
 Ramble among them, to count which one understands a whisper, and **they may teach
 nothing**. So everything of theirs is kept apart: one paper of their own (in
-`whisper/words.json`, with a second tick for publishing them that is free to leave
-out), a store of their own in the browser, files that are called `ramble-whisper-…`,
-and a folder of their own on the Mac. The tool takes neither kind in with the other:
+`whisper/words.json`, with a second tick for publishing the sound that is free to leave
+out), a store of their own, files that are called `ramble-whisper-…`, a folder of their
+own on the Mac, and an app of their own:
 
 ```bash
-python3 web/voices/mac/voices.py --whispers receive    # into ~/Ramble Whispers
+ROUND=whisper ./apps/voices-mac/build.sh OUT PLACE.json    # Whisper Round.app
+python3 web/voices/mac/voices.py --whispers receive        # into ~/Ramble Whispers
 ```
 
-- **Which sentences.** Four sets of ten. The link can say which (`#a` to `#d`), else
-  chance does. No model may be tried on them before the count.
-- **Only the MacBook's own microphone**, raw, because that is what the count is about.
-  A headset is passed over, and without a MacBook the page says so.
+**The film of the face.** Ramble reads lips as well, so this round, and only this one,
+has the camera on. Every take has a film of 640 by 480 without sound, which is what
+Ramble itself sees. The person watches themselves in a circle the whole time, and its rim
+is red while something is recorded. The film leaves the Mac only inside the file that the
+person sends. The paper says what may happen to it: it is shown to Ramble alone, goes to
+no online service, is never published, teaches nothing, and is deleted as soon as the
+comparison is counted, within a year in any case. `voices.py --whispers forget-films`
+does that, and `list` says how old the oldest film is. The game never opens a camera:
+its app has no right to, and `scripts/check-network-surface.sh` keeps it so.
+
+- **Three microphones and one clock.** The round needs the three microphones of a
+  MacBook side by side, so it runs in its app and a browser is told so. In `film.began`
+  each take says where its first picture lies in the sound, in seconds.
+- **Which sentences.** Four sets of ten, by chance, and each person begins with another
+  one of the ten, so every sentence is whispered in every room by somebody
+  (`whisper/rooms.js`). No model may be tried on them before the count.
+- **The two who talk** are twelve minutes of an old free recording. The person sends them
+  to their phone with the share menu, puts it two steps away, and turns its volume until
+  a dot stands in the middle: 4 to 12 dB under their own whisper, later within 4 dB of it.
+  Each take keeps what was measured.
 - **Is it a whisper?** `whisper/pitch.js` looks for a pitch, never for words. A take
-  with a voice in it, an empty one, or one shorter than anybody can whisper is asked
-  for again, twice at most. Then it stays, with `trouble` in its letter: some people
-  keep a little voice in every whisper.
+  with a voice in it, an empty one, one shorter than anybody can whisper, or one in which
+  the camera saw no face is asked for again, twice at most. Then it stays, with `trouble`
+  in its letter: some people keep a little voice in every whisper. Beside the talkers
+  nobody looks for a pitch, because there it would be theirs.
 
 ## Later
 

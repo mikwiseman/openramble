@@ -26,25 +26,14 @@ async function ear(context) {
   return new AudioWorkletNode(context, "voices-ear", { numberOfOutputs: 0 });
 }
 
-/** The microphone the browser gives, or the one whose name is like `own`, where a page needs that. */
-async function microphone(own) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: RAW });
-  if (!own || own.test(stream.getAudioTracks()[0].label)) return stream;
-  // The names are only told after a person allowed the first one.
-  const other = (await navigator.mediaDevices.enumerateDevices()).find(({ kind, label }) => kind === "audioinput" && own.test(label));
-  stream.getTracks().forEach((track) => track.stop());
-  if (!other) throw Object.assign(new Error("another microphone"), { name: "OtherMicrophone" });
-  return navigator.mediaDevices.getUserMedia({ audio: { ...RAW, deviceId: { exact: other.deviceId } } });
-}
-
 /** The browser's microphone: one channel of 16 bit samples. */
-async function browsers(hear, gone, own) {
+async function browsers(hear, gone) {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no microphone"), { name: "NotFoundError" });
   const context = new AudioContext({ latencyHint: "interactive" });
   let stream;
   let node;
   try {
-    [stream, node] = await Promise.all([microphone(own), ear(context)]);
+    [stream, node] = await Promise.all([navigator.mediaDevices.getUserMedia({ audio: RAW }), ear(context)]);
     // A browser without a sound device never starts it.
     await Promise.race([context.resume(), new Promise((_, gone) => setTimeout(gone, 8_000, new Error("no sound device")))]);
   } catch (error) {
@@ -63,8 +52,7 @@ async function browsers(hear, gone, own) {
   // An iPhone closes the microphone of a page that is not on the screen.
   document.addEventListener("visibilitychange", hidden);
   return {
-    // A page that asks for one microphone also wants to know what it got, and what the browser changes in it.
-    shape: { rate: context.sampleRate, channels: 1, bits: 16, ...(own ? { microphone: track.label, changed: Object.keys(RAW).filter((name) => track.getSettings()[name] === true) } : {}) },
+    shape: { rate: context.sampleRate, channels: 1, bits: 16 },
     close() {
       document.removeEventListener("visibilitychange", hidden);
       track.stop();
@@ -121,9 +109,9 @@ class Take {
 
 /**
  * Opens it. `lost()` is called when the microphone goes away by itself: a call, another
- * app, a locked screen, a cable. With `own` only a microphone with such a name will do.
+ * app, a locked screen, a cable. `isSeen` opens the Mac app's camera with it.
  */
-export async function open({ lost, own }) {
+export async function open({ lost, isSeen = false }) {
   const recent = []; // the loudness of the last three seconds
   const running = new Set();
   let isOpen = true;
@@ -132,10 +120,12 @@ export async function open({ lost, own }) {
   let count = 0;
   let level = 0;
   let rate = 0;
+  let heard = 0; // samples since it was opened, also those that nobody keeps
   let awake;
   const isAwake = new Promise((done) => { awake = done; });
 
   const hear = (sound, kept) => {
+    heard += sound.length;
     if (!isOpen || !rate) return;
     if (awake) {
       if (sound.every((sample) => sample === 0)) return;
@@ -160,7 +150,7 @@ export async function open({ lost, own }) {
     level = Math.max(now, level * Math.exp(-sound.length / rate / 0.08));
     for (const take of running) take.hear(sound, kept);
   };
-  const source = await (isMacApp ? listen : browsers)(hear, () => { if (isOpen) lost(); }, own);
+  const source = await (isMacApp ? listen : browsers)(hear, () => { if (isOpen) lost(); }, isSeen);
   rate = source.shape.rate;
   frame = Math.round(rate * FRAME);
   // A microphone gives nothing at all while it wakes up, a wireless one for a
@@ -183,6 +173,8 @@ export async function open({ lost, own }) {
      */
     begin(write) {
       const take = new Take(rate, write);
+      /** Where it begins in all that was heard, in seconds: a film is laid beside it by that. */
+      take.from = heard / rate;
       running.add(take);
       return Object.assign(take, {
         /** Ends it, `after` milliseconds from now. All of it is on the disk when this comes back. */

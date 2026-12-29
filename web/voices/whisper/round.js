@@ -1,47 +1,55 @@
-// The whisper round: somebody reads a little aloud, whispers ten sentences to
-// their MacBook, and sends one file. The recordings compare dictation apps and
-// teach nothing, so they have papers, a store and a file name of their own.
+// The whisper round: somebody whispers ten sentences to their MacBook, first
+// alone and then beside two voices from a phone, and sends one file. Its three
+// microphones listen, and its camera films the lips. The recordings compare
+// dictation apps and teach nothing, so they have papers, a store and a file name
+// of their own.
 
 import { el, pill, question } from "../dom.js";
-import { stage } from "../game/stage.js";
 import * as keep from "../keep.js";
-import { measure } from "../loud.js";
+import { FRAME, measure } from "../loud.js";
 import { open } from "../microphone.js";
-import { farewell, filled, give, pack, way } from "../parcel.js";
-import { nameOf } from "../plan.js";
+import { farewell, filled, give, pack } from "../parcel.js";
+import { cut, film, isMacApp } from "../shell.js";
+import { mirror } from "./mirror.js";
 import { listenFor, wrong } from "./pitch.js";
+import { middle, placeOf, stepsOf } from "./rooms.js";
 
-const json = async (path) => (await fetch(new URL(path, import.meta.url))).json();
-const [words, place] = await Promise.all([json("words.json"), json("../place.json")]);
+const answer = (path) => fetch(new URL(path, import.meta.url));
+const [words, place] = await Promise.all(["words.json", "../place.json"].map(async (path) => (await answer(path)).json()));
 const say = (id, values = {}) => filled(words[id], values);
 
 const LANGUAGE = "en";
 const ROUND = "whisper";
-/** What a MacBook calls the microphone that is built into it, older ones without its name. */
-const OWN = /macbook|^(built-in|internal) microphone/i;
+/** So many seconds the person says nothing, while the talkers go on. */
+const SILENCE = 30;
+/** What the person sends to their phone. */
+const TALKERS = "colleagues.mp3";
+/** The three microphones of a MacBook, one by one. */
+const MICROPHONES = 3;
 /** The last press is still in the air when a new take could begin. */
 const SETTLE = 450;
 /** So often a sentence is asked for again. Then it stays as it is, and the file says so. */
 const PATIENCE = 2;
+/** The phone stands right once it did for so many milliseconds. After the longer time the person may go on in any case. */
+const [STEADY, ENOUGH] = [1_200, 25_000];
 
-const isMacBook = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints <= 1;
 const page = document.getElementById("page");
 const foot = document.getElementById("foot");
 const corner = document.getElementById("corner");
-/** A whisper is a light wind, so it counts for more here than a voice does elsewhere. */
-const field = stage(document.getElementById("stage"), { wind: () => Math.min(1, (ear?.level() ?? 0) * 2), loudOf: () => 0 });
 
 let me = null;
 let ear = null;
 let running = null; // the take that is spoken now
+let beside = null; // the room that the phone makes now, and how loud it was found
 let shown = 0;
 let awake = null;
+let isFaceThere = false;
+const face = mirror({ words: say("mirror"), level: () => Math.min(1, (ear?.level() ?? 0) * 2), sees: (is) => { isFaceThere = is; } });
 
-/** Shows one thing. "grows" has the reeds at the foot, "reads" is a page to read. */
+/** Shows one thing. "speaks" has something to say under the mirror, "reads" is a page to read. */
 function show(look, { inside, acts = [], small = "", right = null }) {
   shown += 1;
   document.body.className = `window ${look}`;
-  field.rest(look !== "grows");
   page.replaceChildren(...inside.filter(Boolean));
   foot.replaceChildren(...[acts.length ? el("div", { class: "acts" }, acts) : null, el("p", { class: "small", role: "status" }, small)].filter(Boolean));
   corner.replaceChildren(...[right].filter(Boolean));
@@ -49,6 +57,8 @@ function show(look, { inside, acts = [], small = "", right = null }) {
   if (look !== "reads" && shown > 1) foot.querySelector(".is-ink")?.focus({ preventScroll: true });
 }
 const small = (text) => { foot.querySelector(".small").textContent = text; };
+/** Writes only what is new: a word that is read aloud by the Mac must not be said again and again. */
+const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 
 // The space bar and the arrow press what is black, wherever the keyboard is.
 addEventListener("keydown", (event) => {
@@ -57,11 +67,10 @@ addEventListener("keydown", (event) => {
   foot.querySelector(".is-ink:not(:disabled)")?.click();
 });
 
-// ---------- what there is to read ----------
+// ---------- what there is to do ----------
 
-/** Everything a person reads, in order. */
-const steps = () => [["aloud", words.aloud], ["lesson", words.lesson], ...words.sets[me.set].map((text) => ["whisper", text])]
-  .map(([kind, text], at) => ({ kind, text, at, name: nameOf(LANGUAGE, text) }));
+/** Everything a person says, in order. */
+const steps = () => stepsOf(words, LANGUAGE, me.set, me.turn);
 const ready = async () => (await keep.takes()).filter(({ state }) => state === "ready").sort((one, two) => one.at - two.at);
 
 // ---------- the pages before ----------
@@ -70,7 +79,7 @@ const button = (id, then) => pill(say(id), then, "is-ink");
 
 async function front() {
   const isBegun = (await ready()).length > 0;
-  show("grows", {
+  show("", {
     inside: [el("h1", {}, say("front")), el("p", { class: "say" }, say("frontText")), el("p", { class: "how" }, say("frontHow"))],
     acts: [button(isBegun ? "goOn" : "begin", me.signed ? before : paper)],
   });
@@ -106,11 +115,21 @@ function paper() {
   });
 }
 
-function before() {
-  show("grows", { inside: [el("h1", {}, say("readyTitle")), el("p", { class: "say" }, say("readyText"))], acts: [button("ready", next)] });
+/** The person sees themselves, and sits down so that the camera sees their mouth. */
+async function before() {
+  const hint = el("p", { class: "hint", role: "status" });
+  show("speaks", { inside: [face.node, el("h1", {}, say("readyTitle")), el("p", { class: "say" }, say("readyText")), hint], acts: [button("ready", next)] });
+  const mine = shown;
+  if (!await listening()) return;
+  foot.querySelector(".is-ink").disabled = false;
+  small("");
+  while (mine === shown) {
+    write(hint, isFaceThere ? "" : say("noFace"));
+    await new Promise((go) => setTimeout(go, 300));
+  }
 }
 
-// ---------- the microphone ----------
+// ---------- microphones and camera ----------
 
 async function stayAwake(on) {
   if (!on) { awake?.release().catch(() => {}); awake = null; return; }
@@ -122,46 +141,53 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ea
 function closeEar() {
   ear?.close();
   ear = null;
-  field.live(false);
+  face.live(false);
   stayAwake(false);
 }
 
-/** Opens the MacBook's own microphone. Says false when a page about that is shown instead. */
+const TROUBLES = { NotAllowedError: "blocked", NotFoundError: "noMicrophone", CameraNotAllowedError: "cameraBlocked", CameraNotFoundError: "noCamera", OneMicrophone: "oneMicrophone" };
+
+/** Opens the MacBook's own microphones and its camera. Says false when a page about that is shown instead. */
 async function listening() {
   if (ear) return true;
   const asked = shown;
   small(say("opening"));
   foot.querySelector(".is-ink").disabled = true;
   try {
-    const next = await open({ lost: paused, own: OWN });
-    if (asked !== shown) { next.close(); return false; }
+    const next = await open({ lost: paused, isSeen: true });
+    if (asked !== shown || next.shape.channels !== MICROPHONES) next.close();
+    if (asked !== shown) return false;
+    if (next.shape.channels !== MICROPHONES) throw Object.assign(new Error("one microphone"), { name: "OneMicrophone" });
     ear = next;
   } catch (error) {
     console.error(error);
-    problem({ NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "noMicrophone", OtherMicrophone: "otherMicrophone" }[error.name] ?? "broken");
+    problem(TROUBLES[error.name] ?? "broken");
     return false;
   }
   navigator.storage?.persist?.().catch(() => {});
   stayAwake(true);
-  field.live(true);
+  face.live(true);
   return true;
 }
 
 function problem(id) {
   leave();
-  show("grows", { inside: [el("h1", {}, say(id))], acts: [button("tryAgain", next)], right: pill(say("stop"), front, "is-quiet") });
+  show("", { inside: [el("h1", {}, say(id))], acts: [button("tryAgain", before)], right: pill(say("stop"), front, "is-quiet") });
 }
 
-/** The microphone went away by itself, or the person stopped: the sentence is read again. */
+/** The microphones went away by themselves, or the person stopped: the sentence is read again. */
 function paused() {
   leave();
-  show("grows", { inside: [el("h1", {}, say("paused")), el("p", { class: "say" }, say("pausedText"))], acts: [button("resume", next)] });
+  show("", { inside: [el("h1", {}, say("paused")), el("p", { class: "say" }, say("pausedText"))], acts: [button("resume", before)] });
 }
 
 function leave() {
   const take = running;
   running = null;
+  face.records(false);
   closeEar();
+  // The phone may have been turned, or taken away.
+  beside = null;
   if (take) discard(take);
 }
 
@@ -170,12 +196,72 @@ async function discard(take) {
   await keep.drop(take.record.id).catch(() => {});
 }
 
+// ---------- the two from the phone ----------
+
+/** The talkers go to the phone, and the phone goes two steps away. */
+function talkers(step) {
+  const play = pill(say("talkersPlay"), () => loudness(step));
+  const send = pill(say("talkersSend"), async () => {
+    const sound = await (await answer(`../sounds/${TALKERS}`)).blob();
+    const how = await give(new File([sound], TALKERS, { type: "audio/mpeg" }), say("save")).catch(() => { small(say("broken")); });
+    if (!how) return;
+    send.classList.remove("is-ink");
+    play.classList.add("is-ink");
+    play.focus({ preventScroll: true });
+  }, "is-ink");
+  show("speaks", {
+    inside: [face.node, el("h1", {}, say("talkersTitle")), el("p", { class: "say" }, say("talkersText"))],
+    acts: [send, play], right: pill(say("stop"), paused, "is-quiet"),
+  });
+}
+
+/** The person turns the phone until the talkers are as loud beside their whisper as this room wants it. */
+async function loudness(step) {
+  const { room } = step;
+  const whisper = middle((await ready()).filter(({ kind, room }) => room === "quiet" && kind !== "aloud").map(({ loudness }) => loudness.voice));
+  const [dot, hint] = [el("i"), el("p", { class: "hint", role: "status" })];
+  const track = el("div", { class: "track", "aria-hidden": "true" }, dot);
+  let found = null;
+  const on = button("goOn", () => { beside = { room, ...found }; reading(step, 0); });
+  on.disabled = true;
+  show("speaks", {
+    inside: [face.node, el("h1", {}, say(`${room}Title`)), el("p", { class: "say" }, say("levelText")), track, hint],
+    acts: [on], right: pill(say("stop"), paused, "is-quiet"),
+  });
+  const mine = shown;
+  const began = performance.now();
+  let since = Infinity;
+  ear?.forget();
+  while (mine === shown && ear) {
+    const levels = ear.recent(3);
+    if (levels.length * FRAME >= 1) {
+      const loud = measure(levels).voice;
+      const { under, dot, turn } = placeOf(loud, whisper, room);
+      found = { talkers: Math.round(loud * 10) / 10, under: Math.round(under * 10) / 10 };
+      track.style.setProperty("--dot", dot.toFixed(3));
+      track.classList.toggle("is-right", !turn);
+      write(hint, say(turn ?? "right"));
+      const now = performance.now();
+      since = turn ? Infinity : Math.min(since, now);
+      const isEnough = now - since > STEADY || now - began > ENOUGH;
+      if (isEnough === on.disabled) {
+        on.disabled = !isEnough;
+        if (isEnough) on.focus({ preventScroll: true });
+      }
+    }
+    await new Promise((go) => setTimeout(go, 200));
+  }
+}
+
 // ---------- whispering ----------
 
-function begin(step, asked) {
+async function begin(step, asked) {
+  await film();
+  // The person stopped meanwhile.
+  if (!ear) return null;
   const record = {
-    id: crypto.randomUUID(), state: "open", version: 1, app: "web", round: ROUND, set: me.set, language: LANGUAGE,
-    time: new Date().toISOString(), device: "mac", ...ear.shape, noise: { kind: "none" }, ...step, asked,
+    id: crypto.randomUUID(), state: "open", version: 1, app: "mac", round: ROUND, set: me.set, turn: me.turn, language: LANGUAGE,
+    time: new Date().toISOString(), device: "mac", ...ear.shape, ...step, noise: step.room === "quiet" ? { kind: "none" } : { kind: "talkers", ...beside }, asked,
   };
   const written = keep.saveTake(record);
   const take = ear.begin(async (piece, turn) => { await written; await keep.savePiece(record.id, turn, piece); });
@@ -188,45 +274,75 @@ function begin(step, asked) {
 /** Ends a take and says what was wrong with it, or null. Only a good one is kept. */
 async function finish(take) {
   await take.end();
+  const { about, body } = await cut();
   const { record } = take;
-  const samples = new Int16Array(await new Blob(await keep.pieces(record.id)).arrayBuffer());
-  const heard = listenFor(Float32Array.from(samples, (sample) => sample / 32_768), record.rate);
-  // Nobody whispers 32 letters a second. This is about time, never about words.
-  let trouble = take.seconds < record.text.length / 32 ? "early" : wrong(heard);
-  if (record.kind === "aloud" && trouble === "voice") trouble = null;
-  if (trouble && record.asked < PATIENCE) { await keep.drop(record.id); return trouble; }
   const round = (value) => Math.round(value * 100) / 100;
+  const heard = listenFor(keep.firstOf(await keep.pieces(record.id), record), record.rate);
+  // Nobody whispers 32 letters a second. This is about time, never about words.
+  let trouble = take.seconds < record.text.length / 32 ? "early" : null;
+  // Beside the talkers it is their voice that has a pitch.
+  if (!trouble && record.room === "quiet") trouble = wrong(heard);
+  if (trouble === "voice" && record.kind === "aloud") trouble = null;
+  if (!trouble && about.faces < 0.5) trouble = "unseen";
+  if (trouble && record.asked < PATIENCE) { await keep.drop(record.id); return trouble; }
   const { voice, room, spoken } = measure(take.levels);
+  await keep.saveFilm(record.id, body);
   await keep.saveTake({
     ...record, state: "ready", seconds: round(take.seconds), pitched: heard.pitched === null ? null : round(heard.pitched), above: round(heard.above),
-    loudness: { voice: round(voice), room: round(room), spoken: round(spoken), clipped: Math.round(take.peaks * 1e6) / 1e6 }, ...(trouble ? { trouble } : {}),
+    loudness: { voice: round(voice), room: round(room), spoken: round(spoken), clipped: Math.round(take.peaks * 1e6) / 1e6 },
+    film: { ...about, began: Math.round((about.began - take.from) * 1e4) / 1e4 }, ...(trouble ? { trouble } : {}),
   });
   return null;
 }
 
-/** The first page that isn't read yet, or the end. */
+/** The first page that isn't done yet, or the end. */
 async function next() {
   const had = new Set((await ready()).map(({ at }) => at));
   const step = steps().find(({ at }) => !had.has(at));
-  if (!step) { closeEar(); return sending(); }
-  if (await listening()) reading(step, 0);
+  if (!step) { leave(); return sending(); }
+  if (!await listening()) return;
+  if (step.room === "quiet" || step.room === beside?.room) return reading(step, 0);
+  // Once the phone talks it only has to be turned up.
+  if (beside) loudness(step);
+  else talkers(step);
 }
 
 function reading(step, asked, trouble = null) {
+  const isSilent = step.kind === "silent";
   const done = button("next", finished);
   done.disabled = true;
-  show("grows", {
-    inside: [el("p", { class: "how" }, say(`${step.kind}How`)), el("p", { class: "words" }, step.text), el("p", { class: "hint", role: "status" }, trouble ? say(trouble) : "")],
-    acts: [done], small: say("step", { n: step.at + 1, of: steps().length }), right: pill(say("stop"), paused, "is-quiet"),
+  const how = say(`${step.kind === "whisper" ? step.room : step.kind}How`);
+  const count = isSilent ? el("p", { class: "count" }, String(SILENCE)) : null;
+  show("speaks", {
+    inside: [face.node, el("p", { class: "how" }, how), count ?? el("p", { class: "words" }, step.text), el("p", { class: "hint", role: "status" }, trouble ? say(trouble) : "")],
+    acts: isSilent ? [] : [done], small: say("step", { n: step.at + 1, of: steps().length }), right: pill(say("stop"), paused, "is-quiet"),
   });
   const mine = shown;
-  setTimeout(() => {
+  setTimeout(async () => {
     if (mine !== shown || !ear) return;
-    running = begin(step, asked);
+    try {
+      const take = await begin(step, asked);
+      if (mine !== shown || !take) return void (take && discard(take));
+      running = take;
+    } catch (error) { return failed(error); }
+    face.records(true);
     done.disabled = false;
     done.focus({ preventScroll: true });
+    if (isSilent) countDown();
   }, SETTLE);
 
+  async function countDown() {
+    while (mine === shown && running) {
+      const left = Math.ceil(SILENCE - running.seconds);
+      if (left <= 0) return finished();
+      write(count, String(left));
+      await new Promise((go) => setTimeout(go, 100));
+    }
+  }
+  function failed(error) {
+    console.error(error);
+    if (mine === shown) problem(error?.name === "QuotaExceededError" ? "full" : "broken");
+  }
   async function finished() {
     const take = running;
     if (!take) return;
@@ -234,13 +350,13 @@ function reading(step, asked, trouble = null) {
     done.disabled = true;
     try {
       const wrongWith = await finish(take);
+      face.records(false);
       if (mine !== shown) return;
       if (wrongWith) reading(step, asked + 1, wrongWith);
-      else next();
+      else await next();
     } catch (error) {
-      console.error(error);
       await keep.drop(take.record.id).catch(() => {});
-      problem(error?.name === "QuotaExceededError" ? "full" : "broken");
+      failed(error);
     }
   }
 }
@@ -251,23 +367,22 @@ async function sending() {
   const takes = await ready();
   me.files = (me.files ?? 0) + 1;
   await keep.savePerson(me);
-  const parcel = await pack({ person: me.id, number: me.files, signed: me.signed, isTry: place.try, takes, before: [], soundOf: keep.pieces, round: ROUND });
-  const isShared = way(parcel) === "share";
-  const send = button(isShared ? "send" : "save", async () => {
+  const parcel = await pack({ person: me.id, number: me.files, signed: me.signed, isTry: place.try, takes, before: [], soundOf: keep.pieces, filmOf: keep.film, round: ROUND });
+  const send = button("send", async () => {
     const how = await give(parcel, say("save")).catch(() => { small(say("broken")); });
     if (!how) return;
     me.sent = new Date().toISOString();
     await keep.savePerson(me);
     thanks(how === "save" ? say("savedText", { file: parcel.name }) : say("sharedText"));
   });
-  show("grows", {
-    inside: [el("h1", {}, say("doneTitle")), el("p", { class: "say" }, say(isShared ? "sendShare" : "sendSave"))],
+  show("", {
+    inside: [el("h1", {}, say("doneTitle")), el("p", { class: "say" }, say("doneText"))],
     acts: [send], small: say("size", { n: Math.max(1, Math.round(parcel.size / 1e6)) }), right: erase(),
   });
 }
 
 function thanks(text) {
-  show("grows", { inside: [el("h1", {}, say("thanks")), text ? el("p", { class: "say" }, text) : null], acts: [pill(say("again"), sending)], right: erase() });
+  show("", { inside: [el("h1", {}, say("thanks")), text ? el("p", { class: "say" }, text) : null], acts: [pill(say("again"), sending)], right: erase() });
 }
 
 const erase = () => {
@@ -277,10 +392,9 @@ const erase = () => {
     await keep.forget();
     me = fresh();
     await keep.savePerson(me);
-    const isShared = way(note) === "share";
-    show("grows", {
+    show("", {
       inside: [el("h1", {}, say("noteTitle")), el("p", { class: "say" }, say("noteText"))],
-      acts: [pill(say("done"), front), button(isShared ? "noteSend" : "noteSave", () => give(note, say("save")).catch(() => small(say("broken"))))],
+      acts: [pill(say("done"), front), button("noteSend", () => give(note, say("save")).catch(() => small(say("broken"))))],
     });
   }), "is-quiet");
   return word;
@@ -288,20 +402,19 @@ const erase = () => {
 
 // ---------- the beginning ----------
 
-/** Which ten sentences: the link may say it (#a to #d), else chance does. */
+const chance = (count) => Math.floor(Math.random() * count);
+/** Which ten sentences, and with which of them the person begins. */
 const fresh = () => {
   const sets = Object.keys(words.sets);
-  const asked = location.hash.slice(1);
-  return { id: crypto.randomUUID(), set: sets.includes(asked) ? asked : sets[Math.floor(Math.random() * sets.length)] };
+  const set = sets[chance(sets.length)];
+  return { id: crypto.randomUUID(), set, turn: chance(words.sets[set].length) };
 };
 
 async function start() {
-  if (!isMacBook) return show("grows", { inside: [el("h1", {}, say("needsMac")), el("p", { class: "say" }, say("needsMacText"))] });
+  if (!isMacApp) return show("", { inside: [el("h1", {}, say("needsApp")), el("p", { class: "say" }, say("needsAppText"))] });
   keep.named("ramble-whispers");
   me = (await keep.person()) ?? fresh();
   await keep.savePerson(me);
-  // Nobody could send from here, or take it back.
-  if (!keep.lasts()) return show("grows", { inside: [el("h1", {}, say("forgets")), el("p", { class: "say" }, say("forgetsText"))] });
   // A take that a page left open when it died is whispered again.
   for (const take of await keep.takes()) if (take.state === "open") await keep.drop(take.id);
   if (me.sent) thanks("");
@@ -310,5 +423,5 @@ async function start() {
 
 start().catch((error) => {
   console.error(error);
-  show("grows", { inside: [el("h1", {}, say("broken"))], acts: [button("tryAgain", () => location.reload())] });
+  show("", { inside: [el("h1", {}, say("broken"))], acts: [button("tryAgain", () => location.reload())] });
 });

@@ -19,7 +19,7 @@ public final class MacEar: Ear {
 
     public init() {}
 
-    public func open(hear: @escaping @Sendable (Data) -> Void, lost: @escaping @MainActor () -> Void) async throws -> Shape {
+    public func open(hear: @escaping @Sendable (Data, Double) -> Void, lost: @escaping @MainActor () -> Void) async throws -> Shape {
         close()
         guard await AVCaptureDevice.requestAccess(for: .audio) else { throw EarTrouble.notAllowed }
         guard let input = Self.defaultInput() else { throw EarTrouble.notFound }
@@ -85,7 +85,7 @@ public final class MacEar: Ear {
 
     // MARK: - Listening
 
-    private func listen(hear: @escaping @Sendable (Data) -> Void, lost: @escaping @MainActor () -> Void) throws -> Shape {
+    private func listen(hear: @escaping @Sendable (Data, Double) -> Void, lost: @escaping @MainActor () -> Void) throws -> Shape {
         let device = device
         guard let format = Self.format(of: device), format.mBitsPerChannel == 32, format.mFormatFlags & kAudioFormatFlagIsFloat != 0 else { throw EarTrouble.broken }
         let heard = Int(format.mChannelsPerFrame)
@@ -93,11 +93,11 @@ public final class MacEar: Ear {
 
         let once = Once { DispatchQueue.main.async { MainActor.assumeIsolated(lost) } }
         var made: AudioDeviceIOProcID?
-        let status = AudioDeviceCreateIOProcIDWithBlock(&made, device, queue) { @Sendable _, input, _, _, _ in
+        let status = AudioDeviceCreateIOProcIDWithBlock(&made, device, queue) { @Sendable _, input, time, _, _ in
             let sound = Self.channels(of: input)
             // Another app has changed the microphone: what comes now has another shape.
             guard sound.count == heard else { return once.run() }
-            hear(packed(Array(sound.prefix(kept))))
+            hear(packed(Array(sound.prefix(kept))), AVAudioTime.seconds(forHostTime: time.pointee.mHostTime))
         }
         guard status == noErr, let made else { throw EarTrouble.broken }
         proc = made

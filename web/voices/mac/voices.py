@@ -6,6 +6,7 @@
     voices.py list                 numbers, minutes, who took the consent back
     voices.py forget NUMBER        deletes a person's recordings, after a letter
     voices.py --whispers ...       the same for the whisper round, in ~/Ramble Whispers
+    voices.py --whispers forget-films   deletes all films of faces, once the comparison is counted
 
 One file for the Python that comes with Apple's developer tools (3.9), nothing
 to install, and it calls nobody. What lies in the folder, ~/Ramble Voices:
@@ -14,6 +15,7 @@ to install, and it calls nobody. What lies in the folder, ~/Ramble Voices:
     signed/017.json            name, both documents as they were signed, signature
     recordings/017/ID.wav      one recording as the microphone gave it
     recordings/017/ID.json     what was read, language, device, loudness, noise
+    recordings/017/ID.mp4      the lips to it, where a film belongs to a recording
 
 A person is a number, and the name stands only in signed/. A guest, whom nobody
 invited, has no name, and their recordings say "guest". A file is taken in
@@ -23,6 +25,8 @@ which somebody takes the consent back is a file too, and is carried out here.
 
 The whisper round (web/voices/whisper) has other papers: its recordings compare
 dictation apps and may teach nothing. So neither kind is taken in with the other.
+Its papers promise that the films go as soon as the comparison is counted, and
+within a year in any case: `list` says how old the oldest one is.
 """
 
 import argparse
@@ -44,6 +48,7 @@ WHISPERS = Path.home() / "Ramble Whispers"
 UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 LARGEST_SOUND = 200 << 20
 """The app cuts a talk after five minutes: 29 MB, and 130 MB with three microphones."""
+LARGEST_FILM = 100 << 20
 LARGEST_LETTER = 32 << 20
 LARGEST_FILE = 1 << 30
 """The app puts 300 MB into one file. Strangers send files too, and one could unpack without end."""
@@ -95,12 +100,21 @@ class Parcel:
         except (OSError, zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError):
             raise ValueError(name) from None
 
+    def whole(self, name, most, about):
+        """What a file inside holds, if it is just what left the device. Else it is a ValueError."""
+        body = self.read(name, most)
+        if len(body) != about["bytes"] or zlib.crc32(body) != about["crc"]:
+            raise ValueError(name)
+        return body
+
+    def film(self, take):
+        """The film of a recording, None if there is none. A damaged one is a KeyError or a ValueError."""
+        return self.whole(f"{take['id']}.mp4", LARGEST_FILM, take["film"]) if take.get("film") else None
+
     def sound(self, take):
         """The sound of a recording, or None when it is not what left the device."""
         try:
-            sound = self.read(f"{take['id']}.wav", LARGEST_SOUND)
-            if len(sound) != take["bytes"] or zlib.crc32(sound) != take["crc"]:
-                return None
+            sound = self.whole(f"{take['id']}.wav", LARGEST_SOUND, take)
             with wave.open(io.BytesIO(sound)) as made:
                 right = (made.getnchannels(), made.getsampwidth() * 8, made.getframerate()) == (take.get("channels", 1), take.get("bits", 16), take["rate"])
             return sound if right else None
@@ -205,11 +219,18 @@ class Shelf:
             if take["id"] in here:
                 continue
             sound = parcel.sound(take)
+            try:
+                film = parcel.film(take)
+            except (KeyError, TypeError, ValueError):
+                sound = None
             if sound is None:
                 damaged += 1
                 continue
-            self.put(folder / f"{take['id']}.wav", sound)
             about = {name: value for name, value in take.items() if name not in ("bytes", "crc")}
+            if film is not None:
+                self.put(folder / f"{take['id']}.mp4", film)
+                about["film"] = {name: value for name, value in take["film"].items() if name not in ("bytes", "crc")}
+            self.put(folder / f"{take['id']}.wav", sound)
             self.put(folder / f"{take['id']}.json", {**about, "person": number, "received": now(), **marks})
             fresh.append(take)
 
@@ -237,6 +258,18 @@ class Shelf:
                 "\n   Please delete them in your chat with them, on your backup disk, and in every copy made for {'the comparison, published ones too' if self.of else 'teaching too'}.")
 
 
+    def films(self):
+        """All films that are still here, with the day each of them came."""
+        return [(self.folder / "recordings" / number / f"{take['id']}.mp4", take["received"]) for number in self.numbers() for take in self.takes(number) if (self.folder / "recordings" / number / f"{take['id']}.mp4").exists()]
+
+    def forget_films(self):
+        """Deletes every film. What a recording says about its film stays: it holds no picture."""
+        films = self.films()
+        for path, _ in films:
+            path.unlink()
+        return f"{len(films)} films were deleted here.\n   Please delete them on your backup disk and in every copy made for the comparison too." if films else "There are no films here."
+
+
 def arrived(downloads, of=None):
     """What the app made and somebody saved, also when a messenger has a folder of its own there."""
     name = f"ramble-{of or 'voice'}-*"
@@ -255,6 +288,7 @@ def main(given=None):
     one.add_argument("--downloads", type=Path, default=Path.home() / "Downloads")
     one.add_argument("--try", dest="is_try", action="store_true", help="take in files of the try as well")
     does.add_parser("list")
+    does.add_parser("forget-films")
     one = does.add_parser("forget")
     one.add_argument("number")
     given = parser.parse_args(given)
@@ -286,10 +320,16 @@ def main(given=None):
             return 1
         print(shelf.forget(given.number))
         return 0
+    if given.does == "forget-films":
+        print(shelf.forget_films())
+        return 0
     for number in shelf.numbers():
         takes = shelf.takes(number)
         state = "took the consent back" if shelf.get("people", number).get("left") else f"{len(takes)} recordings, {sum(take['seconds'] for take in takes) / 60:.1f} minutes, {shelf.missing(number)} missing"
         print(f"{number}  {shelf.name(number)}  {state}")
+    films = shelf.films()
+    if films:
+        print(f"{len(films)} films of faces, the oldest since {min(day for _, day in films)[:10]}. They go with forget-films once the comparison is counted.")
     return 0
 
 

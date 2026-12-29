@@ -1,0 +1,14 @@
+/* What only the whisper round has: the mirror, and the track for the phone's volume. */
+
+.mirror { width: 132px; height: 132px; border-radius: 50%; background: var(--well); box-shadow: 0 0 0 calc(3px + var(--loud, 0) * 12px) var(--well-hi); }
+.mirror canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.mirror.is-recorded { box-shadow: 0 0 0 calc(3px + var(--loud, 0) * 12px) var(--live); }
+/* The sentence stands at one height, however long it is, and close under the camera. */
+body.speaks main { align-content: start; padding-top: clamp(12px, 5dvh, 56px); }
+body.speaks .mirror { margin-bottom: 12px; }
+.count { font: var(--w-sentence); font-size: clamp(3rem, 14vw, 5rem); line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* Right is the light part in the middle. */
+.track { position: relative; height: 28px; margin-block: 12px 4px; border-radius: 14px; background: linear-gradient(90deg, var(--well) 33.3%, var(--well-hi) 33.3% 66.7%, var(--well) 66.7%); }
+.track i { position: absolute; top: 4px; left: calc(var(--dot, 0) * (100% - 20px)); width: 20px; height: 20px; border-radius: 50%; background: var(--secondary); transition: left .25s linear, background .2s; }
+.track.is-right i { background: var(--ink); }

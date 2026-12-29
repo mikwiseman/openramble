@@ -73,6 +73,50 @@ final class ShellTests: XCTestCase {
         person.closes()
     }
 
+    /// The whisper round: another page, another paper, and a film that lies in the right place beside the sound.
+    func testTheRoundFilmsWhatItHears() async throws {
+        let (ear, eye) = (PretendEar(), PretendEye())
+        let person = open(ear, eye)
+        try await person.press("Begin")
+        try await person.agrees()
+        try await person.sees("I can’t see your face yet.")
+        XCTAssertTrue(ear.isOpen && eye.isOpen)
+        eye.isFaceThere = true
+        try await person.press("I’m ready")
+        try await person.records()
+        // The made-up microphones hear a tone, which is a voice, and the first page is read aloud.
+        try await Task.sleep(for: .seconds(8))
+        try await person.press("Next")
+        try await person.sees("2 of 13")
+        let take = try XCTUnwrap(try await person.js("""
+            const keep = await import("/keep.js");
+            const [take] = await keep.takes();
+            const film = new TextDecoder().decode(await keep.film(take.id));
+            const [sound] = await keep.pieces(take.id);
+            const second = sound[3] | (sound[4] << 8) | (sound[5] << 16);
+            return { ...take.film, words: film, first: second / take.rate, channels: take.channels };
+            """) as? [String: Any])
+        XCTAssertEqual(take["words"] as? String, "a film")
+        XCTAssertEqual(take["channels"] as? Int, 3)
+        XCTAssertEqual(take["faces"] as? Double, 1)
+        // The second microphone counts its samples, so the first one of the take says when it was heard. The film
+        // knows its first picture by the Mac's clock. Both have to mean the same moment.
+        let first = try XCTUnwrap(take["first"] as? Double)
+        let began = try XCTUnwrap(take["began"] as? Double)
+        let isAt = try XCTUnwrap(eye.began) - XCTUnwrap(ear.began)
+        XCTAssertEqual(first + began, isAt, accuracy: 0.03)
+        XCTAssertFalse(try FileManager.default.fileExists(atPath: XCTUnwrap(eye.file).path), "the page has the film, and the app keeps none")
+
+        try await person.press("Stop")
+        try await person.sees("A break.")
+        XCTAssertFalse(ear.isOpen || eye.isOpen)
+        eye.trouble = .notAllowed
+        try await person.press("Go on")
+        try await person.sees("The Mac doesn’t let the app see you.")
+        XCTAssertFalse(ear.isOpen, "without the camera nobody listens either")
+        person.closes()
+    }
+
     func testAMicrophoneThatIsRefusedOrGoesAway() async throws {
         let ear = PretendEar()
         let person = open(ear)
@@ -106,7 +150,7 @@ final class ShellTests: XCTestCase {
             let got = try await person.js("return fetch(address).then(() => 'reached', () => 'refused')", ["address": address]) as? String
             XCTAssertEqual(got, "refused", address)
         }
-        for path in ["/..%2fplace.json", "/ear", "/sounds"] {
+        for path in ["/..%2fplace.json", "/ear", "/film", "/sounds"] {
             let got = try await person.js("return fetch(path).then((answer) => answer.status)", ["path": path]) as? Int
             XCTAssertEqual(got, 404, path)
         }
@@ -167,8 +211,8 @@ final class ShellTests: XCTestCase {
 
     // MARK: -
 
-    private func open(_ ear: PretendEar) -> Person {
-        Person(pages: work.appending(path: "pages"), ear: ear, store: WKWebsiteDataStore(forIdentifier: store))
+    private func open(_ ear: PretendEar, _ eye: PretendEye? = nil) -> Person {
+        Person(pages: work.appending(path: "pages"), ear: ear, eye: eye, store: WKWebsiteDataStore(forIdentifier: store))
     }
 
     @discardableResult
@@ -206,8 +250,8 @@ private final class Person {
         var words = ""
     }
 
-    init(pages: URL, ear: PretendEar, store: WKWebsiteDataStore) {
-        shell = Shell(pages: pages, ear: ear, give: { [gifts] file, words, _ in
+    init(pages: URL, ear: PretendEar, eye: PretendEye?, store: WKWebsiteDataStore) {
+        shell = Shell(pages: pages, ear: ear, eye: eye, give: { [gifts] file, words, _ in
             gifts.files.append(file)
             gifts.words = words
             return gifts.answer
@@ -278,6 +322,22 @@ private final class Person {
         }
     }
 
+    /// Signs the one paper of the whisper round.
+    func agrees() async throws {
+        try await until("paper", """
+            const input = document.querySelector("input[name=name]");
+            if (!input) return false;
+            input.value = "Anna Example";
+            document.querySelector("input[type=checkbox]").click();
+            document.querySelector(".signs .is-ink").click();
+            return true;
+            """)
+    }
+
+    func records() async throws {
+        try await until("red rim", "return Boolean(document.querySelector('.mirror.is-recorded'))")
+    }
+
     /// Talks for a while. Gives what the ear counted meanwhile.
     func talks(_ count: () -> Int) async throws -> ClosedRange<Int> {
         try await press("Just talk")
@@ -301,16 +361,19 @@ private final class PretendEar: Ear {
     private var lost: (@MainActor () -> Void)?
     private let count = OSAllocatedUnfairLock(initialState: 0)
     var isOpen: Bool { timer != nil }
+    /// When it was opened, by the Mac's own clock.
+    private(set) var began: Double?
     /// So many samples came from each microphone since it was opened.
     var said: Int { count.withLock { $0 } }
 
-    func open(hear: @escaping @Sendable (Data) -> Void, lost: @escaping @MainActor () -> Void) async throws -> Shape {
+    func open(hear: @escaping @Sendable (Data, Double) -> Void, lost: @escaping @MainActor () -> Void) async throws -> Shape {
         if let trouble { throw trouble }
         self.lost = lost
         opened += 1
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "pretend"))
         // A busy machine calls late, and a microphone loses nothing by that.
         let start = DispatchTime.now().uptimeNanoseconds
+        began = Double(start) / 1e9
         count.withLock { $0 = 0 }
         timer.setEventHandler { @Sendable [count] in
             let due = Int((DispatchTime.now().uptimeNanoseconds - start) * 48 / 1_000_000)
@@ -323,7 +386,7 @@ private final class PretendEar: Ear {
                 times.map { Float($0 % 24_000 < 18_000 ? 0.01 : 0.00001) * sin(Float($0 % 24_000) / 20) },
                 times.map { Float($0) / 8_388_608 },
                 times.map { _ in 0 },
-            ]))
+            ]), Double(start) / 1e9 + Double(times.lowerBound) / 48_000)
         }
         timer.schedule(deadline: .now(), repeating: .milliseconds(20))
         timer.resume()
@@ -338,4 +401,39 @@ private final class PretendEar: Ear {
     }
 
     func lose() { lost?() }
+}
+
+/// A camera that sees one grey picture, and a film that is only a word.
+@MainActor
+private final class PretendEye: Eye {
+    var trouble: EyeTrouble?
+    var isFaceThere = false
+    private(set) var isOpen = false
+    /// When the film that runs or ran last began, by the Mac's own clock.
+    private(set) var began: Double?
+    private(set) var file: URL?
+
+    private static let picture: Data = {
+        let grey = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8, pixelsHigh: 6, bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        return grey?.representation(using: .jpeg, properties: [:]) ?? Data()
+    }()
+
+    var sight: Sight? { isOpen ? Sight(picture: Self.picture, isFaceThere: isFaceThere) : nil }
+
+    func open(lost: @escaping @MainActor () -> Void) async throws {
+        if let trouble { throw trouble }
+        isOpen = true
+    }
+
+    func close() { isOpen = false }
+
+    func film(into file: URL) throws {
+        try Data("a film".utf8).write(to: file)
+        (self.file, began) = (file, Double(DispatchTime.now().uptimeNanoseconds) / 1e9)
+    }
+
+    func cut() async throws -> Film {
+        guard let file, let began else { throw EyeTrouble.broken }
+        return Film(file: file, began: began, seconds: Double(DispatchTime.now().uptimeNanoseconds) / 1e9 - began, pictures: 1, width: 640, height: 480, faces: 1)
+    }
 }

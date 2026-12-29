@@ -1,7 +1,8 @@
 // The way out of this device: one file, which the person sends by themselves.
 // Nothing here asks a server. The file is a ZIP that any computer opens, with
-// voices.json, which says who it is from and what is in it, and a WAV for each
-// recording. mac/voices.py takes it in.
+// voices.json, which says who it is from and what is in it, a WAV for each
+// recording, and an MP4 beside it where a film belongs to it. mac/voices.py takes
+// it in.
 
 import { wav } from "./keep.js";
 import { isMacApp, share } from "./shell.js";
@@ -83,14 +84,21 @@ export function fitting(takes, most = MOST) {
  * so that the other side notices when a file before this one got lost. `signed`
  * are the papers of somebody who was invited, `agreed` the page of offer.js.
  */
-export async function pack({ person, number, signed, agreed, isTry, takes, before, soundOf, round }) {
+export async function pack({ person, number, signed, agreed, isTry, takes, before, soundOf, filmOf, round }) {
   const sounds = [];
   const about = [];
   for (const { state, sent, ...take } of takes) {
     const parts = wav(await soundOf(take.id), take);
     const [body, crc] = [new Blob(parts), crc32(parts)];
     sounds.push({ name: `${take.id}.wav`, body, crc });
-    about.push({ ...take, bytes: body.size, crc });
+    let { film } = take;
+    if (film) {
+      const seen = await filmOf(take.id);
+      const [body, crc] = [new Blob([seen]), crc32([seen])];
+      sounds.push({ name: `${take.id}.mp4`, body, crc });
+      film = { ...film, bytes: body.size, crc };
+    }
+    about.push({ ...take, bytes: body.size, crc, ...(film ? { film } : {}) });
   }
   const all = [...new Set([...before, ...takes.map(({ id }) => id)])];
   return file(person, number, { round, time: new Date().toISOString(), ...(isTry ? { try: true } : {}), signed, agreed, takes: about, all }, sounds);

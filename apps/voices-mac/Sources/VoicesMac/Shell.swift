@@ -1,8 +1,8 @@
 import AppKit
 import WebKit
 
-/// The window: the pages of web/voices, the ear that they listen with, and the
-/// Mac's share menu for the file that they make.
+/// The window: the pages of web/voices, the ear that they listen with, the eye of
+/// the whisper round, and the Mac's share menu for the file that they make.
 @MainActor
 public final class Shell: NSObject {
     /// Gives a file away: the file, the words for saving it, and "share", "save" or nil for how it went.
@@ -11,6 +11,8 @@ public final class Shell: NSObject {
     public let view: WKWebView
     private let pages: Pages
     private let ear: any Ear
+    private let eye: (any Eye)?
+    private var shape: Shape?
     private let give: Give
     private let files: URL
     /// Files that the page has handed over, by their names.
@@ -18,9 +20,10 @@ public final class Shell: NSObject {
     private var expected: [String: CheckedContinuation<URL?, Never>] = [:]
     private var names: [ObjectIdentifier: URL] = [:]
 
-    public init(pages folder: URL, ear: any Ear, give: @escaping Give, store: WKWebsiteDataStore = .default()) {
+    /// With an `eye` it is the whisper round, and without one the game.
+    public init(pages folder: URL, ear: any Ear, eye: (any Eye)? = nil, give: @escaping Give, store: WKWebsiteDataStore = .default()) {
         pages = Pages(folder: folder)
-        (self.ear, self.give) = (ear, give)
+        (self.ear, self.eye, self.give) = (ear, eye, give)
         files = FileManager.default.temporaryDirectory.appending(path: "voices-files")
         try? FileManager.default.removeItem(at: files)
         let setting = WKWebViewConfiguration()
@@ -32,25 +35,49 @@ public final class Shell: NSObject {
         super.init()
         setting.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "voices")
         view.navigationDelegate = self
-        view.load(URLRequest(url: Pages.address))
+        pages.sight = { eye?.sight }
+        view.load(URLRequest(url: eye == nil ? Pages.address : Pages.whisper))
     }
 
-    /// Ends listening, as when the microphone goes away: the page keeps what it has.
+    /// Ends listening and looking, as when the microphone goes away: the page keeps what it has.
     public func hush() {
         ear.close()
+        eye?.close()
+        shape = nil
+        pages.forgetFilm()
         pages.stream?.end()
         pages.stream = nil
     }
 
-    private func listen() async throws -> [String: Any] {
+    private func listen(looks: Bool) async throws -> [String: Any] {
         hush()
         let stream = Stream()
         pages.stream = stream
         let shape = try await ear.open(
-            hear: { sound in DispatchQueue.main.async { MainActor.assumeIsolated { stream.give(sound) } } },
+            hear: { sound, time in DispatchQueue.main.async { MainActor.assumeIsolated { stream.give(sound, at: time) } } },
             lost: { [weak self] in if self?.pages.stream === stream { self?.hush() } }
         )
+        self.shape = shape
+        if looks, let eye {
+            try await eye.open { [weak self] in if self?.pages.stream === stream { self?.hush() } }
+        }
         return ["rate": shape.rate, "channels": shape.channels, "lift": shape.lift, "model": Self.model]
+    }
+
+    private func film() throws {
+        pages.forgetFilm()
+        guard let eye else { throw EyeTrouble.notFound }
+        try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
+        try eye.film(into: files.appending(path: "\(UUID().uuidString).mp4"))
+    }
+
+    /// Ends the film, which the page then takes from `/film`. Its beginning is told as a place in the sound.
+    private func cut() async throws -> [String: Any] {
+        guard let eye else { throw EyeTrouble.notFound }
+        let film = try await eye.cut()
+        pages.film = film.file
+        guard let shape, let began = pages.stream?.place(of: film.began, rate: Double(shape.rate * shape.channels * 3)) else { throw EyeTrouble.broken }
+        return ["began": began, "seconds": film.seconds, "pictures": film.pictures, "width": film.width, "height": film.height, "faces": film.faces]
     }
 
     private func share(_ name: String, saveWords: String) async -> String? {
@@ -69,6 +96,10 @@ public final class Shell: NSObject {
         }
     }
 
+    private static func name(of error: any Error) -> String {
+        (error as? EarTrouble)?.rawValue ?? (error as? EyeTrouble ?? .broken).rawValue
+    }
+
     /// Such as "Mac16,8": which Mac has which microphones.
     private static let model: String = {
         var size = 0
@@ -85,10 +116,17 @@ extension Shell: WKScriptMessageHandlerWithReply {
         switch what {
         case "listen":
             do {
-                return try await (listen(), nil)
+                return try await (listen(looks: asked["look"] as? Bool == true), nil)
             } catch {
                 hush()
-                return (nil, (error as? EarTrouble ?? .broken).rawValue)
+                return (nil, Self.name(of: error))
+            }
+        case "film", "cut":
+            do {
+                guard what == "cut" else { try film(); return (NSNull(), nil) }
+                return try await (cut(), nil)
+            } catch {
+                return (nil, Self.name(of: error))
             }
         case "stop":
             hush()

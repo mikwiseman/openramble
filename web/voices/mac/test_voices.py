@@ -34,17 +34,20 @@ class MacTests(unittest.TestCase):
         self.downloads.mkdir()
         self.box = Path(folder.name) / "box"
 
-    def file(self, name="1", person=ANNA, takes=1, before=(), spoil=(), folder=None, kind="voice", **letter):
+    def file(self, name="1", person=ANNA, takes=1, before=(), spoil=(), folder=None, kind="voice", filmed=False, **letter):
         """A file as the app makes it. Gives the names of the recordings in it."""
         ids = [str(uuid.uuid4()) for _ in range(takes)] if isinstance(takes, int) else takes
         sounds = {one: sound() for one in ids}
-        about = [{"id": one, "kind": "read", "text": "Hello.", "rate": 48000, "channels": 1, "bits": 16, "seconds": 2, "bytes": len(sounds[one]), "crc": zlib.crc32(sounds[one])} for one in ids]
+        films = {one: b"film of " + one.encode() for one in ids} if filmed else {}
+        about = [{"id": one, "kind": "read", "text": "Hello.", "rate": 48000, "channels": 1, "bits": 16, "seconds": 2, "bytes": len(sounds[one]), "crc": zlib.crc32(sounds[one]), **({"film": {"began": -0.1, "bytes": len(films[one]), "crc": zlib.crc32(films[one])}} if filmed else {})} for one in ids]
         whole = {"version": 1, "person": person, "signed": PAPERS, "takes": about, "all": [*before, *ids], **letter}
         path = (folder or self.downloads) / f"ramble-{kind}-{person[:4]}-{name}.zip"
         with zipfile.ZipFile(path, "w") as made:
             made.writestr(f"{path.stem}/voices.json", json.dumps(whole))
             for one in ids:
-                made.writestr(f"{path.stem}/{one}.wav", b"RIFF" + sounds[one][4:-2] + b"\0\0" if one in spoil else sounds[one])
+                made.writestr(f"{path.stem}/{one}.wav", b"RIFF" + sounds[one][4:-2] + b"\0\0" if one in spoil and not filmed else sounds[one])
+                if filmed:
+                    made.writestr(f"{path.stem}/{one}.mp4", b"torn" if one in spoil else films[one])
         return ids
 
     def run_it(self, *given):
@@ -198,6 +201,22 @@ class MacTests(unittest.TestCase):
         self.assertEqual((len(self.kept()), self.left()), (1, []))
         self.file()
         self.assertIn("not from the whisper round", self.run_it("--whispers", "receive", str(self.downloads / self.left()[0]))[1])
+
+    def test_a_film_lies_beside_its_sound_until_the_count_is_over(self):
+        ids = [str(uuid.uuid4()) for _ in range(3)]
+        self.file(takes=ids, filmed=True, spoil=ids[2:], kind="whisper", round="whisper")
+        code, said = self.run_it("--whispers", "receive", "--downloads", str(self.downloads))
+        # A recording without its film can't be counted, so it is asked for again.
+        self.assertEqual((code, self.kept()), (1, sorted(ids[:2])))
+        self.assertIn("1 recordings in it are damaged", said)
+        folder = self.box / "recordings/001"
+        self.assertEqual((folder / f"{ids[0]}.mp4").read_bytes(), b"film of " + ids[0].encode())
+        self.assertEqual(json.loads((folder / f"{ids[0]}.json").read_text())["film"], {"began": -0.1})
+        self.assertRegex(self.run_it("--whispers", "list")[1], r"2 films of faces, the oldest since 20\d\d-\d\d-\d\d\.")
+        self.assertIn("2 films were deleted here", self.run_it("--whispers", "forget-films")[1])
+        self.assertEqual((list(self.box.rglob("*.mp4")), self.kept()), ([], sorted(ids[:2])))
+        self.assertIn("no films", self.run_it("--whispers", "forget-films")[1])
+        self.assertNotIn("films", self.run_it("--whispers", "list")[1])
 
     def test_a_letter_is_as_good_as_the_note(self):
         self.file()

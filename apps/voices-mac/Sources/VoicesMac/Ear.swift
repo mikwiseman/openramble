@@ -23,8 +23,9 @@ public enum EarTrouble: String, Error {
 @MainActor
 public protocol Ear: AnyObject {
     /// Begins to listen. `hear` gets whole frames in their order, from any
-    /// thread. `lost` is called once when the microphone goes away by itself.
-    func open(hear: @escaping @Sendable (Data) -> Void, lost: @escaping @MainActor () -> Void) async throws -> Shape
+    /// thread, and when the first of them was heard: seconds by the Mac's own
+    /// clock. `lost` is called once when the microphone goes away by itself.
+    func open(hear: @escaping @Sendable (Data, Double) -> Void, lost: @escaping @MainActor () -> Void) async throws -> Shape
     func close()
 }
 

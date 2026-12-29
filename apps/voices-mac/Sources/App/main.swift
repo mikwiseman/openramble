@@ -10,11 +10,13 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let isRussian = Bundle.main.preferredLocalizations.first == "ru" || Locale.preferredLanguages.first?.hasPrefix("ru") == true
         let say = { (english: String, russian: String) in isRussian ? russian : english }
-        let title = say("Voices for Ramble", "Голоса для Ramble")
+        // The whisper round is built from the same sources, with an Info.plist of its own. Only it has a camera.
+        let isRound = Bundle.main.object(forInfoDictionaryKey: "WhisperRound") != nil
+        let title = isRound ? "Whisper Round" : say("Voices for Ramble", "Голоса для Ramble")
         NSApp.mainMenu = Self.menus(title, say)
 
         let pages = Bundle.main.resourceURL!.appending(path: "pages")
-        let shell = Shell(pages: pages, ear: MacEar()) { [menu] file, words, view in await menu.give(file, saveWords: words, in: view) }
+        let shell = Shell(pages: pages, ear: MacEar(), eye: isRound ? MacEye() : nil) { [menu] file, words, view in await menu.give(file, saveWords: words, in: view) }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1_000, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = title
         window.contentMinSize = NSSize(width: 420, height: 560)
