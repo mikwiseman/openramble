@@ -70,7 +70,7 @@ final class VoicePackManifestTests: XCTestCase {
     /// exact revision and with a second address. It fails until the files are
     /// uploaded and their revisions stand in the manifests.
     func testThePublishedModelsHaveTheirAddresses() throws {
-        XCTAssertEqual(VoicePackManifests.published, [.englishHelper, .russianHelper, .otherRussianHelper])
+        XCTAssertEqual(VoicePackManifests.published, [.englishHelper, .russianHelper, .otherRussianHelper, .lipReader])
         try VoicePackManifests.requireReleaseAddresses()
         let all = try VoicePackManifests.allBundled()
         for item in VoicePackManifests.published {
@@ -83,19 +83,13 @@ final class VoicePackManifestTests: XCTestCase {
 
     /// An item nobody meant to offer must keep its placeholder.
     func testAnUnpublishedItemWithAnAddressFailsTheRelease() throws {
-        let offered: Set<VoiceBundleItem> = [.cleaner, .englishHelper, .russianHelper, .otherRussianHelper]
+        let offered: Set<VoiceBundleItem> = [.cleaner, .englishHelper, .russianHelper, .otherRussianHelper, .lipReader]
         var manifests = try VoicePackManifests.allBundled()
         for item in offered { manifests[item] = Self.publishedManifest(for: item) }
         try VoicePackManifests.validateForRelease(manifests, published: offered)
         manifests[.lips] = Self.publishedManifest(for: .lips)
         XCTAssertThrowsError(try VoicePackManifests.validateForRelease(manifests, published: offered)) { error in
             XCTAssertEqual(error as? VoicePackManifests.ReleaseValidationError, .offeredTooEarly([.lips]))
-        }
-        // Whoever puts the lip reader's address in says so in `published` too.
-        manifests[.lips] = try VoicePackManifests.bundled(for: .lips)
-        manifests[.lipReader] = Self.publishedManifest(for: .lipReader)
-        XCTAssertThrowsError(try VoicePackManifests.validateForRelease(manifests, published: offered)) { error in
-            XCTAssertEqual(error as? VoicePackManifests.ReleaseValidationError, .offeredTooEarly([.lipReader]))
         }
     }
 

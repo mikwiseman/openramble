@@ -74,10 +74,11 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 | Optional Russian model (Mac with Apple silicon and 16 GB of memory) | 867 MB | MIT | Hugging Face (`mikwiseman/openramble-second-ear-russian`), GitHub Releases fallback |
 | Another Russian model, an experiment in early versions (Mac with Apple silicon and 16 GB of memory) | 886 MB | CC BY 4.0 | Hugging Face (`mikwiseman/openramble-second-ear-russian-thewhisper`), GitHub Releases fallback |
 | Optional Hebrew model (Mac) | 741 MB | CC BY 4.0 | Hugging Face (`vladkens/parakeet-tdt-0.6b-v3-he-gguf`) |
+| Lip reader FLARE, an experiment in early versions (Mac with Apple silicon and 16 GB of memory) | 430 MB | MIT | Hugging Face (`mikwiseman/openramble-lip-reader`), GitHub Releases fallback |
 
 ### Not in this version
 
-The source code also includes a sound cleaner, lip reading and "Learn my voice", which are not published in 0.72. The app hides and does not offer them, and uses the camera only for screen recordings with a camera bubble.
+The source code also includes a sound cleaner, lip reading and "Learn my voice", which are not published in 0.72. The app hides and does not offer them, and uses the camera only for screen recordings with a camera bubble. Lip reading can be tried in early versions from 0.74 on.
 
 ### Camera and microphone
 
