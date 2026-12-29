@@ -258,7 +258,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .updates:
             [L10n.mac("You choose when to install", language: language)]
         case .tryEarly:
-            [EarlyAccess().hint(language: language)] + Experiment.all.map { $0.title(language) }
+            [EarlyAccess().hint(rows: [], language: language)] + Experiment.all.map { $0.title(language) }
         case .problemLog:
             [L10n.mac("Never your words", language: language)]
         case .report:
