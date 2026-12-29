@@ -79,11 +79,58 @@ limit against harm was touched. At the seams nothing doubles: of 100 words besid
 Of the 89 long takes beside louder colleagues 4 came out with at most 5 wrong of 100 in 0.74, now 42. Ten still have over 30. Part of the gain alone in the
 room is the repair of the second loss above, which 0.75 already has; the two were not counted apart. These 50 people are used up.
 
+## Counted again with the versions people have
+
+The table above compares 0.74 with a branch. So the same 50 people, sounds, words and counting program were read once more with 0.76.0 (f4013b21c) and
+0.77.0 (f2a752680), each built from its own commit, with the models the app downloads and every helper in time. Nothing in Ramble was chosen on these people
+in between. "Read my lips" is on, because it opens the three microphones in 0.77.0; the camera itself isn't asked while somebody speaks aloud, so the gain is
+the microphones'. Wrong words of 100:
+
+| | takes | 0.76.0 | 0.77.0 | fewer (over people, 95%) | people better, worse |
+|---|---:|---:|---:|---:|---:|
+| **over 30 s, colleagues louder** | 89 | 41.0 | **12.1** | 24.6 to 33.0 | 50, 0 |
+| over 30 s, colleagues softer | 89 | 13.1 | **6.0** | 5.2 to 9.4 | 43, 2 |
+| over 30 s, alone | 89 | 4.0 | **3.1** | 0.3 to 1.4 | 28, 8 |
+| colleagues for 15 s, then the person | 38 | 49.8 | **18.3** | 24.5 to 38.4 | 35, 3 |
+| 18 to 29 s, beside colleagues | 76 | 6.5 | 6.0 | 0.0 to 1.7 | 1, 0 |
+| 18 to 29 s, alone | 38 | 2.5 | 2.3 | 0.0 to 0.7 | 1, 0 |
+
+48 seconds in which the person says nothing: colleagues' words in 45 of 100 takes, now in none. Passed again, with every limit against harm. This holds for a
+take that begins within a minute after the last one, see "Who gets it".
+
 ## Joined with 0.76
 
 0.76 begins a take with one microphone and goes over to three about a second later. The channels then begin later than the take. Without care every
 piece would have been read a second off, and "nobody spoke" would never have been true again, because no piece held the first moment. Now the moments stay the
 take's (`RawChannels.begin(at:)`), the beginning stays as one microphone heard it, and the first piece answers for it, as in a short take.
+
+## Who gets it
+
+Aiming costs something: asking macOS for the three microphones takes most of a second, and other programs hear the MacBook 28 dB quieter while they
+are there. So 0.77.0 asks for them only after a whisper, or while the lips are read. Whoever talked aloud beside others had one microphone again, and
+nothing of the table above reached them. Ramble asks for them after a take, so none begins later, and after more than a minute's rest the first take has
+one microphone. The numbers here hold for a take that begins within that minute.
+
+Can one ordinary microphone tell? We said yes at first, and it was wrong. In our computed rooms the small network that aims said "a voice beside others"
+in 132 of 132 takes beside colleagues and in 2 of 113 alone. In the real app on a Mac it then said so of all 8 people in a quiet room. Our rooms had made
+the hum of an empty room 10 to 18 dB softer than a person alone, and 18 to 26 dB softer than colleagues. So the hum gave the answer away, in the lessons of
+the network as in our count. 13 people of LibriSpeech, one sentence each, the hum set by hand, takes called "beside others":
+
+| the hum lies under the voice by | alone, one microphone | alone, all three | beside colleagues, one microphone |
+|---|---:|---:|---:|
+| 14 dB | 0 of 13 | 0 of 13 | 11 of 12 |
+| 24 dB (22 beside colleagues) | 2 of 13 | 0 of 13 | 36 of 36 |
+| 34 dB | 13 of 13 | 12 of 13 | 36 of 36 |
+| 45 dB | 12 of 12 | 12 of 12 | |
+
+A soft hum laid under the sound before the network is asked repairs that for a voice: 18 dB under it, made with one line of arithmetic, 0 of 36 alone and
+48 of 48 beside colleagues (12 people). It doesn't repair it for whispers: beside a louder colleague one microphone takes the colleague for the person, 5 of
+25 practice whispers, as it did on the Mac. So nothing decides this from one microphone, and from 0.78 on whoever turns aiming on gets the three after every take.
+
+Nothing else in Ramble goes by these two signs. The two that matter don't share the fault (12 practice whisperers, all three microphones, hum 6 to 45 dB
+under the voice): "a whisper" for 45 of 48 whispers alone and 24 of 24 beside colleagues, "nobody spoke" for 47 of 48 takes in which the person is silent
+beside colleagues, and never for a whisper. About an ordinary voice in a very quiet room it does say "nobody" now and then, which was known, and Ramble
+catches it by how much of the sound is left (`AimSigns.isNobody`).
 
 ## What stays as it was
 
