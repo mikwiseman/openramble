@@ -2371,6 +2371,11 @@ public final class AppState {
     /// Allow can end a pending press between two taps. The second one still
     /// writes where the first one was made.
     @ObservationIgnored private var firstTapDestination: (() -> TargetApplication?)?
+    /// The take that the last press of the dictation key began, if it began one.
+    @ObservationIgnored private var keyTake: DictationSessionID?
+    /// Only the take begun last can still be open. When a mouse button began it,
+    /// the key's release and its shortcuts are not about it.
+    private var keyBeganLastTake: Bool { keyTake != nil && keyTake == controller?.lastAdmission }
 
     var gameCaptureActive: Bool {
         pendingGamePress != nil || dictationState != .idle || meetingState != .idle
@@ -6528,6 +6533,7 @@ public final class AppState {
         hotkeyMonitor.onPress = { [weak self] in
             guard let self, self.sessionIsAvailable else { return }
             self.firstTapDestination = nil
+            self.keyTake = nil
             // Nothing before `begin`: the microphone start is where the first
             // word lives. A cold engine reloads once the take is listening.
             guard !self.isRecoveryOperationActive else {
@@ -6562,6 +6568,7 @@ public final class AppState {
                 self.keyCameUpOverWaitingWords()
                 return
             }
+            guard self.keyBeganLastTake else { return }
             self.controller?.stop(
                 releasedAt: self.hotkeyMonitor.releasedAt ?? .now, pressedAt: self.hotkeyMonitor.pressedAt
             )
@@ -6605,6 +6612,7 @@ public final class AppState {
             // What is being written now is the take before this press. "Send"
             // pressed right after a dictation must not delete it, only the
             // take that the press itself began.
+            guard self.keyBeganLastTake else { return }
             switch self.controller?.state {
             case .transcribing, .inserting: self.controller?.dropNextTake()
             default: self.controller?.cancel()
@@ -6645,12 +6653,14 @@ public final class AppState {
             return
         }
         syncStreamLongTakes()
+        let takeBefore = controller?.lastAdmission
         controller?.begin(
             handsFree: handsFree,
             isEnabled: isDictationReady,
             isModelReady: modelState.isReady,
             destination: destination
         )
+        if !hardware, controller?.lastAdmission != takeBefore { keyTake = controller?.lastAdmission }
     }
 
     /// Is it possible to start dictation; if not, say why.
@@ -9911,6 +9921,7 @@ public final class AppState {
             handsFree: press.handsFree, isEnabled: isDictationReady,
             isModelReady: modelState.isReady, destination: { press.target }
         )
+        if !press.hardware { keyTake = controller?.lastAdmission }
     }
 
     /// The question belongs to the app. A key may cancel the game while the

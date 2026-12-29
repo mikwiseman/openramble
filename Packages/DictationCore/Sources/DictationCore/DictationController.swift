@@ -1089,7 +1089,7 @@ public final class DictationController {
 
     // A queued take is already new work. Promoting it, or finishing only part
     // of the queue, must not change the identity seen by a second Quit.
-    private var lastAdmission: DictationSessionID?
+    public private(set) var lastAdmission: DictationSessionID?
 
     private var heldThrough: DictationSessionID?
     private var insertionTasks: DeadlineTasks?

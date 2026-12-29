@@ -274,6 +274,26 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertEqual(destinations.map { $0?.localizedName }, ["Letter", "Chat"])
     }
 
+    /// The dictation key can be the ⌘ of ⌘C, pressed while a side button is held.
+    func testTheKeyboardLeavesATakeOfTheMouseAlone() async throws {
+        let state = try await firstTakeIsBeingWritten()
+        let buttons = makeButtons(for: state)
+        let back = HardwareTriggerSource.mouseSideButton(buttonNumber: 3)
+        buttons.process(.down(source: back, timestamp: 1), isRecording: buttons.isRecordingProvider())
+        try await until("the second microphone") { await harness.capture.startCount == 2 }
+
+        harness.monitor.onPress?()
+        harness.monitor.onAbortShortcut?()
+        XCTAssertTrue(buttons.isRecordingProvider(), "the shortcut began nothing, so it drops nothing")
+        harness.monitor.onPress?()
+        harness.monitor.onRelease?()
+        XCTAssertTrue(buttons.isRecordingProvider(), "the side button is still held")
+
+        let release = HardwareTriggerEvent.up(source: back, timestamp: 2)
+        XCTAssertEqual(buttons.process(release, isRecording: buttons.isRecordingProvider()), .stop)
+        try await until("both") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+    }
+
     func testClickerStartsAndEndsTheNextTakeWhileTheFirstIsInserting() async throws {
         await harness.inserter.holdInsertions()
         defer { Task { await harness.inserter.releaseInsertions() } }
