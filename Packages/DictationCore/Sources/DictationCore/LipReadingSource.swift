@@ -715,7 +715,8 @@ public enum LipReadingCoordinator {
         guard await fits(film.snapshot) else { return .failure(.noSay) }
         let left = source.deadlineClock.now.duration(to: end)
         guard left > .zero, !Task.isCancelled else { return .failure(.noAnswer) }
-        if let reading = await source.joiner.look(LipLookRequest(crops: crops, sessionID: sessionID, deadline: left)) {
+        if var reading = await source.joiner.look(LipLookRequest(crops: crops, sessionID: sessionID, deadline: left)) {
+            reading.gap = LipFilm.gap(in: crops, from: start, lasting: seconds)
             return .success(reading)
         }
         return .failure(await source.joiner.isOpen || Task.isCancelled ? .noAnswer : .notOpen)

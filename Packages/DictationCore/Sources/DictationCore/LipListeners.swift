@@ -9,6 +9,8 @@ public struct LipReading: Sendable {
     /// For each word of each sentence and for its end, as natural logarithms. Nil
     /// when the reader was stopped or has gone on to another take.
     public let chances: @Sendable (_ sentences: [String]) async -> [[Double]]?
+    /// The longest time of the sound without the mouth, in seconds (`LipFilm.gap`).
+    var gap = 0.0
 
     public init(
         sentence: String, sureness: Double = -.infinity,
@@ -133,8 +135,31 @@ public struct LipListeners: Sendable {
         if isSettled {
             return vouches(second) ? possible(second, in: samples).map { said($0, byMouth: true, lips: lips) } : unchanged
         }
-        guard let chosen = await choose(first, second, own, seen, near, in: samples) else { return unchanged }
+        guard let chosen = await choose(first, second, own, seen, near, in: samples),
+              seen.gap < Self.aWord || !Self.isOnlyAPart(chosen, of: isAlone ? second : withoutLips?.text) else { return unchanged }
         return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen), lips: lips) }
+    }
+
+    /// In so many seconds without the mouth there is room for a word, and so many letters it has at least.
+    static let aWord = 0.3, itsLetters = 3
+
+    /// The camera begins later than the microphone, and people look up in the middle of a
+    /// sentence. Where the chosen one is only a part of what was heard, and the camera didn't see
+    /// everything, nobody left the rest out.
+    static func isOnlyAPart(_ chosen: String, of heard: String?) -> Bool {
+        let part = LipTeam.letters(chosen), all = LipTeam.letters(heard ?? "")
+        guard !part.isEmpty, part.count + itsLetters <= all.count else { return false }
+        // How many letters have to change to find it somewhere in there.
+        var row = Array(repeating: 0, count: all.count + 1)
+        for (index, letter) in part.enumerated() {
+            var corner = row[0]
+            row[0] = index + 1
+            for place in all.indices {
+                let new = min(corner + (letter == all[place] ? 0 : 1), row[place] + 1, row[place + 1] + 1)
+                (corner, row[place + 1]) = (row[place + 1], new)
+            }
+        }
+        return Double(row.min() ?? 0) <= (1 - KnownMouth.agrees) * Double(part.count)
     }
 
     /// Asks the lips and the English model about every sentence on the table.

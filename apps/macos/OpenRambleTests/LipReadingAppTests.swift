@@ -924,7 +924,7 @@ final class LipReadingAppTests: XCTestCase {
         realHarness.recognizer = LocalTranscriber(engine: OreAdapter(threadCount: 1, gpuEnabled: false))
         realHarness.makeLipCameraOverride = { FakeLipCamera() }
         let realState = realHarness.makeState()
-        realState.early = Self.aiming
+        (realState.early, realState.lipsMaySeeForTests) = (Self.aiming, true)
 
         let source = try XCTUnwrap(realState.lipReadingSource())
         XCTAssertFalse(source.joiner is UnavailableLipPieceJoiner)
