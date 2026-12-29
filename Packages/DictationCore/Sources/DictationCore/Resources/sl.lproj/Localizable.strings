@@ -856,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Vaš glas je shranjen. Svoj šepet lahko dodate pozneje v Nastavitvah.";
 "Your whisper isn’t taught yet." = "Vaš šepet še ni naučen.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble še ne pozna vašega šepeta. Vaš posnetek je v Zgodovini.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble se lahko nauči vašega šepeta iz tega posnetka. Vse ostane v tem Macu.";
+"Learn it from this one" = "Nauči se iz tega posnetka";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šepetate? Ramble dela manj napak, ko pozna vaš šepet.";
 
 /* DraftHoldRule */

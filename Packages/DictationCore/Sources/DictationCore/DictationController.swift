@@ -385,6 +385,9 @@ public struct FinishedTake: Sendable {
     public let isOtherVoice: Bool
     /// Specific reason why `DraftHoldRule` held this take for 1-click review, when known.
     public let holdReason: DraftHoldReason?
+    /// The aimed sound of a whisper that waits for a click: once the person has put it in,
+    /// they may let Ramble learn their whisper from it (`WhisperFromTake`).
+    public let heldWhisper: [Float]?
 
     public init(
         session: DictationSessionID,
@@ -398,7 +401,8 @@ public struct FinishedTake: Sendable {
         words: [WordTimestamp],
         isLate: Bool,
         isOtherVoice: Bool = false,
-        holdReason: DraftHoldReason? = nil
+        holdReason: DraftHoldReason? = nil,
+        heldWhisper: [Float]? = nil
     ) {
         self.session = session
         self.text = text
@@ -412,6 +416,7 @@ public struct FinishedTake: Sendable {
         self.isLate = isLate
         self.isOtherVoice = isOtherVoice || holdReason != nil
         self.holdReason = holdReason
+        self.heldWhisper = heldWhisper
     }
 }
 
@@ -4009,7 +4014,17 @@ public final class DictationController {
         // judge knows the whisper and its sound has words: in 9 of 19 such whispers more than half
         // of the words were wrong, and it also follows a colleague while the person is silent.
         let onlySecondHeard = isReadTwice && recoveredText != nil && !EmptyTakeFallback.hasSpokenContent(recognized.text)
-        var othersOnlyDetected = onlySecondHeard && !byMouth
+        // The network says "a whisper", not whose. A colleague's beside a silent person waits, too.
+        func isSomebodyElses() async -> Bool {
+            guard recording.aimSigns?.isWhisper == true, !byMouth, !suppressedByVoiceLock, !isEmpty(effectiveText),
+                  recognized.usedSpeakerConditioning, seen == nil, answer == nil,
+                  let samples = bufferedSamples else { return false }
+            return await Self.isSomebodyElsesWhisper(
+                samples, by: self.helper?.whisperVoice ?? whisperVoice, in: scope, refused: refused
+            )
+        }
+        let isUnlikeThePerson = onlySecondHeard ? false : await isSomebodyElses()
+        var othersOnlyDetected = (onlySecondHeard || isUnlikeThePerson) && !byMouth
         var whisperModeDetected = recovery != nil || recording.aimSigns?.isWhisper == true
         let allowedSamplesForHold: [Float]? = bufferedSamples.flatMap { samples in
             let allowed = lostWordsRefused.door.allowedAudio(in: samples)
@@ -4030,7 +4045,7 @@ public final class DictationController {
                 // Read twice, the text stands. The judge only says whose it is, unless Voice Lock
                 // heard nobody: the sound the judge knows as theirs says more then than a text
                 // that may be somebody else's.
-                primaryIntact: primaryIntact && (!isReadTwice || ownText.isEmpty || (onlySecondHeard && lipSentence == nil)),
+                primaryIntact: primaryIntact && (!isReadTwice || ownText.isEmpty || ((onlySecondHeard || isUnlikeThePerson) && lipSentence == nil)),
                 isReadTwice: isReadTwice, effectiveText: ownText, effectiveWords: heardNobody ? [] : effectiveWords,
                 isVoiceLockActive: voiceLockActiveForHold,
                 cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false,
@@ -4109,7 +4124,8 @@ public final class DictationController {
                 }
                 writing?.cancel()
                 earlyReadings?.cancelUntimed()
-                if (draftHold != nil || whisperOutcomeAtHold != .today || othersOnlyDetected), !isEmpty(effectiveText) {
+                if draftHold != nil || whisperOutcomeAtHold != .today || (othersOnlyDetected && !isUnlikeThePerson),
+                   !isEmpty(effectiveText) {
                     // Unified DraftHoldRule / WhisperOwnerRule: never silently erase
                     // non-empty words; hold them as a reviewable local draft instead.
                     // What waits for a click already goes on waiting.
@@ -5660,7 +5676,9 @@ public final class DictationController {
                 words: words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
                 isLate: false,
                 isOtherVoice: isOtherVoice,
-                holdReason: holdReason
+                holdReason: holdReason,
+                heldWhisper: holdReason == .unverifiedWhisper && !isRunningTakeDeleted
+                    && recording.aimSigns?.isWhisper == true ? recording.samples : nil
             ))
         }
         let deletedBeforeCleanup = recording.disposition.state == .deleteRequested

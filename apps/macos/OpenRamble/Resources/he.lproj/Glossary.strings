@@ -453,7 +453,6 @@
 "Speak a test sentence" = "לומר משפט ניסיון";
 "Allow typing" = "לאפשר הקלדה";
 "What’s New in Ramble" = "מה חדש ב‑Ramble";
-"What’s new" = "מה חדש";
 "See what’s new" = "לראות מה חדש";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "שמעו את Voice Lock בבית קפה, בדקו לחישה ונסו שליטה קולית.";
 "Try what’s new in Ramble, right on this Mac." = "נסו את החידושים ב‑Ramble, ישירות על ה‑Mac הזה.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "אפשר שוב בכל רגע: תפריט עזרה, ״%@״.";
 "Show me around" = "סיור קצר";
 "Also needed: “%@”, another %@ MB." = "נדרש גם: ״%@״, עוד %@ מ״ב.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "מחזיקים את %@ ולוחשים.";
+"Whisper a sentence." = "לחשו משפט.";
+"Whispering needs no button of its own. You dictate as always." = "ללחישה אין כפתור משלה. מכתיבים כרגיל.";
+"“Nobody else has to hear this.”" = "״אף אחד אחר לא צריך לשמוע את זה.״";
+"The goose sleeps on. Whisper like this in any app." = "האווז ממשיך לישון. אפשר ללחוש כך בכל יישום.";
+"That woke the goose. Once more, softer." = "זה העיר את האווז. עוד פעם, בשקט יותר.";
+"Hold %@ and whisper. The next table talks along." = "מחזיקים את %@ ולוחשים. השולחן ליד מדבר במקביל.";
+"The underlined words came from your lips." = "המילים עם הקו התחתון נקראו מהשפתיים שלכם.";
+"Your lips sent some words away." = "השפתיים שלכם סילקו כמה מילים.";
+"Your lips changed nothing this time." = "הפעם השפתיים שלכם לא שינו כלום.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "נכתב בלי השפתיים שלכם. הסתכלו אל המסך, הגבירו את הקול ונסו שוב.";
+"Ramble heard a voice and no whisper. Once more, softer." = "‏Ramble שמע קול ולא לחישה. עוד פעם, בשקט יותר.";
+"Teach my whisper" = "ללמד את הלחישה שלי";
+"Whisper, and Ramble writes it." = "לוחשים, ו‑Ramble כותב.";

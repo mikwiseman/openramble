@@ -55,7 +55,6 @@ final class VoiceBundlePolicyTests: XCTestCase {
             readsMyLips: true
         )
         XCTAssertEqual(cameraAlone.wanted, [.lipReader])
-        XCTAssertTrue(VoiceBundleItem.lipReader.requiresCameraChoice)
         XCTAssertNil(VoiceBundleItem.lipReader.language)
         XCTAssertTrue(
             VoiceBundleItem.lipReader.requiresLanguageHelperHardware, "it only takes part beside the English model"
@@ -202,16 +201,28 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertTrue(damaged.showsQuietRow)
     }
 
-    func testTheCamerasMissingFileIsStillNamedOnceTheCameraIsOn() {
+    /// One button fetches all that is missing, so a lip reader that nobody can get
+    /// would take the button away from the sound cleaner, too.
+    func testALipReaderThatNobodyCanGetLeavesTheCleanerItsButton() {
         let on = VoiceBundlePlan(
             onlyMyVoice: true, readsMyLips: true
         )
-        XCTAssertEqual(on.obtainable(states: [:], canDownload: [:]).wanted, [.lipReader])
-        XCTAssertFalse(VoiceBundleItem.lipReader.isObtainable(states: [:], canDownload: [:]))
-        XCTAssertTrue(
-            VoiceBundleItem.lipReader.isObtainable(states: [.lipReader: .ready(isManagedDownload: false)], canDownload: [:])
+        let onlyTheCleaner: [VoiceBundleItem: Bool] = [.cleaner: true, .lipReader: false]
+        XCTAssertEqual(on.obtainable(states: [:], canDownload: [:]).wanted, [])
+        let summary = VoiceBundleSummary.evaluate(
+            plan: on.obtainable(states: [:], canDownload: onlyTheCleaner),
+            states: [:], byteCounts: sizes, canDownload: onlyTheCleaner
         )
-        XCTAssertTrue(VoiceBundleItem.lipReader.isObtainable(states: [:], canDownload: [.lipReader: true]))
+        XCTAssertEqual(summary.phase, .missing(megabytes: 31, canDownload: true))
+        XCTAssertEqual(summary.missingItems, [.cleaner])
+
+        // One put there by hand, or a damaged one, still counts.
+        for state in [VoiceBundleItemState.ready(isManagedDownload: false), .repairRequired("checksum")] {
+            XCTAssertEqual(
+                on.obtainable(states: [.lipReader: state], canDownload: onlyTheCleaner).wanted, [.cleaner, .lipReader]
+            )
+        }
+        XCTAssertEqual(on.obtainable(states: [:], canDownload: [.lipReader: true]).wanted, [.lipReader])
     }
 
     func testReadyHidesQuietRowAndExposesRemovableFiles() {

@@ -856,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Din stemme er gemt. Du kan tilføje din hvisken senere i Indstillinger.";
 "Your whisper isn’t taught yet." = "Din hvisken er ikke indlært endnu.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble kender ikke din hvisken endnu. Din optagelse ligger i Historik.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble kan lære din hvisken af denne optagelse. Det bliver på denne Mac.";
+"Learn it from this one" = "Lær den af denne";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Hvisker du? Ramble laver færre fejl, når den kender din hvisken.";
 
 /* DraftHoldRule */

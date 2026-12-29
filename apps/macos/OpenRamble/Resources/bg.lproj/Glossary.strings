@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Кажете пробно изречение";
 "Allow typing" = "Разреши писане";
 "What’s New in Ramble" = "Какво ново в Ramble";
-"What’s new" = "Какво ново";
 "See what’s new" = "Виж новостите";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Чуйте Voice Lock в кафене, тествайте шепот и опитайте гласовите команди.";
 "Try what’s new in Ramble, right on this Mac." = "Опитайте новостите в Ramble директно на този Mac.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Пак, когато пожелаете: меню „Помощ“, „%@“.";
 "Show me around" = "Разведи ме";
 "Also needed: “%@”, another %@ MB." = "Нужно е и: „%@“, още %@ МБ.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Задръжте %@ и шепнете.";
+"Whisper a sentence." = "Прошепнете едно изречение.";
+"Whispering needs no button of its own. You dictate as always." = "Шепотът няма отделен бутон. Диктувайте както винаги.";
+"“Nobody else has to hear this.”" = "„Никой друг не трябва да чува това.“";
+"The goose sleeps on. Whisper like this in any app." = "Гъската продължава да спи. Шепнете така във всяко приложение.";
+"That woke the goose. Once more, softer." = "Това събуди гъската. Още веднъж, по-тихо.";
+"Hold %@ and whisper. The next table talks along." = "Задръжте %@ и шепнете. Съседната маса също говори.";
+"The underlined words came from your lips." = "Подчертаните думи са прочетени по устните ви.";
+"Your lips sent some words away." = "Устните ви отпратиха някои думи.";
+"Your lips changed nothing this time." = "Този път устните ви не промениха нищо.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Записано без устните ви. Застанете с лице към екрана, усилете звука и пак.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble чу глас, а не шепот. Още веднъж, по-тихо.";
+"Teach my whisper" = "Научете моя шепот";
+"Whisper, and Ramble writes it." = "Шепнете, а Ramble записва.";

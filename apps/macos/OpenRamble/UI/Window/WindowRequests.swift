@@ -10,6 +10,8 @@ enum WindowRequest: Equatable {
     case voiceControl
     /// Open the versioned What's New sheet with live local demos.
     case whatsNew
+    /// One moment of the walk around Ramble, to try it, and back again.
+    case tryIt(AroundScene)
     case page(WindowPage)
     case settings(SettingsGroup)
     case setting(Setting)
@@ -43,12 +45,16 @@ extension WindowModel {
     func carryOut(_ request: WindowRequest, from visit: WindowVisit? = nil) {
         switch request {
         case .asItIs, .recordButton, .voiceControl, .whatsNew: break
-        case .page, .settings, .setting: putListAway()
+        case .page, .settings, .setting, .tryIt: putListAway()
         }
         switch request {
         case .asItIs: break
         case .voiceControl: isVoiceControlPresented = true
         case .whatsNew: isWhatsNewPresented = true
+        case let .tryIt(scene):
+            go(to: .welcome)
+            around = AroundWalk(trying: scene)
+            welcomeStage = .around
         case .page(.recordScreen): askForTheScreen(from: visit)
         case .page(.welcome): walkAround()
         case let .page(page): go(to: page)

@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Říct zkušební větu";
 "Allow typing" = "Povolit psaní";
 "What’s New in Ramble" = "Co je nového v Ramble";
-"What’s new" = "Co je nového";
 "See what’s new" = "Zobrazit novinky";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Uslyšte Voice Lock v kavárně, vyzkoušejte šepot a otestujte hlasové ovládání.";
 "Try what’s new in Ramble, right on this Mac." = "Vyzkoušejte novinky v Ramble přímo na tomto Macu.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Znovu kdykoli: nabídka Nápověda, „%@“.";
 "Show me around" = "Provést mě";
 "Also needed: “%@”, another %@ MB." = "Potřeba je také „%@“, dalších %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Podržte %@ a šeptejte.";
+"Whisper a sentence." = "Zašeptejte větu.";
+"Whispering needs no button of its own. You dictate as always." = "Šepot nemá vlastní tlačítko. Diktujte jako vždycky.";
+"“Nobody else has to hear this.”" = "„Nikdo jiný to slyšet nemusí.“";
+"The goose sleeps on. Whisper like this in any app." = "Husa spí dál. Takhle můžete šeptat v jakékoli aplikaci.";
+"That woke the goose. Once more, softer." = "To husu probudilo. Ještě jednou, tišeji.";
+"Hold %@ and whisper. The next table talks along." = "Podržte %@ a šeptejte. Vedlejší stůl si u toho povídá.";
+"The underlined words came from your lips." = "Podtržená slova přečetl Ramble z vašich rtů.";
+"Your lips sent some words away." = "Vaše rty některá slova odehnaly.";
+"Your lips changed nothing this time." = "Tentokrát vaše rty nic nezměnily.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Zapsáno bez vašich rtů. Otočte se k obrazovce, zesilte zvuk a zkuste to znovu.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble slyšel hlas, ne šepot. Ještě jednou, tišeji.";
+"Teach my whisper" = "Naučit můj šepot";
+"Whisper, and Ramble writes it." = "Šeptejte a Ramble to zapíše.";

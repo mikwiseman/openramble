@@ -391,4 +391,24 @@ final class WhisperModeTests: XCTestCase {
             XCTAssertEqual(got, lc.expectedLeader, lc.name)
         }
     }
+
+    /// The quarter most like the person is like neither of their marks. One of the two is enough,
+    /// and without a voice nobody can be told apart.
+    func testAWhisperLikeNeitherMarkIsNobodysInParticular() {
+        func steps(_ spoken: Float, _ whispered: Float, isVoiced: Bool = true) -> [WhisperMode.Step] {
+            (0..<40).map {
+                // Three quarters are neighbours. They say nothing.
+                $0 % 4 == 0
+                    ? .init(spokenLong: spoken, whisperedLong: whispered, loudness: 0, isVoiced: isVoiced)
+                    : .init(spokenLong: 0.02, whisperedLong: 0.04, loudness: 0, isVoiced: isVoiced)
+            }
+        }
+        for (spoken, whispered, isUnlike) in [
+            (0.1, 0.29, true), (0.29, 0.1, true), (0.1, 0.31, false), (0.31, 0.1, false), (0.05, 0.08, true),
+        ] as [(Float, Float, Bool)] {
+            XCTAssertEqual(WhisperMode.isUnlikeThePerson(steps(spoken, whispered)), isUnlike, "\(spoken) \(whispered)")
+        }
+        XCTAssertFalse(WhisperMode.isUnlikeThePerson(steps(0.1, 0.1, isVoiced: false)))
+        XCTAssertFalse(WhisperMode.isUnlikeThePerson([]))
+    }
 }

@@ -899,6 +899,11 @@ public final class AppState {
     /// `VoicePage` can offer "Read it again" once the whisper lesson finishes.
     var whisperOfferReadAgainSession: DictationSessionID?
     var pendingWhisperReadAgainSession: DictationSessionID?
+    /// The numbers of a whisper that waits for a click, until the next take, and whether the
+    /// small window offers to learn it from them right now.
+    @ObservationIgnored var whisperToLearn: WhisperToLearn?
+    @ObservationIgnored var whisperToLearnTask: Task<Void, Never>?
+    @ObservationIgnored var offersWhisperOfTake = false
     /// When an empty take last may have been a whisper that was never taught.
     @ObservationIgnored var mayHaveWhisperedAt: Date?
     /// The same for dictations with words.
@@ -1056,7 +1061,7 @@ public final class AppState {
     /// Whether a take waits for the one before it to be written.
     private var isTakeWaiting: Bool { controller?.isTakeWaiting == true }
 
-    private var waitingPresenter: (any WaitingWordsPresenting)? {
+    var waitingPresenter: (any WaitingWordsPresenting)? {
         overlay as? any WaitingWordsPresenting
     }
     private var noticeActionPresenter: (any NoticeActionPresenting)? {
@@ -1156,6 +1161,31 @@ public final class AppState {
     func endPractice() {
         if isPractice(lastDictation?.session) { lastDictation = practice.before }
         practice = Practice()
+        padSigns = nil
+    }
+
+    /// Whether Ramble took the last dictation for a whisper, and what the lips
+    /// changed in it. Only the pad of the walk asks for it, and it is gone with it.
+    struct PadSigns: Equatable {
+        let session: DictationSessionID
+        /// Nil where nobody knows what would have been written without them.
+        let lips: LipsTold?
+        /// The sentence without the lips, and with them.
+        let line: WindLine?
+
+        init(_ signs: TakeSigns) {
+            session = signs.session
+            line = signs.sawLips
+                ? signs.withoutLips.map { WindLine(heard: $0, written: signs.withLips ?? signs.text) }
+                : nil
+            let isUnknown = signs.sawLips && signs.withLips != nil && signs.withoutLips == nil
+            lips = isUnknown
+                ? nil : LipsTold(isWhispered: signs.isWhispered, sawLips: signs.sawLips, line: line)
+        }
+    }
+    private(set) var padSigns: PadSigns?
+    @ObservationIgnored var isPadAsking = false {
+        didSet { if !isPadAsking { padSigns = nil } }
     }
 
     /// The takes this run inserted before the last one, newest first, at most
@@ -1818,6 +1848,8 @@ public final class AppState {
 
     /// The last whisper went in without the lips, because the Mac had no time for them.
     var lipsWereLate = false
+    /// A test has no model that could read lips.
+    var lipsAreReadyForTests: Bool?
 
     /// Whether the mouth in front of the camera has proven to be the person's, so that it
     /// may say words nobody heard (`KnownMouth`). This yes or no is all that is kept of it.
@@ -1957,6 +1989,8 @@ public final class AppState {
     @ObservationIgnored public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
     let mediaPlaybackController: MediaPlaybackController
+    /// The next table talks into a whisper that is only tried out (`AroundPage`).
+    @ObservationIgnored var hasNextTable = false
     let quieterSoundController: QuieterSoundController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
@@ -3345,6 +3379,7 @@ public final class AppState {
                 // device depends on how long the game takes to close.
                 if state == .preparing {
                     self?.cancelVoiceOfferCheck()
+                    self?.forgetWhisperToLearn()
                     self?.interruptLipLearningForKeyDown()
                     self?.gameRunner?.interrupt()
                     if self?.pendingGamePress != nil { self?.pendingGamePress = nil }
@@ -3611,6 +3646,10 @@ public final class AppState {
                     return true
                 }
 
+                if let whisper = finished.heldWhisper {
+                    self.keepWhisperToLearn(whisper, of: finished.session, on: microphone)
+                }
+
                 // Nothing heard while the lock was on counts as left out too:
                 // a second look may find words, and they may be somebody else's.
                 let locked = leftOutByLock || (text.isEmpty && self.isVoiceLockActive)
@@ -3738,7 +3777,9 @@ public final class AppState {
                 return true
             }
             controller.onTakeSigns = { [weak self] signs in
-                guard let self, !isPractice(signs.session) else { return }
+                guard let self else { return }
+                if isPadAsking { padSigns = PadSigns(signs) }
+                guard !isPractice(signs.session) else { return }
                 countSigns(signs, id: takeSaveNotice?.entryID(for: signs.session))
             }
             controller.onTakeLeftForRecovery = { [weak self] session, file in
@@ -4881,6 +4922,7 @@ public final class AppState {
     }
 
     public func clearHistory() {
+        forgetWhisperToLearn()
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         cancelRetranscription()
@@ -5552,6 +5594,7 @@ public final class AppState {
         let unsaved = click?.isUnsavedHold == true
         let wereWaiting = unsaved || (isLastTake && waitingWords != nil && waitingWords?.isUnsavedHold != true)
         let isWhisper = wereWaiting && (click ?? waitingWords)?.holdReason == .unverifiedWhisper
+        let whisperSession = isWhisper ? (click ?? waitingWords)?.heldSession : nil
         let neverLanded = isLastTake && (recoveredText != nil || selection != nil)
         let waitingFile = unsaved ? unsavedHolds.last?.file : (neverLanded ? recoveredFile : nil)
         let fromDeletedTake = (isLastTake && (waitingWords?.fromDeletedTake == true || recoveredFromDeletedTake))
@@ -5572,7 +5615,7 @@ public final class AppState {
                     self.finishPaste(landed: landed)
                     // Whoever puts a waiting whisper in has said that it is theirs.
                     if landed, isWhisper, self.dictationState == .idle, self.waitingWords == nil,
-                       !self.offerToLearnTheWhisper() {
+                       !self.offerToLearnTheWhisper(of: whisperSession) {
                         self.waitingPresenter?.showOutcome(.pasted(into: target?.localizedName))
                     }
                 }
@@ -9551,6 +9594,7 @@ public final class AppState {
         cancelVoiceOfferCheck()
         voiceOfferPresenter?.dismissVoiceOffer()
         pendingVoiceLockExtraMark = nil
+        forgetWhisperToLearn()
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         stopVoiceLockTeaching()
@@ -9697,13 +9741,12 @@ public final class AppState {
 
     /// Prepares the Sleeping Goose 1-line whisper check, ungated so updating
     /// users can test whispering even before enrolling Voice Lock.
-    /// On a visit the round that was chosen in the game is back afterwards.
     @discardableResult
-    func prepareWhisperOneLineCheck(onAVisit: Bool = false) -> GameRunner? {
+    func prepareWhisperOneLineCheck() -> GameRunner? {
         guard canTryWhisperOneLine else { return nil }
         allowsWhisperOnlyGame = !canPlayGame
         guard let runner = game else { return nil }
-        if onAVisit { runner.visit(.whisper) } else { runner.chooseRound(.whisper) }
+        runner.chooseRound(.whisper)
         return runner
     }
 

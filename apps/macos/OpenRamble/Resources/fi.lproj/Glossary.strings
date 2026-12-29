@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Sano testilause";
 "Allow typing" = "Salli kirjoittaminen";
 "What’s New in Ramble" = "Uutta Ramblessa";
-"What’s new" = "Uutta";
 "See what’s new" = "Katso uutuudet";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Kuule Voice Lock kahvilassa, testaa kuiskausta ja kokeile äänikomentoja.";
 "Try what’s new in Ramble, right on this Mac." = "Kokeile Ramblen uutuuksia suoraan tällä Macilla.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Uudestaan milloin vain: Ohje-valikko, ”%@”.";
 "Show me around" = "Näytä paikat";
 "Also needed: “%@”, another %@ MB." = "Lisäksi tarvitaan ”%@”, vielä %@ Mt.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Pidä %@ painettuna ja kuiskaa.";
+"Whisper a sentence." = "Kuiskaa lause.";
+"Whispering needs no button of its own. You dictate as always." = "Kuiskaamiselle ei ole omaa painiketta. Sanele kuten aina.";
+"“Nobody else has to hear this.”" = "”Kenenkään muun ei tarvitse kuulla tätä.”";
+"The goose sleeps on. Whisper like this in any app." = "Hanhi nukkuu yhä. Kuiskaa näin missä tahansa apissa.";
+"That woke the goose. Once more, softer." = "Se herätti hanhen. Vielä kerran, hiljempaa.";
+"Hold %@ and whisper. The next table talks along." = "Pidä %@ painettuna ja kuiskaa. Naapuripöytä puhuu samalla.";
+"The underlined words came from your lips." = "Alleviivatut sanat luettiin huuliltasi.";
+"Your lips sent some words away." = "Huulesi karkottivat muutaman sanan.";
+"Your lips changed nothing this time." = "Tällä kertaa huulesi eivät muuttaneet mitään.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Kirjoitettu ilman huuliasi. Katso näyttöön, lisää ääntä ja yritä uudelleen.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble kuuli äänen eikä kuiskausta. Vielä kerran, hiljempaa.";
+"Teach my whisper" = "Opeta kuiskaukseni";
+"Whisper, and Ramble writes it." = "Kuiskaa, niin Ramble kirjoittaa.";

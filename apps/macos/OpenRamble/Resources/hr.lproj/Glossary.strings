@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Izgovorite probnu rečenicu";
 "Allow typing" = "Dopusti tipkanje";
 "What’s New in Ramble" = "Što je novo u Rambleu";
-"What’s new" = "Što je novo";
 "See what’s new" = "Pogledaj novosti";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Čujte Voice Lock u kafiću, isprobajte šapat i testirajte glasovne naredbe.";
 "Try what’s new in Ramble, right on this Mac." = "Isprobajte novosti u Rambleu izravno na ovom Macu.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Ponovno kad god želite: izbornik Pomoć, „%@”.";
 "Show me around" = "Provedi me";
 "Also needed: “%@”, another %@ MB." = "Potrebno je i: „%@”, još %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Držite %@ i šapćite.";
+"Whisper a sentence." = "Šapnite rečenicu.";
+"Whispering needs no button of its own. You dictate as always." = "Za šapat nema posebne tipke. Diktirate kao i uvijek.";
+"“Nobody else has to hear this.”" = "„Nitko drugi ovo ne mora čuti.“";
+"The goose sleeps on. Whisper like this in any app." = "Guska i dalje spava. Ovako možete šaptati u svakoj aplikaciji.";
+"That woke the goose. Once more, softer." = "To je probudilo gusku. Još jednom, tiše.";
+"Hold %@ and whisper. The next table talks along." = "Držite %@ i šapćite. Susjedni stol priča uz vas.";
+"The underlined words came from your lips." = "Podcrtane riječi pročitane su s vaših usana.";
+"Your lips sent some words away." = "Vaše su usne otjerale neke riječi.";
+"Your lips changed nothing this time." = "Ovaj put vaše usne nisu ništa promijenile.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Zapisano bez vaših usana. Okrenite se prema zaslonu, pojačajte zvuk i još jednom.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble je čuo glas, a ne šapat. Još jednom, tiše.";
+"Teach my whisper" = "Nauči moj šapat";
+"Whisper, and Ramble writes it." = "Šapćite, a Ramble zapisuje.";

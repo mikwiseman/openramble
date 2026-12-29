@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Għid sentenza ta’ prova";
 "Allow typing" = "Ippermetti l-kitba";
 "What’s New in Ramble" = "X’hemm ġdid f’Ramble";
-"What’s new" = "X’hemm ġdid";
 "See what’s new" = "Ara x’hemm ġdid";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Isma’ Voice Lock f’kafetterija, ittestja t-tpespis u pprova l-kmandi tal-vuċi.";
 "Try what’s new in Ramble, right on this Mac." = "Ipprova x’hemm ġdid f’Ramble, direttament fuq dan il-Mac.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Erġa’ meta trid: il-menu Għajnuna, “%@”.";
 "Show me around" = "Urini kollox";
 "Also needed: “%@”, another %@ MB." = "Hemm bżonn ukoll: “%@”, %@ MB oħra.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Żomm %@ u pespes.";
+"Whisper a sentence." = "Pespes sentenza.";
+"Whispering needs no button of its own. You dictate as always." = "It-tpespis m’għandux buttuna għalih. Iddetta bħas-soltu.";
+"“Nobody else has to hear this.”" = "“Ħadd ieħor m’għandu għalfejn jisma’ dan.”";
+"The goose sleeps on. Whisper like this in any app." = "Il-wiżża għadha rieqda. Pespes hekk f’kull app.";
+"That woke the goose. Once more, softer." = "Dan qajjem il-wiżża. Darb’oħra, iktar baxx.";
+"Hold %@ and whisper. The next table talks along." = "Żomm %@ u pespes. Il-mejda ta’ ħdejk titkellem magħha.";
+"The underlined words came from your lips." = "Il-kliem bil-linja taħtu nqara minn xufftejk.";
+"Your lips sent some words away." = "Xufftejk keċċew xi kliem.";
+"Your lips changed nothing this time." = "Din id-darba xufftejk ma biddlu xejn.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Miktub mingħajr xufftejk. Ħares lejn l-iskrin, għolli l-ħoss u erġa’ pprova.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble sema’ leħen, mhux tpespis. Darb’oħra, iktar baxx.";
+"Teach my whisper" = "Għallem it-tpespis tiegħi";
+"Whisper, and Ramble writes it." = "Pespes, u Ramble jiktbu.";

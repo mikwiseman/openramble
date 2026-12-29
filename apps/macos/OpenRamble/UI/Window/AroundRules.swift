@@ -21,7 +21,9 @@ enum AroundScene: CaseIterable, Hashable, Sendable {
     case lesson
     /// The same with the person's own voice, in a loud café.
     case cafe
+    /// The same key, only quietly. The goose sleeps on.
     case whisper
+    /// The next table talks along, and the lips tell whose words are the person's.
     case lips
     /// Everything else was played, and the speech model is still on its way.
     case wait
@@ -70,21 +72,41 @@ struct AroundWalk: Equatable, Sendable {
     /// The choice at the next table. It is a toy: what Ramble listens to is
     /// changed by the lesson and in Settings, never here.
     var isOnlyMe = false
+    /// Somebody came only to try something, from Home or from Settings, and goes
+    /// back there afterwards.
+    let isTrial: Bool
 
     /// Whoever begins further on has seen what comes before.
     init(at scene: AroundScene = .hello) {
         self.scene = scene
         seen = Set(AroundScene.allCases.prefix { $0 != scene })
+        isTrial = false
+    }
+
+    /// Only this one, and after the whisper the lips. The lesson is there for lips
+    /// that have no voice to go by.
+    init(trying scene: AroundScene) {
+        self.scene = scene
+        seen = Set(AroundScene.allCases).subtracting([scene, .lips, .lesson])
+        isTrial = true
     }
 
     /// On to the next scene that can be played now.
     mutating func goOn(_ facts: AroundFacts, toTheLesson: Bool = false, past skipped: Set<AroundScene> = []) {
-        seen.insert(scene)
+        // Lips that ask for a voice are tried once they have one.
+        if !toTheLesson || scene != .lips { seen.insert(scene) }
         seen.formUnion(skipped)
         if toTheLesson { wantsLesson = true }
         // The lesson ends in the café by itself, unless somebody is through before it is mixed.
         if scene == .lesson, facts.heardTheCafe { seen.insert(.cafe) }
         scene = AroundScene.allCases.first { !seen.contains($0) && isOpen($0, facts) } ?? .done
+    }
+
+    /// Nothing comes after this but the way out.
+    func isLast(_ facts: AroundFacts) -> Bool {
+        var next = self
+        next.goOn(facts)
+        return next.scene == .done
     }
 
     private func isOpen(_ scene: AroundScene, _ facts: AroundFacts) -> Bool {
@@ -118,15 +140,21 @@ struct AroundHearing: Equatable, Sendable {
     /// Over this it is a voice near the Mac and not the room, on the scale that
     /// also moves the reeds: about -43 dBFS.
     static let voice = 0.2
+    /// Over this the goose wakes: about -34 dBFS. A whisper stays far below, and
+    /// so does a low voice, which it forgives.
+    static let wakes = 0.45
     /// A short "hello". A key that clicks is over long before.
     static let enough = 0.35
 
+    let over: Double
     private var spoken: TimeInterval = 0
     private var last: TimeInterval?
     var isHeard: Bool { spoken >= Self.enough }
 
+    init(over: Double = voice) { self.over = over }
+
     mutating func hear(_ loudness: Double, at time: TimeInterval) {
-        if let last, loudness >= Self.voice { spoken += min(0.2, max(0, time - last)) }
+        if let last, loudness >= over { spoken += min(0.2, max(0, time - last)) }
         last = time
     }
 }
@@ -197,6 +225,10 @@ struct WindLine: Hashable, Sendable {
     var isCalm: Bool { words.allSatisfy { $0.fate == .stays } }
     /// Something was said that is not there in the end.
     var letsGo: Bool { words.contains { $0.fate == .goes } }
+    /// Something is there in the end that stood nowhere before.
+    var brings: Bool { words.contains { $0.fate == .comes } }
+    /// Only those.
+    var arrivals: String { words.filter { $0.fate == .comes }.map(\.text).joined(separator: ", ") }
     var before: String { words.filter { $0.fate != .comes }.map(\.text).joined(separator: " ") }
     var after: String { words.filter { $0.fate != .goes }.map(\.text).joined(separator: " ") }
 
@@ -214,6 +246,28 @@ enum ChangedMind {
         case "en": WindLine(marked: "The release is on [Monday, I mean] Tuesday.")
         case "ru": WindLine(marked: "Презентация [в четверг, то есть] в пятницу.")
         default: nil
+        }
+    }
+}
+
+/// What the lips did in a whisper that was said to the pad. Only what is known
+/// is said: which words are other ones because of them, and not which are right.
+enum LipsTold: Equatable, Sendable {
+    /// Some words stand there only because of them.
+    case brought
+    /// None came, and some are gone.
+    case tookAway
+    case nothing
+    /// They were not read, or too late.
+    case notRead
+    /// It was no whisper, and lips are read in no other take.
+    case notWhispered
+
+    init(isWhispered: Bool, sawLips: Bool, line: WindLine?) {
+        if sawLips {
+            self = line?.brings == true ? .brought : line?.letsGo == true ? .tookAway : .nothing
+        } else {
+            self = isWhispered ? .notRead : .notWhispered
         }
     }
 }

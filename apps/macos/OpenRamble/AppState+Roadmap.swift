@@ -6,9 +6,10 @@ import LocalASR
 extension AppState {
 
     /// The microphone is open, so the Mac's own sound is in its way. A recording
-    /// of that sound would get quieter with it, so then it is left alone.
+    /// of that sound would get quieter with it, so then it is left alone. So is
+    /// the next table on the walk around Ramble, which has to be heard.
     func turnSoundDown() {
-        guard microphoneHears, quieterSound, !isRecordingInProgress else { return }
+        guard microphoneHears, quieterSound, !isRecordingInProgress, !hasNextTable else { return }
         // A paused take can still be transcribing when the next microphone wakes.
         if dictationState == .listening && isRamblePaused { return }
         quieterSoundController.dictationStarted(

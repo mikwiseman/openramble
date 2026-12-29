@@ -23,6 +23,9 @@ final class TakeWriting: @unchecked Sendable {
     /// Whether a reading that begins now can still count.
     private let hasTime: @Sendable () -> Bool
 
+    /// Whether a stretch as loud as these words has none of them.
+    private let missesSpeech: @Sendable (ASRResult) -> Bool
+
     private let lock = NSLock()
     private var isCancelled = false
     private var starting: Task<Void, Never>?
@@ -37,6 +40,7 @@ final class TakeWriting: @unchecked Sendable {
         isSameSound = cleaner == nil && early?.lookedAhead(of: samples) == nil
         scope = source.scope
         hasTime = { source.hasTime(for: samples.count, early: early) }
+        missesSpeech = { !UnheardSpeech.stretches(in: samples, words: $0.words).isEmpty }
         allowance = source.leadingEnglish?.patience ?? .zero
         isWhispered = { await DictationController.isWhispered(samples, by: source) }
         isRussian = { source.language(of: $0) == .russian }
@@ -57,7 +61,9 @@ final class TakeWriting: @unchecked Sendable {
     /// has its own way. Where somebody else speaks, too, the words to hold the
     /// second one's text against are the last ones and not these: counted on
     /// practice takes, 5.6 wrong words of 100 instead of 6.6 with a stranger near.
-    func begin(_ first: ASRResult) {
+    /// - Parameter isMeasure: false where these are not the words to hold it against,
+    ///   whoever speaks.
+    func begin(_ first: ASRResult, isMeasure: Bool = true) {
         lock.withLock {
             guard !isCancelled, starting == nil, scope?.remaining() != .zero, hasTime() else { return }
             let asking = asked(first)
@@ -65,7 +71,8 @@ final class TakeWriting: @unchecked Sendable {
             starting = Task(priority: .userInitiated) { [reading, isWhispered, hearsOthers, eyes] in
                 if first.usedSpeakerConditioning, await isWhispered() { return reading.cancel(looksOn: looksOnWhisper) }
                 if let answer = await asking?.value, eyes?.reads.isRevoked != true, answer.choice != .today { return reading.cancel() }
-                reading.begin(first, isFinal: await !hearsOthers())
+                let hasOthers = await hearsOthers()
+                reading.begin(first, isFinal: isMeasure && !hasOthers)
             }
         }
     }
@@ -109,9 +116,14 @@ final class TakeWriting: @unchecked Sendable {
     /// The first one has words and is about to listen again. With one person in the
     /// take it waits for the second one's text, which most often ends its work: two
     /// that share the graphics processor both come later.
+    ///
+    /// Where its words leave out speech it isn't waited for. With Voice Lock what the
+    /// first one hears there only at last would be cut out of the text as a stranger's.
     private func heard(_ first: ASRResult) {
         guard !lock.withLock({ isCancelled }), scope?.remaining() != .zero else { return }
-        begin(first)
+        let isMeasure = !missesSpeech(first)
+        begin(first, isMeasure: isMeasure)
+        guard isMeasure else { return }
         let isRead = DispatchSemaphore(value: 0)
         let waiting = Task(priority: .userInitiated) { [self] in
             if await !hearsOthers() { _ = await isWritten() }

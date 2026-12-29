@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Pronuncia una frase di prova";
 "Allow typing" = "Consenti scrittura";
 "What’s New in Ramble" = "Novità di Ramble";
-"What’s new" = "Novità";
 "See what’s new" = "Scopri le novità";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Ascolta Voice Lock al bar, prova un sussurro e scopri i comandi vocali.";
 "Try what’s new in Ramble, right on this Mac." = "Prova le novità di Ramble direttamente su questo Mac.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Rifallo quando vuoi: menu Aiuto, “%@”.";
 "Show me around" = "Fammi fare un giro";
 "Also needed: “%@”, another %@ MB." = "Serve anche “%@”, altri %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Tieni premuto %@ e sussurra.";
+"Whisper a sentence." = "Sussurra una frase.";
+"Whispering needs no button of its own. You dictate as always." = "Per sussurrare non serve un pulsante a parte. Detti come sempre.";
+"“Nobody else has to hear this.”" = "“Nessun altro deve sentirlo.”";
+"The goose sleeps on. Whisper like this in any app." = "L’oca continua a dormire. Sussurra così in qualsiasi app.";
+"That woke the goose. Once more, softer." = "L’oca si è svegliata. Ancora una volta, più piano.";
+"Hold %@ and whisper. The next table talks along." = "Tieni premuto %@ e sussurra. Il tavolo accanto parla insieme a te.";
+"The underlined words came from your lips." = "Le parole sottolineate vengono dalle tue labbra.";
+"Your lips sent some words away." = "Le tue labbra hanno mandato via alcune parole.";
+"Your lips changed nothing this time." = "Stavolta le tue labbra non hanno cambiato nulla.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Scritto senza le tue labbra. Guarda lo schermo, alza il volume e riprova.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble ha sentito una voce, non un sussurro. Ancora una volta, più piano.";
+"Teach my whisper" = "Insegna il mio sussurro";
+"Whisper, and Ramble writes it." = "Sussurra, e Ramble lo scrive.";

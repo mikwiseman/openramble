@@ -314,8 +314,9 @@ final class LeadingEnglishTakeTests: XCTestCase {
         var take = printer
         take.isLocked = false
         take.heardFirst = "call the primer"
-        let long = "um we we should call the primer tomorrow and ask about the paper"
-        for (first, seconds) in [("call the primer tomorrow", 2.0), (long, 6)] {
+        // In a longer take three words would leave out speech and be no measure.
+        let long = "um we we should call the primer tomorrow"
+        for (first, seconds) in [("call the primer tomorrow", 2.0), (long, 4)] {
             (take.first, take.seconds) = ([first], seconds)
             take.plain = first.replacing("primer", with: "printer")
             let written = await write(take)
