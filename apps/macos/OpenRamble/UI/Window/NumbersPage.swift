@@ -322,10 +322,10 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     private var chart: some View {
         VStack(spacing: 8) {
             bars
-            HStack(spacing: 8) {
-                Text(field.marks.first).frame(maxWidth: .infinity, alignment: .leading)
-                Text(field.marks.middle).frame(maxWidth: .infinity)
-                Text(field.marks.last).frame(maxWidth: .infinity, alignment: .trailing)
+            UnderBars(count: field.values.count) {
+                Text(field.marks.first)
+                Text(field.marks.middle)
+                Text(field.marks.last)
             }
             .lineLimit(1)
             .written(WindowType.tiny, Bauspiel.Palette.secondary)
@@ -371,6 +371,29 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     }
 
     private func go(_ step: Int) { place = min(last, max(0, (shown ?? field.resting ?? last) + step)) }
+}
+
+/// The first mark begins where the bars do, the last ends with them, and the middle one stands under
+/// the bar it speaks of. Of an even number of bars that is not the middle of the page.
+private struct UnderBars: Layout {
+    let count: Int
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let tallest = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+        return CGSize(width: proposal.width ?? 0, height: tallest)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let middle = (CGFloat(count / 2) + 0.5) / CGFloat(max(1, count))
+        for (mark, x, anchor) in [
+            (subviews[0], bounds.minX, UnitPoint.topLeading),
+            (subviews[1], bounds.minX + bounds.width * middle, .top),
+            (subviews[2], bounds.maxX, .topTrailing),
+        ] {
+            mark.place(at: CGPoint(x: x, y: bounds.minY), anchor: anchor, proposal: .unspecified)
+        }
+    }
 }
 
 /// The words, and right under them the bars. Those take what is left of the page, up to where a bar
