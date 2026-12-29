@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Whispering? Ramble makes fewer mistakes once it knows your whisper.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Whispering in English? A better speech model makes fewer mistakes.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Whispering in Russian? A better speech model makes fewer mistakes.";
+"Whispering in Russian? You can try a second speech model." = "Whispering in Russian? You can try a second speech model.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble isn’t sure that was you. Not pasted.";

@@ -1,6 +1,6 @@
 import Foundation
 
-/// One short reading after which Ramble knows a person: three lines aloud, three whispered.
+/// One short reading after which Ramble knows a person: mostly three lines aloud, three whispered.
 ///
 /// Each line is an ordinary dictation, so the microphone and the camera are on only while the key
 /// is held, and whoever is through with it has learned the key, too. The lines aloud are the voice
@@ -45,7 +45,7 @@ public struct OneReading: Sendable {
     static let whispered = [
         "Now I whisper, and nobody at the next table knows what I am working on.",
         "My best ideas come quietly, so keep every word and leave the room out.",
-        "One last line, soft and close, and then the whole office can talk along.",
+        "Another line, soft and close, while the whole office goes on talking all around me.",
         "The others are two desks away, and this whole sentence stays between us.",
     ]
 

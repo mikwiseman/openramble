@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera je uključena samo dok držite tipku i nijedna se slika ne sprema.";
 "One download, %@." = "Jedno preuzimanje, %@.";
 "This also turns on “%@”." = "Time se uključuje i „%@”.";
-"Whispering works. With this download it gets better." = "Šaptati možete već sada. Uz ovo preuzimanje bit će još bolje.";
+"Whispering works. This download makes it better in English." = "Šaptati možete već sada. Uz ovo preuzimanje na engleskom će biti još bolje.";
 "First read a few lines aloud, so that Ramble knows you." = "Najprije naglas pročitajte nekoliko redaka da vas Ramble upozna.";
 "Works together with “%@”." = "Radi zajedno s opcijom „%@”.";
 "Get it" = "Preuzmi";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Nije uspjelo.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Ništa se nije promijenilo. Pokušajte ponovno bliže Macu i pri dobrom svjetlu.";
 "Nothing has changed." = "Ništa se nije promijenilo.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Najprije pročitajte šest kratkih redaka na engleskom, tri od njih šaptom, da vas Ramble upozna.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Najprije šapnite tri kratka retka na engleskom da Ramble upozna vaš šapat.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Najprije pročitajte nekoliko kratkih redaka na engleskom, neke od njih šaptom, da vas Ramble upozna.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Najprije šapnite nekoliko kratkih redaka na engleskom da Ramble upozna vaš šapat.";
 "In your usual voice." = "Svojim uobičajenim glasom.";
 "As quietly as you would beside a colleague." = "Tiho kao pokraj kolege.";
 "It’s too loud here. Try again, closer to the Mac." = "Ovdje je prebučno. Još jednom, bliže Macu.";

@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Ma nkiteb xejn: Ramble għadu ma jafx it-tpespis tiegħek. Ir-reġistrazzjoni qiegħda f’Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Qed tpespes? Ramble jagħmel inqas żbalji meta jkun jaf it-tpespis tiegħek.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Qed tpespes bl-Ingliż? Mudell tad-diskors aħjar jagħmel inqas żbalji.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Qed tpespes bir-Russu? Mudell tad-diskors aħjar jagħmel inqas żbalji.";
+"Whispering in Russian? You can try a second speech model." = "Qed tpespes bir-Russu? Tista’ tipprova t-tieni mudell tad-diskors.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble mhux ċert li kont int. Mhux imwaħħal.";

@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera běží, jen když držíte klávesu, a žádný obrázek se neukládá.";
 "One download, %@." = "Jedno stažení, %@.";
 "This also turns on “%@”." = "Zapne se tím i „%@“.";
-"Whispering works. With this download it gets better." = "Šeptat můžete už teď. Po tomto stažení to bude ještě lepší.";
+"Whispering works. This download makes it better in English." = "Šeptat můžete už teď. Po tomto stažení to bude v angličtině ještě lepší.";
 "First read a few lines aloud, so that Ramble knows you." = "Nejdřív přečtěte nahlas pár řádků, ať vás Ramble pozná.";
 "Works together with “%@”." = "Funguje společně s „%@“.";
 "Get it" = "Stáhnout";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Nepovedlo se to.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nic se nezměnilo. Zkuste to znovu blíž k Macu a za dobrého světla.";
 "Nothing has changed." = "Nic se nezměnilo.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Nejdřív přečtěte šest krátkých řádků anglicky, tři z nich šeptem, ať vás Ramble pozná.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Nejdřív zašeptejte tři krátké řádky anglicky, ať Ramble pozná váš šepot.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Nejdřív přečtěte pár krátkých řádků anglicky, některé z nich šeptem, ať vás Ramble pozná.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Nejdřív zašeptejte pár krátkých řádků anglicky, ať Ramble pozná váš šepot.";
 "In your usual voice." = "Svým obvyklým hlasem.";
 "As quietly as you would beside a colleague." = "Tak potichu, jako byste seděli vedle kolegy.";
 "It’s too loud here. Try again, closer to the Mac." = "Je tu moc hluku. Ještě jednou, blíž k Macu.";

@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera on päällä vain, kun pidät näppäintä painettuna, eikä yhtään kuvaa tallenneta.";
 "One download, %@." = "Yksi lataus, %@.";
 "This also turns on “%@”." = "Tämä laittaa päälle myös valinnan ”%@”.";
-"Whispering works. With this download it gets better." = "Voit jo kuiskata. Tämän latauksen jälkeen se toimii vielä paremmin.";
+"Whispering works. This download makes it better in English." = "Voit jo kuiskata. Tämän latauksen jälkeen se toimii englanniksi vielä paremmin.";
 "First read a few lines aloud, so that Ramble knows you." = "Lue ensin muutama rivi ääneen, jotta Ramble tuntee sinut.";
 "Works together with “%@”." = "Toimii yhdessä valinnan ”%@” kanssa.";
 "Get it" = "Lataa";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Se ei onnistunut.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Mikään ei muuttunut. Yritä uudelleen lähempänä Macia ja hyvässä valossa.";
 "Nothing has changed." = "Mikään ei muuttunut.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Lue ensin kuusi lyhyttä riviä englanniksi, niistä kolme kuiskaten, jotta Ramble tuntee sinut.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Kuiskaa ensin kolme lyhyttä riviä englanniksi, jotta Ramble tuntee kuiskauksesi.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Lue ensin muutama lyhyt rivi englanniksi, osa niistä kuiskaten, jotta Ramble tuntee sinut.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Kuiskaa ensin muutama lyhyt rivi englanniksi, jotta Ramble tuntee kuiskauksesi.";
 "In your usual voice." = "Tavallisella äänelläsi.";
 "As quietly as you would beside a colleague." = "Yhtä hiljaa kuin työkaverin vieressä.";
 "It’s too loud here. Try again, closer to the Mac." = "Täällä on liian meluisaa. Vielä kerran, lähempänä Macia.";

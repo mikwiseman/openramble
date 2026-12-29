@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nichts wurde geschrieben: Ramble kennt dein Flüstern noch nicht. Die Aufnahme ist in Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Du flüsterst? Ramble macht weniger Fehler, sobald es dein Flüstern kennt.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Flüsterst du auf Englisch? Ein besseres Sprachmodell macht weniger Fehler.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Flüsterst du auf Russisch? Ein besseres Sprachmodell macht weniger Fehler.";
+"Whispering in Russian? You can try a second speech model." = "Flüsterst du auf Russisch? Du kannst ein zweites Sprachmodell ausprobieren.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble ist nicht sicher, ob du das warst. Nicht eingesetzt.";

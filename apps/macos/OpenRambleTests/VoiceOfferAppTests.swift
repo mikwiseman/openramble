@@ -192,7 +192,7 @@ final class VoiceOfferAppTests: XCTestCase {
         XCTAssertEqual(english.actionTitle, "Get it")
         XCTAssertEqual(english.dismissTitle, "Not now")
         let russian = VoiceOffer(kind: .betterRussian, megabytes: 270, language: .english)
-        XCTAssertEqual(russian.message, "Whispering in Russian? A better speech model makes fewer mistakes. One download, 270 MB.")
+        XCTAssertEqual(russian.message, "Whispering in Russian? You can try a second speech model. One download, 270 MB.")
         XCTAssertEqual(russian.actionTitle, "Get it")
         for language in AppLanguage.allCases where language != .english {
             for model in [english, russian] {

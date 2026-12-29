@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nieko neparašyta: Ramble dar nepažįsta jūsų šnabždesio. Įrašą rasite programoje Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šnabždate? Ramble rečiau klysta, kai pažįsta jūsų šnabždesį.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Šnabždate angliškai? Geresnis kalbos modelis klysta rečiau.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Šnabždate rusiškai? Geresnis kalbos modelis klysta rečiau.";
+"Whispering in Russian? You can try a second speech model." = "Šnabždate rusiškai? Galite išbandyti antrą kalbos modelį.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nėra tikras, kad tai buvote jūs. Neįklijuota.";

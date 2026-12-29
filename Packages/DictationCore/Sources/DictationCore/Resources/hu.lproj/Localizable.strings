@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Semmi sem lett leírva: a Ramble még nem ismeri a suttogását. A felvétel a Ramble-ben van.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Suttog? A Ramble kevesebbet hibázik, ha már ismeri a suttogását.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Angolul suttog? Egy jobb beszédmodell kevesebbet hibázik.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Oroszul suttog? Egy jobb beszédmodell kevesebbet hibázik.";
+"Whispering in Russian? You can try a second speech model." = "Oroszul suttog? Kipróbálhat egy második beszédmodellt.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "A Ramble nem biztos benne, hogy Ön volt az. Nincs beillesztve.";

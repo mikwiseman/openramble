@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera je vklopljena le, dokler držite tipko, in nobena slika se ne shrani.";
 "One download, %@." = "En prenos, %@.";
 "This also turns on “%@”." = "S tem se vklopi tudi »%@«.";
-"Whispering works. With this download it gets better." = "Šepetate lahko že zdaj. S tem prenosom bo še bolje.";
+"Whispering works. This download makes it better in English." = "Šepetate lahko že zdaj. S tem prenosom bo v angleščini še bolje.";
 "First read a few lines aloud, so that Ramble knows you." = "Najprej na glas preberite nekaj vrstic, da vas bo Ramble poznal.";
 "Works together with “%@”." = "Deluje skupaj z možnostjo »%@«.";
 "Get it" = "Prenesi";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Ni uspelo.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nič se ni spremenilo. Poskusite znova bližje Macu in pri dobri svetlobi.";
 "Nothing has changed." = "Nič se ni spremenilo.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Najprej preberite šest kratkih vrstic v angleščini, tri od njih šepetaje, da vas bo Ramble poznal.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Najprej zašepetajte tri kratke vrstice v angleščini, da bo Ramble poznal vaš šepet.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Najprej preberite nekaj kratkih vrstic v angleščini, nekatere šepetaje, da vas bo Ramble poznal.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Najprej zašepetajte nekaj kratkih vrstic v angleščini, da bo Ramble poznal vaš šepet.";
 "In your usual voice." = "S svojim običajnim glasom.";
 "As quietly as you would beside a colleague." = "Tako tiho kot ob sodelavcu.";
 "It’s too loud here. Try again, closer to the Mac." = "Tukaj je preveč hrupa. Še enkrat, bližje Macu.";

@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Δεν γράφτηκε τίποτα: το Ramble δεν ξέρει ακόμη τον ψίθυρό σας. Η εγγραφή είναι στο Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Ψιθυρίζετε; Το Ramble κάνει λιγότερα λάθη μόλις γνωρίσει τον ψίθυρό σας.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Ψιθυρίζετε στα αγγλικά; Ένα καλύτερο μοντέλο ομιλίας κάνει λιγότερα λάθη.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Ψιθυρίζετε στα ρωσικά; Ένα καλύτερο μοντέλο ομιλίας κάνει λιγότερα λάθη.";
+"Whispering in Russian? You can try a second speech model." = "Ψιθυρίζετε στα ρωσικά; Μπορείτε να δοκιμάσετε ένα δεύτερο μοντέλο ομιλίας.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Δεν επικολλήθηκε.";

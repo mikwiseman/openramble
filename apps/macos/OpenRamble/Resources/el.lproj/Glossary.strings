@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο κρατάτε το πλήκτρο και καμία εικόνα δεν αποθηκεύεται.";
 "One download, %@." = "Μία λήψη, %@.";
 "This also turns on “%@”." = "Μαζί ενεργοποιείται και το «%@».";
-"Whispering works. With this download it gets better." = "Μπορείτε ήδη να ψιθυρίζετε. Με αυτή τη λήψη θα είναι ακόμη καλύτερα.";
+"Whispering works. This download makes it better in English." = "Μπορείτε ήδη να ψιθυρίζετε. Με αυτή τη λήψη θα είναι ακόμη καλύτερα στα αγγλικά.";
 "First read a few lines aloud, so that Ramble knows you." = "Πρώτα διαβάστε δυνατά μερικές γραμμές, για να σας γνωρίζει το Ramble.";
 "Works together with “%@”." = "Λειτουργεί μαζί με το «%@».";
 "Get it" = "Λήψη";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Δεν πέτυχε.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Τίποτα δεν άλλαξε. Δοκιμάστε ξανά πιο κοντά στο Mac, με καλό φως.";
 "Nothing has changed." = "Τίποτα δεν άλλαξε.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Πρώτα διαβάστε έξι σύντομες γραμμές στα αγγλικά, τις τρεις ψιθυριστά, για να σας γνωρίζει το Ramble.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Πρώτα ψιθυρίστε τρεις σύντομες γραμμές στα αγγλικά, για να γνωρίζει το Ramble τον ψίθυρό σας.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Πρώτα διαβάστε μερικές σύντομες γραμμές στα αγγλικά, κάποιες ψιθυριστά, για να σας γνωρίζει το Ramble.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Πρώτα ψιθυρίστε μερικές σύντομες γραμμές στα αγγλικά, για να γνωρίζει το Ramble τον ψίθυρό σας.";
 "In your usual voice." = "Με τη συνηθισμένη σας φωνή.";
 "As quietly as you would beside a colleague." = "Τόσο σιγά όσο δίπλα σε έναν συνάδελφο.";
 "It’s too loud here. Try again, closer to the Mac." = "Έχει πολύ θόρυβο εδώ. Άλλη μία φορά, πιο κοντά στο Mac.";
