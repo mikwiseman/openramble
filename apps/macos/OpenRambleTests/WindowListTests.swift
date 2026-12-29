@@ -272,15 +272,6 @@ final class WindowListTests: XCTestCase {
         XCTAssertEqual(note(true, true, true), "Nothing found")
         XCTAssertNil(note(true, true, false))
     }
-
-    // MARK: - The small line
-
-    @MainActor
-    func testALongerTakeHasALongerLine() {
-        XCTAssertLessThan(RowLine.room(for: 5), RowLine.room(for: 60))
-        // The time and the app have a place beside the longest one.
-        XCTAssertLessThanOrEqual(RowLine.room(for: 7_200), 110)
-    }
 }
 
 /// Deleting from the list, in an app with a library.

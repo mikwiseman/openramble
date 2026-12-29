@@ -13,7 +13,8 @@ struct ListeningSign: View {
     @State private var reeds = ReedMotion(size: .capsule, seed: 3)
 
     var body: some View {
-        let outline = Capsule(style: .continuous)
+        // Drawn with an inner edge, the continuous one has a stroke too many at each end.
+        let outline = Capsule(style: .circular)
         HStack(spacing: 12) {
             ReedsView(
                 motion: reeds, phase: .listening, ink: isHearing ? Bauspiel.Palette.live : Bauspiel.Palette.ink,

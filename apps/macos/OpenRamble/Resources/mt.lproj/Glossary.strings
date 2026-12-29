@@ -523,7 +523,7 @@
 "Say hello." = "Għid hello.";
 "The grass bends when Ramble hears you." = "Il-ħaxix jitgħawweġ meta Ramble jismgħek.";
 "Ramble hears you." = "Ramble qed jismgħek.";
-"The red dot means the microphone is on." = "It-tikka ħamra tfisser li l-mikrofonu mixgħul.";
+"Red means the microphone is on." = "L-aħmar ifisser li l-mikrofonu mixgħul.";
 "Next" = "Li jmiss";
 "Skip setup" = "Aqbeż it-tħejjija";
 "Let Ramble type for you." = "Ħalli lil Ramble jikteb għalik.";

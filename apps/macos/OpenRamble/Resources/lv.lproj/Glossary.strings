@@ -523,7 +523,7 @@
 "Say hello." = "Pasakiet „sveiki”.";
 "The grass bends when Ramble hears you." = "Zāle liecas, kad Ramble jūs dzird.";
 "Ramble hears you." = "Ramble jūs dzird.";
-"The red dot means the microphone is on." = "Sarkanais punkts rāda, ka mikrofons ir ieslēgts.";
+"Red means the microphone is on." = "Sarkana krāsa rāda, ka mikrofons ir ieslēgts.";
 "Next" = "Tālāk";
 "Skip setup" = "Izlaist iestatīšanu";
 "Let Ramble type for you." = "Lai Ramble raksta jūsu vietā.";

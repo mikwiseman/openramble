@@ -523,7 +523,7 @@
 "Say hello." = "Recite bok.";
 "The grass bends when Ramble hears you." = "Trava se savija kad vas Ramble čuje.";
 "Ramble hears you." = "Ramble vas čuje.";
-"The red dot means the microphone is on." = "Crvena točka znači da je mikrofon uključen.";
+"Red means the microphone is on." = "Crvena boja znači da je mikrofon uključen.";
 "Next" = "Dalje";
 "Skip setup" = "Preskoči postavljanje";
 "Let Ramble type for you." = "Neka Ramble tipka umjesto vas.";

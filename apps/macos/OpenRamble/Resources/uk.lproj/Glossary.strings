@@ -523,7 +523,7 @@
 "Say hello." = "Скажіть «привіт».";
 "The grass bends when Ramble hears you." = "Трава гнеться, коли Ramble вас чує.";
 "Ramble hears you." = "Ramble вас чує.";
-"The red dot means the microphone is on." = "Червона крапка означає, що мікрофон увімкнено.";
+"Red means the microphone is on." = "Червоний колір означає, що мікрофон увімкнено.";
 "Next" = "Далі";
 "Skip setup" = "Пропустити налаштування";
 "Let Ramble type for you." = "Нехай Ramble друкує за вас.";

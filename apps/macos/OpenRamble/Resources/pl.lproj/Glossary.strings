@@ -523,7 +523,7 @@
 "Say hello." = "Powiedz cześć.";
 "The grass bends when Ramble hears you." = "Trawa się ugina, gdy Ramble Cię słyszy.";
 "Ramble hears you." = "Ramble Cię słyszy.";
-"The red dot means the microphone is on." = "Czerwona kropka oznacza, że mikrofon jest włączony.";
+"Red means the microphone is on." = "Czerwony kolor oznacza, że mikrofon jest włączony.";
 "Next" = "Dalej";
 "Skip setup" = "Pomiń konfigurację";
 "Let Ramble type for you." = "Niech Ramble pisze za Ciebie.";

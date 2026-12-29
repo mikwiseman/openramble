@@ -523,7 +523,7 @@
 "Say hello." = "Sano hei.";
 "The grass bends when Ramble hears you." = "Ruoho taipuu, kun Ramble kuulee sinut.";
 "Ramble hears you." = "Ramble kuulee sinut.";
-"The red dot means the microphone is on." = "Punainen piste kertoo, että mikrofoni on päällä.";
+"Red means the microphone is on." = "Punainen väri kertoo, että mikrofoni on päällä.";
 "Next" = "Seuraava";
 "Skip setup" = "Ohita käyttöönotto";
 "Let Ramble type for you." = "Anna Ramblen kirjoittaa puolestasi.";

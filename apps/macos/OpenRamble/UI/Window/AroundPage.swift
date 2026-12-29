@@ -297,7 +297,7 @@ private struct AroundWords: View {
     }
 
     private var sayLead: String {
-        if ear.isHeard { return L10n.mac("The red dot means the microphone is on.") }
+        if ear.isHeard { return L10n.mac("Red means the microphone is on.") }
         if ear.isDeaf { return L10n.tr("Ramble cannot hear you. Check the microphone.") }
         if state.microphoneGranted { return L10n.mac("The grass bends when Ramble hears you.") }
         return state.microphoneRefused

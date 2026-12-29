@@ -523,7 +523,7 @@
 "Say hello." = "Sig hej.";
 "The grass bends when Ramble hears you." = "Græsset bøjer sig, når Ramble hører dig.";
 "Ramble hears you." = "Ramble hører dig.";
-"The red dot means the microphone is on." = "Den røde prik betyder, at mikrofonen er tændt.";
+"Red means the microphone is on." = "Rød betyder, at mikrofonen er tændt.";
 "Next" = "Næste";
 "Skip setup" = "Spring opsætning over";
 "Let Ramble type for you." = "Lad Ramble skrive for dig.";

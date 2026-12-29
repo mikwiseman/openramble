@@ -523,7 +523,7 @@
 "Say hello." = "Скажите «привет».";
 "The grass bends when Ramble hears you." = "Трава качается, когда Ramble вас слышит.";
 "Ramble hears you." = "Ramble вас слышит.";
-"The red dot means the microphone is on." = "Красный круг значит, что микрофон включён.";
+"Red means the microphone is on." = "Красный цвет значит, что микрофон включён.";
 "Next" = "Дальше";
 "Skip setup" = "Пропустить";
 "Let Ramble type for you." = "Пусть Ramble печатает за вас.";

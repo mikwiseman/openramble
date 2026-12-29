@@ -40,7 +40,7 @@ struct ListRow: View {
             } else {
                 RowHead(words: words, covered: entry.text)
             }
-            RowFoot(words: words, isPlaceWhole: false, item: item, state: state)
+            RowFoot(words: words, isPlaceWhole: false)
         }
         .modifier(RowFrame(id: entry.id, date: entry.date, list: list))
         .contextMenu {
@@ -92,7 +92,7 @@ struct ListRow: View {
                     BlockProgress(fraction: state.importActivity.fraction)
                 }
             } else {
-                RowFoot(words: words, isPlaceWhole: true, item: item, state: state)
+                RowFoot(words: words, isPlaceWhole: true)
             }
             if let warning = words.warning { RowWarning(text: warning) }
         }
@@ -175,21 +175,18 @@ private struct RowHead: View {
     }
 }
 
-/// The second line: when it was, the line of reeds, and the app or the length.
+/// The second line: when it was, and the app or the length.
 private struct RowFoot: View {
+    static let height: CGFloat = 18
+
     let words: RowWords
     /// A length says nothing when its end is cut off. The name of an app does.
     let isPlaceWhole: Bool
-    let item: LibraryItem
-    var state: AppState
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
             Text(words.time)
                 .fixedSize()
-                .frame(minWidth: 64, alignment: .leading)
-            RowLine(item: item, state: state)
-                .layoutPriority(1)
             Text(words.place ?? "")
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -198,7 +195,7 @@ private struct RowFoot: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .written(WindowType.tiny, Bauspiel.Palette.caption)
-        .frame(height: RowLine.height)
+        .frame(height: Self.height)
     }
 }
 
@@ -304,7 +301,7 @@ struct LiveRow: View {
             }
             Text(started.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale)))
                 .written(WindowType.tiny, Bauspiel.Palette.caption)
-                .frame(height: RowLine.height)
+                .frame(height: RowFoot.height)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)

@@ -108,34 +108,14 @@ final class HistoryLineTests: XCTestCase {
         return (host.fittingSize.height, drawn(host).map { $0.convert($0.bounds, to: host) })
     }
 
-    /// Nothing in the list moves when a line arrives.
-    func testTheLineAddsNoHeightToARow() async throws {
+    /// The grass is for the moment in which somebody speaks, and a list is not that.
+    func testARowOfTheListIsOnlyWords() async throws {
         for isTextCovered in [false, true] {
             let without = laidOut(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: false))
             let with = laidOut(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: true))
             XCTAssertEqual(without.height, with.height, accuracy: 0.01, "covered: \(isTextCovered)")
-            XCTAssertEqual(without.lines, [])
-            XCTAssertEqual(with.lines.count, 1, "covered: \(isTextCovered)")
+            XCTAssertEqual(with.lines, [], "covered: \(isTextCovered)")
         }
-    }
-
-    /// Whatever the app is called, and from the right in Hebrew.
-    func testAllLinesBeginAtOneEdge() async throws {
-        let width = ListRow.width + 2 * ListRow.inset
-        var starts: [Double] = []
-        for app in ["Mail", "Visual Studio Code", nil] {
-            let row = try await row(app: app, isTextCovered: false, hasSound: true)
-            let start = try XCTUnwrap(laidOut(row).lines.first).minX
-            let mirrored = laidOut(row.environment(\.layoutDirection, .rightToLeft))
-            XCTAssertEqual(width - (try XCTUnwrap(mirrored.lines.first).maxX), start, accuracy: 0.6, app ?? "no app")
-            starts.append(start)
-        }
-        XCTAssertEqual(try XCTUnwrap(starts.max()), try XCTUnwrap(starts.min()), accuracy: 0.6)
-    }
-
-    func testOnlyADictationOfThisMomentGrows() {
-        XCTAssertTrue(HistoryEntry(date: .now, text: "a", audioFileName: nil).isJustMade)
-        XCTAssertFalse(HistoryEntry(date: .now.addingTimeInterval(-60), text: "a", audioFileName: nil).isJustMade)
     }
 
     // MARK: The picture of a year

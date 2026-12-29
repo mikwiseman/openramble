@@ -753,8 +753,8 @@ final class ScreenReaderTests: XCTestCase {
         }
         try await wait("and the word is there") { self.axStrings().contains("Meet me by the river after seven.") }
         try await click(L10n.tr("Done"), in: host)
-        try await wait("back in Settings") { model.page == .settings }
-        XCTAssertNil(state.padSigns)
+        // The page takes its signs along a moment after Settings is there.
+        try await wait("back in Settings, and nothing is left of it") { model.page == .settings && state.padSigns == nil }
         XCTAssertFalse(table.isWatched)
     }
 

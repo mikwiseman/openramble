@@ -371,13 +371,13 @@ struct SaidMoment: Identifiable, Equatable {
 
 // MARK: - The line of a voice
 
-/// How the reeds of a voice stand across the foot of a page.
+/// How the bars of a voice stand across the foot of a page.
 ///
-/// A `ReedLine` is drawn small in the list. Here the same line is drawn many
-/// times larger, so its reeds are as strong as they are tall.
+/// A `ReedLine` is made for a small line. Here the same one is drawn many
+/// times larger, so its bars are as strong as they are tall.
 struct LineMeasure: Equatable {
     static let height: CGFloat = 92
-    /// Room after the last reed, which bends that way.
+    /// Room after the last bar.
     static let tail: CGFloat = 24
     /// Between two reeds before the line is made larger: at this distance they
     /// are as thick for their gap as in the design.

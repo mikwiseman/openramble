@@ -523,7 +523,7 @@
 "Say hello." = "Öelge tere.";
 "The grass bends when Ramble hears you." = "Rohi paindub, kui Ramble teid kuuleb.";
 "Ramble hears you." = "Ramble kuuleb teid.";
-"The red dot means the microphone is on." = "Punane täpp näitab, et mikrofon on sees.";
+"Red means the microphone is on." = "Punane värv näitab, et mikrofon on sees.";
 "Next" = "Edasi";
 "Skip setup" = "Jäta seadistamine vahele";
 "Let Ramble type for you." = "Laske Ramble'il enda eest kirjutada.";

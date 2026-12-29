@@ -523,7 +523,7 @@
 "Say hello." = "Řekněte ahoj.";
 "The grass bends when Ramble hears you." = "Tráva se ohne, když vás Ramble slyší.";
 "Ramble hears you." = "Ramble vás slyší.";
-"The red dot means the microphone is on." = "Červená tečka znamená, že je mikrofon zapnutý.";
+"Red means the microphone is on." = "Červená znamená, že je mikrofon zapnutý.";
 "Next" = "Další";
 "Skip setup" = "Přeskočit nastavení";
 "Let Ramble type for you." = "Nechte Ramble psát za vás.";

@@ -1356,8 +1356,8 @@ private final class WindowStage {
         return picture
     }
 
-    /// The fields that grow when their page comes. The line of a row stands.
-    private var growing: [FieldLayer] { fields.filter { $0.bounds.height > RowLine.height } }
+    /// The fields that grow when their page comes. Dots and other small signs stand.
+    private var growing: [FieldLayer] { fields.filter { $0.bounds.height > 18 } }
 
     /// The line of the player grows too, for a second once its sound is read.
     private var hasVoice: Bool {
