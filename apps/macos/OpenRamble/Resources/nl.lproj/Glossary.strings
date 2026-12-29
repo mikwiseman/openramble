@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble hoorde een stem en geen gefluister. Nog een keer, zachter.";
 "Teach my whisper" = "Leer mijn gefluister";
 "Whisper, and Ramble writes it." = "Fluister, en Ramble schrijft het op.";
+"Microphone level" = "Microfoonniveau";
+"Your microphone is at %@. Turn it up, or come closer." = "Je microfoon staat op %@. Zet hem hoger of kom dichterbij.";
+"Turn it up" = "Zet hem hoger";
+"Too quiet to hear. Your microphone is at %@." = "Te zacht om te horen. Je microfoon staat op %@.";

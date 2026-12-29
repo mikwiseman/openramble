@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble чу глас, а не шепот. Още веднъж, по-тихо.";
 "Teach my whisper" = "Научете моя шепот";
 "Whisper, and Ramble writes it." = "Шепнете, а Ramble записва.";
+"Microphone level" = "Ниво на микрофона";
+"Your microphone is at %@. Turn it up, or come closer." = "Микрофонът ви е на %@. Усилете го или говорете по-близо.";
+"Turn it up" = "Усили";
+"Too quiet to hear. Your microphone is at %@." = "Твърде тихо, не се чува. Микрофонът ви е на %@.";

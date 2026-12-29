@@ -26,6 +26,7 @@ struct VoicePage: View {
     @State private var isFresh = false
     @State private var isKnown = false
     @State private var player = CafePlayer()
+    @State private var microphones = Microphones()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -50,6 +51,7 @@ struct VoicePage: View {
             }
         }
         .background { VoiceWatch(state: state, hear: hear) }
+        .watches(microphones, of: state)
         .onAppear(perform: arrive)
         // Whatever takes the person away, the microphone closes.
         .onDisappear {
@@ -109,6 +111,15 @@ struct VoicePage: View {
         } else {
             buttons.padding(.top, 24)
         }
+        if showsMicrophone, let level = microphones.level {
+            VStack(alignment: .leading, spacing: 10) {
+                if microphones.isLow { LowMicrophone(microphones: microphones, level: level) }
+                if step == .extra(.whispered), level.canBeSet {
+                    MicrophoneLevelSlider(microphones: microphones, level: level)
+                }
+            }
+            .padding(.top, 20)
+        }
         if step == .spoken, stage == .taught, state.knowsVoice {
             if state.voicePack.summary.showsQuietRow {
                 VoicePackQuietRow(controller: state.voicePack)
@@ -124,6 +135,16 @@ struct VoicePage: View {
                 .written(WindowType.small, Bauspiel.Palette.caption)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
+        }
+    }
+
+    /// Ramble remembers how far it was turned up while the voice was read, so it had
+    /// better not be moved then.
+    private var showsMicrophone: Bool {
+        switch stage {
+        case .taught, .needsModel, .stopped(.denied): false
+        case .listening: step != .spoken
+        case .ready, .stopped: true
         }
     }
 
@@ -497,9 +518,7 @@ struct ListeningMicrophone: View {
             .labelsHidden()
         }
         .padding(.leading, 8)
-        .onAppear { microphones.start(for: state) }
-        .onDisappear { microphones.stop() }
-        .onChange(of: state.inputDeviceUID) { microphones.ask() }
+        .watches(microphones, of: state)
     }
 }
 

@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble hörde en röst och ingen viskning. En gång till, tystare.";
 "Teach my whisper" = "Lär min viskning";
 "Whisper, and Ramble writes it." = "Viska, så skriver Ramble det.";
+"Microphone level" = "Mikrofonens nivå";
+"Your microphone is at %@. Turn it up, or come closer." = "Din mikrofon står på %@. Höj den eller kom närmare.";
+"Turn it up" = "Höj den";
+"Too quiet to hear. Your microphone is at %@." = "För tyst för att höra. Din mikrofon står på %@.";

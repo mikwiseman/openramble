@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "‏Ramble שמע קול ולא לחישה. עוד פעם, בשקט יותר.";
 "Teach my whisper" = "ללמד את הלחישה שלי";
 "Whisper, and Ramble writes it." = "לוחשים, ו‑Ramble כותב.";
+"Microphone level" = "עוצמת המיקרופון";
+"Your microphone is at %@. Turn it up, or come closer." = "המיקרופון שלכם על %@. הגבירו אותו או התקרבו.";
+"Turn it up" = "להגביר";
+"Too quiet to hear. Your microphone is at %@." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@.";

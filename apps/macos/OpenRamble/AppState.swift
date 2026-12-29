@@ -67,6 +67,8 @@ public struct AppEnvironment {
     public var mediaTransportDriver: any MediaTransportDriving
     /// The volume of the Mac's own sound, turned down during dictation.
     public var soundVolumeDriver: any SoundVolumeDriving
+    /// How far the microphone is turned up, in the sound settings of the Mac.
+    public var microphoneLevelDriver: any MicrophoneLevelDriving
     /// Active-only Spacebar interceptor while hands-free dictation is running.
     public var spacebarPauseInterceptor: any SpacebarPauseIntercepting
     /// Resolves an A2DP-safe non-Bluetooth input device when Bluetooth audio protection is on.
@@ -289,6 +291,7 @@ public struct AppEnvironment {
         momentFlagShortcutMonitor: (any ShortcutMonitoring)? = nil,
         mediaTransportDriver: any MediaTransportDriving = NoOpMediaTransportDriver(),
         soundVolumeDriver: any SoundVolumeDriving = NoOpSoundVolumeDriver(),
+        microphoneLevelDriver: any MicrophoneLevelDriving = NoOpMicrophoneLevelDriver(),
         spacebarPauseInterceptor: any SpacebarPauseIntercepting = NoOpSpacebarPauseInterceptor(),
         protectedInputDevice: @escaping @Sendable (AudioRoutingPolicy) -> AudioDeviceID? = { _ in nil },
         intelligence: any OnDeviceIntelligenceServicing = OnDeviceIntelligence(),
@@ -398,6 +401,7 @@ public struct AppEnvironment {
         self.momentFlagShortcutMonitor = momentFlagShortcutMonitor
         self.mediaTransportDriver = mediaTransportDriver
         self.soundVolumeDriver = soundVolumeDriver
+        self.microphoneLevelDriver = microphoneLevelDriver
         self.spacebarPauseInterceptor = spacebarPauseInterceptor
         self.protectedInputDevice = protectedInputDevice
         self.intelligence = intelligence
@@ -495,6 +499,7 @@ public struct AppEnvironment {
             momentFlagShortcutMonitor: CarbonShortcutMonitor(identifier: 5),
             mediaTransportDriver: SystemMediaTransportDriver(),
             soundVolumeDriver: SystemSoundVolumeDriver(),
+            microphoneLevelDriver: SystemMicrophoneLevelDriver(),
             spacebarPauseInterceptor: SystemSpacebarPauseInterceptor(),
             protectedInputDevice: AudioInputDevices.protectedInputDeviceID(policy:),
             inserter: inserter,
@@ -2443,6 +2448,10 @@ public final class AppState {
     @ObservationIgnored private var pressDuringRecovery: (target: TargetApplication?, released: ContinuousClock.Instant?)?
     /// A message that waits for the end of the session.
     @ObservationIgnored private var noticeAfterSession: DictationNotice?
+    @ObservationIgnored var microphoneLevelDriver: any MicrophoneLevelDriving
+    /// How far the microphone was turned up in the take that is running or just ended.
+    @ObservationIgnored var takeLevel: MicrophoneLevel?
+    @ObservationIgnored var openSoundInputSettings: @MainActor () -> Void = Permissions.openSoundInputSettings
     /// History could not keep the take (or its recording) now ending. Said
     /// inside the take's one notice, by `takeEndingNotice`.
     @ObservationIgnored private var takeSaveNotice: TakeSaveNotice?
@@ -2715,6 +2724,7 @@ public final class AppState {
             cameraSwitchOn: initialCameraSwitchOn,
             userPreference: environment.defaults.object(forKey: Self.learnsYourLipsKey) as? Bool
         )
+        microphoneLevelDriver = environment.microphoneLevelDriver
         let quieterSoundController = QuieterSoundController(
             driver: environment.soundVolumeDriver,
             note: try? environment.paths.volumeNote()
@@ -3476,6 +3486,7 @@ public final class AppState {
                     self?.beginRambleSessionTracking(
                         sessionID: self?.controller?.currentSessionID?.rawValue ?? UUID()
                     )
+                    self?.noteTakeLevel()
                     self?.captureFieldContextIfEnabled()
                     self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.controller?.takeTarget)
                     self?.warmEngineUnderVoice()
@@ -3680,11 +3691,12 @@ public final class AppState {
                     }
                     self.countUnrecognized()
                     guard leftOutByLock else { return true }
-                    let notice = DictationNotice(
+                    let usual = DictationNotice(
                         kind: .info,
                         message: L10n.mac("Your voice wasn’t heard. The recording stays only until you quit Ramble."),
                         wordsDidNotLand: true
                     )
+                    let notice = self.explainSilence(usual, isDeadSilent: false) ?? usual
                     if self.dictationState == .idle {
                         self.notify(notice)
                     } else if !isLate {
@@ -3790,6 +3802,9 @@ public final class AppState {
             controller.historyEndsWithApp = { [weak self] in self?.historyRetention == .never }
             controller.amendTakeNotice = { [weak self] notice in
                 self?.takeEndingNotice(notice) ?? notice
+            }
+            controller.explainSilence = { [weak self] usual, isDeadSilent in
+                self?.explainSilence(usual, isDeadSilent: isDeadSilent)
             }
             // Resolved again as the take ends, by the rule its key-down used.
             controller.microphoneName = { [weak self] in
@@ -4353,7 +4368,8 @@ public final class AppState {
             insertionFailure: said.insertionFailure,
             isOtherVoice: said.isOtherVoice,
             holdReason: said.holdReason,
-            readAgainSession: said.readAgainSession
+            readAgainSession: said.readAgainSession,
+            offersLouderMicrophone: said.offersLouderMicrophone
         )
     }
 
@@ -6378,6 +6394,9 @@ public final class AppState {
         }
         noticeActionPresenter?.onNoticeAction = { [weak self] session in
             self?.readAgainFromNotice(session: session)
+        }
+        noticeActionPresenter?.onLouderMicrophone = { [weak self] in
+            Task { await self?.turnUpMicrophone() }
         }
         voiceOfferPresenter?.onVoiceOfferAction = { [weak self] kind in
             self?.openVoiceOffer(kind)

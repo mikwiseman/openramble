@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble sema’ leħen, mhux tpespis. Darb’oħra, iktar baxx.";
 "Teach my whisper" = "Għallem it-tpespis tiegħi";
 "Whisper, and Ramble writes it." = "Pespes, u Ramble jiktbu.";
+"Microphone level" = "Livell tal-mikrofonu";
+"Your microphone is at %@. Turn it up, or come closer." = "Il-mikrofonu tiegħek qiegħed fuq %@. Għollih, jew ersaq eqreb.";
+"Turn it up" = "Għollih";
+"Too quiet to hear. Your microphone is at %@." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@.";
