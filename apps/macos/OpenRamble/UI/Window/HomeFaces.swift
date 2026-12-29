@@ -89,9 +89,10 @@ enum HomeFaces {
     static let gap: CGFloat = 12
     static let widest: CGFloat = 340
 
-    /// In a low window, and under a card that needs the person, the pictures give way.
-    static func picture(in sheet: CGFloat, hasCard: Bool) -> CGFloat? {
-        switch sheet - (hasCard ? 190 : 0) {
+    /// In a low window the pictures give way to what needs the person: a card above
+    /// them, and what the lips ask or wait for.
+    static func picture(in sheet: CGFloat, hasCard: Bool, hasMore: Bool = false) -> CGFloat? {
+        switch sheet - (hasCard ? 190 : 0) - (hasMore ? 50 : 0) {
         case 640...: 124
         case 560...: 88
         default: nil
@@ -102,15 +103,22 @@ enum HomeFaces {
 struct HomeFacesView: View {
     var state: AppState
     let window: WindowModel
-    let picture: CGFloat?
+    /// How tall the sheet is, and whether a card stands above these two.
+    let sheet: CGFloat
+    let hasCard: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         let hasOnlyMe = state.isDiarizationModelAvailable || state.voiceLockEnabled
         let hasLips = state.showsReadsMyLipsSetting
+        let help = hasLips ? state.lipsHelp : .nothing
+        let picture = HomeFaces.picture(
+            in: sheet, hasCard: hasCard, hasMore: window.asksAboutLips || help != .nothing
+        )
         VStack(alignment: .leading, spacing: HomeFaces.gap) {
             HStack(alignment: .top, spacing: HomeFaces.gap) {
-                if hasOnlyMe { onlyMe }
-                if hasLips { lips }
+                if hasOnlyMe { onlyMe(picture) }
+                if hasLips { lips(picture, help) }
             }
             .fixedSize(horizontal: false, vertical: true)
             .disabled(state.dictationState != .idle)
@@ -126,9 +134,11 @@ struct HomeFacesView: View {
         }
         .frame(maxWidth: 2 * HomeFaces.widest + HomeFaces.gap, alignment: .leading)
         .padding(.top, hasOnlyMe || hasLips ? 26 : 0)
+        .animation(still ? nil : Bauspiel.Motion.move, value: window.asksAboutLips)
+        .animation(still ? nil : Bauspiel.Motion.move, value: picture)
     }
 
-    private var onlyMe: some View {
+    private func onlyMe(_ picture: CGFloat?) -> some View {
         FaceCard(
             title: HearsChoice.onlyMe.title(),
             line: L10n.mac("Helps keep other voices out."),
@@ -140,9 +150,8 @@ struct HomeFacesView: View {
         } foot: { EmptyView() }
     }
 
-    private var lips: some View {
-        let help = state.lipsHelp
-        return FaceCard(
+    private func lips(_ picture: CGFloat?, _ help: LipsHelp) -> some View {
+        FaceCard(
             title: ReadsMyLipsCopy.title,
             line: L10n.mac("For whispers while others talk. In English."),
             picture: .mouth, tall: picture,

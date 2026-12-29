@@ -27,7 +27,11 @@ struct HomePage: View {
             )
             let hasCard = need != nil || showsWhatsNew
             let field = HomeLayout.days(in: sheet, hasCard: true, words: words?.height)
-            PageWithFoot(foot: HomeLayout.foot(days: field)) {
+            // A question is read to its end, and its buttons are seen: in a low window
+            // the days wait for the answer.
+            let showsDays = !window.asksAboutLips || isTaking
+                || HomeLayout.hasRoom(for: words?.height ?? 0, in: sheet)
+            PageWithFoot(foot: showsDays ? HomeLayout.foot(days: field) : max(24, shape.lift)) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         HomeSentence(state: state)
@@ -44,7 +48,7 @@ struct HomePage: View {
                         }
                         if !isTaking {
                             HomeFacesView(
-                                state: state, window: window, picture: HomeFaces.picture(in: sheet, hasCard: hasCard)
+                                state: state, window: window, sheet: sheet, hasCard: hasCard
                             )
                             .transition(.opacity)
                         }
@@ -69,9 +73,10 @@ struct HomePage: View {
                 // It stays where it is while the person speaks, so the reeds of
                 // the days do not grow again after every dictation.
                 HomeFoot(state: state, window: window, field: field)
-                    .opacity(isTaking ? 0 : 1)
-                    .allowsHitTesting(!isTaking)
-                    .accessibilityHidden(isTaking)
+                    .opacity(isTaking || !showsDays ? 0 : 1)
+                    .allowsHitTesting(!isTaking && showsDays)
+                    .accessibilityHidden(isTaking || !showsDays)
+                    .animation(still ? nil : Bauspiel.Motion.move, value: showsDays)
             }
             .overlay(alignment: .bottom) {
                 if isTaking {
