@@ -15,6 +15,17 @@
       <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.72.0/OpenRamble-0.72.0.dmg" length="64227565" type="application/octet-stream" sparkle:edSignature="9dLdOQGoNLMAkXUOityBZ9fw7JowYwD41nmyAG90AQ2C+HUmBVCJ5VtM7A/I5heg1AhX/1U8jsa75c1QMybIAQ==" />
     </item>
     <item>
+      <title>0.75.4</title>
+      <pubDate>Tue, 29 Dec 2026 15:20:37 +0300</pubDate>
+      <sparkle:version>155.5</sparkle:version>
+      <sparkle:shortVersionString>0.75.4</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:channel>early</sparkle:channel>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <description>&lt;h2&gt;Ramble 0.75.4&lt;/h2&gt;&lt;p&gt;A small early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Whispering needs no switch any more.&lt;/strong&gt; If you whisper in English without the better model for it, Ramble offers it, with its size.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;The first minutes are five short steps:&lt;/strong&gt; hello, the microphone, the cursor, your first sentence, and the same in a whisper.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;A sentence was too quiet, or didn&amp;#x27;t sound like you?&lt;/strong&gt; The first tries now say so, and what helps.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Lock your Mac, and the dictation ends.&lt;/strong&gt; Your words wait for you.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Mouse buttons can start the next dictation right away,&lt;/strong&gt; and stopping hands-free no longer cuts off the one after it.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Ramble tells you&lt;/strong&gt; when the microphone cut out while you spoke, and when you let go of the key too early.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;A very short press no longer makes Ramble quit,&lt;/strong&gt; and a keyboard shortcut no longer erases what you just said.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Whisper beside people&lt;/strong&gt; stays off until you turn it on. With it on, a MacBook can miss your first word. The repair comes in the next version.&lt;/li&gt;&lt;/ul&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-155.5/OpenRamble-0.75.4.dmg" length="26888500" type="application/octet-stream" sparkle:edSignature="4NX7g3JHFanyRcgsCThIY0xevV3mazG0Q1JKq/UCJqksYCHL4nmExTBQK0sjx056h8KNmf0uD+ODEqKFStsfBQ==" />
+    </item>
+    <item>
       <title>0.75.3</title>
       <pubDate>Tue, 29 Dec 2026 14:31:09 +0300</pubDate>
       <sparkle:version>155.4</sparkle:version>
@@ -35,17 +46,6 @@
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
       <description>&lt;h2&gt;Ramble 0.75.2&lt;/h2&gt;&lt;p&gt;A small early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;The whisper lesson no longer gets stuck at 0%.&lt;/strong&gt; If Ramble still hears your voice, just go on whispering, also beside a fan or quiet music.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;New since 0.75: Ramble tells you when your microphone stands too low for a whisper, and one click turns it up.&lt;/p&gt;</description>
       <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-155.3/OpenRamble-0.75.2.dmg" length="26537082" type="application/octet-stream" sparkle:edSignature="JlzbodAHtKSUSr/bOtM+uahjzSlSovx4FjA9k9EPCnD6lvPCrLaMiGvozfSK6rzYLO7svR/UeQKPh3cZyKDxAg==" />
-    </item>
-    <item>
-      <title>0.75.1</title>
-      <pubDate>Tue, 29 Dec 2026 12:57:44 +0300</pubDate>
-      <sparkle:version>155.2</sparkle:version>
-      <sparkle:shortVersionString>0.75.1</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:channel>early</sparkle:channel>
-      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description>&lt;h2&gt;Ramble 0.75.1&lt;/h2&gt;&lt;p&gt;A small early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Ramble tells you when your microphone stands too low for a whisper,&lt;/strong&gt; and one click turns it up. The control is in Settings → Dictation, under the microphone. Ramble never moves it without your click.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;New since 0.75: one click teaches Ramble a whisper that waited for you, and &lt;strong&gt;Try it&lt;/strong&gt; in Settings → Dictation lets you try a whisper and your lips.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-155.2/OpenRamble-0.75.1.dmg" length="25488488" type="application/octet-stream" sparkle:edSignature="dFJZIYq6vU+d/75DEoPPxfSH6NG8AnpUcVt9fZpxOqQeAkkx1BenJmJsiHW3uq3J9woo/PqnB1RXhupIvycBBQ==" />
     </item>
   </channel>
 </rss>
