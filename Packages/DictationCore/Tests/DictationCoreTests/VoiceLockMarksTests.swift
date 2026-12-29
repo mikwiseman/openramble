@@ -656,7 +656,7 @@ final class VoiceLockMarksTests: XCTestCase {
         let stillAnchor = anchorOnly.removingMark(in: .anchorClean)
         XCTAssertEqual(stillAnchor.prototypes.map(\.slot), [.anchorClean])
 
-        // "Forget my voice" (store.clear) removes everything.
+        // "Delete my voice" (store.clear) removes everything.
         try store.clear()
         XCTAssertTrue(store.loadAll().isEmpty)
         XCTAssertNil(store.load())

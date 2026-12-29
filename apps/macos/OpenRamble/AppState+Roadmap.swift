@@ -210,9 +210,9 @@ extension AppState {
         notify(DictationNotice(
             kind: .info,
             message: trimmed.isEmpty
-                ? L10n.tr("The draft was empty and was removed.")
+                ? L10n.tr("The unfinished dictation was empty, so it was deleted.")
                 : [
-                    isInHistory ? L10n.mac("The draft is back in Ramble.") : nil,
+                    isInHistory ? L10n.mac("The unfinished dictation is back in Ramble.") : nil,
                     isCopied ? L10n.tr("Copied to this Mac only.") : nil,
                 ].compactMap { $0 }.joined(separator: " ")
         ))
@@ -431,7 +431,7 @@ extension AppState {
         guard let words = shaped.shaped, words != original else {
             shapeProblem = ShapeProblem(
                 entryID: entry.id,
-                message: L10n.tr("Couldn’t shape this dictation. Your words are unchanged.")
+                message: L10n.tr("Couldn’t rewrite this dictation. Your words are unchanged.")
             )
             return
         }
@@ -545,7 +545,7 @@ extension AppState {
             persistMomentFlags()
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Moment marked at %@.", flag.formattedTimestamp)
+                message: L10n.tr("Bookmark added at %@.", flag.formattedTimestamp)
             ))
             return flag
         }

@@ -3,7 +3,8 @@ import Foundation
 /// Why the unified hold-for-review rule kept a recognized dictation as a
 /// reviewable local draft instead of auto-pasting or silently erasing it.
 ///
-/// Mirrors `ramble_core::draft_hold::DraftHoldReason` bit-for-bit.
+/// Mirrors `ramble_core::draft_hold::DraftHoldReason` bit-for-bit, except for `onlyLips`,
+/// which needs the camera that only the Mac app has.
 public enum DraftHoldReason: String, Codable, Sendable, Equatable, CaseIterable {
     /// Speaker similarity is below the bystander floor (`< 0.28`) or an
     /// explicit bystander check (`OthersOnly` / paired silence) fired.
@@ -24,6 +25,8 @@ public enum DraftHoldReason: String, Codable, Sendable, Equatable, CaseIterable 
     /// softer than `UsualVoice`/lesson, or `< -45 dBFS` without a baseline)
     /// and speaker match did not clear the elevated quiet confirmation floor.
     case veryQuietAmbiguous
+    /// Nobody was heard: a guess of the lips alone (`OnlyLips`). The rule below never says so.
+    case onlyLips
 }
 
 /// Core 3-state disposition for every recognized take under Voice Lock:
@@ -416,6 +419,8 @@ public enum DraftHoldRule {
         // Why Ramble doubts is its own affair. What to know is the same each time.
         case .borderlineSimilarity, .shortUtteranceUncertain, .unverifiedWhisper, .microphoneChanged, .veryQuietAmbiguous:
             return L10n.tr("Ramble isn’t sure that was you. Not pasted.")
+        case .onlyLips:
+            return L10n.tr("Only a guess from your lips. Not pasted.")
         }
     }
 }

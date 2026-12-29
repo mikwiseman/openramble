@@ -1,7 +1,7 @@
 import LocalASR
 import XCTest
 
-/// What "Learn my voice" downloads, once and only when it is asked for.
+/// What "Learn from my dictations" downloads, once and only when it is asked for.
 final class LessonTeacherManifestTests: XCTestCase {
     func testTheBundledTeacherIsValidAndItsOwnDownload() throws {
         let teacher = try ModelManifest.bundledLessonTeacher()

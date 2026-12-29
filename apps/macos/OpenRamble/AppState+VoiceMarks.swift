@@ -91,13 +91,19 @@ extension AppState {
             var feedback: VoiceLockTeachingFeedback?
 
             let ring = VoiceLockTeachingRing()
-            let source = MicrophoneAudioSource(preferredInputDeviceID: self.preferredInputDeviceID)
+            let input = self.preferredInputDeviceID
+            let source = LessonMicrophone(preferredInputDeviceID: input)
+            self.voiceLockTeachingSource = source
+            defer {
+                source.stop()
+                if self.voiceLockTeachingSource === source {
+                    self.voiceLockTeachingSource = nil
+                }
+            }
             do {
-                try source.start(
-                    onBlock: { block in ring.append(block.samples) },
-                    onFailure: { _ in }
-                )
+                try await source.start { block in ring.append(block.samples) }
             } catch {
+                guard !Task.isCancelled else { return }
                 self.voiceLockTeachingState = .listening(
                     enrolledSeconds: enrolled,
                     requiredSeconds: required,
@@ -107,13 +113,7 @@ extension AppState {
                 )
                 return
             }
-            self.voiceLockTeachingSource = source
-            defer {
-                source.stop()
-                if self.voiceLockTeachingSource === source {
-                    self.voiceLockTeachingSource = nil
-                }
-            }
+            guard !Task.isCancelled else { return }
 
             var lastVoicedAt = Date()
             var piece = VoiceLockLessonPiece()
@@ -257,6 +257,8 @@ extension AppState {
         }
         voiceLockProfiles[key] = profile
         voiceLockProfile = profile
+        // A whisper is taught now, or taken away with all that was heard of it.
+        shortWhispers = nil
         return true
     }
 }

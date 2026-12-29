@@ -116,7 +116,7 @@ async function fresh() {
 test("a first visit asks before it downloads anything", async () => {
   await page.goto(`${home}?lang=en`);
   await stage("away");
-  assert.equal(await page.textContent("#headline"), "Think out loud in a loud room.");
+  assert.equal(await page.textContent("#headline"), "Talk instead of typing.");
   assert.equal(await page.textContent("#small"), "The speech model is 489 MB, downloaded once and kept in this browser. No account.");
   assert.equal(await page.isVisible("#record"), false);
   assert.deepEqual(outside, []);
@@ -575,7 +575,7 @@ test("the words that a shape leaves out outlast a reload, a dictation and a chan
   const [first, second] = (await words()).split("\n\n");
   assert.equal(first, said);
   assert.match(second, SAID);
-  assert.equal(await page.textContent("#shape option"), "Shape");
+  assert.equal(await page.textContent("#shape option"), "Rewrite");
   assert.equal(await page.isVisible("#restore"), false);
 
   // Words that somebody has changed are that person's own. The first ones are one press away.
@@ -657,7 +657,7 @@ test("words that come while a shape is made, or while somebody writes, take noth
   assert.match(now.slice(before.length + 8), SAID);
   assert.equal(await page.evaluate(() => localStorage.getItem("ramble-text")), now);
   assert.equal(await page.inputValue("#shape"), "");
-  assert.equal(await page.textContent("#shape option"), "Shape");
+  assert.equal(await page.textContent("#shape option"), "Rewrite");
   await page.fill("#paper", before);
 });
 

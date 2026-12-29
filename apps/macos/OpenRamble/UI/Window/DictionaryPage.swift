@@ -62,7 +62,7 @@ struct DictionaryPage: View {
     @ViewBuilder
     private var content: some View {
         if list.total == 0 {
-            Text(L10n.mac("Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address."))
+            Text(L10n.mac("Add a name that Ramble gets wrong. Or a shortcut: say “my email”, and Ramble writes your email address."))
                 .written(WindowType.lead, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         } else if list.rows.isEmpty {
@@ -290,6 +290,7 @@ private struct DictionaryField: View {
         field
             .textFieldStyle(.plain)
             .written(WindowType.text)
+            .modifier(PaleHint(isEmpty: text.isEmpty))
             .focused(focus, equals: place)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -340,10 +341,10 @@ private struct DictionaryRow: View {
                     .written(WindowType.textStrong)
                     .lineLimit(2)
                 if row.isTextOnly {
-                    Text(L10n.tr("text only"))
+                    Text(L10n.tr("spelling only"))
                         .written(WindowType.small, Bauspiel.Palette.caption)
                         .fixedSize()
-                        .help(L10n.tr("Changes only how it is written, not what Ramble hears"))
+                        .help(L10n.tr("Changes only the spelling, not what Ramble hears"))
                 }
             }
             .padding(.leading, 14)
@@ -464,16 +465,16 @@ private struct SpokenCommands: View {
             Text(L10n.tr("Spoken commands"))
                 .written(WindowType.textStrong)
                 .accessibilityAddTraits(.isHeader)
-            Text(L10n.tr("Clean-up and spoken commands work when you speak English or Russian."))
+            Text(L10n.tr("These work when you speak English or Russian. So does leaving out “um” and repeated words."))
                 .written(WindowType.small, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
                 .padding(.bottom, 8)
-            command(L10n.tr("“Scratch that”"), L10n.mac("Takes back what you just said"))
-            command(L10n.tr("“New line”"), L10n.mac("Goes on in the next line"))
-            command(L10n.tr("“New paragraph”"), L10n.mac("Starts a paragraph"))
-            command(L10n.tr("“Bullet point”"), L10n.mac("Starts a point of a list"))
-            command(L10n.tr("“Send it”"), L10n.mac("Presses Return, where you allow it"))
+            command(L10n.tr("“Scratch that”"), L10n.mac("Deletes what you just said"))
+            command(L10n.tr("“New line”"), L10n.mac("Starts a new line"))
+            command(L10n.tr("“New paragraph”"), L10n.mac("Starts a new paragraph"))
+            command(L10n.tr("“Bullet point”"), L10n.mac("Adds a bullet point"))
+            command(L10n.tr("“Send it”"), L10n.mac("Presses Return, in the apps you choose"))
         }
     }
 
@@ -506,9 +507,9 @@ private struct DictionaryHabits: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SwitchRow(title: L10n.mac("Learn the words I fix by hand"), isOn: state.binding(\.learnFromEdits))
+            SwitchRow(title: L10n.mac("Learn from the words I correct"), isOn: state.binding(\.learnFromEdits))
             SwitchRow(
-                title: L10n.mac("Read the field I dictate into, to spell its names right"),
+                title: L10n.mac("Read the text where I dictate, to spell names right"),
                 isOn: state.binding(\.useFieldContext)
             )
             Text(L10n.tr("Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac."))

@@ -57,7 +57,7 @@ public final class OreWhisperOwnerPlace: @unchecked Sendable {
 /// - Mode `0600`, excluded from backups via `LocalFile.writeOutOfBackup(_:to:)`.
 /// - Zero sound and zero voiceprint; never creates an empty file before the first take.
 /// - Generation-checked so an in-flight background write cannot commit after
-///   "Forget my voice" or "Delete all".
+///   "Delete my voice" or "Delete all".
 public final class OreWhisperOwnerPlaceStore: @unchecked Sendable {
     public static let fileName = ThreeMicSettings.whisperOwnerPlaceFileName
 

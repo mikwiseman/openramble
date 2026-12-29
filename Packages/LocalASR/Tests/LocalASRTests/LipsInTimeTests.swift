@@ -100,6 +100,62 @@ final class LipsInTimeTests: XCTestCase {
         }
     }
 
+    /// What a whisper waits for after the system took the models' pages back, and what it
+    /// costs to bring them into memory when the key goes down. Four takes of each film: twice
+    /// with everything still in memory, twice after all three files were dropped from it.
+    ///
+    /// Run it on this commit and on the one before it. There the line with `wake` has to go.
+    /// To see a Mac with less memory, let another program hold the rest of it meanwhile.
+    func testAWhisperAfterTheSystemTookTheModelsBack() async throws {
+        let named = ProcessInfo.processInfo.environment
+        guard let lips = named["OPENRAMBLE_TEST_LIPS"].flatMap(LipReadingPolicy.LocalModelPath.init),
+              let voice = named["OPENRAMBLE_TEST_VOICE"], let english = named["OPENRAMBLE_TEST_ENGLISH_EAR"],
+              let folder = named["OPENRAMBLE_TEST_FILMS"] else {
+            throw XCTSkip("set OPENRAMBLE_TEST_LIPS, _VOICE, _ENGLISH_EAR and _FILMS")
+        }
+        let transcriber = LocalTranscriber(), voiceFolder = URL(fileURLWithPath: voice)
+        let ear = CohereSecondEar(file: URL(fileURLWithPath: english), published: CohereSecondEar.published) { OreScribeReader($0) }
+        try await transcriber.prepare(modelDirectory: voiceFolder)
+        let isWhole = await withCheckedContinuation { done in ear.prepare { done.resume(returning: $0) } }
+        XCTAssertTrue(isWhole, "not a published English model")
+        let joiner = NotingJoiner(makeOreLipPieceJoiner(modelPath: lips, personal: nil, transcriber: transcriber))
+        let voices = try FileManager.default.contentsOfDirectory(at: voiceFolder, includingPropertiesForKeys: nil)
+        let files = try [("English", URL(fileURLWithPath: english)), ("lips", URL(fileURLWithPath: lips.path))].map { try MappedFile($0, $1) }
+            + voices.filter { $0.pathExtension == "gguf" }.map { try MappedFile("Voice 5.1", $0) }
+        let films = try FileManager.default.contentsOfDirectory(atPath: folder).filter { $0.hasSuffix(".lip") }.sorted()
+        XCTAssertFalse(films.isEmpty)
+        watched = files
+        for (n, name) in (films.prefix(1) + films).enumerated() {
+            let film = try Film(folder: URL(fileURLWithPath: folder), name: String(name.dropLast(4)))
+            for round in 0..<4 {
+                let isDropped = round % 2 == 1
+                if isDropped { files.forEach { $0.drop() } }
+                let before = files.map(\.share), read = DiskReads.now()
+                let took = try await take(film.softer(10 * n + round + 1), transcriber: transcriber, ear: ear, joiner: joiner)
+                print(String(
+                    format: "models %@: film %.1f s, ms after the key: Voice 5.1 %.0f, lips %@, text %.0f, lips counted: %@, "
+                        + "read %.0f MB while the key was held, %.0f MB after it, in memory before the key: %@, when it came up: %@%@",
+                    isDropped ? "dropped" : "in memory", film.seconds, took.voice,
+                    took.lips.map { String(format: "%.0f", $0) } ?? "never", took.text, took.sawLips ? "yes" : "no",
+                    took.readAtKey - read, DiskReads.now() - took.readAtKey,
+                    zip(files, before).map { "\($0.name) \(Int($1 * 100))%" }.joined(separator: " "),
+                    zip(files, took.shares).map { "\($0.name) \(Int($1 * 100))%" }.joined(separator: " "),
+                    n == 0 ? " (warming up)" : ""
+                ))
+            }
+        }
+        // What every other dictation pays for it: all of the file is there already.
+        for _ in 0..<3 {
+            let begun = ContinuousClock.now
+            ear.prepare()
+            _ = await withCheckedContinuation { done in ear.prepare { done.resume(returning: $0) } }
+            print(String(format: "bringing the English model back where nothing is missing: %.1f ms", begun.duration(to: .now) / .milliseconds(1)))
+        }
+    }
+
+    /// The files whose share in memory `take` notes when the key comes up.
+    private var watched: [MappedFile] = []
+
     /// A made-up voice, heard in every 80 ms. Without those steps the reading that follows a
     /// voice gives no answer at all.
     private static func somebody(in sound: [Float]) throws -> SpeakerConditioning {
@@ -111,6 +167,7 @@ final class LipsInTimeTests: XCTestCase {
 
     private struct Took {
         var voice = 0.0, lips: Double?, text = 0.0, sawLips = false, followed: String?
+        var readAtKey = 0.0, shares: [Double] = []
     }
 
     private func take(
@@ -168,9 +225,12 @@ final class LipsInTimeTests: XCTestCase {
         controller.onTakeSigns = { took.sawLips = $0.sawLips }
         controller.onStateChange = { if $0 == .inserting, written == nil { written = .now } }
         joiner?.answered.clear()
+        // As the app does it when the key goes down.
         ear.prepare()
+        transcriber.readAheadImmediately()
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         try await until { joiner == nil ? controller.state == .listening : camera.isOver() }
+        (took.readAtKey, took.shares) = (DiskReads.now(), watched.map(\.share))
         let key = ContinuousClock.now
         controller.stop(releasedAt: key)
         try await until { controller.state == .idle }
@@ -212,6 +272,64 @@ private struct Film: Sendable {
     }
 }
 
+/// How much of a file is in memory, also of the parts that a model has open.
+private final class MappedFile {
+    let name: String
+    private let file: FileHandle, path: String, start: UnsafeMutableRawPointer, size: Int
+
+    init(_ name: String, _ url: URL) throws {
+        (file, path) = (try FileHandle(forReadingFrom: url), url.resolvingSymlinksInPath().path)
+        size = Int(try file.seekToEnd())
+        guard let start = mmap(nil, size, PROT_READ, MAP_SHARED, file.fileDescriptor, 0), start != MAP_FAILED else {
+            throw CocoaError(.fileReadUnknown)
+        }
+        (self.name, self.start) = (name, start)
+    }
+
+    deinit { munmap(start, size) }
+
+    var share: Double {
+        let page = Int(getpagesize()), count = (size + page - 1) / page
+        #if canImport(Darwin)
+        var pages = [CChar](repeating: 0, count: count)
+        #else
+        var pages = [UInt8](repeating: 0, count: count)
+        #endif
+        guard mincore(start, size, &pages) == 0 else { return -1 }
+        return Double(pages.count { $0 & 1 != 0 }) / Double(count)
+    }
+
+    /// As the system does it when memory is short.
+    func drop() {
+        #if canImport(Darwin)
+        msync(start, size, MS_INVALIDATE)
+        #else
+        // Linux keeps every page that a program still has open, so the models let go of theirs first.
+        for line in (try? String(contentsOfFile: "/proc/self/maps", encoding: .utf8))?.split(separator: "\n") ?? [] where line.hasSuffix(path) {
+            let ends = line.prefix { $0 != " " }.split(separator: "-").compactMap { UInt(String($0), radix: 16) }
+            madvise(UnsafeMutableRawPointer(bitPattern: ends[0]), Int(ends[1] - ends[0]), MADV_DONTNEED)
+        }
+        posix_fadvise(file.fileDescriptor, 0, 0, POSIX_FADV_DONTNEED)
+        #endif
+    }
+}
+
+/// What this process has read from the disk, in MB. Pages of mapped files count, too.
+private enum DiskReads {
+    static func now() -> Double {
+        #if canImport(Darwin)
+        var usage = rusage_info_v4()
+        let status = withUnsafeMutablePointer(to: &usage) {
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0) }
+        }
+        return status == 0 ? Double(usage.ri_diskio_bytesread) / 1e6 : -1
+        #else
+        let lines = (try? String(contentsOfFile: "/proc/self/io", encoding: .utf8))?.split(separator: "\n") ?? []
+        return lines.first { $0.hasPrefix("read_bytes") }.flatMap { Double($0.split(separator: " ")[1]) }.map { $0 / 1e6 } ?? -1
+        #endif
+    }
+}
+
 /// When something happened for the last time.
 private final class Moment: @unchecked Sendable {
     private let lock = NSLock()
@@ -228,6 +346,7 @@ private struct NotingJoiner: LipPieceJoining {
     init(_ real: any LipPieceJoining) { self.real = real }
 
     var isReady: Bool { get async { await real.isReady } }
+    func wake() async { await real.wake() }
     func beginTake(session: DictationSessionID, gridStart: Double) async { await real.beginTake(session: session, gridStart: gridStart) }
     func feedCut(_ cut: LipCutFrame, session: DictationSessionID) async { await real.feedCut(cut, session: session) }
     func cancelTake(session: DictationSessionID) async { await real.cancelTake(session: session) }

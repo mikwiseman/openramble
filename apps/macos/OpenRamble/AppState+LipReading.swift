@@ -72,18 +72,19 @@ extension AppState {
         LipsQuestion(
             bytes: voicePack.download(of: missingLipsModels).total,
             asksForCamera: LipsCamera(screenCameraPermission, isDictating: false) == .ask,
-            isOnlyMe: isVoiceLockActive, knowsVoice: knowsVoice
+            isOnlyMe: isVoiceLockActive, first: .init(lipsNeedFirst, knowsVoice: knowsVoice)
         )
     }
 
     /// The person wants their lips read, and everything that this needs comes along.
-    /// - Returns: Whether Ramble has to learn their voice first.
-    func turnOnLips() -> Bool {
+    /// - Returns: Where they go first, as in `lipsNeedFirst`.
+    func turnOnLips() -> WindowRequest? {
         readsMyLips = true
         // Also where the switch was on already, and something beside it was off.
         switchOnWhatTheLipsNeed()
         fetchLipsModels()
-        return !isVoiceLockActive && writeOnlyMe(true)
+        if !isVoiceLockActive { _ = writeOnlyMe(true) }
+        return lipsNeedFirst
     }
 
     /// What is on its way only for the lips stops. What is here stays.
@@ -108,7 +109,7 @@ extension AppState {
     /// What the card of the lips says under its name.
     var lipsHelp: LipsHelp {
         var facts = LipsHelp.Facts()
-        facts.isOn = isLipReadingSwitchActive
+        facts.isOn = isLipReadingSwitchActive && !lipsRest
         guard facts.isOn else { return .nothing }
         facts.isCameraRefused = lacksLipsCamera
         // Both files are one bar, also when the first of them is here already.
@@ -155,7 +156,8 @@ extension AppState {
     /// somebody dictates. It is asked here, once the engine is there.
     func askForLipsCamera() {
         lipsCameraWaits = false
-        guard isLipReadingSwitchActive else { return }
+        // While they rest they need no camera. They ask when "Only me" brings them back.
+        guard isLipReadingSwitchActive, !lipsRest else { return }
         switch LipsCamera(refreshScreenRecordingPermissions(), isDictating: dictationState != .idle) {
         case .ask: requestScreenCameraAccessForPreview()
         case .askLater: lipsCameraWaits = true
@@ -231,7 +233,8 @@ extension AppState {
         guard lipReadingBuildEnabled else { return false }
         let ownFile = defaults.string(forKey: Self.eyesModelPathKey)?.trimmingCharacters(in: .whitespacesAndNewlines)
         return readsMyLips || knowsYourMouth || voicePack.canHave(.lips) || voicePack.canHave(.lipReader)
-            || installedLipReader != nil || ownFile?.isEmpty == false || transcriber?.resolvedEyesModelPath != nil
+            || learnsYourLipsSummary.hasAnyStoredSums || installedLipReader != nil || ownFile?.isEmpty == false
+            || transcriber?.resolvedEyesModelPath != nil
     }
 
     /// Whether Settings shows the separate "Learn my lips" row directly under
@@ -332,7 +335,7 @@ extension AppState {
                 isPlatformSupported: false
             )
         }
-        guard defaults.bool(forKey: Self.lipReadingEnabledKey) else {
+        guard defaults.bool(forKey: Self.lipReadingEnabledKey), lipsMaySee else {
             return EyesHintsPolicy.Configuration(
                 isSwitchOn: false,
                 isPlatformSupported: true
@@ -530,7 +533,9 @@ extension AppState {
     func lipReadingSource() -> LipReadingSource? {
         // The lips take part only in a whisper that the MacBook aims at. While it doesn't,
         // the row says so, and then the camera stays shut, too.
-        guard isLipReadingSwitchActive, isTrying(.aimAtMe) else { return nil }
+        // A line that is read from the screen only shows whose mouth it is (`ReadingLesson`).
+        let isRead = isReadingForLips
+        guard isLipReadingSwitchActive, isRead || !isReadingLines && lipsMaySee && isTrying(.aimAtMe) else { return nil }
         // Never run the legacy post-hoc lip reader when Eyes is active for the take.
         if EyesHintsPolicy.shouldOpenCamera(eyesHintsConfiguration()) == .capture { return nil }
         let config = lipReadingConfiguration()
@@ -539,11 +544,11 @@ extension AppState {
             return nil
         }
 
-        let camera = resolvedLipCamera(for: .legacyLipReader)
+        let camera = lessonCamera(resolvedLipCamera(for: .legacyLipReader))
         let offsetTracker = resolvedCameraOffsetTracker()
         let cameraClockOffset = currentCameraClockOffsetSeconds(using: offsetTracker)
-        let joiner = resolvedLipJoiner(for: modelPath)
-        let voiceMatcher = resolvedLipVoiceMatcher(for: modelPath)
+        let joiner = isRead ? UnavailableLipPieceJoiner() : resolvedLipJoiner(for: modelPath)
+        let voiceMatcher = isRead ? nil : resolvedLipVoiceMatcher(for: modelPath)
         let coordinator = resolvedLipTakeCoordinator()
         let currentKeyboard = keyboardLanguages().current
         let noFaceVoiceProvider: (@Sendable ([Float], Int) async -> LipVoiceMatchGate.VoiceLikeness?)?
@@ -655,7 +660,7 @@ extension AppState {
         return camera
     }
 
-    private func resolvedLipJoiner(for modelPath: LipReadingPolicy.LocalModelPath) -> any LipPieceJoining {
+    func resolvedLipJoiner(for modelPath: LipReadingPolicy.LocalModelPath) -> any LipPieceJoining {
         if let cached = lipJoinerStorage, cached.path == modelPath.path {
             return cached.joiner
         }
@@ -665,7 +670,7 @@ extension AppState {
         } else if let localTranscriber = transcriber as? LocalTranscriber {
             created = makeOreLipPieceJoiner(
                 modelPath: modelPath,
-                personal: (try? paths.models()).map(PersonalLips.init(inModels:)),
+                personal: personalLips,
                 transcriber: localTranscriber
             )
         } else {
@@ -846,7 +851,12 @@ extension AppState {
         }
         // The folder holds nothing else, and an engine that was stopped while it
         // wrote its cache leaves a piece there that no list of names knows.
-        let isDone = (try? paths.lipSums()).map { delete(files: [], folders: [$0], keys: [], for: .forgetLips) } ?? false
+        lipLesson?.leave()
+        lipLesson = nil
+        let lesson = [personalLips?.root].compactMap(\.self)
+        let isDone = (try? paths.lipSums()).map {
+            delete(files: [], folders: [$0] + lesson, keys: [], for: .forgetLips)
+        } ?? false
         if !isDone {
             // Nothing may go on from what is still there.
             (lipLearnerStorage, lipLearnCoordinatorStorage, cameraOffsetTrackerStorage) = (nil, nil, nil)
@@ -874,7 +884,7 @@ extension AppState {
         learnsYourLipsSummary = LearnLipsSummary(
             learnedSeconds: base.learnedSeconds,
             isPersonalMapInUse: base.isPersonalMapInUse && mayPersonalizeLips && lipLearningConfiguration().isActive,
-            hasAnyStoredSums: base.hasAnyStoredSums || anyOnDisk
+            hasAnyStoredSums: base.hasAnyStoredSums || anyOnDisk || personalLips?.isThere == true
         )
     }
 

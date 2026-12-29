@@ -121,10 +121,27 @@ enum CaptureInputs {
     /// open; else a new I/O proc, unless the device is one it does not carry;
     /// then the engine, which is exactly what every take used before.
     static func open(_ device: AudioDeviceID?) throws -> any CaptureInput {
+        try open(device, followsFirstChannel: false)
+    }
+
+    /// See `HALCaptureInput.followTheFirstChannel`.
+    static func open(_ device: AudioDeviceID?, followsFirstChannel: Bool) throws -> any CaptureInput {
         kept.watchSystem()
-        if let input = kept.reopen(for: device) { return input }
-        if let input = HALCaptureInput(device: device) { return input }
-        return try EngineCaptureInput(device: device)
+        // Two property reads, about 40 µs. No other microphone has anything to do with the three.
+        let isBuiltIn = (device ?? MicrophoneAudioSource.defaultInputDevice()).map {
+            transportType(of: $0) == kAudioDeviceTransportTypeBuiltIn
+        } ?? false
+        let seat = isBuiltIn ? MicrophoneOwner.shared.sit() : nil
+        if let input = kept.reopen(for: device), !followsFirstChannel || input.format.channelCount == 1 {
+            if followsFirstChannel { input.followTheFirstChannel() }
+            input.keep(seat)
+            return input
+        }
+        if let input = HALCaptureInput(device: device, followsFirstChannel: followsFirstChannel) {
+            input.keep(seat)
+            return input
+        }
+        return try EngineCaptureInput(device: device, seat: seat)
     }
 
     /// The device's own stream format, as an I/O proc hands it over.
@@ -140,6 +157,16 @@ enum CaptureInputs {
             layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | description.mChannelsPerFrame
         ) else { return nil }
         return AVAudioFormat(streamDescription: &description, channelLayout: layout)
+    }
+
+    /// One channel of a device that has several right now, for a reader that goes on
+    /// with the first of them whatever their number becomes.
+    static func firstChannelFormat(of description: AudioStreamBasicDescription) -> AVAudioFormat? {
+        guard description.mFormatID == kAudioFormatLinearPCM, description.mFormatFlags & kAudioFormatFlagIsFloat != 0,
+              description.mBitsPerChannel == 32, description.mSampleRate > 0 else { return nil }
+        return AVAudioFormat(
+            commonFormat: .pcmFormatFloat32, sampleRate: description.mSampleRate, channels: 1, interleaved: false
+        )
     }
 
     /// What a reader of the device is told about. Being disconnected and
@@ -195,14 +222,20 @@ enum CaptureInputs {
         lossReason(expected: format, device: device) == nil
     }
 
-    static func lossReason(expected format: AVAudioFormat, device: AudioDeviceID) -> CaptureInputLossReason? {
+    static func lossReason(
+        expected format: AVAudioFormat, device: AudioDeviceID, followsFirstChannel: Bool = false
+    ) -> CaptureInputLossReason? {
         guard isAlive(device) else { return .deviceRemoved }
-        return isSameStream(inputFormat(of: device), as: format) ? nil : .formatChanged
+        return isSameStream(inputFormat(of: device), as: format, followsFirstChannel: followsFirstChannel)
+            ? nil : .formatChanged
     }
 
-    static func isSameStream(_ current: AudioStreamBasicDescription?, as opened: AVAudioFormat) -> Bool {
-        guard let current else { return false }
-        return current.mSampleRate == opened.sampleRate && current.mChannelsPerFrame == opened.channelCount
+    static func isSameStream(
+        _ current: AudioStreamBasicDescription?, as opened: AVAudioFormat, followsFirstChannel: Bool = false
+    ) -> Bool {
+        guard let current, current.mSampleRate == opened.sampleRate else { return false }
+        if followsFirstChannel, opened.channelCount == 1 { return firstChannelFormat(of: current) != nil }
+        return current.mChannelsPerFrame == opened.channelCount
     }
 
     /// How the device is attached: a `kAudioDeviceTransportType…` constant,
@@ -388,6 +421,9 @@ final class CaptureRing: @unchecked Sendable {
     private var sealed = false
     private var didDrain = false
     private var drainWaiters: [AsyncStream<Void>.Continuation] = []
+    /// Set before the device starts: a cycle of several channels goes in as its
+    /// first one. Only for a ring of one channel.
+    private var takesFirstChannel = false
     private let ready = DispatchSemaphore(value: 0)
     private let finished = DispatchSemaphore(value: 0)
 
@@ -442,6 +478,13 @@ final class CaptureRing: @unchecked Sendable {
         lock.deallocate()
     }
 
+    /// See `HALCaptureInput.followTheFirstChannel`.
+    func takeFirstChannel() {
+        guard bufferCount == 1, channelsPerBuffer == 1, format.commonFormat == .pcmFormatFloat32 else { return }
+        _ = ThreeMicSettings.raised(0)
+        takesFirstChannel = true
+    }
+
     /// Updates the pause boundary stamped onto every subsequent captured cycle.
     /// Monotonic guard prevents out-of-order writers from regressing state.
     func setPauseStamp(_ stamp: UInt64) {
@@ -485,6 +528,11 @@ final class CaptureRing: @unchecked Sendable {
     ) {
         pauseStamps[slot] = pauseStamp
         let source = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
+        if takesFirstChannel, let first = source.first, first.mNumberChannels > 1 || source.count > 1 {
+            copyFirstChannel(of: first, amongBuffers: source.count, into: slot)
+            times[slot] = time.pointee
+            return
+        }
         // Core Audio can emit a transient buffer mid-transition (e.g. Bluetooth
         // HFP switch or 1ch<->3ch Voice Processing) before the property listener
         // runs. Drop a misaligned cycle cleanly rather than copying garbage.
@@ -521,6 +569,20 @@ final class CaptureRing: @unchecked Sendable {
         }
         frames[slot] = AVAudioFrameCount(length / bytesPerFrame)
         times[slot] = time.pointee
+    }
+
+    /// The raw array is far quieter than the one channel macOS makes of it.
+    private func copyFirstChannel(of first: AudioBuffer, amongBuffers count: Int, into slot: Int) {
+        let channels = max(1, Int(first.mNumberChannels)), size = MemoryLayout<Float>.size
+        let length = min(Int(first.mDataByteSize) / (size * channels), capacities[slot] / size)
+        guard let from = first.mData?.assumingMemoryBound(to: Float.self),
+              let to = destinations[slot]?.assumingMemoryBound(to: Float.self) else {
+            frames[slot] = 0
+            return
+        }
+        let isArray = channels + count - 1 >= ThreeMicSettings.expectedChannelCount
+        for i in 0..<length { to[i] = isArray ? ThreeMicSettings.raised(from[i * channels]) : from[i * channels] }
+        frames[slot] = AVAudioFrameCount(length)
     }
 
     /// The worker: hands each cycle over in order, until `finish`. An
@@ -623,6 +685,7 @@ final class CaptureRing: @unchecked Sendable {
         guard first else { return }
         ready.signal()
         finished.wait()
+        finished.signal()
     }
 
     private func next() -> Int? {
@@ -653,10 +716,12 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     private var procID: AudioDeviceIOProcID
     private var take: Take?
     private var drainingTake: Take?
+    private var seat: MicrophoneOwner.Seat?
     /// A start has succeeded: the I/O proc works, and may be kept.
     private var proven = false
     /// Its device disappeared or changed format: it is never kept again.
     private var invalid = false
+    private var followsFirstChannel = false
     private var destroyed = false
     private let listenerQueue = DispatchQueue(label: "is.waiwai.dictation.capture-device")
     private var listener: AudioObjectPropertyListenerBlock?
@@ -768,7 +833,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     /// does not describe itself. Bluetooth headsets ARE carried here so they
     /// open only the input stream rather than `AVAudioEngine`'s bidirectional
     /// `CADefaultDeviceAggregate`.
-    init?(device preferred: AudioDeviceID?) {
+    init?(device preferred: AudioDeviceID?, followsFirstChannel: Bool = false) {
         let epoch = CaptureInputs.kept.epoch
         guard let device = preferred ?? MicrophoneAudioSource.defaultInputDevice(), device != 0 else {
             return nil
@@ -782,7 +847,8 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         let transport = CaptureInputs.transportType(of: device)
         guard CaptureInputs.mayUseHAL(transport: transport, inputStreamCount: Self.inputStreamCount(of: device)),
               let description = CaptureInputs.inputFormat(of: device),
-              let format = CaptureInputs.format(of: description),
+              let format = (followsFirstChannel ? CaptureInputs.firstChannelFormat(of: description) : nil)
+                  ?? CaptureInputs.format(of: description),
               format.sampleRate > 0,
               format.channelCount > 0
         else { return nil }
@@ -802,6 +868,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         self.writer = writer
         self.procID = made
         self.take = Take(ring: ring)
+        if followsFirstChannel { followTheFirstChannel() }
         startListening()
     }
 
@@ -818,6 +885,34 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
             writer.write(inputData, at: inputTime)
         }
         return status == noErr ? made : nil
+    }
+
+    /// As long as the take listens, or is about to.
+    func keep(_ seat: MicrophoneOwner.Seat?) { lock.withLock { self.seat = seat } }
+
+    private func leaveSeat() {
+        lock.withLock { () -> MicrophoneOwner.Seat? in
+            defer { seat = nil }
+            return seat
+        }?.leave()
+    }
+
+    /// Before `start`. macOS may go over to several channels under it, or back to one, when
+    /// a call begins or ends: it goes on with the first of them, in this take and the next.
+    func followTheFirstChannel() {
+        let ring: CaptureRing? = lock.withLock {
+            guard format.channelCount == 1, let take, take.worker == nil else { return nil }
+            followsFirstChannel = true
+            return take.ring
+        }
+        ring?.takeFirstChannel()
+    }
+
+    /// Why it can't go on with the device, if it can't.
+    private func lossReason() -> CaptureInputLossReason? {
+        CaptureInputs.lossReason(
+            expected: format, device: device, followsFirstChannel: lock.withLock { followsFirstChannel }
+        )
     }
 
     func attachPauseStampTarget(_ register: (@escaping @Sendable (UInt64) -> Void) -> UInt64) {
@@ -901,6 +996,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         let ready: Bool = lock.withLock {
             guard !invalid, !destroyed, take == nil else { return false }
             take = Take(ring: ring)
+            if followsFirstChannel { ring.takeFirstChannel() }
             return true
         }
         if ready { writer.use(ring) }
@@ -938,6 +1034,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     func stop() {
         stopDefaultInputListening()
         AudioDeviceStop(device, lock.withLock { procID })
+        leaveSeat()
         let (take, keep): (Take?, Bool) = lock.withLock {
             let current = self.take
             self.take = nil
@@ -974,16 +1071,13 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     /// AirPods off or unplugging a headset switches cleanly back to built-in.
     private func startListening() {
         let device = device
-        let expected = format
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             guard let self else { return }
             if self.lock.withLock({ self.routeResolver != nil }) {
                 self.handleRouteOrDeviceChange()
                 return
             }
-            if let reason = CaptureInputs.lossReason(expected: expected, device: device) {
-                self.lost(reason)
-            }
+            if let reason = self.lossReason() { self.lost(reason) }
         }
         lock.withLock { listener = block }
         for var address in CaptureInputs.watched {
@@ -998,7 +1092,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         }
         guard let resolver else { return }
         let resolved = resolver() ?? MicrophoneAudioSource.defaultInputDevice()
-        let usable = CaptureInputs.lossReason(expected: format, device: device) == nil
+        let usable = lossReason() == nil
         let targetUsable = resolved.map { $0 != 0 && CaptureInputs.isAlive($0) } ?? false
         switch ThreeMicRouteChangePolicy.evaluate(
             currentDevice: device,
@@ -1064,6 +1158,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         guard let procID else { return }
         stopListening()
         AudioDeviceDestroyIOProcID(device, procID)
+        leaveSeat()
     }
 
     /// The device's I/O cycle in frames; 512 when it will not say.
@@ -1112,8 +1207,10 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
     private var observer: NSObjectProtocol?
     private var tapped = false
     private var stopped = false
+    private let seat: MicrophoneOwner.Seat?
 
-    init(device: AudioDeviceID?) throws {
+    init(device: AudioDeviceID?, seat: MicrophoneOwner.Seat? = nil) throws {
+        self.seat = seat
         input = engine.inputNode
         // Point the engine at the chosen microphone before anything reads a
         // format from it. After that the node has already negotiated with a
@@ -1264,6 +1361,7 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
         }
         engine.stop()
         if hadTap { input.removeTap(onBus: 0) }
+        seat?.leave()
     }
 
     /// Refuses loudly rather than recording from the wrong microphone. Someone

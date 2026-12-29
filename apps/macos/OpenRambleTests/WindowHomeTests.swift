@@ -237,9 +237,9 @@ final class WindowHomeTests: XCTestCase {
         let locale = Locale(identifier: "en")
         XCTAssertEqual(
             HomeWords.facts(minutesSaved: 224.9, daysInARow: 12, locale: locale),
-            "3 h 44 min saved over typing · 12 days in a row"
+            "3 h 44 min saved, compared with typing · 12 days in a row"
         )
-        XCTAssertEqual(HomeWords.facts(minutesSaved: 60, daysInARow: 1, locale: locale), "1 h saved over typing")
+        XCTAssertEqual(HomeWords.facts(minutesSaved: 60, daysInARow: 1, locale: locale), "1 h saved, compared with typing")
         XCTAssertEqual(HomeWords.facts(minutesSaved: 0.5, daysInARow: 2, locale: locale), "2 days in a row")
         XCTAssertEqual(HomeWords.facts(minutesSaved: 0, daysInARow: 0, locale: locale), "")
     }

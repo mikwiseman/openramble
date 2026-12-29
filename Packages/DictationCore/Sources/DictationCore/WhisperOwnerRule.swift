@@ -40,7 +40,7 @@ public struct WhisperOwnerAnswer: Sendable, Equatable {
 
 /// Raw 48 kHz three-microphone audio of one take, kept only in memory up to 30 s.
 /// Never written to disk. Freed at once after the judge answers, on cancel, on
-/// "Delete all", or on "Forget my voice".
+/// "Delete all", or on "Delete my voice".
 public final class WhisperOwnerRawAudio: @unchecked Sendable {
     public static let sampleRate = 48_000
     public static let channelCount = 3
@@ -93,7 +93,7 @@ public final class WhisperOwnerRawAudio: @unchecked Sendable {
 }
 
 /// Thread-safe one-way stop flag passed into a running whisper judge so cancel,
-/// timeout, "Delete all", or "Forget my voice" stops C work right away.
+/// timeout, "Delete all", or "Delete my voice" stops C work right away.
 public final class WhisperOwnerStopFlag: @unchecked Sendable {
     private let lock = NSLock()
     private var stopped = false

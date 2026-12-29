@@ -53,7 +53,7 @@ final class AppStateMicrophoneHealthTests: XCTestCase {
             XCTFail("expected unheard, got \(state.liveMicrophoneHealth)")
         }
         XCTAssertTrue(
-            harness.announcer.messages.contains("Your microphone is not being captured."),
+            harness.announcer.messages.contains("Your microphone isn’t being recorded."),
             "got \(harness.announcer.messages)"
         )
         XCTAssertGreaterThanOrEqual(harness.meetingCapture.recoverCount, 1)
@@ -64,7 +64,7 @@ final class AppStateMicrophoneHealthTests: XCTestCase {
         XCTAssertEqual(filed.microphoneEverDeliveredAudio, false)
         XCTAssertEqual(
             RecordingsPlaceholder.degradedNote(for: filed),
-            "The other side of this call was recorded. Your microphone was not captured."
+            "The others in this call were recorded. Your microphone wasn’t."
         )
         XCTAssertEqual(state.liveMicrophoneHealth, .idle)
     }

@@ -227,7 +227,7 @@ final class HebrewModelAppTests: XCTestCase {
         // expecting Hebrew to be picked up by itself.
         XCTAssertEqual(
             offer.detail,
-            "Optional. For audio files in Hebrew, and for dictating or recording while your keyboard is set to Hebrew."
+            "Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too."
         )
         XCTAssertEqual(offer.actions, [.install])
         XCTAssertEqual(offer.title(for: .install), "Download · 740 MB")

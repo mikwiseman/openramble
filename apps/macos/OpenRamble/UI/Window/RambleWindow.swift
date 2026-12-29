@@ -193,7 +193,7 @@ private struct GameSystemAudioQuestion: View {
                 .written(WindowType.small)
             Text(L10n.mac("Everything stays on this Mac. Ask the others before you record them: in many places the law requires it."))
                 .written(WindowType.small, Bauspiel.Palette.secondary)
-            Text(L10n.tr("Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart."))
+            Text(L10n.tr("With headphones, your microphone doesn’t pick up the others. That helps Ramble tell you apart from them."))
                 .written(WindowType.small, Bauspiel.Palette.secondary)
             HStack(spacing: 8) {
                 Spacer(minLength: 0)

@@ -74,28 +74,16 @@ final class LocalizationResourceTests: XCTestCase {
         XCTAssertEqual(words["two"] as? String, "%lld מילים")
     }
 
-    /// The privacy lead names every network use (updates, models, extra models,
-    /// lesson files, and local-network device sync) and is translated in all 26 languages.
+    /// The privacy lead names every reason to go online (updates, and whatever the person
+    /// asks to download: speech models, extra downloads, the teacher of a lesson) and the
+    /// person's other devices, and is translated in all 26 languages.
     func testPrivacyLeadNamesAllNetworkUsesInEveryLanguage() throws {
-        let current = "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only."
-        let outdated = "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates."
-        let english = try catalog(.english)
-        XCTAssertEqual(english[current], current)
-        XCTAssertNil(english[outdated])
-        // Where nobody can have the extra models yet, the lead leaves them out.
-        let withoutExtras = "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only."
-        XCTAssertEqual(english[withoutExtras], withoutExtras)
-        // Extra models can be had, but "Learn my voice" is not in this copy.
-        let withoutLessons = "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only."
-        XCTAssertEqual(english[withoutLessons], withoutLessons)
+        let lead = "Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network."
+        XCTAssertEqual(try catalog(.english)[lead], lead)
         for language in AppLanguage.allCases where language != .english {
-            for lead in [current, withoutExtras, withoutLessons] {
-                let translated = try XCTUnwrap(try catalog(language)[lead], "\(language): missing privacy lead")
-                XCTAssertFalse(translated.isEmpty, "\(language)")
-                XCTAssertNotEqual(translated, lead, "\(language): privacy lead still English")
-            }
-            let words = try catalog(language)
-            XCTAssertEqual(Set([current, withoutExtras, withoutLessons].compactMap { words[$0] }).count, 3, "\(language): two leads say the same")
+            let translated = try XCTUnwrap(try catalog(language)[lead], "\(language): missing privacy lead")
+            XCTAssertFalse(translated.isEmpty, "\(language)")
+            XCTAssertNotEqual(translated, lead, "\(language): privacy lead still English")
         }
     }
 

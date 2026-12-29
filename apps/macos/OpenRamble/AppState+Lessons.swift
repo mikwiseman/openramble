@@ -3,7 +3,7 @@ import Foundation
 import LocalASR
 import VoiceLessons
 
-/// "Learn my voice": what the lessons ask of the app. When Ramble learns and
+/// "Learn from my dictations": what the lessons ask of the app. When Ramble learns and
 /// what comes of it is decided by `LessonCenter`.
 extension AppState: LessonHost {
     var learnsVoice: Bool { voiceLessonsAllowed && usesPersonalModel }
@@ -13,7 +13,15 @@ extension AppState: LessonHost {
 
     var needsTheMac: Bool {
         isRecognitionInProgress || isPlayingBack || importActivity.transcribing != nil
-            || diarizingRecordingID != nil || isTeachingVoiceLock
+            || diarizingRecordingID != nil || isTeachingVoiceLock || isTeachingLips
+    }
+
+    /// The person sits in front of this one, so that of the voice stands still.
+    private var isTeachingLips: Bool {
+        switch lipLesson?.stage {
+        case .reading, .learning: true
+        case .over, nil: false
+        }
     }
 
     private var isTeachingVoiceLock: Bool {

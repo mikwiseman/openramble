@@ -1738,7 +1738,7 @@ final class TakenBackDictationTests: XCTestCase {
         let plays = await sounds.attentionPlays
         XCTAssertEqual(inserted, [])
         XCTAssertEqual(archived, ["Ship it Friday. Scratch that."], "kept in History with what was heard")
-        XCTAssertTrue(notices.contains { $0.message == "Nothing left to insert after cleanup." }, "\(notices)")
+        XCTAssertTrue(notices.contains { $0.message == "There were no words left to type." }, "\(notices)")
         XCTAssertFalse(notices.contains { $0.wordsDidNotLand })
         XCTAssertEqual(plays, 0, "nothing was lost, so no alarm")
     }

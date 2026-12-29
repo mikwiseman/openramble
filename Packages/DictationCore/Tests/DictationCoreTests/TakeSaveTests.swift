@@ -82,7 +82,7 @@ final class TakeSaveTests: XCTestCase {
         try await until { !controller.hasUnfinishedTakes && self.notices.count == 2 }
         let url = try XCTUnwrap(notices.last?.recoveryAudio)
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
-        XCTAssertTrue(notices.last?.message.contains("in your list") == true)
+        XCTAssertTrue(notices.last?.message.contains("in Ramble") == true)
     }
 
     func testWordlessFailureAfterGraceIsReported() async throws {

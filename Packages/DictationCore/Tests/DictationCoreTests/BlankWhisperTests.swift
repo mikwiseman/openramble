@@ -86,21 +86,36 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertEqual(WhisperNumbers(lesson: nil, signs: nil, spoken: spoken).outcome, .counted)
     }
 
+    /// A recording for which the three microphones were aimed.
+    private actor AimedCapture: AudioCapturing {
+        let samples: [Float], signs: AimSigns?
+        private let file = URL(fileURLWithPath: "/tmp/fake-take.wav")
+        init(_ samples: [Float], _ signs: AimSigns?) { (self.samples, self.signs) = (samples, signs) }
+        func startRecording() async throws -> URL { file }
+        func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, 4) }
+        func freezeRecording() async throws -> CapturedRecording {
+            var recording = CapturedRecording(url: file, duration: 4, samples: samples)
+            recording.aimSigns = signs
+            return recording
+        }
+        func abortRecording() async {}
+    }
+
     @MainActor
     private func take(
-        _ samples: [Float], isLocked: Bool = true, words: String? = "meet me at nine",
+        _ samples: [Float], isLocked: Bool = true, words: String? = "meet me at nine", aim: AimSigns? = nil,
         prepare: (DictationController) -> Void = { _ in }
     ) async throws -> (controller: DictationController, asked: Int, finished: [FinishedTake], notices: [DictationNotice], pasted: [String]) {
-        let capture = FakeCapture(), inserter = FakeInserter(), overlay = FakeOverlay()
-        await capture.setBufferedSamples(samples)
+        let capture = AimedCapture(samples, aim), inserter = FakeInserter(), overlay = FakeOverlay()
         let nothing = ASRResult(text: "", audioDuration: 4, processingDuration: 0.01, usedSpeakerConditioning: isLocked)
         let controller = DictationController(
             capture: capture, transcribe: { _ in nothing }, transcribeSamples: { _ in nothing },
             inserter: inserter, overlay: overlay, sounds: FakeSounds()
         )
-        let asked = MeasurementBox<Int>()
-        controller.readWithoutVoiceLock = { heard in
+        let asked = MeasurementBox<Int>(), isBeside = aim != nil
+        controller.readWithoutVoiceLock = { heard, besidePeople in
             XCTAssertEqual(heard, samples)
+            XCTAssertEqual(besidePeople, isBeside)
             asked.set((asked.get() ?? 0) + 1)
             return words
         }
@@ -142,6 +157,59 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertEqual(kept.text, notice.recoverableText)
         XCTAssertEqual(kept.holdReason, .unverifiedWhisper)
         XCTAssertEqual(kept.heldWhisper, whisper, "Ramble can learn it after the click")
+    }
+
+    /// A line that is read from the screen brings its sound (`OneReading`), and Voice Lock doesn't
+    /// make anybody click for it: it is there to teach the Lock.
+    @MainActor
+    func testALineThatIsReadBringsItsSoundAndWaitsForNobody() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0), asked = MeasurementBox<DictationSessionID>()
+        let line = try await take(whisper) {
+            $0.isReadFromTheScreen = {
+                asked.set($0)
+                return true
+            }
+        }
+        XCTAssertEqual(line.finished.map(\.sound), [whisper])
+        XCTAssertEqual(line.finished.map(\.session), [asked.get()])
+        XCTAssertEqual(line.finished.map(\.isOtherVoice), [false])
+        XCTAssertEqual(line.asked, 0)
+        let other = try await take(whisper)
+        XCTAssertEqual(other.finished.map(\.sound), [nil])
+        XCTAssertEqual(other.finished.map(\.isOtherVoice), [true])
+    }
+
+    /// With Rewrite it is an instruction, and one click must not paste it over the selection.
+    @MainActor
+    func testAWhisperedInstructionIsNoTextToPaste() async throws {
+        let rewritten = MeasurementBox<String>()
+        let take = try await take(Self.sound(breath: 0.01, voice: 0)) {
+            $0.transformBeforeInsert = { text, _ in
+                rewritten.set(text)
+                return "Blue."
+            }
+        }
+        XCTAssertNil(rewritten.get())
+        XCTAssertEqual(take.pasted, [])
+        XCTAssertEqual(take.controller.pendingEditInstruction?.lowercased().hasPrefix("meet me at"), true)
+        XCTAssertNil(take.controller.pendingRecovery)
+        XCTAssertEqual(take.notices.map(\.holdReason), [.unverifiedWhisper])
+        XCTAssertEqual(take.notices.map(\.recoverableText), [nil])
+        XCTAssertEqual(take.finished.map(\.holdReason), [.unverifiedWhisper])
+    }
+
+    /// The same beside people, whose voices are in the sound as well.
+    @MainActor
+    func testAWhisperBesidePeopleWaitsWhereTheMicrophonesHeardIt() async throws {
+        let beside = Self.sound(breath: 0.01, voice: 0.05)
+        let whisper = try await take(beside, aim: AimSigns([0.8, 0, 0.1, 0, 0.1, -3]))
+        XCTAssertEqual(whisper.pasted, [], "never by itself")
+        XCTAssertEqual(whisper.notices.first?.holdReason, .unverifiedWhisper)
+        XCTAssertEqual(whisper.finished.first?.heldWhisper, beside)
+        XCTAssertEqual(whisper.asked, 1)
+        let nobody = try await take(beside, aim: AimSigns([0.1, 0, 0.1, 0, 0.8, -40]))
+        XCTAssertEqual(nobody.asked, 0)
+        XCTAssertEqual(nobody.finished.map(\.text), [""])
     }
 
     @MainActor

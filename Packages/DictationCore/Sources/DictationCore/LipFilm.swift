@@ -66,7 +66,8 @@ struct LipFilm: Sendable {
     /// - Parameters:
     ///   - start: where the sound starts, on the clock of the pictures.
     ///   - seconds: how long it lasts.
-    func crops(ofSoundFrom start: Double, lasting seconds: Double) -> Result<LipCropSequence, LipsReport.Outcome> {
+    ///   - enough: how much of that the mouth has to be seen for.
+    func crops(ofSoundFrom start: Double, lasting seconds: Double, enough: Double = isEnough) -> Result<LipCropSequence, LipsReport.Outcome> {
         if let problem { return .failure(problem) }
         let first = snapshot.cuts.lazy.filter { $0.faceSeen && $0.hasReaderCrops }.map(\.timestampSeconds).min()
         guard let first, let crops = LipCropAligner.align(
@@ -74,7 +75,7 @@ struct LipFilm: Sendable {
         ) else { return .failure(.noFace) }
         let before = Int(((start - crops.firstFrameTimestamp) * LipCropSequence.targetFPS).rounded())
         let seen = crops.faceSeen.dropFirst(max(0, before)).count { $0 }
-        return Double(seen) >= Self.isEnough * seconds * LipCropSequence.targetFPS ? .success(crops) : .failure(.noFace)
+        return Double(seen) >= enough * seconds * LipCropSequence.targetFPS ? .success(crops) : .failure(.noFace)
     }
 
     /// One face, followed from picture to picture.

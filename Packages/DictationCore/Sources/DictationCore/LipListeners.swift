@@ -4,12 +4,17 @@ import Foundation
 public struct LipReading: Sendable {
     /// Small letters without marks.
     public let sentence: String
+    /// The mean natural logarithm of the chances of its pieces and of its end, 0 at most.
+    public let sureness: Double
     /// For each word of each sentence and for its end, as natural logarithms. Nil
     /// when the reader was stopped or has gone on to another take.
     public let chances: @Sendable (_ sentences: [String]) async -> [[Double]]?
 
-    public init(sentence: String, chances: @escaping @Sendable (_ sentences: [String]) async -> [[Double]]?) {
-        (self.sentence, self.chances) = (sentence, chances)
+    public init(
+        sentence: String, sureness: Double = -.infinity,
+        chances: @escaping @Sendable (_ sentences: [String]) async -> [[Double]]?
+    ) {
+        (self.sentence, self.sureness, self.chances) = (sentence, sureness, chances)
     }
 }
 

@@ -17,7 +17,7 @@ final class SparkleUpdaterTests: XCTestCase {
             updater.startupFailure,
             "without a signature key, updates must refuse out loud, not silently weaken"
         )
-        XCTAssertTrue(failure.contains("SUPublicEDKey"), "'\(failure)' does not say what is missing")
-        XCTAssertTrue(failure.contains("Updates are disabled"))
+        XCTAssertTrue(failure.contains("it doesn’t update itself"), failure)
+        XCTAssertTrue(failure.contains("ramble.is"), "'\(failure)' does not say what to do about it")
     }
 }

@@ -158,8 +158,8 @@ final class SettingsFinderTests: XCTestCase {
             let voiceWords = SettingsSearchWords.extraWords(for: .voice, language: language)
             XCTAssertFalse(whoWords.isEmpty, "\(language.rawValue): whoIsHeard extra words empty")
             XCTAssertFalse(voiceWords.isEmpty, "\(language.rawValue): voice extra words empty")
-            // Localized "Teach" must match voice / whoIsHeard in every language.
-            let teach = L10n.tr("Teach", language: language)
+            // Localized "Add my voice" must match voice / whoIsHeard in every language.
+            let teach = L10n.tr("Add my voice", language: language)
             let found = SettingsFinder.matching(teach, in: makeEntries(language: language))
             XCTAssertTrue(
                 found.contains(.whoIsHeard) || found.contains(.voice),
@@ -182,8 +182,8 @@ final class SettingsFinderTests: XCTestCase {
             XCTAssertEqual(Array(found.prefix(2)), [.key, .handsFreeEnd], query)
         }
         XCTAssertEqual(SettingsFinder.matching("Integrations", in: all), [.aiApps, .commandLine])
-        XCTAssertEqual(SettingsFinder.matching("Learn my voice", in: all), [.speechModel])
-        XCTAssertEqual(SettingsFinder.matching("Extra models", in: all), [.speechModel])
+        XCTAssertEqual(SettingsFinder.matching("Learn from my dictations", in: all), [.speechModel])
+        XCTAssertEqual(SettingsFinder.matching("Extra downloads", in: all), [.speechModel])
         XCTAssertEqual(SettingsFinder.matching("camera", in: all), [.readsMyLips])
         XCTAssertEqual(SettingsFinder.matching("lips", in: all), [.readsMyLips, .learnMyLips])
         XCTAssertEqual(SettingsFinder.matching("key", in: all).first, .key)
@@ -323,48 +323,48 @@ final class SettingsFinderTests: XCTestCase {
 
     private func title(of key: SettingsSearchKey, language: AppLanguage, mac: (String) -> String) -> String {
         switch key {
-        case .key: mac("Key to hold")
+        case .key: mac("Dictation key")
         case .microphone: L10n.tr("Microphone", language: language)
-        case .whoIsHeard: mac("Ramble hears")
+        case .whoIsHeard: mac("Who Ramble listens to")
         case .voice: mac("My voice")
         case .readsMyLips: mac("Read my lips")
         case .learnMyLips: mac("Learn my lips")
         case .liveWords: mac("Show words while I talk")
-        case .wordsPlace: mac("Where the words show")
-        case .windowSize: mac("Size of the listening window")
+        case .wordsPlace: mac("Where the dictation window appears")
+        case .windowSize: mac("Size of the dictation window")
         case .handsFreeEnd: mac("Finish when I stop talking")
         case .quieterSound: mac("Turn sound down while I talk")
         case .pauseMusic: mac("Pause music while I talk")
-        case .spaceAfter: mac("Space after each dictation")
-        case .soundWhenNotLanded: mac("Sound when words did not land")
-        case .sendIt: mac("“Send it” presses Return")
-        case .callOffer: mac("Offer to record when a call starts")
-        case .knownVoices: mac("Voices Ramble knows")
-        case .recordKeys: mac("Record with this Mac’s sound")
+        case .spaceAfter: mac("Add a space after each dictation")
+        case .soundWhenNotLanded: mac("Play a sound if the text wasn’t pasted")
+        case .sendIt: mac("Say “send it” to press Return")
+        case .callOffer: mac("Ask to record when a call starts")
+        case .knownVoices: mac("People I named in recordings")
+        case .recordKeys: mac("Record me and this Mac’s sound")
         case .screenKeys: mac("Record the screen")
-        case .momentKeys: mac("Mark this moment")
+        case .momentKeys: mac("Bookmark this moment")
         case .pasteKeys: mac("Paste the last dictation")
         case .editKeys: mac("Edit selected text by voice")
-        case .clicker: mac("Mouse and clicker")
+        case .clicker: mac("Dictate with the mouse or a remote")
         case .keep: mac("Keep my dictations")
-        case .cover: mac("Cover the text in this window")
+        case .cover: mac("Hide the text in this window")
         case .spotlight: mac("Find my words in Spotlight")
-        case .everything: mac("Everything I have said")
-        case .permissions: mac("Microphone, typing and Mac sound")
+        case .everything: mac("My dictations on this Mac")
+        case .permissions: mac("Permissions")
         case .devices: mac("My devices")
         case .appearance: mac("Appearance")
         case .language: mac("Language")
         case .presence: mac("Show Ramble in")
         case .login: mac("Start at login")
-        case .aiApps: mac("Work with AI apps")
-        case .commandLine: mac("Command line")
+        case .aiApps: mac("Let AI apps use my dictations")
+        case .commandLine: mac("Terminal command")
         case .speechModel: L10n.tr("Speech model", language: language)
         case .hebrew: L10n.tr("Hebrew", language: language)
         case .updates: mac("Look for updates")
         case .tryEarly: mac("Try new things early")
         case .version: mac("Version")
-        case .problemLog: mac("Keep a problem log on this Mac")
-        case .report: mac("Something is wrong")
+        case .problemLog: mac("Keep notes about problems")
+        case .report: mac("Report a problem")
         case .howItWorks: L10n.tr("How Ramble works", language: language)
         case .credits: mac("Made with")
         }
@@ -385,17 +385,17 @@ final class SettingsFinderTests: XCTestCase {
         case .microphone:
             [L10n.tr("System default", language: language)]
         case .whoIsHeard:
-            [mac("Only me"), mac("Everyone here"), mac("Teach it my voice…")]
+            [mac("Only me"), mac("Everyone"), mac("Add my voice…")]
         case .voice:
             [
-                L10n.tr("Teach", language: language),
+                L10n.tr("Add my voice", language: language),
                 mac("Ramble knows it"),
-                mac("Teach again…"),
-                mac("Now whisper it…"),
+                mac("Read the lines again…"),
+                mac("Add my whisper…"),
                 mac("Whisper again…"),
                 mac("Remove whisper"),
                 mac("Remove other language"),
-                mac("Forget my voice…"),
+                mac("Delete my voice…"),
             ]
         case .wordsPlace:
             [L10n.tr("Top", language: language), L10n.tr("Notch", language: language), L10n.tr("Bottom", language: language)]
@@ -404,7 +404,7 @@ final class SettingsFinderTests: XCTestCase {
         case .sendIt:
             [mac("In terminals")] + SendItTargetPolicy.defaultOptInAppCatalog.map(\.displayName)
         case .clicker:
-            [L10n.tr("Mouse side buttons", language: language), L10n.tr("Bluetooth clicker", language: language), mac("Both"), L10n.tr("Off", language: language)]
+            [L10n.tr("Mouse side buttons", language: language), L10n.tr("Presentation remote", language: language), mac("Both"), L10n.tr("Off", language: language)]
         case .keep:
             [
                 L10n.tr("Forever", language: language),
@@ -418,7 +418,7 @@ final class SettingsFinderTests: XCTestCase {
         case .devices:
             [L10n.tr("Add a device", language: language), mac("Add a device nearby…"), mac("Show my devices…")]
         case .appearance:
-            [mac("Like the Mac"), mac("Light"), mac("Dark")]
+            [mac("Same as the Mac"), mac("Light"), mac("Dark")]
         case .language:
             AppLanguage.allCases.map(\.title)
         case .presence:
@@ -442,7 +442,7 @@ final class SettingsFinderTests: XCTestCase {
         case .permissions: [L10n.tr("Accessibility", language: language)]
         case .recordKeys: [L10n.tr("Record", language: language)]
         case .aiApps, .commandLine: [L10n.tr("Integrations", language: language)]
-        case .speechModel: [mac("Extra models"), mac("Learn my voice")]
+        case .speechModel: [mac("Extra downloads"), mac("Learn from my dictations")]
         default: []
         }
     }
@@ -450,21 +450,21 @@ final class SettingsFinderTests: XCTestCase {
     private func hints(of key: SettingsSearchKey, language: AppLanguage, mac: (String) -> String) -> [String] {
         switch key {
         case .readsMyLips: [mac("Camera pictures stay in memory on this Mac and are never saved.")]
-        case .learnMyLips: [mac("Keeps numbers about how your lips move on this Mac.")]
-        case .windowSize: [mac("It still grows when something needs you")]
-        case .handsFreeEnd: [mac("Only with your hands free")]
-        case .quieterSound: [mac("Only on built-in speakers, unless Ramble detects a call")]
-        case .pauseMusic: [mac("Sound in a browser keeps playing")]
+        case .learnMyLips: [mac("Saves measurements of how your lips move, only on this Mac.")]
+        case .windowSize: [mac("It gets bigger when you need to do something")]
+        case .handsFreeEnd: [mac("Only when you don’t hold the key")]
+        case .quieterSound: [mac("Only on the Mac’s own speakers, and not during calls")]
+        case .pauseMusic: [mac("Music in a browser keeps playing")]
         case .callOffer: [mac("Nothing is recorded until you press Record")]
         case .knownVoices: [mac("Name a person in a recording, and Ramble can remember their voice"), mac("Kept only on this Mac")]
         case .spotlight: [mac("Only on this Mac")]
-        case .devices: [mac("The same dictionary and numbers, without the internet")]
+        case .devices: [mac("Share your dictionary and word count between your devices, without the internet")]
         case .aiApps: ["Claude, Codex, Antigravity"]
         case .speechModel: [mac("25 languages")]
         case .updates: [mac("You choose when to install")]
-        case .tryEarly: [mac("New features reach you first. They can still have faults")]
-        case .problemLog: [mac("Never your words")]
-        case .report: [mac("Never your words. It goes nowhere until you send it")]
+        case .tryEarly: [mac("You get new features first. Some may not work well yet")]
+        case .problemLog: [mac("Only on this Mac, and never your words")]
+        case .report: [mac("The report has none of your words. Nobody gets it until you send it")]
         default: []
         }
     }

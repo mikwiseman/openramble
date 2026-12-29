@@ -7,7 +7,7 @@
 "Listening. Press %@ to finish." = "Klausos. Lai pabeigtu, nospiediet taustiņu %@.";
 "only your microphone" = "tikai jūsu mikrofons";
 "not your microphone" = "bez jūsu mikrofona";
-"nothing arriving" = "skaņa nepienāk";
+"no sound coming in" = "nav skaņas";
 "Pasted" = "Ielīmēts";
 
 /* A push names its size after a middle dot, never a dash. */
@@ -15,16 +15,16 @@
 "%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Mēģināt vēlreiz · %@ MB";
 
-"The file is copied into your history. Nothing leaves this Mac." = "Fails tiek kopēts jūsu vēsturē. Viss paliek šajā Mac.";
-"Couldn't add “%@” to history." = "Neizdevās pievienot „%@” vēsturei.";
-"The active app changed." = "Aktīvā lietotne mainījās.";
+"The file is copied into Ramble. Nothing leaves this Mac." = "Fails tiek kopēts lietotnē Ramble. Viss paliek šajā Mac.";
+"Couldn’t add “%@” to Ramble." = "Neizdevās pievienot „%@” lietotnei Ramble.";
+"You switched to another app." = "Jūs pārgājāt uz citu lietotni.";
 
 "Audio unavailable" = "Audio nav pieejams";
 "Download again · %@ MB" = "Lejupielādēt vēlreiz · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Mācās atpazīt jūsu balsi: %@ no %@ sekundēm.";
-"Think out loud." = "Domājiet skaļi.";
+"Talk instead of typing." = "Runājiet, nevis rakstiet.";
 "Only me" = "Tikai es";
-"Everyone here" = "Visi klātesošie";
+"Everyone" = "Visi";
 "Appearance" = "Izskats";
 "Light" = "Gaišs";
 "Dark" = "Tumšs";
@@ -34,23 +34,22 @@
 "Record the screen…" = "Ierakstīt ekrānu…";
 
 /* AppState+Roadmap */
-"The draft is back in Ramble." = "Melnraksts atkal ir lietotnē Ramble.";
+"The unfinished dictation is back in Ramble." = "Nepabeigtais diktāts atkal ir lietotnē Ramble.";
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Fails ar jūsu diktātiem bija bojāts. Ramble atguva, ko varēja. Diktātus bez teksta var atpazīt vēlreiz.";
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Jūsu balss netika sadzirdēta. Ieraksts paliks tikai līdz brīdim, kad iziesiet no Ramble.";
 "This dictation couldn’t be saved." = "Šo diktātu neizdevās saglabāt.";
-"Only in memory. Paste or delete these words before quitting." = "Tikai atmiņā. Pirms iziešanas ielīmējiet vai izdzēsiet šos vārdus.";
+"These words aren’t saved. Paste or delete them before you quit Ramble." = "Šie vārdi nav saglabāti. Ielīmējiet vai izdzēsiet tos, pirms aizverat Ramble.";
 "Saved in Ramble." = "Saglabāts lietotnē Ramble.";
 "It is no longer in Ramble." = "Lietotnē Ramble tā vairs nav.";
 
 /* MenuContent */
-"Only my voice" = "Tikai mana balss";
-"Mark this moment" = "Atzīmēt šo brīdi";
+"Bookmark this moment" = "Pievienot šeit grāmatzīmi";
 "Quit" = "Iziet";
 
 /* AppCommands */
-"Record with this Mac’s sound" = "Ierakstīt ar šī Mac skaņu";
+"Record me and this Mac’s sound" = "Ierakstīt mani un šī Mac skaņu";
 "Search" = "Meklēt";
 "Home" = "Sākums";
 "Give feedback on GitHub…" = "Sniegt atsauksmes vietnē GitHub…";
@@ -60,7 +59,7 @@
 "Keeps the words in Ramble" = "Saglabā vārdus lietotnē Ramble";
 
 /* MenuBarStatus */
-"Ready · Only your voice · Hold %@" = "Var diktēt · Tikai jūsu balss · Turiet taustiņu %@";
+"Ready · Only me · Hold %@" = "Var diktēt · Tikai es · Turiet taustiņu %@";
 
 /* DictationReadiness */
 "Dictation needs Accessibility access. Open Ramble." = "Diktēšanai vajadzīga „Accessibility” atļauja. Atveriet Ramble.";
@@ -75,56 +74,54 @@
 
 /* SettingsShortcuts */
 "Both" = "Abas";
-"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Pults poga Page Up sāk diktēšanu ar brīvām rokām. Lai pabeigtu, nospiediet to vēlreiz.";
+"Press Page Up on the remote to start dictating. Press it again to finish." = "Lai sāktu diktēt, nospiediet uz pults Page Up. Lai pabeigtu, nospiediet to vēlreiz.";
 
 /* WelcomePage */
 "Ramble writes what you say. It all happens on this Mac." = "Ramble uzraksta to, ko sakāt. Viss notiek šajā Mac.";
 "Hear you" = "Dzirdēt jūs";
 "Type for you" = "Rakstīt jūsu vietā";
-"Know the words" = "Saprast vārdus";
-"Optional. In a loud room, Ramble helps filter out other speakers." = "Nav obligāti. Trokšņainā telpā Ramble palīdz atfiltrēt citus runātājus.";
+"Understand you" = "Saprast jūs";
+"Optional. Leaves out most of what others say." = "Nav obligāti. Nepieraksta lielāko daļu no tā, ko saka citi.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kad viss pateikts, nospiediet taustiņu %@. Escape atceļ diktēšanu.";
 "Let go when you are done. Escape cancels it." = "Kad viss pateikts, atlaidiet. Escape atceļ diktēšanu.";
-"Your words land at the cursor, in any app." = "Vārdi nonāk kursora vietā jebkurā lietotnē.";
+"Ramble types where your cursor is, in any app." = "Ramble raksta tur, kur ir jūsu kursors, jebkurā lietotnē.";
 
 /* WindowSidebar */
 "Clear search" = "Notīrīt meklēšanu";
 
 /* SettingsPage */
-"Press twice to start hands-free. Press once more to finish." = "Nospiediet divreiz, lai diktētu, neturot taustiņu. Lai beigtu, nospiediet vēlreiz.";
-"Only with your hands free" = "Tikai ar brīvām rokām";
-"Sound in a browser keeps playing" = "Skaņa pārlūkprogrammā turpinās";
+"Press it twice to talk without holding it. Press once more to finish." = "Nospiediet divreiz, lai runātu, neturot taustiņu. Lai beigtu, nospiediet vēlreiz.";
+"Only when you don’t hold the key" = "Tikai tad, kad neturat taustiņu";
+"Music in a browser keeps playing" = "Mūzika pārlūkprogrammā turpinās";
 "Nothing is recorded until you press Record" = "Nekas netiek ierakstīts, kamēr nenospiežat „Ierakstīt”";
 "Only on this Mac" = "Tikai šajā Mac";
-"Never your words" = "Jūsu vārdu tajā nekad nav";
+"Only on this Mac, and never your words" = "Tikai šajā Mac un nekad jūsu vārdus";
 
 /* RecordingTalk */
 "Play from %@" = "Atskaņot no %@";
 
 /* PlayerLine */
-"Go to the moment at %@" = "Pāriet uz brīdi %@";
-"Remove this moment" = "Dzēst šo brīdi";
+"Go to the bookmark at %@" = "Pāriet uz grāmatzīmi %@";
+"Remove this bookmark" = "Noņemt šo grāmatzīmi";
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Vai dzēst vecākus diktātus?";
-"Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder." = "Skaņa bez teksta var saglabāties, līdz aizverat Ramble. Nepabeigtie diktāti var palikt mapē “Atkoptie ieraksti”. Kamēr Ramble darbojas, tā no šīs mapes dzēš failus, kas vecāki par 7 dienām.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ja teksts neiznāca, skaņa var saglabāties, līdz aizverat Ramble. Nepabeigtie diktāti gaida izvēlnē pie „Atkoptie ieraksti”. Ramble tos dzēš pēc 7 dienām vai nākamajā atvēršanas reizē.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Tiks dzēsti saglabātie diktāti un to skaņa, arī piespraustie diktāti un skaņa mapē “Atkoptie ieraksti”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktāti, kas glabājas ilgāk nekā %@, un to audio tiks izdzēsti no šī Mac. Piespraustie paliks.";
-"On this Mac" = "Šajā Mac";
+"Export or delete" = "Eksportēt vai dzēst";
 "Nothing yet" = "Vēl nekā nav";
 "Something is missing" = "Kaut kā trūkst";
-"macOS asks about its sound when you record for the first time" = "Par Mac skaņu macOS pajautās, kad ierakstīsiet pirmo reizi";
+"macOS asks for the Mac’s sound the first time you record it" = "Par Mac skaņu macOS pajautās, kad to ierakstīsiet pirmo reizi";
 "Add a device nearby…" = "Pievienot tuvumā esošu ierīci…";
 "Show my devices…" = "Rādīt manas ierīces…";
 "Remove %@" = "Noņemt „%@”";
-"The same dictionary and numbers, without the internet" = "Tā pati vārdnīca un tie paši skaitļi, bez interneta";
+"Share your dictionary and word count between your devices, without the internet" = "Kopīgot vārdnīcu un vārdu skaitu starp savām ierīcēm, bez interneta";
 
 /* RecordingParts */
-"Telling the voices apart" = "Atšķir balsis";
-"Decided" = "Nolemts";
-"To do" = "Jāizdara";
+"Finding out who said what" = "Nosaka, kurš ko teica";
 "Make a summary" = "Izveidot kopsavilkumu";
 "Nobody spoke at this moment." = "Šajā brīdī neviens nerunāja.";
 
@@ -132,7 +129,7 @@
 "Find a word" = "Meklēt vārdu";
 "Bring in words from a file…" = "Importēt vārdus no faila…";
 "Save the words to a file…" = "Saglabāt vārdus failā…";
-"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Iemāciet Ramble kādu vārdu vai īsu frāzi garam tekstam: pasakiet „mans e-pasts”, un parādās jūsu adrese.";
+"Add a name that Ramble gets wrong. Or a shortcut: say “my email”, and Ramble writes your email address." = "Pievienojiet vārdu vai nosaukumu, ko Ramble raksta nepareizi. Vai saīsni: pasakiet „mans e-pasts”, un Ramble uzraksta jūsu e-pasta adresi.";
 "Undo" = "Atsaukt";
 "Removed “%@”." = "Noņemts: „%@”.";
 "Ramble writes" = "Ramble raksta";
@@ -142,19 +139,19 @@
 "Ramble will listen for this word and spell it this way." = "Ramble klausīsies šo vārdu un rakstīs to tieši tā.";
 "This is already in the dictionary." = "Tas jau ir vārdnīcā.";
 "Ramble writes “%@” for it now. Add changes that." = "Pašlaik Ramble tā vietā raksta „%@”. „Pievienot” to nomainīs.";
-"Takes back what you just said" = "Izdzēš tikko pateikto";
-"Goes on in the next line" = "Turpina nākamajā rindā";
-"Starts a paragraph" = "Sāk jaunu rindkopu";
-"Starts a point of a list" = "Sāk saraksta punktu";
-"Presses Return, where you allow it" = "Nospiež Return tur, kur to atļaujat";
-"Learn the words I fix by hand" = "Mācīties vārdus, ko izlaboju ar roku";
-"Read the field I dictate into, to spell its names right" = "Lasīt lauku, kurā diktēju, lai vārdi un nosaukumi būtu pareizi";
+"Deletes what you just said" = "Izdzēš tikko pateikto";
+"Starts a new line" = "Sāk jaunu rindu";
+"Starts a new paragraph" = "Sāk jaunu rindkopu";
+"Adds a bullet point" = "Pievieno saraksta punktu";
+"Presses Return, in the apps you choose" = "Nospiež Return jūsu izvēlētajās lietotnēs";
+"Learn from the words I correct" = "Mācīties no vārdiem, ko izlaboju";
+"Read the text where I dictate, to spell names right" = "Lasīt tekstu tur, kur diktēju, lai pareizi rakstītu vārdus un nosaukumus";
 
 /* RambleWindow */
 "Show or hide the list" = "Rādīt vai slēpt sarakstu";
 
 /* SettingsRamble */
-"Like the Mac" = "Kā Mac";
+"Same as the Mac" = "Tāpat kā Mac";
 "Connect your AI apps?" = "Vai savienot jūsu MI lietotnes?";
 "Turn off publishing after every recording" = "Izslēgt publicēšanu pēc katra ieraksta";
 "Copy a prompt that fills my dictionary" = "Kopēt uzvedni manas vārdnīcas aizpildīšanai";
@@ -162,14 +159,14 @@
 "Installed" = "Instalēts";
 "How to use it…" = "Kā to lietot…";
 "Remove…" = "Noņemt…";
-"Remove the command line tool?" = "Vai noņemt komandrindas rīku?";
+"Remove the Terminal command?" = "Vai noņemt termināļa komandu?";
 "Terminals and AI apps that call openramble will not find it anymore." = "Termināļi un MI lietotnes, kas izsauc openramble, to vairs neatradīs.";
 "25 languages" = "25 valodas";
-"Newer speech model" = "Jaunāks runas modelis";
+"New speech model" = "Jauns runas modelis";
 "Remove Hebrew…" = "Noņemt ivritu…";
 "Ready" = "Gatavs";
 "You choose when to install" = "Kad instalēt, izlemjat jūs";
-"Never your words. It goes nowhere until you send it" = "Bez jūsu vārdiem. Pārskats nekur neaiziet, kamēr to nenosūtāt";
+"The report has none of your words. Nobody gets it until you send it" = "Pārskatā nav jūsu vārdu. Neviens to nesaņem, kamēr to nenosūtāt";
 "Save a report" = "Saglabāt pārskatu";
 "Credits" = "Autori";
 "Models and libraries…" = "Modeļi un bibliotēkas…";
@@ -187,16 +184,16 @@
 "no camera" = "bez kameras";
 
 /* NeedsYou */
-"Until it is here, dictations wait in the list." = "Līdz tam diktāti gaida sarakstā.";
+"Until then, your dictations wait in Ramble." = "Līdz tam jūsu diktāti gaida lietotnē Ramble.";
 
 /* ScreenPage */
 "Record %@ with %@, %@ and %@." = "Ierakstīt %@ %@, %@ un %@.";
 
 /* CoveredPage */
-"Your words are covered" = "Jūsu vārdi ir aizsegti";
+"Your text is hidden" = "Jūsu teksts ir paslēpts";
 
 /* ShapeTabs */
-"Ways to read it" = "Kā to lasīt";
+"Versions of this text" = "Šī teksta versijas";
 
 /* SaidWords */
 "Hear it" = "Noklausīties";
@@ -204,10 +201,10 @@
 
 /* WelcomeRules */
 "The microphone" = "Mikrofons";
-"macOS calls it Accessibility" = "macOS to sauc par „Accessibility”";
+"In macOS it’s called Accessibility" = "macOS to sauc par „Accessibility”";
 "The speech model is here" = "Runas modelis ir klāt";
 "The speech model. One download, no account." = "Runas modelis. Viena lejupielāde, bez konta.";
-"The speech model, %@" = "Runas modelis, %@";
+"Downloading the speech model, %@" = "Lejupielādē runas modeli, %@";
 
 /* RecordPill */
 "What to record" = "Ko ierakstīt";
@@ -219,57 +216,56 @@
 "Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Viss paliek šajā Mac. Pirms ierakstāt citus, pajautājiet viņiem: daudzviet to prasa likums.";
 
 /* Setting */
-"Key to hold" = "Taustiņš, ko turēt";
-"Ramble hears" = "Ramble dzird";
-"“%@” helps keep other voices out of the text. Saved audio can still include them." = "Režīms “%@” palīdz neiekļaut tekstā citu cilvēku vārdus. Saglabātajā ierakstā viņu balsis joprojām var būt dzirdamas.";
-"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Jūsu balss profils paliek šajā Mac datorā. Pēc lasīšanas balsī ieslēgsies režīms “%@”. Iestatījumos varat izvēlēties “%@” vai dzēst profilu.";
+"Who Ramble listens to" = "Kas runā ar Ramble";
+"“%@” leaves out most of what others say. The saved sound can still have their voices." = "Kad ieslēgts „%@”, lielākā daļa no tā, ko saka citi, netiek pierakstīta. Saglabātajā skaņā viņu balsis joprojām var būt dzirdamas.";
+"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kad rindiņas būs nolasītas, ieslēgsies „%@”. Iestatījumos varat izvēlēties „%@” vai dzēst savu balsi. Jūsu balss paliek šajā Mac.";
 "My voice" = "Mana balss";
-"Where the words show" = "Kur rādīt vārdus";
-"Size of the listening window" = "Diktēšanas loga izmērs";
+"Where the dictation window appears" = "Kur parādās diktēšanas logs";
+"Size of the dictation window" = "Diktēšanas loga izmērs";
 "Normal" = "Parasts";
 "Small" = "Mazs";
 "Tiny" = "Pavisam mazs";
 "Like this" = "Šādi";
-"It still grows when something needs you" = "Tik un tā palielinās, kad kaut kam vajag uzmanību";
+"It gets bigger when you need to do something" = "Tas palielinās, kad jums kaut kas jādara";
 "Finish when I stop talking" = "Beigt, kad pārstāju runāt";
 "Hands-free" = "Neturot taustiņu";
 "Pause music while I talk" = "Pauzēt mūziku, kamēr runāju";
 "Turn sound down while I talk" = "Samazināt skaņu, kamēr runāju";
-"Only on built-in speakers, unless Ramble detects a call" = "Tikai iebūvētajos skaļruņos, ja Ramble nekonstatē zvanu";
-"Space after each dictation" = "Atstarpe pēc katra diktāta";
-"Sound when words did not land" = "Skaņa, ja vārdi nav nonākuši vietā";
-"“Send it” presses Return" = "„Send it” nospiež Return";
-"Offer to record when a call starts" = "Piedāvāt ierakstīt, kad sākas zvans";
-"Voices Ramble knows" = "Balsis, ko Ramble pazīst";
+"Only on the Mac’s own speakers, and not during calls" = "Tikai paša Mac skaļruņos un ne zvanu laikā";
+"Add a space after each dictation" = "Pēc katra diktāta pievienot atstarpi";
+"Play a sound if the text wasn’t pasted" = "Atskaņot skaņu, ja teksts netika ielīmēts";
+"Say “send it” to press Return" = "Sakiet „send it”, lai nospiestu Return";
+"Ask to record when a call starts" = "Zvana sākumā jautāt, vai ierakstīt";
+"People I named in recordings" = "Cilvēki, kuriem ierakstos piešķīru vārdu";
 "Record the screen" = "Ierakstīt ekrānu";
 "Paste the last dictation" = "Ielīmēt pēdējo diktātu";
 "Edit selected text by voice" = "Rediģēt atlasīto tekstu ar balsi";
 "Keep my dictations" = "Glabāt manus diktātus";
-"Cover the text in this window" = "Aizsegt tekstu šajā logā";
+"Hide the text in this window" = "Paslēpt tekstu šajā logā";
 "Find my words in Spotlight" = "Atrast manus vārdus ar Spotlight";
-"Everything I have said" = "Viss manis teiktais";
-"Microphone, typing and Mac sound" = "Mikrofons, rakstīšana un Mac skaņa";
+"My dictations on this Mac" = "Mani diktāti šajā Mac";
+"Permissions" = "Atļaujas";
 "My devices" = "Manas ierīces";
 "Language" = "Valoda";
 "Start at login" = "Palaist pēc pieteikšanās";
-"Work with AI apps" = "Strādāt ar MI lietotnēm";
+"Let AI apps use my dictations" = "Ļaut MI lietotnēm izmantot manus diktātus";
 "Look for updates" = "Meklēt atjauninājumus";
 "Version" = "Versija";
-"Keep a problem log on this Mac" = "Glabāt problēmu žurnālu šajā Mac";
-"Something is wrong" = "Kaut kas nav kārtībā";
+"Keep notes about problems" = "Pierakstīt problēmas";
+"Report a problem" = "Ziņot par problēmu";
 "Made with" = "No kā veidots";
 
 /* VoicePage */
 "Read it again" = "Nolasīt vēlreiz";
 "Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble pazīst jūsu balsi. Kafejnīcā, kur blakus runā svešinieks, tas pieraksta šo:";
-"Without your voice it would write this:" = "Bez jūsu balss tas pierakstītu šo:";
-"Without your voice it would write nothing." = "Bez jūsu balss tas nepierakstītu neko.";
-"Made on this Mac from what you just read. It is gone when you leave this page." = "Izveidots šajā Mac no tā, ko tikko izlasījāt. Pazūd, kad aizverat šo lapu.";
-"Try it in a café" = "Izmēģināt kafejnīcā";
+"If Ramble didn’t know your voice, it would write this:" = "Ja Ramble nepazītu jūsu balsi, tas uzrakstītu šo:";
+"If Ramble didn’t know your voice, it would write nothing." = "Ja Ramble nepazītu jūsu balsi, tas neuzrakstītu neko.";
+"A test made from what you just read. It’s deleted when you leave this page." = "Izmēģinājums no tā, ko tikko nolasījāt. To izdzēš, kad aizverat šo lapu.";
+"Test it in café noise" = "Izmēģināt kafejnīcas troksnī";
 
 /* SettingsRecordings */
 "None yet" = "Vēl nav";
-"Forget %@" = "Aizmirst „%@”";
+"Delete the voice of %@" = "Dzēst balsi „%@”";
 "Name a person in a recording, and Ramble can remember their voice" = "Ierakstā norādiet cilvēka vārdu, un Ramble varēs iegaumēt šo balsi";
 "Kept only on this Mac" = "Glabājas tikai šajā Mac";
 "The voice of %@ was not deleted. Try again." = "Balss „%@” netika izdzēsta. Mēģiniet vēlreiz.";
@@ -283,52 +279,52 @@
 
 /* SaidRules */
 "%lld people" = "Balsis: %lld";
-"As said" = "Kā pateikts";
+"Original" = "Oriģināls";
 "Shorter" = "Īsāk";
-"Moments, %lld" = "Brīži, %lld";
+"Bookmarks, %lld" = "Grāmatzīmes, %lld";
 "The sound could not be played." = "Skaņu neizdevās atskaņot.";
 
 /* HomeNumbers */
-"Say something, and your first reed grows here." = "Pasakiet kaut ko, un šeit izaugs jūsu pirmā niedre.";
+"Dictate something, and your numbers appear here." = "Nodiktējiet kaut ko, un šeit parādīsies jūsu skaitļi.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Turiet taustiņu %@ un runājiet.";
 "only you" = "tikai jūs";
 "everyone" = "visus";
-"Teach it my voice…" = "Iemācīt Ramble manu balsi…";
+"Add my voice…" = "Pievienot manu balsi…";
 
 /* RecordedPage */
 "Share" = "Kopīgot";
-"Tell the voices apart" = "Atšķirt balsis";
-"A page with words and sound" = "Lapa ar vārdiem un skaņu";
-"Film" = "Video";
+"Show who said what" = "Rādīt, kurš ko teica";
+"Web page with words and sound" = "Tīmekļa lapa ar vārdiem un skaņu";
+"Video" = "Video";
 "For an AI app" = "MI lietotnei";
 
 /* SettingsDictation */
-"Forget my voice" = "Aizmirst manu balsi";
-"Ramble hears everyone again until you teach it your voice." = "Ramble atkal dzirdēs visus, līdz iemācīsiet tam savu balsi.";
+"Delete my voice" = "Dzēst manu balsi";
+"Ramble then goes back to writing down what everyone says, until you add your voice again." = "Pēc tam Ramble atkal pierakstīs visu cilvēku teikto, līdz vēlreiz pievienosiet savu balsi.";
 "Ramble knows it" = "Ramble to pazīst";
-"Teach again…" = "Mācīt vēlreiz…";
-"Forget my voice…" = "Aizmirst manu balsi…";
-"Getting what tells voices apart" = "Lejupielādē balsu atšķiršanas modeli";
-"Telling voices apart needs one more small download" = "Lai atšķirtu balsis, vajadzīga vēl viena neliela lejupielāde";
-"The download for telling voices apart failed" = "Neizdevās lejupielādēt balsu atšķiršanas modeli";
+"Read the lines again…" = "Nolasīt rindiņas vēlreiz…";
+"Delete my voice…" = "Dzēst manu balsi…";
+"Downloading what Ramble needs to tell voices apart" = "Lejupielādē to, kas Ramble vajadzīgs balsu atšķiršanai";
+"To tell voices apart, Ramble needs one small download" = "Lai atšķirtu balsis, Ramble vajadzīga viena neliela lejupielāde";
+"The download to tell voices apart failed" = "Neizdevās lejupielādēt to, kas vajadzīgs balsu atšķiršanai";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble pazīst jūsu balsi. Trokšņainā telpā Ramble tagad palīdz atfiltrēt citus runātājus.";
+"Ramble knows your voice now, and leaves out most of what others say." = "Ramble tagad pazīst jūsu balsi un nepieraksta lielāko daļu no tā, ko saka citi.";
 "Learned from your latest dictations on this Mac." = "Apgūta no jūsu jaunākajiem diktātiem šajā Mac.";
 "Read it aloud instead" = "Labāk nolasīt skaļi";
-"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Nolasiet to skaļi, kā parasti runājat. Pietiek ar vienu reizi, apmēram 15 sekundēm.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, and only once." = "Nolasiet to skaļi, kā parasti runājat. Tas aizņem apmēram 15 sekundes un jādara tikai vienreiz.";
 
 /* HomeRules */
-"%@ saved over typing" = "Nerakstot ietaupījāt %@";
+"%@ saved, compared with typing" = "Par %@ ātrāk nekā rakstot";
 "%@ in a row" = "%@ pēc kārtas";
 
 /* ChosenPage */
-"%lld chosen" = "Izvēlēts: %lld";
+"%lld selected" = "Izvēlēts: %lld";
 
 /* WindowList */
-"Everything you have said" = "Viss jūsu teiktais";
+"Your dictations and recordings" = "Jūsu diktāti un ieraksti";
 "Settings and dictionary" = "Iestatījumi un vārdnīca";
 
 /* LiveRules */
@@ -340,7 +336,7 @@
 "On macOS 15, translate in Ramble’s window." = "macOS 15 versijā tulkojiet Ramble logā.";
 
 /* LearnMyVoiceRow */
-"Learn my voice" = "Apgūt manu balsi";
+"Learn from my dictations" = "Mācīties no maniem diktātiem";
 "Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac." = "Ramble var mācīties no saglabātajiem diktātiem, kamēr Mac naktī uzlādējas. Viss paliek šajā Mac datorā.";
 "Needs one download of %@ MB." = "Vienreiz jālejupielādē %@ MB.";
 "Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble izmanto standarta modeli. Apgūtais paliek šajā Mac, līdz jūs to izdzēsīsiet.";
@@ -361,46 +357,46 @@
 "Deleting what Ramble learned" = "Tiek dzēsts Ramble apgūtais";
 "Delete what it learned…" = "Dzēst apgūto…";
 "Delete what Ramble learned?" = "Vai dzēst to, ko Ramble ir apguvis?";
-"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble atkal rakstīs ar standarta modeli. Apgūtais un tam lejupielādētais tiks dzēsts, atbrīvojot līdz %@. Jūsu diktāti paliek.";
-"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Papildu skolotājs iestatījumam „Apgūt manu balsi” ir TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, veidots no Whisper © OpenAI (MIT). MLX konvertēšana: EnConvo.";
+"This deletes what Ramble learned and its download, and frees up to %@. Ramble then uses its normal model. Your dictations stay." = "Tiks dzēsts tas, ko Ramble iemācījies, un tam lejupielādētais fails. Atbrīvosies līdz %@. Pēc tam Ramble izmantos savu parasto modeli. Jūsu diktāti paliks.";
+"The optional teacher for “Learn from my dictations” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "Papildu skolotājs iestatījumam „Mācīties no maniem diktātiem” ir TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, veidots no Whisper © OpenAI (MIT). MLX konvertēšana: EnConvo.";
 
 /* PersonalModelRow */
-"Your voice" = "Jūsu balss";
+"Use what Ramble learned" = "Lietot to, ko Ramble iemācījies";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Šī runas modeļa versija ir mācījusies no jūsu diktātiem. Kad tā ir izslēgta, Ramble izmanto standarta modeli.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Tā veidota vecākam runas modelim, tāpēc Ramble izmanto standarta modeli.";
 "This version is damaged, so Ramble uses the standard one." = "Šī versija ir bojāta, tāpēc Ramble izmanto standarta modeli.";
 "That is how it works. Now click into any app and hold %@." = "Tā tas darbojas. Tagad noklikšķiniet jebkurā lietotnē un turiet taustiņu %@.";
-"Cover the text" = "Aizsegt tekstu";
+"Hide the text" = "Paslēpt tekstu";
 "Deleted." = "Izdzēsts.";
 "Deleted %lld items." = "Izdzēsti: %lld.";
 "Your correction was kept." = "Jūsu labojums ir saglabāts.";
 "Not written down yet" = "Vēl nav pierakstīts";
-"An unfinished dictation is in your list again, with its sound." = "Nepabeigts diktāts atkal ir sarakstā kopā ar audio.";
-"Unfinished dictations in your list again, with their sound: %@" = "Nepabeigti diktāti, kas atkal ir sarakstā kopā ar audio: %@";
+"An unfinished dictation is back in Ramble, with its sound." = "Nepabeigts diktāts atkal ir lietotnē Ramble kopā ar skaņu.";
+"Unfinished dictations are back in Ramble, with their sound: %@" = "Nepabeigti diktāti, kas kopā ar skaņu atkal ir lietotnē Ramble: %@";
 
 /* SecondEarWords */
 "More accurate Russian" = "Precīzāka krievu valoda";
 "More accurate English" = "Precīzāka angļu valoda";
 "More accurate Russian and English" = "Precīzāka krievu un angļu valoda";
-"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Otrs runas modelis pārbauda vārdus, par kuriem Ramble nav drošs. Teksts parādās mirkli vēlāk.";
-"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Otrs runas modelis raksta jūsu angļu valodas tekstu, ar mazāk kļūdām troksnī un čukstot. Teksts parādās mirkli vēlāk.";
+"Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Vēlreiz pārbauda vārdus, par kuriem Ramble nav drošs. Teksts parādās mirkli vēlāk.";
+"Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Mazāk kļūdu, arī troksnī un čukstot. Teksts parādās mirkli vēlāk.";
 "Optional. Fewer mistakes, and your text comes a moment later." = "Nav obligāti. Mazāk kļūdu, un teksts parādās mirkli vēlāk.";
-"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Varat turpināt diktēt. Lai atjaunotu modeļus, būs vēlreiz jālejupielādē %@ MB.";
+"Dictation keeps working without it. To get it back, you download %@ MB again." = "Diktēšana darbojas arī bez tā. Lai to atgūtu, būs vēlreiz jālejupielādē %@ MB.";
 
 /* LearnLips */
-"Learned %@ min · your version is in use" = "Apmācība: %@ min · tiek izmantota jūsu versija";
-"Learned %@ min · not in use yet" = "Apmācība: %@ min · vēl netiek izmantota";
-"Forget what Ramble learned about your lips?" = "Aizmirst, ko Ramble iemācījās par jūsu lūpām?";
+"Learned from %@ min · in use" = "Iemācīts no %@ min · tiek izmantots";
+"Learned from %@ min · not in use yet" = "Iemācīts no %@ min · vēl netiek izmantots";
+"Delete what Ramble learned about your lips?" = "Vai dzēst to, ko Ramble iemācījies par jūsu lūpām?";
 "What it learned about your lips is deleted from this Mac." = "No šī Mac tiks dzēsti dati par lūpu kustībām.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble šo vārdu lieto tikai tur, kur tas iederas.";
 
 /* Privacy & Credits */
-"Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay." = "Jūsu balss profils, personīgais modelis, atsevišķi ieraksti, importētie faili, statistika un vārdnīca paliks.";
-"Your voice profile, separate recordings, imported files, statistics and dictionary stay." = "Jūsu balss profils, atsevišķi ieraksti, importētie faili, statistika un vārdnīca paliks.";
-"Couldn’t forget your voice completely. Ramble will try again next time it starts." = "Neizdevās pilnībā aizmirst jūsu balsi. Ramble mēģinās vēlreiz nākamajā palaišanas reizē.";
-"Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Neizdevās aizmirst to, ko Ramble iemācījās par jūsu lūpām. Ramble mēģinās vēlreiz nākamajā palaišanas reizē.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Dzēšana neskar jūsu ierakstus, failus, vārdu skaitu, vārdnīcu un balsi. Paliks arī tas, ko Ramble iemācījies no jūsu diktātiem.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Dzēšana neskar jūsu ierakstus, failus, vārdu skaitu, vārdnīcu un balsi.";
+"Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Neizdevās pilnībā izdzēst jūsu balsi. Ramble mēģinās vēlreiz nākamajā palaišanas reizē.";
+"Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Neizdevās izdzēst to, ko Ramble iemācījies par jūsu lūpām. Ramble mēģinās vēlreiz nākamajā palaišanas reizē.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Neizdevās izdzēst visu, ko Ramble iemācījās. Ramble mēģinās vēlreiz nākamajā palaišanas reizē.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Izvēles papildu modeļi izmanto WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) un lūpu lasīšanas svarus (CC BY-SA 4.0).";
 "The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "Izvēles skaņas attīrīšana ir WeNet grupas WeSep, licence Apache 2.0, ar WeSpeaker balss kodētāju. Abi ir apmācīti ar VoxCeleb (CC BY 4.0).";
@@ -419,7 +415,7 @@
 "Aloud" = "Skaļi";
 "Last whisper" = "Iepriekšējais čuksts";
 "Whisper" = "Čuksti";
-"Choose “Only me” to help keep nearby voices out of your text." = "Izvēlieties “Tikai es”, lai tekstā retāk nonāktu apkārtējo teiktais.";
+"Choose “Only me” to leave out most of what others say." = "Izvēlieties „Tikai es”, un lielākā daļa no tā, ko saka citi, netiks pierakstīta.";
 "Try three built-in microphones" = "Izmēģināt trīs iebūvētos mikrofonus";
 "With “%@” until you quit Ramble" = "Režīmā “%@” līdz Ramble aizvēršanai";
 
@@ -447,7 +443,7 @@
 "Speak a test sentence" = "Pateikt testa teikumu";
 "Allow typing" = "Atļaut rakstīšanu";
 "What’s New in Ramble" = "Jaunumi lietotnē Ramble";
-"Every demo runs locally on this Mac." = "Katrs piemērs darbojas lokāli šajā Mac datorā.";
+"Everything here runs on this Mac." = "Viss šeit notiek šajā Mac.";
 "Find this anytime in the Help menu." = "Jebkurā laikā pieejams izvēlnē Palīdzība.";
 "Try it now" = "Izmēģināt tagad";
 "Hide demo" = "Slēpt piemēru";
@@ -470,51 +466,51 @@
 "Start meeting recording" = "Ierakstīt sapulci";
 "For a group, first choose “%@”." = "Ja runā vairāki cilvēki, vispirms izvēlieties „%@”.";
 "Try new things early" = "Izmēģināt jaunumus agrāk";
-"New features reach you first. They can still have faults" = "Jaunās funkcijas vispirms nonāk pie jums. Tajās vēl var būt kļūdas";
-"Early versions come as updates. Turn this off, and everything below stops" = "Agrīnās versijas pienāk kā atjauninājumi. Izslēdziet šo, un viss zemāk apstājas";
-"What worked, what didn’t?" = "Kas izdevās un kas ne?";
+"You get new features first. Some may not work well yet" = "Jaunās funkcijas vispirms nonāk pie jums. Dažas vēl var nedarboties labi";
+"Early versions arrive as updates. Turning this off also turns off everything below" = "Agrīnās versijas pienāk kā atjauninājumi. Ja to izslēdzat, izslēdzas arī viss zemāk";
+"Tell us what works and what doesn’t" = "Pastāstiet mums, kas darbojas un kas ne";
 "You write it and send it yourself. Ramble sends nothing" = "Jūs rakstāt un nosūtāt pats. Ramble neko nesūta";
 "Another model for Russian" = "Cits modelis krievu valodai";
-"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Precīzāka krievu valoda” tad izmanto TheWhisper, nevis GigaAM";
+"“More accurate Russian” then uses another speech model, TheWhisper" = "„Precīzāka krievu valoda” tad izmanto citu runas modeli, TheWhisper";
 "Whisper in other languages" = "Čuksti citās valodās";
-"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Precīzāka angļu valoda” tad dzird arī čukstus itāļu, vācu, franču un spāņu valodā. Vispirms iemāciet Ramble savus čukstus";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Precīzāka angļu valoda” tad saprot arī čukstus itāļu, vācu, franču un spāņu valodā. Vispirms pievienojiet savus čukstus";
+"Dictate without a sound" = "Diktēt bez skaņas";
+"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Kustiniet lūpas angliski, bez skaņas. Ramble min vārdus, un jūs noklikšķināt, ja tie ir pareizi. Jābūt ieslēgtam „Lasīt no lūpām”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Otrs izvēles krievu valodas modelis ir TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, veidots no Whisper © OpenAI (MIT). Mēs to padarījām mazāku.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Izvēles modelis lasīšanai no lūpām ir FLARE © Jing-Xuan Zhang un citi, licence MIT. Mēs to padarījām mazāku.";
-"Whisper beside people" = "Čuksti blakus citiem";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook pavērš savus trīs mikrofonus pret jums. Visvairāk palīdz, kad jūs čukstat, bet citi runā. Pirmā sekunde var pazust";
-"Tell my whisper from others" = "Atšķirt manus čukstus no citu";
-"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble iemācās, kur jūs sēžat pie MacBook. Vispirms iemāciet tai savu balsi un čukstus";
+"Leave out other people’s whispers" = "Nepierakstīt citu cilvēku čukstus";
+"First add your voice and your whisper. Ramble also learns where you sit" = "Vispirms pievienojiet savu balsi un čukstus. Ramble iemācās arī, kur sēžat";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Nav obligāti. Mazāk kļūdu, arī čukstot. Teksts parādās mirkli vēlāk.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dienas";
 "Hours" = "Stundas";
-"Pace" = "Temps";
-"A word" = "Vārds";
+"Speed" = "Ātrums";
+"One word" = "Viens vārds";
 "Whispers" = "Čuksti";
 "Lips" = "Lūpas";
 "Year" = "Gads";
 "%@ spoken, not typed." = "%@ izrunāti, nevis uzrakstīti.";
 "I talk most around %@." = "Visvairāk es runāju ap %@.";
-"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Viena niedre katrai stundai, no pusnakts līdz pusnaktij, no diktātiem, kas Ramble vēl ir.";
+"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Katra līnija ir viena diennakts stunda. Skaitās tikai diktāti, kas vēl ir saglabāti lietotnē Ramble.";
 "My fastest dictation: %@." = "Mans ātrākais diktāts: %@.";
 "%@ words a minute" = "%@ vārdi minūtē";
 "Usually %@. People type about %@." = "Parasti %@. Cilvēki raksta ap %@.";
 "How often do I say %@?" = "Cik bieži es saku %@?";
 "Not yet." = "Vēl ne reizi.";
-"Its best day: %@" = "Tā labākā diena: %@";
-"The field shows the last eight weeks." = "Laukā ir pēdējās astoņas nedēļas.";
+"The day I said it most: %@" = "Diena, kad to teicu visbiežāk: %@";
+"The picture shows the last eight weeks." = "Attēlā ir pēdējās astoņas nedēļas.";
 "Another word" = "Cits vārds";
 "No whispers yet." = "Čukstu vēl nav.";
 "Hold the key and whisper something. Ramble counts from now on." = "Turiet taustiņu un kaut ko nočukstiet. Ramble skaita no šī brīža.";
 "%@ whispered." = "%@ čukstus.";
 "Dictations: %@" = "Diktāti: %@";
 "Counted since %@" = "Skaitīts kopš %@";
-"My lips have said nothing yet." = "Manas lūpas vēl neko nav teikušas.";
-"Ramble reads them when I whisper in English, and counts from now on." = "Ramble lasa no tām, kad es čukstu angliski, un skaita no šī brīža.";
-"Ramble can read them when I whisper in English." = "Ramble var lasīt no tām, kad es čukstu angliski.";
-"%@ changed by my lips." = "%@ mainīja manas lūpas.";
-"What I said stands above the water. What my lips changed lies below it." = "Virs ūdens ir tas, ko es teicu. Zem tā ir tas, ko mainīja lūpas.";
+"No lip reading yet." = "No lūpām vēl nekas nav nolasīts.";
+"Ramble reads my lips when I whisper in English, and counts from now on." = "Ramble lasa no manām lūpām, kad čukstu angliski, un skaita no šī brīža.";
+"Ramble can read my lips when I whisper in English." = "Ramble var lasīt no manām lūpām, kad čukstu angliski.";
+"%@ changed by lip reading." = "Mainīts, lasot no lūpām: %@.";
+"Above the line: the words I said. Below it: the words lip reading changed." = "Virs līnijas: vārdi, ko teicu. Zem tās: vārdi, ko mainīja lasīšana no lūpām.";
 "Changed: %@" = "Mainīti: %@";
 "Nothing to count here yet." = "Šeit vēl nav ko skaitīt.";
 "That is %@ × %@." = "Tas ir %@ × %@.";
@@ -524,57 +520,96 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Sāksies viena lejupielāde, %@ MB. Bez konta.";
 "Say hello." = "Pasakiet „sveiki”.";
-"The reeds bend when Ramble hears you." = "Niedres liecas, kad Ramble jūs dzird.";
-"There you are." = "Te jūs esat.";
-"The red sun is up only while the microphone is open." = "Sarkanā saule spīd tikai tad, kad mikrofons ir ieslēgts.";
+"The grass bends when Ramble hears you." = "Zāle liecas, kad Ramble jūs dzird.";
+"Ramble hears you." = "Ramble jūs dzird.";
+"The red dot means the microphone is on." = "Sarkanais punkts rāda, ka mikrofons ir ieslēgts.";
 "Next" = "Tālāk";
-"Finish" = "Pabeigt";
+"Skip setup" = "Izlaist iestatīšanu";
 "Let Ramble type for you." = "Lai Ramble raksta jūsu vietā.";
-"The words are on their way." = "Vārdi ir ceļā.";
+"One download, then you can talk." = "Viena lejupielāde, un varat runāt.";
 "Show me around" = "Izrādīt visu";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Turiet taustiņu %@ un čukstiet.";
 "Whisper a sentence." = "Pačukstiet teikumu.";
-"Whispering needs no button of its own. You dictate as always." = "Čukstiem nav savas pogas. Diktējiet kā vienmēr.";
+"Hold the same key as always. Ramble notices that you whisper." = "Turiet to pašu taustiņu, ko vienmēr. Ramble pamana, ka čukstat.";
 "“Nobody else has to hear this.”" = "“Nevienam citam tas nav jādzird.”";
-"Whisper like this in any app." = "Tā var čukstēt jebkurā lietotnē.";
-"The underlined words came from your lips." = "Pasvītrotie vārdi nolasīti no jūsu lūpām.";
-"Your lips sent some words away." = "Jūsu lūpas aizraidīja dažus vārdus.";
-"Your lips changed nothing this time." = "Šoreiz jūsu lūpas neko nemainīja.";
-"Ramble heard a voice and no whisper. Once more, softer." = "Ramble dzirdēja balsi, nevis čukstus. Vēlreiz, klusāk.";
-"Teach my whisper" = "Iemācīt manus čukstus";
+"Whispering works in any app, too." = "Arī čukstēt var jebkurā lietotnē.";
+"Lip reading added the underlined words." = "Pasvītrotos vārdus pievienoja lasīšana no lūpām.";
+"Lip reading took out words that someone else said." = "Lasīšana no lūpām izņēma vārdus, ko teica kāds cits.";
+"Lip reading changed nothing this time." = "Lasīšana no lūpām šoreiz neko nemainīja.";
+"That was your normal voice, not a whisper. Try again, softer." = "Tā bija jūsu parastā balss, nevis čuksti. Mēģiniet vēlreiz, klusāk.";
+"Add my whisper" = "Pievienot manus čukstus";
 "Whisper, and Ramble writes it." = "Čukstiet, un Ramble pierakstīs.";
 "Microphone level" = "Mikrofona līmenis";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofona līmenis ir %@. Palieliniet to vai pienāciet tuvāk.";
 "Turn it up" = "Palielināt";
 "Too quiet to hear. Your microphone is at %@." = "Pārāk klusu, nevar dzirdēt. Mikrofona līmenis ir %@.";
 "Hold %@ and speak, or whisper." = "Turiet taustiņu %@ un runājiet vai čukstiet.";
-"Helps keep other voices out." = "Palīdz neielaist citas balsis.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr turat taustiņu, un neviens attēls netiek saglabāts.";
 "One download, %@." = "Viena lejupielāde, %@.";
-"“%@” goes on, too." = "Ieslēdzas arī “%@”.";
+"This also turns on “%@”." = "Tas ieslēdz arī „%@”.";
+"Whispering works. This download makes it better in English." = "Čukstēt var jau tagad. Pēc šīs lejupielādes angliski būs vēl labāk.";
 "First read a few lines aloud, so that Ramble knows you." = "Vispirms skaļi izlasiet dažas rindas, lai Ramble jūs pazītu.";
 "Works together with “%@”." = "Darbojas kopā ar “%@”.";
 "Get it" = "Lejupielādēt";
 "Ramble couldn’t write that down. Say it once more." = "Ramble neizdevās to pierakstīt. Pasaki vēlreiz.";
-"Written without your lips this time. Once more." = "Šoreiz uzrakstīts bez jūsu lūpām. Vēlreiz.";
-"The camera wasn’t ready. Once more." = "Kamera nebija gatava. Vēlreiz.";
-"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble neredzēja jūsu seju. Paskatieties kamerā un vēlreiz.";
-"Somebody is as close to the camera as you. Come nearer, and once more." = "Kāds ir tikpat tuvu kamerai kā jūs. Pienāciet tuvāk un vēlreiz.";
-"Ramble lost your face. Hold still, and once more." = "Ramble pazaudēja jūsu seju. Nekustieties un vēlreiz.";
-"That was too long for your lips. Once more, shorter." = "Jūsu lūpām tas bija par garu. Vēlreiz, īsāk.";
-"Lips are read in English only. Once more, in English." = "No lūpām lasa tikai angliski. Vēlreiz, angliski.";
-"For your lips, use the MacBook’s own microphone, and keep it short." = "Lūpām izmantojiet paša MacBook mikrofonu un runājiet īsi.";
-"That was too quiet. Once more, closer to the Mac." = "Bija pārāk klusu. Vēlreiz, tuvāk Mac datoram.";
-"That didn’t sound like you. Once more, a little louder." = "Tas neizklausījās pēc jums. Vēlreiz, mazliet skaļāk.";
+"This was written without lip reading. Try again." = "Tas uzrakstīts bez lasīšanas no lūpām. Mēģiniet vēlreiz.";
+"The camera wasn’t ready. Try again." = "Kamera nebija gatava. Mēģiniet vēlreiz.";
+"Ramble couldn’t see your face. Look at the camera and try again." = "Ramble neredzēja jūsu seju. Skatieties kamerā un mēģiniet vēlreiz.";
+"Someone else is just as close to the camera. Move closer and try again." = "Kāds cits ir tikpat tuvu kamerai. Pienāciet tuvāk un mēģiniet vēlreiz.";
+"Ramble lost sight of your face. Hold still and try again." = "Ramble vairs neredzēja jūsu seju. Nekustieties un mēģiniet vēlreiz.";
+"That was too long for lip reading. Try a shorter sentence." = "Lasīšanai no lūpām tas bija par garu. Mēģiniet īsāku teikumu.";
+"Lip reading works only in English. Try again in English." = "Lasīšana no lūpām darbojas tikai angliski. Mēģiniet vēlreiz angliski.";
+"Lip reading needs the MacBook’s own microphone and a short sentence." = "Lasīšanai no lūpām vajag paša MacBook mikrofonu un īsu teikumu.";
+"That was too quiet. Try again, closer to the Mac." = "Bija pārāk klusu. Mēģiniet vēlreiz, tuvāk Mac datoram.";
+"That didn’t sound like you. Try again, a little louder." = "Tas neizklausījās pēc jums. Mēģiniet vēlreiz, mazliet skaļāk.";
 "Whisper softly in English and look at the camera." = "Čukstiet klusi angliski un skatieties kamerā.";
-"Your lips can help Ramble hear your whisper while others talk." = "Jūsu lūpas var palīdzēt Ramble sadzirdēt jūsu čukstus, kamēr citi runā.";
+"Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble skatās arī uz jūsu lūpām, lai labāk saprastu jūsu čukstus, kad citi runā.";
 "An experiment." = "Eksperiments.";
-"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Klusi, bet ne bez skaņas. Skatieties kamerā. Šis Mac atskaņo divu cilvēku sarunu.";
+"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Čukstiet klusi un skatieties kamerā. Tikmēr šis Mac izmēģinājumam atskaņo divu cilvēku sarunu.";
 "Whisper this" = "Nočukstiet šo";
 "Whisper this in English" = "Nočukstiet šo angliski";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Ar lūpām vien vēl nepietiek. Čukstiet mazliet skaļāk.";
+"Let Ramble learn my lips" = "Iemācīt Ramble manas lūpas";
+"Hold %@ and read aloud." = "Turiet taustiņu %@ un lasiet skaļi.";
+"Read this aloud" = "Izlasiet šo skaļi";
+"In your usual voice. Look at the camera." = "Savā ierastajā balsī. Skatieties kamerā.";
+"Got it. Here’s the next one." = "Ir. Nākamais.";
+"Ramble heard something else. Read it again, word for word." = "Ramble dzirdēja kaut ko citu. Vēlreiz, tieši tā, kā rakstīts.";
+"Ramble is learning your lips." = "Ramble mācās jūsu lūpas.";
+"It takes about two minutes. You can go on working." = "Tas aizņem aptuveni divas minūtes. Varat turpināt strādāt.";
+"Ramble knows your lips now." = "Tagad Ramble pazīst jūsu lūpas.";
+"Ramble reads them better, starting with your next whisper." = "Sākot ar nākamo čukstu, tās lasīs labāk.";
+"It didn’t help this time." = "Šoreiz tas nepalīdzēja.";
+"That wasn’t enough to learn from." = "Ar to nepietika, lai iemācītos.";
+"That didn’t work." = "Tas neizdevās.";
+"Nothing has changed. Try again closer to the Mac, in good light." = "Nekas nav mainījies. Mēģiniet vēlreiz tuvāk Mac un labā gaismā.";
+"Nothing has changed." = "Nekas nav mainījies.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Vispirms izlasiet dažas īsas rindas angliski, daļu no tām čukstus, lai Ramble jūs pazītu.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Vispirms nočukstiet dažas īsas rindas angliski, lai Ramble pazītu jūsu čukstus.";
+"In your usual voice." = "Savā ierastajā balsī.";
+"As quietly as you would beside a colleague." = "Tikpat klusi kā blakus kolēģim.";
+"It’s too loud here. Try again, closer to the Mac." = "Šeit ir pārāk skaļš. Vēlreiz, tuvāk Mac datoram.";
+"Ramble knows you now." = "Tagad Ramble jūs pazīst.";
+"You can whisper now." = "Tagad varat čukstēt.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nekas nav mainījies. Mēģiniet vēlreiz tuvāk Mac, klusākā vietā.";
+"Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble nevarēja to nolasīt no jūsu lūpām. Mēģiniet vēlreiz, mazliet skaidrāk.";
 "Nothing to write yet. Hold the key while you speak." = "Vēl nav ko pierakstīt. Turiet taustiņu, kamēr runājat.";
-"Ramble didn’t catch any words. Once more, a little louder." = "Ramble nesadzirdēja vārdus. Vēlreiz, mazliet skaļāk.";
+"Ramble didn’t catch any words. Try again, a little louder." = "Ramble nesadzirdēja vārdus. Mēģiniet vēlreiz, mazliet skaļāk.";
 "English whispers come out best with “%@”." = "Čuksti angļu valodā vislabāk izdodas ar “%@”.";
+"Aim the microphones at me" = "Pavērst mikrofonus pret mani";
+"When you whisper, your MacBook hears more of you and less of the room" = "Kad čukstat, MacBook dzird vairāk jūs un mazāk telpu";
+"Without a sound it works only sometimes." = "Bez skaņas tas izdodas tikai dažreiz.";
+"“%@” is on." = "„%@” ir ieslēgts.";
+"“%@” is off." = "„%@” ir izslēgts.";
+"You can also say “%@”." = "Varat arī pateikt „%@”.";
+"Ramble, only me" = "Ramble, tikai es";
+"Ramble, everyone" = "Ramble, klausies visus";
+"Ramble, read my lips" = "Ramble, lasi no lūpām";
+"Ramble, lips off" = "Ramble, bez lūpām";
+"Leaves out most of what others say." = "Nepieraksta lielāko daļu no tā, ko saka citi.";
+"Meanwhile this Mac plays two people talking, as a test." = "Tikmēr šis Mac izmēģinājumam atskaņo divu cilvēku sarunu.";
+"To turn it off, say “%@”." = "Lai izslēgtu, sakiet „%@”.";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nav drošs, ka tas bijāt jūs. Noklikšķiniet uz „%@” programmā Ramble.";
+"If you paste it, Ramble also learns your whisper." = "Ja to ielīmēsiet, Ramble iemācīsies arī jūsu čukstus.";

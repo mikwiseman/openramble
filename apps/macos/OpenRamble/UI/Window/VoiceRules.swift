@@ -36,7 +36,7 @@ enum VoiceTeachingStep: Equatable {
     var readyLead: String {
         switch self {
         case .spoken:
-            L10n.mac("Read this aloud, the way you usually talk. It takes about 15 seconds, once.")
+            L10n.mac("Read this aloud, the way you usually talk. It takes about 15 seconds, and only once.")
         case .extra(.whispered):
             // The shared keys retain their wording. Every Mac Glossary,
             // including English, gives the whisper lesson its own copy.
@@ -49,7 +49,7 @@ enum VoiceTeachingStep: Equatable {
     var taughtLead: String {
         switch self {
         case .spoken:
-            L10n.mac("Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers.")
+            L10n.mac("Ramble knows your voice now, and leaves out most of what others say.")
         case .extra(.whispered):
             L10n.mac("Ramble knows your whisper too.")
         case .extra(.otherLanguage):
@@ -100,6 +100,13 @@ enum VoiceStage: Equatable {
     /// The microphone is closed, and this is why.
     case stopped(Advice)
     case taught
+
+    /// How high the reeds stand under the line. A microphone that is turned down has two
+    /// rows of its own between the buttons and the small print, and the reeds give them up.
+    static func field(in sheet: CGFloat, showsLowMicrophone: Bool, showsLevel: Bool) -> CGFloat {
+        let rows: CGFloat = (showsLowMicrophone ? 56 : 0) + (showsLevel ? 28 : 0)
+        return min(380, max(rows > 0 ? 100 : 140, sheet - 364 - rows))
+    }
 
     /// What the person can do so that it goes on.
     enum Advice: Equatable {
@@ -192,7 +199,7 @@ enum VoiceStage: Equatable {
     /// Spoken once by VoiceOver (with the microphone closed) when the voice
     /// lesson goes on by itself to the whisper step.
     static var whisperContinuationAnnouncement: String {
-        "\(L10n.tr("Your voice is saved. You can add your whisper later in Settings.")) \(whisperContinuationLead)"
+        "\(L10n.tr("Your voice is saved. You can add your whisper later in Settings, too.")) \(whisperContinuationLead)"
     }
 
     /// Said by VoiceOver, and only with the microphone closed: anything that is
@@ -208,10 +215,13 @@ enum VoiceStage: Equatable {
 
     /// The loudness that moves the reeds. The level of the teaching is the
     /// average of the samples, made 5.2 times larger.
-    static func loudness(of teaching: AppState.VoiceLockTeachingState) -> Double {
+    /// A whisper is as far under a voice as `whisperIsUnder`, and bends them as well.
+    static func loudness(of teaching: AppState.VoiceLockTeachingState, isWhisper: Bool = false) -> Double {
         guard case let .listening(_, _, level, _, _) = teaching, level > 0 else { return 0 }
-        return ReedField.loudness(decibels: 20 * log10(Double(level) / 5.2))
+        return ReedField.loudness(decibels: 20 * log10(Double(level) / 5.2) + (isWhisper ? whisperIsUnder : 0))
     }
+
+    private static let whisperIsUnder = 16.0
 }
 
 /// What Ramble writes of the lines that were just read, in a café with a
@@ -230,8 +240,8 @@ struct CafeVisit: Equatable, Sendable {
     /// where that is word for word the same.
     var other: (title: String, text: String)? {
         let words = Self.words(without)
-        if words.isEmpty { return (L10n.mac("Without your voice it would write nothing."), "") }
-        return words == Self.words(withVoice) ? nil : (L10n.mac("Without your voice it would write this:"), without)
+        if words.isEmpty { return (L10n.mac("If Ramble didn’t know your voice, it would write nothing."), "") }
+        return words == Self.words(withVoice) ? nil : (L10n.mac("If Ramble didn’t know your voice, it would write this:"), without)
     }
 
     private static func words(_ text: String) -> [Substring] {

@@ -36,7 +36,7 @@ final class VoiceLockReferenceTests: XCTestCase {
         XCTAssertNil(VoiceLockReference.choose(from: profiles(profile("built-in", seconds: 11)), key: "built-in"))
     }
 
-    /// "Teach again" replaces the voice everywhere: the Mac may have a new owner,
+    /// "Read the lines again" replaces the voice everywhere: the Mac may have a new owner,
     /// and an old voice must not stay behind on a microphone that is unplugged.
     func testAVoiceTaughtAgainIsTheOnlyOneLeft() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "voice-\(UUID().uuidString)")

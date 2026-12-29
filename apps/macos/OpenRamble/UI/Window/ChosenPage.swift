@@ -12,7 +12,7 @@ struct ChosenPage: View {
         let ids = window.shownChoice(in: state)
         let dictations = state.history.filter { ids.contains($0.id) }.count
         VStack(spacing: 20) {
-            PageTitle(L10n.mac("%lld chosen", ids.count))
+            PageTitle(L10n.mac("%lld selected", ids.count))
             HStack(spacing: 8) {
                 CopyPill { state.copyItems(ids) }
                 Button(SaidDelete.title(dictations: dictations, of: ids.count), role: .destructive) {

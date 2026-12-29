@@ -215,6 +215,20 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertNil(VoiceStage(listening(), isModelReady: true).advice)
     }
 
+    /// A microphone that is turned down has rows of its own, and the small print under them
+    /// was cut in half by the reeds.
+    func testTheReedsGiveWayToALowMicrophone() {
+        for sheet in stride(from: CGFloat(596), through: 1_400, by: 4) {
+            let usual = VoiceStage.field(in: sheet, showsLowMicrophone: false, showsLevel: false)
+            let low = VoiceStage.field(in: sheet, showsLowMicrophone: true, showsLevel: true)
+            XCTAssertEqual(usual, min(380, max(140, sheet - 364)))
+            XCTAssertLessThanOrEqual(low, usual)
+            XCTAssertGreaterThanOrEqual(low, 100)
+            // The words, the two rows, two lines of small print and the space under them.
+            XCTAssertGreaterThanOrEqual(sheet - low, 448)
+        }
+    }
+
     func testTheMicrophoneIsOpenOnlyWhileItListens() {
         XCTAssertTrue(VoiceStage(listening(), isModelReady: true).isListening)
         XCTAssertTrue(VoiceStage(listening(.tooQuiet), isModelReady: true).isListening)
@@ -248,6 +262,9 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(VoiceStage.loudness(of: listening(level: 0)), 0)
         // -30 dBFS, a voice at an arm's length.
         XCTAssertEqual(VoiceStage.loudness(of: listening(level: 0.1644)), 20.0 / 35, accuracy: 0.01)
+        // A whisper of -50 dBFS says nothing by that scale, and is seen all the same.
+        XCTAssertEqual(VoiceStage.loudness(of: listening(level: 0.0164)), 0, accuracy: 0.01)
+        XCTAssertGreaterThan(VoiceStage.loudness(of: listening(level: 0.0164), isWhisper: true), 0.4)
     }
 
     func testWordsTurnToInkAtThePaceOfTheVoice() {
@@ -435,7 +452,7 @@ final class WindowMomentsTests: XCTestCase {
 
             let spoken = VoiceStage.whisperContinuationAnnouncement
             XCTAssertTrue(spoken.contains(continuation))
-            XCTAssertTrue(spoken.contains(L10n.tr("Your voice is saved. You can add your whisper later in Settings.", language: language)))
+            XCTAssertTrue(spoken.contains(L10n.tr("Your voice is saved. You can add your whisper later in Settings, too.", language: language)))
         }
     }
 
@@ -483,7 +500,7 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(model(.notInstalled).acts, [.install])
         XCTAssertEqual(ModelStatus.Action.install.title(downloadMegabytes: 586), "Download · 586 MB")
         let loading = model(.downloading(receivedBytes: 18, totalBytes: 100))
-        XCTAssertEqual(loading.hint, "The speech model, 18%")
+        XCTAssertEqual(loading.hint, "Downloading the speech model, 18%")
         XCTAssertEqual(loading.acts, [.cancel])
         XCTAssertEqual(loading.progress, 0.18)
         XCTAssertEqual(model(.failed(.download("offline"))).acts, [.retry])
@@ -544,7 +561,7 @@ final class WindowMomentsTests: XCTestCase {
             XCTAssertFalse(sentence.localizedCaseInsensitiveContains("hears only you"), sentence)
         }
         XCTAssertEqual(taught, welcomeDone)
-        XCTAssertTrue(taught.contains("filter out other speakers"), taught)
+        XCTAssertTrue(taught.contains("leaves out most of what others say"), taught)
         XCTAssertEqual(hiddenHint, "Words stay hidden while “Only me” is on.")
 
         for language in AppLanguage.allCases where language != .english {

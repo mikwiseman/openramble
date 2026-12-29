@@ -111,7 +111,7 @@ final class EmptyTakeTests: XCTestCase {
     }
 
     private static let leftForRecovery = "Nothing was recognized, so nothing was inserted."
-        + " Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings."
+        + " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings."
 
     func testAnEmptyTakeWithSoundIsKeptInHistoryWithoutText() async throws {
         await capture.setBufferedSamples(quiet + [0.1] + quiet)
@@ -141,8 +141,9 @@ final class EmptyTakeTests: XCTestCase {
     }
 
     /// The lock can miss its own person, so the sound is never thrown away.
-    /// Nothing is typed or offered: most often it was somebody else. The person
-    /// is told, and "Your voice wasn't heard" only where there was a voice.
+    /// Nothing is typed: most often it was somebody else. The person is told, and
+    /// "Your voice wasn't heard" only where there was a voice. One click then reads it
+    /// without the lock, because now and then it was the person.
     func testATakeTheLockLeftEmptyKeepsItsSoundInHistoryAndSaysWhy() async throws {
         let room = BlankWhisperTests.sound(breath: 0, voice: 0)
         let takes: [(sound: [Float], refused: Bool, says: String)] = [
@@ -168,6 +169,7 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertEqual(notices.last?.message, take.says)
             XCTAssertEqual(notices.last?.kind, .info)
             XCTAssertEqual(notices.last?.wordsDidNotLand, !take.refused, "somebody else's voice makes no sound")
+            XCTAssertEqual(notices.last?.readAgainSession != nil, take.refused, take.says)
         }
     }
 
@@ -227,6 +229,7 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertEqual(
                 notices.last?.message, "Your voice wasn’t heard. The recording is in Ramble.", "word filter: \(wordFilter)"
             )
+            XCTAssertNotNil(notices.last?.readAgainSession, "it may have been the person after all")
         }
     }
 
@@ -258,7 +261,7 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertEqual(
                 notice?.message,
                 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings."
-                    + (keeps ? "" : " Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
+                    + (keeps ? "" : " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings.")
             )
         }
     }

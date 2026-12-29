@@ -326,7 +326,7 @@ fn record_both(app: &AppHandle) {
     }
 }
 
-/// What a click on "Only my voice" does.
+/// What a click on "Only me" does.
 #[derive(Debug, PartialEq, Eq)]
 enum OnlyMyVoice {
     /// Nobody can be told apart yet, and the page teaches it.

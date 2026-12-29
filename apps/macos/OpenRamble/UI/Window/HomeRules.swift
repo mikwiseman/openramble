@@ -143,12 +143,12 @@ enum HomeWords {
         }
     }
 
-    /// "3 h 44 min saved over typing · 12 days in a row". What is still nothing
+    /// "3 h 44 min saved, compared with typing · 12 days in a row". What is still nothing
     /// is not said.
     static func facts(minutesSaved: Double, daysInARow: Int, locale: Locale = L10n.shared.language.locale) -> String {
         var facts: [String] = []
         if minutesSaved >= 1 {
-            facts.append(L10n.mac("%@ saved over typing", RecordingTime.brief(minutesSaved * 60)))
+            facts.append(L10n.mac("%@ saved, compared with typing", RecordingTime.brief(minutesSaved * 60)))
         }
         if daysInARow > 1 {
             // The system writes the days, so every language has its own plural.
@@ -257,11 +257,17 @@ enum HomeLayout {
         // A little more than they need: a scroll bar that takes room makes them
         // taller, and rounding alone may not bring one.
         let words = (words ?? (hasCard ? 440 : 250)) + 2
-        return min(most, max(120, ((sheet - words - numbers - gap) / share).rounded(.down)))
+        return min(most, max(lowest, ((sheet - words - numbers - gap) / share).rounded(.down)))
     }
 
     /// Whether words as tall as these stand clear of the days where they are lowest.
-    static func hasRoom(for words: CGFloat, in sheet: CGFloat) -> Bool { words + foot(days: 120) <= sheet }
+    static func hasRoom(for words: CGFloat, in sheet: CGFloat) -> Bool { words + foot(days: lowest) <= sheet }
+
+    /// What the page can take over the lowest days, with the little more from above.
+    static func room(in sheet: CGFloat) -> CGFloat { sheet - foot(days: lowest) - 2 }
+
+    /// Under the last thing on the page, where it fades.
+    static let end: CGFloat = 24
 
     /// The days and the numbers over them. Only the tallest reeds reach up to
     /// the numbers.
@@ -274,6 +280,7 @@ enum HomeLayout {
     /// stay clear of it.
     static func live(in sheet: CGFloat) -> CGFloat { min(440, max(160, sheet - 300)) }
 
+    private static let lowest: CGFloat = 120
     private static let share: CGFloat = 0.86
     private static let gap: CGFloat = 28
     /// As tall as the small picture of the year beside them.

@@ -38,6 +38,31 @@ public struct AimSigns: Sendable, Equatable {
     public func isNobody(firstWords: Int) -> Bool {
         nobody >= Self.surelyNobody || (nobody >= 0.5 && (firstWords == 0 || kept <= Self.mostKeptOfNobody))
     }
+
+    /// The same for a person whose voice Ramble doesn't know. Nobody tells it then that the
+    /// words are theirs, so only what is certain counts, however much of the sound is left.
+    var isSurelyNobody: Bool { nobody >= Self.surelyNobody }
+
+    /// The same of a take that was aimed piece by piece (`AimedPieces`). One piece in which
+    /// the person spoke is enough against it, and so is a moment that no piece holds.
+    public static func isNobody(_ pieces: [(range: Range<Int>, signs: AimSigns)], of count: Int, firstWords: Int) -> Bool {
+        isEveryPiece(pieces, of: count) { $0.isNobody(firstWords: firstWords) }
+    }
+
+    static func isSurelyNobody(_ pieces: [(range: Range<Int>, signs: AimSigns)], of count: Int) -> Bool {
+        isEveryPiece(pieces, of: count, \.isSurelyNobody)
+    }
+
+    private static func isEveryPiece(
+        _ pieces: [(range: Range<Int>, signs: AimSigns)], of count: Int, _ holds: (AimSigns) -> Bool
+    ) -> Bool {
+        var end = 0
+        for piece in pieces {
+            guard piece.range.lowerBound == end, holds(piece.signs) else { return false }
+            end = piece.range.upperBound
+        }
+        return end > 0 && end >= count
+    }
 }
 
 /// One English whisper in the aimed sound, read twice: by the first recognizer with

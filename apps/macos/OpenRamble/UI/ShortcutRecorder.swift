@@ -29,7 +29,7 @@ enum ShortcutRecording {
             return .clear
         }
         guard combination.isValid else {
-            return .reject(L10n.tr("Add ⌘, ⌃ or ⌥ — a plain key would fire while you type."))
+            return .reject(L10n.tr("Add ⌘, ⌃ or ⌥. Otherwise the shortcut starts while you type."))
         }
         // With ⌘ alone nearly every key means something already: ⌘C, ⌘W, ⌘Q.
         // A shortcut works from any app, so it would take the key from all.

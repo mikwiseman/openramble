@@ -719,6 +719,8 @@ final class OreScribeReader: CohereReader {
         ore_scribe_trim(scribe)
     }
 
+    func readAhead() { ore_scribe_model_read_ahead(model) }
+
     /// The file is brought back from the disk where the system dropped it, and
     /// half a second without speech has the graphics processor look at all of it.
     func warmUp() -> CohereReading {

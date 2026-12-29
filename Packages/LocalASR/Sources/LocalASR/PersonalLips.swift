@@ -36,6 +36,12 @@ public struct PersonalLips: Sendable, Equatable {
         root = models.appending(path: "PersonalLips", directoryHint: .isDirectory)
     }
 
+    /// The part that `lips.json` names, for a lesson that has to be at least as good.
+    public var file: URL? { part()?.file }
+
+    /// Whether anything lies here that "Forget" would take away.
+    public var isThere: Bool { FileManager.default.fileExists(atPath: root.path) }
+
     /// The part in use. Cheap enough to be asked at every dictation.
     func part() -> Part? {
         guard let data = try? LocalFile.read(root.appending(path: "lips.json", directoryHint: .notDirectory)),

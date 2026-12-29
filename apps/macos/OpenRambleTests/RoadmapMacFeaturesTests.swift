@@ -1300,7 +1300,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
     func testTheHandsFreeTipLeavesTheFnWarningInPlace() {
         let state = harness.makeState()
         state.hotkey = .rightOption
-        XCTAssertEqual(KeyRow(state: state).hint, L10n.mac("Press twice to start hands-free. Press once more to finish."))
+        XCTAssertEqual(KeyRow(state: state).hint, L10n.mac("Press it twice to talk without holding it. Press once more to finish."))
         state.hotkey = .fn
         XCTAssertNotNil(state.hotkeyWarning)
         XCTAssertEqual(KeyRow(state: state).hint, state.hotkeyWarning)

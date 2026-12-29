@@ -293,7 +293,7 @@ final class AppStateIdleTests: XCTestCase {
         ] {
             let lesson = Task { _ = try? await Task.sleep(for: .seconds(60)) }
             state.voiceLockTeachingTask = lesson
-            state.voiceLockTeachingSource = MicrophoneAudioSource()
+            state.voiceLockTeachingSource = LessonMicrophone(preferredInputDeviceID: nil)
             state.voiceLockTeachingState = .listening(
                 enrolledSeconds: 3.5, requiredSeconds: 12, level: 0, promptIndex: 1, feedback: nil
             )

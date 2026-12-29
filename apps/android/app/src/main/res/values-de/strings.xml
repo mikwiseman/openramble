@@ -115,7 +115,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Laute Räume</string>
-    <string name="guide_noisy_body">Sprecht ihr zusammen? Lass Voice Lock aus. Wenn du allein diktierst, bring ihm deine Stimme mit 12 Sekunden Sprache bei.</string>
+    <string name="guide_noisy_body">Reden andere um dich herum? Schalte „Nur ich“ ein und füge deine Stimme hinzu: Lies 12 Sekunden laut vor. Für ein Gespräch mit anderen lass es aus.</string>
     <string name="guide_on_phone_title">Alles passiert auf diesem Smartphone</string>
     <string name="guide_on_phone_body">Ramble wandelt Sprache auf diesem Smartphone in Text um. Nach dem einmaligen Download funktioniert es auch im Flugmodus.</string>
     <string name="guide_keyboard_title">Sprachtastatur in jeder App</string>
@@ -131,7 +131,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Weiter</string>
     <string name="first_run_step">Schritt %1$d von %2$d</string>
-    <string name="first_run_motto">Denk laut, auch in einem lauten Raum.</string>
+    <string name="first_run_motto">Sprechen statt tippen.</string>
     <string name="first_run_subtitle">Läuft auf diesem Smartphone. Keine Verbindung nötig.</string>
     <string name="first_run_privacy">Deine Aufnahmen bleiben auf diesem Smartphone.</string>
     <string name="first_run_get_started">Los geht’s</string>
@@ -157,7 +157,7 @@
     <string name="words_remove">%1$s entfernen</string>
 
     <string name="devices_title">Deine Geräte</string>
-    <string name="devices_note">Wörterbuch und Zahlen sind auf allen gleich, über dein eigenes Netzwerk und ohne Internet.</string>
+    <string name="devices_note">Wörterbuch und Wortzahl sind auf allen gleich, über dein eigenes Netzwerk und ohne Internet.</string>
     <string name="devices_add">Gerät hinzufügen</string>
     <string name="devices_looking">Öffne Ramble auf dem anderen Gerät und wähle dort in den Einstellungen auch „%1$s“. Beide müssen im selben Netzwerk sein.</string>
     <string name="devices_connect">Verbinden</string>
@@ -191,40 +191,40 @@
     <string name="notification_channel_recording">Zuhören</string>
     <string name="notification_recording_title">Hört zu</string>
     <string name="notification_recording_text">Nichts verlässt dieses Smartphone.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock ist an. Nichts verlässt dieses Smartphone.</string>
+    <string name="notification_recording_text_voice_lock">„Nur ich“ ist an. Nichts verlässt dieses Smartphone.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock hat eine andere Stimme ausgelassen.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Konzentriert sich auf deine Stimme. Schalte das aus, wenn ihr zusammen sprecht.</string>
+    <string name="notice_voice_lock_ignored">Ramble hat eine andere Stimme weggelassen.</string>
+    <string name="settings_voice_lock">Nur ich</string>
+    <string name="settings_voice_lock_note">Lässt das meiste weg, was andere sagen. Schalte es für ein Gespräch mit anderen aus.</string>
     <string name="settings_voice_lock_learning">Lernt deine Stimme: %1$d von 12 Sekunden.</string>
-    <string name="settings_voice_lock_once">Bring Ramble deine Stimme einmal bei. Voice Lock erkennt sie an jedem Mikrofon.</string>
+    <string name="settings_voice_lock_once">Füge deine Stimme einmal hinzu. Das reicht für jedes Mikrofon.</string>
     <string name="settings_voice_lock_known">Kennt deine Stimme</string>
-    <string name="settings_voice_lock_unreadable">Ramble kann dein Stimmprofil nicht lesen. Bring Ramble deine Stimme noch einmal bei.</string>
-    <string name="settings_voice_lock_reset">Stimmprofil löschen</string>
-    <string name="settings_voice_lock_reset_title">Stimmprofil löschen?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock bleibt aus, bis du Ramble deine Stimme erneut beibringst.</string>
+    <string name="settings_voice_lock_unreadable">Ramble kann deine gespeicherte Stimme nicht lesen. Bitte füge sie noch einmal hinzu.</string>
+    <string name="settings_voice_lock_reset">Meine Stimme löschen</string>
+    <string name="settings_voice_lock_reset_title">Deine Stimme aus Ramble löschen?</string>
+    <string name="settings_voice_lock_reset_body">Ramble schreibt dann wieder auf, was alle sagen, bis du deine Stimme neu hinzufügst.</string>
     <string name="settings_block_screenshots">Screenshots blockieren</string>
     <string name="settings_block_screenshots_note">Blendet Ramble auch in der Übersicht zuletzt geöffneter Apps aus.</string>
     <string name="notice_discarded">Verworfen</string>
     <string name="stage_headline">Tippen und sprechen.</string>
     <string name="stage_tap_to_finish">Zum Beenden tippen</string>
-    <string name="stage_everyone">Alle hier</string>
+    <string name="stage_everyone">Alle</string>
     <string name="stage_only_me">Nur ich</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Nur ich</string>
     <string name="stage_copied_seconds">Kopiert · %1$d s</string>
     <string name="stage_done_seconds">Fertig · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock hat eine andere Stimme ausgelassen.</string>
+    <string name="stage_voice_lock_partial">Ramble hat eine andere Stimme weggelassen.</string>
     <string name="history_title">Verlauf</string>
-    <string name="history_cover_note">Text ist verdeckt. Tippe auf ein Diktat zum Lesen oder auf das Auge für alle.</string>
+    <string name="history_cover_note">Text ist ausgeblendet. Tippe auf ein Diktat, um es zu lesen, oder auf das Auge, um alles zu sehen.</string>
     <string name="history_show_text">Text anzeigen</string>
-    <string name="history_cover_text">Text verdecken</string>
-    <string name="history_covered_label">Verdecktes Diktat</string>
+    <string name="history_cover_text">Text ausblenden</string>
+    <string name="history_covered_label">Ausgeblendetes Diktat</string>
     <string name="history_another_voice">Andere Stimme</string>
     <string name="history_until_closed">Nur hier, bis du Ramble schließt.</string>
     <string name="settings_show_words">Worte beim Sprechen zeigen</string>
     <string name="settings_show_words_note">Die Worte dieses Diktats, während du sprichst.</string>
-    <string name="settings_cover_history">Text im Verlauf verdecken</string>
-    <string name="settings_cover_history_note">Text bleibt verdeckt, bis du ihn aufdeckst.</string>
+    <string name="settings_cover_history">Text im Verlauf ausblenden</string>
+    <string name="settings_cover_history_note">Text bleibt ausgeblendet, bis du ihn sehen willst.</string>
     <string name="settings_keep_dictations">Diktate aufbewahren</string>
     <string name="keep_forever">Immer</string>
     <string name="keep_30d">30 Tage</string>
@@ -233,12 +233,12 @@
     <string name="keep_never">Nie</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Bring Ramble deine Stimme bei.</string>
+    <string name="teach_title">Füge deine Stimme hinzu.</string>
     <string name="teach_body">Lies an einem ruhigen Ort laut vor, bis 12 Sekunden Sprache aufgenommen sind.</string>
     <string name="teach_start">Starten</string>
     <string name="teach_read_aloud">Laut vorlesen</string>
     <string name="teach_skip">Später</string>
-    <string name="teach_done">Voice Lock ist an.</string>
+    <string name="teach_done">„Nur ich“ ist an.</string>
     <string name="teach_line_1">Kaffeemaschinen, Großraumbüros und Züge machen mir nichts aus.</string>
     <string name="teach_line_2">Ich spreche, Ramble tippt, und der Raum bleibt draußen.</string>
     <string name="teach_line_3">Das ist meine Stimme an einem gewöhnlichen Tag, im normalen Tempo.</string>
@@ -249,12 +249,12 @@
     <string name="teach_silence">Ramble kann dich nicht hören. Prüfe das Mikrofon.</string>
     <string name="teach_mic_denied">Das Mikrofon ist für Ramble deaktiviert.</string>
     <string name="teach_mic_missing">Ramble findet kein Mikrofon.</string>
-    <string name="settings_voice_lock_teach">Beibringen</string>
-    <string name="settings_voice_lock_teach_again">Neu beibringen</string>
-    <string name="settings_voice_lock_getting_ready">Voice Lock wird vorbereitet …</string>
+    <string name="settings_voice_lock_teach">Meine Stimme hinzufügen</string>
+    <string name="settings_voice_lock_teach_again">Zeilen noch einmal vorlesen</string>
+    <string name="settings_voice_lock_getting_ready">„Nur ich“ wird vorbereitet …</string>
     <string name="teach_counter">%1$d von 12 s</string>
     <string name="teach_phone_mic">Smartphone-Mikrofon</string>
-    <string name="teach_privacy">Dein Stimmprofil ist etwa 1 KB groß. Es bleibt auf diesem Smartphone und kann in den Einstellungen gelöscht werden.</string>
+    <string name="teach_privacy">Was Ramble über deine Stimme lernt, bleibt auf diesem Smartphone. Du kannst es in den Einstellungen löschen.</string>
     <string name="action_download">Herunterladen</string>
     <string name="first_run_almost_ready">Fast fertig</string>
     <string name="first_run_see_all">Alles ansehen, was Ramble kann</string>
@@ -283,7 +283,7 @@
     <string name="stats_title">Deine Zahlen</string>
     <string name="take_parts">Teile: %1$d</string>
     <string name="shape_note">Dein Originaltext ändert sich nicht.</string>
-    <string name="shape_title">Umformen</string>
+    <string name="shape_title">Umschreiben</string>
     <string name="shape_original">Original</string>
     <string name="shape_bullets">Liste</string>
     <string name="shape_email">E-Mail</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Beitrag</string>
     <string name="settings_style">Schreibstil</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Locker</string>
+    <string name="tone_casual">Chat</string>
     <string name="tone_literal">Wörtlich</string>
     <string name="tone_code">Code</string>
     <string name="stats_speed">Wörter pro Minute</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">Pausiert</string>
     <string name="voice_note_title">Sprachnotiz</string>
     <string name="shape_action_items">Aufgaben</string>
-    <string name="tone_prose">Fließtext</string>
+    <string name="tone_prose">Standard</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s Wort</item>
         <item quantity="other">%1$s Wörter</item>

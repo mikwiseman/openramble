@@ -189,14 +189,15 @@ final class ScreenMovieWriter: @unchecked Sendable {
         }
         finished = true
         guard started else {
-            writer.cancelWriting()
             throw writerError ?? ScreenRecordingError.writerFailed(L10n.tr("The recording has no frames"))
         }
         await write(until: { self.waitingPicture == nil })
         // A finished track takes nothing more, and asking it to is a crash.
         waitingPicture = nil
+        try checkIsWriting()
         videoInput.markAsFinished()
         await write(until: { self.waitingSound.isEmpty })
+        try checkIsWriting()
         audioInput.markAsFinished()
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             writer.finishWriting { [weak self] in
@@ -223,7 +224,15 @@ final class ScreenMovieWriter: @unchecked Sendable {
     func cancel() {
         guard !finished else { return }
         finished = true
-        writer.cancelWriting()
+        if writer.status == .writing { writer.cancelWriting() }
+    }
+
+    /// A writer that never began or has failed, as on a full disk, answers a
+    /// call with an exception that Swift can't catch.
+    private func checkIsWriting() throws {
+        guard writer.status == .writing else {
+            throw writerError ?? ScreenRecordingError.writerFailed(L10n.tr("Could not finish the video"))
+        }
     }
 
     private func startIfNeeded() -> Bool {

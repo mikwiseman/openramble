@@ -168,7 +168,7 @@ final class OwnerVoiceInAppTests: XCTestCase {
 
     /// Teaching Voice Lock again replaces the saved voice and must also clear
     /// remembered `usualVoices` entries for other microphones, just as
-    /// "Forget my voice" does.
+    /// "Delete my voice" does.
     func testReteachingVoiceClearsRememberedUsualVoicesForOtherMicrophones() throws {
         let state = harness.makeState()
         let required = state.voiceLockGate.requiredEnrolledSeconds

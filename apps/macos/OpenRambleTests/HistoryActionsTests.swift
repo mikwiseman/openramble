@@ -230,7 +230,7 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertEqual(state.history, [entry], "it is still in the list, as it is still on the disk")
 
         state.clearHistory()
-        await wait(for: L10n.tr("Couldn’t delete the history."))
+        await wait(for: L10n.tr("Couldn’t delete your dictations."))
         XCTAssertEqual(state.history, [entry])
     }
 

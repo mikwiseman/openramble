@@ -119,7 +119,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Triukšmingos patalpos</string>
-    <string name="guide_noisy_body">Kalbate kartu su kitais? Palikite Voice Lock išjungtą. Jei diktuojate be kitų, išmokykite jį atpažinti jūsų balsą – užtenka 12 sekundžių kalbos.</string>
+    <string name="guide_noisy_body">Aplink jus kalba kiti? Įjunkite „Tik aš“ ir pridėkite savo balsą: 12 sekundžių skaitykite garsiai. Kai kalbatės su kitais, palikite tai išjungtą.</string>
     <string name="guide_on_phone_title">Viskas vyksta šiame telefone</string>
     <string name="guide_on_phone_body">Ramble paverčia kalbą tekstu šiame telefone. Po vienkartinio atsisiuntimo veikia ir lėktuvo režimu.</string>
     <string name="guide_keyboard_title">Balso klaviatūra bet kurioje programoje</string>
@@ -135,7 +135,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Tęsti</string>
     <string name="first_run_step">%1$d žingsnis iš %2$d</string>
-    <string name="first_run_motto">Mąstykite garsiai triukšmingoje patalpoje.</string>
+    <string name="first_run_motto">Kalbėkite, užuot rašę.</string>
     <string name="first_run_subtitle">Veikia šiame telefone. Ryšys nereikalingas.</string>
     <string name="first_run_privacy">Įrašai lieka šiame telefone.</string>
     <string name="first_run_get_started">Pradėti</string>
@@ -161,7 +161,7 @@
     <string name="words_remove">Pašalinti: %1$s</string>
 
     <string name="devices_title">Jūsų įrenginiai</string>
-    <string name="devices_note">Žodynas ir jūsų skaičiai visuose įrenginiuose lieka vienodi. Viskas vyksta jūsų tinkle, be interneto.</string>
+    <string name="devices_note">Žodynas ir jūsų žodžių skaičius visuose įrenginiuose lieka vienodi. Viskas vyksta jūsų tinkle, be interneto.</string>
     <string name="devices_add">Pridėti įrenginį</string>
     <string name="devices_looking">Kitame įrenginyje atidarykite Ramble ir nustatymuose taip pat pasirinkite „%1$s“. Abu turi būti tame pačiame tinkle.</string>
     <string name="devices_connect">Prijungti</string>
@@ -195,40 +195,40 @@
     <string name="notification_channel_recording">Klausausi</string>
     <string name="notification_recording_title">Klausausi</string>
     <string name="notification_recording_text">Nieko neišeina iš šio telefono.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock įjungtas. Nieko neišeina iš šio telefono.</string>
+    <string name="notification_recording_text_voice_lock">„Tik aš“ įjungta. Viskas lieka šiame telefone.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock praleido kitą balsą.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Sutelkia dėmesį į jūsų balsą. Išjunkite, kai kalbate kartu su kitais.</string>
+    <string name="notice_voice_lock_ignored">Ramble neužrašė, ką sakė kitas žmogus.</string>
+    <string name="settings_voice_lock">Tik aš</string>
+    <string name="settings_voice_lock_note">Neužrašo didžiosios dalies to, ką sako kiti. Išjunkite, kai kalbatės su kitais.</string>
     <string name="settings_voice_lock_learning">Mokosi atpažinti jūsų balsą: %1$d iš 12 sekundžių.</string>
-    <string name="settings_voice_lock_once">Išmokykite Ramble savo balso vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną.</string>
+    <string name="settings_voice_lock_once">Pridėkite savo balsą vieną kartą. Jis tinka visiems mikrofonams.</string>
     <string name="settings_voice_lock_known">Pažįsta jūsų balsą</string>
-    <string name="settings_voice_lock_unreadable">Ramble negali perskaityti jūsų balso profilio. Išmokykite jį savo balso dar kartą.</string>
-    <string name="settings_voice_lock_reset">Ištrinti balso profilį</string>
-    <string name="settings_voice_lock_reset_title">Ištrinti jūsų balso profilį?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock bus išjungtas, kol vėl neišmokysite Ramble atpažinti jūsų balso.</string>
+    <string name="settings_voice_lock_unreadable">Ramble negali perskaityti jūsų išsaugoto balso. Pridėkite jį dar kartą.</string>
+    <string name="settings_voice_lock_reset">Ištrinti mano balsą</string>
+    <string name="settings_voice_lock_reset_title">Ištrinti jūsų balsą iš Ramble?</string>
+    <string name="settings_voice_lock_reset_body">Tada Ramble vėl užrašys, ką sako visi, kol iš naujo pridėsite savo balsą.</string>
     <string name="settings_block_screenshots">Blokuoti ekrano kopijas</string>
     <string name="settings_block_screenshots_note">Paslepia Ramble ir neseniai naudotų programų sąraše.</string>
     <string name="notice_discarded">Atmesta</string>
     <string name="stage_headline">Bakstelėkite ir kalbėkite.</string>
     <string name="stage_tap_to_finish">Bakstelėkite ir baikite</string>
-    <string name="stage_everyone">Visi esantieji</string>
+    <string name="stage_everyone">Visi</string>
     <string name="stage_only_me">Tik aš</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Tik aš</string>
     <string name="stage_copied_seconds">Nukopijuota · %1$d s</string>
     <string name="stage_done_seconds">Atlikta · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock praleido kitą balsą.</string>
+    <string name="stage_voice_lock_partial">Ramble neužrašė, ką sakė kitas žmogus.</string>
     <string name="history_title">Istorija</string>
-    <string name="history_cover_note">Tekstas uždengtas. Bakstelėkite diktavimą, kad jį perskaitytumėte, arba akį, kad matytumėte visus.</string>
+    <string name="history_cover_note">Tekstas paslėptas. Bakstelėkite diktavimą, kad jį perskaitytumėte, arba akį, kad matytumėte visus.</string>
     <string name="history_show_text">Rodyti tekstą</string>
-    <string name="history_cover_text">Uždengti tekstą</string>
-    <string name="history_covered_label">Uždengtas diktavimas</string>
+    <string name="history_cover_text">Slėpti tekstą</string>
+    <string name="history_covered_label">Paslėptas diktavimas</string>
     <string name="history_another_voice">Kitas balsas</string>
     <string name="history_until_closed">Čia tik tol, kol uždarysite Ramble.</string>
     <string name="settings_show_words">Rodyti žodžius kalbant</string>
     <string name="settings_show_words_note">Šio diktavimo žodžiai, kol juos sakote.</string>
-    <string name="settings_cover_history">Uždengti tekstą istorijoje</string>
-    <string name="settings_cover_history_note">Tekstas lieka uždengtas, kol jo nepaprašote.</string>
+    <string name="settings_cover_history">Slėpti tekstą istorijoje</string>
+    <string name="settings_cover_history_note">Tekstas lieka paslėptas, kol panorėsite jį pamatyti.</string>
     <string name="settings_keep_dictations">Saugoti diktavimus</string>
     <string name="keep_forever">Visada</string>
     <string name="keep_30d">30 dienų</string>
@@ -237,12 +237,12 @@
     <string name="keep_never">Niekada</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Išmokykite Ramble atpažinti jūsų balsą.</string>
+    <string name="teach_title">Pridėkite savo balsą.</string>
     <string name="teach_body">Ramioje vietoje skaitykite garsiai, kol įrašysite 12 sekundžių kalbos.</string>
     <string name="teach_start">Pradėti</string>
     <string name="teach_read_aloud">Perskaitykite garsiai</string>
     <string name="teach_skip">Vėliau</string>
-    <string name="teach_done">Voice Lock įjungtas.</string>
+    <string name="teach_done">„Tik aš“ įjungta.</string>
     <string name="teach_line_1">Kavos aparatai, atviri biurai ir traukiniai man visai netrukdo.</string>
     <string name="teach_line_2">Aš kalbu, Ramble rašo, o kambario triukšmas lieka nuošalyje.</string>
     <string name="teach_line_3">Tai mano balsas paprastą dieną, įprastu tempu.</string>
@@ -253,12 +253,12 @@
     <string name="teach_silence">Ramble jūsų negirdi. Patikrinkite mikrofoną.</string>
     <string name="teach_mic_denied">Mikrofonas išjungtas Ramble programai.</string>
     <string name="teach_mic_missing">Ramble neranda mikrofono.</string>
-    <string name="settings_voice_lock_teach">Mokyti</string>
-    <string name="settings_voice_lock_teach_again">Mokyti dar kartą</string>
-    <string name="settings_voice_lock_getting_ready">Ruošiamas Voice Lock…</string>
+    <string name="settings_voice_lock_teach">Pridėti mano balsą</string>
+    <string name="settings_voice_lock_teach_again">Perskaityti eilutes dar kartą</string>
+    <string name="settings_voice_lock_getting_ready">Ruošiama „Tik aš“…</string>
     <string name="teach_counter">%1$d iš 12 s</string>
     <string name="teach_phone_mic">Telefono mikrofonas</string>
-    <string name="teach_privacy">Jūsų balso profilis užima apie 1 KB. Jis lieka šiame telefone, o ištrinti jį galite Nustatymuose.</string>
+    <string name="teach_privacy">Tai, ką Ramble išmoksta apie jūsų balsą, lieka šiame telefone. Ištrinti galite Nustatymuose.</string>
     <string name="action_download">Atsisiųsti</string>
     <string name="first_run_almost_ready">Beveik paruošta</string>
     <string name="first_run_see_all">Peržiūrėti viską, ką gali Ramble</string>
@@ -287,7 +287,7 @@
     <string name="stats_title">Jūsų skaičiai</string>
     <string name="take_parts">Dalys: %1$d</string>
     <string name="shape_note">Pradinis tekstas nesikeičia.</string>
-    <string name="shape_title">Pertvarkyti</string>
+    <string name="shape_title">Perrašyti</string>
     <string name="shape_original">Originalas</string>
     <string name="shape_bullets">Sąrašas</string>
     <string name="shape_email">El. laiškas</string>
@@ -295,7 +295,7 @@
     <string name="shape_post">Įrašas tinkle</string>
     <string name="settings_style">Rašymo stilius</string>
     <string name="tone_auto">Automatinis</string>
-    <string name="tone_casual">Laisvai</string>
+    <string name="tone_casual">Pokalbis</string>
     <string name="tone_literal">Pažodžiui</string>
     <string name="tone_code">Kodas</string>
     <string name="stats_speed">Žodžiai per minutę</string>
@@ -308,7 +308,7 @@
     <string name="state_paused">Pristabdyta</string>
     <string name="voice_note_title">Balso užrašas</string>
     <string name="shape_action_items">Užduotys</string>
-    <string name="tone_prose">Proza</string>
+    <string name="tone_prose">Įprastas</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s žodis</item>
         <item quantity="few">%1$s žodžiai</item>

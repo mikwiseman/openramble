@@ -151,53 +151,61 @@ final class VoiceOfferAppTests: XCTestCase {
         let enVoice = VoiceOffer(kind: .voice, language: .english)
         XCTAssertEqual(
             enVoice.message,
-            "Someone else was talking. Teach Ramble your voice, and it writes only you."
+            "Someone else was talking. Add your voice, and Ramble leaves out most of what others say."
         )
-        XCTAssertEqual(enVoice.actionTitle, "Teach it my voice…")
+        XCTAssertEqual(enVoice.actionTitle, "Add my voice…")
         XCTAssertEqual(enVoice.dismissTitle, "Not now")
 
         let ruVoice = VoiceOffer(kind: .voice, language: .russian)
         XCTAssertEqual(
             ruVoice.message,
-            "Рядом говорил кто-то ещё. Научите Ramble своему голосу, и он запишет только вас."
+            "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble не будет записывать большую часть чужих слов."
         )
-        XCTAssertEqual(ruVoice.actionTitle, L10n.mac("Teach it my voice…", language: .russian))
+        XCTAssertEqual(ruVoice.actionTitle, L10n.mac("Add my voice…", language: .russian))
         XCTAssertEqual(ruVoice.dismissTitle, L10n.tr("Not now", language: .russian))
 
         let enWhisper = VoiceOffer(kind: .whisper, language: .english)
         XCTAssertEqual(
             enWhisper.message,
-            "Ramble doesn’t know your whisper yet. Your recording is in History."
+            "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble."
         )
-        XCTAssertEqual(enWhisper.actionTitle, "Now whisper it…")
+        XCTAssertEqual(enWhisper.actionTitle, "Add my whisper…")
         XCTAssertEqual(enWhisper.dismissTitle, "Not now")
 
         let ruWhisper = VoiceOffer(kind: .whisper, language: .russian)
         XCTAssertEqual(
             ruWhisper.message,
-            L10n.tr("Ramble doesn’t know your whisper yet. Your recording is in History.", language: .russian)
+            L10n.tr("Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.", language: .russian)
         )
-        XCTAssertEqual(ruWhisper.actionTitle, L10n.mac("Now whisper it…", language: .russian))
+        XCTAssertEqual(ruWhisper.actionTitle, L10n.mac("Add my whisper…", language: .russian))
 
         // The lesson begins with what Ramble doesn't know yet.
-        XCTAssertEqual(VoiceOffer(kind: .firstWhisper, language: .english).actionTitle, "Teach it my voice…")
+        XCTAssertEqual(VoiceOffer(kind: .firstWhisper, language: .english).actionTitle, "Add my voice…")
         XCTAssertEqual(
-            VoiceOffer(kind: .firstWhisper, knowsVoice: true, language: .english).actionTitle, "Now whisper it…"
+            VoiceOffer(kind: .firstWhisper, knowsVoice: true, language: .english).actionTitle, "Add my whisper…"
         )
 
         // A download says how much it is before anybody presses.
         let english = VoiceOffer(kind: .betterEnglish, megabytes: 994, language: .english)
-        XCTAssertEqual(english.message, "Whispering? Ramble can make fewer mistakes in English. One download, 994 MB.")
+        XCTAssertEqual(english.message, "Whispering in English? A better speech model makes fewer mistakes. One download, 994 MB.")
+        XCTAssertTrue(VoiceOffer.size(995, language: .russian).hasSuffix("МБ."), VoiceOffer.size(995, language: .russian))
         XCTAssertEqual(english.actionTitle, "Get it")
         XCTAssertEqual(english.dismissTitle, "Not now")
+        let russian = VoiceOffer(kind: .betterRussian, megabytes: 270, language: .english)
+        XCTAssertEqual(russian.message, "Whispering in Russian? You can try a second speech model. One download, 270 MB.")
+        XCTAssertEqual(russian.actionTitle, "Get it")
         for language in AppLanguage.allCases where language != .english {
-            let offer = VoiceOffer(kind: .betterEnglish, megabytes: 994, language: language)
-            XCTAssertTrue(offer.message.contains("994"), "\(language)")
-            XCTAssertNotEqual(offer.actionTitle, english.actionTitle, "\(language)")
+            for model in [english, russian] {
+                let offer = VoiceOffer(kind: model.kind, megabytes: 994, language: language)
+                XCTAssertTrue(offer.message.contains("994"), "\(language)")
+                XCTAssertNotEqual(offer.actionTitle, model.actionTitle, "\(language)")
+            }
         }
 
         let heWhisper = VoiceOffer(kind: .whisper, language: .hebrew)
-        XCTAssertEqual(heWhisper.message.unicodeScalars.first?.value, 0x200F)
+        // A Hebrew letter or the mark before "Ramble": either way the line begins at the right.
+        let first = heWhisper.message.unicodeScalars.first?.value ?? 0
+        XCTAssertTrue(first == 0x200F || (0x05D0...0x05EA).contains(first), heWhisper.message)
     }
 
     func testOverlayContentStandaloneAndAttachedToCopiedWaitingCard() {
@@ -368,7 +376,7 @@ final class VoiceOfferAppTests: XCTestCase {
         XCTAssertEqual(state.voiceOfferState.voice.shownCount, 1)
         XCTAssertEqual(state.voiceOfferState.voice.lastShownAt, baseTime)
 
-        // Clicking "Teach it my voice…" opens `.teachVoice` for the spoken lesson.
+        // Clicking "Add my voice…" opens `.teachVoice` for the spoken lesson.
         overlay.shownTake.triggerVoiceOfferAction()
         XCTAssertNil(state.pendingVoiceLockExtraMark)
         XCTAssertEqual(requests.value.last, .page(.teachVoice))

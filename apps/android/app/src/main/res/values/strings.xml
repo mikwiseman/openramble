@@ -200,7 +200,7 @@
     <!-- ===== How it works ===== -->
     <!-- Card title. -->
     <string name="guide_noisy_title">Noisy rooms</string>
-    <string name="guide_noisy_body">Talking together? Leave Voice Lock off. For solo dictation, teach it your voice with 12 seconds of speech.</string>
+    <string name="guide_noisy_body">Do others talk around you? Turn on “Only me” and add your voice: read aloud for 12 seconds. For a talk with others, leave it off.</string>
     <string name="guide_on_phone_title">Everything happens on this phone</string>
     <!-- Speech model is on-device (OpenRamble Voice v5). -->
     <string name="guide_on_phone_body">Ramble turns speech into text on this phone. After the one-time download it works in airplane mode.</string>
@@ -226,7 +226,7 @@
     <!-- Read by TalkBack for the progress blocks at the bottom. %1$d is this step, %2$d all of them. -->
     <string name="first_run_step">Step %1$d of %2$d</string>
     <!-- The big headline on the first screen: the gesture in a few words. Tap the record button, talk, tap it again. Short: it is drawn very large. -->
-    <string name="first_run_motto">Think out loud in a loud room.</string>
+    <string name="first_run_motto">Talk instead of typing.</string>
     <string name="first_run_subtitle">Runs on this phone. No connection needed.</string>
     <string name="first_run_privacy">Your audio stays on this phone.</string>
     <!-- Welcome action when the model is already available. -->
@@ -272,7 +272,7 @@
 
     <!-- ===== Your devices ===== -->
     <string name="devices_title">Your devices</string>
-    <string name="devices_note">The dictionary and your numbers stay the same on all of them, over your own network, without the internet.</string>
+    <string name="devices_note">Your dictionary and your word count stay the same on all of them, over your own network, without the internet.</string>
     <string name="devices_add">Add a device</string>
     <!-- %1$s is the name of the button “Add a device”, the same on both devices. -->
     <string name="devices_looking">Open Ramble on the other device and choose “%1$s” in its settings too. Both have to be on the same network.</string>
@@ -328,43 +328,43 @@
     <string name="notification_recording_title">Listening</string>
     <!-- Text of that notification. -->
     <string name="notification_recording_text">Nothing leaves this phone.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock on. Nothing leaves this phone.</string>
+    <string name="notification_recording_text_voice_lock">“Only me” is on. Nothing leaves this phone.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock left out another voice.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Focus on your voice. Turn this off to talk together.</string>
+    <string name="notice_voice_lock_ignored">Ramble left out another voice.</string>
+    <string name="settings_voice_lock">Only me</string>
+    <string name="settings_voice_lock_note">Leaves out most of what others say. Turn it off for a talk with others.</string>
     <string name="settings_voice_lock_learning">Learning your voice: %1$d of 12 seconds.</string>
-    <string name="settings_voice_lock_once">Teach your voice once. Voice Lock knows it on every microphone.</string>
+    <string name="settings_voice_lock_once">Add your voice once. It works with every microphone.</string>
     <string name="settings_voice_lock_known">Knows your voice</string>
-    <string name="settings_voice_lock_unreadable">Ramble cannot read your voice profile. Teach it your voice again.</string>
-    <string name="settings_voice_lock_reset">Delete voice profile</string>
-    <string name="settings_voice_lock_reset_title">Delete your voice profile?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock turns off until you teach Ramble again.</string>
+    <string name="settings_voice_lock_unreadable">Ramble can’t read your saved voice. Please add it again.</string>
+    <string name="settings_voice_lock_reset">Delete my voice</string>
+    <string name="settings_voice_lock_reset_title">Delete your voice from Ramble?</string>
+    <string name="settings_voice_lock_reset_body">Ramble then goes back to writing down what everyone says, until you add your voice again.</string>
     <string name="settings_block_screenshots">Block screenshots</string>
     <string name="settings_block_screenshots_note">Also keeps Ramble out of the recent-apps preview.</string>
     <string name="notice_discarded">Discarded</string>
     <string name="stage_headline">Tap and talk.</string>
     <string name="stage_tap_to_finish">Tap to finish</string>
     <!-- Voice Lock is off: whoever speaks is written down. -->
-    <string name="stage_everyone">Everyone here</string>
+    <string name="stage_everyone">Everyone</string>
     <!-- Voice Lock is on: only the person's own words are written. -->
     <string name="stage_only_me">Only me</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Only me</string>
     <string name="stage_copied_seconds">Copied · %1$d s</string>
     <string name="stage_done_seconds">Done · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock left out another voice.</string>
+    <string name="stage_voice_lock_partial">Ramble left out another voice.</string>
     <string name="history_title">History</string>
-    <string name="history_cover_note">Text is covered. Tap a dictation to read it, or the eye to show all.</string>
+    <string name="history_cover_note">Text is hidden. Tap a dictation to read it, or the eye to show all.</string>
     <string name="history_show_text">Show text</string>
-    <string name="history_cover_text">Cover text</string>
-    <string name="history_covered_label">Covered dictation</string>
+    <string name="history_cover_text">Hide text</string>
+    <string name="history_covered_label">Hidden dictation</string>
     <string name="history_another_voice">Another voice</string>
     <!-- With “Keep dictations: Never”, under a dictation in which nothing was heard, or that Voice Lock left out. -->
     <string name="history_until_closed">Here only until you close Ramble.</string>
     <string name="settings_show_words">Show words while I talk</string>
     <string name="settings_show_words_note">This dictation’s words, as you say them.</string>
-    <string name="settings_cover_history">Cover text in History</string>
-    <string name="settings_cover_history_note">Text stays covered until you ask for it.</string>
+    <string name="settings_cover_history">Hide text in History</string>
+    <string name="settings_cover_history_note">Text stays hidden until you ask for it.</string>
     <string name="settings_keep_dictations">Keep dictations</string>
     <string name="keep_forever">Forever</string>
     <string name="keep_30d">30 days</string>
@@ -373,12 +373,12 @@
     <string name="keep_never">Never</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Teach Ramble your voice.</string>
+    <string name="teach_title">Add your voice.</string>
     <string name="teach_body">In a quiet place, read aloud until you’ve recorded 12 seconds of speech.</string>
     <string name="teach_start">Start</string>
     <string name="teach_read_aloud">Read this aloud</string>
     <string name="teach_skip">Not now</string>
-    <string name="teach_done">Voice Lock is on.</string>
+    <string name="teach_done">“Only me” is on.</string>
     <string name="teach_line_1">Coffee machines, open offices and trains are all fine by me.</string>
     <string name="teach_line_2">I talk, Ramble types, and the room stays out of it.</string>
     <string name="teach_line_3">This is my voice on an ordinary day, at an ordinary pace.</string>
@@ -389,12 +389,12 @@
     <string name="teach_silence">Ramble cannot hear you. Check the microphone.</string>
     <string name="teach_mic_denied">The microphone is off for Ramble.</string>
     <string name="teach_mic_missing">Ramble cannot find a microphone.</string>
-    <string name="settings_voice_lock_teach">Teach</string>
-    <string name="settings_voice_lock_teach_again">Teach again</string>
-    <string name="settings_voice_lock_getting_ready">Getting Voice Lock ready…</string>
+    <string name="settings_voice_lock_teach">Add my voice</string>
+    <string name="settings_voice_lock_teach_again">Read the lines again</string>
+    <string name="settings_voice_lock_getting_ready">Getting “Only me” ready…</string>
     <string name="teach_counter">%1$d of 12 s</string>
     <string name="teach_phone_mic">Phone microphone</string>
-    <string name="teach_privacy">Your voice profile is about 1 KB. It stays on this phone, and you can delete it in Settings.</string>
+    <string name="teach_privacy">What Ramble learns about your voice stays on this phone. You can delete it in Settings.</string>
     <string name="action_download">Download</string>
     <string name="first_run_almost_ready">Almost ready</string>
     <string name="first_run_see_all">See everything Ramble can do</string>
@@ -427,7 +427,7 @@
     <string name="take_parts">Parts: %1$d</string>
     <string name="shape_note">Your original text does not change.</string>
     <!-- Button: opens the forms the words can take, such as a list or an email. -->
-    <string name="shape_title">Shape</string>
+    <string name="shape_title">Rewrite</string>
     <string name="shape_original">Original</string>
     <string name="shape_bullets">List</string>
     <string name="shape_email">Email</string>
@@ -435,8 +435,8 @@
     <string name="shape_post">Post</string>
     <string name="settings_style">Writing style</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Casual</string>
-    <string name="tone_literal">Literal</string>
+    <string name="tone_casual">Chat</string>
+    <string name="tone_literal">Word for word</string>
     <string name="tone_code">Code</string>
     <string name="stats_speed">Words per minute</string>
     <string name="stats_time_saved">Time saved</string>
@@ -449,7 +449,7 @@
     <string name="state_paused">Paused</string>
     <string name="voice_note_title">Voice note</string>
     <string name="shape_action_items">Tasks</string>
-    <string name="tone_prose">Prose</string>
+    <string name="tone_prose">Standard</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s word</item>
         <item quantity="other">%1$s words</item>

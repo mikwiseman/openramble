@@ -61,6 +61,9 @@ final class OreLipPieceJoinerTests: XCTestCase {
         var decodes: Int { lock.withLock { _decodes } }
         private var _cancelled: [DictationSessionID] = []
         private var _restCalls = 0
+        private var _prepares = 0
+        var prepares: Int { lock.withLock { _prepares } }
+        func prepare() { lock.withLock { _prepares += 1 } }
 
         static func defaultCatReader(ready: Bool = true) -> FakeVisualReader {
             let vocab = [
@@ -716,6 +719,18 @@ final class OreLipPieceJoinerTests: XCTestCase {
                 XCTAssertEqual(reader.fedPictures, [2, 2, 2, 2])
             }
         }
+    }
+
+    /// The file is brought back into memory while the person speaks, but only for whoever
+    /// has whispered lately: everybody else's dictation loads nothing.
+    func testWhoWhisperedLatelyFindsTheReaderAwake() async throws {
+        let (joiner, reader, _) = makeJoiner()
+        await joiner.wake()
+        XCTAssertEqual(reader.prepares, 0)
+        let take = DictationSessionID()
+        _ = await joiner.look(LipLookRequest(crops: makeCrops(frameCount: 4), sessionID: take, deadline: .seconds(5)))
+        await joiner.wake()
+        XCTAssertEqual(reader.prepares, 1)
     }
 
     func testCancelledTakeIsOverForGood() async throws {

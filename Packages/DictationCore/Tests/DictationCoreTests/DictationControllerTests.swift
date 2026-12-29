@@ -587,7 +587,7 @@ final class DictationControllerTests: XCTestCase {
         }
 
         XCTAssertEqual(controller.state, .idle)
-        XCTAssertTrue(notices.contains { $0.message.hasSuffix("you find it in your list.") }, "\(notices)")
+        XCTAssertTrue(notices.contains { $0.message.hasSuffix("you’ll find it in Ramble.") }, "\(notices)")
 
         // Let the deliberately cancellation-deaf fake finish so the test does
         // not leave an unstructured waiter behind.
@@ -628,7 +628,7 @@ final class DictationControllerTests: XCTestCase {
         }
 
         let said = try XCTUnwrap(notices.last?.message)
-        XCTAssertTrue(said.hasSuffix(" Its sound is in your list, where you can transcribe it again."), said)
+        XCTAssertTrue(said.hasSuffix(" The recording is in Ramble, where you can transcribe it again."), said)
         let recoveryURL = try XCTUnwrap(notices.last?.recoveryAudio)
         XCTAssertEqual(try Data(contentsOf: recoveryURL), Data("complete".utf8))
         // Raw cleanup is deliberately non-gating: its durable delete intent
@@ -1051,7 +1051,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(notices.last?.reason, .pasteUnreadWhileTypingProtected)
         XCTAssertEqual(notices.last?.recoverableText, controller.pendingRecovery?.text)
         XCTAssertTrue(
-            notices.contains { $0.message.contains("typing is protected") },
+            notices.contains { $0.message.contains("macOS blocks typing right now") },
             "\u{041F}\u{043E}\u{043B}\u{044C}\u{0437}\u{043E}\u{0432}\u{0430}\u{0442}\u{0435}\u{043B}\u{044E} \u{043D}\u{0443}\u{0436}\u{043D}\u{043E} \u{043E}\u{0431}\u{044A}\u{044F}\u{0441}\u{043D}\u{0438}\u{0442}\u{044C}, \u{043F}\u{043E}\u{0447}\u{0435}\u{043C}\u{0443} \u{0442}\u{0435}\u{043A}\u{0441}\u{0442} \u{043D}\u{0435} \u{0432}\u{0441}\u{0442}\u{0430}\u{0432}\u{0438}\u{043B}\u{0441}\u{044F}"
         )
     }

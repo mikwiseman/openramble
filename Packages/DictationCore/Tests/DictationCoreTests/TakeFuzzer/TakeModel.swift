@@ -502,6 +502,6 @@ public struct TakeExecutionResult: Sendable, Equatable {
     public var historyText: String { finishedTakes.map(\.text).joined() }
     public var heldByOtherVoice: Bool { finishedTakes.contains(where: \.isOtherVoice) }
     public var emptiedByCleanup: Bool {
-        notices.contains { $0.contains("Nothing left to insert after cleanup") }
+        notices.contains { $0.contains("There were no words left to type") }
     }
 }

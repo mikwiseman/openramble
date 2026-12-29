@@ -58,7 +58,7 @@ final class WindowSaidTests: XCTestCase {
         )
         // A shape must not hide the way back to the words.
         XCTAssertEqual(SaidTab.offered(for: "Two words", shaped: .bullets, hasLanguageModel: false).first, .said)
-        XCTAssertEqual(SaidTab.said.title, "As said")
+        XCTAssertEqual(SaidTab.said.title, "Original")
         XCTAssertEqual(SaidTab(.shorten).title, "Shorter")
         XCTAssertEqual(SaidTab(nil), .said)
     }
@@ -97,7 +97,7 @@ final class WindowSaidTests: XCTestCase {
         XCTAssertEqual(tabs(can: true), [.said, .summary])
         XCTAssertEqual(tabs(words: false, can: true), [])
         XCTAssertEqual(tabs(summary: true, moments: 2), [.said, .summary, .moments])
-        XCTAssertEqual(RecordingTab.moments.title(moments: 2), "Moments, 2")
+        XCTAssertEqual(RecordingTab.moments.title(moments: 2), "Bookmarks, 2")
     }
 
     // MARK: - The words and when each was said
