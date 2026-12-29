@@ -31,6 +31,12 @@ public enum WhisperMode {
     /// enter whisper mode.
     public static let minWhisperLikeness: Double = PersonsQuarter.leastLikeness
 
+    /// Under so much likeness to both marks a whisper is nobody's in particular
+    /// (`isUnlikeThePerson`). A colleague's whisper comes in beside a silent person, too, and the
+    /// quarter most like the person is then like neither mark, while one of their own nearly
+    /// always is, whether a lesson taught it or one dictation (`WhisperFromTake`).
+    public static let leastLikeness: Double = 0.30
+
     /// Minimum word-count share the second model must reach relative to
     /// Voice 5.1 before leading; strictly under half keeps Voice 5.1's text
     /// (`secondWords * 2 < firstWords`).
@@ -215,6 +221,13 @@ public enum WhisperMode {
             personSteps: person.count,
             voicedSteps: voicedSteps
         )
+    }
+
+    /// Whether a take that is known to be a whisper is like neither mark of the person. Without
+    /// a voice in it there is nobody to tell anything about.
+    public static func isUnlikeThePerson(_ steps: [Step]) -> Bool {
+        let person = assess(hasWhisperedMark: true, steps: steps)
+        return person.voicedSteps > 0 && max(person.meanSpokenLong, person.meanWhisperedLong) < leastLikeness
     }
 
     /// Selects which second recognizer leads inside whisper mode for `language`.

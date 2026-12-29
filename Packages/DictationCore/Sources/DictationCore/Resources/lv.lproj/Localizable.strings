@@ -856,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Jūsu balss ir saglabāta. Savus čukstus varat pievienot vēlāk iestatījumos.";
 "Your whisper isn’t taught yet." = "Jūsu čuksti vēl nav iemācīti.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble vēl nepazīst jūsu čukstus. Jūsu ieraksts ir Vēsturē.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble var iemācīties jūsu čukstus no šī ieraksta. Viss paliek šajā Mac.";
+"Learn it from this one" = "Iemācīties no šī ieraksta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Čukstat? Ramble kļūdās retāk, kad pazīst jūsu čukstus.";
 
 /* DraftHoldRule */

@@ -213,13 +213,15 @@ enum TakeOutcome: Equatable {
     /// shortcut, when one is set. With no History copy the words last only
     /// until another take replaces them or Ramble quits.
     case kept(inHistory: Bool = true, chord: String?)
+    /// The person let Ramble learn their whisper from the words they had just put in.
+    case knowsWhisper
 
     /// Pasted and kept share the done sign. A take History could not keep needs the
     /// person before they quit, so it wears the needs-you sign.
     var glyph: StateGlyph {
         switch self {
         case .pasted: return .pasted
-        case .kept(true, _): return .kept
+        case .kept(true, _), .knowsWhisper: return .kept
         case .kept(false, _): return .attention
         }
     }
@@ -231,7 +233,7 @@ enum TakeOutcome: Equatable {
         switch self {
         case .pasted: return LabelCase.text(L10n.mac("Pasted"))
         case .kept(true, _): return LabelCase.text(L10n.tr("Saved"))
-        case .kept(false, _): return message
+        case .kept(false, _), .knowsWhisper: return message
         }
     }
 
@@ -244,6 +246,7 @@ enum TakeOutcome: Equatable {
         case .kept(true, nil): return L10n.mac("Saved in Ramble.")
         case let .kept(false, chord?): return L10n.tr("%@ pastes it until you quit.", chord)
         case .kept(false, nil): return L10n.tr("The menu pastes it until you quit.")
+        case .knowsWhisper: return L10n.tr("Ramble knows your whisper too.")
         }
     }
 
@@ -251,7 +254,7 @@ enum TakeOutcome: Equatable {
     var duration: Duration {
         switch self {
         case .pasted: return .milliseconds(700)
-        case .kept: return .seconds(3)
+        case .kept, .knowsWhisper: return .seconds(3)
         }
     }
 }

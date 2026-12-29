@@ -899,6 +899,11 @@ public final class AppState {
     /// `VoicePage` can offer "Read it again" once the whisper lesson finishes.
     var whisperOfferReadAgainSession: DictationSessionID?
     var pendingWhisperReadAgainSession: DictationSessionID?
+    /// The numbers of a whisper that waits for a click, until the next take, and whether the
+    /// small window offers to learn it from them right now.
+    @ObservationIgnored var whisperToLearn: WhisperToLearn?
+    @ObservationIgnored var whisperToLearnTask: Task<Void, Never>?
+    @ObservationIgnored var offersWhisperOfTake = false
     /// When an empty take last may have been a whisper that was never taught.
     @ObservationIgnored var mayHaveWhisperedAt: Date?
 
@@ -1054,7 +1059,7 @@ public final class AppState {
     /// Whether a take waits for the one before it to be written.
     private var isTakeWaiting: Bool { controller?.isTakeWaiting == true }
 
-    private var waitingPresenter: (any WaitingWordsPresenting)? {
+    var waitingPresenter: (any WaitingWordsPresenting)? {
         overlay as? any WaitingWordsPresenting
     }
     private var noticeActionPresenter: (any NoticeActionPresenting)? {
@@ -3343,6 +3348,7 @@ public final class AppState {
                 // device depends on how long the game takes to close.
                 if state == .preparing {
                     self?.cancelVoiceOfferCheck()
+                    self?.forgetWhisperToLearn()
                     self?.interruptLipLearningForKeyDown()
                     self?.gameRunner?.interrupt()
                     if self?.pendingGamePress != nil { self?.pendingGamePress = nil }
@@ -3607,6 +3613,10 @@ public final class AppState {
 
                 if self.cancelledContinuingSessions.contains(finished.session) || self.isPractice(finished.session) {
                     return true
+                }
+
+                if let whisper = finished.heldWhisper {
+                    self.keepWhisperToLearn(whisper, of: finished.session, on: microphone)
                 }
 
                 // Nothing heard while the lock was on counts as left out too:
@@ -4879,6 +4889,7 @@ public final class AppState {
     }
 
     public func clearHistory() {
+        forgetWhisperToLearn()
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         cancelRetranscription()
@@ -5550,6 +5561,7 @@ public final class AppState {
         let unsaved = click?.isUnsavedHold == true
         let wereWaiting = unsaved || (isLastTake && waitingWords != nil && waitingWords?.isUnsavedHold != true)
         let isWhisper = wereWaiting && (click ?? waitingWords)?.holdReason == .unverifiedWhisper
+        let whisperSession = isWhisper ? (click ?? waitingWords)?.heldSession : nil
         let neverLanded = isLastTake && (recoveredText != nil || selection != nil)
         let waitingFile = unsaved ? unsavedHolds.last?.file : (neverLanded ? recoveredFile : nil)
         let fromDeletedTake = (isLastTake && (waitingWords?.fromDeletedTake == true || recoveredFromDeletedTake))
@@ -5570,7 +5582,7 @@ public final class AppState {
                     self.finishPaste(landed: landed)
                     // Whoever puts a waiting whisper in has said that it is theirs.
                     if landed, isWhisper, self.dictationState == .idle, self.waitingWords == nil,
-                       !self.offerToLearnTheWhisper() {
+                       !self.offerToLearnTheWhisper(of: whisperSession) {
                         self.waitingPresenter?.showOutcome(.pasted(into: target?.localizedName))
                     }
                 }
@@ -9544,6 +9556,7 @@ public final class AppState {
         cancelVoiceOfferCheck()
         voiceOfferPresenter?.dismissVoiceOffer()
         pendingVoiceLockExtraMark = nil
+        forgetWhisperToLearn()
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         stopVoiceLockTeaching()

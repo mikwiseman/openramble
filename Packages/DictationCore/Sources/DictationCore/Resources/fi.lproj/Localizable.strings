@@ -856,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Äänesi on tallennettu. Voit lisätä kuiskauksesi myöhemmin asetuksissa.";
 "Your whisper isn’t taught yet." = "Kuiskaustasi ei ole vielä opetettu.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ei vielä tunne kuiskaustasi. Tallenteesi on Historiassa.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble voi oppia kuiskauksesi tästä tallenteesta. Kaikki pysyy tällä Macilla.";
+"Learn it from this one" = "Opi tästä tallenteesta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Kuiskaatko? Ramble tekee vähemmän virheitä, kun se tuntee kuiskauksesi.";
 
 /* DraftHoldRule */

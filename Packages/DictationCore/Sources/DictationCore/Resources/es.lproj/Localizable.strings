@@ -856,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Tu voz está guardada. Puedes añadir tu susurro más tarde en Ajustes.";
 "Your whisper isn’t taught yet." = "Tu susurro aún no está entrenado.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble aún no conoce tu susurro. Tu grabación está en Historial.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble puede aprender tu susurro de esta grabación. Todo se queda en este Mac.";
+"Learn it from this one" = "Aprenderlo de esta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "¿Susurras? Ramble se equivoca menos cuando conoce tu susurro.";
 
 /* DraftHoldRule */

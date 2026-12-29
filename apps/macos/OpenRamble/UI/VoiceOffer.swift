@@ -2,7 +2,8 @@ import DictationCore
 import Foundation
 
 /// One quiet offer shown in the small dictation window after a finished take,
-/// leading straight to `VoicePage` (spoken voice or whisper lesson).
+/// leading straight to `VoicePage` (spoken voice or whisper lesson), or learning the
+/// whisper from the take that was just put in.
 struct VoiceOffer: Equatable, Sendable {
     let id: UUID
     let kind: VoiceOfferKind
@@ -14,12 +15,18 @@ struct VoiceOffer: Equatable, Sendable {
         id: UUID = UUID(),
         kind: VoiceOfferKind,
         knowsVoice: Bool = false,
+        learnsFromTake: Bool = false,
         language: AppLanguage = L10n.shared.language
     ) {
         self.id = id
         self.kind = kind
-        message = VoiceOfferCopy.message(for: kind, language: language)
-        actionTitle = Self.actionTitle(for: kind, knowsVoice: knowsVoice, language: language)
+        if learnsFromTake {
+            message = L10n.tr("Ramble can learn your whisper from this one. It stays on this Mac.", language: language)
+            actionTitle = L10n.tr("Learn it from this one", language: language)
+        } else {
+            message = VoiceOfferCopy.message(for: kind, language: language)
+            actionTitle = Self.actionTitle(for: kind, knowsVoice: knowsVoice, language: language)
+        }
         dismissTitle = L10n.tr("Not now", language: language)
     }
 
