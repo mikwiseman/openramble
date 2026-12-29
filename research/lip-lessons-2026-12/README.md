@@ -59,10 +59,12 @@ The finished program once with the real reader and one of the people who choose,
 stayed, and in two other films of the same person 121 wrong words of 793 became 108 (15.3 to 13.6 of 100). One person, so it only shows that the
 program does what the numbers above come from.
 
-The exam used to ask only whether the right words got likelier. A photo in front of the camera passed it: a lesson also learns which words somebody
-likes. The counts above don't rest on it (they count wrong words, and a lesson with a blank picture brought nothing), but the program did. Now the
-same sentences are read once more beside other lips, and a part stays only if the right lips gain more. One person who chooses, 2.5 minutes, 37
-sentences of three other films: trust in the right words 64.7 to 67.2 of 100 with the right lips, 3.3 to 3.4 with others.
+The exam used to ask only whether the right words got likelier. A photo in front of the camera passed it: a lesson also learns which words
+somebody likes. The counts above don't rest on it (they count wrong words, and a lesson with a blank picture brought nothing), but the program
+did. Now the same sentences are read once more beside other lips, and a part stays only if the right lips gain more. One person who chooses, 2.5
+minutes, 37 sentences of three other films: trust in the right words 64.7 to 67.2 of 100 with the right lips, 3.3 to 3.4 with others. The same
+lesson with every sentence's words beside another sentence's lips, so that only words can teach: 64.7 down to 58.1, others 3.3 to 4.6. Its own
+exam had called that lesson better.
 
 Every lesson with more passes was no better, every lesson with more film was: people who choose, all numbers learning, 24 times through 5 minutes 22.1
 (8 times 22.3), 15 minutes 25.1 to 20.2, 11 of 11 better.
