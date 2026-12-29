@@ -495,18 +495,14 @@ final class OverlayPointer {
 
     func start() {
         guard monitors.isEmpty else { return }
-        monitors = [
-            NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in
-                MainActor.assumeIsolated { self?.onMove?() }
-            },
-            NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDown]) { [weak self] event in
-                let isTaken = MainActor.assumeIsolated {
-                    self?.onMove?()
-                    return event.type == .leftMouseDown && self?.onPress?(event) == true
-                }
-                return isTaken ? nil : event
-            },
-        ].compactMap(\.self)
+        let elsewhere = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in
+            self?.onMove?()
+        }
+        let here = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDown]) { [weak self] event in
+            self?.onMove?()
+            return event.type == .leftMouseDown && self?.onPress?(event) == true ? nil : event
+        }
+        monitors = [elsewhere, here].compactMap(\.self)
         // It may rest on a mark already.
         onMove?()
     }
