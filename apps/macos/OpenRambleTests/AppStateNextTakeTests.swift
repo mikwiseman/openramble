@@ -342,6 +342,40 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertFalse(isRecording)
     }
 
+    /// A short answer, then the key again for ⌘C. The app was busy, so the first
+    /// key-up and the second key-down arrive together.
+    func testAShortcutAfterALateReleaseKeepsTheShortAnswer() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        let source = FakeHotkeyEventSource()
+        let keys = GlobalHotkeyMonitor(source: source)
+        keys.onPress = harness.monitor.onPress
+        keys.onRelease = harness.monitor.onRelease
+        keys.onAbortShortcut = harness.monitor.onAbortShortcut
+        keys.start()
+        defer { keys.stop() }
+        let key = keys.hotkey
+        let start = Date(timeIntervalSinceReferenceDate: 100)
+        func send(down: Bool, after seconds: TimeInterval) {
+            source.sendFlags(HotkeyEvent(
+                keyCode: key.keyCode, rawFlags: down ? key.sideMask : 0, at: start.addingTimeInterval(seconds)
+            ))
+        }
+
+        send(down: true, after: 0)
+        try await until("the microphone") { state.dictationState == .listening }
+        send(down: false, after: 0.3)
+        send(down: true, after: 0.5)
+        source.sendKeyDown(HotkeyEvent(keyCode: 8, rawFlags: key.sideMask, at: start.addingTimeInterval(0.7)))
+        send(down: false, after: 0.8)
+
+        try await until("the answer") { state.dictationState == .idle }
+        let (inserted, isRecording) = await (harness.inserter.insertedTexts, harness.capture.isRecording)
+        XCTAssertEqual(inserted, ["Ping test"])
+        XCTAssertFalse(isRecording)
+    }
+
     func testEscapeTakesBackTheTakeSaidLast() async throws {
         let state = try await firstTakeIsBeingWritten()
         try await pressAgain()
