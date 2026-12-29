@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Нічого не написано: Ramble ще не знає вашого шепоту. Запис є в Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепочете? Ramble помиляється рідше, коли знає ваш шепіт.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Шепочете англійською? Краща модель мовлення робить менше помилок.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Шепочете російською? Краща модель мовлення робить менше помилок.";
+"Whispering in Russian? You can try a second speech model." = "Шепочете російською? Можна спробувати другу модель мовлення.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble не впевнений, що це були ви. Не вставлено.";

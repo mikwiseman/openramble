@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Kameran är bara på medan du håller ned tangenten, och ingen bild sparas.";
 "One download, %@." = "En hämtning, %@.";
 "This also turns on “%@”." = "Det här slår också på ”%@”.";
-"Whispering works. With this download it gets better." = "Det går redan att viska. Med den här hämtningen blir det bättre.";
+"Whispering works. This download makes it better in English." = "Det går redan att viska. Med den här hämtningen blir det bättre på engelska.";
 "First read a few lines aloud, so that Ramble knows you." = "Läs först några rader högt, så att Ramble känner dig.";
 "Works together with “%@”." = "Fungerar tillsammans med ”%@”.";
 "Get it" = "Hämta";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Det gick inte.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Inget har ändrats. Försök igen närmare Mac-datorn och i bra ljus.";
 "Nothing has changed." = "Inget har ändrats.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Läs först sex korta rader på engelska, tre av dem viskande, så att Ramble känner dig.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Viska först tre korta rader på engelska, så att Ramble känner din viskning.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Läs först några korta rader på engelska, en del av dem viskande, så att Ramble känner dig.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Viska först några korta rader på engelska, så att Ramble känner din viskning.";
 "In your usual voice." = "Med din vanliga röst.";
 "As quietly as you would beside a colleague." = "Så tyst som du skulle göra bredvid en kollega.";
 "It’s too loud here. Try again, closer to the Mac." = "Det är för högljutt här. En gång till, närmare din Mac.";

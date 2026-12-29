@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Kaamera töötab ainult seni, kuni klahvi all hoiate, ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
 "This also turns on “%@”." = "See lülitab sisse ka valiku „%@“.";
-"Whispering works. With this download it gets better." = "Sosistada saab juba praegu. Pärast seda allalaadimist läheb veel paremini.";
+"Whispering works. This download makes it better in English." = "Sosistada saab juba praegu. Pärast seda allalaadimist läheb see inglise keeles veel paremini.";
 "First read a few lines aloud, so that Ramble knows you." = "Lugege esmalt mõni rida ette, et Ramble teid tunneks.";
 "Works together with “%@”." = "Töötab koos valikuga „%@“.";
 "Get it" = "Laadi alla";
@@ -587,8 +587,8 @@
 "That didn’t work." = "See ei õnnestunud.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Midagi ei muutunud. Proovige uuesti Macile lähemal ja heas valguses.";
 "Nothing has changed." = "Midagi ei muutunud.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Lugege esmalt inglise keeles ette kuus lühikest rida, neist kolm sosinal, et Ramble teid tunneks.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Sosistage esmalt kolm lühikest rida inglise keeles, et Ramble teie sosinat tunneks.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Lugege esmalt inglise keeles ette paar lühikest rida, osa neist sosinal, et Ramble teid tunneks.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Sosistage esmalt paar lühikest rida inglise keeles, et Ramble teie sosinat tunneks.";
 "In your usual voice." = "Oma tavalise häälega.";
 "As quietly as you would beside a colleague." = "Nii vaikselt nagu kolleegi kõrval.";
 "It’s too loud here. Try again, closer to the Mac." = "Siin on liiga lärmakas. Veel kord, Macile lähemal.";

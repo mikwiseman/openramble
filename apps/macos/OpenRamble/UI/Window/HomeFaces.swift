@@ -124,9 +124,9 @@ struct LipsQuestion: Equatable {
             switch self {
             case .voice: L10n.mac("First read a few lines aloud, so that Ramble knows you.", language: language)
             case .sixLines:
-                L10n.mac("First read six short lines in English, three of them whispered, so that Ramble knows you.", language: language)
+                L10n.mac("First read a few short lines in English, some of them whispered, so that Ramble knows you.", language: language)
             case .threeWhispers:
-                L10n.mac("First whisper three short lines in English, so that Ramble knows your whisper.", language: language)
+                L10n.mac("First whisper a few short lines in English, so that Ramble knows your whisper.", language: language)
             case .nothing:
                 isOnlyMe ? nil : LipsQuestion.alsoOnlyMe(language: language)
             }
@@ -393,7 +393,7 @@ struct WhispersGetBetter: View {
 
     var body: some View {
         if let download = state.whisperGetsBetter {
-            let words = download.isOnItsWay ? L10n.mac("Whispering works. With this download it gets better.") : download.problem
+            let words = download.isOnItsWay ? L10n.mac("Whispering works. This download makes it better in English.") : download.problem
             VStack(alignment: .leading, spacing: 8) {
                 if let words {
                     Text(words)

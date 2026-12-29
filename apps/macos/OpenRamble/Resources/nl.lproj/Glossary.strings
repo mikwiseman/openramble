@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "De camera staat alleen aan zolang je de toets ingedrukt houdt, en er wordt geen beeld bewaard.";
 "One download, %@." = "Eén download, %@.";
 "This also turns on “%@”." = "Dit zet ook “%@” aan.";
-"Whispering works. With this download it gets better." = "Fluisteren werkt al. Met deze download gaat het nog beter.";
+"Whispering works. This download makes it better in English." = "Fluisteren werkt al. Met deze download gaat het in het Engels nog beter.";
 "First read a few lines aloud, so that Ramble knows you." = "Lees eerst een paar regels hardop, zodat Ramble je kent.";
 "Works together with “%@”." = "Werkt samen met ‘%@’.";
 "Get it" = "Downloaden";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Dat lukte niet.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Er is niets veranderd. Probeer het opnieuw, dichter bij de Mac en in goed licht.";
 "Nothing has changed." = "Er is niets veranderd.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Lees eerst zes korte regels in het Engels, waarvan drie fluisterend, zodat Ramble je kent.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Fluister eerst drie korte regels in het Engels, zodat Ramble je gefluister kent.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Lees eerst een paar korte regels in het Engels, sommige fluisterend, zodat Ramble je kent.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Fluister eerst een paar korte regels in het Engels, zodat Ramble je gefluister kent.";
 "In your usual voice." = "Met je gewone stem.";
 "As quietly as you would beside a colleague." = "Zo zacht als je naast een collega zou doen.";
 "It’s too loud here. Try again, closer to the Mac." = "Het is hier te lawaaiig. Nog een keer, dichter bij de Mac.";

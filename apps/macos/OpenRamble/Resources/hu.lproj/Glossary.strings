@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "A kamera csak addig működik, amíg nyomva tartja a billentyűt, és egyetlen képet sem ment.";
 "One download, %@." = "Egy letöltés, %@.";
 "This also turns on “%@”." = "Ezzel a „%@” is bekapcsol.";
-"Whispering works. With this download it gets better." = "Már most is suttoghat. Ezzel a letöltéssel még jobb lesz.";
+"Whispering works. This download makes it better in English." = "Már most is suttoghat. Ezzel a letöltéssel angolul még jobb lesz.";
 "First read a few lines aloud, so that Ramble knows you." = "Előbb olvasson fel néhány sort, hogy a Ramble megismerje.";
 "Works together with “%@”." = "A „%@” beállítással együtt működik.";
 "Get it" = "Letöltés";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Ez nem sikerült.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Semmi sem változott. Próbálja újra a Machez közelebb, jó fényben.";
 "Nothing has changed." = "Semmi sem változott.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Előbb olvasson fel hat rövid sort angolul, hármat közülük suttogva, hogy a Ramble megismerje.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Előbb suttogjon el három rövid sort angolul, hogy a Ramble megismerje a suttogását.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Előbb olvasson fel néhány rövid sort angolul, párat közülük suttogva, hogy a Ramble megismerje.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Előbb suttogjon el néhány rövid sort angolul, hogy a Ramble megismerje a suttogását.";
 "In your usual voice." = "A megszokott hangján.";
 "As quietly as you would beside a colleague." = "Olyan halkan, mintha egy kolléga ülne Ön mellett.";
 "It’s too loud here. Try again, closer to the Mac." = "Túl nagy itt a zaj. Még egyszer, közelebb a Machez.";

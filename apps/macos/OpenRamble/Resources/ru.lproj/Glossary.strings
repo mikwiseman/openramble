@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Камера включена, только пока вы держите клавишу, и ни один кадр не сохраняется.";
 "One download, %@." = "Одна загрузка, %@.";
 "This also turns on “%@”." = "Вместе с этим включится «%@».";
-"Whispering works. With this download it gets better." = "Шептать уже можно. С этой загрузкой будет ещё лучше.";
+"Whispering works. This download makes it better in English." = "Шептать уже можно. С этой загрузкой по-английски будет ещё лучше.";
 "First read a few lines aloud, so that Ramble knows you." = "Сначала прочитайте вслух несколько строк, чтобы Ramble вас узнавал.";
 "Works together with “%@”." = "Работает вместе с «%@».";
 "Get it" = "Скачать";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Не получилось.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Ничего не изменилось. Попробуйте ещё раз, ближе к Mac и при хорошем свете.";
 "Nothing has changed." = "Ничего не изменилось.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Сначала прочитайте шесть коротких строк по-английски, три из них шёпотом, чтобы Ramble вас узнавал.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Сначала прочитайте шёпотом три короткие строки по-английски, чтобы Ramble узнавал ваш шёпот.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Сначала прочитайте несколько коротких строк по-английски, часть из них шёпотом, чтобы Ramble вас узнавал.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Сначала прочитайте шёпотом несколько коротких строк по-английски, чтобы Ramble узнавал ваш шёпот.";
 "In your usual voice." = "Обычным голосом.";
 "As quietly as you would beside a colleague." = "Так тихо, будто рядом сидит коллега.";
 "It’s too loud here. Try again, closer to the Mac." = "Здесь слишком шумно. Ещё раз, ближе к Mac.";

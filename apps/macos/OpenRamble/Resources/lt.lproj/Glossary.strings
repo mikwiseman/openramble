@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera įjungta tik tol, kol laikote klavišą, ir joks vaizdas neišsaugomas.";
 "One download, %@." = "Vienas atsisiuntimas, %@.";
 "This also turns on “%@”." = "Tai įjungia ir „%@“.";
-"Whispering works. With this download it gets better." = "Šnabždėti galite jau dabar. Atsisiuntus šį failą, veiks dar geriau.";
+"Whispering works. This download makes it better in English." = "Šnabždėti galite jau dabar. Atsisiuntus šį failą, angliškai veiks dar geriau.";
 "First read a few lines aloud, so that Ramble knows you." = "Pirmiausia garsiai perskaitykite kelias eilutes, kad Ramble jus pažintų.";
 "Works together with “%@”." = "Veikia kartu su „%@“.";
 "Get it" = "Atsisiųsti";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Nepavyko.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Niekas nepasikeitė. Pabandykite dar kartą arčiau „Mac“ ir geroje šviesoje.";
 "Nothing has changed." = "Niekas nepasikeitė.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Pirmiausia perskaitykite šešias trumpas eilutes angliškai, tris iš jų pašnibždomis, kad „Ramble“ jus pažintų.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Pirmiausia pašnibždomis perskaitykite tris trumpas eilutes angliškai, kad „Ramble“ pažintų jūsų šnabždesį.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Pirmiausia perskaitykite kelias trumpas eilutes angliškai, kai kurias iš jų pašnibždomis, kad „Ramble“ jus pažintų.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Pirmiausia pašnibždomis perskaitykite kelias trumpas eilutes angliškai, kad „Ramble“ pažintų jūsų šnabždesį.";
 "In your usual voice." = "Savo įprastu balsu.";
 "As quietly as you would beside a colleague." = "Taip tyliai, kaip šalia kolegos.";
 "It’s too loud here. Try again, closer to the Mac." = "Čia per triukšminga. Dar kartą, arčiau „Mac“.";

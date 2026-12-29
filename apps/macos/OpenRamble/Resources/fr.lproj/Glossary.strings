@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "La caméra n’est active que tant que vous maintenez la touche, et aucune image n’est enregistrée.";
 "One download, %@." = "Un seul téléchargement, %@.";
 "This also turns on “%@”." = "Cela active aussi « %@ ».";
-"Whispering works. With this download it gets better." = "Vous pouvez déjà chuchoter. Avec ce téléchargement, ce sera encore mieux.";
+"Whispering works. This download makes it better in English." = "Vous pouvez déjà chuchoter. Avec ce téléchargement, ce sera encore mieux en anglais.";
 "First read a few lines aloud, so that Ramble knows you." = "Lisez d’abord quelques lignes à voix haute, pour que Ramble vous connaisse.";
 "Works together with “%@”." = "Fonctionne avec « %@ ».";
 "Get it" = "Télécharger";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Cela n’a pas marché.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Rien n’a changé. Réessayez plus près du Mac, avec une bonne lumière.";
 "Nothing has changed." = "Rien n’a changé.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Lisez d’abord six lignes courtes en anglais, dont trois en chuchotant, pour que Ramble vous connaisse.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Chuchotez d’abord trois lignes courtes en anglais, pour que Ramble connaisse votre chuchotement.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Lisez d’abord quelques lignes courtes en anglais, certaines en chuchotant, pour que Ramble vous connaisse.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Chuchotez d’abord quelques lignes courtes en anglais, pour que Ramble connaisse votre chuchotement.";
 "In your usual voice." = "De votre voix habituelle.";
 "As quietly as you would beside a colleague." = "Aussi bas qu’à côté d’un collègue.";
 "It’s too loud here. Try again, closer to the Mac." = "Il y a trop de bruit ici. Encore une fois, plus près du Mac.";

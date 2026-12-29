@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Ništa nije zapisano: Ramble još ne poznaje vaš šapat. Snimka je u Rambleu.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šapćete? Ramble manje griješi kad upozna vaš šapat.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Šapćete na engleskom? Bolji govorni model manje griješi.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Šapćete na ruskom? Bolji govorni model manje griješi.";
+"Whispering in Russian? You can try a second speech model." = "Šapćete na ruskom? Možete isprobati drugi govorni model.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nije siguran da ste to bili vi. Nije zalijepljeno.";

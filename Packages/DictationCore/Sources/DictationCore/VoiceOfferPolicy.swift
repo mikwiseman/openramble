@@ -610,7 +610,7 @@ public enum VoiceOfferCopy {
         case .betterEnglish:
             return L10n.tr("Whispering in English? A better speech model makes fewer mistakes.", language: language)
         case .betterRussian:
-            return L10n.tr("Whispering in Russian? A better speech model makes fewer mistakes.", language: language)
+            return L10n.tr("Whispering in Russian? You can try a second speech model.", language: language)
         }
     }
 }

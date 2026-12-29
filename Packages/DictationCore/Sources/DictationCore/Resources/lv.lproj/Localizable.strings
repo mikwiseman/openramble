@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nekas netika uzrakstīts: Ramble vēl nepazīst jūsu čukstus. Ieraksts ir lietotnē Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Čukstat? Ramble kļūdās retāk, kad pazīst jūsu čukstus.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Čukstat angliski? Labāks runas modelis kļūdās retāk.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Čukstat krieviski? Labāks runas modelis kļūdās retāk.";
+"Whispering in Russian? You can try a second speech model." = "Čukstat krieviski? Varat izmēģināt otru runas modeli.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nav drošs, ka tas bijāt jūs. Nav ielīmēts.";

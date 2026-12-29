@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Mitään ei kirjoitettu: Ramble ei vielä tunne kuiskaustasi. Tallenne on Ramblessa.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Kuiskaatko? Ramble tekee vähemmän virheitä, kun se tuntee kuiskauksesi.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Kuiskaatko englanniksi? Parempi puhemalli tekee vähemmän virheitä.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Kuiskaatko venäjäksi? Parempi puhemalli tekee vähemmän virheitä.";
+"Whispering in Russian? You can try a second speech model." = "Kuiskaatko venäjäksi? Voit kokeilla toista puhemallia.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble ei ole varma, olitko se sinä. Ei sijoitettu.";

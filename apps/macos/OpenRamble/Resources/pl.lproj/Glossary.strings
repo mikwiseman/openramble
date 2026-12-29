@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera działa tylko, gdy trzymasz klawisz, i żaden obraz nie jest zapisywany.";
 "One download, %@." = "Jedno pobranie, %@.";
 "This also turns on “%@”." = "To włącza też „%@”.";
-"Whispering works. With this download it gets better." = "Możesz już szeptać. Z tym pobraniem będzie działać jeszcze lepiej.";
+"Whispering works. This download makes it better in English." = "Możesz już szeptać. Z tym pobraniem po angielsku będzie działać jeszcze lepiej.";
 "First read a few lines aloud, so that Ramble knows you." = "Najpierw przeczytaj na głos kilka linijek, żeby Ramble cię poznał.";
 "Works together with “%@”." = "Działa razem z „%@”.";
 "Get it" = "Pobierz";
@@ -587,8 +587,8 @@
 "That didn’t work." = "To się nie udało.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nic się nie zmieniło. Spróbuj ponownie bliżej Maca i w dobrym świetle.";
 "Nothing has changed." = "Nic się nie zmieniło.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Najpierw przeczytaj sześć krótkich linijek po angielsku, trzy z nich szeptem, żeby Ramble cię poznał.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Najpierw wyszepcz trzy krótkie linijki po angielsku, żeby Ramble poznał twój szept.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Najpierw przeczytaj kilka krótkich linijek po angielsku, część z nich szeptem, żeby Ramble cię poznał.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Najpierw wyszepcz kilka krótkich linijek po angielsku, żeby Ramble poznał twój szept.";
 "In your usual voice." = "Swoim zwykłym głosem.";
 "As quietly as you would beside a colleague." = "Tak cicho, jak obok kogoś z pracy.";
 "It’s too loud here. Try again, closer to the Mac." = "Za głośno tutaj. Jeszcze raz, bliżej Maca.";

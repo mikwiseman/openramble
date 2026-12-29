@@ -100,8 +100,8 @@ final class HomeFacesTests: XCTestCase {
                 + "and no picture is saved. This also turns on “Only me”."
         )
         for (first, end) in [
-            (LipsQuestion.First.sixLines, "First read six short lines in English, three of them whispered, so that Ramble knows you."),
-            (.threeWhispers, "First whisper three short lines in English, so that Ramble knows your whisper."),
+            (LipsQuestion.First.sixLines, "First read a few short lines in English, some of them whispered, so that Ramble knows you."),
+            (.threeWhispers, "First whisper a few short lines in English, so that Ramble knows your whisper."),
         ] {
             let read = try XCTUnwrap(LipsQuestion(
                 bytes: 0, asksForCamera: false, isOnlyMe: true, first: first, language: .english

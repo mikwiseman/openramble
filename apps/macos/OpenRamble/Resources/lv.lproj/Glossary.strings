@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr turat taustiņu, un neviens attēls netiek saglabāts.";
 "One download, %@." = "Viena lejupielāde, %@.";
 "This also turns on “%@”." = "Tas ieslēdz arī „%@”.";
-"Whispering works. With this download it gets better." = "Čukstēt var jau tagad. Pēc šīs lejupielādes būs vēl labāk.";
+"Whispering works. This download makes it better in English." = "Čukstēt var jau tagad. Pēc šīs lejupielādes angliski būs vēl labāk.";
 "First read a few lines aloud, so that Ramble knows you." = "Vispirms skaļi izlasiet dažas rindas, lai Ramble jūs pazītu.";
 "Works together with “%@”." = "Darbojas kopā ar “%@”.";
 "Get it" = "Lejupielādēt";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Tas neizdevās.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nekas nav mainījies. Mēģiniet vēlreiz tuvāk Mac un labā gaismā.";
 "Nothing has changed." = "Nekas nav mainījies.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Vispirms izlasiet sešas īsas rindas angliski, trīs no tām čukstus, lai Ramble jūs pazītu.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Vispirms nočukstiet trīs īsas rindas angliski, lai Ramble pazītu jūsu čukstus.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Vispirms izlasiet dažas īsas rindas angliski, daļu no tām čukstus, lai Ramble jūs pazītu.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Vispirms nočukstiet dažas īsas rindas angliski, lai Ramble pazītu jūsu čukstus.";
 "In your usual voice." = "Savā ierastajā balsī.";
 "As quietly as you would beside a colleague." = "Tikpat klusi kā blakus kolēģim.";
 "It’s too loud here. Try again, closer to the Mac." = "Šeit ir pārāk skaļš. Vēlreiz, tuvāk Mac datoram.";

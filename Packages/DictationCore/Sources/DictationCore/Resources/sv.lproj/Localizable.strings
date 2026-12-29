@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Inget skrevs: Ramble känner inte igen din viskning än. Inspelningen finns i Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Viskar du? Ramble gör färre fel när den känner din viskning.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Viskar du på engelska? En bättre talmodell gör färre fel.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Viskar du på ryska? En bättre talmodell gör färre fel.";
+"Whispering in Russian? You can try a second speech model." = "Viskar du på ryska? Du kan prova en andra talmodell.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble är inte säker på att det var du. Inte inklistrad.";

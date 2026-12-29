@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "Камера увімкнена, лише поки ви тримаєте клавішу, і жоден кадр не зберігається.";
 "One download, %@." = "Одне завантаження, %@.";
 "This also turns on “%@”." = "Це також увімкне «%@».";
-"Whispering works. With this download it gets better." = "Шепотіти можна вже зараз. З цим завантаженням буде ще краще.";
+"Whispering works. This download makes it better in English." = "Шепотіти можна вже зараз. З цим завантаженням англійською буде ще краще.";
 "First read a few lines aloud, so that Ramble knows you." = "Спершу прочитайте вголос кілька рядків, щоб Ramble вас упізнавав.";
 "Works together with “%@”." = "Працює разом із «%@».";
 "Get it" = "Завантажити";
@@ -587,8 +587,8 @@
 "That didn’t work." = "Не вийшло.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Нічого не змінилося. Спробуйте ще раз, ближче до Mac і за хорошого світла.";
 "Nothing has changed." = "Нічого не змінилося.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Спершу прочитайте шість коротких рядків англійською, три з них пошепки, щоб Ramble вас упізнавав.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "Спершу прочитайте пошепки три короткі рядки англійською, щоб Ramble упізнавав ваш шепіт.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Спершу прочитайте кілька коротких рядків англійською, частину з них пошепки, щоб Ramble вас упізнавав.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "Спершу прочитайте пошепки кілька коротких рядків англійською, щоб Ramble упізнавав ваш шепіт.";
 "In your usual voice." = "Звичайним голосом.";
 "As quietly as you would beside a colleague." = "Так тихо, ніби поруч сидить колега.";
 "It’s too loud here. Try again, closer to the Mac." = "Тут надто шумно. Ще раз, ближче до Mac.";

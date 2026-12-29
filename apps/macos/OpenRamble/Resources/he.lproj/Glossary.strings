@@ -550,7 +550,7 @@
 "The camera is on only while you hold the key, and no picture is saved." = "המצלמה פועלת רק כל עוד המקש לחוץ, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
 "This also turns on “%@”." = "זה מפעיל גם את ״%@״.";
-"Whispering works. With this download it gets better." = "אפשר כבר ללחוש. עם ההורדה הזאת זה יעבוד טוב יותר.";
+"Whispering works. This download makes it better in English." = "אפשר כבר ללחוש. עם ההורדה הזאת זה יעבוד טוב יותר באנגלית.";
 "First read a few lines aloud, so that Ramble knows you." = "קודם קוראים כמה שורות בקול, כדי ש-Ramble יכיר אתכם.";
 "Works together with “%@”." = "עובד יחד עם ״%@״.";
 "Get it" = "להורדה";
@@ -587,8 +587,8 @@
 "That didn’t work." = "זה לא הצליח.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "שום דבר לא השתנה. נסו שוב קרוב יותר ל-Mac ובתאורה טובה.";
 "Nothing has changed." = "שום דבר לא השתנה.";
-"First read six short lines in English, three of them whispered, so that Ramble knows you." = "קודם קוראים שש שורות קצרות באנגלית, שלוש מהן בלחש, כדי ש-Ramble יכיר אתכם.";
-"First whisper three short lines in English, so that Ramble knows your whisper." = "קודם לוחשים שלוש שורות קצרות באנגלית, כדי ש-Ramble יכיר את הלחישה שלכם.";
+"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "קודם קוראים כמה שורות קצרות באנגלית, חלק מהן בלחש, כדי ש-Ramble יכיר אתכם.";
+"First whisper a few short lines in English, so that Ramble knows your whisper." = "קודם לוחשים כמה שורות קצרות באנגלית, כדי ש-Ramble יכיר את הלחישה שלכם.";
 "In your usual voice." = "בקול הרגיל שלכם.";
 "As quietly as you would beside a colleague." = "בשקט, כמו ליד קולגה.";
 "It’s too loud here. Try again, closer to the Mac." = "רועש כאן מדי. עוד פעם, קרוב יותר ל-Mac.";

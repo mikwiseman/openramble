@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Нищо не е написано: Ramble още не познава шепота ви. Записът е в Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепнете? Ramble греши по-малко, след като опознае шепота ви.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Шепнете на английски? По-добър модел за реч прави по-малко грешки.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Шепнете на руски? По-добър модел за реч прави по-малко грешки.";
+"Whispering in Russian? You can try a second speech model." = "Шепнете на руски? Можете да опитате втори модел за реч.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble не е сигурен, че бяхте вие. Не е поставено.";

@@ -856,7 +856,7 @@
 "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Er is niets geschreven: Ramble kent je gefluister nog niet. De opname staat in Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Fluister je? Ramble maakt minder fouten zodra het je fluisterstem kent.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Fluister je in het Engels? Een beter spraakmodel maakt minder fouten.";
-"Whispering in Russian? A better speech model makes fewer mistakes." = "Fluister je in het Russisch? Een beter spraakmodel maakt minder fouten.";
+"Whispering in Russian? You can try a second speech model." = "Fluister je in het Russisch? Je kunt een tweede spraakmodel proberen.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble weet niet zeker of jij het was. Niet geplakt.";
