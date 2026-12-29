@@ -43,11 +43,7 @@ enum CommandLineToolInstaller {
         bundleURL: URL = Bundle.main.bundleURL,
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
     ) throws -> URL {
-        // A mounted DMG or Gatekeeper's translocated copy is gone after relaunch.
-        guard !bundleURL.path.hasPrefix("/Volumes/"),
-              !bundleURL.path.contains("/AppTranslocation/") else {
-            throw Failure.unstableLocation
-        }
+        guard !OneCopy.willDisappear(bundleURL) else { throw Failure.unstableLocation }
         let manager = FileManager.default
         let executable = executable(in: bundleURL)
         guard manager.isExecutableFile(atPath: executable.path) else {

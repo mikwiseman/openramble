@@ -288,6 +288,11 @@ struct OpenRambleApp: App {
         L10n.shared.followTheMacUntilChosen()
         // Before AppKit starts: it decides once which way window frames run.
         InterfaceDirection.applyAtLaunch(language: L10n.shared.language)
+        // Before the state is made, which takes the keys, the models and the
+        // recordings. Builds of a developer may stand side by side.
+        #if !DEBUG
+        OneCopy.makeSure()
+        #endif
         // Guard against macOS 27 SwiftUI AccessibilityNode.accessibilityLabel()
         // infinite recursion before any window or accessibility client attaches.
         AccessibilityLabelRecursionGuard.install()
