@@ -282,6 +282,30 @@ final class AppStateIdleTests: XCTestCase {
         try await waitFor("the meeting to end") { state.meetingState == .idle }
     }
 
+    /// The voice lesson has a microphone of its own. It closes with the others,
+    /// and the page is back at Start.
+    func testALessonEndsWhenTheMacLocksSwitchesUsersOrSleeps() {
+        let state = harness.makeState()
+        for (center, name) in [
+            (harness.keyboardNotifications, Notification.Name("com.apple.screenIsLocked")),
+            (harness.workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification),
+            (harness.workspaceNotifications, NSWorkspace.willSleepNotification),
+        ] {
+            let lesson = Task { _ = try? await Task.sleep(for: .seconds(60)) }
+            state.voiceLockTeachingTask = lesson
+            state.voiceLockTeachingSource = MicrophoneAudioSource()
+            state.voiceLockTeachingState = .listening(
+                enrolledSeconds: 3.5, requiredSeconds: 12, level: 0, promptIndex: 1, feedback: nil
+            )
+
+            center.post(name: name, object: nil)
+
+            XCTAssertTrue(lesson.isCancelled, name.rawValue)
+            XCTAssertNil(state.voiceLockTeachingSource, name.rawValue)
+            XCTAssertEqual(state.voiceLockTeachingState, .idle, name.rawValue)
+        }
+    }
+
     /// Mac fell asleep in the middle of dictation.
     ///
     /// The release of a key that happened in a dream will not reach us. Non-stop

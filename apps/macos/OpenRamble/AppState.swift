@@ -5977,6 +5977,7 @@ public final class AppState {
         if pasteTask != nil { invalidatePendingPaste() }
         forgetKeyGestures()
         gameRunner?.interrupt()
+        stopVoiceLockTeaching()
         cancelLipCameraCapture()
     }
 
@@ -6001,6 +6002,7 @@ public final class AppState {
         macIsAsleep = true
         forgetKeyGestures()
         gameRunner?.interrupt()
+        stopVoiceLockTeaching()
         cancelLipCameraCapture()
         diagnostics.record(.systemSleeping)
         switch dictationState {
@@ -10225,6 +10227,8 @@ public final class AppState {
             let ring = VoiceLockTeachingRing()
             let input = self.preferredInputDeviceID
             let inputLevel = await Self.inputLevel(of: input)
+            // Stopped meanwhile: the microphone must not open any more.
+            guard !Task.isCancelled else { return }
             let source = MicrophoneAudioSource(preferredInputDeviceID: input)
             do {
                 try source.start(
