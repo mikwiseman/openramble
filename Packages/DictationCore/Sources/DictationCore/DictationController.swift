@@ -746,8 +746,9 @@ public final class DictationController {
     /// returns `false`, nothing was shown, and the notice of today comes instead.
     public var offerWhisperLesson: (@MainActor (DictationSessionID) -> Bool)?
     /// Reads a take without Voice Lock. Asked for a whisper that the Lock left blank
-    /// (`BlankWhisper`), whose words then wait for a click.
-    public var readWithoutVoiceLock: (@Sendable ([Float]) async -> String?)?
+    /// (`BlankWhisper`), whose words then wait for a click. `besidePeople` where only the
+    /// aimed microphones heard the whisper (`LoudEmptyTake.whisper`).
+    public var readWithoutVoiceLock: (@Sendable (_ samples: [Float], _ besidePeople: Bool) async -> String?)?
     /// Why a take stayed blank under Voice Lock, for the local journal.
     public var onBlankTake: (@MainActor (WhisperNumbers) -> Void)?
     /// What `readTwice` made of the running take.
@@ -2048,8 +2049,9 @@ public final class DictationController {
     ) async -> String? {
         let route = readTwiceRoute.flatMap { $0.session == session ? $0.route : nil }
         var words: String?
-        if nextTakes.isEmpty, canGoOn(session), BlankWhisper.isOne(signs) {
-            words = await readBlankWhisper(samples, target: target, session: session)
+        let isAlone = BlankWhisper.isOne(signs)
+        if nextTakes.isEmpty, canGoOn(session), isAlone || aim?.isWhisper == true {
+            words = await readBlankWhisper(samples, besidePeople: !isAlone, target: target, session: session)
         }
         if canGoOn(session) {
             onBlankTake?(WhisperNumbers(wasOffered: words != nil, route: route, aim: aim, signs: signs))
@@ -2058,12 +2060,14 @@ public final class DictationController {
     }
 
     private func readBlankWhisper(
-        _ samples: [Float], target: TargetApplication?, session: DictationSessionID
+        _ samples: [Float], besidePeople: Bool, target: TargetApplication?, session: DictationSessionID
     ) async -> String? {
         guard let readWithoutVoiceLock, nextTakes.isEmpty, canGoOn(session) else { return nil }
         let take = currentTake
         let question = Task { () -> String? in
-            let read = try? await withTranscriptionDeadline(Self.whisperPatience) { await readWithoutVoiceLock(samples) }
+            let read = try? await withTranscriptionDeadline(Self.whisperPatience) {
+                await readWithoutVoiceLock(samples, besidePeople)
+            }
             return read ?? nil
         }
         let cancel = take?.addCancelHandler { question.cancel() }

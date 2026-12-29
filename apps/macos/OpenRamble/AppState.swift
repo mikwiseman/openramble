@@ -3397,15 +3397,17 @@ public final class AppState {
                 }
             }
             if let transcriber {
-                controller.readWithoutVoiceLock = { [weak self] samples in
+                controller.readWithoutVoiceLock = { [weak self] samples, besidePeople in
                     let own = try? await transcriber.transcribeTimed(
                         samples: quietTake.raised(samples), speakerConditioning: nil, marks: true, shouldYield: { false }
                     )
                     guard !Task.isCancelled else { return nil }
                     guard let own, EmptyTakeFallback.hasSpokenContent(own.text) else {
-                        return await self?.readAloneWithHelper(samples)
+                        return besidePeople ? nil : await self?.readAloneWithHelper(samples)
                     }
-                    return await LoudEmptyTake.whisper(own.text, isEnglish: SecondEars.isEnglish) {
+                    return await LoudEmptyTake.whisper(
+                        own.text, besidePeople: besidePeople, isEnglish: SecondEars.isEnglish
+                    ) {
                         await self?.readAloneWithHelper(samples, in: [$0], for: AppState.whisperHelperPatience)
                     }
                 }
