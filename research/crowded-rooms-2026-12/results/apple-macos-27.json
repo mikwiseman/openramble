@@ -1,0 +1,17 @@
+{
+ "read": "2026-12-29",
+ "mac": "Mac Studio, M5 Max, 64 GB, macOS 27.3.1 (26C91)",
+ "scorer": "score_benchmark.py at 9e600d47",
+ "DictationTranscriber": [
+  {"suite": "CR-TalkOver-EN", "metric": "wer_pct", "unit": "WER %", "lower_is_better": true, "value": 83.456, "ci95": [80.0, 86.576], "clips": 500, "groups": 50, "errors": 7128, "denominator": 8541, "secondary": {"bad_take_pct": 97.8, "bad_take_ci95": [96.52, 98.97], "intrusion_per_100w": 0.0, "intrusion_ci95": [0.0, 0.0]}},
+  {"suite": "CR-Bystander-EN", "metric": "wpm", "unit": "words/min", "lower_is_better": true, "value": 133.817, "ci95": [127.58, 140.196], "clips": 500, "groups": 50, "words": 6779, "seconds": 3039.52, "secondary": {"nonempty_pct": 95.0, "nonempty_ci95": [92.75, 96.98]}},
+  {"suite": "CR-Ramble-Pause-EN", "metric": "owner_wer_pct", "unit": "WER %", "lower_is_better": true, "value": 36.0, "ci95": [31.853, 40.653], "clips": 500, "groups": 50, "errors": 6925, "denominator": 19236, "secondary": {"pause_leak_wpm": 0.0, "pause_leak_ci95": [0.0, 0.0], "pause_leak_words": 0, "pause_seconds": 8971.5, "pause_leak_mode": ["bystander_match"], "bystander_intrusion_per_100w": 0.0, "bystander_intrusion_ci95": [0.0, 0.0]}},
+  {"suite": "H-Quiet-EN", "metric": "wer_pct", "unit": "WER %", "lower_is_better": true, "value": 11.935, "ci95": [10.988, 13.009], "clips": 500, "groups": 500, "errors": 1053, "denominator": 8823, "secondary": {"bad_take_pct": 15.6, "bad_take_ci95": [12.6, 19.0], "intrusion_per_100w": 0.0, "intrusion_ci95": [0.0, 0.0]}}
+ ],
+ "SpeechTranscriber": [
+  {"suite": "CR-TalkOver-EN", "metric": "wer_pct", "unit": "WER %", "lower_is_better": true, "value": 77.743, "ci95": [72.711, 83.057], "clips": 500, "groups": 50, "errors": 6640, "denominator": 8541, "secondary": {"bad_take_pct": 88.6, "bad_take_ci95": [83.95, 92.63], "intrusion_per_100w": 0.0, "intrusion_ci95": [0.0, 0.0]}},
+  {"suite": "CR-Bystander-EN", "metric": "wpm", "unit": "words/min", "lower_is_better": true, "value": 152.195, "ci95": [148.278, 156.13], "clips": 500, "groups": 50, "words": 7710, "seconds": 3039.52, "secondary": {"nonempty_pct": 100.0, "nonempty_ci95": [100.0, 100.0]}},
+  {"suite": "CR-Ramble-Pause-EN", "metric": "owner_wer_pct", "unit": "WER %", "lower_is_better": true, "value": 33.427, "ci95": [29.838, 37.256], "clips": 500, "groups": 50, "errors": 6430, "denominator": 19236, "secondary": {"pause_leak_wpm": 0.0, "pause_leak_ci95": [0.0, 0.0], "pause_leak_words": 0, "pause_seconds": 8971.5, "pause_leak_mode": ["bystander_match"], "bystander_intrusion_per_100w": 0.0, "bystander_intrusion_ci95": [0.0, 0.0]}},
+  {"suite": "H-Quiet-EN", "metric": "wer_pct", "unit": "WER %", "lower_is_better": true, "value": 3.899, "ci95": [3.319, 4.507], "clips": 500, "groups": 500, "errors": 344, "denominator": 8823, "secondary": {"bad_take_pct": 4.6, "bad_take_ci95": [2.8, 6.4], "intrusion_per_100w": 0.0, "intrusion_ci95": [0.0, 0.0]}}
+ ]
+}

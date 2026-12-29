@@ -70,6 +70,25 @@ class NumbersTests(unittest.TestCase):
             for _, milliseconds in NUMBERS["engine"]["rows"]:
                 self.assertRegex(text, rf"(?<!\d){round(milliseconds)}(?!\d)")
 
+    def test_apple_stands_beside_ramble_with_the_better_of_its_two_models(self):
+        apple = NUMBERS["apple"]
+        results, page = read(apple["from"]), read("docs/benchmarks.md")
+        table = page.split("## Apple's speech models")[1].split("\n## ")[0]
+        for name, row in apple["tests"].items():
+            with self.subTest(test=name):
+                test = NUMBERS["tests"][name]
+                cells = [cell.strip() for cell in next(x for x in results.splitlines() if x.startswith(f"| `{test['row']}`")).split("|")]
+                models = {"DictationTranscriber": float(cells[2]), "SpeechTranscriber": float(cells[4])}
+                self.assertEqual(row["apple"], min(models.values()))
+                self.assertEqual(row["apple"], models[row["who"]])
+                self.assertEqual([float(cell) for cell in cells[6:9]], [row["apple"], test["ramble"], row["off"]])
+                self.assertRegex(line(test["from"], test["row"]), rf"(?<![\d.]){row['off']:.2f}(?![\d])")
+                write = (lambda value: f"{value:.1f}") if name == "quiet" else shown
+                self.assertRegex(table, rf"\| (\*\*)?{re.escape(write(test['ramble']))}(\*\*)? \| {re.escape(write(row['off']))} \| {re.escape(write(row['apple']))} \|")
+        self.assertIn("This isn't the microphone key", table)
+        readme = read("README.md")
+        self.assertIn(f"the better of the two gets {shown(apple['tests']['talk-over']['apple'])} words of 100 wrong. In a quiet room it's {apple['tests']['quiet']['apple']:.1f}.", readme)
+
     def test_the_pictures_are_drawn_from_these_numbers(self):
         drawn = {name for name, test in NUMBERS["tests"].items() if test.get("drawn")} | {"engine"}
         self.assertEqual({path.name for path in PICTURES.iterdir()}, {f"{name}{look}.svg" for name in drawn for look in ("", "-night")})

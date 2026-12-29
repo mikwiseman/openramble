@@ -2,7 +2,7 @@
 
 We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. **When somebody talks over you, Ramble still hears you:** it gets four times fewer words wrong than the best of the seven. When you dictate in a loud café or in a quiet room others are better, and you find that here, too.
 
-[Where Ramble is ahead](#where-ramble-is-ahead) · [Where it's level](#where-its-level) · [Where others are better](#where-others-are-better) · [Speed](#speed) · [How we test](#how-we-test) · [Measure it yourself](#measure-it-yourself)
+[Where Ramble is ahead](#where-ramble-is-ahead) · [Where it's level](#where-its-level) · [Where others are better](#where-others-are-better) · [Apple's models](#apples-speech-models) · [Speed](#speed) · [How we test](#how-we-test) · [Measure it yourself](#measure-it-yourself)
 
 ## Where Ramble is ahead
 
@@ -115,6 +115,21 @@ Cohere Transcribe 2 gets 4.3 words of 100 wrong in English, and Ramble 6.4. In R
 ### Whispers
 
 We haven't published a number yet. It has to come from people whose whispers we've never heard, counted once.
+
+## Apple's speech models
+
+macOS has two speech models that every app may use. We gave both of them the same recordings. Here is the better of the two in each test, beside Ramble:
+
+| | Ramble with **Only me** | Ramble without it | Apple |
+|:---|---:|---:|---:|
+| Somebody talks over you, wrong words of 100 | **13** | 80 | 78 |
+| You stop to think, and others keep talking, wrong words of 100 | **6** | 36 | 33 |
+| You say nothing, and somebody near you talks, their words each minute | **23** | 154 | 134 |
+| In a quiet room, wrong words of 100 | 2.6 | 2.6 | 3.9 |
+
+The large difference comes from **Only me**. Ramble knows your voice then, and Apple's models have no way to learn it. Without it, Ramble is no better than Apple when other people talk. In a quiet room the two are close.
+
+This isn't the microphone key on your keyboard. In English, on a Mac with an M3 chip or later, that key works with a newer Apple model, and we haven't tested it yet. [How we read Apple's models](../research/crowded-rooms-2026-12/results/apple-macos-27.md)
 
 ## Speed
 
