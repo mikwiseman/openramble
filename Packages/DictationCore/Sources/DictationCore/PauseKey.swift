@@ -55,7 +55,10 @@ public struct PauseKey: Sendable, Equatable {
             let isTyped = lastKeyAt.map { now - $0 < Self.typing } ?? false
             isHeldForUs = !isTyped && toggle()
             guard isHeldForUs else {
-                (lastKeyAt, taken, takenAt) = (now, 0, nil)
+                // One in the middle of typing counts as a key. One that somebody presses to go on doesn't, or
+                // every try would put it off by five more seconds.
+                if let last = lastKeyAt, now - last < Self.soon { lastKeyAt = now }
+                (taken, takenAt) = (0, nil)
                 return .passes
             }
             taken = isSoon(now) ? taken + 1 : 1

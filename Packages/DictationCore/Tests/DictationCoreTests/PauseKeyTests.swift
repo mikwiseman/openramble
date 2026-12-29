@@ -58,6 +58,33 @@ final class PauseKeyTests: XCTestCase {
         XCTAssertEqual(desk.text, "ok")
     }
 
+    /// Whoever paused to write something presses Space to go on, and again when nothing happens. The five
+    /// seconds count from the last letter, not from every try.
+    func testTheWayBackFromAPauseIsNotPutOffByTryingAgain() {
+        var desk = Desk()
+        desk.press(.space(isRepeat: false), " ", after: 3)
+        desk.press(.writes, "x", after: 2)
+        for wait in [1.5, 2, 2] { desk.press(.space(isRepeat: false), " ", after: wait) }
+        XCTAssertFalse(desk.isPaused)
+        XCTAssertEqual(desk.text, "x  ", "the last one was the key")
+
+        // A row of spaces is typed, however long it gets.
+        desk = Desk()
+        desk.type("x")
+        desk.type(String(repeating: " ", count: 40), every: 0.3)
+        XCTAssertEqual([desk.pauses, desk.text.count], [0, 41])
+    }
+
+    /// A second dictation can listen already while the first is written, and can't be paused yet.
+    func testASpaceThatCouldNotPauseDoesNotPutOffTheNext() {
+        var desk = Desk()
+        desk.isDictating = false
+        desk.press(.space(isRepeat: false), " ", after: 3)
+        desk.isDictating = true
+        desk.press(.space(isRepeat: false), " ", after: 2)
+        XCTAssertTrue(desk.isPaused)
+    }
+
     /// While it is paused, a mail is written. Its spaces don't open the ear again.
     func testAPauseOutlastsWhatIsTypedInIt() {
         var desk = Desk()
