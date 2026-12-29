@@ -72,9 +72,6 @@ public struct LipListeners: Sendable {
         /// The person's lips said it, too, and the same as their voice: nobody has to ask
         /// whose take it is.
         let byMouth: Bool
-        /// Beside others: it is what the English model heard while it followed the person's voice,
-        /// or nearly. Alone that says nothing: there it follows whoever whispers.
-        var byVoice = false
         /// Set where the lips were read: the numbers count what they changed.
         var lips: LipsSaid?
     }
@@ -108,7 +105,7 @@ public struct LipListeners: Sendable {
             }
         }
         func said(_ text: String, byMouth: Bool = false, lips: LipsSaid? = nil) -> Said {
-            Said(text: text, byMouth: byMouth, byVoice: !isAlone && own.map { LipTeam.isNearly(text, $0) } == true, lips: lips)
+            Said(text: text, byMouth: byMouth, lips: lips)
         }
         let withoutLips = (earsAgree ? second : possible(heard, in: samples)).map { said($0) }
         if let withoutLips { look.hasHeard(withoutLips) }

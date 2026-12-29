@@ -638,65 +638,79 @@ final class WhisperOwnerRuleTests: XCTestCase {
     }
 
     /// The English model that follows the person's voice hears a whisper that Voice Lock gave
-    /// up. It goes in, unless the judge heard that the whisper came from somewhere else.
-    func testWhatOnlyTheReadingThatFollowsTheVoiceHeardIsWritten() async throws {
+    /// up. Often half of its words are somebody else's then, so they wait for a click, unless the
+    /// judge knows the whisper. Beside words of Voice Lock's it goes in like any other.
+    func testWhatOnlyTheReadingThatFollowsTheVoiceHeardWaitsForAClick() async throws {
         for (first, lands, typed) in [
-            ("", nil, ["Call him in march"]), ("", true, ["Call him in march"]), ("", false, []),
+            ("", nil, []), ("...", nil, []), ("", true, ["Call him in march"]), ("", false, []),
             ("call them in march", nil, ["Call him in march"]), ("call them in march", false, []),
         ] as [(String, Bool?, [String])] {
-            var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
-            ear.limit = { _ in .seconds(10) }
-            ear.sureEnglish = { _ in
-                "so I told her that".split(separator: " ").map { .init(text: String($0), certainty: 0.9, start: 0, end: 0.1) }
-            }
-            ear.followingEnglish = { _, _ in "call him in march" }
-            let judge = lands.map { lands in
-                PretendJudge { _, _ in
-                    WhisperOwnerAnswer(lands: lands, score: lands ? 0.94 : 0.05, spoken: false, clearest: Self.clearestAudio)
-                }
-            }
-            let out = try await runTake(
-                samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
-                transcribeSamples: { _ in
-                    ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
-                },
-                secondEar: ear, whisperOwner: judge.map { WhisperOwnerSource(judge: $0) }, configure: { $0.expectsEnglish = true }
-            )
+            let out = try await colleagueTake(first: first, judge: lands.map { Self.judge(lands: $0) })
             XCTAssertEqual(out.typed, typed, "\(first) \(String(describing: lands))")
             XCTAssertEqual(out.waiting, typed.isEmpty ? "Call him in march" : nil, "nothing is lost")
             XCTAssertEqual(out.finished.first?.holdReason, typed.isEmpty ? .unverifiedWhisper : nil)
         }
     }
 
-    /// The person is silent and a colleague whispers. In 11 of 98 such takes the small network
-    /// calls it a whisper to this Mac, and the reading that follows the person's voice writes
-    /// the colleague's words. What is far softer than the person speaks and hardly like them
-    /// (`OthersOnly`) keeps it out, whether Voice Lock wrote something or not.
+    /// Where the judge knows the whisper and Voice Lock heard nobody, the sound the judge calls the
+    /// person's is read once more, as before there was a reading that follows the voice.
+    func testTheSoundOfTheJudgeSaysMoreThanAReadingOnlyTheSecondHas() async throws {
+        for (first, clear, lands, typed) in [
+            ("", "bring me the key", true, "Bring me the key"), ("", "", true, "Call him in march"),
+            ("", "bring me the key", false, nil), ("call them in march", "bring me the key", true, "Call him in march"),
+        ] as [(String, String, Bool, String?)] {
+            let out = try await colleagueTake(first: first, clear: clear, judge: Self.judge(lands: lands))
+            XCTAssertEqual(out.typed, typed.map { [$0] } ?? [], "\(first) \(clear)")
+            XCTAssertEqual(out.waiting, typed == nil ? "Call him in march" : nil)
+        }
+    }
+
+    /// The person is silent and a colleague whispers. In about one of nine such takes the small
+    /// network calls it a whisper to this Mac, and the reading that follows the person's voice
+    /// writes the colleague's words. Where Voice Lock heard nobody they wait for a click. Where
+    /// it wrote something, too, what is far softer than the person speaks and hardly like them
+    /// stays out as ever (`OthersOnly`). It doesn't take away what waits already: a true whisper
+    /// can be as soft and as little like the person.
     func testAWhisperingColleagueIsNotWritten() async throws {
-        for (likeness, own, typed) in [
-            (0.1, -20.0, []), (0.1, -45.0, ["Call him in march"]), (0.5, -20.0, ["Call him in march"]),
-        ] as [(Float, Double, [String])] {
+        for (likeness, own) in [(0.1, -20.0), (0.1, -45.0), (0.5, -20.0)] as [(Float, Double)] {
             for first in ["", "call them in march"] {
-                var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
-                ear.limit = { _ in .seconds(10) }
-                ear.sureEnglish = { _ in
-                    "so I told her that".split(separator: " ").map { .init(text: String($0), certainty: 0.9, start: 0, end: 0.1) }
-                }
-                ear.followingEnglish = { _, _ in "call him in march" }
-                let steps = Self.whisperSteps(spoken: 0.05, whispered: likeness, count: 80)
-                ear.whisperVoice = { _ in
-                    LeadingEarSource.Voice(mark: [], lock: (0..<80).flatMap { _ in [likeness, 0.05, 0, 1] }, whisperSteps: steps)
-                }
-                let out = try await runTake(
-                    samples: [Float](repeating: 0.01, count: 80 * 1_280), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
-                    transcribeSamples: { _ in
-                        ASRResult(text: first, audioDuration: 6.4, processingDuration: 0, usedSpeakerConditioning: true)
-                    },
-                    secondEar: ear, ownLoudness: own, inputLevel: -6, configure: { $0.expectsEnglish = true }
-                )
-                XCTAssertEqual(out.typed, typed, "\(likeness) \(own) \(first)")
+                let out = try await colleagueTake(first: first, likeness: likeness, own: own)
+                let isOthers = likeness == 0.1 && own == -20
+                XCTAssertEqual(out.typed, first.isEmpty || isOthers ? [] : ["Call him in march"], "\(likeness) \(own) \(first)")
+                XCTAssertEqual(out.waiting, first.isEmpty ? "Call him in march" : nil, "\(likeness) \(own) \(first)")
             }
         }
+    }
+
+    /// A whisper beside others: `first` is what Voice Lock heard, `clear` what it hears in the
+    /// judge's sound. The free English reading writes the neighbour, the other one follows the voice.
+    private func colleagueTake(
+        first: String, clear: String = "", likeness: Float? = nil, own: Double? = nil, judge: WhisperOwnerSource? = nil
+    ) async throws -> RunOutcome {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.limit = { _ in .seconds(10) }
+        ear.sureEnglish = { _ in
+            "so I told her that".split(separator: " ").map { .init(text: String($0), certainty: 0.9, start: 0, end: 0.1) }
+        }
+        ear.followingEnglish = { _, _ in "call him in march" }
+        if let likeness {
+            let steps = Self.whisperSteps(spoken: 0.05, whispered: likeness, count: 80)
+            ear.whisperVoice = { _ in
+                LeadingEarSource.Voice(mark: [], lock: (0..<80).flatMap { _ in [likeness, 0.05, 0, 1] }, whisperSteps: steps)
+            }
+        }
+        return try await runTake(
+            samples: likeness == nil ? Self.whisperNoise : [Float](repeating: 0.01, count: 80 * 1_280),
+            rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            transcribeSamples: { samples in
+                ASRResult(
+                    text: samples == Self.clearestAudio ? clear : first, audioDuration: 2, processingDuration: 0,
+                    usedSpeakerConditioning: true
+                )
+            },
+            secondEar: ear, whisperOwner: judge, ownLoudness: own, inputLevel: own == nil ? nil : -6,
+            configure: { $0.expectsEnglish = true }
+        )
     }
 
     /// A mouth that says the sentence. With the Lock blank beside others, and with a
@@ -895,10 +909,12 @@ final class WhisperOwnerRuleTests: XCTestCase {
     /// after the key for its sake. It cleans no whisper, so the lips have their own time.
     func testTheCleanersEndIsNotTheEndOfTheLips() async throws {
         struct Slow: LipPieceJoining {
-            let clock: HandClock, released: MeasurementBox<ContinuousClock.Instant>
+            let clock: HandClock, released: MeasurementBox<ContinuousClock.Instant>, secondIsHere: ReadyLatch<Bool>
             var isReady: Bool { true }
             func joinPiece(_: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { nil }
             func look(_: LipLookRequest) async -> LipReading? {
+                // Or the English model would be late, too.
+                _ = await secondIsHere.wait(upTo: .seconds(10))
                 if let released = released.get() { clock.advance(to: released + .milliseconds(1_900)) }
                 return LipReading(sentence: "send the blue file") { $0.map { said in
                     let isSeen = said.lowercased().hasPrefix("send the blue file")
@@ -906,15 +922,22 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 } }
             }
         }
-        let clock = HandClock(), released = MeasurementBox<ContinuousClock.Instant>()
+        let clock = HandClock(), released = MeasurementBox<ContinuousClock.Instant>(), secondIsHere = ReadyLatch<Bool>()
+        var ear = Self.withLips(second: "send the new file", own: nil)
+        let ears = try XCTUnwrap(ear.lipListeners)
+        ear.lipListeners = LipListeners(judge: ears.judge, follow: { _, _ in
+            secondIsHere.resolve(true)
+            return "send the blue folder"
+        }, likeness: ears.likeness)
         let out = try await runTake(
             samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, 0]),
             transcribeSamples: { _ in
                 ASRResult(text: "send the brown file", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
-            secondEar: Self.withLips(second: "send the new file", own: "send the blue folder"),
+            secondEar: ear,
             configure: { controller in
-                Self.lookAtOneFace(controller, says: "send the blue file", joiner: Slow(clock: clock, released: released), clock: clock)
+                let film = Slow(clock: clock, released: released, secondIsHere: secondIsHere)
+                Self.lookAtOneFace(controller, says: "send the blue file", joiner: film, clock: clock)
                 controller.takeClock = clock
                 controller.voiceCleaner = { VoiceCleanerSource { UnusedCleaner() } }
                 controller.onStateChange = { if $0 == .transcribing { released.set(.now) } }

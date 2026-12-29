@@ -59,13 +59,19 @@ was frozen before 83 new people (267 whispers, computed rooms) were read, once. 
 
 Against 0.73 that is 31% fewer (14 to 46), so proven. The camera's part on top, 25% fewer (5 to 40) beside loud colleagues, missed its own line of 20
 on the second way of counting (18%, 1 to 33), so it is undecided. Most of the new rule's gain sits in whispers in which Voice Lock heard nothing, 24
-of 267. They are written without a click, because the third reading is asked only where the small network hears a whisper beside others: in 147 takes
-in which 27 people were silent while others spoke or whispered it would have written nothing that 0.73 doesn't. Asked about everything, it would write
-a stranger's words in 95 of them.
+of 267.
+
+Just those wait for a click, unless the judge of "Tell my whisper from others" knows the whisper or a known mouth said the same. The third reading is
+asked only where the small network hears a whisper beside others, but it follows a colleague, too: with a spoken voice lesson and the person silent,
+the new rule had words for 22 of 116 takes in which a colleague whispers, 0.73's for 14. How much the voice is like the person's is no way out. Of 202
+whispers beside others (the 13 people above, read by the finished code), 19 had a blank Lock. In 9 of them more than half of the words were wrong, in
+one 26 of somebody else's beside 7 of the person's, who did speak. Over all 202 there are 17.4 wrong words of 100 with 0.73's rule, 14.2 in what
+goes in at once now and 11.7 with what waits. Where the judge knows the whisper, the sound it calls the person's is read once more, as before.
 
 What it costs is one more reading, about as long as the English model's first: a whisper of 2.4 s is there 0.8 s after the key instead of 0.55, one of
 8 s after 1.8 s instead of 1.2, on four processor cores without a graphics chip. It has until 2.5 s after the key. Where the first reading was so slow
-that this can't be enough, or where both ears wrote the same words, it isn't asked (`LipsInTimeTests` measures it).
+that this can't be enough, or where both ears wrote the same words, it isn't asked (`LipsInTimeTests` measures it). With the lips, on an Apple silicon
+MacBook: 0.7 s for 2.4 s of whisper, 1.05 s for 5 s, 1.3 s for 8 s, the middle of six takes.
 
 ## Whose mouth it is
 
