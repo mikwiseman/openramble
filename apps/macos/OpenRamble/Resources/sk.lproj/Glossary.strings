@@ -564,3 +564,4 @@
 "Go and ramble." = "A teraz hovorte, koľko chcete.";
 "Play it again any time: Help menu, “%@”." = "Znova kedykoľvek: ponuka Pomocník, „%@“.";
 "Show me around" = "Previesť ma";
+"Also needed: “%@”, another %@ MB." = "Potrebné je aj: „%@“, ďalších %@ MB.";

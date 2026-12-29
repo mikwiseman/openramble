@@ -732,6 +732,40 @@ final class VoicePackStoreTests: XCTestCase {
         XCTAssertEqual(gone.states[.lipReader], .notInstalled)
     }
 
+    /// The next version may have no public address again. Its Ramble doesn't use what
+    /// the last one loaded, and still finds it and can delete it.
+    func testALipReaderOfAnotherVersionIsFoundAndCanBeDeleted() async throws {
+        let fixtures = makeFixtures()
+        let server = try LocalLoopbackHTTPServer(routes: fixtures.routes)
+        defer { server.stop() }
+        let store = makeStore(server: server, manifests: fixtures.manifests)
+        _ = await store.install([.lipReader])
+        let ready = await store.readyPrimaryFile(for: .lipReader)
+        let file = try XCTUnwrap(ready)
+        let working = await store.currentSnapshot()
+        XCTAssertEqual(working.leftovers, [])
+
+        let old = try XCTUnwrap(fixtures.manifests[.lipReader])
+        var manifests = fixtures.manifests
+        manifests[.lipReader] = ModelManifest(
+            modelID: old.modelID, repository: old.repository, revision: String(repeating: "0", count: 40),
+            runtimeVersion: old.runtimeVersion, quantization: old.quantization, license: old.license,
+            files: old.files, isPlaceholder: true
+        )
+        let next = makeStore(server: server, manifests: manifests)
+        let found = await next.refresh()
+        XCTAssertEqual(found.states[.lipReader], .notInstalled)
+        XCTAssertEqual(found.leftovers, [.lipReader])
+        let plan = VoiceBundlePlan(onlyMyVoice: false, readsMyLips: false)
+        XCTAssertEqual(found.summary(for: plan).removableItems, [.lipReader])
+        XCTAssertFalse(found.summary(for: plan).someRemovableWorks)
+
+        let gone = await next.remove([.lipReader])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(gone.leftovers, [])
+        XCTAssertEqual(gone.summary(for: plan).removableItems, [])
+    }
+
     func testAWrongLipReaderIsNotKept() async throws {
         let fixtures = makeFixtures(corruptLipReaderByteIndex: 100)
         let server = try LocalLoopbackHTTPServer(routes: fixtures.routes)

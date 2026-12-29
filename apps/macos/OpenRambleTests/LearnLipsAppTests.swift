@@ -400,7 +400,12 @@ final class LearnLipsAppTests: XCTestCase {
         try Data("lips".utf8).write(to: file)
         state.readsMyLips = true
         XCTAssertTrue(state.checksWordsTwice)
-        XCTAssertEqual(state.isTrying(.aimAtMe), EarlyAccess.isOffered)
+        XCTAssertFalse(state.early.isOn, "nobody gets early versions without being asked")
+        state.readsMyLips = false
+        state.early.isOn = true
+        XCTAssertFalse(state.isTrying(.aimAtMe))
+        state.readsMyLips = true
+        XCTAssertTrue(state.isTrying(.aimAtMe))
         XCTAssertFalse(state.isTrying(.whisperOwner), "it makes whispers wait in a chair that it doesn't know")
         XCTAssertFalse(state.voiceLockEnabled, "whose voice counts is the person's choice")
         XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")))
@@ -420,6 +425,7 @@ final class LearnLipsAppTests: XCTestCase {
         let state = harness.makeState()
         let models = try AppPaths(root: harness.root).models()
         let reader = Data("lips".utf8)
+        let someSum = String(repeating: "1", count: 64)
         state.voicePack.isMacBook = true
         state.voicePack.open(VoicePackStore(
             modelsRoot: models,
@@ -430,34 +436,42 @@ final class LearnLipsAppTests: XCTestCase {
                     path: "lips.gguf", byteCount: Int64(reader.count),
                     sha256: SHA256.hash(data: reader).map { String(format: "%02x", $0) }.joined()
                 )]
+            ), .englishHelper: ModelManifest(
+                modelID: "english-test", repository: "example/english", revision: String(repeating: "b", count: 40),
+                runtimeVersion: "test", quantization: "test", license: "test",
+                files: [.init(path: "english.gguf", byteCount: 994_000_000, sha256: someSum)]
             )],
             downloader: OneFile(data: reader, folder: harness.root), retryDelay: .zero, memory: 16 << 30
         ))
         await state.voicePack.refresh()
+        XCTAssertFalse(state.showsReadsMyLipsSetting, "only for who tries new things early")
+        state.early.isOn = true
         XCTAssertTrue(state.showsReadsMyLipsSetting)
         XCTAssertNil(state.lipReaderDownload, "off until somebody switches it on")
+        XCTAssertNil(state.lipReaderAlsoNeeds)
 
         state.readsMyLips = true
         XCTAssertEqual(state.lipReaderDownload?.action, .download(megabytes: 1))
+        XCTAssertEqual(state.lipReaderAlsoNeeds, "Also needed: “More accurate English”, another 994 MB.")
         XCTAssertFalse(state.checksWordsTwice)
-        XCTAssertNil(state.lipReadingSource())
+        XCTAssertNil(state.lipReadingConfiguration().developerModelPath)
 
         state.voicePack.perform(.download(megabytes: 1))
         for _ in 0..<1000 where !state.checksWordsTwice { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(state.checksWordsTwice)
         XCTAssertNil(state.lipReaderDownload)
-        let path = try XCTUnwrap(state.lipReadingSource()?.config.developerModelPath)
-        XCTAssertTrue(path.hasSuffix("/engine/lips.gguf"), path)
-        XCTAssertEqual(
-            PersonalLips(beside: try XCTUnwrap(LipReadingPolicy.LocalModelPath(path))).root.path,
-            models.appending(path: "PersonalLips").path
-        )
+        let path = try XCTUnwrap(state.lipReadingConfiguration().developerModelPath)
+        XCTAssertTrue(path.hasSuffix("/lips/lips.gguf"), path)
+        XCTAssertFalse(models.appending(path: "PersonalLips").path.hasPrefix(
+            URL(filePath: path).deletingLastPathComponent().path
+        ), "a lesson isn't deleted together with the reader")
+        XCTAssertNil(state.lipReaderAlsoNeeds, "the row names the English model by itself now")
 
         for _ in 0..<1000 where !state.voicePack.asked.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
         state.voicePack.removeInstalled()
         for _ in 0..<1000 where state.voicePack.readyFiles[.lipReader] != nil { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertFalse(FileManager.default.fileExists(atPath: path))
-        XCTAssertNil(state.lipReadingSource())
+        XCTAssertNil(state.lipReadingConfiguration().developerModelPath)
     }
 
     /// Hands over the same bytes whatever is asked for.

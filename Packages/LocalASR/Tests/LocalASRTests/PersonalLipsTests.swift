@@ -6,7 +6,7 @@ import ORE
 import XCTest
 @testable import LocalASR
 
-/// What a lesson taught about one person's lips is worn as soon as it lies beside the reader, and gone as soon as it doesn't.
+/// What a lesson taught about one person's lips is worn as soon as it lies in the models' folder, and gone as soon as it doesn't.
 final class PersonalLipsTests: XCTestCase {
     private var models: URL!
     private var path: LipReadingPolicy.LocalModelPath!
@@ -48,7 +48,7 @@ final class PersonalLipsTests: XCTestCase {
     }
 
     func testAPartIsWornFromTheNextTakeOnAndForgottenAtOnce() async throws {
-        let reader = OreLipsReader(modelPath: path), mark = try readerMark()
+        let reader = OreLipsReader(modelPath: path, personal: PersonalLips(inModels: models)), mark = try readerMark()
         let plain = try await read(reader)
         XCTAssertFalse(plain.isPersonal)
 
@@ -69,8 +69,28 @@ final class PersonalLipsTests: XCTestCase {
         XCTAssertEqual(after.score, plain.score)
     }
 
+    /// Wherever the reader lies, by hand or in a download's own folder, the lesson lies outside it.
+    func testALessonOutlivesTheReaderBesideIt() async throws {
+        let download = models.appending(path: "lip-reader/\(String(repeating: "a", count: 40))/lips", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: download, withIntermediateDirectories: true)
+        let file = download.appending(path: "lips.gguf", directoryHint: .notDirectory)
+        try FileManager.default.copyItem(atPath: path.path, toPath: file.path)
+        let mark = try readerMark()
+        let part = try lay(Self.learned(mark, by: 0.3))
+        let own = OreLipsReader(
+            modelPath: try XCTUnwrap(LipReadingPolicy.LocalModelPath(file.path)), personal: PersonalLips(inModels: models)
+        )
+        let mine = try await read(own)
+        XCTAssertTrue(mine.isPersonal)
+        let everybodys = try await read(OreLipsReader(modelPath: path))
+        XCTAssertFalse(everybodys.isPersonal, "nobody told it where a lesson lies")
+
+        try FileManager.default.removeItem(at: models.appending(path: "lip-reader"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: part.path))
+    }
+
     func testAPartThatIsBrokenOrAnotherReadersChangesNothing() async throws {
-        let reader = OreLipsReader(modelPath: path), mark = try readerMark()
+        let reader = OreLipsReader(modelPath: path, personal: PersonalLips(inModels: models)), mark = try readerMark()
         let plain = try await read(reader)
         func isRefused(_ line: UInt = #line) async throws {
             let now = try await read(reader)

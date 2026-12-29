@@ -952,7 +952,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
     func testJoinsWithTheRealEngineAndLeavesItsMemoryOfTheTake() async throws {
         try await withMadeUpModels { models in
             // Neither the factory nor asking for readiness opens the lips' file.
-            let made = makeOreLipPieceJoiner(modelPath: models.lips, transcriber: models.transcriber)
+            let made = makeOreLipPieceJoiner(modelPath: models.lips, personal: nil, transcriber: models.transcriber)
             let isMadeReady = await made.isReady
             XCTAssertTrue(isMadeReady)
             (made as? any LipPieceJoinerResting)?.rest()

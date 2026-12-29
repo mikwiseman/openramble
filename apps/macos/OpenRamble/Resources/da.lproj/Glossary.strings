@@ -564,3 +564,4 @@
 "Go and ramble." = "Tal løs.";
 "Play it again any time: Help menu, “%@”." = "Prøv igen når som helst: menuen Hjælp, “%@”.";
 "Show me around" = "Vis mig rundt";
+"Also needed: “%@”, another %@ MB." = "Du skal også bruge »%@«, yderligere %@ MB.";

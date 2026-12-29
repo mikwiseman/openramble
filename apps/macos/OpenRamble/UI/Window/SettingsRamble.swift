@@ -415,10 +415,12 @@ private struct VoicePackRow: View {
             Button(L10n.tr("Remove"), role: .destructive) { controller.removeInstalled() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.mac(
-                "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
-                String(plan.removableMegabytes)
-            ))
+            Text(plan.comesBack
+                ? L10n.mac(
+                    "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
+                    String(plan.removableMegabytes)
+                )
+                : L10n.tr("Dictation keeps working without it."))
         }
     }
 }
@@ -813,7 +815,7 @@ struct Credits: View {
     var namesTheTeacher: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             line(L10n.tr("Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT."))
             line(L10n.tr("OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0."))
             line(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
