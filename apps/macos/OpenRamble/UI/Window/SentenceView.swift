@@ -14,7 +14,7 @@ struct HomeSentence: View {
         let hold = Sentence(L10n.mac("Hold %@, talk, let go."))
         SentenceLine(
             sentence: hold, role: role, spoken: hold.spoken([state.hotkey.title]),
-            ink: Bauspiel.Palette.ink, isCentred: true
+            ink: Bauspiel.Palette.ink, isCentred: true, besideControl: KeyFace.air(role.size)
         ) { _ in
             KeyWord(state: state, name: HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0)), role: role)
         }
@@ -30,13 +30,15 @@ struct SentenceLine<Control: View>: View {
     let spoken: String
     var ink = Bauspiel.Palette.caption
     var isCentred = false
+    /// Between a control with an edge and the letters or the comma that belong to the same word.
+    var besideControl: CGFloat = 0
     @ViewBuilder let control: (Int) -> Control
 
     var body: some View {
         SentenceLayout(role: role, isCentred: isCentred) {
             ForEach(Array(sentence.words.enumerated()), id: \.offset) { _, word in
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    ForEach(Array(word.enumerated()), id: \.offset) { _, part in
+                    ForEach(Array(word.enumerated()), id: \.offset) { place, part in
                         switch part {
                         case let .text(text):
                             Text(verbatim: text)
@@ -45,6 +47,8 @@ struct SentenceLine<Control: View>: View {
                                 .accessibilityHidden(true)
                         case let .slot(slot):
                             control(slot)
+                                .padding(.leading, place > 0 ? besideControl : 0)
+                                .padding(.trailing, place < word.count - 1 ? besideControl : 0)
                         }
                     }
                 }
