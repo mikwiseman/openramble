@@ -21,13 +21,17 @@ def shown(value):
     return str(round(value))
 
 
+def measured(value):
+    """As a page of results writes it: with two decimals, or as the number came."""
+    return rf"(?<![\d.])({re.escape(f'{value:.2f}')}|{re.escape(str(value))})(?![\d.]*\d)"
+
+
 class NumbersTests(unittest.TestCase):
     def test_every_number_stands_in_its_results(self):
         for name, test in NUMBERS["tests"].items():
             with self.subTest(test=name):
-                self.assertRegex(line(test["from"], test["row"]), rf"(?<![\d.]){test['ramble']:.2f}(?![\d])")
-                other = read(test["other-from"]) if "other-from" in test else line(test["from"], test["row"])
-                self.assertRegex(other, rf"(?<![\d.]){test['other']:.2f}(?![\d])")
+                self.assertRegex(line(test["from"], test["row"]), measured(test["ramble"]))
+                self.assertRegex(line(test.get("other-from", test["from"]), test["row"]), measured(test["other"]))
         board = read(NUMBERS["engine"]["from"])
         for _, milliseconds in NUMBERS["engine"]["rows"]:
             self.assertRegex(board, rf"(?<![\d.]){milliseconds}(?![\d])")
@@ -60,7 +64,7 @@ class NumbersTests(unittest.TestCase):
 
     def test_the_readme_and_the_page_of_tests_show_these_numbers(self):
         readme, page = read("README.md"), read("docs/benchmarks.md")
-        for name in ("talk-over", "talk-over-russian", "pause", "meeting-room", "silent-cafe", "silent-cafe-russian", "silent", "silent-russian"):
+        for name in ("talk-over", "talk-over-russian", "pause", "meeting-room", "silent", "silent-russian"):
             test = NUMBERS["tests"][name]
             self.assertIn(f"| **{shown(test['ramble'])}** | {shown(test['other'])} |", readme, name)
         cafe, quiet = NUMBERS["tests"]["cafe"], NUMBERS["tests"]["quiet"]
@@ -78,12 +82,13 @@ class NumbersTests(unittest.TestCase):
             with self.subTest(test=name):
                 test = NUMBERS["tests"][name]
                 cells = [cell.strip() for cell in next(x for x in results.splitlines() if x.startswith(f"| `{test['row']}`")).split("|")]
-                models = {"DictationTranscriber": float(cells[2]), "SpeechTranscriber": float(cells[4])}
+                models = {who: float(cell) for who, cell in (("DictationTranscriber", cells[2]), ("SpeechTranscriber", cells[4])) if cell}
                 self.assertEqual(row["apple"], min(models.values()))
                 self.assertEqual(row["apple"], models[row["who"]])
                 self.assertEqual([float(cell) for cell in cells[6:9]], [row["apple"], test["ramble"], row["off"]])
-                self.assertRegex(line(test["from"], test["row"]), rf"(?<![\d.]){row['off']:.2f}(?![\d])")
-                write = (lambda value: f"{value:.1f}") if name == "quiet" else shown
+                self.assertRegex(line(test["from"], test["row"]), measured(row["off"]))
+                self.assertLessEqual(test["other"], row["apple"])  # Apple's models are among the others.
+                write = lambda value: f"{value:.1f}" if value < 10 and row["apple"] < 10 else shown(value)
                 self.assertRegex(table, rf"\| (\*\*)?{re.escape(write(test['ramble']))}(\*\*)? \| {re.escape(write(row['off']))} \| {re.escape(write(row['apple']))} \|")
         self.assertIn("This isn't the microphone key", table)
         readme = read("README.md")

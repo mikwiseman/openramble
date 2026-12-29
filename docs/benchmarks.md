@@ -1,6 +1,6 @@
 # Our tests
 
-We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. **When somebody talks over you, Ramble still hears you:** it gets four times fewer words wrong than the best of the seven. When you dictate in a loud café or in a quiet room others are better, and you find that here, too.
+We gave Ramble and nine other speech models the same recordings, two of Apple's among them, and counted the wrong words. **When somebody talks over you, Ramble still hears you:** it gets four times fewer words wrong than the best of the others. When you dictate in a loud café or in a quiet room others are better, and you find that here, too.
 
 [Where Ramble is ahead](#where-ramble-is-ahead) · [Where it's level](#where-its-level) · [Where others are better](#where-others-are-better) · [Apple's models](#apples-speech-models) · [Speed](#speed) · [How we test](#how-we-test) · [Measure it yourself](#measure-it-yourself)
 
@@ -14,10 +14,10 @@ A second person talks at the same time, as loud as you or louder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/talk-over-night.svg">
-  <img alt="Ramble gets 13 of 100 words wrong, the best of seven others gets 54 wrong." src="images/numbers/talk-over.svg" width="100%">
+  <img alt="Ramble gets 13 of 100 words wrong, the best of the others gets 54 wrong." src="images/numbers/talk-over.svg" width="100%">
 </picture>
 
-That's four times fewer wrong words. The best of the seven here is Whisper large-v3-turbo. In Russian, Ramble gets 30 words of 100 wrong, and the best of eight others, Parakeet TDT 0.6B v3, 71.
+That's four times fewer wrong words. The best of the others here is Whisper large-v3-turbo. In Russian, Ramble gets 30 words of 100 wrong, and the best of the others, Parakeet TDT 0.6B v3, 71.
 
 Without the few lines you read aloud, Ramble can't know which of the two is you. Then it gets 80 words of 100 wrong in English and 90 in Russian.
 
@@ -27,10 +27,10 @@ You say a sentence, stop for a few seconds and go on. Other people don't stop.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/pause-night.svg">
-  <img alt="Ramble gets 6 of 100 words wrong, the best of seven others gets 18 wrong." src="images/numbers/pause.svg" width="100%">
+  <img alt="Ramble gets 6 of 100 words wrong, the best of the others gets 18 wrong." src="images/numbers/pause.svg" width="100%">
 </picture>
 
-Three times fewer. The best of the seven is Whisper large-v3-turbo again.
+Three times fewer. The best of the others is Whisper large-v3-turbo again.
 
 ### Two people talk at once in a meeting room
 
@@ -43,29 +43,16 @@ These recordings, called LibriCSS, were made in a real meeting room. The voices 
 
 A third fewer: 4.96 against 7.55. Three others read this test, and the best of them is Cohere Transcribe 2.
 
-### You say nothing in a loud café
-
-Four people around you talk at once. You wait, and none of their words is for your text, so the right text is an empty one.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/silent-cafe-night.svg">
-  <img alt="Ramble writes 3 words a minute of the other people, the best of seven others writes 84." src="images/numbers/silent-cafe.svg" width="100%">
-</picture>
-
-25 times fewer. The best of the seven is Parakeet TDT 0.6B v3. When you dictate in Russian, it's 3 words a minute for Ramble, and 36 for the best of eight others, Whisper large-v3.
-
-This needs **Only me**. Without it, Ramble writes about 40 words a minute here. Our own older speech model, Voice 3, was as good without it: 3 words a minute.
-
 ### You say nothing, and somebody near you talks
 
-Again, the right text is an empty one.
+You wait, and none of the other person's words is for your text. So the right text is an empty one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/silent-night.svg">
-  <img alt="Ramble writes 23 words a minute of the other person, the best of seven others writes 153." src="images/numbers/silent.svg" width="100%">
+  <img alt="Ramble writes 23 words a minute of the other person, the best of the others writes 134." src="images/numbers/silent.svg" width="100%">
 </picture>
 
-The other models write down everything they hear, because nobody can tell them whose voice to follow. In Russian it's 12 words a minute for Ramble, and 86 for the best of eight others, GigaAM v4.
+Almost six times fewer. The other models write down nearly everything they hear, because nobody can tell them whose voice to follow. The best of them here is Apple's DictationTranscriber, also in Russian: 68 words a minute, and 12 for Ramble.
 
 ## Where it's level
 
@@ -77,6 +64,17 @@ The difference is so small here that it could be chance.
 | English and Russian in one dictation, without **Only me** | 7.6 | 7.2, GigaAM v4. The best model for many languages gets 15.6 |
 | Five more recorded rooms with several people: NOTSOFAR, CHiME-6, DiPCo, AMI, ICSI | 16.5 to 41.3 | 1 to 3 more in every room |
 
+### You say nothing in a loud café
+
+Four people around you talk at once, and none of their words is for your text. This is how many get into it each minute:
+
+| | Ramble with **Only me** | Ramble without it | Apple's DictationTranscriber | Best open model |
+|:---|---:|---:|---:|:---|
+| You dictate in English | 3.4 | 41 | 9.5 | 84, Parakeet TDT 0.6B v3 |
+| You dictate in Russian | 3.1 | 40 | 4.3 | 36, Whisper large-v3 |
+
+Apple's model is close to Ramble here, so this isn't one of our wins. Our own older speech model, Voice 3, was as good without **Only me**: 3 words a minute.
+
 ## Where others are better
 
 ### You dictate in a loud café
@@ -85,7 +83,7 @@ You speak, with four people talking behind you and the noise of a café. We adde
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/cafe-night.svg">
-  <img alt="Ramble gets 12 of 100 words wrong, the best of seven others gets 8 wrong." src="images/numbers/cafe.svg" width="100%">
+  <img alt="Ramble gets 12 of 100 words wrong, the best of the others gets 8 wrong." src="images/numbers/cafe.svg" width="100%">
 </picture>
 
 Cohere Transcribe 2 is better in English. In Russian it's GigaAM v4, with 18 words of 100 wrong against 29.
@@ -94,7 +92,7 @@ Cohere Transcribe 2 is better in English. In Russian it's GigaAM v4, with 18 wor
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/quiet-night.svg">
-  <img alt="Ramble gets 2.6 of 100 words wrong, the best of seven others gets 2.0 wrong." src="images/numbers/quiet.svg" width="100%">
+  <img alt="Ramble gets 2.6 of 100 words wrong, the best of the others gets 2.0 wrong." src="images/numbers/quiet.svg" width="100%">
 </picture>
 
 Cohere Transcribe 2 is a little better in English. In Russian, GigaAM v4 gets 2.5 words of 100 wrong. Ramble gets 5.0, or 7.1 with **Only me**.
@@ -118,16 +116,20 @@ We haven't published a number yet. It has to come from people whose whispers we'
 
 ## Apple's speech models
 
-macOS has two speech models that every app may use. We gave both of them the same recordings. Here is the better of the two in each test, beside Ramble:
+macOS has two speech models that every app may use. We gave both of them the same recordings. Here is the better of the two in each test, beside Ramble. In Russian there's only one, DictationTranscriber:
 
 | | Ramble with **Only me** | Ramble without it | Apple |
 |:---|---:|---:|---:|
 | Somebody talks over you, wrong words of 100 | **13** | 80 | 78 |
 | You stop to think, and others keep talking, wrong words of 100 | **6** | 36 | 33 |
 | You say nothing, and somebody near you talks, their words each minute | **23** | 154 | 134 |
+| You say nothing in a loud café, their words each minute | 3.4 | 41 | 9.5 |
 | In a quiet room, wrong words of 100 | 2.6 | 2.6 | 3.9 |
+| In Russian: somebody talks over you, wrong words of 100 | **30** | 90 | 79 |
+| In Russian: you say nothing, and somebody near you talks, their words each minute | **12** | 87 | 68 |
+| In Russian: you say nothing in a loud café, their words each minute | 3.1 | 40 | 4.3 |
 
-The large difference comes from **Only me**. Ramble knows your voice then, and Apple's models have no way to learn it. Without it, Ramble is no better than Apple when other people talk. In a quiet room the two are close.
+The large difference comes from **Only me**. Ramble knows your voice then, and Apple's models have no way to learn it. Without it, Ramble is no better than Apple when other people talk. In a quiet room the two are close, and also in a loud café while you say nothing.
 
 This isn't the microphone key on your keyboard. In English, on a Mac with an M3 chip or later, that key works with a newer Apple model, and we haven't tested it yet. [How we read Apple's models](../research/crowded-rooms-2026-12/results/apple-macos-27.md)
 
@@ -153,7 +155,7 @@ FluidAudio is close behind, on another part of the same chip. Without a graphics
 
 ## How we test
 
-- **What we compare.** Open speech models, not finished apps: Whisper large-v3 and large-v3-turbo, Parakeet TDT 0.6B v3, Parakeet Ultra, Cohere Transcribe 2, Qwen3-ASR, TheWhisper, and GigaAM v4 in Russian. In the meeting room and beside music it was Whisper large-v3-turbo, Cohere Transcribe 2, TheWhisper and, in Russian, GigaAM v4.
+- **What we compare.** Speech models, not finished apps: [Apple's two](#apples-speech-models), and these open ones: Whisper large-v3 and large-v3-turbo, Parakeet TDT 0.6B v3, Parakeet Ultra, Cohere Transcribe 2, Qwen3-ASR, TheWhisper, and GigaAM v4 in Russian. In the meeting room and beside music it was Whisper large-v3-turbo, Cohere Transcribe 2, TheWhisper and, in Russian, GigaAM v4.
 - **One that knows a voice, too.** CocktailASR-1, from Xiaomi, takes a voice sample like Ramble. It wasn't in these tests. In a smaller one of ours, with 160 recordings, it made fewer mistakes than Ramble when somebody talks over you. In recordings of real meetings it made more. It needs about 17 GB of memory.
 - **What Ramble brings.** Its own speech model, Voice 5.1, which comes with every app. The extra English and Russian models were not part of these tests.
 - **What Ramble knows and the others don't.** It heard about twelve seconds of each voice before. None of the others has a way to use that. So the tests show what knowing your voice is worth, not who has the better model.
