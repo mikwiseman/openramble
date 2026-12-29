@@ -199,6 +199,31 @@ class Weights(unittest.TestCase):
             Path(self.path).write_bytes(b"weights")
             self.assertEqual(module.state("packages", "abc"), "no")
             self.assertEqual(module.state("mac-core", "abc"), "green")
+            # The right one changes nothing: a release runs the tests that read it.
+            right = (module.checksum(self.path), self.reader)
+            with mock.patch.dict(module.WEIGHTS, {self.path: right}):
+                self.assertEqual(module.state("packages", "abc"), "green")
+
+    def test_a_normal_version_leaves_out_what_only_early_ones_have(self):
+        early_only, = module.EARLY_ONLY
+        reader = module.WEIGHTS[early_only][1]
+        Path(reader).touch()
+        self.assertEqual(module.not_here(normal=True), [])
+        self.assertEqual(module.not_here(), [early_only])
+        Path(early_only).write_bytes(b"whose whisper")
+        right = {early_only: (module.checksum(early_only), reader)}
+        with mock.patch.dict(module.WEIGHTS, right):
+            self.assertEqual(module.main(["weights"]), 0)
+            self.assertEqual(module.main(["weights", "normal"]), 1)
+            self.assertFalse(module.same_app())
+
+    def test_the_tests_that_read_them_are_run_at_every_release(self):
+        readers = [path for folder in ("Packages", "apps/macos") for path in (ROOT / folder).rglob("*Tests/**/*.swift")
+                   if ".build" not in path.parts and "OreKeeper.bundledModelURL" in path.read_text(errors="ignore")]
+        self.assertTrue(readers)
+        for path in readers:
+            self.assertIn("Packages/LocalASR/Tests", str(path))
+        self.assertIn("swift test --package-path Packages/LocalASR", (ROOT / "scripts/release.sh").read_text())
 
     def test_git_never_takes_them(self):
         ignored = (ROOT / ".gitignore").read_text().splitlines()

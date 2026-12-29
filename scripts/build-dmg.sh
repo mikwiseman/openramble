@@ -88,8 +88,11 @@ fi
 
 # What is signed is for people, and then nothing may be missing in it unsaid.
 if [[ -n "$DEVELOPER_ID" && -z "$FROM_APP" ]]; then
-  python3 scripts/ci/proof.py weights || {
-    echo "These files are not public and not here, or not the ones this code was made with." >&2
+  KIND=normal
+  [[ "$APPLE_SILICON_ONLY" != "1" ]] || KIND=""
+  python3 scripts/ci/proof.py weights $KIND || {
+    echo "These files are not public and not here, or not the ones this code was made with," >&2
+    echo "or they belong into early versions only." >&2
     exit 1
   }
 fi
