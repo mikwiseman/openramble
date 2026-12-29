@@ -222,7 +222,7 @@
 "Key to hold" = "Touche à maintenir";
 "Ramble hears" = "Ramble entend";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "« %@ » aide à écarter du texte les paroles des autres. On peut toujours entendre leurs voix sur l’enregistrement.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Votre profil vocal reste sur ce Mac. « %@ » s’active à la fin de la lecture à voix haute. Dans les réglages, vous pouvez choisir « %@ » ou supprimer votre profil.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Votre profil vocal reste sur ce Mac. « %@ » s’active à la fin de la lecture à voix haute. Dans les réglages, vous pouvez choisir « %@ » ou supprimer votre profil.";
 "My voice" = "Ma voix";
 "Where the words show" = "Où s’affichent les mots";
 "Size of the listening window" = "Taille de la fenêtre de dictée";
@@ -447,8 +447,6 @@
 "Speak a test sentence" = "Dire une phrase d’essai";
 "Allow typing" = "Autoriser la saisie";
 "What’s New in Ramble" = "Nouveautés de Ramble";
-"See what’s new" = "Voir les nouveautés";
-"Try what’s new in Ramble, right on this Mac." = "Essayez les nouveautés de Ramble, directement sur ce Mac.";
 "Every demo runs locally on this Mac." = "Chaque démo fonctionne localement sur ce Mac.";
 "Find this anytime in the Help menu." = "Retrouvez ceci à tout moment dans le menu Aide.";
 "Try it now" = "Essayer maintenant";
@@ -532,7 +530,6 @@
 "Next" = "Suivant";
 "Finish" = "Terminer";
 "Let Ramble type for you." = "Laissez Ramble écrire pour vous.";
-"In English it can read your lips too." = "En anglais, il peut aussi lire sur vos lèvres.";
 "The words are on their way." = "Les mots arrivent.";
 "Show me around" = "Faire le tour";
 
@@ -572,7 +569,8 @@
 "That was too quiet. Once more, closer to the Mac." = "C’était trop bas. Encore une fois, plus près du Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Cela ne vous ressemblait pas. Encore une fois, un peu plus fort.";
 "Whisper softly in English and look at the camera." = "Chuchotez doucement en anglais et regardez la caméra.";
-"Your lips help Ramble hear your whisper while others talk." = "Vos lèvres aident Ramble à entendre votre chuchotement pendant que d’autres parlent.";
+"Your lips can help Ramble hear your whisper while others talk." = "Vos lèvres peuvent aider Ramble à entendre votre chuchotement pendant que d’autres parlent.";
+"An experiment." = "Une expérience.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Doucement, mais pas en silence. Regardez la caméra. Ce Mac fait entendre deux personnes qui parlent.";
 "Whisper this" = "Chuchotez ceci";
 "Whisper this in English" = "Chuchotez ceci en anglais";

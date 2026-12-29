@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS vraagt erom bij je eerste opname.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ u";
 "%@ h %@ min" = "%@ u %@ min";
 "%@ is already %@." = "%@ wordt al gebruikt voor “%@”.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Cameravoorvertoning niet beschikbaar";
 "Cancel" = "Annuleer";
 "Check that your display and selected devices are available, then try again." = "Controleer of je scherm en de gekozen apparaten beschikbaar zijn en probeer het opnieuw.";
-"Checking every file against its checksum." = "De controlesom van elk bestand wordt gecontroleerd.";
+"Making sure that everything arrived." = "Er wordt gecontroleerd of alles is aangekomen.";
 "Command line" = "Opdrachtregel";
 "Connect a display, then try again." = "Sluit een scherm aan en probeer het opnieuw.";
 "Continue" = "Ga door";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Kan het woordenboek niet exporteren: %@";
 "The dictionary file couldn't be read." = "Kan het woordenboekbestand niet lezen.";
 "The dictionary wasn't saved: %@" = "Het woordenboek is niet bewaard: %@";
-"The download didn't match its checksums: %@" = "De download komt niet overeen met de controlesommen: %@";
+"The download arrived damaged. Try again." = "De download is beschadigd aangekomen. Probeer het opnieuw.";
 "The export was cancelled." = "Exporteren is geannuleerd.";
 "The file couldn't be opened." = "Kan het bestand niet openen.";
 "The key you hold down while dictating" = "De toets die je ingedrukt houdt tijdens het dicteren";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "De microfoon is gestopt (%@).";
 "The microphone stopped responding: %@" = "De microfoon reageert niet meer: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "De gekozen microfoon is niet aangesloten. Dicteren gebruikt de systeemstandaard.";
-"The model didn't load. An explicit repair will redownload " = "Het model is niet geladen. Voor herstel is een nieuwe download nodig van ";
+"The speech model didn’t start. Download it again: %@ MB." = "Het spraakmodel is niet gestart. Download het opnieuw: %@ MB.";
 "The model's file list is corrupted: %@" = "De bestandslijst van het model is beschadigd: %@";
 "The other side is being captured." = "De anderen worden opgenomen.";
 "The other side is not being captured." = "De anderen worden niet opgenomen.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Kan de opname niet bewaren.";
 " The recording is kept on this Mac for a few days" = " De opname blijft een paar dagen op deze Mac bewaard";
 "Too short. Hold the key a little longer." = "Te kort. Houd de toets iets langer ingedrukt.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "De microfoon heeft niets opgenomen. Controleer of het juiste invoerapparaat is gekozen en niet is gedempt.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "De microfoon heeft niets opgenomen. Controleer of de juiste microfoon is gekozen en niet is gedempt.";
 "The speech model is still getting ready. This dictation was kept." = "Het spraakmodel wordt nog klaargemaakt. Dit dictaat is bewaard.";
 "Transcribing took too long and was stopped." = "Transcriberen duurde te lang en is gestopt.";
 "Nothing was recognized, so nothing was inserted." = "Er is niets herkend, dus er is niets ingevoegd.";
@@ -493,7 +492,7 @@
 "Words" = "Woorden";
 "Delete word “%@”" = "Verwijder woord “%@”";
 "Remove variant “%@”" = "Verwijder variant “%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Alleen tekst — vervangt exacte overeenkomsten zonder de spraakherkenning te sturen";
+"Changes only how it is written, not what Ramble hears" = "Verandert alleen hoe het wordt geschreven, niet wat Ramble hoort";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Kan het gekozen bestand niet openen.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Het concept was leeg en is verwijderd.";
 "There is no recent dictation to continue." = "Er is geen recent dictaat om mee verder te gaan.";
 "Moment marked at %@." = "Moment gemarkeerd op %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble heeft na een onderbroken sessie %@ onvoltooide opname hersteld. Open “Herstelde opnamen” in het menu om de audio te beluisteren of te verwijderen. Die wordt maximaal zeven dagen bewaard.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble heeft na een onderbroken sessie %@ onvoltooide opnamen hersteld. Open “Herstelde opnamen” in het menu om de audio te beluisteren of te verwijderen. Die wordt maximaal zeven dagen bewaard.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Onderbroken dictaten zijn veilig. Je vindt ze zeven dagen lang in het menu onder “Herstelde opnamen”.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Vertalen gebeurt op deze Mac. Download de talen één keer via Systeeminstellingen → Algemeen → Taal en regio.";
 "Translation needs macOS 15 or later." = "Voor vertalen is macOS 15 of nieuwer nodig.";
 "Download this language first in System Settings → General → Language & Region." = "Download eerst deze taal via Systeeminstellingen → Algemeen → Taal en regio.";

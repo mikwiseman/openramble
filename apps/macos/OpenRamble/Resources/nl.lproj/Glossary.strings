@@ -222,7 +222,7 @@
 "Key to hold" = "Toets om te praten";
 "Ramble hears" = "Ramble hoort";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "‘%@’ helpt om de woorden van anderen uit de tekst te houden. Hun stemmen kunnen nog wel te horen zijn op de opgeslagen opname.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Je stemprofiel blijft op deze Mac. Zodra je klaar bent met voorlezen, gaat ‘%@’ aan. In de instellingen kun je ‘%@’ kiezen of je profiel verwijderen.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Je stemprofiel blijft op deze Mac. Zodra je klaar bent met voorlezen, gaat ‘%@’ aan. In de instellingen kun je ‘%@’ kiezen of je profiel verwijderen.";
 "My voice" = "Mijn stem";
 "Where the words show" = "Waar de woorden verschijnen";
 "Size of the listening window" = "Grootte van het dicteervenster";
@@ -447,8 +447,6 @@
 "Speak a test sentence" = "Spreek een testzin in";
 "Allow typing" = "Typen toestaan";
 "What’s New in Ramble" = "Nieuw in Ramble";
-"See what’s new" = "Bekijk wat nieuw is";
-"Try what’s new in Ramble, right on this Mac." = "Probeer wat nieuw is in Ramble, rechtstreeks op deze Mac.";
 "Every demo runs locally on this Mac." = "Elke demo draait lokaal op deze Mac.";
 "Find this anytime in the Help menu." = "Altijd terug te vinden in het menu Help.";
 "Try it now" = "Nu proberen";
@@ -532,7 +530,6 @@
 "Next" = "Volgende";
 "Finish" = "Stoppen";
 "Let Ramble type for you." = "Laat Ramble voor je typen.";
-"In English it can read your lips too." = "In het Engels kan het ook je lippen lezen.";
 "The words are on their way." = "De woorden zijn onderweg.";
 "Show me around" = "Leid me rond";
 
@@ -572,7 +569,8 @@
 "That was too quiet. Once more, closer to the Mac." = "Dat was te zacht. Nog een keer, dichter bij de Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Dat klonk niet als jij. Nog een keer, iets harder.";
 "Whisper softly in English and look at the camera." = "Fluister zachtjes in het Engels en kijk in de camera.";
-"Your lips help Ramble hear your whisper while others talk." = "Je lippen helpen Ramble je gefluister te horen terwijl anderen praten.";
+"Your lips can help Ramble hear your whisper while others talk." = "Je lippen kunnen Ramble helpen je gefluister te horen terwijl anderen praten.";
+"An experiment." = "Een experiment.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Zacht, maar niet geluidloos. Kijk in de camera. Deze Mac speelt twee pratende mensen af.";
 "Whisper this" = "Fluister dit";
 "Whisper this in English" = "Fluister dit in het Engels";

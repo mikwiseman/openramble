@@ -222,7 +222,7 @@
 "Key to hold" = "Клавиш за диктовка";
 "Ramble hears" = "Ramble чува";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "„%@“ помага чуждите думи да не попадат в текста. В запазения звук може да се чуват и други гласове.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Гласовият ви профил остава на този Mac. Когато завършите четенето на глас, се включва „%@“. В настройките можете да изберете „%@“ или да изтриете профила си.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Гласовият ви профил остава на този Mac. Когато завършите четенето на глас, се включва „%@“. В настройките можете да изберете „%@“ или да изтриете профила си.";
 "My voice" = "Моят глас";
 "Where the words show" = "Къде да се виждат думите";
 "Size of the listening window" = "Размер на прозореца при диктовка";
@@ -447,8 +447,6 @@
 "Speak a test sentence" = "Кажете пробно изречение";
 "Allow typing" = "Разреши писане";
 "What’s New in Ramble" = "Какво ново в Ramble";
-"See what’s new" = "Виж новостите";
-"Try what’s new in Ramble, right on this Mac." = "Опитайте новостите в Ramble директно на този Mac.";
 "Every demo runs locally on this Mac." = "Всяка демонстрация работи локално на този Mac.";
 "Find this anytime in the Help menu." = "Достъпно по всяко време от менюто „Помощ“.";
 "Try it now" = "Опитай сега";
@@ -532,7 +530,6 @@
 "Next" = "Напред";
 "Finish" = "Край";
 "Let Ramble type for you." = "Нека Ramble пише вместо вас.";
-"In English it can read your lips too." = "На английски може да чете и по устните ви.";
 "The words are on their way." = "Думите пътуват насам.";
 "Show me around" = "Разведи ме";
 
@@ -572,7 +569,8 @@
 "That was too quiet. Once more, closer to the Mac." = "Беше твърде тихо. Още веднъж, по-близо до Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Това не звучеше като вас. Още веднъж, малко по-силно.";
 "Whisper softly in English and look at the camera." = "Шепнете тихо на английски и гледайте в камерата.";
-"Your lips help Ramble hear your whisper while others talk." = "Устните ви помагат на Ramble да чуе шепота ви, докато други говорят.";
+"Your lips can help Ramble hear your whisper while others talk." = "Устните ви могат да помогнат на Ramble да чуе шепота ви, докато други говорят.";
+"An experiment." = "Експеримент.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Тихо, но не беззвучно. Гледайте в камерата. Този Mac пуска разговор на двама души.";
 "Whisper this" = "Прошепнете това";
 "Whisper this in English" = "Прошепнете това на английски";

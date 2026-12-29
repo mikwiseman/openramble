@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS se zeptá, až poprvé začnete nahrávat.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ h";
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "Zkratka %@ už je přiřazena k akci „%@“.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Náhled kamery není k dispozici";
 "Cancel" = "Zrušit";
 "Check that your display and selected devices are available, then try again." = "Zkontrolujte, že je monitor a vybraná zařízení k dispozici, a zkuste to znovu.";
-"Checking every file against its checksum." = "Ověřuje se kontrolní součet každého souboru.";
+"Making sure that everything arrived." = "Kontroluje se, že všechno dorazilo.";
 "Command line" = "Příkazový řádek";
 "Connect a display, then try again." = "Připojte monitor a zkuste to znovu.";
 "Continue" = "Pokračovat";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Slovník se nepodařilo exportovat: %@";
 "The dictionary file couldn't be read." = "Soubor slovníku se nepodařilo přečíst.";
 "The dictionary wasn't saved: %@" = "Slovník se neuložil: %@";
-"The download didn't match its checksums: %@" = "Stažené soubory neodpovídají kontrolním součtům: %@";
+"The download arrived damaged. Try again." = "Stažený soubor dorazil poškozený. Zkuste to znovu.";
 "The export was cancelled." = "Export byl zrušen.";
 "The file couldn't be opened." = "Soubor se nepodařilo otevřít.";
 "The key you hold down while dictating" = "Klávesa, kterou při diktování držíte";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Mikrofon přestal fungovat (%@).";
 "The microphone stopped responding: %@" = "Mikrofon přestal reagovat: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Vybraný mikrofon není připojený. Diktování používá výchozí mikrofon systému.";
-"The model didn't load. An explicit repair will redownload " = "Model se nenačetl. Oprava znovu stáhne ";
+"The speech model didn’t start. Download it again: %@ MB." = "Model řeči se nespustil. Stáhněte ho znovu: %@ MB.";
 "The model's file list is corrupted: %@" = "Seznam souborů modelu je poškozený: %@";
 "The other side is being captured." = "Druhá strana se nahrává.";
 "The other side is not being captured." = "Druhá strana se nenahrává.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Nahrávku se nepodařilo uchovat.";
 " The recording is kept on this Mac for a few days" = " Nahrávka zůstane na tomto Macu několik dní";
 "Too short. Hold the key a little longer." = "Moc krátké. Podržte klávesu o něco déle.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofon nic nenahrál. Zkontrolujte, že je vybrané správné vstupní zařízení a není ztlumené.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofon nic nenahrál. Zkontrolujte, že je vybraný správný mikrofon a není ztlumený.";
 "The speech model is still getting ready. This dictation was kept." = "Řečový model se ještě připravuje. Toto diktování zůstalo uložené.";
 "Transcribing took too long and was stopped." = "Přepis trval příliš dlouho a byl zastaven.";
 "Nothing was recognized, so nothing was inserted." = "Nic se nerozpoznalo, takže se nic nevložilo.";
@@ -493,7 +492,7 @@
 "Words" = "Slova";
 "Delete word “%@”" = "Smazat slovo „%@“";
 "Remove variant “%@”" = "Odstranit variantu „%@“";
-"Text only — replaces exact matches without guiding speech recognition" = "Jen text – nahrazuje přesné shody bez vlivu na rozpoznávání řeči";
+"Changes only how it is written, not what Ramble hears" = "Mění jen zápis, ne to, co Ramble slyší";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Vybraný soubor se nepodařilo otevřít.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Koncept byl prázdný a byl odstraněn.";
 "There is no recent dictation to continue." = "Není tu žádné nedávné diktování, ve kterém by šlo pokračovat.";
 "Moment marked at %@." = "Okamžik označen: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Nedokončené nahrávky obnovené po přerušené relaci: %@. V nabídce otevřete „Obnovené nahrávky“, kde si zvuk můžete poslechnout nebo ho smazat. Uchovává se nejvýš sedm dní.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Nedokončené nahrávky obnovené po přerušené relaci: %@. V nabídce otevřete „Obnovené nahrávky“, kde si zvuk můžete poslechnout nebo ho smazat. Uchovává se nejvýš sedm dní.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Přerušená diktování jsou v bezpečí. Sedm dní je najdete v nabídce pod „Obnovené nahrávky“.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Překlad běží na tomto Macu. Jazyky stačí stáhnout jednou v Nastavení systému → Obecné → Jazyk a oblast.";
 "Translation needs macOS 15 or later." = "Překlad vyžaduje macOS 15 nebo novější.";
 "Download this language first in System Settings → General → Language & Region." = "Nejdřív stáhněte tento jazyk v Nastavení systému → Obecné → Jazyk a oblast.";

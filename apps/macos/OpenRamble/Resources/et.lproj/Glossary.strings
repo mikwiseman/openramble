@@ -222,7 +222,7 @@
 "Key to hold" = "Dikteerimisklahv";
 "Ramble hears" = "Ramble kuuleb";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "Valik „%@“ aitab teiste öeldu tekstist välja jätta. Salvestisel võib nende hääli siiski kuulda.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Teie hääleprofiil jääb sellesse Maci. Kui olete ettelugemise lõpetanud, lülitub sisse „%@“. Seadetes saate valida „%@“ või profiili kustutada.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Teie hääleprofiil jääb sellesse Maci. Kui olete ettelugemise lõpetanud, lülitub sisse „%@“. Seadetes saate valida „%@“ või profiili kustutada.";
 "My voice" = "Minu hääl";
 "Where the words show" = "Kus sõnu näidata";
 "Size of the listening window" = "Dikteerimisakna suurus";
@@ -447,8 +447,6 @@
 "Speak a test sentence" = "Ütle proovilause";
 "Allow typing" = "Luba tippimine";
 "What’s New in Ramble" = "Mis on Ramble’is uut";
-"See what’s new" = "Vaata uuendusi";
-"Try what’s new in Ramble, right on this Mac." = "Proovi Ramble’i uuendusi otse selles Macis.";
 "Every demo runs locally on this Mac." = "Iga näidis töötab kohapeal selles Macis.";
 "Find this anytime in the Help menu." = "Leiad selle igal ajal menüüst Abi.";
 "Try it now" = "Proovi kohe";
@@ -532,7 +530,6 @@
 "Next" = "Edasi";
 "Finish" = "Lõpeta";
 "Let Ramble type for you." = "Laske Ramble'il enda eest kirjutada.";
-"In English it can read your lips too." = "Inglise keeles oskab see ka huultelt lugeda.";
 "The words are on their way." = "Sõnad on teel.";
 "Show me around" = "Näita mulle kõike";
 
@@ -572,7 +569,8 @@
 "That was too quiet. Once more, closer to the Mac." = "See oli liiga vaikne. Veel kord, Macile lähemal.";
 "That didn’t sound like you. Once more, a little louder." = "See ei kõlanud nagu teie. Veel kord, veidi valjemini.";
 "Whisper softly in English and look at the camera." = "Sosistage vaikselt inglise keeles ja vaadake kaamerasse.";
-"Your lips help Ramble hear your whisper while others talk." = "Teie huuled aitavad Ramble’il kuulda teie sosinat, kui teised räägivad.";
+"Your lips can help Ramble hear your whisper while others talk." = "Teie huuled võivad aidata Ramble’il kuulda teie sosinat, kui teised räägivad.";
+"An experiment." = "Katsetus.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Vaikselt, aga mitte hääletult. Vaadake kaamerasse. See Mac mängib kahe inimese juttu.";
 "Whisper this" = "Sosistage seda";
 "Whisper this in English" = "Sosistage seda inglise keeles";

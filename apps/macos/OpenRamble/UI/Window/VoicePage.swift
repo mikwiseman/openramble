@@ -176,7 +176,7 @@ struct VoicePage: View {
         // reading or an extra whispered sample keeps the current mode.
         if step == .spoken, !state.knowsVoice {
             return L10n.mac(
-                "Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile.",
+                "Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile.",
                 HearsChoice.onlyMe.title(), HearsChoice.everyone.title()
             )
         }

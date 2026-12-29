@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS paprašys leidimo, kai įrašysite pirmą kartą.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ val.";
 "%@ h %@ min" = "%@ val. %@ min";
 "%@ is already %@." = "%@ jau priskirtas veiksmui „%@“.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Kameros peržiūra nepasiekiama";
 "Cancel" = "Atšaukti";
 "Check that your display and selected devices are available, then try again." = "Patikrinkite, ar ekranas ir pasirinkti įrenginiai pasiekiami, ir bandykite dar kartą.";
-"Checking every file against its checksum." = "Tikrinama kiekvieno failo kontrolinė suma.";
+"Making sure that everything arrived." = "Tikrinama, ar viskas atsiųsta.";
 "Command line" = "Komandų eilutė";
 "Connect a display, then try again." = "Prijunkite ekraną ir bandykite dar kartą.";
 "Continue" = "Tęsti";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Nepavyko eksportuoti žodyno: %@";
 "The dictionary file couldn't be read." = "Nepavyko nuskaityti žodyno failo.";
 "The dictionary wasn't saved: %@" = "Žodynas neišsaugotas: %@";
-"The download didn't match its checksums: %@" = "Atsisiųsti failai neatitiko kontrolinių sumų: %@";
+"The download arrived damaged. Try again." = "Atsisiųstas failas sugadintas. Bandykite dar kartą.";
 "The export was cancelled." = "Eksportavimas atšauktas.";
 "The file couldn't be opened." = "Nepavyko atidaryti failo.";
 "The key you hold down while dictating" = "Klavišas, kurį laikote diktuodami";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Mikrofonas sustojo (%@).";
 "The microphone stopped responding: %@" = "Mikrofonas nustojo reaguoti: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Pasirinktas mikrofonas neprijungtas. Diktavimui naudojamas sistemos numatytasis.";
-"The model didn't load. An explicit repair will redownload " = "Modelio įkelti nepavyko. Pataisant bus iš naujo atsisiųsta ";
+"The speech model didn’t start. Download it again: %@ MB." = "Kalbos modelis nepasileido. Atsisiųskite jį iš naujo: %@ MB.";
 "The model's file list is corrupted: %@" = "Modelio failų sąrašas sugadintas: %@";
 "The other side is being captured." = "Pašnekovai įrašomi.";
 "The other side is not being captured." = "Pašnekovai neįrašomi.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Įrašo išsaugoti nepavyko.";
 " The recording is kept on this Mac for a few days" = " Įrašas kelias dienas saugomas šiame Mac kompiuteryje";
 "Too short. Hold the key a little longer." = "Per trumpai. Palaikykite klavišą nuspaustą kiek ilgiau.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofonas nieko neįrašė. Patikrinkite, ar pasirinktas tinkamas įvesties įrenginys ir ar jo garsas neišjungtas.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofonas nieko neįrašė. Patikrinkite, ar pasirinktas tinkamas mikrofonas ir ar jis nenutildytas.";
 "The speech model is still getting ready. This dictation was kept." = "Kalbos modelis dar ruošiamas. Šis diktavimas išsaugotas.";
 "Transcribing took too long and was stopped." = "Atpažinimas užtruko per ilgai ir buvo sustabdytas.";
 "Nothing was recognized, so nothing was inserted." = "Nieko neatpažinta, todėl nieko neįterpta.";
@@ -493,7 +492,7 @@
 "Words" = "Žodžiai";
 "Delete word “%@”" = "Ištrinti žodį „%@“";
 "Remove variant “%@”" = "Pašalinti variantą „%@“";
-"Text only — replaces exact matches without guiding speech recognition" = "Tik tekstas – keičia tik tikslius atitikmenis ir nepadeda atpažinti kalbos";
+"Changes only how it is written, not what Ramble hears" = "Keičia tik užrašymą, o ne tai, ką Ramble girdi";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Nepavyko atidaryti pasirinkto failo.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Juodraštis buvo tuščias ir pašalintas.";
 "There is no recent dictation to continue." = "Nėra neseno diktavimo, kurį būtų galima tęsti.";
 "Moment marked at %@." = "Akimirka pažymėta: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Po nutrūkusio seanso atkurta nebaigtų įrašų: %@. Meniu atidarykite „Atkurti įrašai“, kad peržiūrėtumėte ar ištrintumėte garsą; jis saugomas ne ilgiau kaip septynias dienas.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Po nutrūkusio seanso atkurta nebaigtų įrašų: %@. Meniu atidarykite „Atkurti įrašai“, kad peržiūrėtumėte ar ištrintumėte garsą; jis saugomas ne ilgiau kaip septynias dienas.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Nutrūkę diktavimai išsaugoti. Septynias dienas juos rasite meniu punkte „Atkurti įrašai“.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Vertimas vyksta šiame Mac. Atsisiųskite kalbas vieną kartą: System Settings → General → Language & Region.";
 "Translation needs macOS 15 or later." = "Vertimui reikia macOS 15 arba naujesnės versijos.";
 "Download this language first in System Settings → General → Language & Region." = "Pirmiausia atsisiųskite šią kalbą: System Settings → General → Language & Region.";

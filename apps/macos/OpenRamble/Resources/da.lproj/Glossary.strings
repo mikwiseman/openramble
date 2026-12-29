@@ -222,7 +222,7 @@
 "Key to hold" = "Tast at holde nede";
 "Ramble hears" = "Ramble hører";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "»%@« hjælper med at holde andres ord ude af teksten. Andre stemmer kan stadig høres i den gemte lyd.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Din stemmeprofil bliver på denne Mac. Når du er færdig med at læse højt, slås »%@« til. I indstillingerne kan du vælge »%@« eller slette din profil.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Din stemmeprofil bliver på denne Mac. Når du er færdig med at læse højt, slås »%@« til. I indstillingerne kan du vælge »%@« eller slette din profil.";
 "My voice" = "Min stemme";
 "Where the words show" = "Hvor ordene vises";
 "Size of the listening window" = "Dikteringsvinduets størrelse";
@@ -447,8 +447,6 @@
 "Speak a test sentence" = "Sig en testsætning";
 "Allow typing" = "Tillad skrivning";
 "What’s New in Ramble" = "Nyheder i Ramble";
-"See what’s new" = "Se nyheder";
-"Try what’s new in Ramble, right on this Mac." = "Prøv nyhederne i Ramble direkte på denne Mac.";
 "Every demo runs locally on this Mac." = "Hver demo kører lokalt på denne Mac.";
 "Find this anytime in the Help menu." = "Find dette når som helst i menuen Hjælp.";
 "Try it now" = "Prøv nu";
@@ -532,7 +530,6 @@
 "Next" = "Næste";
 "Finish" = "Afslut";
 "Let Ramble type for you." = "Lad Ramble skrive for dig.";
-"In English it can read your lips too." = "På engelsk kan den også læse på læberne.";
 "The words are on their way." = "Ordene er på vej.";
 "Show me around" = "Vis mig rundt";
 
@@ -572,7 +569,8 @@
 "That was too quiet. Once more, closer to the Mac." = "Det var for stille. En gang til, tættere på din Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Det lød ikke som dig. En gang til, lidt højere.";
 "Whisper softly in English and look at the camera." = "Hvisk stille på engelsk, og kig på kameraet.";
-"Your lips help Ramble hear your whisper while others talk." = "Dine læber hjælper Ramble med at høre din hvisken, mens andre taler.";
+"Your lips can help Ramble hear your whisper while others talk." = "Dine læber kan hjælpe Ramble med at høre din hvisken, mens andre taler.";
+"An experiment." = "Et eksperiment.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Stille, men ikke lydløst. Kig på kameraet. Denne Mac afspiller to personer, der taler.";
 "Whisper this" = "Hvisk dette";
 "Whisper this in English" = "Hvisk dette på engelsk";

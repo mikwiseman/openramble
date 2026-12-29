@@ -222,7 +222,7 @@
 "Key to hold" = "Sanelunäppäin";
 "Ramble hears" = "Ramble kuulee";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "”%@” auttaa jättämään muiden sanat pois tekstistä. Heidän äänensä voivat silti kuulua tallenteessa.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Ääniprofiilisi säilyy tällä Macilla. Kun olet lukenut ääneen, ”%@” tulee käyttöön. Asetuksissa voit valita ”%@” tai poistaa profiilisi.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Ääniprofiilisi säilyy tällä Macilla. Kun olet lukenut ääneen, ”%@” tulee käyttöön. Asetuksissa voit valita ”%@” tai poistaa profiilisi.";
 "My voice" = "Oma ääni";
 "Where the words show" = "Missä sanat näkyvät";
 "Size of the listening window" = "Saneluikkunan koko";
@@ -447,8 +447,6 @@
 "Speak a test sentence" = "Sano testilause";
 "Allow typing" = "Salli kirjoittaminen";
 "What’s New in Ramble" = "Uutta Ramblessa";
-"See what’s new" = "Katso uutuudet";
-"Try what’s new in Ramble, right on this Mac." = "Kokeile Ramblen uutuuksia suoraan tällä Macilla.";
 "Every demo runs locally on this Mac." = "Jokainen kokeilu toimii paikallisesti tällä Macilla.";
 "Find this anytime in the Help menu." = "Löydät tämän milloin tahansa Ohje-valikosta.";
 "Try it now" = "Kokeile nyt";
@@ -532,7 +530,6 @@
 "Next" = "Seuraava";
 "Finish" = "Lopeta";
 "Let Ramble type for you." = "Anna Ramblen kirjoittaa puolestasi.";
-"In English it can read your lips too." = "Englanniksi se osaa lukea myös huulilta.";
 "The words are on their way." = "Sanat ovat matkalla.";
 "Show me around" = "Näytä paikat";
 
@@ -572,7 +569,8 @@
 "That was too quiet. Once more, closer to the Mac." = "Se oli liian hiljaista. Vielä kerran, lähempänä Macia.";
 "That didn’t sound like you. Once more, a little louder." = "Se ei kuulostanut sinulta. Vielä kerran, hieman kovempaa.";
 "Whisper softly in English and look at the camera." = "Kuiskaa hiljaa englanniksi ja katso kameraan.";
-"Your lips help Ramble hear your whisper while others talk." = "Huulesi auttavat Ramblea kuulemaan kuiskauksesi, kun muut puhuvat.";
+"Your lips can help Ramble hear your whisper while others talk." = "Huulesi voivat auttaa Ramblea kuulemaan kuiskauksesi, kun muut puhuvat.";
+"An experiment." = "Kokeilu.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Hiljaa, mutta ei äänettömästi. Katso kameraan. Tämä Mac toistaa kahden ihmisen puhetta.";
 "Whisper this" = "Kuiskaa tämä";
 "Whisper this in English" = "Kuiskaa tämä englanniksi";

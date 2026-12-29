@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS попросить дозвіл під час першого запису.";
-"%@ MB." = "%@ МБ.";
 "%@ h" = "%@ год";
 "%@ h %@ min" = "%@ год %@ хв";
 "%@ is already %@." = "%@ уже призначено дії «%@».";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Попередній перегляд камери недоступний";
 "Cancel" = "Скасувати";
 "Check that your display and selected devices are available, then try again." = "Перевірте, чи доступні екран і вибрані пристрої, і спробуйте ще раз.";
-"Checking every file against its checksum." = "Кожен файл перевіряється за контрольною сумою.";
+"Making sure that everything arrived." = "Перевіряємо, чи все надійшло.";
 "Command line" = "Командний рядок";
 "Connect a display, then try again." = "Під’єднайте екран і спробуйте ще раз.";
 "Continue" = "Продовжити";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Не вдалося експортувати словник: %@";
 "The dictionary file couldn't be read." = "Не вдалося прочитати файл словника.";
 "The dictionary wasn't saved: %@" = "Словник не збережено: %@";
-"The download didn't match its checksums: %@" = "Викачані файли не збіглися з контрольними сумами: %@";
+"The download arrived damaged. Try again." = "Завантажене надійшло пошкодженим. Спробуйте ще раз.";
 "The export was cancelled." = "Експорт скасовано.";
 "The file couldn't be opened." = "Не вдалося відкрити файл.";
 "The key you hold down while dictating" = "Клавіша, яку ви тримаєте під час диктування";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Мікрофон зупинився (%@).";
 "The microphone stopped responding: %@" = "Мікрофон перестав відповідати: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Вибраний мікрофон не під’єднано. Для диктування використовується системний.";
-"The model didn't load. An explicit repair will redownload " = "Модель не завантажилася. Відновлення знову викачає ";
+"The speech model didn’t start. Download it again: %@ MB." = "Модель мовлення не запустилася. Викачайте її знову: %@ МБ.";
 "The model's file list is corrupted: %@" = "Список файлів моделі пошкоджено: %@";
 "The other side is being captured." = "Звук співрозмовників записується.";
 "The other side is not being captured." = "Звук співрозмовників не записується.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Не вдалося зберегти запис.";
 " The recording is kept on this Mac for a few days" = " Запис зберігається на цьому Mac кілька днів";
 "Too short. Hold the key a little longer." = "Закоротко. Потримайте клавішу трохи довше.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Мікрофон нічого не записав. Перевірте, чи вибрано правильний пристрій входу і чи не вимкнено на ньому звук.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Мікрофон нічого не записав. Перевірте, чи вибрано потрібний мікрофон і чи він не вимкнений.";
 "The speech model is still getting ready. This dictation was kept." = "Модель мовлення ще готується. Це диктування збережено.";
 "Transcribing took too long and was stopped." = "Розпізнавання тривало надто довго, тому його зупинено.";
 "Nothing was recognized, so nothing was inserted." = "Нічого не розпізнано, тому нічого не вставлено.";
@@ -493,7 +492,7 @@
 "Words" = "Слова";
 "Delete word “%@”" = "Видалити слово «%@»";
 "Remove variant “%@”" = "Вилучити варіант «%@»";
-"Text only — replaces exact matches without guiding speech recognition" = "Лише текст — замінює точні збіги, не впливаючи на розпізнавання мовлення";
+"Changes only how it is written, not what Ramble hears" = "Змінює лише написання, а не те, що чує Ramble";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Не вдалося відкрити вибраний файл.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Чернетка була порожня, її видалено.";
 "There is no recent dictation to continue." = "Немає недавнього диктування, яке можна продовжити.";
 "Moment marked at %@." = "Момент позначено: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Після перерваної роботи відновлено незавершених записів: %@. Відкрийте «Відновлені записи» в меню, щоб прослухати або видалити звук; він зберігається не довше семи днів.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Після перерваної роботи відновлено незавершених записів: %@. Відкрийте «Відновлені записи» в меню, щоб прослухати або видалити звук; він зберігається не довше семи днів.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Перервані диктування збережено. Сім днів ви знайдете їх у меню, у пункті «Відновлені записи».";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Переклад працює на цьому Mac. Викачайте мови один раз: Системні параметри → Загальні → Мова і регіон.";
 "Translation needs macOS 15 or later." = "Для перекладу потрібна macOS 15 або новіша.";
 "Download this language first in System Settings → General → Language & Region." = "Спершу викачайте цю мову: Системні параметри → Загальні → Мова і регіон.";

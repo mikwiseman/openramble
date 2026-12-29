@@ -3691,13 +3691,14 @@ public final class AppState {
                 self.finishRambleSessionTracking(sessionID: finished.session.rawValue)
 
                 if text.isEmpty { self.emptyTake = EmptyTake(finished) }
-                if self.cancelledContinuingSessions.contains(finished.session) || self.isPractice(finished.session) {
-                    return true
-                }
+                if self.cancelledContinuingSessions.contains(finished.session) { return true }
 
-                if let whisper = finished.heldWhisper {
+                // One that is only tried teaches as well as any other, but not the one beside
+                // the two people whom the Mac plays for the lips.
+                if let whisper = finished.heldWhisper, !self.isPadAsking {
                     self.keepWhisperToLearn(whisper, of: finished.session, on: microphone)
                 }
+                if self.isPractice(finished.session) { return true }
 
                 // Nothing heard while the lock was on counts as left out too:
                 // a second look may find words, and they may be somebody else's.
@@ -4130,15 +4131,9 @@ public final class AppState {
         notify(
             DictationNotice(
                 kind: .warning,
-                message: result.newlyImportedCount == 1
-                    ? L10n.tr(
-                        "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
-                        String(describing: result.newlyImportedCount)
-                    )
-                    : L10n.tr(
-                        "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
-                        String(describing: result.newlyImportedCount)
-                    )
+                message: L10n.tr(
+                    "Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings."
+                )
             )
         )
     }
@@ -11082,8 +11077,10 @@ public final class AppState {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("The model didn't load. An explicit repair will redownload ")
-                            + L10n.tr("%@ MB.", String(describing: remainingDownloadMegabytes)),
+                        message: L10n.tr(
+                            "The speech model didn’t start. Download it again: %@ MB.",
+                            String(describing: remainingDownloadMegabytes)
+                        ),
                         reason: .modelLoad
                     )
                 )

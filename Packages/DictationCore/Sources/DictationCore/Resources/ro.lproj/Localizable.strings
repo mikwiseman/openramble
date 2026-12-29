@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS vă va cere permisiunea prima dată când înregistrați.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ h";
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "Scurtătura %@ este deja folosită pentru „%@”.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Previzualizare cameră indisponibilă";
 "Cancel" = "Anulați";
 "Check that your display and selected devices are available, then try again." = "Verificați dacă ecranul și dispozitivele selectate sunt disponibile, apoi încercați din nou.";
-"Checking every file against its checksum." = "Se verifică fiecare fișier după suma sa de control.";
+"Making sure that everything arrived." = "Se verifică dacă a ajuns totul.";
 "Command line" = "Linie de comandă";
 "Connect a display, then try again." = "Conectați un ecran, apoi încercați din nou.";
 "Continue" = "Continuați";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Dicționarul nu a putut fi exportat: %@";
 "The dictionary file couldn't be read." = "Fișierul de dicționar nu a putut fi citit.";
 "The dictionary wasn't saved: %@" = "Dicționarul nu a fost salvat: %@";
-"The download didn't match its checksums: %@" = "Descărcarea nu corespunde sumelor de control: %@";
+"The download arrived damaged. Try again." = "Descărcarea a ajuns deteriorată. Încercați din nou.";
 "The export was cancelled." = "Exportul a fost anulat.";
 "The file couldn't be opened." = "Fișierul nu a putut fi deschis.";
 "The key you hold down while dictating" = "Tasta pe care o țineți apăsată în timp ce dictați";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Microfonul s-a oprit (%@).";
 "The microphone stopped responding: %@" = "Microfonul nu mai răspunde: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Microfonul ales nu este conectat. Dictarea folosește microfonul implicit al sistemului.";
-"The model didn't load. An explicit repair will redownload " = "Modelul nu s-a încărcat. O reparare explicită va descărca din nou ";
+"The speech model didn’t start. Download it again: %@ MB." = "Modelul vocal nu a pornit. Descărcați-l din nou: %@ MB.";
 "The model's file list is corrupted: %@" = "Lista de fișiere a modelului este coruptă: %@";
 "The other side is being captured." = "Ceilalți participanți sunt captați.";
 "The other side is not being captured." = "Ceilalți participanți nu sunt captați.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Înregistrarea nu a putut fi păstrată.";
 " The recording is kept on this Mac for a few days" = " Înregistrarea este păstrată pe acest Mac câteva zile";
 "Too short. Hold the key a little longer." = "Prea scurt. Ține tasta apăsată puțin mai mult.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Microfonul nu a înregistrat nimic. Verificați dacă ați ales microfonul corect și dacă sunetul e activat.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Microfonul nu a înregistrat nimic. Verificați dacă ați ales microfonul potrivit și dacă nu e oprit.";
 "The speech model is still getting ready. This dictation was kept." = "Modelul de vorbire încă se pregătește. Această dictare a fost păstrată.";
 "Transcribing took too long and was stopped." = "Transcrierea a durat prea mult și a fost oprită.";
 "Nothing was recognized, so nothing was inserted." = "Nu s-a recunoscut nimic, deci nu s-a inserat nimic.";
@@ -493,7 +492,7 @@
 "Words" = "Cuvinte";
 "Delete word “%@”" = "Ștergeți cuvântul „%@”";
 "Remove variant “%@”" = "Eliminați varianta „%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Doar text — înlocuiește potrivirile exacte, fără să ghideze recunoașterea vorbirii";
+"Changes only how it is written, not what Ramble hears" = "Schimbă doar felul în care se scrie, nu ce aude Ramble";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Fișierul selectat nu a putut fi deschis.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Ciorna era goală și a fost eliminată.";
 "There is no recent dictation to continue." = "Nu există o dictare recentă de continuat.";
 "Moment marked at %@." = "Moment marcat la %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble a recuperat înregistrări neterminate după o sesiune întreruptă: %@. Deschideți „Înregistrări recuperate” din meniu pentru a asculta sau a șterge sunetul; acesta se păstrează cel mult șapte zile.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble a recuperat înregistrări neterminate după o sesiune întreruptă: %@. Deschideți „Înregistrări recuperate” din meniu pentru a asculta sau a șterge sunetul; acesta se păstrează cel mult șapte zile.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Dictările întrerupte sunt în siguranță. Le găsiți timp de șapte zile în meniu, la „Înregistrări recuperate”.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Traducerea se face pe acest Mac. Descărcați limbile o singură dată din Configurări sistem → General → Limbă și regiune.";
 "Translation needs macOS 15 or later." = "Traducerea necesită macOS 15 sau o versiune ulterioară.";
 "Download this language first in System Settings → General → Language & Region." = "Descărcați mai întâi această limbă din Configurări sistem → General → Limbă și regiune.";

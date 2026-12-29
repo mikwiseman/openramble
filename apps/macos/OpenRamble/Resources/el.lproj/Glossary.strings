@@ -222,7 +222,7 @@
 "Key to hold" = "Πλήκτρο που κρατάω";
 "Ramble hears" = "Το Ramble ακούει";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "Η επιλογή «%@» βοηθά να μην περνούν στο κείμενο τα λόγια άλλων. Οι φωνές τους μπορεί να ακούγονται στην εγγραφή.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Το προφίλ φωνής παραμένει σε αυτό το Mac. Μόλις ολοκληρώσετε την ανάγνωση με κανονική φωνή, ενεργοποιείται το «%@». Στις ρυθμίσεις μπορείτε να επιλέξετε «%@» ή να διαγράψετε το προφίλ σας.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Το προφίλ φωνής παραμένει σε αυτό το Mac. Μόλις ολοκληρώσετε την ανάγνωση με κανονική φωνή, ενεργοποιείται το «%@». Στις ρυθμίσεις μπορείτε να επιλέξετε «%@» ή να διαγράψετε το προφίλ σας.";
 "My voice" = "Η φωνή μου";
 "Where the words show" = "Πού φαίνονται οι λέξεις";
 "Size of the listening window" = "Μέγεθος παραθύρου υπαγόρευσης";
@@ -447,8 +447,6 @@
 "Speak a test sentence" = "Πείτε μια δοκιμαστική πρόταση";
 "Allow typing" = "Να επιτρέπεται η πληκτρολόγηση";
 "What’s New in Ramble" = "Τι νέο υπάρχει στο Ramble";
-"See what’s new" = "Δείτε τα νέα";
-"Try what’s new in Ramble, right on this Mac." = "Δοκιμάστε τις νέες λειτουργίες του Ramble απευθείας σε αυτό το Mac.";
 "Every demo runs locally on this Mac." = "Κάθε επίδειξη εκτελείται τοπικά σε αυτό το Mac.";
 "Find this anytime in the Help menu." = "Βρείτε το οποιαδήποτε στιγμή στο μενού Βοήθεια.";
 "Try it now" = "Δοκιμάστε τώρα";
@@ -532,7 +530,6 @@
 "Next" = "Επόμενο";
 "Finish" = "Τέλος";
 "Let Ramble type for you." = "Αφήστε το Ramble να γράφει για εσάς.";
-"In English it can read your lips too." = "Στα αγγλικά διαβάζει και τα χείλη σας.";
 "The words are on their way." = "Οι λέξεις είναι στον δρόμο.";
 "Show me around" = "Ξενάγησέ με";
 
@@ -572,7 +569,8 @@
 "That was too quiet. Once more, closer to the Mac." = "Ήταν πολύ σιγά. Άλλη μία φορά, πιο κοντά στο Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Δεν ακούστηκε σαν εσάς. Άλλη μία φορά, λίγο πιο δυνατά.";
 "Whisper softly in English and look at the camera." = "Ψιθυρίστε σιγά στα αγγλικά και κοιτάξτε την κάμερα.";
-"Your lips help Ramble hear your whisper while others talk." = "Τα χείλη σας βοηθούν το Ramble να ακούσει τον ψίθυρό σας ενώ μιλούν άλλοι.";
+"Your lips can help Ramble hear your whisper while others talk." = "Τα χείλη σας μπορούν να βοηθήσουν το Ramble να ακούσει τον ψίθυρό σας ενώ μιλούν άλλοι.";
+"An experiment." = "Ένα πείραμα.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Σιγά, αλλά όχι άηχα. Κοιτάξτε την κάμερα. Αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
 "Whisper this" = "Ψιθυρίστε αυτό";
 "Whisper this in English" = "Ψιθυρίστε αυτό στα αγγλικά";

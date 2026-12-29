@@ -222,7 +222,7 @@
 "Key to hold" = "Diktálóbillentyű";
 "Ramble hears" = "Kire figyel a Ramble";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "A „%@” beállítással mások szavai ritkábban kerülnek a szövegbe. A mentett felvételen továbbra is hallható lehet a hangjuk.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "A hangprofil ezen a Macen marad. A hangos olvasás befejezésekor bekapcsol a „%@” mód. A beállításokban választhatja a „%@” lehetőséget, vagy törölheti a profilját.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "A hangprofil ezen a Macen marad. A hangos olvasás befejezésekor bekapcsol a „%@” mód. A beállításokban választhatja a „%@” lehetőséget, vagy törölheti a profilját.";
 "My voice" = "A hangom";
 "Where the words show" = "Hol jelenjenek meg a szavak";
 "Size of the listening window" = "A diktálóablak mérete";
@@ -447,8 +447,6 @@
 "Speak a test sentence" = "Próbamondat kimondása";
 "Allow typing" = "Gépelés engedélyezése";
 "What’s New in Ramble" = "Újdonságok a Ramble-ben";
-"See what’s new" = "Újdonságok megnyitása";
-"Try what’s new in Ramble, right on this Mac." = "Próbálja ki a Ramble újdonságait közvetlenül ezen a Macen.";
 "Every demo runs locally on this Mac." = "Minden bemutató helyben fut ezen a Macen.";
 "Find this anytime in the Help menu." = "Bármikor megtalálja a Súgó menüben.";
 "Try it now" = "Kipróbálás most";
@@ -532,7 +530,6 @@
 "Next" = "Tovább";
 "Finish" = "Befejezés";
 "Let Ramble type for you." = "Hadd gépeljen Ön helyett a Ramble.";
-"In English it can read your lips too." = "Angolul szájról is tud olvasni.";
 "The words are on their way." = "A szavak úton vannak.";
 "Show me around" = "Körbevezetés";
 
@@ -572,7 +569,8 @@
 "That was too quiet. Once more, closer to the Mac." = "Ez túl halk volt. Még egyszer, közelebb a Machez.";
 "That didn’t sound like you. Once more, a little louder." = "Ez nem úgy hangzott, mint Ön. Még egyszer, egy kicsit hangosabban.";
 "Whisper softly in English and look at the camera." = "Suttogjon halkan angolul, és nézzen a kamerába.";
-"Your lips help Ramble hear your whisper while others talk." = "Az ajkai segítenek, hogy a Ramble hallja a suttogását, miközben mások beszélnek.";
+"Your lips can help Ramble hear your whisper while others talk." = "Az ajkai segíthetnek, hogy a Ramble hallja a suttogását, miközben mások beszélnek.";
+"An experiment." = "Kísérlet.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Halkan, de nem hangtalanul. Nézzen a kamerába. Ez a Mac két ember beszélgetését játssza le.";
 "Whisper this" = "Suttogja ezt";
 "Whisper this in English" = "Suttogja ezt angolul";

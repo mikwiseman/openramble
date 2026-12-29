@@ -222,7 +222,7 @@
 "Key to hold" = "Laikomas klavišas";
 "Ramble hears" = "Ramble girdi";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "Parinktis „%@“ padeda neįtraukti kitų žmonių žodžių į tekstą. Jų balsai vis tiek gali būti girdimi išsaugotame įraše.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Jūsų balso profilis lieka šiame „Mac“. Kai baigsite skaityti balsu, įsijungs „%@“. Nuostatose galite pasirinkti „%@“ arba ištrinti profilį.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Jūsų balso profilis lieka šiame „Mac“. Kai baigsite skaityti balsu, įsijungs „%@“. Nuostatose galite pasirinkti „%@“ arba ištrinti profilį.";
 "My voice" = "Mano balsas";
 "Where the words show" = "Kur rodomi žodžiai";
 "Size of the listening window" = "Diktavimo lango dydis";
@@ -447,8 +447,6 @@
 "Speak a test sentence" = "Pasakyti bandomąjį sakinį";
 "Allow typing" = "Leisti rašyti";
 "What’s New in Ramble" = "Kas naujo „Ramble“";
-"See what’s new" = "Žiūrėti naujienas";
-"Try what’s new in Ramble, right on this Mac." = "Išbandykite „Ramble“ naujienas tiesiog šiame „Mac“.";
 "Every demo runs locally on this Mac." = "Kiekviena demonstracija veikia lokaliai šiame „Mac“.";
 "Find this anytime in the Help menu." = "Bet kada rasite meniu „Pagalba“.";
 "Try it now" = "Išbandyti dabar";
@@ -532,7 +530,6 @@
 "Next" = "Toliau";
 "Finish" = "Baigti";
 "Let Ramble type for you." = "Tegul Ramble rašo už jus.";
-"In English it can read your lips too." = "Angliškai jis moka skaityti ir iš lūpų.";
 "The words are on their way." = "Žodžiai jau pakeliui.";
 "Show me around" = "Aprodyti viską";
 
@@ -572,7 +569,8 @@
 "That was too quiet. Once more, closer to the Mac." = "Buvo per tylu. Dar kartą, arčiau „Mac“.";
 "That didn’t sound like you. Once more, a little louder." = "Tai neskambėjo kaip jūs. Dar kartą, truputį garsiau.";
 "Whisper softly in English and look at the camera." = "Tyliai šnabždėkite angliškai ir žiūrėkite į kamerą.";
-"Your lips help Ramble hear your whisper while others talk." = "Jūsų lūpos padeda „Ramble“ išgirsti jūsų šnabždesį, kai kiti kalba.";
+"Your lips can help Ramble hear your whisper while others talk." = "Jūsų lūpos gali padėti „Ramble“ išgirsti jūsų šnabždesį, kai kiti kalba.";
+"An experiment." = "Eksperimentas.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Tyliai, bet ne be garso. Žiūrėkite į kamerą. Šis „Mac“ leidžia dviejų žmonių pokalbį.";
 "Whisper this" = "Sušnabždėkite tai";
 "Whisper this in English" = "Sušnabždėkite tai angliškai";

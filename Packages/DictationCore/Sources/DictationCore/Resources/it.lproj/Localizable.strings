@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS chiede il permesso la prima volta che registri.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ h";
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "%@ è già usato per “%@”.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Anteprima della fotocamera non disponibile";
 "Cancel" = "Annulla";
 "Check that your display and selected devices are available, then try again." = "Controlla che lo schermo e i dispositivi scelti siano disponibili, poi riprova.";
-"Checking every file against its checksum." = "Controllo dell'integrità di ogni file.";
+"Making sure that everything arrived." = "Verifico che sia arrivato tutto.";
 "Command line" = "Riga di comando";
 "Connect a display, then try again." = "Collega uno schermo, poi riprova.";
 "Continue" = "Continua";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Impossibile esportare il dizionario: %@";
 "The dictionary file couldn't be read." = "Impossibile leggere il file del dizionario.";
 "The dictionary wasn't saved: %@" = "Il dizionario non è stato salvato: %@";
-"The download didn't match its checksums: %@" = "Controllo di integrità del download non riuscito: %@";
+"The download arrived damaged. Try again." = "Il download è arrivato danneggiato. Riprova.";
 "The export was cancelled." = "Esportazione annullata.";
 "The file couldn't be opened." = "Impossibile aprire il file.";
 "The key you hold down while dictating" = "Il tasto da tenere premuto mentre detti";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Il microfono si è fermato (%@).";
 "The microphone stopped responding: %@" = "Il microfono non risponde più: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Il microfono scelto non è collegato. La dettatura usa quello predefinito di sistema.";
-"The model didn't load. An explicit repair will redownload " = "Il modello non si è caricato. Riparandolo verranno scaricati di nuovo ";
+"The speech model didn’t start. Download it again: %@ MB." = "Il modello vocale non si è avviato. Scaricalo di nuovo: %@ MB.";
 "The model's file list is corrupted: %@" = "L'elenco dei file del modello è danneggiato: %@";
 "The other side is being captured." = "Gli altri vengono registrati.";
 "The other side is not being captured." = "Gli altri non vengono registrati.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Impossibile conservare l'audio.";
 " The recording is kept on this Mac for a few days" = " L'audio resta su questo Mac per qualche giorno";
 "Too short. Hold the key a little longer." = "Troppo breve. Tieni premuto il tasto un po’ più a lungo.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Il microfono non ha registrato nulla. Controlla che sia scelto l'ingresso giusto e che non sia silenziato.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Il microfono non ha registrato nulla. Controlla che sia scelto il microfono giusto e che non sia silenziato.";
 "The speech model is still getting ready. This dictation was kept." = "Il modello vocale si sta ancora preparando. Questa dettatura è stata salvata.";
 "Transcribing took too long and was stopped." = "La trascrizione ha richiesto troppo tempo ed è stata interrotta.";
 "Nothing was recognized, so nothing was inserted." = "Nessuna parola riconosciuta. Nessun testo inserito.";
@@ -493,7 +492,7 @@
 "Words" = "Parole";
 "Delete word “%@”" = "Elimina la parola “%@”";
 "Remove variant “%@”" = "Rimuovi la variante “%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Solo testo — sostituisce le corrispondenze esatte senza guidare il riconoscimento vocale";
+"Changes only how it is written, not what Ramble hears" = "Cambia solo come viene scritto, non ciò che Ramble sente";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Impossibile aprire il file selezionato.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "La bozza era vuota ed è stata rimossa.";
 "There is no recent dictation to continue." = "Non c'è una dettatura recente da continuare.";
 "Moment marked at %@." = "Momento contrassegnato a %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble ha recuperato %@ registrazione non completata dopo una sessione interrotta. Apri “Registrazioni recuperate” dal menu per ascoltare o eliminare l'audio; viene conservato al massimo per sette giorni.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble ha recuperato %@ registrazioni non completate dopo una sessione interrotta. Apri “Registrazioni recuperate” dal menu per ascoltare o eliminare l'audio; viene conservato al massimo per sette giorni.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Le dettature interrotte sono al sicuro. Le trovi per sette giorni nel menu, in “Registrazioni recuperate”.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "La traduzione avviene su questo Mac. Scarica le lingue una volta in Impostazioni di Sistema → Generali → Lingua e zona.";
 "Translation needs macOS 15 or later." = "La traduzione richiede macOS 15 o successivo.";
 "Download this language first in System Settings → General → Language & Region." = "Scarica prima questa lingua in Impostazioni di Sistema → Generali → Lingua e zona.";

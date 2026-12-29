@@ -222,7 +222,7 @@
 "Key to hold" = "Kláves na diktovanie";
 "Ramble hears" = "Ramble počuje";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "Voľba „%@“ pomáha vynechať z textu slová ostatných. V uloženej nahrávke môže byť ich hlasy stále počuť.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Hlasový profil zostane na tomto Macu. Po dokončení čítania nahlas sa zapne „%@“. V nastaveniach môžete vybrať „%@“ alebo profil vymazať.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Hlasový profil zostane na tomto Macu. Po dokončení čítania nahlas sa zapne „%@“. V nastaveniach môžete vybrať „%@“ alebo profil vymazať.";
 "My voice" = "Môj hlas";
 "Where the words show" = "Kde zobrazovať slová";
 "Size of the listening window" = "Veľkosť okna pri diktovaní";
@@ -447,8 +447,6 @@
 "Speak a test sentence" = "Povedať skúšobnú vetu";
 "Allow typing" = "Povoliť písanie";
 "What’s New in Ramble" = "Čo je nové v Ramble";
-"See what’s new" = "Pozrieť novinky";
-"Try what’s new in Ramble, right on this Mac." = "Vyskúšajte novinky v Ramble priamo na tomto Macu.";
 "Every demo runs locally on this Mac." = "Každá ukážka beží lokálne na tomto Macu.";
 "Find this anytime in the Help menu." = "Kedykoľvek dostupné v menu Pomocník.";
 "Try it now" = "Vyskúšať";
@@ -532,7 +530,6 @@
 "Next" = "Ďalej";
 "Finish" = "Skončiť";
 "Let Ramble type for you." = "Nechajte Ramble písať za vás.";
-"In English it can read your lips too." = "V angličtine vie čítať aj z pier.";
 "The words are on their way." = "Slová sú už na ceste.";
 "Show me around" = "Previesť ma";
 
@@ -572,7 +569,8 @@
 "That was too quiet. Once more, closer to the Mac." = "Bolo to príliš tiché. Ešte raz, bližšie k Macu.";
 "That didn’t sound like you. Once more, a little louder." = "Neznelo to ako vy. Ešte raz, trochu hlasnejšie.";
 "Whisper softly in English and look at the camera." = "Šepkajte ticho po anglicky a pozerajte sa do kamery.";
-"Your lips help Ramble hear your whisper while others talk." = "Vaše pery pomáhajú Ramble počuť váš šepot, keď ostatní hovoria.";
+"Your lips can help Ramble hear your whisper while others talk." = "Vaše pery môžu pomôcť Ramble počuť váš šepot, keď ostatní hovoria.";
+"An experiment." = "Experiment.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Ticho, ale nie bezhlasne. Pozerajte sa do kamery. Tento Mac prehráva rozhovor dvoch ľudí.";
 "Whisper this" = "Zašepkajte";
 "Whisper this in English" = "Zašepkajte po anglicky";

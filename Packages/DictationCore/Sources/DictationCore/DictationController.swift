@@ -2239,7 +2239,7 @@ public final class DictationController {
             }
             let silence = short ? DictationNotice(
                 kind: .failure,
-                message: L10n.tr("The microphone recorded nothing. Check that the right input device is selected and not muted."),
+                message: L10n.tr("The microphone recorded nothing. Check that the right microphone is chosen and not muted."),
                 reason: .silentInput
             ) : DictationNotice(
                 kind: .warning,
