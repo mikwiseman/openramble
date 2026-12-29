@@ -2,7 +2,7 @@ One window: everything that was said on the left, one page beside it, and Record
 
 - **On the Mac** the list stands on glass that shows what lies behind the window. The page is `sheet`, solid, and goes from edge to edge. A hairline parts them.
 - **The dock** is one bar of glass at the foot of a page, 52 high and 520 wide: the sound, the main button, the three dots. The words go away as they come near to it. Everything that can be done with a page is in it and nowhere else, and a button has the same place on every page.
-- **One middle.** The words of every page stand in the middle of it, no wider than 748 and aligned at their start. The dock, Record and the bar of a recording that runs have the same middle, and all of them stand on one line, 12 over the edge of the window, as Record stands 12 from its side.
+- **One middle.** The words of every page stand in the middle of it, no wider than 748 and aligned at their start. Where the list is away, Record lies at the end of the dock, and both together are as wide as the words. The dock, Record and the bar of a recording that runs have the same middle, and all of them stand on one line, 12 over the edge of the window, as Record stands 12 from its side.
 - **Elsewhere** the window is `ground` with one `sheet` on it, 8 from the edge, with corners of 20, until each platform is next worked on. There is one sheet and never a second one on it.
 - No cards in cards and no panels.
 - On a page the words are above and the voice is below. What is read comes first.

@@ -96,7 +96,7 @@ struct RambleWindow: View {
     /// Record floats over the list and the page. It is one view wherever it stands, and what
     /// changes is only where that is.
     private func pill(at place: RecordPlace) -> some View {
-        RecordPill(state: state, window: window, spot: place.spot)
+        RecordPill(state: state, window: window, spot: place.spot, hasArrow: place.hasArrow)
             .frame(width: place.size.width, height: place.size.height)
             .padding(.leading, place.leading)
             .padding(.bottom, place.foot)
@@ -212,7 +212,8 @@ private struct RecordPlaces {
         let short = RecordPill.shortWidth
         func place(hasDock: Bool) -> RecordPlace {
             RecordPlace(
-                in: width, shape: shape, short: short, hasDock: hasDock, isRunning: isRunning, isItsPage: isItsPage
+                in: width, shape: shape, short: short, arrow: RecordPill.arrowWidth,
+                hasDock: hasDock, isRunning: isRunning, isItsPage: isItsPage
             )
         }
         isThere = window.page.hasRecordButton
