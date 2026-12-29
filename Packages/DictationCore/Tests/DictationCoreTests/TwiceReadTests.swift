@@ -440,6 +440,18 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(asked[2], ["bring the green cup", "bring the clean cup", "bring the green cup"])
     }
 
+    /// Nobody saw the mouth in the middle, and no reading followed the voice. The free one wrote the
+    /// colleague there, and the first one knows the person.
+    func testWhereNobodySawTheMouthTheFirstReadingStays() async throws {
+        let read = try await read(
+            "Call him in March and send the file bring the green cup",
+            source(hears: "call him in march so I told him bring the green cup", likeness: 0.4),
+            longLook(["call him in march", "", "bring the green cup"]), samples: 352_000
+        )
+        guard case let .text(text, _, _, _) = read else { return XCTFail("\(read)") }
+        XCTAssertEqual(LipTeam.words(text), LipTeam.words("call him in march and send the file bring the green cup"))
+    }
+
     /// Beside a loud colleague only the reading that follows the voice has the person, and the lips
     /// know better what it has wrong.
     func testTheLipsWriteAStretchOfALongWhisper() async throws {
