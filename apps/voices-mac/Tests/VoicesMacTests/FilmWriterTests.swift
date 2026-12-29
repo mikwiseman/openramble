@@ -11,10 +11,14 @@ final class FilmWriterTests: XCTestCase {
     func testEveryPictureKeepsItsTime() async throws {
         let writer = try FilmWriter(file: file, width: 640, height: 480)
         // A camera in a dim room: thirty pictures, a little unevenly.
-        let times = (0 ..< 30).map { 100 + Double($0) / 25 + ($0 % 2 == 0 ? 0 : 0.004) }
+        let times: [Double] = (0 ..< 30).map { turn in
+            let late: Double = turn % 2 == 0 ? 0 : 0.004
+            return 100 + Double(turn) / 25 + late
+        }
         for (turn, time) in times.enumerated() {
             // The camera counts by a clock of its own, half a second behind the Mac's.
-            writer.add(try picture(at: time - 0.5), at: CMTime(seconds: time, preferredTimescale: 600_000), hasFace: turn % 10 == 0 ? turn < 15 : nil)
+            let hasFace: Bool? = turn % 10 == 0 ? turn < 15 : nil
+            writer.add(try picture(at: time - 0.5), at: CMTime(seconds: time, preferredTimescale: 600_000), hasFace: hasFace)
             // The writer takes them as fast as a camera gives them, and no faster.
             try await Task.sleep(for: .milliseconds(20))
         }
@@ -25,7 +29,8 @@ final class FilmWriterTests: XCTestCase {
         XCTAssertEqual(film.faces, 2.0 / 3, accuracy: 0.0001)
 
         let made = AVURLAsset(url: film.file)
-        let track = try await XCTUnwrap(made.loadTracks(withMediaType: .video).first)
+        let pictures = try await made.loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(pictures.first)
         let sound = try await made.loadTracks(withMediaType: .audio)
         XCTAssertTrue(sound.isEmpty)
         let reader = try AVAssetReader(asset: made)

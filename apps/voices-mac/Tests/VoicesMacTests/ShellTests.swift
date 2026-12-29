@@ -88,14 +88,15 @@ final class ShellTests: XCTestCase {
         try await Task.sleep(for: .seconds(8))
         try await person.press("Next")
         try await person.sees("2 of 13")
-        let take = try XCTUnwrap(try await person.js("""
+        let kept = try await person.js("""
             const keep = await import("/keep.js");
             const [take] = await keep.takes();
             const film = new TextDecoder().decode(await keep.film(take.id));
             const [sound] = await keep.pieces(take.id);
             const second = sound[3] | (sound[4] << 8) | (sound[5] << 16);
             return { ...take.film, words: film, first: second / take.rate, channels: take.channels };
-            """) as? [String: Any])
+            """)
+        let take = try XCTUnwrap(kept as? [String: Any])
         XCTAssertEqual(take["words"] as? String, "a film")
         XCTAssertEqual(take["channels"] as? Int, 3)
         XCTAssertEqual(take["faces"] as? Double, 1)
