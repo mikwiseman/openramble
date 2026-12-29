@@ -91,7 +91,7 @@ assert_release_source_unchanged() {
 # VERIFY=auto does this, VERIFY=local runs here whatever can run here, and
 # VERIFY=ci runs nothing here and stops when a proof is missing.
 VERIFY="${VERIFY:-auto}"
-CAN_RUN_HERE=(network-surface packages mac-core mac-app)
+CAN_RUN_HERE=(network-surface core)
 
 proofs_missing() {
   command -v gh >/dev/null || { echo "gh is not installed." >&2; return 1; }
@@ -139,7 +139,7 @@ elif [[ "$VERIFY" == "ci" ]]; then
 else
   echo "→ No proof yet for ${RUN_HERE[*]}; testing here"
   ./scripts/check.sh "${RUN_HERE[@]}" || fail "The checks did not pass; nothing was released."
-  [[ " ${RUN_HERE[*]} " != *" packages "* ]] || TESTED_MODELS_HERE=1
+  [[ " ${RUN_HERE[*]} " != *" core "* ]] || TESTED_MODELS_HERE=1
 fi
 
 WAITING_SINCE=$(date +%s)
@@ -327,21 +327,10 @@ echo "→ Checking the network surface"
 echo "→ Checking the diagnostics surface"
 ./scripts/check-diagnostics-surface.sh >/dev/null
 
-# The one thing GitHub's machines leave out: they have no model, so there the
+# The one thing other machines leave out: they have no model, so there the
 # tests that dictate for real are skipped.
 if [[ "$TESTED_MODELS_HERE" == "0" ]]; then
-  echo "→ Dictating with the real model"
-  # Quiet while it passes, loud when it does not. Sending test output straight
-  # to /dev/null once cost two full release cycles: the script exited 1 with no
-  # reason anywhere, and the failing assertion was simply gone.
-  output=$(mktemp -t openramble-release-test)
-  if ! ./scripts/ci/watch-tests.py 600 swift test --package-path Packages/LocalASR >"$output" 2>&1; then
-    echo "✗ LocalASR tests failed:"
-    grep -E "error:|failed" "$output" | head -20 || true
-    tail -40 "$output"
-    fail "(full output: $output)"
-  fi
-  rm -f "$output"
+  ./scripts/check.sh voice || fail "The real voice did not write what was said."
 fi
 
 echo "→ Checking runtime without a network"

@@ -1,13 +1,19 @@
 #!/bin/bash
-# Banish everything that should be green before committing.
+# What should be green before a commit, and at night all the rest.
 #
-# ./scripts/check.sh           sources, packages, shared core and application
-# ./scripts/check.sh --fast    without the application
+# ./scripts/check.sh           the core that every version waits for: minutes, not a quarter of an hour
+# ./scripts/check.sh --all     every test: packages, shared core and application
+# ./scripts/check.sh --fast    all of it without the application
 # ./scripts/check.sh --app     the application only
 # ./scripts/check.sh --ios     the iPhone app, in the iOS Simulator (CI runs it on
 #                              every pull request; it needs an iOS simulator here)
 # ./scripts/check.sh packages mac-core    these parts, by the names CI has for them:
-#                              network-surface packages mac-core mac-app iphone
+#                              network-surface core packages mac-core mac-app iphone
+#                              and voice: the core's tests that need the real voice
+#
+# The core is what scripts/ci/core-tests.txt names: no lost word, the microphone, privacy,
+# updates, a Ramble that opens. The same command decides at GitHub, on the Mac mini and on
+# the Mac that makes the version.
 #
 # A part that was green is not run a second time for exactly the same files,
 # Xcode, macOS and models: scripts/ci/proof.py keeps a note of it, committed or
@@ -102,30 +108,59 @@ said_side_by_side() {
   grep -E "^  (red at first|green alone)|: Executed [0-9]+ tests, with|^Longest: |^Side by side" "$1"
 }
 
-run_packages() {
+build_packages() {
   local log package
   log=$(mktemp)
-  for package in DictationCore LocalASR VoiceLessons; do
+  for package in "$@"; do
     echo "→ $package"
     # -warnings-as-errors because that is what CI does. Without it this script
     # said "everything is green" on code CI then rejected, which is worse than
     # no check at all: it spends the trust it was built to earn.
     if ! swift build --package-path "Packages/$package" --build-tests \
          -Xswiftc -warnings-as-errors > "$log" 2>&1; then
-      grep "error:" "$log" | head -20
+      grep "error:" "$log" | head -20 || true
       rm -f "$log"
       fail "$package does not compile."
     fi
   done
-  echo "→ Tests of the packages, side by side"
-  if ./scripts/ci/mac-tests.py DictationCore LocalASR VoiceLessons > "$log" 2>&1; then
+  rm -f "$log"
+}
+
+# test_side_by_side <what they are> <words for mac-tests.py>
+test_side_by_side() {
+  local log what="$1"
+  shift
+  log=$(mktemp)
+  echo "→ $what, side by side"
+  if ./scripts/ci/mac-tests.py "$@" > "$log" 2>&1; then
     said_side_by_side "$log"
     rm -f "$log"
   else
-    grep -E "error:|^  red" "$log" | tail -40
+    grep -E "error:|^  red" "$log" | tail -40 || true
     rm -f "$log"
-    fail "The packages' tests failed."
+    fail "$what: not all were green."
   fi
+}
+
+run_packages() {
+  build_packages DictationCore LocalASR VoiceLessons
+  test_side_by_side "Tests of the packages" DictationCore LocalASR VoiceLessons
+}
+
+run_core() {
+  # Beside each other: neither keeps all processors busy, and a version waits for both.
+  local app packages red=0
+  (build_app_tests) & app=$!
+  (build_packages DictationCore LocalASR) & packages=$!
+  wait "$app" || red=1
+  wait "$packages" || red=1
+  [[ "$red" == 0 ]] || exit 1
+  test_side_by_side "The core" --core app DictationCore LocalASR
+}
+
+run_voice() {
+  build_packages LocalASR
+  test_side_by_side "Dictating with the real voice" --core LocalASR
 }
 
 run_shared_core() {
@@ -157,7 +192,7 @@ run_shared_core() {
     # which reports zero and reads like nothing happened.
     awk '/^test result: ok/ { total += $4 } END { printf "\t Executed %d tests, with 0 failures\n", total }' "$log"
   else
-    grep -E "^error|panicked|FAILED|Diff in" "$log" | head -20
+    grep -E "^error|panicked|FAILED|Diff in" "$log" | head -20 || true
     rm -f "$log"
     fail "Shared core checks failed."
   fi
@@ -201,7 +236,7 @@ run_shared_core() {
   fi
 }
 
-run_app() {
+build_app_tests() {
   # The application links the shared core, whose binary is generated rather
   # than committed.
   ./scripts/build-ffi.sh > /dev/null 2>&1 || fail "The shared core could not be built for Swift."
@@ -211,21 +246,24 @@ run_app() {
   xcodegen=$(scripts/pinned-xcodegen.sh)
   (cd apps/macos && "$xcodegen" generate > /dev/null)
 
-  echo "→Application tests, side by side"
+  echo "→ The application and its tests"
   local log
   log=$(mktemp)
-  if (cd apps/macos && xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
+  if ! (cd apps/macos && xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
         -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO \
-        build-for-testing) > "$log" 2>&1 \
-     && ./scripts/ci/mac-tests.py app >> "$log" 2>&1; then
-    said_side_by_side "$log"
-  else
-    grep -E "error:|^  red" "$log" | tail -40
+        build-for-testing) > "$log" 2>&1; then
+    grep -E "error:" "$log" | head -40 || true
     rm -f "$log"
-    fail "Application tests failed."
+    fail "The application does not compile."
   fi
   rm -f "$log"
+}
 
+run_app() {
+  build_app_tests
+  test_side_by_side "Application tests" app
+
+  local log
   echo "→ Application artifact"
   log=$(mktemp)
   if (cd apps/macos && xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
@@ -233,7 +271,7 @@ run_app() {
         CODE_SIGNING_ALLOWED=NO build) > "$log" 2>&1; then
     :
   else
-    grep -E "error:" "$log" | head -20
+    grep -E "error:" "$log" | head -20 || true
     rm -f "$log"
     fail "Application artifact build failed."
   fi
@@ -275,8 +313,9 @@ run_network_gate() {
   green "everything compiles in reasonable time"
 }
 
-case "${1:-all}" in
-  all)    PARTS=(network-surface packages mac-core mac-app) ;;
+case "${1:---core}" in
+  --core) PARTS=(network-surface core) ;;
+  --all)  PARTS=(network-surface packages mac-core mac-app) ;;
   --fast) PARTS=(network-surface packages mac-core) ;;
   --app)  PARTS=(mac-app) ;;
   --ios)  PARTS=(iphone) ;;
@@ -286,6 +325,8 @@ for part in "${PARTS[@]}"; do
   case "$part" in
     # Takes seconds, and comes first because of it.
     network-surface) run_network_gate ;;
+    core)            once core run_core ;;
+    voice)           run_voice ;;
     packages)        once packages run_packages ;;
     mac-core)        once mac-core run_shared_core ;;
     mac-app)         once mac-app run_app ;;
@@ -295,4 +336,4 @@ for part in "${PARTS[@]}"; do
 done
 
 green "
-Everything is green."
+Green: ${PARTS[*]}."
