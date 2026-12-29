@@ -75,6 +75,17 @@ final class EnglishEyesRuleTests: XCTestCase {
         XCTAssertFalse(Rule.loops("one two three four five one one one one six seven eight nine ten eleven"))
     }
 
+    /// Slow enough to be said, and nobody says it: a model that lost its way writes the same sentence to the end.
+    func testALongPhraseFiveTimesInARowIsALoop() {
+        let start = "First we take the blue one and put it down there. "
+        for phrase in ["And I will write on it. ", "and then we go on to ", "so now I am going to show you how to do it "] {
+            XCTAssertTrue(Rule.loops(start + String(repeating: phrase, count: 5)), phrase)
+            XCTAssertTrue(Rule.loops(start + String(repeating: phrase, count: 5) + start + start), phrase)
+            XCTAssertFalse(Rule.loops(start + String(repeating: phrase, count: 4)), "people do say things four times")
+            XCTAssertFalse(Rule.says(start + String(repeating: phrase, count: 5), seconds: 60), phrase)
+        }
+    }
+
     func testOnlyATakeWithACameraIsHeldToWhatAnybodyCanSay() async {
         let fast = "I can hear the sound and I can hear the room"
         let source = LeadingEnglishSource { _, _ in fast }

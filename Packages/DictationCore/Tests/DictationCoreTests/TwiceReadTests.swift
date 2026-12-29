@@ -359,6 +359,23 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(endless, .blank)
     }
 
+    /// The reading that follows the voice can lose its way in a long whisper and write one sentence to the end, slowly
+    /// enough to be believed. Then it has heard nothing.
+    func testAReadingThatGoesInCirclesHasHeardNothing() async throws {
+        let circle = "so I told him " + String(repeating: "and I will write on it ", count: 12)
+        for seen in [nil, "call him in march about the house"] as [String?] {
+            var texts: [String] = []
+            for own in [circle, ""] {
+                var source = source(hears: "so I told him that we should go", following: own)
+                source.lipListeners = listeners(following: own)
+                let read = try await read("send the blue file to me", source, look(seen, isKnown: true), samples: 416_000)
+                texts.append(read.words(orFirst: "send the blue file to me") ?? "")
+            }
+            XCTAssertFalse(texts[0].contains("write"), seen ?? "-")
+            XCTAssertEqual(texts[0], texts[1], seen ?? "-")
+        }
+    }
+
     // MARK: - The lips (`LipTeam`)
 
     private func listeners(likeness: Float = 0.4, following own: String? = nil) -> LipListeners {

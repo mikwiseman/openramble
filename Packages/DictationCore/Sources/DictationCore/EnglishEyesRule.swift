@@ -69,6 +69,18 @@ enum EnglishEyesRule {
                 }
             }
         }
-        return kept.count * 2 < words.count
+        return kept.count * 2 < words.count || goesInCircles(words)
+    }
+
+    /// Whether four to twelve words come five times in a row.
+    private static func goesInCircles(_ words: [[Unicode.Scalar]]) -> Bool {
+        (4...12).contains { length in
+            var same = 0
+            for place in words.indices.dropFirst(length) {
+                same = words[place] == words[place - length] ? same + 1 : 0
+                if same >= 4 * length { return true }
+            }
+            return false
+        }
     }
 }
