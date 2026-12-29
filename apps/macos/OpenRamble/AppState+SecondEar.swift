@@ -142,6 +142,14 @@ extension AppState {
         voicePack.switchOn(language)
     }
 
+    /// What makes whispers better while it is still on its way, or why it didn't come. Nil
+    /// where there is nothing to wait for, and where the card of the lips says it already.
+    var whisperGetsBetter: OneDownload? {
+        guard !lipsHelp.bringsTheEnglish else { return nil }
+        let download = voicePack.download(of: [.englishHelper])
+        return download.isOnItsWay || download.problem != nil ? download : nil
+    }
+
     /// Connects the store behind "Only my voice", "Read my lips" and the
     /// better models for a language.
     func connectVoicePack(modelsRoot: URL, downloader: any ModelDownloading) {

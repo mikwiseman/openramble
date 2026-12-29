@@ -232,6 +232,34 @@ final class HomeFacesTests: XCTestCase {
         guard case .fetching = state.lipsHelp else { return XCTFail("\(state.lipsHelp)") }
     }
 
+    /// The better English comes for whispers, too: one bar, wherever it was asked for.
+    func testWhatMakesWhispersBetterIsSaidOnlyWhileItComes() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root))
+        XCTAssertNil(state.whisperGetsBetter, "nobody asked for it")
+        state.openVoiceOffer(.betterEnglish)
+        XCTAssertEqual(state.whisperGetsBetter?.isOnItsWay, true)
+        XCTAssertEqual(state.whisperGetsBetter?.total, 4)
+        try await waitUntil { state.voicePack.readyFiles[.englishHelper] != nil }
+        XCTAssertNil(state.whisperGetsBetter, "it is here")
+    }
+
+    func testTheCardOfTheLipsShowsThatDownloadAlone() async throws {
+        let state = try await makeState(downloader: harness.downloader)
+        _ = state.turnOnLips()
+        XCTAssertTrue(state.voicePack.isOnItsWay(.englishHelper))
+        XCTAssertNil(state.whisperGetsBetter, "one bar is enough")
+        state.turnOffLips()
+        XCTAssertNil(state.whisperGetsBetter)
+    }
+
+    func testABetterEnglishThatDidNotComeSaysWhy() async throws {
+        let state = try await makeState(downloader: harness.downloader)
+        harness.downloader.release(throwing: .httpStatus(404))
+        state.switchOnModel(for: .english)
+        try await waitUntil { state.voicePack.asked.isEmpty }
+        XCTAssertNotNil(state.whisperGetsBetter?.problem)
+    }
+
     // MARK: The pictures
 
     /// Everything in the window stands still unless something happens.
