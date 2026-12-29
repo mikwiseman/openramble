@@ -6454,10 +6454,11 @@ public final class DictationController {
         limitOptionalWork(nextTakes[index].take, from: releasedAt, cleaner: nextTakes[index].cleaner)
         nextTakes[index].stream?.keyUp()
         if !nextTakes[index].turn.hasCome { nextTakes[index].early?.cancel() }
-        // Leave an in-flight reading alone only if even the whole interval
-        // since its key-up is too short for another dictation.
-        if let previous = self.releasedAt,
-           ContinuousClock.now - previous >= .seconds(DictationDurationPolicy.minimum) {
+        // The person waits for these words now, so the take before stops waiting
+        // for more. Not after a tap: it has no words. Only the key's own hold tells
+        // a tap, because the keyboard reports it after the double-tap window.
+        let hold = nextTakes[index].keyHold ?? nextTakes[index].beganAt.duration(to: releasedAt)
+        if hold < .zero || hold >= .seconds(SilentTakePolicy.tap) {
             currentTake?.endOptionalWaits()
             endLips()
         }
