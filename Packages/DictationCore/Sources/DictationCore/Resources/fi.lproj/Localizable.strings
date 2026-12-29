@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Muunnetaan tekstiksi, %@ %% valmiina.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Jos haluat sanella tai tallentaa hepreaksi, vaihda näppäimistöksi heprea. Kun tuot tiedoston, sinulta kysytään sen kieli.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Tuomasi hepreankieliset tiedostot voi nyt muuntaa tekstiksi. Jos haluat sanella tai tallentaa hepreaksi, lisää heprean näppäimistö ja vaihda siihen.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Valinnainen. Kun haluat sanella hepreaksi, vaihda näppäimistöksi heprea. Toimii myös äänitiedostoille.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Kun haluat sanella hepreaksi, vaihda näppäimistöksi heprea.";
 "Allowed" = "Sallittu";
 "Copied" = "Kopioitu";
 "Version copied" = "Versio kopioitu";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Erottaa äänesi muista tällä Macilla.";
 "Show Ramble in" = "Missä Ramble näkyy";
 "Show support folder" = "Näytä tukikansio";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Puheesi muuttuu tekstiksi tällä Macilla, ei internetissä. Ramble käyttää internetiä vain päivityksiin ja pyytämiisi latauksiin. Jos lisäät toisen laitteen, ne ovat yhteydessä vain oman verkkosi kautta.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Puheesi muuttuu tekstiksi tällä Macilla, ei internetissä. Ramble käyttää internetiä vain päivityksiin ja pyytämiisi latauksiin.";
 "Speech model installation failed" = "Puhemallin asennus epäonnistui";
 "Speech model installation failed. %@" = "Puhemallin asennus epäonnistui. %@";
 "Speech model needs repair" = "Puhemalli pitää korjata";

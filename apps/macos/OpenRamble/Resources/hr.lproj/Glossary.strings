@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Pritisnite je dvaput da biste govorili bez držanja. Za kraj je pritisnite još jednom.";
 "Only when you don’t hold the key" = "Samo kad ne držite tipku";
-"Music in a browser keeps playing" = "Glazba u pregledniku i dalje svira";
-"Nothing is recorded until you press Record" = "Ništa se ne snima dok ne pritisnete „Snimi”";
+"Music in a browser keeps playing." = "Glazba u pregledniku i dalje svira.";
+"Nothing is recorded until you press Record." = "Ništa se ne snima dok ne pritisnete „Snimi”.";
 "Only on this Mac" = "Samo na ovom Macu";
 "Only on this Mac, and never your words" = "Samo na ovom Macu i nikad vaše riječi";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Izvoz ili brisanje";
 "Nothing yet" = "Još ništa";
 "Something is missing" = "Nešto nedostaje";
-"macOS asks for the Mac’s sound the first time you record it" = "macOS traži dozvolu za zvuk Maca kad ga prvi put snimate";
+"macOS asks for the Mac’s sound the first time you record it." = "macOS traži dozvolu za zvuk Maca kad ga prvi put snimate.";
 "Add a device nearby…" = "Dodaj uređaj u blizini…";
 "Show my devices…" = "Prikaži moje uređaje…";
 "Remove %@" = "Ukloni %@";
-"Share your dictionary and word count between your devices, without the internet" = "Vaš rječnik i broj riječi na svim vašim uređajima, bez interneta";
+"Share your dictionary and word count between your devices, without the internet." = "Vaš rječnik i broj riječi na svim vašim uređajima, bez interneta.";
 
 /* RecordingParts */
 "Finding out who said what" = "Utvrđuje se tko je što rekao";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Povezati vaše AI aplikacije?";
 "Turn off publishing after every recording" = "Isključi objavljivanje nakon svake snimke";
 "Copy a prompt that fills my dictionary" = "Kopiraj upit koji popunjava moj rječnik";
-"Every finished recording is published by itself" = "Svaka dovršena snimka objavljuje se sama";
+"Every finished recording is published by itself." = "Svaka dovršena snimka objavljuje se sama.";
 "Installed" = "Instalirano";
 "How to use it…" = "Kako se koristi…";
 "Remove…" = "Ukloni…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 jezika";
 "New speech model" = "Novi govorni model";
 "Remove Hebrew…" = "Ukloni hebrejski…";
-"You choose when to install" = "Vi odlučujete kada instalirati";
-"The report has none of your words. Nobody gets it until you send it" = "U izvješću nema vaših riječi. Nitko ga ne dobiva dok ga ne pošaljete";
+"You choose when to install." = "Vi odlučujete kada instalirati.";
+"The report has none of your words. Nobody gets it until you send it." = "U izvješću nema vaših riječi. Nitko ga ne dobiva dok ga ne pošaljete.";
 "Save a report" = "Spremi izvješće";
 "Credits" = "Zasluge";
 "Models and libraries…" = "Modeli i biblioteke…";
@@ -230,7 +230,7 @@
 "Small" = "Mala";
 "Tiny" = "Sićušna";
 "Like this" = "Ovako";
-"It gets bigger when you need to do something" = "Poveća se kad trebate nešto učiniti";
+"It gets bigger when you need to do something." = "Poveća se kad trebate nešto učiniti.";
 "Finish when I stop talking" = "Završi kad prestanem govoriti";
 "Hands-free" = "Bez držanja";
 "Pause music while I talk" = "Pauziraj glazbu dok govorim";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Obriši glas: %@";
-"Name a person in a recording, and Ramble can remember their voice" = "Imenujte osobu u snimci i Ramble će moći zapamtiti njezin glas";
+"Name a person in a recording, and Ramble can remember their voice." = "Imenujte osobu u snimci i Ramble će moći zapamtiti njezin glas.";
 "Kept only on this Mac" = "Samo na ovom Macu";
 "The voice of %@ was not deleted. Try again." = "Glas „%@” nije obrisan. Pokušajte ponovno.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "Na zaslonu";
 "Languages" = "Jezici";
 "Other apps" = "Druge aplikacije";
-"Search your dictations, and turn sound files into text" = "Pretražujte svoje diktate i pretvarajte zvučne datoteke u tekst";
+"Search your dictations, and turn sound files into text." = "Pretražujte svoje diktate i pretvarajte zvučne datoteke u tekst.";
 "About Ramble" = "O aplikaciji Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Nove značajke prvo stižu vama. Neke možda još ne rade dobro";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Rane verzije stižu kao ažuriranja. Ako ovo isključite, isključuje se i sve ispod";
 "Tell us what works and what doesn’t" = "Javite nam što radi, a što ne";
-"You write it and send it yourself. Ramble sends nothing" = "Sami pišete i šaljete. Ramble ne šalje ništa";
+"You write it and send it yourself. Ramble sends nothing." = "Sami pišete i šaljete. Ramble ne šalje ništa.";
 "Another model for Russian" = "Drugi model za ruski";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Točniji ruski” tada koristi drugi govorni model, TheWhisper";
 "Whisper in other languages" = "Šaptanje na drugim jezicima";

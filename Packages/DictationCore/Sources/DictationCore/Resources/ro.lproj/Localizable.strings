@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Se transcrie: %@ la sută.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Pentru a dicta sau a înregistra în ebraică, comutați tastatura la ebraică. La importul unui fișier, vi se cere limba acestuia.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Fișierele importate pot fi transcrise acum în ebraică. Pentru a dicta sau a înregistra în ebraică, adăugați tastatura ebraică și comutați la ea.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Opțional. Ca să dictați în ebraică, treceți tastatura pe ebraică. Funcționează și pentru fișiere audio.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Ca să dictați în ebraică, treceți tastatura pe ebraică.";
 "Allowed" = "Permis";
 "Copied" = "Copiat";
 "Version copied" = "Versiune copiată";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Vă separă vocea de celelalte, pe acest Mac.";
 "Show Ramble in" = "Afișați Ramble";
 "Show support folder" = "Afișați dosarul de suport";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Vorbirea dvs. devine text pe acest Mac, nu pe internet. Ramble intră pe internet doar pentru actualizări și pentru descărcările pe care le cereți. Dacă adăugați alt dispozitiv, cele două se conectează doar prin rețeaua dvs.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Vorbirea dvs. devine text pe acest Mac, nu pe internet. Ramble intră pe internet doar pentru actualizări și pentru descărcările pe care le cereți.";
 "Speech model installation failed" = "Instalarea modelului de vorbire a eșuat";
 "Speech model installation failed. %@" = "Instalarea modelului de vorbire a eșuat. %@";
 "Speech model needs repair" = "Modelul de vorbire trebuie reparat";

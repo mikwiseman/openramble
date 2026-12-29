@@ -275,7 +275,7 @@ struct ModelStatus: Equatable {
         case .notInstalled:
             status = ModelStatus(
                 title: L10n.tr("Hebrew"),
-                detail: L10n.tr("Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too."),
+                detail: L10n.tr("To dictate in Hebrew, switch your keyboard to Hebrew."),
                 progress: nil,
                 progressLabel: nil,
                 actions: [.install],

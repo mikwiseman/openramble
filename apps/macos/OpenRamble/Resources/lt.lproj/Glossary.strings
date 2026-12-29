@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Paspauskite du kartus, kad kalbėtumėte nelaikydami klavišo. Kad baigtumėte, paspauskite dar kartą.";
 "Only when you don’t hold the key" = "Tik kai nelaikote klavišo";
-"Music in a browser keeps playing" = "Muzika naršyklėje groja toliau";
-"Nothing is recorded until you press Record" = "Niekas neįrašoma, kol nepaspaudžiate „Įrašyti“";
+"Music in a browser keeps playing." = "Muzika naršyklėje groja toliau.";
+"Nothing is recorded until you press Record." = "Niekas neįrašoma, kol nepaspaudžiate „Įrašyti“.";
 "Only on this Mac" = "Tik šiame Mac";
 "Only on this Mac, and never your words" = "Tik šiame Mac ir niekada ne jūsų žodžius";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Eksportuoti arba ištrinti";
 "Nothing yet" = "Dar nieko nėra";
 "Something is missing" = "Kai ko trūksta";
-"macOS asks for the Mac’s sound the first time you record it" = "macOS paklaus dėl Mac garso, kai jį įrašysite pirmą kartą";
+"macOS asks for the Mac’s sound the first time you record it." = "macOS paklaus dėl Mac garso, kai jį įrašysite pirmą kartą.";
 "Add a device nearby…" = "Pridėti netoliese esantį įrenginį…";
 "Show my devices…" = "Rodyti mano įrenginius…";
 "Remove %@" = "Pašalinti „%@“";
-"Share your dictionary and word count between your devices, without the internet" = "Bendrinti žodyną ir žodžių skaičių tarp savo įrenginių, be interneto";
+"Share your dictionary and word count between your devices, without the internet." = "Bendrinti žodyną ir žodžių skaičių tarp savo įrenginių, be interneto.";
 
 /* RecordingParts */
 "Finding out who said what" = "Nustatoma, kas ką sakė";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Prijungti jūsų DI programas?";
 "Turn off publishing after every recording" = "Išjungti publikavimą po kiekvieno įrašo";
 "Copy a prompt that fills my dictionary" = "Kopijuoti užklausą mano žodynui užpildyti";
-"Every finished recording is published by itself" = "Kiekvienas baigtas įrašas publikuojamas automatiškai";
+"Every finished recording is published by itself." = "Kiekvienas baigtas įrašas publikuojamas automatiškai.";
 "Installed" = "Įdiegta";
 "How to use it…" = "Kaip naudotis…";
 "Remove…" = "Pašalinti…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 kalbos";
 "New speech model" = "Naujas kalbos modelis";
 "Remove Hebrew…" = "Pašalinti hebrajų kalbą…";
-"You choose when to install" = "Kada įdiegti, sprendžiate jūs";
-"The report has none of your words. Nobody gets it until you send it" = "Ataskaitoje nėra jūsų žodžių. Niekas jos negauna, kol jos neišsiunčiate";
+"You choose when to install." = "Kada įdiegti, sprendžiate jūs.";
+"The report has none of your words. Nobody gets it until you send it." = "Ataskaitoje nėra jūsų žodžių. Niekas jos negauna, kol jos neišsiunčiate.";
 "Save a report" = "Išsaugoti ataskaitą";
 "Credits" = "Autoriai";
 "Models and libraries…" = "Modeliai ir bibliotekos…";
@@ -230,7 +230,7 @@
 "Small" = "Mažas";
 "Tiny" = "Mažytis";
 "Like this" = "Štai taip";
-"It gets bigger when you need to do something" = "Jis padidėja, kai jums reikia ką nors padaryti";
+"It gets bigger when you need to do something." = "Jis padidėja, kai jums reikia ką nors padaryti.";
 "Finish when I stop talking" = "Baigti, kai nustoju kalbėti";
 "Hands-free" = "Nelaikant klavišo";
 "Pause music while I talk" = "Pristabdyti muziką, kol kalbu";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Ištrinti balsą „%@“";
-"Name a person in a recording, and Ramble can remember their voice" = "Įraše nurodykite žmogaus vardą, ir Ramble galės įsiminti jo balsą";
+"Name a person in a recording, and Ramble can remember their voice." = "Įraše nurodykite žmogaus vardą, ir Ramble galės įsiminti jo balsą.";
 "Kept only on this Mac" = "Saugoma tik šiame Mac";
 "The voice of %@ was not deleted. Try again." = "Balso „%@“ ištrinti nepavyko. Bandykite dar kartą.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "Ekrane";
 "Languages" = "Kalbos";
 "Other apps" = "Kitos programos";
-"Search your dictations, and turn sound files into text" = "Ieškokite savo diktavimuose ir paverskite garso failus tekstu";
+"Search your dictations, and turn sound files into text." = "Ieškokite savo diktavimuose ir paverskite garso failus tekstu.";
 "About Ramble" = "Apie Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Naujos funkcijos pirmiausia pasiekia jus. Kai kurios dar gali veikti ne visai gerai";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Ankstyvosios versijos ateina kaip naujiniai. Tai išjungus, išsijungia ir viskas žemiau";
 "Tell us what works and what doesn’t" = "Papasakokite mums, kas veikia, o kas ne";
-"You write it and send it yourself. Ramble sends nothing" = "Rašote ir siunčiate patys. „Ramble“ nieko nesiunčia";
+"You write it and send it yourself. Ramble sends nothing." = "Rašote ir siunčiate patys. „Ramble“ nieko nesiunčia.";
 "Another model for Russian" = "Kitas rusų kalbos modelis";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "Tada „Tikslesnė rusų kalba“ naudoja kitą kalbos modelį, TheWhisper";
 "Whisper in other languages" = "Šnabždesys kitomis kalbomis";

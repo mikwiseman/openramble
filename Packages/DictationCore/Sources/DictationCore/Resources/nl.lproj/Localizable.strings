@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Transcriberen, %@ procent klaar.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Wil je in het Hebreeuws dicteren of opnemen? Zet je toetsenbord op Hebreeuws. Bij een geïmporteerd bestand wordt gevraagd welke taal het is.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Ramble kan bestanden nu in het Hebreeuws transcriberen. Voeg het Hebreeuwse toetsenbord toe en schakel ernaar over om te dicteren of op te nemen.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Optioneel. Zet je toetsenbord op Hebreeuws om in het Hebreeuws te dicteren. Werkt ook voor audiobestanden.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Zet je toetsenbord op Hebreeuws om in het Hebreeuws te dicteren.";
 "Allowed" = "Toegestaan";
 "Copied" = "Gekopieerd";
 "Version copied" = "Versie gekopieerd";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Scheidt jouw stem van anderen op deze Mac.";
 "Show Ramble in" = "Toon Ramble in";
 "Show support folder" = "Toon ondersteuningsmap";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Wat je zegt, wordt op deze Mac tekst, niet op internet. Ramble gaat alleen online voor updates en voor downloads waar je om vraagt. Als je nog een apparaat toevoegt, maken ze alleen via je eigen netwerk verbinding.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Wat je zegt, wordt op deze Mac tekst, niet op internet. Ramble gaat alleen online voor updates en voor downloads waar je om vraagt.";
 "Speech model installation failed" = "Installatie van spraakmodel mislukt";
 "Speech model installation failed. %@" = "Installatie van spraakmodel mislukt. %@";
 "Speech model needs repair" = "Spraakmodel moet worden hersteld";

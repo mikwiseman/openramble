@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Transskriberer, %@ procent færdig.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Skift tastaturet til hebraisk for at diktere eller optage på hebraisk. Når du importerer en fil, bliver du spurgt om sproget.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Filer, du importerer, kan nu transskriberes på hebraisk. Tilføj det hebraiske tastatur, og skift til det for at diktere eller optage på hebraisk.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Valgfrit. Skift tastaturet til hebraisk for at diktere på hebraisk. Virker også til lydfiler.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Skift tastaturet til hebraisk for at diktere på hebraisk.";
 "Allowed" = "Tilladt";
 "Copied" = "Kopieret";
 "Version copied" = "Version kopieret";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Adskiller din stemme fra andre på denne Mac.";
 "Show Ramble in" = "Vis Ramble i";
 "Show support folder" = "Vis supportmappe";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Det, du siger, bliver til tekst på denne Mac, ikke på internettet. Ramble går kun på nettet efter opdateringer og det, du selv beder om at hente. Hvis du tilføjer en enhed mere, forbinder de sig kun over dit eget netværk.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Det, du siger, bliver til tekst på denne Mac, ikke på internettet. Ramble går kun på nettet efter opdateringer og det, du selv beder om at hente.";
 "Speech model installation failed" = "Installation af talemodellen mislykkedes";
 "Speech model installation failed. %@" = "Installation af talemodellen mislykkedes. %@";
 "Speech model needs repair" = "Talemodellen skal repareres";

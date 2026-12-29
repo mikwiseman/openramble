@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Trascrizione al %@ per cento.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Per dettare o registrare in ebraico, passa alla tastiera ebraica. Quando importi un file, ti viene chiesto in che lingua è.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Ora puoi trascrivere in ebraico i file che importi. Per dettare o registrare in ebraico, aggiungi la tastiera ebraica e passa a quella.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Facoltativo. Per dettare in ebraico, passa alla tastiera ebraica. Funziona anche con i file audio.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Per dettare in ebraico, passa alla tastiera ebraica.";
 "Allowed" = "Consentito";
 "Copied" = "Copiato";
 "Version copied" = "Versione copiata";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Separa la tua voce dalle altre su questo Mac.";
 "Show Ramble in" = "Mostra Ramble in";
 "Show support folder" = "Mostra cartella di supporto";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Quello che dici diventa testo su questo Mac, non su internet. Ramble va online solo per gli aggiornamenti e per i download che chiedi tu. Se aggiungi un altro dispositivo, i due si collegano solo tramite la tua rete.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Quello che dici diventa testo su questo Mac, non su internet. Ramble va online solo per gli aggiornamenti e per i download che chiedi tu.";
 "Speech model installation failed" = "Installazione del modello vocale non riuscita";
 "Speech model installation failed. %@" = "Installazione del modello vocale non riuscita. %@";
 "Speech model needs repair" = "Il modello vocale va riparato";

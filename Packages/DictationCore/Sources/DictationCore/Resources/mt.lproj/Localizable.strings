@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Qed jittraskrivi, %@ fil-mija lest.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Biex tiddetta jew tirreġistra bl-Ebrajk, aqleb it-tastiera għall-Ebrajk. Meta timporta fajl, l-app tistaqsik b'liema lingwa hu.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Il-fajls li timporta issa jistgħu jiġu traskritti bl-Ebrajk. Biex tiddetta jew tirreġistra bl-Ebrajk, żid it-tastiera Ebrajka u aqleb għaliha.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Mhux obbligatorju. Biex tiddetta bl-Ebrajk, aqleb it-tastiera għall-Ebrajk. Jaħdem ukoll għall-fajls tal-awdjo.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Biex tiddetta bl-Ebrajk, aqleb it-tastiera għall-Ebrajk.";
 "Allowed" = "Permess";
 "Copied" = "Ikkupjat";
 "Version copied" = "Verżjoni kkupjata";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Jifred il-vuċi tiegħek minn oħrajn fuq dan il-Mac.";
 "Show Ramble in" = "Fejn jidher Ramble";
 "Show support folder" = "Uri l-folder tal-appoġġ";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Dak li tgħid isir test fuq dan il-Mac, mhux fuq l-internet. Ramble juża l-internet biss għall-aġġornamenti u għal dak li titolbu jniżżel. Jekk iżżid apparat ieħor, jingħaqdu biss fuq in-netwerk tiegħek stess.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Dak li tgħid isir test fuq dan il-Mac, mhux fuq l-internet. Ramble juża l-internet biss għall-aġġornamenti u għal dak li titolbu jniżżel.";
 "Speech model installation failed" = "L-installazzjoni tal-mudell tad-diskors ma rnexxietx";
 "Speech model installation failed. %@" = "L-installazzjoni tal-mudell tad-diskors ma rnexxietx. %@";
 "Speech model needs repair" = "Il-mudell tad-diskors irid jissewwa";

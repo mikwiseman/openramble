@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Transkrypcja, ukończono %@ procent.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Aby dyktować lub nagrywać po hebrajsku, przełącz klawiaturę na hebrajską. Przy imporcie pliku aplikacja zapyta o jego język.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Importowane pliki można już transkrybować po hebrajsku. Aby dyktować lub nagrywać po hebrajsku, dodaj klawiaturę hebrajską i przełącz się na nią.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Opcjonalnie. Aby dyktować po hebrajsku, przełącz klawiaturę na hebrajską. Działa też z plikami audio.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Aby dyktować po hebrajsku, przełącz klawiaturę na hebrajską.";
 "Allowed" = "Dozwolone";
 "Copied" = "Skopiowano";
 "Version copied" = "Skopiowano wersję";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Oddziela Twój głos od innych na tym Macu.";
 "Show Ramble in" = "Pokazuj Ramble";
 "Show support folder" = "Pokaż folder pomocniczy";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Twoja mowa zamienia się w tekst na tym Macu, a nie w internecie. Ramble łączy się z internetem tylko po uaktualnienia i po to, co chcesz pobrać. Jeśli dodasz inne urządzenie, połączą się one tylko przez Twoją własną sieć.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Twoja mowa zamienia się w tekst na tym Macu, a nie w internecie. Ramble łączy się z internetem tylko po uaktualnienia i po to, co chcesz pobrać.";
 "Speech model installation failed" = "Instalacja modelu nie powiodła się";
 "Speech model installation failed. %@" = "Instalacja modelu nie powiodła się. %@";
 "Speech model needs repair" = "Model wymaga naprawy";

@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Transkribuojama, atlikta %@ proc.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Kad diktuotumėte ar įrašytumėte hebrajų kalba, perjunkite klaviatūrą į hebrajų. Importuojant failą bus paklausta, kokia kalba jame kalbama.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Importuotus failus jau galima transkribuoti hebrajų kalba. Kad diktuotumėte ar įrašytumėte hebrajų kalba, pridėkite hebrajų klaviatūrą ir perjunkite į ją.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Neprivaloma. Kad diktuotumėte hebrajiškai, perjunkite klaviatūrą į hebrajų kalbą. Veikia ir su garso failais.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Kad diktuotumėte hebrajiškai, perjunkite klaviatūrą į hebrajų kalbą.";
 "Allowed" = "Leista";
 "Copied" = "Nukopijuota";
 "Version copied" = "Versija nukopijuota";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Atskiria jūsų balsą nuo kitų šiame Mac.";
 "Show Ramble in" = "Rodyti Ramble";
 "Show support folder" = "Rodyti duomenų aplanką";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Jūsų kalba paverčiama tekstu šiame Mac, o ne internete. Ramble jungiasi prie interneto tik dėl naujinių ir jūsų prašomų atsisiuntimų. Jei pridedate kitą įrenginį, jie jungiasi tik per jūsų pačių tinklą.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Jūsų kalba paverčiama tekstu šiame Mac, o ne internete. Ramble jungiasi prie interneto tik dėl naujinių ir jūsų prašomų atsisiuntimų.";
 "Speech model installation failed" = "Nepavyko įdiegti kalbos modelio";
 "Speech model installation failed. %@" = "Nepavyko įdiegti kalbos modelio. %@";
 "Speech model needs repair" = "Kalbos modelį reikia pataisyti";

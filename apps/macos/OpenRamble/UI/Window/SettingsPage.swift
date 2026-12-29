@@ -43,15 +43,17 @@ struct SettingsPage: View {
 }
 
 /// The title of the first page, and on an opened page the way to it: "Settings" stands where it
-/// stood and leads back, and the name of the page follows it.
+/// stood, now on a pill that leads back, and the name of the page follows it.
 private struct SettingsTitle: View {
     let group: SettingsGroup
     let window: WindowModel
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
 
+    private static let pillInset: CGFloat = 12
+
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             if group == .dictation {
                 PageTitle(group.pageTitle)
             } else {
@@ -59,20 +61,21 @@ private struct SettingsTitle: View {
                     Text(SettingsGroup.dictation.pageTitle)
                         .written(WindowType.title, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                         .fixedSize()
-                        .contentShape(.rect)
+                        .padding(.horizontal, Self.pillInset)
+                        .frame(minHeight: WindowSize.pill)
+                        .background(isHovered ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well, in: outline)
+                        .modifier(ContrastEdge(shape: outline))
+                        .contentShape(outline)
                 }
                 .buttonStyle(.plain)
-                .background {
-                    outline.fill(Bauspiel.Palette.well)
-                        .padding(.horizontal, -8)
-                        .opacity(isHovered ? 1 : 0)
-                }
                 .focused($isFocused)
                 .modifier(FocusRing(shape: outline, isShown: isFocused))
                 .onHover { isHovered = $0 }
                 .animation(Bauspiel.Motion.quick, value: isHovered)
                 .help(L10n.mac("Back"))
                 .accessibilityHint(L10n.mac("Back"))
+                // The pill hangs into the margin, so that the word stays where it stood.
+                .padding(.leading, -Self.pillInset)
                 ToolIcon(symbol: "chevron.right", size: 18)
                     .foregroundStyle(Bauspiel.Palette.secondary)
                 PageTitle(group.pageTitle)
@@ -81,7 +84,7 @@ private struct SettingsTitle: View {
         .frame(minHeight: WindowSize.pill)
     }
 
-    private var outline: RoundedRectangle { RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous) }
+    private var outline: Capsule { Capsule(style: .circular) }
 }
 
 /// One page: its title, its rows in blocks, and on the first one the doors to the others.
@@ -104,7 +107,7 @@ private struct SettingsGroupPage: View {
                             ForEach(block.rows) { setting in
                                 SettingsRow(setting: setting, state: state, window: window)
                                     .padding(.horizontal, 16)
-                                    .background { RowGlow(isShown: lit == setting) }
+                                    .background { RowGlow(isShown: lit == setting, isStrong: true) }
                                     .id(setting)
                             }
                         }
@@ -132,7 +135,7 @@ private struct SettingsGroupPage: View {
         VStack(alignment: .leading, spacing: 12) {
             SettingsTitle(group: group, window: window)
             if group == .privacy {
-                Text(L10n.tr("Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network."))
+                Text(L10n.tr("Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for."))
                     .written(WindowType.text, Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 600, alignment: .leading)
@@ -185,11 +188,11 @@ private struct SettingsRow: View {
         case .windowSize: WindowSizeRow(state: state)
         case .handsFreeEnd: HandsFreeEndRow(state: state)
         case .quieterSound: turn(\.quieterSound, L10n.mac("Only on the Mac’s own speakers, and not during calls"))
-        case .pauseMusic: turn(\.autoPauseMedia, L10n.mac("Music in a browser keeps playing"))
+        case .pauseMusic: turn(\.autoPauseMedia, L10n.mac("Music in a browser keeps playing."))
         case .spaceAfter: turn(\.appendsTrailingSpace)
         case .soundWhenNotLanded: turn(\.soundsEnabled)
         case .sendIt: SendItRow(state: state)
-        case .callOffer: turn(\.detectCalls, L10n.mac("Nothing is recorded until you press Record"))
+        case .callOffer: turn(\.detectCalls, L10n.mac("Nothing is recorded until you press Record."))
         case .knownVoices: KnownVoicesRow(state: state)
         case .recordKeys: keys(\.recordingShortcut, SettingsDefaults.recordingShortcut)
         case .screenKeys: keys(\.screenRecordingShortcut, SettingsDefaults.screenRecordingShortcut)

@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Transkripcija, gotovo %@ posto.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Za diktiranje ili snimanje na hebrejskom prebacite tipkovnicu na hebrejski. Kad uvezete datoteku, Ramble vas pita na kojem je jeziku.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Importirane datoteke sada se mogu transkribirati na hebrejskom. Da biste diktirali ili snimali na hebrejskom, dodajte hebrejsku tipkovnicu i prebacite se na nju.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Nije obavezno. Za diktiranje na hebrejskom prebacite tipkovnicu na hebrejski. Radi i za zvučne datoteke.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Za diktiranje na hebrejskom prebacite tipkovnicu na hebrejski.";
 "Allowed" = "Dozvoljeno";
 "Copied" = "Kopirano";
 "Version copied" = "Verzija je kopirana";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Odvaja vaš glas od drugih na ovom Macu.";
 "Show Ramble in" = "Prikaži Ramble";
 "Show support folder" = "Prikaži mapu podrške";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Vaš se govor pretvara u tekst na ovom Macu, a ne na internetu. Ramble ide na internet samo radi ažuriranja i preuzimanja koja zatražite. Ako dodate drugi uređaj, povezuju se samo preko vaše vlastite mreže.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Vaš se govor pretvara u tekst na ovom Macu, a ne na internetu. Ramble ide na internet samo radi ažuriranja i preuzimanja koja zatražite.";
 "Speech model installation failed" = "Instalacija govornog modela nije uspjela";
 "Speech model installation failed. %@" = "Instalacija govornog modela nije uspjela. %@";
 "Speech model needs repair" = "Govorni model treba popraviti";

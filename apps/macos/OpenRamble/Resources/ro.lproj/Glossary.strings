@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Apăsați-o de două ori ca să vorbiți fără să o țineți apăsată. Apăsați încă o dată ca să încheiați.";
 "Only when you don’t hold the key" = "Doar când nu țineți tasta apăsată";
-"Music in a browser keeps playing" = "Muzica dintr-un browser nu se oprește";
-"Nothing is recorded until you press Record" = "Înregistrarea începe când apăsați „Înregistrați”";
+"Music in a browser keeps playing." = "Muzica dintr-un browser nu se oprește.";
+"Nothing is recorded until you press Record." = "Înregistrarea începe când apăsați „Înregistrați”.";
 "Only on this Mac" = "Doar pe acest Mac";
 "Only on this Mac, and never your words" = "Doar pe acest Mac și niciodată ce ați dictat";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Export sau ștergere";
 "Nothing yet" = "Încă nimic";
 "Something is missing" = "Lipsește ceva";
-"macOS asks for the Mac’s sound the first time you record it" = "macOS cere permisiunea pentru sunetul Mac-ului când îl înregistrați prima dată";
+"macOS asks for the Mac’s sound the first time you record it." = "macOS cere permisiunea pentru sunetul Mac-ului când îl înregistrați prima dată.";
 "Add a device nearby…" = "Adăugați un dispozitiv din apropiere…";
 "Show my devices…" = "Afișați dispozitivele mele…";
 "Remove %@" = "Eliminați %@";
-"Share your dictionary and word count between your devices, without the internet" = "Dicționarul și numărul dvs. de cuvinte pe toate dispozitivele, fără internet";
+"Share your dictionary and word count between your devices, without the internet." = "Dicționarul și numărul dvs. de cuvinte pe toate dispozitivele, fără internet.";
 
 /* RecordingParts */
 "Finding out who said what" = "Se stabilește cine ce a spus";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Conectați aplicațiile IA?";
 "Turn off publishing after every recording" = "Opriți publicarea după fiecare înregistrare";
 "Copy a prompt that fills my dictionary" = "Copiați un prompt care îmi completează dicționarul";
-"Every finished recording is published by itself" = "Fiecare înregistrare încheiată se publică automat";
+"Every finished recording is published by itself." = "Fiecare înregistrare încheiată se publică automat.";
 "Installed" = "Instalată";
 "How to use it…" = "Cum se folosește…";
 "Remove…" = "Eliminați…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 de limbi";
 "New speech model" = "Model de vorbire nou";
 "Remove Hebrew…" = "Eliminați ebraica…";
-"You choose when to install" = "Dvs. alegeți când se instalează";
-"The report has none of your words. Nobody gets it until you send it" = "Raportul nu conține nimic din ce ați dictat. Nu ajunge la nimeni până nu îl trimiteți";
+"You choose when to install." = "Dvs. alegeți când se instalează.";
+"The report has none of your words. Nobody gets it until you send it." = "Raportul nu conține nimic din ce ați dictat. Nu ajunge la nimeni până nu îl trimiteți.";
 "Save a report" = "Salvați un raport";
 "Credits" = "Autori";
 "Models and libraries…" = "Modele și biblioteci…";
@@ -230,7 +230,7 @@
 "Small" = "Mică";
 "Tiny" = "Minusculă";
 "Like this" = "Așa";
-"It gets bigger when you need to do something" = "Se mărește când trebuie să faceți ceva";
+"It gets bigger when you need to do something." = "Se mărește când trebuie să faceți ceva.";
 "Finish when I stop talking" = "Încheiați când nu mai vorbesc";
 "Hands-free" = "Fără a ține tasta apăsată";
 "Pause music while I talk" = "Puneți muzica pe pauză cât vorbesc";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Ștergeți vocea: %@";
-"Name a person in a recording, and Ramble can remember their voice" = "Dați un nume unei persoane dintr-o înregistrare, iar Ramble îi poate memora vocea";
+"Name a person in a recording, and Ramble can remember their voice." = "Dați un nume unei persoane dintr-o înregistrare, iar Ramble îi poate memora vocea.";
 "Kept only on this Mac" = "Păstrată doar pe acest Mac";
 "The voice of %@ was not deleted. Try again." = "%@: vocea nu a fost ștearsă. Încercați din nou.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "Pe ecran";
 "Languages" = "Limbi";
 "Other apps" = "Alte aplicații";
-"Search your dictations, and turn sound files into text" = "Căutați în dictările dvs. și transformați fișiere audio în text";
+"Search your dictations, and turn sound files into text." = "Căutați în dictările dvs. și transformați fișiere audio în text.";
 "About Ramble" = "Despre Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Funcțiile noi ajung mai întâi la dvs. Unele poate că nu merg încă bine";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Versiunile timpurii vin ca actualizări. Dacă dezactivați opțiunea, se dezactivează și tot ce este mai jos";
 "Tell us what works and what doesn’t" = "Spuneți-ne ce funcționează și ce nu";
-"You write it and send it yourself. Ramble sends nothing" = "Dvs. scrieți și trimiteți. Ramble nu trimite nimic";
+"You write it and send it yourself. Ramble sends nothing." = "Dvs. scrieți și trimiteți. Ramble nu trimite nimic.";
 "Another model for Russian" = "Alt model pentru rusă";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Rusă mai precisă” folosește atunci alt model de vorbire, TheWhisper";
 "Whisper in other languages" = "Șoptit în alte limbi";
