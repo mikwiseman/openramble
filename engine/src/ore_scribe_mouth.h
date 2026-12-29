@@ -57,6 +57,7 @@ typedef struct ore_scribe_mouth {
     int              end_width;
     int              mouth_dim;    // D = 256
     int              adapter_dim;  // A = 64
+    int              sees_dim;     // numbers a picture comes with, when that isn't D (0 = D)
     int              time_blocks;  // TB = 6
     int              window;       // 9
     int              steps;
@@ -65,6 +66,10 @@ typedef struct ore_scribe_mouth {
     uint8_t          eyes_sha256[32];
     size_t           data_start;
     ore_mouth_tblock tblk[ORE_MOUTH_MAX_TBLOCKS];
+    const float *    sees_norm_w;  // [sees_dim], these four only with sees_dim
+    const float *    sees_norm_b;  // [sees_dim]
+    ore_mouth_mat    sees_w;       // [D][sees_dim]
+    const float *    sees_b;       // [D]
     const float *    norm_w;  // [2*D]
     const float *    norm_b;  // [2*D]
     ore_mouth_mat    inn_w;   // [D][2*D]
@@ -106,6 +111,10 @@ void               ore_mouth_close(ore_scribe_mouth * mo);
 ore_scribe_mouth * ore_mouth_open_file(const char * path, const ore_mouth_model_spec * spec, const char ** error);
 ore_scribe_mouth * ore_mouth_open_memory(const void * bytes, size_t size, const ore_mouth_model_spec * spec,
                                          const char ** error);
+
+// From what a lip reader sees of each picture, rows[P][sees_dim], to the D numbers the
+// temporal blocks take: layernorm, then one matrix. Zeros where no face was seen.
+void ore_mouth_look(const ore_scribe_mouth * mo, const float * rows, const uint8_t * seen, int P, float * out);
 
 ore_status ore_mouth_set_input(ore_mouth_state * st, const float * f256, const uint8_t * seen, int P, int mouth_dim);
 void       ore_mouth_set_offset(ore_mouth_state * st, int sample_offset);

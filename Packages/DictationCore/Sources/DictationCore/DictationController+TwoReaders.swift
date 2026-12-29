@@ -241,7 +241,7 @@ extension DictationController {
                     await looking.value
                 }
                 return !Task.isCancelled && look.isWanted ? reading : nil
-            }, sawNobody: look.sawNobody, hasHeard: { heard.resolve($0) })
+            }, sawNobody: look.sawNobody, left: look.left, hasHeard: { heard.resolve($0) })
             let began = scope.clock.now
             let decided = await look.decide(in: scope, upTo: ordinary, orWhileSeen: wait) {
                 await listeners.sentence(

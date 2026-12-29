@@ -69,6 +69,31 @@ final class PersonalLipsTests: XCTestCase {
         XCTAssertEqual(after.score, plain.score)
     }
 
+    /// The model that hears and sees at once learned from the reader as everybody has it. The take is read on with the part.
+    func testWhatTheReaderMadeOfThePicturesIsToldWithoutThePart() async throws {
+        let reader = OreLipsReader(modelPath: path, personal: PersonalLips(inModels: models)), mark = try readerMark()
+        let crops = OreLipsReaderTests.makeCrops(frameCount: 4)
+        func film() async -> (numbers: LipRows?, before: Double, after: Double) {
+            let take = DictationSessionID()
+            _ = await reader.begin(take)
+            _ = await reader.feed(lip: crops.lip, face: crops.face, frameCount: 4, for: take)
+            _ = await reader.finish(take)
+            let before = reader.word(after: reader.initialPrefix, word: "cat").score
+            let numbers = await reader.numbers(of: take)
+            let other = await reader.numbers(of: DictationSessionID())
+            XCTAssertNil(other, "another take's film isn't told")
+            return (numbers, before, reader.word(after: reader.initialPrefix, word: "cat").score)
+        }
+        let plain = await film()
+        XCTAssertEqual(plain.numbers?.numbers.isEmpty, false)
+        XCTAssertEqual(plain.before, plain.after)
+        try lay(Self.learned(mark, by: 0.3))
+        let mine = await film()
+        XCTAssertGreaterThan(abs(mine.before - plain.before), 1e-4)
+        XCTAssertEqual(mine.numbers, plain.numbers)
+        XCTAssertEqual(mine.after, mine.before, accuracy: 1e-9)
+    }
+
     /// Wherever the reader lies, by hand or in a download's own folder, the lesson lies outside it.
     func testALessonOutlivesTheReaderBesideIt() async throws {
         let download = models.appending(path: "lip-reader/\(String(repeating: "a", count: 40))/lips", directoryHint: .isDirectory)
