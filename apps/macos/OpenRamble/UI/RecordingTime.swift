@@ -67,3 +67,9 @@ enum RecordingTime {
             .withSpacesInSight + " · " + length
     }
 }
+
+extension String {
+    /// The system sets a narrow space before AM and inside a large number. Onest has none, and
+    /// the two sides would touch.
+    var withSpacesInSight: String { replacingOccurrences(of: "\u{202F}", with: "\u{00A0}") }
+}
