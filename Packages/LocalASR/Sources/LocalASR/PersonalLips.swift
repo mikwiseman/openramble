@@ -31,10 +31,13 @@ public struct PersonalLips: Sendable, Equatable {
 
     public let root: URL
 
-    /// - Parameter reader: `Models/LipReader/lips.gguf`, or `Models/<model>/<revision>/engine/lips.gguf` where Ramble downloaded it.
+    /// - Parameter reader: `Models/LipReader/lips.gguf`, or `Models/<model>/<revision>/<repository>/lips.gguf` where Ramble downloaded it.
     public init(beside reader: LipReadingPolicy.LocalModelPath) {
         let folder = URL(filePath: reader.path, directoryHint: .notDirectory).deletingLastPathComponent()
-        let own = folder.lastPathComponent == "engine" ? folder.deletingLastPathComponent().deletingLastPathComponent() : folder
+        // A lesson must outlive the download, which goes with everything in its folder.
+        let revision = folder.deletingLastPathComponent().lastPathComponent
+        let isDownloaded = revision.count == 40 && revision.allSatisfy(\.isHexDigit)
+        let own = isDownloaded ? folder.deletingLastPathComponent().deletingLastPathComponent() : folder
         root = own.deletingLastPathComponent().appending(path: "PersonalLips", directoryHint: .isDirectory)
     }
 

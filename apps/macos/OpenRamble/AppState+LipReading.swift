@@ -128,7 +128,10 @@ extension AppState {
             return lipsWereLate ? ReadsMyLipsCopy.tooBusy() : nil
         }
         let lips = VoicePackRowPlan.itemName(.lipReader)
-        if voicePack.summary.missingItems.contains(.lipReader) { return ReadsMyLipsCopy.missing(lips) }
+        // The older reader of the mouth does without this one.
+        if voicePack.readyFiles[.lips] == nil, voicePack.summary.missingItems.contains(.lipReader) {
+            return ReadsMyLipsCopy.missing(lips)
+        }
         guard secondEars.lacksEnglishEyes else { return nil }
         return ReadsMyLipsCopy.missing("\(lips) (\(VoicePackRowPlan.itemName(.englishHelper)))")
     }

@@ -447,7 +447,7 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertTrue(state.checksWordsTwice)
         XCTAssertNil(state.lipReaderDownload)
         let path = try XCTUnwrap(state.lipReadingConfiguration().developerModelPath)
-        XCTAssertTrue(path.hasSuffix("/engine/lips.gguf"), path)
+        XCTAssertTrue(path.hasSuffix("/lips/lips.gguf"), path)
         XCTAssertEqual(
             PersonalLips(beside: try XCTUnwrap(LipReadingPolicy.LocalModelPath(path))).root.path,
             models.appending(path: "PersonalLips").path
