@@ -198,7 +198,8 @@ final class VoiceCleanerAppTests: XCTestCase {
             return VoiceRow(state: state, window: WindowModel()).hint
         }
         let missing = L10n.mac("To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds.")
-        XCTAssertNotEqual(try line("taught"), missing)
+        // Shown on a page, the row looks for itself. So the line is read before it is.
+        XCTAssertNotEqual(VoiceRow(state: state, window: WindowModel()).hint, missing)
         state.refreshCleanerNeedsLesson()
         XCTAssertEqual(try line("needs-lesson"), missing)
     }
