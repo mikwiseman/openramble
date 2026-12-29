@@ -85,6 +85,10 @@ extension WindowPage {
     /// The one thing that is open.
     var open: UUID? { chosen.count == 1 ? chosen.first : nil }
 
+    /// There is little to read on it, so it stands on `StageGround`, through which the desk shines,
+    /// and only what is read lies on paper. Every other page is paper from edge to edge.
+    var showsTheDesk: Bool { self == .home || self == .welcome }
+
     /// The page asks for all of the window: no list and no Record button.
     var isAlone: Bool { self == .welcome }
 

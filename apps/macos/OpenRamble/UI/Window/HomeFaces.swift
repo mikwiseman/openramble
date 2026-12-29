@@ -162,13 +162,13 @@ enum HomeFaces {
     static let gap: CGFloat = 12
     static let widest: CGFloat = 368
     static let inside: CGFloat = 16
-    static let underPicture: CGFloat = 12
+    static let underPicture: CGFloat = 8
     static let tallest: CGFloat = 124
     /// Lower than this a picture shows nothing.
     static let lowest: CGFloat = 56
-    /// No line under a name is wider: no single word is left over in the next, and a short button
-    /// has room beside it.
-    static let line: CGFloat = 236
+    /// The line under a name is no wider if that costs it no line: then no single word is left over
+    /// in the last.
+    static let line: CGFloat = 240
 
     /// The picture of a card that stands alone is beside its words, and larger where the page is
     /// wide.
@@ -299,7 +299,7 @@ private struct FaceCard<Beside: View, Foot: View>: View {
     /// How tall everything but the picture is.
     let measured: (CGFloat) -> Void
     let turn: (Bool) -> Void
-    /// Stands beside the line where it has room, and else under it.
+    /// Stands between the name and the switch where it has room, and else under the line.
     @ViewBuilder let beside: () -> Beside
     @ViewBuilder let foot: () -> Foot
     @State private var isHovered = false
@@ -307,16 +307,13 @@ private struct FaceCard<Beside: View, Foot: View>: View {
     @Environment(\.windowShape) private var window
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .continuous)
         VStack(spacing: 0) {
             if isAlone { row } else { column }
         }
         .padding(HomeFaces.inside)
         .frame(maxWidth: isAlone ? .infinity : HomeFaces.widest, maxHeight: .infinity, alignment: .topLeading)
-        .background(Bauspiel.Palette.well, in: shape)
-        .modifier(ContrastEdge(shape: shape))
-        .environment(\.pillsLieFlat, true)
-        .contentShape(shape)
+        .modifier(Pane())
+        .contentShape(.rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
         .onTapGesture { if isEnabled { turn(!isOn) } }
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .contain)
@@ -330,12 +327,7 @@ private struct FaceCard<Beside: View, Foot: View>: View {
                     .padding(.bottom, HomeFaces.underPicture)
             }
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    name
-                    Spacer(minLength: 0)
-                    control
-                }
-                told.padding(.top, 2)
+                lines
                 foot()
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($0) }
@@ -348,53 +340,87 @@ private struct FaceCard<Beside: View, Foot: View>: View {
             ReedPictureView(picture, isOn: isAlive, isHovered: isHovered, zoom: drawing.zoom)
                 .frame(width: drawing.size.width, height: drawing.size.height)
             VStack(alignment: .leading, spacing: 0) {
-                name
-                told.padding(.top, 2)
+                lines
                 foot()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($0) }
-            control
         }
         .padding(.leading, -HomeFaces.Beside.outwards)
         .padding(.trailing, HomeFaces.Beside.atTheEnd)
     }
 
-    private var name: some View {
-        Text(title).bauspiel(WindowType.lead, weight: .medium).accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private var told: some View {
-        if Beside.self == EmptyView.self {
-            about
-        } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 0) {
-                    about
-                    Spacer(minLength: 8)
-                    beside()
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    about
-                    beside()
-                }
-            }
+    private var lines: some View {
+        FaceLines {
+            Text(title).bauspiel(WindowType.lead, weight: .medium).accessibilityHidden(true)
+            // One part also while it holds nothing.
+            HStack(spacing: 0) { beside() }
+            Toggle(title, isOn: Binding(get: { isOn }, set: { turn($0) }))
+                .toggleStyle(BlockSwitchStyle())
+                .accessibilityHint(line)
+            Text(line).written(WindowType.small, Bauspiel.Palette.secondary).accessibilityHidden(true)
         }
     }
+}
 
-    private var about: some View {
-        Text(line)
-            .written(WindowType.small, Bauspiel.Palette.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(idealWidth: HomeFaces.line, maxWidth: HomeFaces.line, alignment: .leading)
-            .accessibilityHidden(true)
+/// The words of a card: its name, a short button and the switch in one line, and the sentence under
+/// it. In a language where the button has no room beside the name it stands under the sentence.
+///
+/// This is a layout and not `ViewThatFits`, which would make another switch of it: the button comes
+/// with a press of that switch, and it would lose the keyboard and stop halfway.
+private struct FaceLines: Layout {
+    private static let gap: CGFloat = 8
+    private static let overButton: CGFloat = 10
+
+    private struct Plan {
+        let name: ProposedViewSize
+        let about: ProposedViewSize
+        let button: CGSize
+        let control: CGSize
+        /// The first line is as tall in every card, also in one without a button.
+        let first: CGFloat
+        let sentence: CGFloat
+        let isButtonBeside: Bool
+
+        var height: CGFloat { first + sentence + (isButtonBeside ? 0 : FaceLines.overButton + button.height) }
     }
 
-    private var control: some View {
-        Toggle(title, isOn: Binding(get: { isOn }, set: { turn($0) }))
-            .toggleStyle(BlockSwitchStyle())
-            .accessibilityHint(line)
+    private func plan(_ parts: Subviews, in width: CGFloat) -> Plan {
+        let button = parts[1].sizeThatFits(.unspecified)
+        let control = parts[2].sizeThatFits(.unspecified)
+        let room = width - control.width - Self.gap
+        let besideButton = room - (button.width > 0 ? button.width + Self.gap : 0)
+        let isBeside = button.width == 0 || parts[0].sizeThatFits(.unspecified).width <= besideButton
+        let name = ProposedViewSize(width: max(0, isBeside ? besideButton : room), height: nil)
+        let whole = ProposedViewSize(width: width, height: nil)
+        let shorter = ProposedViewSize(width: min(width, HomeFaces.line), height: nil)
+        let sentence = parts[3].sizeThatFits(whole).height
+        return Plan(
+            name: name, about: parts[3].sizeThatFits(shorter).height > sentence ? whole : shorter,
+            button: button, control: control,
+            first: max(WindowSize.pill, parts[0].sizeThatFits(name).height), sentence: sentence, isButtonBeside: isBeside
+        )
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? HomeFaces.widest
+        return CGSize(width: width, height: plan(subviews, in: width).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let plan = plan(subviews, in: bounds.width)
+        let middle = bounds.minY + plan.first / 2
+        let under = bounds.minY + plan.first
+        let switchStart = bounds.maxX - plan.control.width
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: middle), anchor: .leading, proposal: plan.name)
+        subviews[1].place(
+            at: plan.isButtonBeside
+                ? CGPoint(x: switchStart - Self.gap, y: middle)
+                : CGPoint(x: bounds.minX, y: under + plan.sentence + Self.overButton),
+            anchor: plan.isButtonBeside ? .trailing : .topLeading, proposal: .unspecified
+        )
+        subviews[2].place(at: CGPoint(x: bounds.maxX, y: middle), anchor: .trailing, proposal: .unspecified)
+        subviews[3].place(at: CGPoint(x: bounds.minX, y: under), anchor: .topLeading, proposal: plan.about)
     }
 }
 
@@ -546,9 +572,7 @@ private struct LipsAsk: View {
         }
         .padding(HomeFaces.inside)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
-        .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous)))
-        .environment(\.pillsLieFlat, true)
+        .modifier(Pane())
         .accessibilityElement(children: .contain)
         .onAppear { AccessibilityNotification.Announcement(words).post() }
     }
