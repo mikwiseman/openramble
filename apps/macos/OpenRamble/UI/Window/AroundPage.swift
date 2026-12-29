@@ -117,6 +117,7 @@ struct AroundPage: View {
         if scene == .teachLips { state.beginLipLesson() } else { state.leaveLipLesson() }
         if scene == .reading { state.beginReading() } else { state.leaveReading() }
         if scene == .better { state.noteEnglishWasOffered() }
+        if scene == .whisper { state.expectWhisper() }
         listen()
     }
 

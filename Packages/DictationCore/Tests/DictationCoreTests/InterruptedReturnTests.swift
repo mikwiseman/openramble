@@ -138,11 +138,14 @@ final class InterruptedReturnTests: XCTestCase {
     }
 
     func testKnownGapVetoesOnlyReturn() async throws {
-        try await check(.whole, first: "Draft. Send it.", gap: .milliseconds(21), draft: "Draft. Send it.", presses: 0)
-        try await check(.whole, first: "План. Отправь.", file: true, gap: .milliseconds(21), draft: "План. Отправь.", presses: 0)
-        try await check(.short, first: "Draft.", retry: "Draft. Press enter.", gap: .milliseconds(21),
+        try await check(.whole, first: "Draft. Send it.", gap: .milliseconds(50), draft: "Draft. Send it.", presses: 0)
+        try await check(.whole, first: "План. Отправь.", file: true, gap: .milliseconds(50), draft: "План. Отправь.", presses: 0)
+        try await check(.short, first: "Draft.", retry: "Draft. Press enter.", gap: .milliseconds(50),
                         draft: "Draft. Press enter.", presses: 0)
         try await check(.whole, first: "Ready? Send it.", gap: .zero, draft: "Ready?", presses: 1)
+        // Three microphones that take over leave 13 ms out. No word fits in there.
+        try await check(.whole, first: "Ready? Send it.", gap: .milliseconds(13), draft: "Ready?", presses: 1)
+        try await check(.whole, first: "План. Отправь.", file: true, gap: .milliseconds(49), draft: "План.", presses: 1)
         try await check(.whole, first: "План. Отправь.", draft: "План.", presses: 1)
     }
 

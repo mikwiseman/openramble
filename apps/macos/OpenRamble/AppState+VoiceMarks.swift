@@ -91,7 +91,10 @@ extension AppState {
             var feedback: VoiceLockTeachingFeedback?
 
             let ring = VoiceLockTeachingRing()
-            let source = MicrophoneAudioSource(preferredInputDeviceID: self.preferredInputDeviceID)
+            let input = self.preferredInputDeviceID
+            await MicrophoneAudioSource.makeReady(preferredInputDeviceID: input)
+            guard !Task.isCancelled else { return }
+            let source = MicrophoneAudioSource(preferredInputDeviceID: input)
             do {
                 try source.start(
                     onBlock: { block in ring.append(block.samples) },

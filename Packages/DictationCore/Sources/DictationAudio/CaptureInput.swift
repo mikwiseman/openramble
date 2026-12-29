@@ -124,15 +124,24 @@ enum CaptureInputs {
         try open(device, followsFirstChannel: false)
     }
 
-    /// See `PressMicrophone.followTheFirstChannel`.
+    /// See `HALCaptureInput.followTheFirstChannel`.
     static func open(_ device: AudioDeviceID?, followsFirstChannel: Bool) throws -> any CaptureInput {
         kept.watchSystem()
+        // Two property reads, about 40 µs. No other microphone has anything to do with the three.
+        let isBuiltIn = (device ?? MicrophoneAudioSource.defaultInputDevice()).map {
+            transportType(of: $0) == kAudioDeviceTransportTypeBuiltIn
+        } ?? false
+        let seat = isBuiltIn ? MicrophoneOwner.shared.sit() : nil
         if let input = kept.reopen(for: device), !followsFirstChannel || input.format.channelCount == 1 {
             if followsFirstChannel { input.followTheFirstChannel() }
+            input.keep(seat)
             return input
         }
-        if let input = HALCaptureInput(device: device, followsFirstChannel: followsFirstChannel) { return input }
-        return try EngineCaptureInput(device: device)
+        if let input = HALCaptureInput(device: device, followsFirstChannel: followsFirstChannel) {
+            input.keep(seat)
+            return input
+        }
+        return try EngineCaptureInput(device: device, seat: seat)
     }
 
     /// The device's own stream format, as an I/O proc hands it over.
@@ -409,7 +418,6 @@ final class CaptureRing: @unchecked Sendable {
     private var finishing = false
     // One producer owns the current slot between reservation and publication.
     private var writing = false
-    private var isClosed = false
     private var sealed = false
     private var didDrain = false
     private var drainWaiters: [AsyncStream<Void>.Continuation] = []
@@ -470,7 +478,7 @@ final class CaptureRing: @unchecked Sendable {
         lock.deallocate()
     }
 
-    /// See `PressMicrophone.followTheFirstChannel`.
+    /// See `HALCaptureInput.followTheFirstChannel`.
     func takeFirstChannel() {
         guard bufferCount == 1, channelsPerBuffer == 1, format.commonFormat == .pcmFormatFloat32 else { return }
         _ = ThreeMicSettings.raised(0)
@@ -490,7 +498,7 @@ final class CaptureRing: @unchecked Sendable {
     /// The I/O proc's whole job. Real-time thread: no allocation, no waiting.
     func write(_ input: UnsafePointer<AudioBufferList>, at time: UnsafePointer<AudioTimeStamp>) {
         os_unfair_lock_lock(lock)
-        guard !sealed, !isClosed else {
+        guard !sealed else {
             os_unfair_lock_unlock(lock)
             return
         }
@@ -631,13 +639,6 @@ final class CaptureRing: @unchecked Sendable {
         finished.signal()
     }
 
-    /// Takes nothing more. The worker stays for the handler that is still to come.
-    func closeWrites() {
-        os_unfair_lock_lock(lock)
-        isClosed = true
-        os_unfair_lock_unlock(lock)
-    }
-
     /// Only for a running take with its handler installed. Close the producer
     /// before scheduling device teardown. The worker can drain independently.
     func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool) {
@@ -687,17 +688,6 @@ final class CaptureRing: @unchecked Sendable {
         finished.signal()
     }
 
-    /// Takes nothing more, and returns when the handler has all of it. For a ring
-    /// whose worker runs with a handler, and never from that worker.
-    func handOverAll() {
-        os_unfair_lock_lock(lock)
-        sealed = true
-        os_unfair_lock_unlock(lock)
-        ready.signal()
-        finished.wait()
-        finished.signal()
-    }
-
     private func next() -> Int? {
         os_unfair_lock_lock(lock)
         defer { os_unfair_lock_unlock(lock) }
@@ -713,7 +703,7 @@ final class CaptureRing: @unchecked Sendable {
 /// the handler. After a take that started cleanly it stays registered,
 /// stopped, for the next one (`KeptMicrophone`); every take gets its own
 /// handler, ring and worker.
-final class HALCaptureInput: PressMicrophone, ReopenableCaptureInput, @unchecked Sendable {
+final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Sendable {
     let format: AVAudioFormat
     let kind: MicrophoneKind
     let request: AudioDeviceID?
@@ -726,11 +716,11 @@ final class HALCaptureInput: PressMicrophone, ReopenableCaptureInput, @unchecked
     private var procID: AudioDeviceIOProcID
     private var take: Take?
     private var drainingTake: Take?
+    private var seat: MicrophoneOwner.Seat?
     /// A start has succeeded: the I/O proc works, and may be kept.
     private var proven = false
     /// Its device disappeared or changed format: it is never kept again.
     private var invalid = false
-    /// See `followTheFirstChannel`.
     private var followsFirstChannel = false
     private var destroyed = false
     private let listenerQueue = DispatchQueue(label: "is.waiwai.dictation.capture-device")
@@ -897,6 +887,18 @@ final class HALCaptureInput: PressMicrophone, ReopenableCaptureInput, @unchecked
         return status == noErr ? made : nil
     }
 
+    /// As long as the take listens, or is about to.
+    func keep(_ seat: MicrophoneOwner.Seat?) { lock.withLock { self.seat = seat } }
+
+    private func leaveSeat() {
+        lock.withLock { () -> MicrophoneOwner.Seat? in
+            defer { seat = nil }
+            return seat
+        }?.leave()
+    }
+
+    /// Before `start`. macOS may go over to several channels under it, or back to one, when
+    /// a call begins or ends: it goes on with the first of them, in this take and the next.
     func followTheFirstChannel() {
         let ring: CaptureRing? = lock.withLock {
             guard format.channelCount == 1, let take, take.worker == nil else { return nil }
@@ -904,12 +906,6 @@ final class HALCaptureInput: PressMicrophone, ReopenableCaptureInput, @unchecked
             return take.ring
         }
         ring?.takeFirstChannel()
-    }
-
-    func handOverAll() {
-        let running: Take? = lock.withLock { take ?? drainingTake }
-        guard let running, lock.withLock({ running.worker }) != nil, running.slot.hasHandler else { return }
-        running.ring.handOverAll()
     }
 
     /// Why it can't go on with the device, if it can't.
@@ -1038,6 +1034,7 @@ final class HALCaptureInput: PressMicrophone, ReopenableCaptureInput, @unchecked
     func stop() {
         stopDefaultInputListening()
         AudioDeviceStop(device, lock.withLock { procID })
+        leaveSeat()
         let (take, keep): (Take?, Bool) = lock.withLock {
             let current = self.take
             self.take = nil
@@ -1161,6 +1158,7 @@ final class HALCaptureInput: PressMicrophone, ReopenableCaptureInput, @unchecked
         guard let procID else { return }
         stopListening()
         AudioDeviceDestroyIOProcID(device, procID)
+        leaveSeat()
     }
 
     /// The device's I/O cycle in frames; 512 when it will not say.
@@ -1209,8 +1207,10 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
     private var observer: NSObjectProtocol?
     private var tapped = false
     private var stopped = false
+    private let seat: MicrophoneOwner.Seat?
 
-    init(device: AudioDeviceID?) throws {
+    init(device: AudioDeviceID?, seat: MicrophoneOwner.Seat? = nil) throws {
+        self.seat = seat
         input = engine.inputNode
         // Point the engine at the chosen microphone before anything reads a
         // format from it. After that the node has already negotiated with a
@@ -1361,6 +1361,7 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
         }
         engine.stop()
         if hadTap { input.removeTap(onBus: 0) }
+        seat?.leave()
     }
 
     /// Refuses loudly rather than recording from the wrong microphone. Someone

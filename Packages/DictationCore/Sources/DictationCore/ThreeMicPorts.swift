@@ -350,6 +350,13 @@ public protocol ThreeMicCaptureProvider: Sendable {
     /// Current state of the hidden whisper experiment and its readiness.
     func isWhisperOwnerEnabled() -> Bool
 
+    /// Whether the next take is worth them (`WhisperHabit`). `true` unless it says otherwise.
+    func wantsThreeMicrophones() -> Bool
+
+    /// A take of the MacBook's own microphone is over: its 16 kHz sound, and what the network
+    /// said of it if it aimed it. Slow without `signs`: not on the way to the words.
+    func heard(_ samples: [Float], signs: [AimSigns])
+
     /// Registers a hook that immediately frees the active take's raw 48 kHz
     /// three-microphone buffer on "Delete all" or "Delete my voice".
     func registerRawAudioDiscard(
@@ -413,6 +420,9 @@ public extension ThreeMicSession {
 }
 
 public extension ThreeMicCaptureProvider {
+    func wantsThreeMicrophones() -> Bool { true }
+    func heard(_: [Float], signs _: [AimSigns]) {}
+
     func isWhisperOwnerEnabled() -> Bool { false }
     func registerRawAudioDiscard(
         for _: DictationSessionID,

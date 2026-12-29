@@ -478,7 +478,9 @@ public struct AppEnvironment {
             isEnabled: isEnabled,
             joinMode: { ThreeMicSettings.joinMode(in: .standard) },
             isWhisperOwnerEnabled: { EarlyAccess(in: .standard, atRest: atRest).tries(.whisperOwner) },
-            aimsAtMe: { EarlyAccess(in: .standard, atRest: atRest).tries(.aimAtMe) }
+            aimsAtMe: { EarlyAccess(in: .standard, atRest: atRest).tries(.aimAtMe) },
+            whispersLately: UserDefaults.standard.bool(forKey: AppState.whispersLatelyKey),
+            onHabit: { UserDefaults.standard.set($0, forKey: AppState.whispersLatelyKey) }
         )
     }
 
@@ -6056,6 +6058,7 @@ public final class AppState {
         gameRunner?.interrupt()
         stopVoiceLockTeaching()
         cancelLipCameraCapture()
+        MicrophoneCapture.letThreeMicrophonesGo()
     }
 
     private func forgetKeyGestures() {
@@ -6081,6 +6084,7 @@ public final class AppState {
         gameRunner?.interrupt()
         stopVoiceLockTeaching()
         cancelLipCameraCapture()
+        MicrophoneCapture.letThreeMicrophonesGo()
         diagnostics.record(.systemSleeping)
         switch dictationState {
         case .listening:
@@ -10358,6 +10362,8 @@ public final class AppState {
             let inputLevel = await Self.inputLevel(of: input)
             // Stopped meanwhile: the microphone must not open any more.
             guard !Task.isCancelled else { return }
+            await MicrophoneAudioSource.makeReady(preferredInputDeviceID: input)
+            guard !Task.isCancelled else { return }
             let source = MicrophoneAudioSource(preferredInputDeviceID: input)
             do {
                 try source.start(
@@ -10625,12 +10631,27 @@ public final class AppState {
         let hasVoice = voiceLockEnabled && !isReadingLines && diarizationModelState.isReady
             && diarizationModelDirectory != nil && !readyProfiles.isEmpty
         threeMicProvider?.knowsVoice = hasVoice
-        threeMicProvider?.prepareToAim()
+        // Switched off within the minute after a whisper: the ordinary microphone comes back now.
+        if !isTrying(.aimAtMe) { MicrophoneCapture.stopWantingThreeMicrophones() }
+        threeMicProvider?.prepareToAim { [weak provider = threeMicProvider] in
+            guard let provider, provider.aims(), provider.wantsThreeMicrophones() else { return }
+            MicrophoneCapture.getThreeMicrophonesReady()
+        }
         let wantsWhisperOwner = isTrying(.whisperOwner)
         threeMicProvider?.knowsWhisper = hasVoice
             && wantsWhisperOwner
             && readyProfiles.contains { $0.hasWhisperedMark }
             && whisperOwnerLoader.engineIfAvailable() != nil
+    }
+
+    /// Whether the last dictations were whispered (`WhisperHabit`): only whispers are aimed.
+    nonisolated static let whispersLatelyKey = "whispersLately"
+
+    /// Ramble has just asked for a whisper, so already the first one is aimed.
+    func expectWhisper() {
+        guard let threeMicProvider, threeMicProvider.aims() else { return }
+        threeMicProvider.expectWhisper()
+        MicrophoneCapture.getThreeMicrophonesReady()
     }
 
     /// Per-take source for the hidden three-microphone whisper owner judge.

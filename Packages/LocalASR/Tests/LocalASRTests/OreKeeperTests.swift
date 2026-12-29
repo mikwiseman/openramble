@@ -1,6 +1,7 @@
 import DictationCore
 import Foundation
 @testable import LocalASR
+import os
 import XCTest
 
 /// The small network that aims the MacBook's three microphones: where it works,
@@ -124,6 +125,31 @@ final class OreKeeperTests: XCTestCase {
         let off = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { false }, keepers: keepers)
         XCTAssertFalse(off.isEnabled())
         XCTAssertEqual(off.joinMode(), .live)
+    }
+
+    /// Whoever speaks aloud keeps the ordinary microphone. That they whispered is known in
+    /// the next start of the app, too.
+    func testOnlyAWhisperBringsTheThreeMicrophones() throws {
+        let off = OreThreeMicProvider(isEnabled: { true })
+        XCTAssertTrue(off.wantsThreeMicrophones(), "nothing changes for who doesn't have the network")
+        let keepers = OreKeeperLoader(), kept = OSAllocatedUnfairLock(initialState: [Bool]())
+        try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
+        let provider = OreThreeMicProvider(
+            isEnabled: { false }, aimsAtMe: { true }, keepers: keepers, onHabit: { new in kept.withLock { $0.append(new) } }
+        )
+        XCTAssertFalse(provider.wantsThreeMicrophones())
+        provider.expectWhisper()
+        XCTAssertTrue(provider.wantsThreeMicrophones())
+        let voice = try XCTUnwrap(AimSigns([0, 0, 0, 1, 0, 0]))
+        let second = [Float](repeating: 0, count: 16_000)
+        for _ in 0..<2 { provider.heard(Array(second.dropFirst()), signs: [voice]) }
+        XCTAssertTrue(provider.wantsThreeMicrophones(), "too short to say anything")
+        for _ in 0..<2 { provider.heard(second, signs: [voice]) }
+        XCTAssertFalse(provider.wantsThreeMicrophones())
+        XCTAssertEqual(kept.withLock { $0 }, [true, false])
+        XCTAssertTrue(OreThreeMicProvider(
+            isEnabled: { false }, aimsAtMe: { true }, keepers: keepers, whispersLately: true
+        ).wantsThreeMicrophones())
     }
 
     /// 48 kHz as the MacBook gives them: the aimed sound is exactly the take at 16 kHz.

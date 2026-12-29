@@ -629,6 +629,8 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     private var directionStore: OreThreeMicDirectionStore?
     private var voiceIsKnown = false
     private var whisperIsKnown = false
+    private var habit: WhisperHabit
+    private let onHabit: @Sendable (Bool) -> Void
     private var activeRawDiscard: (session: DictationSessionID, discard: @Sendable () -> Void)?
     private let liveMarkRouter = ThreeMicLiveMarkRouter()
 
@@ -638,8 +640,12 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         directionStore: OreThreeMicDirectionStore? = nil,
         isWhisperOwnerEnabled: @escaping @Sendable () -> Bool = { false },
         aimsAtMe: @escaping @Sendable () -> Bool = { false },
-        keepers: OreKeeperLoader = OreKeeperLoader()
+        keepers: OreKeeperLoader = OreKeeperLoader(),
+        whispersLately: Bool = false,
+        onHabit: @escaping @Sendable (Bool) -> Void = { _ in }
     ) {
+        habit = WhisperHabit(isWhispering: whispersLately)
+        self.onHabit = onHabit
         enabledCheck = isEnabled
         aimCheck = aimsAtMe
         self.keepers = keepers
@@ -679,11 +685,41 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     /// the laptop, so it needs no taught voice.
     public func aims() -> Bool { aimCheck() && keepers.loaded != nil }
 
+    /// The network aims whispers. Nobody else needs it, and everybody else would pay for it.
+    public func wantsThreeMicrophones() -> Bool { !aims() || lock.withLock { habit.isWhispering } }
+
+    /// So much of a take tells whether it is whispered, and more would only cost power.
+    static let telling = 10 * 16_000
+
+    public func heard(_ samples: [Float], signs: [AimSigns]) {
+        guard aimCheck(), WhisperHabit.learns(from: Double(samples.count) / 16_000),
+              let keeper = keepers.loaded else { return }
+        if !signs.isEmpty { return change { $0.heard(signs) } }
+        let one = Array(samples.prefix(Self.telling))
+        guard let signs = keeper.aim([one, one, one])?.signs else { return }
+        change { $0.heard([signs], fromOneMicrophone: true) }
+    }
+
+    /// Ramble has just asked the person to whisper.
+    public func expectWhisper() { change { $0.expect() } }
+
+    private func change(_ note: (inout WhisperHabit) -> Void) {
+        let new = lock.withLock { () -> Bool? in
+            let old = habit.isWhispering
+            note(&habit)
+            return habit.isWhispering == old ? nil : habit.isWhispering
+        }
+        if let new { onHabit(new) }
+    }
+
     /// Has the network ready before the first take that wants it.
-    public func prepareToAim() {
+    public func prepareToAim(then isReady: @escaping @Sendable () -> Void = {}) {
         guard aimCheck(), keepers.loaded == nil else { return }
         let keepers = keepers
-        Task.detached(priority: .utility) { keepers.load() }
+        Task.detached(priority: .utility) {
+            keepers.load()
+            isReady()
+        }
     }
 
     public func isWhisperOwnerEnabled() -> Bool { whisperOwnerCheck() && knowsWhisper }

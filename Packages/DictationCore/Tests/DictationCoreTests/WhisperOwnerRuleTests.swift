@@ -1040,7 +1040,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
         for (expected, lock, gap, first, begins) in [
             (true, true, nil, "call him in march", true), (false, true, nil, "call him in march", false),
-            (true, false, nil, "call him in march", false), (true, true, .milliseconds(30), "call him in march", false),
+            (true, false, nil, "call him in march", false), (true, true, .milliseconds(50), "call him in march", false),
+            (true, true, .milliseconds(13), "call him in march", true),
             (true, true, nil, "bitte morgen um neun", true)
         ] as [(Bool, Bool, Duration?, String, Bool)] {
             let begun = ReadyLatch<Bool>(), joins = ReadyLatch<Bool>(), early = Early(begun: begun, joins: joins)
@@ -1051,7 +1052,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, -0.5]), lostAudio: gap,
                 transcribeSamples: { _ in
                     let wasBegun = await begun.wait(upTo: begins ? .seconds(60) : .milliseconds(50)) == true
-                    XCTAssertEqual(wasBegun, begins, "expected \(expected), lock \(lock), gap \(gap != nil)")
+                    XCTAssertEqual(wasBegun, begins, "expected \(expected), lock \(lock), gap \(gap.map { "\($0)" } ?? "none")")
                     return ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true, engineRun: 1)
                 },
                 secondEar: ear,
@@ -1910,7 +1911,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             let out = try await runTake(
                 samples: Self.normalTone,
                 signs: AimSigns(nobody ? [0, 0, 0, 0, 1, -16] : gap ? [1, 0, 0, 0, 0, 0] : [0, 0, 1, 0, 0, 0]),
-                lostAudio: gap ? .milliseconds(30) : nil,
+                lostAudio: gap ? .milliseconds(60) : nil,
                 transcribeSamples: { _ in
                     let text = "send the blue file"
                     let words = text.split(separator: " ").enumerated().map { index, word in
@@ -2369,7 +2370,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             ([1, 0, 0, 0, 0, 0], []), ([0, 0, 0, 0, 1, -16], []), ([0, 1, 0, 0, 0, 0], ["Please bring it back"])
         ] as [([Double], [String])] {
             let out = try await runTake(
-                samples: Self.whisperNoise, signs: AimSigns(signs), lostAudio: .milliseconds(30),
+                samples: Self.whisperNoise, signs: AimSigns(signs), lostAudio: .milliseconds(60),
                 transcribeSamples: { _ in
                     ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
                 },

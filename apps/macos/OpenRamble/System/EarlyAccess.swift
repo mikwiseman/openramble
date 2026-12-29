@@ -26,9 +26,10 @@ struct Experiment: Identifiable, Sendable {
     var isForEverybody = false
 
     /// The small network aims the MacBook's three microphones at the person
-    /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`). Everybody can
-    /// have it, but it waits for them: until the ordinary microphone listens from the press
-    /// on, the first sound comes up to a second after it.
+    /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`). Ramble notices by
+    /// itself who whispers, and only whispers are aimed (`WhisperHabit`): whoever speaks aloud
+    /// has the ordinary microphone and waits for nothing. Everybody can have it, but it waits
+    /// for them until real takes on a MacBook show no hole and no lost first word.
     static let aimAtMe = Experiment(
         id: "aimAtMe",
         title: { L10n.mac("Aim the microphones at me", language: $0) },

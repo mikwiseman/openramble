@@ -1233,6 +1233,7 @@ public final class DictationController {
 
     @discardableResult
     private func containRecording(_ session: DictationSessionID, url: URL?) -> Task<Void, Never> {
+        _ = capture.callOffStart(of: session)
         let work = Task.detached(priority: .userInitiated) { [capture] in
             await capture.containRecording(session: session, expectedURL: url)
         }
@@ -1257,8 +1258,9 @@ public final class DictationController {
             // is said out loud now instead of this press vanishing unheard.
             inserter.endTheReadWait()
         }
-        if state == .inserting || (state == .transcribing && finalizationTask != nil && !cancellationRequested) {
-            // The person goes on before the last take is done.
+        if state == .inserting || (state == .transcribing && finalizationTask != nil && !cancellationRequested)
+            || (state == .preparing && deferredStopRequested && !cancellationRequested) {
+            // The person goes on before the last take is done, or before it has begun.
             guard isEnabled, isModelReady, !isNextTakeOpen else { return }
             beginNextTake(handsFree: handsFree, target: snapshot())
             return
@@ -1807,6 +1809,15 @@ public final class DictationController {
     /// by that measure every tap would have been a hold.
     private func stopArrivedBeforeTheMicrophoneOpened(session: DictationSessionID) {
         guard state == .preparing, let stopSLORequestedAt else { return }
+        if capture.callOffStart(of: session) {
+            // Nothing was heard, and what comes now isn't meant for Ramble.
+            if wasTapped(keyHold ?? beganAt?.duration(to: stopSLORequestedAt)) {
+                cancelCurrentSession(session)
+            } else {
+                microphoneStartTookTooLong(session: session)
+            }
+            return
+        }
         if !followedAnotherTake, let beganAt,
            DictationDurationPolicy.outcomeForShortRecording(
                held: beganAt.duration(to: stopSLORequestedAt) / .seconds(1)
@@ -1818,6 +1829,20 @@ public final class DictationController {
                 until: stopSLORequestedAt.advanced(by: preparingStopDeadline)
             )
         }
+    }
+
+    /// Too short for a word.
+    private func wasTapped(_ hold: Duration?) -> Bool {
+        hold.map { $0 >= .zero && $0 / .seconds(1) < DictationDurationPolicy.minimum } ?? false
+    }
+
+    private static var microphoneCameTooLate: DictationNotice {
+        DictationNotice(
+            kind: .failure,
+            message: L10n.tr("Starting the microphone took too long. Dictation was stopped."),
+            wordsDidNotLand: true,
+            reason: .microphoneStartTimedOut
+        )
     }
 
     /// Keeps the earlier of the current deadline and the new one.
@@ -1861,13 +1886,7 @@ public final class DictationController {
         containRecording(session, url: nil)
         let task = Task { [weak self] in
             guard let self else { return }
-            let notice = DictationNotice(
-                kind: .failure,
-                message: L10n.tr("Starting the microphone took too long. Dictation was stopped."),
-                wordsDidNotLand: true,
-                reason: .microphoneStartTimedOut
-            )
-            await self.report(notice, session: session, allowCancellation: true)
+            await self.report(Self.microphoneCameTooLate, session: session, allowCancellation: true)
             await self.cleanup(session: session)
         }
         finalizationTask = task
@@ -4070,9 +4089,8 @@ public final class DictationController {
         // A speaker cut, a revised ending or a known microphone gap can
         // remove “don't” or the end of a question. Keep “Send it” in the draft.
         // Conditioning by itself and devices without a gap counter are unchanged.
-        let missingAudio = (recording.lostAudio ?? .zero) > .zero
         let primaryIntact = !filterTookWords && trimmedPiece.get() != true && refused.isEmpty
-            && streamedReturnVeto.get() != true && !missingAudio
+            && streamedReturnVeto.get() != true && !recording.mayMissAWord
 
         var whisperOwnerState = makeWhisperOwnerState(microphone: currentTake?.microphone ?? voiceReading?.microphone)
         // An aimed whisper also needs the owner check before a slow English
@@ -6554,6 +6572,7 @@ public final class DictationController {
     }
 
     private func cancelCurrentSession(_ session: DictationSessionID) {
+        _ = capture.callOffStart(of: session)
         discardWhisperOwnerAudio(for: session)
         streamedSegments?.cancel()
         earlyReadings?.cancel()
@@ -6944,10 +6963,20 @@ public final class DictationController {
                 closeMicrophone(ofNextTakeAt: index)
             }
         case let .failed(message):
+            let take = nextTakes[index]
+            // Its key was up before its turn came, so it never began.
+            let cameTooLate = take.stopped != nil && capture.callOffStart(of: session)
+            if cameTooLate, let released = take.stopped?.released,
+               wasTapped(take.keyHold ?? take.beganAt.duration(to: released)) {
+                cancelNextTake(at: index)
+                return
+            }
             // They are speaking into nothing, and hear of it now.
             forgetNextTake(at: index)
             let error = DictationError.capture(message)
-            let notice = DictationNotice(kind: .failure, message: error.userMessage, reason: error.failureReason)
+            let notice = cameTooLate
+                ? Self.microphoneCameTooLate
+                : DictationNotice(kind: .failure, message: error.userMessage, reason: error.failureReason)
             onNotice?(notice)
             if notice.wordsDidNotLand { soundDispatcher.submit(session: session) }
             presentNotice(notice, session: session)
@@ -6959,6 +6988,8 @@ public final class DictationController {
     private func stopNextTake(at index: Int, releasedAt: ContinuousClock.Instant = .now) {
         guard nextTakes[index].isOpen else { return }
         nextTakes[index].stopped = (monotonicNow(), now(), releasedAt)
+        // Its microphone may still wait for its turn. What is said until then isn't for Ramble.
+        _ = capture.callOffStart(of: nextTakes[index].session)
         limitOptionalWork(nextTakes[index].take, from: releasedAt, hasCleaner: nextTakes[index].cleaner != nil)
         nextTakes[index].stream?.keyUp()
         if !nextTakes[index].turn.hasCome { nextTakes[index].early?.cancel() }
@@ -7041,6 +7072,7 @@ public final class DictationController {
 
     private func cancelNextTake(at index: Int) {
         let take = nextTakes[index]
+        _ = capture.callOffStart(of: take.session)
         take.disposition.requestDelete()
         forgetNextTake(at: index)
         let url: URL? = if case let .open(url, _) = take.microphone { url } else { nil }
@@ -7244,7 +7276,7 @@ public final class DictationController {
     ) -> Bool {
         guard let signs = recording.aimSigns, signs.isWhisper, !signs.isNobody(firstWords: 1), scope.expectsEnglish,
               let samples = recording.samples, samples.count <= SecondEarSource.longestTake,
-              (recording.lostAudio ?? .zero) <= .zero, eyes(for: scope.id) == nil,
+              !recording.mayMissAWord, eyes(for: scope.id) == nil,
               let helper, helper.sureEnglish != nil else { return false }
         let readsLips = helper.lipListeners != nil && lips(for: scope.id)?.source.isVoiceLockOn() == true
         guard readsLips || helper.followingEnglish != nil && !signs.isAlone else { return false }
