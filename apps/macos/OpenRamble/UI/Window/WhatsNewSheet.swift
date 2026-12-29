@@ -401,7 +401,7 @@ struct WhatsNewSheet: View {
                 FlowRow(spacing: 8, lineSpacing: 8) {
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
                         .buttonStyle(.pill(.ink))
-                    Button(L10n.tr("My voice")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.soft))
                 }
 
@@ -414,7 +414,7 @@ struct WhatsNewSheet: View {
                         .buttonStyle(.pill(.ink))
                     Button(L10n.tr("Settings…")) { close(then: .setting(.voice)) }
                         .buttonStyle(.pill(.soft))
-                    Button(L10n.tr("My voice")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.quiet))
                 }
 
@@ -448,7 +448,7 @@ struct WhatsNewSheet: View {
                     }
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
                         .buttonStyle(.pill(.soft))
-                    Button(L10n.tr("My voice")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.quiet))
                 }
             }
