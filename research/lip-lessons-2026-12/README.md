@@ -79,10 +79,27 @@ less is a bigger step where the reader is nearly sure (58.6 to 59.4 of 100) than
 Every lesson with more passes was no better, every lesson with more film was: people who choose, all numbers learning, 24 times through 5 minutes 22.1
 (8 times 22.3), 15 minutes 25.1 to 20.2, 11 of 11 better.
 
+## One lesson for everybody
+
+The whole reader, 400 million numbers, learned from 80 hours out of 895 free films of people who talk to a camera or in a hearing: 89 minutes on an L40S,
+rate 1e-4 falling to nothing. A first try of twice that length was stopped: after an hour it only learned its films by heart (people who choose
+25.4, then 25.7 and 26.2). How much of the taught reader is taken, three quarters, was picked by the people who choose (27.0 to 24.8).
+
+Wrong words of 100, lips alone, people who neither taught nor chose, read once:
+
+| | before | after | fewer (range) | better |
+|---|---:|---:|---:|---:|
+| ordinary speech, 15 people | 34.9 | 31.8 | 3.1 (1.9 to 4.5) | 14 of 15 |
+| whispers, 35 people | 42.9 | 41.9 | 0.9 (-1.5 to 3.4) | 14 of 35 |
+| of these, nothing before the mouth | 27.0 | 27.7 | -0.7 (-3.6 to 1.6) | |
+
+The limit written down before was 10% fewer mistakes in whispers with a free mouth, so this is a miss, and Ramble keeps the reader its makers gave.
+Films of people who talk teach talking. For ordinary speech the gain is real and 9%.
+
 ## Not known
 
-Whispers of the same person after a lesson from ordinary speech. A laptop's camera from below: these films were made to be watched. Anything but
-English. Whether a lesson still helps once ear and lips decide together.
+Whether a lesson from ordinary speech helps the same person's whispers. A shared one didn't. A laptop's camera from below: these films were made
+to be watched. Anything but English. Whether a lesson still helps once ear and lips decide together.
 
 ## The programs
 
