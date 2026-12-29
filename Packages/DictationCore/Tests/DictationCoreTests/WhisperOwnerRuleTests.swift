@@ -304,6 +304,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(heldOff.typed, [])
         XCTAssertEqual(heldOff.finished.first?.holdReason, .unverifiedWhisper)
         XCTAssertEqual(heldOff.waiting, "See you all at the station on friday")
+        XCTAssertNil(heldOff.finished.first?.heldWhisper, "what the network never aimed may be anything")
 
         // 3. ThreeMicLookBackTests style: short take look-back unchanged when switch is off.
         let heard = [Float](repeating: 0.6, count: 20_000)
@@ -651,6 +652,17 @@ final class WhisperOwnerRuleTests: XCTestCase {
             XCTAssertEqual(out.waiting, typed.isEmpty ? "Call him in march" : nil, "nothing is lost")
             XCTAssertEqual(out.finished.first?.holdReason, typed.isEmpty ? .unverifiedWhisper : nil)
         }
+    }
+
+    /// A whisper that waits brings its sound along, so that the person can say "learn it from this
+    /// one" once they have put it in. No other take does.
+    func testAWaitingWhisperBringsItsSoundForTheLesson() async throws {
+        let waits = try await colleagueTake(first: "")
+        XCTAssertEqual(waits.finished.first?.holdReason, .unverifiedWhisper)
+        XCTAssertEqual(waits.finished.first?.heldWhisper, Self.whisperNoise)
+        let goesIn = try await colleagueTake(first: "call them in march")
+        XCTAssertNil(goesIn.finished.first?.holdReason)
+        XCTAssertNil(goesIn.finished.first?.heldWhisper)
     }
 
     /// Where the judge knows the whisper and Voice Lock heard nobody, the sound the judge calls the

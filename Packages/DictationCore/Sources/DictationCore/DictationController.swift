@@ -385,6 +385,9 @@ public struct FinishedTake: Sendable {
     public let isOtherVoice: Bool
     /// Specific reason why `DraftHoldRule` held this take for 1-click review, when known.
     public let holdReason: DraftHoldReason?
+    /// The aimed sound of a whisper that waits for a click: once the person has put it in,
+    /// they may let Ramble learn their whisper from it (`WhisperFromTake`).
+    public let heldWhisper: [Float]?
 
     public init(
         session: DictationSessionID,
@@ -398,7 +401,8 @@ public struct FinishedTake: Sendable {
         words: [WordTimestamp],
         isLate: Bool,
         isOtherVoice: Bool = false,
-        holdReason: DraftHoldReason? = nil
+        holdReason: DraftHoldReason? = nil,
+        heldWhisper: [Float]? = nil
     ) {
         self.session = session
         self.text = text
@@ -412,6 +416,7 @@ public struct FinishedTake: Sendable {
         self.isLate = isLate
         self.isOtherVoice = isOtherVoice || holdReason != nil
         self.holdReason = holdReason
+        self.heldWhisper = heldWhisper
     }
 }
 
@@ -5660,7 +5665,9 @@ public final class DictationController {
                 words: words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
                 isLate: false,
                 isOtherVoice: isOtherVoice,
-                holdReason: holdReason
+                holdReason: holdReason,
+                heldWhisper: holdReason == .unverifiedWhisper && !isRunningTakeDeleted
+                    && recording.aimSigns?.isWhisper == true ? recording.samples : nil
             ))
         }
         let deletedBeforeCleanup = recording.disposition.state == .deleteRequested
