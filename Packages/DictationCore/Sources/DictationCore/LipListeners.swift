@@ -170,7 +170,8 @@ public struct LipListeners: Sendable {
         guard let chosen = asked, !seen.parts.isEmpty || seen.gap < Self.aWord
                 || !Self.isOnlyAPart(chosen, of: heardAtAll),
               !isLost || !SeenSpeaking.isLost(chosen, lips: seen.sentence) else { return unchanged }
-        return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen), lips: lips) }
+        // Where the Lock heard nobody, the one in the picture may be who speaks: that waits for a click.
+        return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen) && !(isLost && ears.isEmpty), lips: lips) }
     }
 
     /// In so many seconds without the mouth there is room for a word, and so many letters it has at least.

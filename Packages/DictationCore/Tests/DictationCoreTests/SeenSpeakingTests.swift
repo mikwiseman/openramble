@@ -93,6 +93,16 @@ final class SeenSpeakingTests: XCTestCase {
         XCTAssertEqual(theirs, .notAsked)
     }
 
+    /// The one in the picture speaks, and even the reading that follows the person's voice follows them.
+    /// Voice Lock heard nobody, so it waits for a click.
+    func testWhereTheLockHeardNobodyAKnownMouthSparesNoClick() async throws {
+        for (free, likeness) in [(colleague, Float(0.26)), (theirs, 0.1)] {
+            let read = try await read(heard: "", lips: colleague, free: free, own: colleague, likeness: likeness)
+            guard case let .text(_, _, byMouth, _) = read else { return XCTFail("\(read)") }
+            XCTAssertFalse(byMouth)
+        }
+    }
+
     /// The lips say what was heard: nobody reads anything twice.
     func testWhereTheLipsSayTheSameNothingChanges() async throws {
         let same = try await read(heard: "Please move the meeting to Friday.", lips: theirs)
