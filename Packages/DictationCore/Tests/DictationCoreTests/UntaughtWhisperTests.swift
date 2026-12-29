@@ -26,7 +26,7 @@ final class UntaughtWhisperTests: XCTestCase {
 
     private func dictate(
         _ signs: [Double]?, first: String, second: String?, knowsVoice: Bool? = false, isLocked: Bool = false,
-        expectsEnglish: Bool = true, pieces: [(range: Range<Int>, signs: AimSigns)] = []
+        expectsEnglish: Bool = true, following: String?? = nil, pieces: [(range: Range<Int>, signs: AimSigns)] = []
     ) async throws -> Take {
         let inserter = FakeInserter()
         let heard = ASRResult(text: first, audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: isLocked)
@@ -43,6 +43,7 @@ final class UntaughtWhisperTests: XCTestCase {
                     TwoReaders.Word(text: String(word), certainty: 0.99, start: Double(index), end: Double(index) + 0.4)
                 }
             }
+            if let following { ear.followingEnglish = { _, _ in following } }
             controller.secondEar = { ear }
         }
         controller.expectsEnglish = expectsEnglish
@@ -70,6 +71,32 @@ final class UntaughtWhisperTests: XCTestCase {
             let missed = try await dictate(signs, first: "", second: "Send the new file today.")
             XCTAssertEqual(missed.typed, ["Send the new file today."], "\(signs)")
         }
+    }
+
+    /// Beside loud colleagues the second one writes them down as well. Once somebody has
+    /// whispered here, it follows that voice, and the first one, which knows nobody, has no say.
+    func testTheLastWhisperLeadsTheNext() async throws {
+        let crowd = "Send the new file did you see the game last night today."
+        let led = try await dictate(besideOthers, first: "did you see the game last night we ship on Monday", second: crowd, following: "Send the new file today.")
+        XCTAssertEqual(led.typed, ["Send the new file today."])
+        XCTAssertEqual(led.finished.map(\.holdReason), [nil])
+        let missed = try await dictate(besideOthers, first: "", second: crowd, following: "Send the new file today.")
+        XCTAssertEqual(missed.typed, ["Send the new file today."])
+    }
+
+    /// It only leads: where nobody has whispered yet, or the voice isn't found in this one,
+    /// everything is as without it, and nothing waits.
+    func testNothingIsLostWhereTheLastWhisperDoesNotHelp() async throws {
+        for following in [String?.none, "", "..."] {
+            for first in ["send the blue file today", ""] {
+                let take = try await dictate(besideOthers, first: first, second: "Send the new file today.", following: .some(following))
+                XCTAssertEqual(take.typed, ["Send the new file today."], "\(first) \(following ?? "nobody")")
+                XCTAssertEqual(take.finished.map(\.holdReason), [nil])
+            }
+        }
+        // Alone in the room nobody asks whom to follow.
+        let quiet = try await dictate(alone, first: "send the blue file today", second: "Send the new file today.", following: "Something else entirely here.")
+        XCTAssertEqual(quiet.typed, ["Send the new file today."])
     }
 
     func testWhatIsNoEnglishWhisperGoesOnAsEver() async throws {

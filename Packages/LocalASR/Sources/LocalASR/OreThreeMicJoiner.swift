@@ -631,6 +631,7 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     private var whisperIsKnown = false
     private var habit: WhisperHabit
     private let onHabit: @Sendable (Bool) -> Void
+    private var onAimedWhisper: (@Sendable ([Float]) -> Void)?
     private var activeRawDiscard: (session: DictationSessionID, discard: @Sendable () -> Void)?
     private let liveMarkRouter = ThreeMicLiveMarkRouter()
 
@@ -694,10 +695,22 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     public func heard(_ samples: [Float], signs: [AimSigns]) {
         guard aimCheck(), WhisperHabit.learns(from: Double(samples.count) / 16_000),
               let keeper = keepers.loaded else { return }
-        if !signs.isEmpty { return change { $0.heard(signs) } }
+        if !signs.isEmpty {
+            change { $0.heard(signs) }
+            // Of a take in pieces the first one speaks for its own seconds only.
+            if signs[0].whisper >= AimSigns.whisperFrom, let onWhisper = lock.withLock({ onAimedWhisper }) {
+                onWhisper(Array(samples.prefix(Int(LastWhisper.longest) * 16_000)))
+            }
+            return
+        }
         let one = Array(samples.prefix(Self.telling))
         guard let signs = keeper.aim([one, one, one])?.signs else { return }
         change { $0.heard([signs], fromOneMicrophone: true) }
+    }
+
+    /// Who wants to hear the beginning of every whisper that was aimed (`LastWhisper`).
+    public func setWhisperListener(_ listener: (@Sendable ([Float]) -> Void)?) {
+        lock.withLock { onAimedWhisper = listener }
     }
 
     /// Ramble has just asked the person to whisper.

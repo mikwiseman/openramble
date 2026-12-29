@@ -209,6 +209,10 @@ extension AppState {
                     await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
                 }
                 source.lipListeners = lipListeners(following: source.followingEnglish)
+            } else {
+                source.followingEnglish = secondEars.englishFollowing { [weak self] samples in
+                    await self?.lastWhisperer(in: samples)
+                }
             }
         }
         if let limit = secondEars.limit { source.limit = { _ in limit } }
@@ -248,6 +252,35 @@ extension AppState {
             return known
         }
         return await prepareSpeakerConditioningForCurrentTake(samples: samples).map(LeadingEarSource.Voice.init)
+    }
+
+    /// Somebody has whispered here whose voice Ramble was never taught: it leads the English
+    /// model through their next whisper (`LastWhisper`).
+    func rememberWhisper(_ samples: [Float]) async {
+        guard !isVoiceLockActive, diarizationModelState.isReady, let folder = diarizationModelDirectory else { return }
+        let voiceOf: @Sendable ([Float]) async -> [Float]? = voiceOfSound ?? { [speakerDiarizer] samples in
+            await speakerDiarizer.voiceEmbedding(samples: samples, modelDirectory: folder)
+        }
+        let forgotten = timesWhisperForgotten
+        let stats = await Task.detached(priority: .utility) { WhisperFromTake.heard(in: samples) }.value
+        guard WhisperFromTake.isAPiece(stats), let voice = await voiceOf(samples),
+              timesWhisperForgotten == forgotten else { return }
+        lastWhisper.heard(voice, stats: stats)
+    }
+
+    func forgetLastWhisper() {
+        timesWhisperForgotten += 1
+        lastWhisper = LastWhisper()
+    }
+
+    /// Where the last whisperer speaks in `samples`. Nil where nobody has whispered enough yet.
+    func lastWhisperer(in samples: [Float]) async -> SpeakerConditioning? {
+        guard let voice = lastWhisper.voice, diarizationModelState.isReady,
+              let folder = diarizationModelDirectory else { return nil }
+        let whisperer = VoiceLockProfile(
+            embedding: voice, enrolledSeconds: WhisperFromTake.shortest, sampleCount: 1, enrolledDeviceUID: nil
+        )
+        return await speakerDiarizer.speakerConditioning(samples: samples, profile: whisperer, modelDirectory: folder)
     }
 
     /// Numbers only: never what was said, nor what became of it.
