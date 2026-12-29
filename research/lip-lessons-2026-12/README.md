@@ -45,8 +45,15 @@ of 8. The way that stayed: 4.8 million numbers, rate 3e-4, 8 times through, 14 s
 - Teaching all 400 million numbers, the eyes too, needs the pictures and brings little more: 28.3 to 24.2 after 5 minutes (10 of 10 better), 24.7 to
   19.3 after 15 (5 of 5). The small part has 24.7 and 19.6. So Ramble takes the small one and keeps no picture. The eyes alone brought 0.4.
 
-A lesson of 5 minutes with its exam took 25 seconds on a Mac with M5 Max, 3.3 GB of memory, in PyTorch and with made-up numbers. `pace.py` times
-the finished program.
+Time on a Mac with M5 Max, a lesson with its exam, with made-up numbers of the real size:
+
+| | 5 minutes of film | 15 minutes | memory |
+|---|---:|---:|---:|
+| the finished program, `pace.py` | 81 s | 224 s | 0.9 GB |
+| the same lesson in PyTorch | 25 s | | 3.3 GB, 10.9 on the graphics |
+
+The program is slower on purpose. It keeps one layer at a time and computes each layer twice, and its exam runs in Ramble's own engine. It
+teaches while nobody dictates, so memory counts more than speed.
 
 ## Not known
 
@@ -55,6 +62,7 @@ English. Whether a lesson still helps once ear and lips decide together.
 
 ## The programs
 
-`flare.py` is the reader in PyTorch, written from our own C. `reference.py` writes what it computes for one film, its slopes and one step, and
+`for-ramble.py` turns a reader taught in PyTorch into the file Ramble reads, on the pattern of the one in use: with today's reader it gives today's file
+again, bit for bit. `flare.py` is the reader in PyTorch, written from our own C. `reference.py` writes what it computes for one film, its slopes and one step, and
 `LipReferenceTests` in `Packages/LessonHelper` compares the lesson in Swift with it: slopes apart by at most 0.0005, a step by 0.8%. Both need a
 reader's file and a film that aren't in this repository.
