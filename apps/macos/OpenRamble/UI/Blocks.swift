@@ -281,31 +281,33 @@ struct MenuLabel: View {
 
 // MARK: - Glass
 
+/// How much paper lies on the glass that floats over other apps. Enough that nobody reads the words
+/// behind it and everybody those on it, and little enough that light and colour still come through.
+/// A tint can't do that: it only colours the glass, which in the dark turns light over a white page.
+/// With 0.6 black, white and grey words have 4.5:1 and more over white, black and a wallpaper.
+enum PaperOnGlass {
+    static let share = 0.6
+}
+
 /// The two shapes a floating block takes.
 enum GlassShape {
-    /// One line: the capsule, 44 tall.
+    /// One line, 44 tall: a capsule. What comes under the line makes it a pane with the same corners.
     case capsule
-    /// More than a line: a panel with the pane radius.
+    /// Sentences: a pane.
     case panel
 
-    var shape: AnyShape {
+    var outline: RoundedRectangle {
         switch self {
-        case .capsule: return AnyShape(Capsule(style: .continuous))
-        case .panel: return AnyShape(RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous))
+        case .capsule: RoundedRectangle(cornerRadius: Bauspiel.Size.capsuleRadius, style: .circular)
+        case .panel: RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .circular)
         }
     }
 }
 
 extension View {
-    /// Solid, whatever stands behind it: the words of another window that shine through make its
-    /// own unreadable.
+    /// Floats over other apps, in a window of its own.
     func glassBlock(_ shape: GlassShape = .capsule) -> some View {
         modifier(GlassBlock(shape: shape))
-    }
-
-    /// A soft block inside a window, for an object or a group.
-    func contentBlock(padding: CGFloat = 4 * Bauspiel.grid) -> some View {
-        modifier(SoftBlock(radius: Bauspiel.Radius.pane, padding: padding))
     }
 
     /// A group of rows: one soft block.
@@ -317,26 +319,10 @@ extension View {
 private struct GlassBlock: ViewModifier {
     let shape: GlassShape
 
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    @ViewBuilder
     func body(content: Content) -> some View {
-        let outline = shape.shape
-        if shape == .panel || contrast == .increased {
-            content
-                .background(Bauspiel.Palette.page, in: outline)
-                .overlay { outline.stroke(
-                    contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.divider,
-                    lineWidth: Bauspiel.Line.capsuleEdge * 2
-                ).clipShape(outline) }
-        } else {
-            content
-                .background(Bauspiel.Palette.raised, in: outline)
-                .overlay {
-                    outline.stroke(Bauspiel.Palette.divider, lineWidth: Bauspiel.Line.capsuleEdge * 2)
-                        .clipShape(outline)
-                }
-        }
+        content
+            .environment(\.pillsLieFlat, true)
+            .floats(in: shape.outline, paper: Bauspiel.Palette.page.opacity(PaperOnGlass.share))
     }
 }
 
@@ -462,23 +448,22 @@ struct RowIconBadge: View {
 
 // MARK: - Key cap
 
-/// A key: the picture of the key you hold to talk, not a button.
-///
-/// Its rim is the outline's heavier lower edge, in the outline's colour, and
-/// it is how far the key goes down. Reduce Motion keeps it still and swaps
-/// the face to the rim colour instead.
+/// A key: the picture of the key you hold to talk, not a button. It lies flat, with one fine edge,
+/// and sinks a little while the real key is down. Reduce Motion keeps it still and swaps the face
+/// instead.
 struct KeyCap: View {
+    static let radius: CGFloat = 8
+
     let title: String
     var isPressed = false
-    /// Drawn on an ink button: the rim would vanish into the ink, so it goes.
+    /// Drawn on an ink button: its face is edge enough.
     var onInk = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        // How far the cap travels, and how much rim shows at rest.
-        let rim = onInk ? 0 : Bauspiel.Size.keyCapRim
+        let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
         let travels = isPressed && !reduceMotion
         let swaps = isPressed && reduceMotion
 
@@ -487,7 +472,6 @@ struct KeyCap: View {
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, Bauspiel.Size.keyCapPadding)
-            .padding(.bottom, 1)
             .frame(
                 minWidth: Bauspiel.Size.keyCap, minHeight: Bauspiel.Size.keyCap, maxHeight: Bauspiel.Size.keyCap
             )
@@ -495,34 +479,133 @@ struct KeyCap: View {
             // name hanging over both edges.
             .fixedSize(horizontal: true, vertical: false)
             .background(swaps ? Bauspiel.Palette.keyEdge : Bauspiel.Palette.keyFace, in: shape)
-            .overlay { shape.strokeBorder(Bauspiel.Palette.keyEdge, lineWidth: 1) }
-            .background {
-                shape.fill(Bauspiel.Palette.keyEdge).offset(y: travels ? 0 : rim)
+            .overlay {
+                if !onInk { shape.strokeBorder(Self.edge(contrast), lineWidth: Bauspiel.Line.contrastEdge) }
             }
-            .offset(y: travels ? rim : 0)
-            .padding(.bottom, rim)
+            .offset(y: travels ? Bauspiel.Motion.flatTravel : 0)
             .animation(isPressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: isPressed)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
+    }
+
+    /// The one fine line round a key, here and on Home.
+    static func edge(_ contrast: ColorSchemeContrast) -> Color {
+        Bauspiel.Palette.edge.opacity(contrast == .increased ? 1 : 0.45)
+    }
+}
+
+/// A key and what it does, as one sentence: "⌘ to finish", "Weiter mit Leertaste". The key stands
+/// where the language has it.
+struct KeyHint: View {
+    /// With one place for the key, "%@".
+    let sentence: String
+    let key: String
+    var isPressed = false
+
+    var body: some View {
+        let parts = sentence.components(separatedBy: "%@").map { $0.trimmingCharacters(in: .whitespaces) }
+        HStack(spacing: 6) {
+            words(parts[0])
+            KeyCap(title: key, isPressed: isPressed)
+            words(parts.count > 1 ? parts[1] : "")
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func words(_ part: String) -> some View {
+        if part.contains(where: \.isLetter) {
+            LabelText(part, role: Bauspiel.Typography.labelCompact)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .lineLimit(1)
+                .fixedSize()
+        }
     }
 }
 
 // MARK: - Switch
 
-/// Native switches preserve the system's pointer, keyboard, VoiceOver
-/// and right-to-left behaviour, including the on/off labels preference.
+/// The one switch of the app, in two sizes. The system's own turns grey in a window that is not in
+/// front, and there on looks like off. This one looks the same everywhere: on is an ink track, off
+/// an empty one with an edge.
+struct SwitchFace: View {
+    static let normal = CGSize(width: Bauspiel.Size.switchWidth, height: Bauspiel.Size.switchHeight)
+    /// As high as a line of words.
+    static let small = CGSize(width: 28, height: 16)
+
+    let isOn: Bool
+    var size = SwitchFace.normal
+    var isPressed = false
+
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let track = Capsule(style: .circular)
+        let inset = size.height / 8
+        let knob = size.height - inset * 2
+        track
+            .fill(isOn ? Bauspiel.Palette.onInk : Bauspiel.Palette.secondary)
+            // Under a press it reaches for the other side, as the system's does.
+            .frame(width: isPressed && !still ? knob * 1.2 : knob, height: knob)
+            .scaleEffect(isOn ? 1 : 0.8)
+            .padding(inset)
+            .frame(width: size.width, height: size.height, alignment: isOn ? .trailing : .leading)
+            .background(isOn ? Bauspiel.Palette.ink : Bauspiel.Palette.well, in: track)
+            .overlay {
+                if !isOn {
+                    track.strokeBorder(contrast == .increased ? Bauspiel.Palette.ink : Bauspiel.Palette.edge, lineWidth: 1)
+                }
+            }
+            .animation(still ? nil : Bauspiel.Motion.slide, value: isOn)
+            .animation(still ? nil : Bauspiel.Motion.press, value: isPressed)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A button to the mouse and the keyboard, and the system's own switch to VoiceOver.
 struct BlockSwitchStyle: ToggleStyle {
     var showsLabel = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let control = Toggle(isOn: configuration.$isOn) { configuration.label }
-            .toggleStyle(.switch)
-            .tint(Bauspiel.Palette.ink)
-        if showsLabel {
-            control
-        } else {
-            control.labelsHidden()
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            configuration.label
         }
+        .buttonStyle(SwitchButtonStyle(isOn: configuration.isOn, showsLabel: showsLabel))
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(.switch)
+        }
+    }
+}
+
+private struct SwitchButtonStyle: ButtonStyle {
+    let isOn: Bool
+    let showsLabel: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        SwitchButton(configuration: configuration, isOn: isOn, showsLabel: showsLabel)
+    }
+}
+
+private struct SwitchButton: View {
+    let configuration: ButtonStyleConfiguration
+    let isOn: Bool
+    let showsLabel: Bool
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if showsLabel { configuration.label }
+            SwitchFace(isOn: isOn, isPressed: configuration.isPressed && isEnabled)
+                .modifier(FocusRing(shape: .capsule, isShown: isFocused))
+        }
+        .opacity(isEnabled ? 1 : 0.4)
+        .contentShape(.rect)
     }
 }
 
@@ -543,139 +626,17 @@ struct BlockProgress: View {
 
 // MARK: - Buttons
 
-/// The one main action: a filled ink block.
+/// The main button of a small card in the settings: the pill of every page, a little lower.
 struct InkButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        BlockButton(configuration: configuration, kind: .ink)
+        PillButtonStyle(kind: .ink, height: 32).makeBody(configuration: configuration)
     }
 }
 
-/// A secondary push on paper.
+/// The other one beside it.
 struct SoftButtonStyle: ButtonStyle {
-    /// The small window is as light as a soft button in the dark, so there it takes one step more.
-    var isOnCapsule = false
-
     func makeBody(configuration: Configuration) -> some View {
-        BlockButton(configuration: configuration, kind: isOnCapsule ? .softOnCapsule : .soft)
-    }
-}
-
-/// A quiet action stays unfilled until hover.
-struct QuietButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        BlockButton(configuration: configuration, kind: .quiet)
-    }
-}
-
-/// Label and icon buttons share the same press, focus and hover treatment.
-private struct BlockButton: View {
-    enum Kind { case ink, soft, softOnCapsule, quiet, icon }
-
-    let configuration: ButtonStyleConfiguration
-    let kind: Kind
-
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.isFocused) private var isFocused
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorSchemeContrast) private var contrast
-    @State private var isHovered = false
-
-    @ViewBuilder
-    private var contents: some View {
-        if kind == .icon {
-            configuration.label
-                .labelStyle(.iconOnly)
-                .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
-        } else {
-            configuration.label
-                .font(.body.weight(kind == .quiet ? .regular : .medium))
-                .textCase(nil)
-                .lineLimit(1)
-                .padding(.horizontal, kind == .quiet ? Bauspiel.Size.quietPadding : Bauspiel.Size.buttonPadding)
-                .frame(minWidth: kind == .quiet ? nil : Bauspiel.Size.buttonMinWidth, minHeight: Bauspiel.Size.control)
-        }
-    }
-
-    var body: some View {
-        let pressed = configuration.isPressed && isEnabled
-        let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-        contents
-            .foregroundStyle(foreground)
-            .background(fill(pressed: pressed), in: shape)
-            .overlay {
-                if contrast == .increased, kind != .ink, isEnabled {
-                    shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
-                }
-            }
-            .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
-            .animation(pressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: pressed)
-            .animation(Bauspiel.Motion.quick, value: isHovered)
-            .contentShape(shape)
-            .onHover { isHovered = $0 }
-            .focusEffectDisabled()
-            .overlay {
-                if isFocused {
-                    shape.inset(by: -Bauspiel.Line.focusGap - Bauspiel.Line.focusRing / 2)
-                        .stroke(Bauspiel.Palette.ink, lineWidth: Bauspiel.Line.focusRing)
-                        .allowsHitTesting(false)
-                }
-            }
-    }
-
-    private var foreground: Color {
-        guard isEnabled else { return Bauspiel.Palette.caption }
-        if configuration.role == .destructive { return Bauspiel.Palette.danger }
-        return kind == .ink ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink
-    }
-
-    private func fill(pressed: Bool) -> Color {
-        guard isEnabled else { return kind == .quiet ? .clear : Bauspiel.Palette.soft }
-        if configuration.role == .destructive {
-            return pressed || isHovered || kind != .quiet ? Bauspiel.Palette.dangerTint : .clear
-        }
-        switch kind {
-        case .ink:
-            return pressed ? Bauspiel.Palette.ink3 : (isHovered ? Bauspiel.Palette.ink2 : Bauspiel.Palette.ink)
-        case .soft, .icon:
-            return pressed ? Bauspiel.Palette.soft3 : (isHovered ? Bauspiel.Palette.soft2 : Bauspiel.Palette.soft)
-        case .softOnCapsule:
-            return pressed || isHovered ? Bauspiel.Palette.divider : Bauspiel.Palette.soft3
-        case .quiet:
-            return pressed ? Bauspiel.Palette.soft2 : (isHovered ? Bauspiel.Palette.soft : .clear)
-        }
-    }
-}
-
-struct IconBlockButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        BlockButton(configuration: configuration, kind: .icon)
-    }
-}
-
-/// Use the library control in the floating transport, screen HUD and call banner.
-struct RecordButtonStyle: ButtonStyle {
-    var isOn = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        RecordBlock(isOn: isOn, isPressed: configuration.isPressed)
-            .overlay { configuration.label.opacity(0).accessibilityHidden(true) }
-            .contentShape(Rectangle())
-    }
-}
-
-private struct RecordBlock: View {
-    let isOn: Bool
-    let isPressed: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isHovered = false
-
-    var body: some View {
-        RecordDisc(active: isOn, diameter: Bauspiel.Size.record, showsRing: false)
-            .scaleEffect(reduceMotion ? 1 : isPressed ? 0.92 : isHovered ? 1.06 : 1)
-            .animation(reduceMotion ? nil : .spring(duration: 0.2), value: isPressed)
-            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isHovered)
-            .onHover { isHovered = $0 }
+        PillButtonStyle(kind: .soft, height: 32).makeBody(configuration: configuration)
     }
 }
 

@@ -67,7 +67,7 @@ enum VoiceCommand: Equatable {
         case "privacy", "приватность", "конфиденциальность": return [.settings(.privacy)]
         case "recordings", "записи": return [.settings(.recordings)]
         case "shortcuts", "сочетания клавиш", "горячие клавиши": return [.settings(.shortcuts)]
-        case "general", "основные": return [.settings(.ramble)]
+        case "general", "advanced", "основные", "дополнительно": return [.settings(.ramble)]
         case "voice lock", "voice log", "войс лок", "войслок", "блокировка голоса", "блокировку голоса":
             return [.setting(.whoIsHeard)]
         case "microphone", "the microphone", "микрофон": return [.setting(.microphone)]

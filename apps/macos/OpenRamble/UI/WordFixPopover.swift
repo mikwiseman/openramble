@@ -154,7 +154,7 @@ struct WordFixForm: View {
                     Button(action: onReplay) {
                         ToolIcon(symbol: "play.fill", size: 12)
                     }
-                    .buttonStyle(IconBlockButtonStyle())
+                    .buttonStyle(.pill(.quiet, height: 28, round: true))
                     .help(L10n.tr("Hear this word"))
                     .accessibilityLabel(L10n.tr("Hear this word"))
                 }
@@ -184,16 +184,17 @@ struct WordFixForm: View {
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
                 Button(L10n.tr("Cancel"), action: onCancel)
-                    .buttonStyle(QuietButtonStyle())
+                    .buttonStyle(.pill(.quiet, height: 28))
                     .keyboardShortcut(.cancelAction)
 
                 Button(L10n.tr("Save"), action: save)
-                    .buttonStyle(InkButtonStyle())
+                    .buttonStyle(.pill(.ink, height: 28))
                     .disabled(cleanWritten.isEmpty)
             }
         }
         .padding(14)
         .frame(width: 268)
+        .environment(\.pillsLieFlat, true)
         .tint(Bauspiel.Palette.ink)
         .onAppear { isFieldFocused = true }
     }

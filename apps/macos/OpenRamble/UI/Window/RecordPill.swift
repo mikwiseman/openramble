@@ -1,23 +1,50 @@
 import AppKit
+import CoreText
 import DictationCore
 import SwiftUI
 
-/// Starts a recording, and pauses and stops it in the same place.
+/// Starts a recording, and pauses and stops it in the same place. On the page of the recording
+/// that runs, that place is the dock of the page.
 struct RecordPill: View {
     var state: AppState
     let window: WindowModel
+    let spot: RecordPlace.Spot
+    let hasArrow: Bool
+    @State private var isHovered = false
+    @Namespace private var glass
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    /// The list is glass, and Record lies on it as paper. Over the page it is glass itself.
+    private var isOnGlass: Bool { spot == .list }
+    /// While it records it only holds buttons.
+    private var isButton: Bool { state.meetingState == .idle || state.meetingState == .starting }
+    /// Glass answers the pointer by itself, and paper is told to.
+    private var isLit: Bool { isHovered && isButton && (isOnGlass || !Floating.answersPointer) }
 
     var body: some View {
+        FloatingGroup(spacing: DockSize.gap) { pill }
+            // What is said over it flows out of it and back.
+            .animation(still ? nil : Bauspiel.Motion.move, value: state.justDeleted?.entries.count)
+            .popover(isPresented: Binding(
+                get: { state.isSystemAudioIntroPresented },
+                set: { if !$0, state.isSystemAudioIntroPresented { state.dismissSystemAudioIntro() } }
+            ), arrowEdge: .top) {
+                SoundQuestion(state: state).followingInterfaceLanguage()
+            }
+            .modifier(WorksWithoutTheList(state: state, window: window))
+    }
+
+    private var pill: some View {
         HStack(spacing: 0) {
             // One view from rest to the end of a recording: a finger that is
             // held on it must not lose it when the recording starts.
-            RecordPress(state: state)
+            RecordPress(state: state, isShort: spot == .besideDock)
             switch state.meetingState {
             case .idle:
-                RecordMenuButton(state: state, window: window)
+                if hasArrow { RecordMenuButton(state: state, window: window) }
             case .recording, .paused:
-                LiveButtons(state: state)
-                    .padding(.trailing, 6)
+                LiveButtons(state: state, hasWords: spot == .dock)
+                    .padding(.trailing, 8)
                     // The word on Stop has all the room that the time leaves.
                     .layoutPriority(1)
             case .starting, .stopping:
@@ -25,23 +52,37 @@ struct RecordPill: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .modifier(PillGround())
-        .overlay(alignment: .top) {
-            VStack(spacing: 8) {
-                DeletedNote(state: state, window: window)
-                SoundNote(state: state, window: window)
+        .background { if isLit { Capsule(style: .circular).fill(Bauspiel.Palette.well) } }
+        .animation(Bauspiel.Motion.quick, value: isLit)
+        .floats(paper: isOnGlass ? Self.paper : nil, isOnGlass: isOnGlass, answersPress: isButton)
+        .piece("Record", of: glass)
+        .onHover { isHovered = $0 }
+        .overlay(alignment: spot == .besideDock ? .topTrailing : .top) {
+            VStack(spacing: DockSize.gap) {
+                DeletedNote(state: state, window: window, isOnGlass: isOnGlass, group: glass)
+                SoundNote(state: state, window: window, isOnGlass: isOnGlass, group: glass)
             }
+            .frame(width: WindowSize.recordWidth)
             .fixedSize(horizontal: false, vertical: true)
-            .alignmentGuide(.top) { $0[.bottom] + 12 }
+            .alignmentGuide(.top) { $0[.bottom] + DockSize.gap }
         }
-        .popover(isPresented: Binding(
-            get: { state.isSystemAudioIntroPresented },
-            set: { if !$0, state.isSystemAudioIntroPresented { state.dismissSystemAudioIntro() } }
-        ), arrowEdge: .top) {
-            SoundQuestion(state: state).followingInterfaceLanguage()
-        }
-        .modifier(WorksWithoutTheList(state: state, window: window))
     }
+
+    /// A little of the desk still comes through. No words lie behind it: the rows end before it.
+    private static let paper = Bauspiel.Palette.raised.opacity(0.7)
+
+    /// How wide the dot and the word are, with the room round them.
+    static var shortWidth: CGFloat {
+        let letters: [NSAttributedString.Key: Any] = [
+            .font: OnestCascade.ctFont(Bauspiel.Typography.labelFace, size: WindowType.textStrong.size),
+        ]
+        let word = CTLineCreateWithAttributedString(NSAttributedString(string: L10n.tr("Record"), attributes: letters))
+        let long = CGFloat(CTLineGetTypographicBounds(word, nil, nil, nil)).rounded(.up)
+        return RecordPress.side + RecordPress.dot + RecordPress.gap + long + RecordPress.side + 2
+    }
+
+    /// And how much more with the arrow, which brings the room at the end with it.
+    static let arrowWidth = RecordMenuButton.side - RecordPress.side
 }
 
 // MARK: - The dot
@@ -49,13 +90,20 @@ struct RecordPill: View {
 /// The dot, and beside it Record or the time. A press starts a recording. Held
 /// down, it records until it is let go and then waits: a second press goes on.
 private struct RecordPress: View {
+    static let side: CGFloat = 18
+    static let dot: CGFloat = 16
+    static let gap: CGFloat = 12
+
     var state: AppState
+    /// Only the dot and the word have room.
+    let isShort: Bool
     @GestureState private var isTracked = false
     @State private var isDown = false
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var still
 
-    private static let clock = WindowType.Role(face: .label, size: 15, lineHeight: 21, tracking: 0, tabular: true)
+    /// Not tabular: Onest sets its narrow 1 in a gap then.
+    private static let clock = WindowType.Role(face: .label, size: 15, lineHeight: 21, tracking: 0, tabular: false)
 
     var body: some View {
         let phase = state.meetingState
@@ -63,23 +111,25 @@ private struct RecordPress: View {
         // Stop has a button of its own, so the time cannot be hit by mistake.
         let isPressable = phase == .idle || phase == .starting || isPaused
         let isButton = phase == .idle || phase == .starting
-        HStack(spacing: 12) {
-            LiveDot(isOn: phase != .paused && phase != .stopping, size: 16)
-                .spot(.record)
+        HStack(spacing: Self.gap) {
+            LiveDot(isOn: phase != .paused && phase != .stopping, size: Self.dot)
+                .background {
+                    VoiceGlow(isOn: phase == .recording) { max(state.liveLevels.microphone, state.liveLevels.system) }
+                        .frame(width: GlowMotion.size, height: GlowMotion.size)
+                }
             switch phase {
             case .idle:
-                Text(L10n.tr("Record")).written(WindowType.textStrong).lineLimit(1)
-                Spacer(minLength: 0)
-                Text(verbatim: "⌘N").written(WindowType.tiny, Bauspiel.Palette.caption).fixedSize()
+                word(L10n.tr("Record"))
             case .starting:
-                Text(L10n.tr("Starting")).written(WindowType.textStrong).lineLimit(1)
+                // A longer word would not fit there, and in a moment it stands elsewhere.
+                word(isShort ? L10n.tr("Record") : L10n.tr("Starting"))
             case .stopping:
-                Text(L10n.tr("Saving")).written(WindowType.textStrong).lineLimit(1)
+                word(L10n.tr("Saving"))
             case .recording, .paused:
                 Text(RecordingTime.clock(state.liveDuration)).written(Self.clock).fixedSize()
             }
         }
-        .padding(.leading, 17)
+        .padding(.leading, Self.side)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .contentShape(.rect)
         .offset(y: isTracked && isPressable && !still ? Bauspiel.Motion.flatTravel : 0)
@@ -107,12 +157,16 @@ private struct RecordPress: View {
             tap()
             return .handled
         }
-        .help(phase == .idle ? L10n.tr("Start recording") : isPaused ? L10n.tr("Resume recording") : "")
+        .help(phase == .idle ? ShortcutHint.text(L10n.tr("Start recording"), "⌘N") : isPaused ? L10n.tr("Resume recording") : "")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name(of: phase))
         .accessibilityValue(phase == .recording || isPaused ? RecordingTime.spoken(state.liveDuration) : "")
         .accessibilityAddTraits(isButton ? .isButton : [])
         .accessibilityAction { if isButton { tap() } }
+    }
+
+    private func word(_ text: String) -> some View {
+        Text(text).written(WindowType.textStrong).lineLimit(1).minimumScaleFactor(0.8)
     }
 
     private func name(of phase: AppState.MeetingState) -> String {
@@ -143,18 +197,33 @@ private struct RecordPress: View {
 
 private struct LiveButtons: View {
     var state: AppState
+    /// On its own page there is room to say what each sign does.
+    let hasWords: Bool
 
     var body: some View {
+        if hasWords {
+            ViewThatFits(in: .horizontal) {
+                buttons(hasWords: true)
+                buttons(hasWords: false)
+            }
+        } else {
+            buttons(hasWords: false)
+        }
+    }
+
+    private func buttons(hasWords: Bool) -> some View {
         let isPaused = state.meetingState == .paused
         let pause = isPaused ? L10n.tr("Resume recording") : L10n.tr("Pause recording")
-        HStack(spacing: 4) {
-            FlagButton(state: state)
+        return HStack(spacing: 4) {
+            FlagButton(state: state, hasWord: hasWords)
             Button {
                 if isPaused { state.resumeRecording() } else { state.pauseRecording() }
             } label: {
-                ToolIcon(symbol: isPaused ? "play.fill" : "pause.fill", size: 18, solid: true)
+                SignAndWord(word: hasWords ? (isPaused ? L10n.tr("Continue") : L10n.tr("Pause")) : nil) {
+                    ToolIcon(symbol: isPaused ? "play.fill" : "pause.fill", size: 18, solid: true)
+                }
             }
-            .buttonStyle(.pill(.quiet, round: true))
+            .buttonStyle(.pill(.quiet, round: !hasWords))
             .help(pause)
             .accessibilityLabel(pause)
             // Where the word is too long for the pill, the sign says it.
@@ -174,19 +243,40 @@ private struct LiveButtons: View {
     }
 }
 
+/// The face of a button: its sign, and the word where there is room for it.
+private struct SignAndWord<Drawing: View>: View {
+    let word: String?
+    @ViewBuilder let sign: () -> Drawing
+
+    var body: some View {
+        HStack(spacing: 6) {
+            sign()
+            if let word { Text(word) }
+        }
+    }
+}
+
+/// A name with the keys that do the same, for a hint.
+enum ShortcutHint {
+    static func text(_ name: String, _ keys: String) -> String {
+        // Keys read from left to right in Hebrew too.
+        L10n.shared.language.isRightToLeft ? "\(name) (\u{2066}\(keys)\u{2069})" : "\(name) (\(keys))"
+    }
+}
+
 /// What the flag does, and the keys that do it.
 enum FlagHint {
     static func text(_ shortcut: KeyCombination?) -> String {
         let name = L10n.mac("Bookmark this moment")
         guard let keys = shortcut?.displayString else { return name }
-        // Keys read from left to right in Hebrew too.
-        return L10n.shared.language.isRightToLeft ? "\(name) (\u{2066}\(keys)\u{2069})" : "\(name) (\(keys))"
+        return ShortcutHint.text(name, keys)
     }
 }
 
 /// Marks this moment, and is full for as long as it takes to see it.
 private struct FlagButton: View {
     var state: AppState
+    let hasWord: Bool
     @State private var isFull = false
     /// Counts the marks that were seen here: a new one starts the wait anew.
     @State private var marks = 0
@@ -194,8 +284,10 @@ private struct FlagButton: View {
     var body: some View {
         let title = L10n.mac("Bookmark this moment")
         let live = state.liveRecording?.id
-        Button(action: mark) { FlagSign(isFull: isFull) }
-            .buttonStyle(.pill(.quiet, round: true))
+        Button(action: mark) {
+            SignAndWord(word: hasWord ? L10n.mac("Bookmark") : nil) { FlagSign(isFull: isFull) }
+        }
+            .buttonStyle(.pill(.quiet, round: !hasWord))
             // These keys work from any app. ⌘M stays Minimize.
             .help(FlagHint.text(state.momentFlagShortcut))
             .accessibilityLabel(title)
@@ -253,6 +345,8 @@ private struct FlagSign: View {
 
 /// The arrow at the end of the pill: something else to record than sound.
 private struct RecordMenuButton: View {
+    static let side: CGFloat = 48
+
     var state: AppState
     let window: WindowModel
     @State private var menu = UpwardMenu()
@@ -272,7 +366,7 @@ private struct RecordMenuButton: View {
                         .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                 }
             }
-            .frame(width: 48, height: 48)
+            .frame(width: Self.side, height: Self.side)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -391,6 +485,9 @@ private final class UpwardMenu {
 private struct SoundNote: View {
     var state: AppState
     let window: WindowModel
+    /// The list lies under it.
+    let isOnGlass: Bool
+    let group: Namespace.ID
 
     var body: some View {
         if state.isRecordingInProgress, window.page.open != state.liveRecording?.id {
@@ -421,7 +518,8 @@ private struct SoundNote: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { RaisedGround(isChosen: true, isHovered: false) }
+        .floats(in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous), isOnGlass: isOnGlass)
+        .piece("Sound", of: group)
         .accessibilityElement(children: .contain)
     }
 }
@@ -455,37 +553,9 @@ private struct SoundQuestion: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(20)
         .frame(width: 320)
+        // The Mac makes a popover of glass.
+        .environment(\.pillsLieFlat, true)
         .tint(Bauspiel.Palette.ink)
-    }
-}
-
-// MARK: - What lies under it
-
-/// Glass where macOS has it. Elsewhere, and where glass is hard to see through,
-/// a sheet of paper.
-private struct PillGround: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var isOpaque
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.colorScheme) private var scheme
-
-    func body(content: Content) -> some View {
-        if #available(macOS 26.0, *), !isOpaque, contrast != .increased {
-            content.glassEffect(.regular.interactive(), in: .capsule)
-        } else {
-            let shade = scheme == .light ? 1.0 : 0
-            content.background {
-                Capsule()
-                    .fill(Bauspiel.Palette.raised)
-                    .shadow(color: .black.opacity(0.05 * shade), radius: 1, y: 1)
-                    .shadow(color: .black.opacity(0.06 * shade), radius: 10, y: 6)
-                    .overlay {
-                        Capsule().strokeBorder(
-                            contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.hairline,
-                            lineWidth: Bauspiel.Line.contrastEdge
-                        )
-                    }
-            }
-        }
     }
 }
 

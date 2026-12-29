@@ -119,7 +119,7 @@ struct WhoseWords: View {
 
     var body: some View {
         TextTabs(
-            name: Setting.whoIsHeard.title,
+            name: L10n.mac("Who Ramble listens to"),
             options: [HearsChoice.everyone, .onlyMe],
             choice: isOnlyMe ? .onlyMe : .everyone,
             title: { $0.title() },
@@ -149,13 +149,13 @@ struct CafeWords: View {
                 role: shape.isNarrow ? WindowType.wordsLong : WindowType.words
             )
             if line.before.isEmpty, let other = visit.other {
-                Text(other.title).written(WindowType.small, Bauspiel.Palette.caption)
+                Text(other.title).written(WindowType.small, Bauspiel.Palette.secondary)
             } else if !line.isCalm {
                 WhoseWords(isOnlyMe: isOnlyMe, choose: turn)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: 760, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .task {
             guard !line.isCalm, !line.before.isEmpty else { return }
             try? await Task.sleep(for: .seconds(Self.look))

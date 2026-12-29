@@ -13,6 +13,7 @@ struct WindowSidebar: View {
     let player: RecordingPlayer
     @State private var list = ListModel()
     @FocusState private var focus: ListFocus?
+    @Environment(\.windowShape) private var shape
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,8 +23,7 @@ struct WindowSidebar: View {
                 text: Binding(get: { window.search.query }, set: { window.search.query = $0 }),
                 focus: $focus,
                 focusedValue: .search,
-                // On Settings the keys lead to the search there.
-                showsKeys: window.page != .settings,
+                filter: Binding(get: { window.scope }, set: { window.scope = $0 }),
                 onSubmit: { list.openFirst(state, window, player) { focus = .list } },
                 onDownArrow: {
                     focus = .list
@@ -34,22 +34,16 @@ struct WindowSidebar: View {
             .padding(.horizontal, 12)
             PlaceRows(window: window)
                 .padding(.horizontal, 12)
-                .padding(.top, 10)
-            TextTabs(
-                name: L10n.tr("Show"),
-                options: LibraryScope.allCases,
-                choice: window.scope,
-                role: WindowType.small,
-                title: { $0.title },
-                choose: { window.scope = $0 }
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 24)
-            .padding(.top, 16)
-            .padding(.bottom, 4)
+                .padding(.top, 12)
+            if window.scope != .all {
+                FilterPill(title: window.scope.title) { window.scope = .all }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
+            }
             WindowList(state: state, window: window, player: player, list: list, focus: $focus)
         }
-        .background(Bauspiel.Palette.ground)
+        .background { if shape.isListBeside { SidebarGround() } }
         .modifier(TakesTheKeyboard(window: window, list: list, focus: $focus))
     }
 }
@@ -90,13 +84,13 @@ private struct TakesTheKeyboard: ViewModifier {
 
 // MARK: - Search
 
-/// The search field shared by the sidebar and the Settings page.
+/// The search field over the list.
 struct SearchWell<Focus: Hashable>: View {
     @Binding var text: String
     let focus: FocusState<Focus>.Binding
     let focusedValue: Focus
-    /// ⌘F leads to this field.
-    var showsKeys = true
+    /// Which half of the list is shown.
+    let filter: Binding<LibraryScope>
     /// Return.
     var onSubmit: (() -> Void)?
     /// Down arrow while the caret is in the field.
@@ -106,7 +100,7 @@ struct SearchWell<Focus: Hashable>: View {
 
     var body: some View {
         let title = L10n.mac("Search")
-        let shape = RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
+        let shape = Capsule(style: .circular)
         HStack(spacing: 12) {
             ToolIcon(symbol: "magnifyingglass", size: 18)
                 .foregroundStyle(Bauspiel.Palette.secondary)
@@ -122,20 +116,25 @@ struct SearchWell<Focus: Hashable>: View {
             .onKeyPress(.downArrow) { onDownArrow?() ?? .ignored }
             .onExitCommand { leave() }
             .accessibilityLabel(title)
-            if text.isEmpty, showsKeys {
-                Text(verbatim: "⌘F")
-                    .written(WindowType.tiny, Bauspiel.Palette.secondary)
-                    .accessibilityHidden(true)
-            } else if !text.isEmpty {
-                ClearSearch {
-                    text = ""
-                    focus.wrappedValue = focusedValue
+            HStack(spacing: 0) {
+                if !text.isEmpty {
+                    ClearSearch {
+                        text = ""
+                        focus.wrappedValue = focusedValue
+                    }
                 }
+                FilterMenu(scope: filter)
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 12)
+        // The signs at the end stand in rounds of their own, as far from the end as from the edge.
+        .padding(.trailing, (WindowSize.row - SearchSign.size) / 2)
         .frame(height: WindowSize.row)
         .background(Bauspiel.Palette.well, in: shape)
+        // The grey of the field comes on top of a dark desk that shines through the list. With this
+        // much more paper under it "Search" keeps 4.5:1 there, and on every other desk nobody sees it.
+        .background(Bauspiel.Palette.ground.opacity(0.6), in: shape)
+        .modifier(ContrastEdge(shape: shape))
         .modifier(FocusRing(shape: shape, isShown: focus.wrappedValue == focusedValue))
         .contentShape(.rect)
         .onTapGesture { focus.wrappedValue = focusedValue }
@@ -145,6 +144,11 @@ struct SearchWell<Focus: Hashable>: View {
     private func leave() {
         if text.isEmpty { onEscapeWhenEmpty?() } else { text = "" }
     }
+}
+
+/// What is pressed inside the field.
+private enum SearchSign {
+    static let size: CGFloat = 28
 }
 
 private struct ClearSearch: View {
@@ -157,7 +161,7 @@ private struct ClearSearch: View {
         Button(action: act) {
             ToolIcon(symbol: "xmark.circle.fill", size: 16)
                 .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                .frame(width: 24, height: 24)
+                .frame(width: SearchSign.size, height: SearchSign.size)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -166,9 +170,69 @@ private struct ClearSearch: View {
         .onHover { isHovered = $0 }
         .help(label)
         .accessibilityLabel(label)
-        // Its sign ends where the ⌘F did.
-        .padding(.trailing, -4)
     }
+}
+
+/// Everything, or only the dictations or the recordings.
+private struct FilterMenu: View {
+    @Binding var scope: LibraryScope
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        let name = L10n.tr("Show")
+        Menu {
+            Picker(name, selection: $scope) {
+                ForEach(LibraryScope.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            // An icon hides itself from a screen reader, and a menu whose whole
+            // label is hidden goes with it.
+            ToolIcon(symbol: "line.3.horizontal.decrease", size: 16)
+                .accessibilityHidden(false)
+                .foregroundStyle(isHovered || scope != .all ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                .frame(width: SearchSign.size, height: SearchSign.size)
+                .contentShape(.circle)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .focused($isFocused)
+        .modifier(FocusRing(shape: .circle, isShown: isFocused))
+        .onHover { isHovered = $0 }
+        .help("\(name): \(scope.title)")
+        .accessibilityLabel(name)
+        .accessibilityValue(scope.title)
+    }
+}
+
+/// Only a part of the list is shown, and a press shows the rest again.
+private struct FilterPill: View {
+    let title: String
+    let act: () -> Void
+
+    var body: some View {
+        Button(action: act) {
+            HStack(spacing: 6) {
+                Text(title)
+                ToolIcon(symbol: "xmark", size: 12).foregroundStyle(Bauspiel.Palette.secondary)
+            }
+        }
+        .buttonStyle(.pill(.soft, height: 28))
+        // It stands in the list, which is glass itself.
+        .environment(\.pillsLieFlat, true)
+        .help(L10n.tr("Show all"))
+        .accessibilityHint(L10n.tr("Show all"))
+    }
+}
+
+extension EnvironmentValues {
+    /// As in the Mac's own lists, the names in it step back while the window is not in front. Only the
+    /// chosen one stays, since the block under it takes some of the light behind it already.
+    var inkOfTheList: Color { controlActiveState == .inactive ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink }
 }
 
 // MARK: - Places
@@ -184,13 +248,20 @@ private struct PlaceRows: View {
     var body: some View {
         VStack(spacing: 2) {
             ForEach(Place.allCases, id: \.self) { place in
-                PlaceRow(title: title(of: place), isChosen: window.page == page(of: place)) {
+                PlaceRow(title: title(of: place), isChosen: isOpen(place)) {
                     open(place)
                 } icon: {
                     icon(of: place)
                 }
             }
         }
+    }
+
+    /// While the list shows what a search found, no place is marked. The numbers belong to Home,
+    /// where they are opened.
+    private func isOpen(_ place: Place) -> Bool {
+        guard window.search.isBlank else { return false }
+        return window.page == page(of: place) || place == .home && window.page == .numbers
     }
 
     private func title(of place: Place) -> String {
@@ -219,8 +290,7 @@ private struct PlaceRows: View {
     }
 
     private func open(_ place: Place) {
-        // Settings opens at its start. Clicked again, it stays where it is read.
-        if place == .settings, window.page != .settings {
+        if place == .settings {
             window.openSettings(.dictation)
         } else {
             window.go(to: page(of: place))
@@ -236,18 +306,20 @@ private struct PlaceRow<Icon: View>: View {
     @ViewBuilder let icon: () -> Icon
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
+    @Environment(\.inkOfTheList) private var inkOfTheList
+    private var ink: Color { isChosen ? Bauspiel.Palette.ink : inkOfTheList }
 
     var body: some View {
         Button(action: act) {
             HStack(spacing: 12) {
                 icon()
-                Text(title).written(WindowType.button).lineLimit(1)
+                Text(title).written(WindowType.button, ink).lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(Bauspiel.Palette.ink)
+            .foregroundStyle(ink)
             .padding(.horizontal, 12)
-            .frame(height: WindowSize.row)
-            .background { RaisedGround(isChosen: isChosen, isHovered: isHovered) }
+            .frame(height: 32)
+            .background { RowBlock(isChosen: isChosen, isHovered: isHovered) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

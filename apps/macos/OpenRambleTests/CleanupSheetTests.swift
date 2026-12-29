@@ -32,7 +32,7 @@ final class CleanupSheetTests: XCTestCase {
                 let view = CleanupSheet(review: review, words: words, copy: {
                     XCTFail("Rendering called Copy draft")
                     return false
-                }).environment(\.colorScheme, scheme)
+                }).background(Bauspiel.Palette.sheet).environment(\.colorScheme, scheme)
                 let host = NSHostingView(rootView: view)
                 host.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
                 host.frame = NSRect(origin: .zero, size: host.fittingSize)

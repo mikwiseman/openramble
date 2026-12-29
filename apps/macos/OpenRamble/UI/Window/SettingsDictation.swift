@@ -1,18 +1,29 @@
 import DictationCore
 import SwiftUI
 
-// The rows of the first group: how a dictation starts, who is heard, and where
-// the words go.
+// How a dictation starts, who is heard, and where the words go.
 
 struct KeyRow: View {
     var state: AppState
 
     var hint: String {
-        state.hotkeyWarning ?? L10n.mac("Press it twice to talk without holding it. Press once more to finish.")
+        if macUsesItToo { return L10n.mac("Your Mac uses this key too.") }
+        return state.hotkeyWarning ?? L10n.mac("Press it twice to talk without holding it. Press once more to finish.")
+    }
+
+    /// macOS opens something of its own with this key. The Mac's settings can take it off the key.
+    private var macUsesItToo: Bool {
+        guard let warning = state.hotkeyWarning else { return false }
+        return warning != HotkeyAdvice.warning(for: state.hotkey, fnUsage: .doNothing)
     }
 
     var body: some View {
         SettingRow(title: Setting.key.title, hint: hint) {
+            if macUsesItToo {
+                Button(L10n.tr("Keyboard settings…"), action: state.openKeyboardSettings)
+                    .buttonStyle(.pill)
+                    .help(state.hotkeyWarning ?? "")
+            }
             ChoiceWord(
                 name: Setting.key.title,
                 options: DictationHotkey.allCases,
@@ -65,6 +76,9 @@ struct MicrophoneRow: View {
     /// The system is asked when something is plugged in, not while the row is
     /// drawn.
     @State private var microphones = Microphones()
+    /// The level was low or asked for. It then stays, so that it does not go away under the
+    /// pointer that turns it up.
+    @State private var showsLevel = false
 
     #if arch(arm64) && RAMBLE_THREE_MIC_TRIAL
     private var idle: Bool {
@@ -81,17 +95,18 @@ struct MicrophoneRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             choice
-            if let level = microphones.level {
-                SettingRow(title: MicrophoneLevelSlider.title(), hint: microphones.isLow ? level.advice : nil) {
+            if let level = microphones.level, showsLevel {
+                SettingRow(title: microphones.isLow ? L10n.mac("Your microphone is very quiet.") : MicrophoneLevelSlider.title()) {
                     if level.canBeSet {
                         MicrophoneLevelSlider(microphones: microphones, level: level)
-                    } else if microphones.isLow {
+                    } else {
                         Button(L10n.tr("Open System Settings")) { microphones.turnUp() }.buttonStyle(.pill)
                     }
                 }
             }
         }
         .watches(microphones, of: state)
+        .onChange(of: microphones.isLow, initial: true) { _, isLow in if isLow { showsLevel = true } }
     }
 
     private var choice: some View {
@@ -106,6 +121,9 @@ struct MicrophoneRow: View {
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
+                if microphones.level != nil {
+                    Section { Toggle(MicrophoneLevelSlider.title(), isOn: $showsLevel) }
+                }
                 #if arch(arm64) && RAMBLE_THREE_MIC_TRIAL
                 if let test = state.testMicrophones, state.threeMicProvider?.joinMode() == .live {
                     let chosen = test.choice ?? ThreeMicSettings.isEnabled(in: state.defaults)
@@ -126,8 +144,7 @@ struct MicrophoneRow: View {
 
 // MARK: - Who is heard
 
-/// Choices in the "Who Ramble listens to" menu, shared by `HearsRow` and Settings search
-/// so a new choice is searchable automatically.
+/// The two ways to listen, by the names they have everywhere.
 enum HearsChoice: CaseIterable, Identifiable, Sendable {
     case onlyMe
     case everyone
@@ -145,59 +162,11 @@ enum HearsChoice: CaseIterable, Identifiable, Sendable {
     static func teachTitle(language: AppLanguage? = nil) -> String {
         L10n.mac("Add my voice…", language: language)
     }
-
-    static func menuTitles(language: AppLanguage? = nil) -> [String] {
-        allCases.map { $0.title(language: language) } + [teachTitle(language: language)]
-    }
 }
 
-struct HearsRow: View {
-    var state: AppState
-    let window: WindowModel
-
-    var body: some View {
-        let hint = state.isVoiceLockActive && state.diarizationModelState.isReady
-            ? L10n.mac(
-                "“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices.",
-                HearsChoice.onlyMe.title()
-            )
-            : nil
-        SettingRow(title: Setting.whoIsHeard.title, hint: hint) {
-            // What is true now: on without a voice, the lock leaves nobody out.
-            ChangeWord(value: currentChoice.title(), name: Setting.whoIsHeard.title) {
-                ForEach(HearsChoice.allCases) { option in
-                    choice(option)
-                }
-                Divider()
-                Button(HearsChoice.teachTitle()) { window.go(to: .teachVoice) }
-                    .disabled(!state.isDiarizationModelAvailable)
-            }
-            .disabled(!canChange)
-        }
-    }
-
-    private var currentChoice: HearsChoice {
-        state.isVoiceLockActive ? .onlyMe : .everyone
-    }
-
-    /// Not in the middle of a dictation, which has begun with one of the two.
-    private var canChange: Bool {
-        state.dictationState == .idle && (state.isDiarizationModelAvailable || state.voiceLockEnabled)
-    }
-
-    private func choice(_ option: HearsChoice) -> some View {
-        Toggle(option.title(), isOn: Binding(
-            get: { state.isVoiceLockActive == option.isOnlyMe },
-            // A voice that nobody has taught yet is taught first.
-            set: { _ in if state.writeOnlyMe(option.isOnlyMe) { window.go(to: .teachVoice) } }
-        ))
-    }
-}
-
-/// Items in the "My voice" row and menu, shared with Settings search.
+/// What can be done with the voice that Ramble knows, shared with Settings search.
 enum VoiceMenuChoice: CaseIterable, Sendable {
-    case teach
-    case knowsIt
+    case teachFirst
     case teachAgain
     case whisperFirst
     case whisperAgain
@@ -207,10 +176,9 @@ enum VoiceMenuChoice: CaseIterable, Sendable {
 
     func title(language: AppLanguage? = nil) -> String {
         switch self {
-        case .teach: L10n.tr("Add my voice", language: language)
-        case .knowsIt: L10n.mac("Ramble knows it", language: language)
-        case .teachAgain: L10n.mac("Read the lines again…", language: language)
-        case .whisperFirst: L10n.mac("Add my whisper…", language: language)
+        case .teachFirst: L10n.tr("Add my voice", language: language)
+        case .teachAgain: L10n.mac("Learn again", language: language)
+        case .whisperFirst: L10n.mac("Add my whisper", language: language)
         case .whisperAgain: L10n.mac("Whisper again…", language: language)
         case .removeWhisper: L10n.mac("Remove whisper", language: language)
         case .removeOtherLanguage: L10n.mac("Remove other language", language: language)
@@ -219,30 +187,63 @@ enum VoiceMenuChoice: CaseIterable, Sendable {
     }
 }
 
+/// "Only me", the same switch as on Home, with what it cannot do.
+struct OnlyMeRow: View {
+    var state: AppState
+    let window: WindowModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if state.has(.onlyMe) {
+                SettingRow(
+                    title: Setting.whoIsHeard.title,
+                    hint: L10n.mac("Leaves out most of what others say, but someone else’s whisper can get in.")
+                ) { turn }
+            } else {
+                SettingRow(title: Setting.whoIsHeard.title, hint: L10n.tr("Unavailable on this Mac")) { EmptyView() }
+            }
+            // With the lips on, their own row has the button for it.
+            if state.isVoiceLockActive, state.lipReaderDownload == nil, state.voicePack.summary.showsQuietRow {
+                VoicePackQuietRow(controller: state.voicePack)
+                    .environment(\.pillsLieFlat, true)
+                    .environment(\.isInSettingRow, true)
+                    .padding(.vertical, 8)
+                    .overlay(alignment: .bottom) { Hairline() }
+            }
+        }
+    }
+
+    /// A voice that nobody has taught yet is taught first.
+    private var turn: some View {
+        Toggle(Setting.whoIsHeard.title, isOn: Binding(
+            get: { state.isOn(.onlyMe) },
+            set: { if let first = state.turn(.onlyMe, on: $0) { window.carryOut(first) } }
+        ))
+        .toggleStyle(BlockSwitchStyle())
+        .labelsHidden()
+        // Not in the middle of a dictation, which has begun with one of the two.
+        .disabled(state.dictationState != .idle)
+    }
+}
+
+/// What Ramble knows about the voice, with the one thing that comes next. The rest is behind three
+/// dots.
 struct VoiceRow: View {
     var state: AppState
     let window: WindowModel
     @State private var asksToForget = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SettingRow(title: Setting.voice.title, hint: hint) {
-                if !state.isDiarizationModelAvailable {
-                    RowFact(L10n.tr("Unavailable on this Mac"))
-                } else if let model {
-                    modelControl(model)
-                } else {
-                    voiceControl
-                }
-                // What was learned can be deleted in every state.
-                if hasVoice, !isKnownWord { MoreMenu(kind: .quiet) { forget } }
+        SettingRow(title: Setting.voice.title, hint: hint) {
+            // What was learned can be deleted in every state.
+            if hasVoice { rest }
+            if let model {
+                modelControl(model)
+            } else if let verb {
+                Button(verb.title()) { act(verb) }
+                    .buttonStyle(.pill)
+                    .help(verb == .whisperFirst ? L10n.tr("Add your whisper, and Ramble understands it better when others talk.") : "")
             }
-            // With the lips on, their own row has the button for it.
-            if model == nil, state.isVoiceLockActive, state.lipReaderDownload == nil, state.voicePack.summary.showsQuietRow {
-                VoicePackQuietRow(controller: state.voicePack)
-                    .padding(.bottom, 10)
-            }
-            WhisperRow(state: state, window: window)
         }
         .saysAloud(state.problem(of: .forgetMyVoice))
         .confirmationDialog(
@@ -260,61 +261,49 @@ struct VoiceRow: View {
         .onChange(of: state.isVoiceLockActive) { state.refreshCleanerNeedsLesson() }
     }
 
-    @ViewBuilder
-    private var voiceControl: some View {
-        if knowledge == .all {
-            if state.cleanerNeedsLesson {
-                Button(VoiceMenuChoice.teachAgain.title()) {
-                    state.pendingVoiceLockExtraMark = nil
-                    window.go(to: .teachVoice)
+    /// What comes next: the voice, then the whisper, then both once more.
+    private var verb: VoiceMenuChoice? {
+        guard state.isDiarizationModelAvailable else { return nil }
+        guard knowledge == .all else { return .teachFirst }
+        return !state.cleanerNeedsLesson && showsMissingWhisperHint ? .whisperFirst : .teachAgain
+    }
+
+    private var rest: some View {
+        MoreMenu(kind: .quiet, name: Setting.voice.title) {
+            if knowledge == .all, model == nil {
+                if verb == .whisperFirst {
+                    choice(.teachAgain)
+                } else {
+                    choice(state.hasWhisperedVoiceMark ? .whisperAgain : .whisperFirst)
                 }
-                .buttonStyle(.pill)
-            } else if showsMissingWhisperHint {
-                Button(L10n.mac("Add my whisper")) {
-                    openExtra(.whispered)
-                }
-                .buttonStyle(.pill)
-            }
-            ChangeWord(value: VoiceMenuChoice.knowsIt.title(), name: Setting.voice.title) {
-                Button(VoiceMenuChoice.teachAgain.title()) {
-                    state.pendingVoiceLockExtraMark = nil
-                    window.go(to: .teachVoice)
-                }
-                Button(
-                    state.hasWhisperedVoiceMark
-                        ? VoiceMenuChoice.whisperAgain.title()
-                        : VoiceMenuChoice.whisperFirst.title()
-                ) {
-                    openExtra(.whispered)
-                }
-                if state.hasWhisperedVoiceMark {
-                    Button(VoiceMenuChoice.removeWhisper.title()) { _ = state.removeVoiceLockMark(.whispered) }
-                }
-                if state.hasOtherLanguageVoiceMark {
-                    Button(VoiceMenuChoice.removeOtherLanguage.title()) { _ = state.removeVoiceLockMark(.otherLanguage) }
-                }
+                if state.hasWhisperedVoiceMark { choice(.removeWhisper) }
+                if state.hasOtherLanguageVoiceMark { choice(.removeOtherLanguage) }
                 if let door = gameDoor {
                     Button { window.go(to: .game) } label: { Text(verbatim: door) }
                 }
                 Divider()
-                forget
             }
-        } else {
-            Button(VoiceMenuChoice.teach.title()) {
-                state.pendingVoiceLockExtraMark = nil
-                window.go(to: .teachVoice)
-            }
-            .buttonStyle(.pill)
+            choice(.forget)
         }
     }
 
-    private func openExtra(_ mode: VoiceLockExtraMark) {
-        state.pendingVoiceLockExtraMark = mode
-        window.go(to: .teachVoice)
+    private func choice(_ one: VoiceMenuChoice) -> some View {
+        Button(one.title(), role: one == .forget ? .destructive : nil) { act(one) }
     }
 
-    private var forget: some View {
-        Button(VoiceMenuChoice.forget.title(), role: .destructive) { asksToForget = true }
+    private func act(_ one: VoiceMenuChoice) {
+        switch one {
+        case .teachFirst, .teachAgain: teach(nil)
+        case .whisperFirst, .whisperAgain: teach(.whispered)
+        case .removeWhisper: _ = state.removeVoiceLockMark(.whispered)
+        case .removeOtherLanguage: _ = state.removeVoiceLockMark(.otherLanguage)
+        case .forget: asksToForget = true
+        }
+    }
+
+    private func teach(_ mark: VoiceLockExtraMark?) {
+        state.pendingVoiceLockExtraMark = mark
+        window.go(to: .teachVoice)
     }
 
     private var gameDoor: String? {
@@ -354,8 +343,6 @@ struct VoiceRow: View {
         state.voiceLockProfile != nil || !state.voiceLockProfiles.isEmpty || state.problem(of: .forgetMyVoice) != nil
     }
 
-    private var isKnownWord: Bool { state.isDiarizationModelAvailable && model == nil && knowledge == .all }
-
     /// The small model that tells voices apart, while it is missing.
     private var model: ModelStatus.Supplement? {
         guard state.isDiarizationModelAvailable, VoiceModelPlan.isShown(
@@ -377,36 +364,23 @@ struct VoiceRow: View {
         )
     }
 
-    private var hint: String? {
+    /// What Ramble knows about the voice, or what it needs first.
+    var hint: String {
         if let problem = state.problem(of: .forgetMyVoice) { return problem }
-        guard state.isDiarizationModelAvailable else { return nil }
-        if model != nil { return [modelHint, whereWordsWait].joined(separator: "\n") }
+        guard state.isDiarizationModelAvailable else { return L10n.tr("Unavailable on this Mac") }
+        if model != nil { return [modelHint, whereWordsWait].compactMap(\.self).joined(separator: ". ") }
         switch knowledge {
         case .all:
-            var lines = [knownHint]
-            if showsMissingWhisperHint {
-                lines.append(L10n.tr("Add your whisper, and Ramble understands it better when others talk."))
-            }
             if state.cleanerNeedsLesson {
-                lines.append(L10n.mac("To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds."))
+                return L10n.mac("To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds.")
             }
-            return lines.joined(separator: "\n")
-        case .nothing: return hasVoice ? L10n.mac("Kept only on this Mac") : nil
+            return state.hasWhisperedVoiceMark
+                ? L10n.mac("Ramble knows your voice and your whisper.")
+                : L10n.mac("Ramble knows your voice.")
+        case .nothing:
+            return L10n.mac("First read a few lines aloud, so that Ramble knows you.")
         case let .part(learned, needed):
             return L10n.mac("Learning your voice: %@ of %@ seconds.", String(learned), String(needed))
-        }
-    }
-
-    private var knownHint: String {
-        switch (state.hasWhisperedVoiceMark, state.hasOtherLanguageVoiceMark) {
-        case (true, true):
-            L10n.mac("Voice, whisper and other language. Kept only on this Mac.")
-        case (true, false):
-            L10n.mac("Voice and whisper. Kept only on this Mac.")
-        case (false, true):
-            L10n.mac("Voice and other language. Kept only on this Mac.")
-        case (false, false):
-            L10n.mac("Kept only on this Mac")
         }
     }
 
@@ -420,16 +394,16 @@ struct VoiceRow: View {
 
     /// Without the model the voice cannot be checked, and then the words are
     /// held back instead of written.
-    private var whereWordsWait: String {
-        guard state.voiceLockEnabled, state.knowsVoice else { return L10n.tr("Dictation keeps working without it.") }
+    private var whereWordsWait: String? {
+        guard state.voiceLockEnabled, state.knowsVoice else { return nil }
         return state.historyRetention == .never
             ? L10n.tr("Until then, your dictations wait in the menu under Recovered Recordings.")
             : L10n.mac("Until then, your dictations wait in Ramble.")
     }
 }
 
-/// Nobody has to teach a whisper or to switch it on. It is said how it goes, where it
-/// can be tried, and what makes it better while that isn't here.
+/// Nobody has to teach a whisper or to switch it on. It is said how it goes, and here it can be
+/// tried.
 struct WhisperRow: View {
     var state: AppState
     let window: WindowModel
@@ -438,24 +412,11 @@ struct WhisperRow: View {
         if state.aroundFacts.isReady {
             SettingRow(
                 title: L10n.mac("Whisper"),
-                hint: [
-                    L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)),
-                    english.map { _ in L10n.mac("English whispers come out best with “%@”.", SecondEarWords.title(for: [.english])) },
-                ].compactMap(\.self).joined(separator: "\n")
+                hint: L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false))
             ) {
-                if let english, !state.lipsHelp.bringsTheEnglish {
-                    Button(L10n.mac("Download · %@ MB", String(english))) { state.switchOnModel(for: .english) }
-                        .buttonStyle(.pill)
-                }
                 TryItButton(state: state, window: window, scene: .whisper)
             }
         }
-    }
-
-    /// The size of the better English where this Mac could have it and nobody asked for it.
-    private var english: Int? {
-        guard state.voicePack.canHave(.englishHelper), state.voicePack.model(for: .english) == .off else { return nil }
-        return state.voicePack.megabytes(for: .english)
     }
 }
 
@@ -476,7 +437,7 @@ struct TryItButton: View {
     }
 }
 
-/// The switch, and beside it the one thing that the lips wait for.
+/// The switch, and beside it the one thing that the lips wait for. The rest is behind three dots.
 struct ReadsMyLipsRow: View {
     var state: AppState
     let window: WindowModel
@@ -486,29 +447,31 @@ struct ReadsMyLipsRow: View {
         let problem = state.problem(of: .forgetLips)
         let forgetsSums = state.canForgetLips
         let help = state.lipsHelp
-        SettingRow(
-            title: Setting.readsMyLips.title,
-            hint: problem ?? help.words(refusal: state.lipsCameraRefusal)
-                ?? ReadsMyLipsCopy.hint(learns: state.canLearnLipsFromDictations && state.lipsMayLearn == true)
-        ) {
+        SettingRow(title: Setting.readsMyLips.title, hint: hint) {
             if case let .fetching(download) = help {
                 RowProgress(name: Setting.readsMyLips.title, fraction: download.fraction, label: download.label)
             }
-            LipsButton(state: state, window: window, help: help)
             // Whoever once said no is asked again.
-            if state.canLearnLipsFromDictations, state.lipsMayLearn == false, state.isOn(.lips) {
-                Button(Setting.learnMyLips.title) { state.lipsMayLearn = nil }.buttonStyle(.pill)
+            let mayAskAgain = state.canLearnLipsFromDictations && state.lipsMayLearn == false && state.isOn(.lips)
+            let hasLearned = forgetsSums || state.knowsYourMouth
+            if mayAskAgain || hasLearned {
+                MoreMenu(kind: .quiet, name: Setting.readsMyLips.title) {
+                    if mayAskAgain { Button(Setting.learnMyLips.title) { state.lipsMayLearn = nil } }
+                    if hasLearned {
+                        Button(L10n.mac("Delete what it learned…"), role: .destructive) {
+                            if forgetsSums { asksToForget = true } else { state.forgetYourMouth() }
+                        }
+                    }
+                }
             }
-            if forgetsSums || state.knowsYourMouth {
-                Button(L10n.tr("Delete")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
-                    .buttonStyle(.pill)
-            }
+            LipsButton(state: state, window: window, help: help)
             // The same switch as on Home, where its question is.
             Toggle(Setting.readsMyLips.title, isOn: Binding(
                 get: { state.isOn(.lips) }, set: { if let first = state.turn(.lips, on: $0) { window.carryOut(first) } }
             ))
                 .toggleStyle(BlockSwitchStyle())
                 .labelsHidden()
+                .help(ReadsMyLipsCopy.how())
         }
         .saysAloud(problem)
         .confirmationDialog(
@@ -521,6 +484,16 @@ struct ReadsMyLipsRow: View {
         } message: {
             Text(L10n.mac("What it learned about your lips is deleted from this Mac."))
         }
+    }
+
+    /// What the lips are for or wait for. While Ramble learns them, what it keeps of them stands
+    /// under it.
+    var hint: String {
+        if let problem = state.problem(of: .forgetLips) { return problem }
+        let first = state.lipsHelp.words(refusal: state.lipsCameraRefusal)
+            ?? L10n.mac("Uses the camera to understand your whisper in English.")
+        let learns = state.canLearnLipsFromDictations && state.lipsMayLearn == true
+        return learns ? "\(first)\n\(ReadsMyLipsCopy.learns())" : first
     }
 }
 
@@ -536,8 +509,9 @@ struct LearnMyLipsRow: View {
             hint: problem ?? LearnMyLipsCopy.settingsHint(for: summary)
         ) {
             if summary.hasAnyStoredSums {
-                Button(L10n.tr("Delete")) { asksToForget = true }
-                    .buttonStyle(.pill)
+                MoreMenu(kind: .quiet, name: Setting.learnMyLips.title) {
+                    Button(L10n.mac("Delete what it learned…"), role: .destructive) { asksToForget = true }
+                }
             }
             if state.showsLearnMyLipsSetting {
                 Toggle(Setting.learnMyLips.title, isOn: state.binding(\.learnsYourLipsEnabled))
@@ -606,7 +580,7 @@ struct WindowSizeRow: View {
 
     /// Who makes it tiny should not have to fear missing something.
     private var hint: String? {
-        state.overlaySize == .normal ? nil : L10n.mac("It gets bigger when you need to do something")
+        state.overlaySize == .normal ? nil : L10n.mac("It gets bigger when you need to do something.")
     }
 }
 

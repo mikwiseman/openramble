@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Viene registrato solo il tuo microfono";
 "Only your microphone was recorded. The others in this call weren’t." = "È stato registrato solo il tuo microfono. Gli altri in questa chiamata no.";
 "Open System Settings" = "Apri Impostazioni di Sistema";
-"Opens screen recording choices" = "Apre le opzioni di registrazione dello schermo";
 "Opens the folder with the saved sound" = "Apre la cartella con l’audio salvato";
 "Others" = "Altri";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, ottimizzato a partire da Parakeet Ultra © Moondream e Parakeet TDT 0.6B v3 © NVIDIA, con licenza CC BY-SA 4.0.";
@@ -428,7 +427,7 @@
 "Transcribing, %@ percent done." = "Trascrizione al %@ per cento.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Per dettare o registrare in ebraico, passa alla tastiera ebraica. Quando importi un file, ti viene chiesto in che lingua è.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Ora puoi trascrivere in ebraico i file che importi. Per dettare o registrare in ebraico, aggiungi la tastiera ebraica e passa a quella.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Facoltativo. Per dettare in ebraico, passa alla tastiera ebraica. Funziona anche con i file audio.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Per dettare in ebraico, passa alla tastiera ebraica.";
 "Allowed" = "Consentito";
 "Copied" = "Copiato";
 "Version copied" = "Versione copiata";
@@ -596,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Separa la tua voce dalle altre su questo Mac.";
 "Show Ramble in" = "Mostra Ramble in";
 "Show support folder" = "Mostra cartella di supporto";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Quello che dici diventa testo su questo Mac, non su internet. Ramble va online solo per gli aggiornamenti e per i download che chiedi tu. Se aggiungi un altro dispositivo, i due si collegano solo tramite la tua rete.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Quello che dici diventa testo su questo Mac, non su internet. Ramble va online solo per gli aggiornamenti e per i download che chiedi tu.";
 "Speech model installation failed" = "Installazione del modello vocale non riuscita";
 "Speech model installation failed. %@" = "Installazione del modello vocale non riuscita. %@";
 "Speech model needs repair" = "Il modello vocale va riparato";
@@ -735,7 +734,7 @@
 "I talk, Ramble types, and the room stays out of it." = "Io parlo, Ramble scrive e la stanza resta fuori.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Questa è la mia voce in un giorno normale, a un ritmo normale.";
 "When someone else speaks, leave their words where they are." = "Quando parla qualcun altro, lascia le sue parole dove sono.";
-" (Settings → General → Show support folder)." = " (Impostazioni → Generali → Mostra cartella di supporto).";
+" (Settings → Advanced → Show support folder)." = " (Impostazioni → Avanzate → Mostra cartella di supporto).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ora Ramble non distingue la tua voce dalle altre. Controlla “La mia voce” in Impostazioni.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nessuna parola riconosciuta. L'audio resta solo finché non esci da Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nessuna parola riconosciuta. L'audio è in Ramble.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble distingue meglio un sussurro se prima leggi ad alta voce ancora una volta. Ci vogliono circa 15 secondi.";
 "Read aloud first" = "Leggi prima ad alta voce";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Leggi nell’altra tua lingua, come parli di solito. Ci vogliono circa 10 secondi.";
-"Read it in your other language" = "Leggi nell’altra lingua";
-"Read your other language again" = "Leggi di nuovo nell’altra lingua";
 "Remove other language" = "Rimuovi l’altra lingua";
 "Remove whisper" = "Rimuovi il sussurro";
 "Skip" = "Salta";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Parla nell’altra tua lingua: leggi qualcosa qui intorno o racconta cosa hai fatto oggi.";
 "This is my quiet voice, late at night or close to the screen." = "Questa è la mia voce bassa, a tarda notte o vicino allo schermo.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Per escludere le altre voci, Ramble deve sentirti leggere ancora una volta. Ci vogliono 15 secondi.";
-"Voice and other language. Kept only on this Mac." = "Voce e altra lingua. Conservate solo su questo Mac.";
-"Voice and whisper. Kept only on this Mac." = "Voce e sussurro. Conservati solo su questo Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Voce, sussurro e altra lingua. Conservati solo su questo Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "Quando sussurro tra me e me, tieni le mie parole e lascia la stanza fuori.";
 "Whisper a little closer to the microphone." = "Sussurra un po’ più vicino al microfono.";
 "Whisper again" = "Sussurra di nuovo";

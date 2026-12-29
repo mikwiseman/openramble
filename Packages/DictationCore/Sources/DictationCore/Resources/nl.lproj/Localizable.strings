@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Alleen je microfoon wordt opgenomen";
 "Only your microphone was recorded. The others in this call weren’t." = "Alleen je microfoon is opgenomen. De anderen in dit gesprek niet.";
 "Open System Settings" = "Open Systeeminstellingen";
-"Opens screen recording choices" = "Opent de opties voor schermopname";
 "Opens the folder with the saved sound" = "Opent de map met het bewaarde geluid";
 "Others" = "Anderen";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, verfijnd op basis van Parakeet Ultra © Moondream en Parakeet TDT 0.6B v3 © NVIDIA, gelicentieerd onder CC BY-SA 4.0.";
@@ -428,7 +427,7 @@
 "Transcribing, %@ percent done." = "Transcriberen, %@ procent klaar.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Wil je in het Hebreeuws dicteren of opnemen? Zet je toetsenbord op Hebreeuws. Bij een geïmporteerd bestand wordt gevraagd welke taal het is.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Ramble kan bestanden nu in het Hebreeuws transcriberen. Voeg het Hebreeuwse toetsenbord toe en schakel ernaar over om te dicteren of op te nemen.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Optioneel. Zet je toetsenbord op Hebreeuws om in het Hebreeuws te dicteren. Werkt ook voor audiobestanden.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Zet je toetsenbord op Hebreeuws om in het Hebreeuws te dicteren.";
 "Allowed" = "Toegestaan";
 "Copied" = "Gekopieerd";
 "Version copied" = "Versie gekopieerd";
@@ -596,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Scheidt jouw stem van anderen op deze Mac.";
 "Show Ramble in" = "Toon Ramble in";
 "Show support folder" = "Toon ondersteuningsmap";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Wat je zegt, wordt op deze Mac tekst, niet op internet. Ramble gaat alleen online voor updates en voor downloads waar je om vraagt. Als je nog een apparaat toevoegt, maken ze alleen via je eigen netwerk verbinding.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Wat je zegt, wordt op deze Mac tekst, niet op internet. Ramble gaat alleen online voor updates en voor downloads waar je om vraagt.";
 "Speech model installation failed" = "Installatie van spraakmodel mislukt";
 "Speech model installation failed. %@" = "Installatie van spraakmodel mislukt. %@";
 "Speech model needs repair" = "Spraakmodel moet worden hersteld";
@@ -735,7 +734,7 @@
 "I talk, Ramble types, and the room stays out of it." = "Ik praat, Ramble typt en de kamer blijft erbuiten.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Dit is mijn stem op een gewone dag, in een gewoon tempo.";
 "When someone else speaks, leave their words where they are." = "Als iemand anders praat, laat die woorden dan liggen.";
-" (Settings → General → Show support folder)." = " (Instellingen → Algemeen → Toon ondersteuningsmap).";
+" (Settings → Advanced → Show support folder)." = " (Instellingen → Geavanceerd → Toon ondersteuningsmap).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble kan jouw stem nu niet van andere stemmen onderscheiden. Kijk in Instellingen bij “Mijn stem”.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Er is niets herkend. De opname wordt alleen bewaard tot je Ramble afsluit.";
 "Nothing was recognized. The recording is in Ramble." = "Er is niets herkend. De opname staat in Ramble.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble onderscheidt fluisteren beter als je eerst nog een keer hardop leest. Dat duurt ongeveer 15 seconden.";
 "Read aloud first" = "Lees eerst hardop";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Lees voor in je andere taal, zoals je normaal praat. Dat duurt ongeveer 10 seconden.";
-"Read it in your other language" = "Lees in je andere taal";
-"Read your other language again" = "Lees opnieuw in je andere taal";
 "Remove other language" = "Verwijder andere taal";
 "Remove whisper" = "Verwijder fluisterstem";
 "Skip" = "Sla over";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Praat in je andere taal: lees iets voor uit je buurt of vertel wat je vandaag hebt gedaan.";
 "This is my quiet voice, late at night or close to the screen." = "Dit is mijn zachte stem, laat in de nacht of dicht bij het scherm.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Om andere stemmen weg te laten, moet Ramble je nog een keer horen voorlezen. Dat duurt 15 seconden.";
-"Voice and other language. Kept only on this Mac." = "Stem en andere taal. Alleen op deze Mac bewaard.";
-"Voice and whisper. Kept only on this Mac." = "Stem en fluisterstem. Alleen op deze Mac bewaard.";
-"Voice, whisper and other language. Kept only on this Mac." = "Stem, fluisterstem en andere taal. Alleen op deze Mac bewaard.";
 "When I whisper to myself, keep my words and leave the room out." = "Als ik in mezelf fluister, schrijf dan mijn woorden op zonder het geroezemoes.";
 "Whisper a little closer to the microphone." = "Fluister iets dichter bij de microfoon.";
 "Whisper again" = "Fluister opnieuw";

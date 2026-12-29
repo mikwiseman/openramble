@@ -3,8 +3,8 @@ import DictationCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// What you say and what Ramble writes for it: the names it spells the
-/// person's way and the texts it writes for a short phrase, in one list.
+/// What you say and what Ramble writes for it: the names it spells the person's way and the texts
+/// it writes for a short phrase, in one list. A click on a row puts it into the two fields.
 struct DictionaryPage: View {
     var state: AppState
     @Bindable var window: WindowModel
@@ -15,35 +15,50 @@ struct DictionaryPage: View {
     @State private var query = ""
     @State private var fresh: [String] = []
     @State private var removal: DictionaryRemoval?
+    /// The row that stands in the fields to be changed.
+    @State private var edited: DictionaryList.Row?
+    /// What stood in the fields before it, not added yet.
+    @State private var parked = DictionaryDraft()
     /// How reading or saving a file went.
     @State private var news: String?
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    private static let top = "dictionary-top"
 
     var body: some View {
-        PageScroll(spacing: 24) {
-            head
-            ForEach(problems, id: \.self) { ProblemNote($0) }
-            // A dictionary that cannot be read is said already.
-            if let news, !problems.contains(news) { ProblemNote(news) }
-            DictionaryForm(
-                draft: $window.dictionaryDraft,
-                words: state.replacements,
-                texts: state.snippets,
-                isOpen: state.isDictionaryEditable || state.areSnippetsEditable,
-                add: add
-            )
-            VStack(alignment: .leading, spacing: 12) {
-                if list.hasSearch {
-                    WellField(title: L10n.mac("Find a word"), text: $query)
+        ScrollViewReader { proxy in
+            PageScroll(spacing: 24) {
+                head.id(Self.top)
+                ForEach(problems, id: \.self) { ProblemNote($0) }
+                // A dictionary that cannot be read is said already.
+                if let news, !problems.contains(news) { ProblemNote(news) }
+                DictionaryForm(
+                    draft: $window.dictionaryDraft,
+                    words: state.replacements.filter { edited?.has($0) != true },
+                    texts: state.snippets.filter { edited?.has($0) != true },
+                    isOpen: state.isDictionaryEditable || state.areSnippetsEditable,
+                    edited: edited,
+                    cancelKey: window.key(.cancelAction),
+                    save: save,
+                    remove: { if let edited { remove(edited, only: nil) } },
+                    cancel: stopEditing
+                )
+                VStack(alignment: .leading, spacing: 12) {
+                    if list.hasSearch {
+                        WellField(title: L10n.mac("Find a word"), text: $query)
+                    }
+                    if let removal { takenAway(removal) }
+                    content(proxy)
                 }
-                if let removal { takenAway(removal) }
-                content
+                WhatYouCanSay(state: state)
+                DictionaryHabits(state: state)
             }
-            SpokenCommands()
-            DictionaryHabits(state: state)
         }
         .onChange(of: state.replacements, initial: true) { refresh() }
         .onChange(of: state.snippets) { refresh() }
         .onChange(of: query) { refresh() }
+        // The fields keep what was not added yet, and never half of a change.
+        .onDisappear(perform: stopEditing)
     }
 
     private var head: some View {
@@ -60,7 +75,7 @@ struct DictionaryPage: View {
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(_ proxy: ScrollViewProxy) -> some View {
         if list.total == 0 {
             Text(L10n.mac("Add a name that Ramble gets wrong. Or a shortcut: say “my email”, and Ramble writes your email address."))
                 .written(WindowType.lead, Bauspiel.Palette.secondary)
@@ -68,10 +83,15 @@ struct DictionaryPage: View {
         } else if list.rows.isEmpty {
             Text(L10n.tr("Nothing found")).written(WindowType.text, Bauspiel.Palette.secondary)
         } else {
-            // Hundreds of words: only the rows in sight are made.
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(list.rows) { row in
-                    DictionaryRow(row: row, canEdit: canEdit(row)) { part in remove(row, only: part) }
+            SettingsBlock {
+                // Hundreds of words: only the rows in sight are made.
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(list.rows) { row in
+                        DictionaryRow(
+                            row: row, canEdit: canEdit(row), isEdited: edited?.id == row.id,
+                            edit: { edit(row, proxy) }, remove: { part in remove(row, only: part) }
+                        )
+                    }
                 }
             }
         }
@@ -84,6 +104,7 @@ struct DictionaryPage: View {
                 .lineLimit(2)
             Button(L10n.mac("Undo")) { undo(removal) }.buttonStyle(.pill)
         }
+        .environment(\.pillsLieFlat, true)
     }
 
     private func removedLine(_ removal: DictionaryRemoval) -> String {
@@ -106,15 +127,37 @@ struct DictionaryPage: View {
 
     // MARK: What is done
 
+    private func edit(_ row: DictionaryList.Row, _ proxy: ScrollViewProxy) {
+        if edited == nil { parked = window.dictionaryDraft }
+        edited = row
+        removal = nil
+        window.dictionaryDraft = row.draft
+        // The fields are at the top, and the row can be far below them.
+        withAnimation(still ? nil : Bauspiel.Motion.move) { proxy.scrollTo(Self.top, anchor: .top) }
+    }
+
+    private func stopEditing() {
+        guard edited != nil else { return }
+        edited = nil
+        window.dictionaryDraft = parked
+        parked = DictionaryDraft()
+    }
+
     private func refresh() {
         list = DictionaryList(words: state.replacements, texts: state.snippets, fresh: fresh, query: query)
     }
 
     /// What went wrong, or nil.
-    private func add(_ draft: DictionaryDraft) -> String? {
-        guard let id = state.addToDictionary(draft) else {
+    private func save(_ draft: DictionaryDraft) -> String? {
+        let saved = if let edited {
+            state.changeInDictionary(edited, to: draft)
+        } else {
+            state.addToDictionary(draft)
+        }
+        guard let id = saved else {
             return state.lastNotice?.message ?? L10n.tr("Dictionary can't be edited")
         }
+        if edited == nil { window.dictionaryDraft = DictionaryDraft() } else { stopEditing() }
         fresh.removeAll { $0 == id }
         fresh.insert(id, at: 0)
         removal = nil
@@ -131,6 +174,7 @@ struct DictionaryPage: View {
             news = state.lastNotice?.message
             return
         }
+        stopEditing()
         news = nil
         removal = taken
         AccessibilityNotification.Announcement(removedLine(taken)).post()
@@ -192,18 +236,24 @@ struct DictionaryPage: View {
 
 // MARK: - The form
 
-/// "You say" → "Ramble writes". Return adds from either field.
+/// "You say" → "Ramble writes". Return saves from either field.
 private struct DictionaryForm: View {
     @Binding var draft: DictionaryDraft
+    /// What the dictionary has besides the row that is being changed.
     let words: [DictionaryReplacement]
     let texts: [VoiceSnippet]
     let isOpen: Bool
+    /// Without a row to change, what stands here is added.
+    let edited: DictionaryList.Row?
+    let cancelKey: KeyboardShortcut?
     /// Returns what went wrong.
-    let add: (DictionaryDraft) -> String?
+    let save: (DictionaryDraft) -> String?
+    let remove: () -> Void
+    let cancel: () -> Void
 
     enum Field: Hashable { case said, written }
 
-    /// Add was pressed: only then is a missing field worth a sentence.
+    /// The button was pressed: only then is a missing field worth a sentence.
     @State private var isAsked = false
     @State private var problem: String?
     @FocusState private var focus: Field?
@@ -219,8 +269,23 @@ private struct DictionaryForm: View {
                     .frame(width: DictionaryColumns.arrow, height: WindowSize.field)
                 DictionaryField(title: L10n.mac("Ramble writes"), text: $draft.written, lines: 8, place: .written, focus: $focus)
                     .onSubmit(submit)
-                Button(L10n.tr("Add"), action: submit)
-                    .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+                if edited == nil {
+                    Button(L10n.tr("Add"), action: submit)
+                        .buttonStyle(.pill(advice.canAdd ? .ink : .soft, height: WindowSize.pillLarge))
+                } else {
+                    Color.clear.frame(width: 0, height: 0)
+                }
+            }
+            if let edited {
+                FlowRow {
+                    Button(L10n.tr("Save"), action: submit)
+                        .buttonStyle(.pill(advice.canAdd && draft != edited.draft ? .ink : .soft))
+                    Button(L10n.tr("Remove"), action: remove).buttonStyle(.pill)
+                    Button(L10n.tr("Cancel"), action: cancel)
+                        .buttonStyle(.pill(.quiet))
+                        .keyboardShortcut(cancelKey)
+                }
+                .padding(.top, 4)
             }
             if let sentence = problem ?? hint(advice) {
                 Text(sentence)
@@ -228,11 +293,14 @@ private struct DictionaryForm: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        // One line with the fields, and flat as they are.
+        .environment(\.pillsLieFlat, true)
         .disabled(!isOpen)
         .onChange(of: draft) {
             isAsked = false
             problem = nil
         }
+        .onChange(of: edited?.id) { _, id in if id != nil { focus = .written } }
     }
 
     private func hint(_ advice: DictionaryDraft.Advice) -> String? {
@@ -251,6 +319,7 @@ private struct DictionaryForm: View {
     }
 
     private func submit() {
+        if let edited, draft == edited.draft { return cancel() }
         let advice = draft.advice(words: words, texts: texts)
         guard advice.canAdd else {
             isAsked = true
@@ -262,13 +331,12 @@ private struct DictionaryForm: View {
             announce(hint(advice))
             return
         }
-        if let failure = add(draft) {
+        if let failure = save(draft) {
             problem = failure
             announce(failure)
             return
         }
         // Ready for the next one.
-        draft = DictionaryDraft()
         focus = .said
     }
 
@@ -292,10 +360,11 @@ private struct DictionaryField: View {
             .written(WindowType.text)
             .modifier(PaleHint(isEmpty: text.isEmpty))
             .focused(focus, equals: place)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, DictionaryColumns.inset)
+            .padding(.vertical, 12)
             .frame(minHeight: WindowSize.field)
             .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
+            .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous)))
             .modifier(FocusRing(
                 shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous),
                 isShown: focus.wrappedValue == place
@@ -318,9 +387,12 @@ private struct DictionaryField: View {
 
 // MARK: - A row
 
+/// One word or text of the person. A click puts it into the fields.
 private struct DictionaryRow: View {
     let row: DictionaryList.Row
     let canEdit: Bool
+    let isEdited: Bool
+    let edit: () -> Void
     /// One way the word is said, or the whole row.
     let remove: (UUID?) -> Void
 
@@ -328,13 +400,29 @@ private struct DictionaryRow: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
+        Button(action: edit) { words }
+            .buttonStyle(.plain)
+            .disabled(!canEdit)
+            .background { RowGlow(isShown: isEdited || isHovered && canEdit, isStrong: isEdited) }
+            .overlay(alignment: .bottom) { Hairline().padding(.horizontal, DictionaryColumns.inset) }
+            .focused($isFocused)
+            .modifier(FocusRing(shape: RowGlow.ring, isShown: isFocused))
+            .onHover { isHovered = $0 }
+            .contextMenu { if canEdit { choices } }
+            .accessibilityLabel(row.said.joined(separator: ", "))
+            .accessibilityValue(row.written)
+            .accessibilityAddTraits(isEdited ? .isSelected : [])
+            .accessibilityActions { if canEdit { choices } }
+    }
+
+    private var words: some View {
         DictionaryColumns {
             Text(verbatim: row.said.joined(separator: ", "))
                 .written(WindowType.text, Bauspiel.Palette.secondary)
                 .lineLimit(2)
-                .padding(.leading, 14)
+                .padding(.leading, DictionaryColumns.inset)
             ToolIcon(symbol: "arrow.right", size: 16)
-                .foregroundStyle(Bauspiel.Palette.edge)
+                .foregroundStyle(Bauspiel.Palette.caption)
                 .frame(width: DictionaryColumns.arrow)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: row.written)
@@ -347,46 +435,12 @@ private struct DictionaryRow: View {
                         .help(L10n.tr("Changes only the spelling, not what Ramble hears"))
                 }
             }
-            .padding(.leading, 14)
-            end
+            .padding(.leading, DictionaryColumns.inset)
+            Color.clear.frame(width: DictionaryColumns.inset, height: 0)
         }
-        .padding(.vertical, 6)
-        .frame(minHeight: 48)
-        .overlay(alignment: .bottom) { Hairline() }
+        .padding(.vertical, 8)
+        .frame(minHeight: 44)
         .contentShape(.rect)
-        .onHover { isHovered = $0 }
-        .contextMenu { if canEdit { choices } }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(row.said.joined(separator: ", "))
-        .accessibilityValue(row.written)
-        .accessibilityActions { if canEdit { choices } }
-    }
-
-    /// The button is always there for the keyboard, and seen when the pointer
-    /// or the keyboard is on it.
-    @ViewBuilder
-    private var end: some View {
-        if !canEdit {
-            Color.clear.frame(width: WindowSize.pill, height: WindowSize.pill)
-        } else if row.parts.isEmpty {
-            Button { remove(nil) } label: { cross }
-                .buttonStyle(.pill(.quiet, round: true))
-                .focused($isFocused)
-                .help(L10n.tr("Remove"))
-        } else {
-            Menu { choices } label: { cross }
-                .menuStyle(.button)
-                .buttonStyle(.pill(.quiet, round: true))
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .focused($isFocused)
-                .help(L10n.tr("Remove"))
-        }
-    }
-
-    private var cross: some View {
-        ToolIcon(symbol: "xmark", size: 16)
-            .foregroundStyle(isHovered || isFocused ? Bauspiel.Palette.caption : Color.clear)
     }
 
     @ViewBuilder
@@ -407,6 +461,8 @@ private struct DictionaryRow: View {
 /// and the rows under it have the same columns.
 struct DictionaryColumns: Layout {
     static let arrow: CGFloat = 20
+    /// From the edge of a field, and of the block of rows, to its words.
+    static let inset: CGFloat = 16
     private static let gap: CGFloat = 12
     /// The written side is wider: it can be a whole address, and what ends the
     /// line stands in it.
@@ -420,7 +476,7 @@ struct DictionaryColumns: Layout {
         let size: CGSize
     }
 
-    /// Add is wider than the cross of a row, so the columns do not ask about it.
+    /// Add is wider than the end of a row, so the columns do not ask about it.
     static func widths(in width: CGFloat, end: CGFloat) -> [CGFloat] {
         let free = max(0, width - arrow - gap * 3)
         let said = free / (1 + share)
@@ -457,46 +513,58 @@ struct DictionaryColumns: Layout {
 
 // MARK: - What Ramble understands without being taught
 
-/// The commands in the columns of the list, because they are the same thing:
-/// something is said and Ramble does something for it.
-private struct SpokenCommands: View {
+/// One quiet row that opens what everybody can say. These are not the person's own words, and
+/// they do not look like them.
+private struct WhatYouCanSay: View {
+    var state: AppState
+    @State private var isOpen = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(L10n.tr("Spoken commands"))
-                .written(WindowType.textStrong)
-                .accessibilityAddTraits(.isHeader)
-            Text(L10n.tr("These work when you speak English or Russian. So does leaving out “um” and repeated words."))
-                .written(WindowType.small, Bauspiel.Palette.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 6)
-                .padding(.bottom, 8)
-            command(L10n.tr("“Scratch that”"), L10n.mac("Deletes what you just said"))
-            command(L10n.tr("“New line”"), L10n.mac("Starts a new line"))
-            command(L10n.tr("“New paragraph”"), L10n.mac("Starts a new paragraph"))
-            command(L10n.tr("“Bullet point”"), L10n.mac("Adds a bullet point"))
-            command(L10n.tr("“Send it”"), L10n.mac("Presses Return, in the apps you choose"))
+        SettingsBlock {
+            DoorRow(
+                title: L10n.mac("What you can say"), hint: L10n.mac("New lines, lists and taking something back"),
+                isOpen: isOpen
+            ) {
+                withAnimation(still ? nil : Bauspiel.Motion.move) { isOpen.toggle() }
+            }
+            if isOpen { sentences.transition(.opacity) }
         }
     }
 
-    private func command(_ said: String, _ done: String) -> some View {
-        DictionaryColumns {
-            Text(verbatim: said)
+    private var sentences: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 24, verticalSpacing: 12) {
+                line(L10n.tr("“Scratch that”"), L10n.mac("Deletes what you just said"))
+                line(L10n.tr("“New line”"), L10n.mac("Starts a new line"))
+                line(L10n.tr("“New paragraph”"), L10n.mac("Starts a new paragraph"))
+                line(L10n.tr("“Bullet point”"), L10n.mac("Adds a bullet point"))
+                line(L10n.tr("“Send it”"), L10n.mac("Presses Return, in the apps you choose"))
+                ForEach(MainSwitch.allCases.filter { state.has($0) }) { one in
+                    line(quoted(one.saying(turnsOn: true)), one.howToTurnOff())
+                }
+            }
+            Text(L10n.tr("These work when you speak English or Russian. So does leaving out “um” and repeated words."))
+                .written(WindowType.small, Bauspiel.Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DictionaryColumns.inset)
+    }
+
+    private func line(_ said: String, _ done: String) -> some View {
+        GridRow {
+            Text(verbatim: said).written(WindowType.text).fixedSize()
+            Text(verbatim: done)
                 .written(WindowType.text, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 14)
-            ToolIcon(symbol: "arrow.right", size: 16)
-                .foregroundStyle(Bauspiel.Palette.edge)
-                .frame(width: DictionaryColumns.arrow)
-            Text(verbatim: done)
-                .written(WindowType.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 14)
-            Color.clear.frame(width: WindowSize.pill, height: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 6)
-        .frame(minHeight: 48)
-        .overlay(alignment: .bottom) { Hairline() }
-        .accessibilityElement(children: .combine)
+    }
+
+    private func quoted(_ words: String) -> String {
+        let locale = L10n.shared.language.locale
+        return (locale.quotationBeginDelimiter ?? "“") + words + (locale.quotationEndDelimiter ?? "”")
     }
 }
 
@@ -506,16 +574,16 @@ private struct DictionaryHabits: View {
     var state: AppState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SwitchRow(title: L10n.mac("Learn from the words I correct"), isOn: state.binding(\.learnFromEdits))
-            SwitchRow(
-                title: L10n.mac("Read the text where I dictate, to spell names right"),
-                isOn: state.binding(\.useFieldContext)
-            )
-            Text(L10n.tr("Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac."))
-                .written(WindowType.small, Bauspiel.Palette.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
+        SettingsBlock {
+            Group {
+                SwitchRow(title: L10n.mac("Learn from the words I correct"), isOn: state.binding(\.learnFromEdits))
+                SwitchRow(
+                    title: L10n.mac("Read the text where I dictate, to spell names right"),
+                    hint: L10n.tr("Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac."),
+                    isOn: state.binding(\.useFieldContext)
+                )
+            }
+            .padding(.horizontal, DictionaryColumns.inset)
         }
     }
 }

@@ -19,6 +19,8 @@ enum WindowRequest: Equatable {
     case setting(Setting)
     /// The Record button, which asks something before it starts.
     case recordButton
+    /// Show the list, or hide it.
+    case turnTheList
 }
 
 extension WindowRequest {
@@ -46,7 +48,7 @@ extension WindowModel {
     /// or with the window closed.
     func carryOut(_ request: WindowRequest, from visit: WindowVisit? = nil) {
         switch request {
-        case .asItIs, .recordButton, .voiceControl, .whatsNew: break
+        case .asItIs, .recordButton, .voiceControl, .whatsNew, .turnTheList: break
         case .page, .settings, .setting, .tryIt, .askAboutLips: putListAway()
         }
         switch request {
@@ -67,6 +69,8 @@ extension WindowModel {
         case let .setting(setting): openSettings(setting.group, at: setting)
         // A page without the button or its own sheet would leave the question unseen.
         case .recordButton: if !page.showsRecordQuestion { leave() }
+        // Whoever asks for it out of a closed window wants the window.
+        case .turnTheList: if visit == nil { turnTheList() }
         }
     }
 }

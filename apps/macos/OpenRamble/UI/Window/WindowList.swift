@@ -156,6 +156,14 @@ extension RecordingPlayer {
 }
 
 extension WindowModel {
+    /// Whether Record lies at the foot of the list. Some pages have none, and on the page of the
+    /// recording that runs it is the dock.
+    func hasRecordOnTheList(_ state: AppState, _ shape: WindowShape) -> Bool {
+        guard page.hasRecordButton else { return false }
+        guard shape.isListBeside, let live = state.liveRecording?.id else { return true }
+        return page.open != live
+    }
+
     /// The list as the tabs and the search leave it.
     func listContents(of dictations: [HistoryEntry], _ recordings: [MeetingRecordingMetadata]) -> ListContents {
         ListIndex.contents(
@@ -205,8 +213,10 @@ extension WindowModel {
 /// Everything that was said, the running recording first. What a search finds
 /// elsewhere in the window stands above it.
 struct WindowList: View {
-    /// Free at the end for the Record button.
-    static let end: CGFloat = 88
+    /// Free at the end for Record, which reaches 64 points up from the edge, and for the air over it.
+    static let end: CGFloat = 96
+    /// The same where nothing lies there.
+    static let bareEnd: CGFloat = 24
 
     var state: AppState
     let window: WindowModel
@@ -231,17 +241,15 @@ struct WindowList: View {
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
             // The table makes no row lower than 32 points, or 40 where the icons
-            // of sidebars are large in System Settings. A heading is 26.
+            // of sidebars are large in System Settings. A heading is 34.
             .environment(\.sidebarRowSize, .small)
             .background(TendsTheTable(
                 state: state, window: window, list: list,
                 showsAllRows: showsAllRows, fullLibrary: showsAllRows && contents == .library
             ))
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Color.clear.frame(height: Self.end).allowsHitTesting(false)
-            }
-            .overlay(alignment: .top) { ListStart() }
-            .overlay(alignment: .bottom) { ListEnd() }
+            .safeAreaInset(edge: .top, spacing: 0) { ListStart(state: state, list: list) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { ListEnd(state: state, window: window) }
+            .mask { ListEdges(state: state, window: window) }
             // A row that goes away with the list is not told that the pointer
             // left it.
             .onHover { isOver in if !isOver { list.forgetThePointer() } }
@@ -439,12 +447,17 @@ private struct ListRows: View {
         found
         running
         if let note {
-            Text(note)
-                .written(WindowType.row, Bauspiel.Palette.caption)
-                .padding(.horizontal, ListRow.inset)
-                .padding(.vertical, 12)
-                .selectionDisabled()
-                .listRowSeparator(.hidden)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(note).written(WindowType.row, Bauspiel.Palette.secondary)
+                if !window.search.isBlank {
+                    Text(L10n.mac("Try one word, or part of it.")).written(WindowType.tiny, Bauspiel.Palette.secondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, ListRow.inset)
+            .padding(.vertical, 12)
+            .selectionDisabled()
+            .listRowSeparator(.hidden)
         }
         said
     }
@@ -454,7 +467,6 @@ private struct ListRows: View {
     /// long list takes seconds.
     private var said: some View {
         let passages = list.passages, saysSeconds = list.contents.saysSeconds
-        let first = list.finds.isEmpty && state.liveRecording == nil ? list.lines.first?.id : nil
         let identity: KeyPath<ListLine, ListLine.ID> = list.showsResults ? \.resultID : \.id
         // A long first layout reenters AppKit's table delegate, even for
         // plain text. Start with a screenful and append to those same rows.
@@ -463,8 +475,7 @@ private struct ListRows: View {
             row(
                 line,
                 passage: line.item.flatMap { passages[$0.id] },
-                saysSeconds: line.item.map { saysSeconds.contains($0.id) } ?? false,
-                isFirst: line.id == first
+                saysSeconds: line.item.map { saysSeconds.contains($0.id) } ?? false
             )
         }
     }
@@ -473,7 +484,7 @@ private struct ListRows: View {
     @ViewBuilder
     private var found: some View {
         if !list.finds.isEmpty {
-            ListHeading(title: L10n.mac("Settings and dictionary"), isFirst: true)
+            ListHeading(title: L10n.mac("Settings and dictionary"))
                 .selectionDisabled()
                 .listRowInsets(ListHeading.room)
                 .listRowSeparator(.hidden)
@@ -489,7 +500,7 @@ private struct ListRows: View {
     @ViewBuilder
     private var running: some View {
         if let live = state.liveRecording {
-            LiveRow(state: state, started: live.startedAt)
+            LiveRow(state: state, window: window, id: live.id, started: live.startedAt)
                 .tag(live.id)
                 .listRowSeparator(.hidden)
                 .listRowBackground(RowGround(id: live.id, window: window, list: list))
@@ -499,10 +510,10 @@ private struct ListRows: View {
     /// A heading has everything that a row has, so that every line is a view of
     /// one kind and the table can count them without making them. It just can't
     /// be chosen.
-    private func row(_ line: ListLine, passage: RecallPassage?, saysSeconds: Bool, isFirst: Bool) -> some View {
+    private func row(_ line: ListLine, passage: RecallPassage?, saysSeconds: Bool) -> some View {
         let item = line.item
         return LineRow(
-            line: line, passage: passage, saysSeconds: saysSeconds, isFirst: isFirst,
+            line: line, passage: passage, saysSeconds: saysSeconds,
             state: state, window: window, player: player, list: list
         )
         .tag(item?.id ?? Self.nothing)
@@ -533,8 +544,6 @@ private struct LineRow: View {
     let line: ListLine
     let passage: RecallPassage?
     let saysSeconds: Bool
-    /// Nothing stands above it in the list.
-    let isFirst: Bool
     var state: AppState
     let window: WindowModel
     let player: RecordingPlayer
@@ -544,7 +553,7 @@ private struct LineRow: View {
         VStack(alignment: .leading, spacing: 0) {
             switch line {
             case let .heading(kind):
-                ListHeading(title: kind.title, isFirst: isFirst)
+                ListHeading(title: kind.title)
             case let .item(item):
                 ListRow(
                     item: item, passage: passage, saysSeconds: saysSeconds,
@@ -569,51 +578,83 @@ private struct ListHeading: View {
     static let room = EdgeInsets()
 
     let title: String
-    /// Every other one keeps a distance from the part above it.
-    let isFirst: Bool
 
     var body: some View {
         Text(title)
-            .written(WindowType.tiny, Bauspiel.Palette.caption)
+            // As grey as the times under it, and a little stronger: it names what follows.
+            .bauspiel(WindowType.tiny, weight: .medium)
+            .foregroundStyle(Bauspiel.Palette.secondary)
             .textCase(nil)
             .padding(.leading, ListRow.inset)
-            .padding(.top, isFirst ? 8 : 21)
+            // With the room a row keeps round its words, 24 points from those above and 8 from
+            // those below.
+            .padding(.top, 16)
             .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// The rows go away under the tabs without a hard edge, and before they touch
-/// the line of the chosen tab. At rest nothing stands there.
+/// A heading brings the air over itself. A recording that runs does not, nor does a note, and at
+/// the very top they would stand in the fade.
 private struct ListStart: View {
+    var state: AppState
+    let list: ListModel
+
     var body: some View {
-        LinearGradient(
-            stops: [
-                .init(color: Bauspiel.Palette.ground, location: 0.5),
-                .init(color: Bauspiel.Palette.ground.opacity(0), location: 1),
-            ],
-            startPoint: .top, endPoint: .bottom
-        )
-        .frame(height: 12)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        let hasHeading = !list.finds.isEmpty || !list.lines.isEmpty && state.liveRecording == nil
+        Color.clear
+            .frame(height: hasHeading ? 0 : 12)
+            .allowsHitTesting(false)
     }
 }
 
-/// The rows fade out under the Record button. The ground lies over them: it is
-/// one colour, so this looks like a mask and costs nothing while they scroll.
+/// The last row can be scrolled free of Record, where that lies on the list.
 private struct ListEnd: View {
+    var state: AppState
+    let window: WindowModel
+    @Environment(\.windowShape) private var shape
+
     var body: some View {
+        Color.clear
+            .frame(height: window.hasRecordOnTheList(state, shape) ? WindowList.end : WindowList.bareEnd)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The rows go away without a hard edge: at the top they are gone before they touch what stands
+/// there, and at the bottom over Record. Behind its glass they are only a trace: words that are cut
+/// in half there would still be read.
+private struct ListEdges: View {
+    /// The first words of a list that stands at its top begin right under this.
+    private static let top: CGFloat = 24
+
+    var state: AppState
+    let window: WindowModel
+    @Environment(\.windowShape) private var shape
+
+    var body: some View {
+        let hasRecord = window.hasRecordOnTheList(state, shape)
         VStack(spacing: 0) {
             LinearGradient(
-                colors: [Bauspiel.Palette.ground.opacity(0), Bauspiel.Palette.ground],
+                stops: [
+                    .init(color: .clear, location: 0.2),
+                    .init(color: .black.opacity(0.35), location: 0.6),
+                    .init(color: .black, location: 1),
+                ],
                 startPoint: .top, endPoint: .bottom
             )
-            .frame(height: 60)
-            Bauspiel.Palette.ground.frame(height: 44)
+            .frame(height: Self.top)
+            Color.black
+            // Gone where Record begins: the paper it lies on would let a pale line through.
+            LinearGradient(
+                stops: [
+                    .init(color: .black, location: 0),
+                    .init(color: .clear, location: hasRecord ? 1 - (DockSize.foot + DockSize.height) / WindowList.end : 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: hasRecord ? WindowList.end : WindowList.bareEnd)
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

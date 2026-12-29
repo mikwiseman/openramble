@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Записывается только ваш микрофон";
 "Only your microphone was recorded. The others in this call weren’t." = "Записался только ваш микрофон. Собеседники не записались.";
 "Open System Settings" = "Открыть Системные настройки";
-"Opens screen recording choices" = "Открывает параметры записи экрана";
 "Opens the folder with the saved sound" = "Открывает папку с сохранённым звуком";
 "Others" = "Собеседники";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, дообучена на базе Parakeet Ultra © Moondream и Parakeet TDT 0.6B v3 © NVIDIA, лицензия CC BY-SA 4.0.";
@@ -428,7 +427,7 @@
 "Transcribing, %@ percent done." = "Расшифровка, готово %@ %%.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Чтобы диктовать или записывать на иврите, переключите раскладку на иврит. При импорте файла приложение спросит, на каком он языке.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Импортированные файлы уже можно расшифровывать на иврите. Чтобы диктовать или записывать на иврите, добавьте ивритскую раскладку и переключитесь на неё.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Необязательно. Чтобы диктовать на иврите, включите ивритскую раскладку. Работает и для аудиофайлов.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Чтобы диктовать на иврите, включите ивритскую раскладку.";
 "Allowed" = "Разрешено";
 "Copied" = "Скопировано";
 "Version copied" = "Версия скопирована";
@@ -596,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Отделяет ваш голос от других на этом Mac.";
 "Show Ramble in" = "Показывать Ramble";
 "Show support folder" = "Открыть папку поддержки";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Ваша речь становится текстом на этом Mac, а не в интернете. Ramble выходит в интернет только за обновлениями и загрузками, о которых вы попросите. Если добавить другое устройство, они связываются только по вашей собственной сети.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Ваша речь становится текстом на этом Mac, а не в интернете. Ramble выходит в интернет только за обновлениями и загрузками, о которых вы попросите.";
 "Speech model installation failed" = "Не удалось установить модель";
 "Speech model installation failed. %@" = "Не удалось установить модель. %@";
 "Speech model needs repair" = "Модели нужно восстановление";
@@ -735,7 +734,7 @@
 "I talk, Ramble types, and the room stays out of it." = "Я говорю, Ramble печатает, а шум вокруг остаётся за кадром.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Это мой обычный голос в обычный день, в обычном темпе.";
 "When someone else speaks, leave their words where they are." = "Когда говорит кто-то другой, оставь его слова там, где они есть.";
-" (Settings → General → Show support folder)." = " (Настройки → Основные → Открыть папку поддержки).";
+" (Settings → Advanced → Show support folder)." = " (Настройки → Дополнительно → Открыть папку поддержки).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Сейчас Ramble не отличает ваш голос от других. Загляните в «Мой голос» в настройках.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Ничего не распознано. Запись хранится, только пока открыт Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Ничего не распознано. Запись есть в Ramble.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble лучше отличает шёпот, если сначала ещё раз прочитать вслух. Это займёт около 15 секунд.";
 "Read aloud first" = "Сначала прочитать вслух";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Почитайте на другом языке так, как обычно говорите. Это займёт около 10 секунд.";
-"Read it in your other language" = "Прочитать на другом языке";
-"Read your other language again" = "Прочитать на другом языке ещё раз";
 "Remove other language" = "Удалить другой язык";
 "Remove whisper" = "Удалить шёпот";
 "Skip" = "Пропустить";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Говорите на другом языке: почитайте что-нибудь рядом или расскажите, чем занимались сегодня.";
 "This is my quiet voice, late at night or close to the screen." = "Это мой тихий голос, поздно ночью или близко к экрану.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Чтобы не записывать чужие голоса, Ramble нужно ещё раз услышать, как вы читаете. Это займёт 15 секунд.";
-"Voice and other language. Kept only on this Mac." = "Голос и другой язык. Хранятся только на этом Mac.";
-"Voice and whisper. Kept only on this Mac." = "Голос и шёпот. Хранятся только на этом Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Голос, шёпот и другой язык. Хранятся только на этом Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "Когда я шепчу себе под нос, сохрани мои слова, а шум вокруг не слушай.";
 "Whisper a little closer to the microphone." = "Шепчите чуть ближе к микрофону.";
 "Whisper again" = "Прошептать ещё раз";

@@ -1,4 +1,3 @@
-import CoreGraphics
 import DictationCore
 import Foundation
 import LocalASR
@@ -276,7 +275,8 @@ enum WelcomeTrialRules {
         dictationState: DictationState,
         isHandsFree: Bool,
         hotkeyInSentence: String,
-        hotkeyShort: String
+        hotkeyShort: String,
+        isRightOfSpace: Bool = false
     ) -> String {
         if let live = HomeWords.whileTaking(dictationState, isHandsFree: isHandsFree, key: hotkeyInSentence) {
             return live
@@ -295,7 +295,9 @@ enum WelcomeTrialRules {
         if let missed { return missed }
         switch mode {
         case .dictation:
-            return L10n.mac("Hold the key, say a sentence, and let go. Your words appear below.")
+            return isRightOfSpace
+                ? L10n.mac("The key is to the right of the space bar. Let go when you are done.")
+                : L10n.mac("Let go when you are done. Your words appear below.")
         case .voiceNote:
             return L10n.mac("Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime.")
         }
@@ -312,7 +314,8 @@ enum WelcomeTrialRules {
         dictationState: DictationState,
         isHandsFree: Bool,
         hotkeyInSentence: String,
-        hotkeyShort: String
+        hotkeyShort: String,
+        isRightOfSpace: Bool = false
     ) -> String {
         if let live = HomeWords.whileTaking(dictationState, isHandsFree: isHandsFree, key: hotkeyInSentence) {
             return live
@@ -323,7 +326,7 @@ enum WelcomeTrialRules {
         case .whisper:
             return hasSentence
                 ? L10n.mac("Whispering works in any app, too.")
-                : L10n.mac("Hold the same key as always. Ramble notices that you whisper.")
+                : L10n.mac("Ramble notices that you whisper.")
         case .lips:
             switch hasSentence ? lips : nil {
             case .brought: return L10n.mac("Lip reading added the underlined words.")
@@ -339,7 +342,7 @@ enum WelcomeTrialRules {
             }
             return lead(
                 mode: mode, hasSentence: hasSentence, dictationState: dictationState, isHandsFree: isHandsFree,
-                hotkeyInSentence: hotkeyInSentence, hotkeyShort: hotkeyShort
+                hotkeyInSentence: hotkeyInSentence, hotkeyShort: hotkeyShort, isRightOfSpace: isRightOfSpace
             )
         }
     }
@@ -427,8 +430,7 @@ enum WelcomeTrialRules {
     static func askFor(_ dare: WelcomeDare) -> String {
         switch dare {
         case .speak: L10n.mac("Try saying")
-        case .whisper: L10n.mac("Whisper this")
-        case .lips: L10n.mac("Whisper this in English")
+        case .whisper, .lips: L10n.mac("Whisper this")
         case let .line(_, _, isWhispered): isWhispered ? L10n.mac("Whisper this") : L10n.mac("Read this aloud")
         }
     }
@@ -506,13 +508,12 @@ struct WelcomeTrialTake: Equatable, Sendable {
     }
 }
 
-/// Where the parts of the page stand in a sheet of this height.
-struct WelcomePlace: Equatable {
-    let top: CGFloat
-
-    /// `moreRows`: how many stand under the first three.
-    init(sheet: CGFloat, moreRows: Int = 0) {
-        // Clear of the language in the corner.
-        top = min(104, max(84, sheet - 640 - CGFloat(moreRows) * 74))
+extension DictationHotkey {
+    /// Whoever has never looked for the key finds it by this.
+    var isRightOfSpace: Bool {
+        switch self {
+        case .rightCommand, .rightOption, .rightControl: true
+        case .fn, .leftControl, .leftCommand, .leftOption: false
+        }
     }
 }

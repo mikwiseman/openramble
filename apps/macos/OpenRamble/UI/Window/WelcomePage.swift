@@ -34,6 +34,7 @@ struct WelcomePage: View {
             }
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: window.welcomeStage)
+        .background { StageGround().ignoresSafeArea() }
         .onAppear {
             if state.hasCompletedOnboarding { isAgain = true }
         }
@@ -58,35 +59,13 @@ struct WelcomePage: View {
 
     private var setupPage: some View {
         GeometryReader { sheet in
-            let place = WelcomePlace(sheet: sheet.size.height, moreRows: moreRows)
-            let compact = sheet.size.height < 750
-            WordsOverWayOut {
-                ScrollView {
-                    setupWords(compact: compact)
-                        .frame(maxWidth: 636, alignment: .leading)
-                        .padding(.horizontal, 32)
-                        .padding(.top, place.top)
-                        .frame(maxWidth: .infinity)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                // A row can end right at the edge, and then nothing else tells
-                // that there are more.
-                .scrollIndicatorsFlash(onAppear: true)
-                WayOut(
-                    state: state,
-                    isAgain: isAgain,
-                    tryIt: { window.welcomeStage = .tryIt },
-                    leave: leave
-                )
-                .frame(maxWidth: 636, alignment: .leading)
-                .padding(.horizontal, 32)
-                .padding(.top, compact ? 12 : 24)
-                .padding(.bottom, 24)
-                .frame(maxWidth: .infinity)
+            CalmStage(width: StageSize.lesson) {
+                LanguageWord().frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 32)
+            } middle: {
+                setupWords(isCompact: sheet.size.height < 750)
+            } foot: {
+                WayOut(state: state, isAgain: isAgain, tryIt: { window.welcomeStage = .tryIt }, leave: leave)
             }
-        }
-        .overlay(alignment: .topTrailing) {
-            LanguageWord().padding(.top, WindowSize.bar).padding(.trailing, 32)
         }
         .background {
             if isAgain {
@@ -98,23 +77,30 @@ struct WelcomePage: View {
         }
     }
 
-    private func setupWords(compact: Bool) -> some View {
-        let title = compact ? WindowType.sentenceNarrow : WindowType.welcome
-        return VStack(alignment: .leading, spacing: compact ? 8 : 14) {
-            VStack(alignment: .leading, spacing: compact ? 6 : 10) {
-                Text(L10n.mac("Talk instead of typing."))
-                    .written(title)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                Text(L10n.mac("Ramble writes what you say. It all happens on this Mac."))
-                    .written(WindowType.lead, Bauspiel.Palette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.bottom, compact ? 2 : 6)
+    @ViewBuilder
+    private func setupWords(isCompact: Bool) -> some View {
+        if !isCompact {
+            // It speaks once, and once more as soon as Ramble may listen.
+            SpeakingMouth(isMoving: state.microphoneGranted, zoom: 1)
+        }
+        VStack(spacing: isCompact ? 6 : 10) {
+            FittingTitle(
+                words: L10n.mac("Talk instead of typing."),
+                sizes: isCompact ? [WindowType.sentenceNarrow] : FittingTitle.welcome
+            )
+            Text(L10n.mac("Ramble writes what you say. It all happens on this Mac."))
+                .written(WindowType.lead, Bauspiel.Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.bottom, isCompact ? 6 : 18)
 
-            MicrophoneStep(state: state)
-            TypingStep(state: state)
-            ModelStep(state: state)
+        VStack(alignment: .leading, spacing: 8) {
+            // The one to press now is dark.
+            let hears = state.microphoneGranted, types = state.accessibilityGranted
+            MicrophoneStep(state: state, isNext: true)
+            TypingStep(state: state, isNext: hears)
+            ModelStep(state: state, isNext: hears && types)
             if let voice {
                 let action = voice.action(canVisitCafe: state.canVisitCafe)
                 VoiceStep(step: voice, action: action) {
@@ -129,12 +115,6 @@ struct WelcomePage: View {
             }
             MoreModels(state: state)
         }
-    }
-
-    /// What stands under the three things everybody needs.
-    private var moreRows: Int {
-        [voice != nil, state.upgradeState != nil, state.isHebrewModelAvailable && state.offersHebrewModelInSetup]
-            .count { $0 } + state.secondEars.shown.count
     }
 
     // MARK: - Beat 2: Live "Try dictation"
@@ -264,26 +244,25 @@ struct WelcomeTryItView: View {
         help
         sentenceToSay(compact: compact)
         scratchpad
+        if dare == .lips {
+            Text(L10n.mac("The camera is on only while you dictate, and no picture is saved."))
+                .written(WindowType.small, Bauspiel.Palette.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var wholePage: some View {
         GeometryReader { sheet in
-            let compact = sheet.size.height < 700
-            ScrollView {
-                VStack(spacing: compact ? 14 : 18) {
-                    headline(compact: compact)
-                    sayAndSee(compact: compact)
-                    actions.padding(.top, 8)
-                }
-                .frame(maxWidth: 620)
-                .padding(.horizontal, 32)
-                .padding(.vertical, WindowSize.bar + 16)
-                .frame(maxWidth: .infinity, minHeight: sheet.size.height)
+            let isSmall = sheet.size.height < 700
+            CalmStage {
+                LanguageWord().frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 32)
+            } middle: {
+                headline(compact: isSmall)
+                sayAndSee(compact: isSmall)
+            } foot: {
+                StageFoot { wayOn } rest: { others }
             }
-            .scrollBounceBehavior(.basedOnSize)
-        }
-        .overlay(alignment: .topTrailing) {
-            LanguageWord().padding(.top, WindowSize.bar).padding(.trailing, 32)
         }
     }
 
@@ -460,7 +439,8 @@ struct WelcomeTryItView: View {
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
-                hotkeyShort: state.hotkey.shortTitle
+                hotkeyShort: state.hotkey.shortTitle,
+                isRightOfSpace: state.hotkey.isRightOfSpace
             )
         } else {
             WelcomeTrialRules.lead(
@@ -470,7 +450,8 @@ struct WelcomeTryItView: View {
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
-                hotkeyShort: state.hotkey.shortTitle
+                hotkeyShort: state.hotkey.shortTitle,
+                isRightOfSpace: state.hotkey.isRightOfSpace
             )
         }
         let isDone = hasSentence && !isBusy
@@ -480,11 +461,7 @@ struct WelcomeTryItView: View {
         // Who can't see the line under the words of the lips hears them here.
         let underlined = dare == .lips && hasSentence && signs?.lips == .brought ? signs?.line?.arrivals : nil
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            if isDone {
-                ToolIcon(symbol: "checkmark", size: 16)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .accessibilityHidden(true)
-            } else if told != nil || isProblem {
+            if isDone || told != nil || isProblem {
                 SignView(sign: isProblem ? .need : .done, size: 16)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
                     .accessibilityHidden(true)
@@ -494,6 +471,7 @@ struct WelcomeTryItView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: dare == .lips ? StageSize.lead : .infinity, minHeight: WindowType.lead.lineHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [told ?? text, underlined].compactMap(\.self).joined(separator: " ")))
         // Of a first sentence that isn't only a try, the message tells the same.
@@ -504,7 +482,7 @@ struct WelcomeTryItView: View {
     private func sentenceToSay(compact: Bool) -> some View {
         VStack(spacing: 4) {
             Text(WelcomeTrialRules.askFor(dare ?? .speak))
-                .written(WindowType.smallStrong, Bauspiel.Palette.caption)
+                .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
             Text(WelcomeTrialRules.samplePrompt(for: dare ?? .speak))
                 .written(compact ? WindowType.wordsLong : WindowType.words)
                 .multilineTextAlignment(.center)
@@ -513,11 +491,10 @@ struct WelcomeTryItView: View {
         .padding(.vertical, compact ? 4 : 10)
     }
 
-    /// What came out. A line that is read for a lesson is answered by the lesson, so there
-    /// it only says that Ramble listens and has no box.
+    /// What came out, on paper. A line that is read for a lesson is answered by the lesson, so
+    /// there it only says that Ramble listens and has no box.
     private var scratchpad: some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        let isBox = dare?.line == nil
+        let shape = RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .continuous)
         let borderColor: Color = if saysListening {
             Bauspiel.Palette.live.opacity(0.55)
         } else if contrast == .increased {
@@ -527,18 +504,19 @@ struct WelcomeTryItView: View {
         }
         return scratchpadBody
             .padding(.horizontal, 20)
-            .padding(.vertical, 14)
+            .padding(.vertical, 16)
             .frame(maxWidth: Self.boxWidth)
-            .background(isBox ? Bauspiel.Palette.well : .clear, in: shape)
+            .background(isBox ? Bauspiel.Palette.sheet : .clear, in: shape)
             .overlay {
                 if isBox { shape.strokeBorder(borderColor, lineWidth: saysListening ? 1.5 : 1) }
             }
             .animation(still ? nil : Bauspiel.Motion.quick, value: saysListening)
     }
 
+    private var isBox: Bool { dare?.line == nil }
     private static let boxWidth: CGFloat = 520
-    /// One line of words.
-    private static let lineHeight: CGFloat = 36
+    /// Two lines of words, or one where there is little room. It grows with them.
+    private var wordsHeight: CGFloat { isBox && !isCompact ? 64 : 34 }
 
     private var textDirection: LayoutDirection {
         guard !window.welcomeTrialText.isEmpty else { return InterfaceDirection.ofContent(in: L10n.shared.language) }
@@ -555,9 +533,10 @@ struct WelcomeTryItView: View {
     private var isWaitingForWords: Bool { mode == .dictation ? !showsEditor : !hasSentence }
 
     private var scratchpadBody: some View {
-        ZStack {
+        // The first word stands where the hint stood.
+        ZStack(alignment: isBox ? .topLeading : .top) {
             if isCovered {
-                coveredScratchpad(minHeight: Self.lineHeight)
+                coveredScratchpad
             } else if mode == .dictation {
                 editor
             } else if hasSentence, windy == nil {
@@ -565,6 +544,7 @@ struct WelcomeTryItView: View {
                     .written(WindowType.wordsLong)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection, textDirection)
             }
 
@@ -572,6 +552,7 @@ struct WelcomeTryItView: View {
                 if let windy {
                     WindWords(line: windy, isBlown: isTakenBack, role: WindowType.wordsLong, marksNew: dare == .lips)
                         .id(windy)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .environment(\.layoutDirection, textDirection)
                         .allowsHitTesting(false)
                 } else if isWaitingForWords {
@@ -585,12 +566,13 @@ struct WelcomeTryItView: View {
                 (quiet + fresh)
                     .written(WindowType.wordsLong)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection, liveTail.fresh.runsRightToLeft ? .rightToLeft : .leftToRight)
                     .allowsHitTesting(false)
             }
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, minHeight: Self.lineHeight)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, minHeight: wordsHeight, alignment: isBox ? .topLeading : .top)
     }
 
     /// It stays mounted while live words show, so that macOS keeps the same focused element
@@ -598,18 +580,17 @@ struct WelcomeTryItView: View {
     private var editor: some View {
         Text(verbatim: showsEditor ? window.welcomeTrialText : " ")
             .written(WindowType.wordsLong)
+            // What is longer scrolls.
+            .lineLimit(5)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 8)
             .opacity(0)
             .accessibilityHidden(true)
-            .frame(maxWidth: .infinity, minHeight: Self.lineHeight, maxHeight: 150)
+            .frame(maxWidth: .infinity, minHeight: wordsHeight, alignment: .topLeading)
             .overlay {
                 TextEditor(text: $window.welcomeTrialText)
                     .font(WindowType.wordsLong.font())
+                    .lineSpacing(WindowType.wordsLong.lineHeight - WindowType.wordsLong.size * 1.2)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                    // Empty it begins at the side, where the sign of another app that stands
-                    // at the caret covers no words.
-                    .multilineTextAlignment(showsEditor ? .center : .leading)
                     .scrollContentBackground(.hidden)
                     .focused($padFocused)
                     .background {
@@ -617,6 +598,8 @@ struct WelcomeTryItView: View {
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
+                    // The Mac begins a line of its own so far inside.
+                    .padding(.horizontal, -5)
                     .opacity(showsEditor && !showsLiveWords ? 1 : 0.01)
                     .allowsHitTesting(!showsLiveWords)
                     .accessibilityLabel(L10n.mac("Your first sentence"))
@@ -638,22 +621,28 @@ struct WelcomeTryItView: View {
                     .accessibilityHidden(true)
                 Text(L10n.tr("Listening")).written(WindowType.textStrong)
             }
+            .frame(minHeight: Self.hintHeight)
         } else if isListening {
             // Paused, or the microphone isn't there yet: nobody is asked to speak now.
             Text(state.isRamblePaused ? L10n.tr("Paused") : L10n.tr("Turning on the microphone"))
                 .written(WindowType.text, Bauspiel.Palette.secondary)
+                .frame(minHeight: Self.hintHeight)
         } else if isWriting {
             HStack(spacing: 8) {
                 WritingSign()
                 Text(L10n.mac("Writing")).written(WindowType.textStrong, Bauspiel.Palette.secondary)
             }
-        } else if dare?.line == nil {
-            Text(L10n.tr("Your words")).written(WindowType.text, Bauspiel.Palette.caption)
+            .frame(minHeight: Self.hintHeight)
+        } else if isBox {
+            Text(L10n.tr("Your words")).written(WindowType.wordsLong, Bauspiel.Palette.caption)
         }
     }
 
-    private func coveredScratchpad(minHeight: CGFloat) -> some View {
-        VStack(spacing: 10) {
+    /// As high as the first line of the words.
+    private static let hintHeight: CGFloat = 25
+
+    private var coveredScratchpad: some View {
+        VStack(alignment: .leading, spacing: 8) {
             Text(L10n.mac("Your text is hidden"))
                 .written(WindowType.wordsLong, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -666,7 +655,7 @@ struct WelcomeTryItView: View {
             }
             .buttonStyle(.pill(.soft, height: 28))
         }
-        .frame(maxWidth: .infinity, minHeight: minHeight)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @discardableResult
@@ -694,62 +683,45 @@ struct WelcomeTryItView: View {
         )
     }
 
-    private var clear: some View {
-        Button(L10n.mac("Clear")) {
-            window.welcomeTrialText = ""
-            liveTail = LiveTail()
-            if mode == .dictation { padFocused = true }
+    // MARK: The buttons, where no walk has its own
+
+    @ViewBuilder
+    private var wayOn: some View {
+        if mode == .voiceNote, localTrial.phase == .listening {
+            StageButton(L10n.tr("Stop")) { localTrial.finish() }
+        } else if mode == .voiceNote, localTrial.phase == .transcribing {
+            StageButton(L10n.mac("Writing"), key: nil) {}.disabled(true)
+        } else if hasSentence {
+            StageButton(isAgain ? L10n.tr("Done") : L10n.tr("Start"), act: finish)
+        } else if mode == .voiceNote {
+            StageButton(localTrial.startTitle, act: startLocalVoiceNote)
         }
-        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
     }
 
-    private var actions: some View {
-        FlowRow(spacing: 8, lineSpacing: 8) {
-            switch mode {
-            case .dictation:
-                if hasSentence {
-                    Button(isAgain ? L10n.tr("Done") : L10n.tr("Start"), action: finish)
-                        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
-                        .keyboardShortcut(.defaultAction)
-                    Button(L10n.mac("Back"), action: back)
-                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
-                } else {
-                    Button(L10n.mac("Back"), action: back)
-                        .buttonStyle(.pill(.soft, height: WindowSize.pillLarge))
-                    Button(isAgain ? L10n.tr("Done") : L10n.tr("Not now"), action: finish)
-                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
-                }
-
-            case .voiceNote:
-                if localTrial.phase == .listening {
-                    Button(L10n.tr("Stop")) { localTrial.finish() }
-                        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
-                    Button(L10n.tr("Cancel")) { localTrial.cancel() }
-                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
-                } else if localTrial.phase == .transcribing {
-                    Button(L10n.mac("Writing")) {}
-                        .buttonStyle(.pill(.soft, height: WindowSize.pillLarge))
-                        .disabled(true)
-                } else if hasSentence {
-                    Button(isAgain ? L10n.tr("Done") : L10n.tr("Start"), action: finish)
-                        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
-                        .keyboardShortcut(.defaultAction)
-                    Button(L10n.tr("Try again")) { startLocalVoiceNote() }
-                        .buttonStyle(.pill(.soft, height: WindowSize.pillLarge))
-                    Button(L10n.mac("Allow typing")) { state.requestAccessibility() }
-                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
-                } else {
-                    Button(localTrial.startTitle) { startLocalVoiceNote() }
-                        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
-                        .keyboardShortcut(.defaultAction)
-                    Button(L10n.mac("Back"), action: back)
-                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
-                    Button(isAgain ? L10n.tr("Done") : L10n.tr("Not now"), action: finish)
-                        .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
+    @ViewBuilder
+    private var others: some View {
+        if mode == .voiceNote, localTrial.phase == .listening {
+            quiet(L10n.tr("Cancel")) { localTrial.cancel() }
+        } else if mode == .dictation || localTrial.phase == .idle {
+            if mode == .voiceNote, hasSentence {
+                quiet(L10n.tr("Try again"), startLocalVoiceNote)
+                quiet(L10n.mac("Allow typing")) { state.requestAccessibility() }
+            } else {
+                quiet(L10n.mac("Back"), back)
+                if !hasSentence { quiet(isAgain ? L10n.tr("Done") : L10n.tr("Not now"), finish) }
+            }
+            if hasSentence, !isBusy {
+                quiet(L10n.mac("Clear")) {
+                    window.welcomeTrialText = ""
+                    liveTail = LiveTail()
+                    if mode == .dictation { padFocused = true }
                 }
             }
-            if hasSentence, !isBusy { clear }
         }
+    }
+
+    private func quiet(_ title: String, _ act: @escaping () -> Void) -> some View {
+        Button(title, action: act).buttonStyle(.pill(.quiet))
     }
 
     private func startLocalVoiceNote() {
@@ -953,17 +925,21 @@ private struct StepRow<Control: View>: View {
     let isDone: Bool
     /// The button stays beside the check mark: there is one more thing to do.
     var keepsControl = false
+    /// A line stands between two rows, and none over the first or under the last.
+    var isFirst = false
     @ViewBuilder let control: () -> Control
 
     var body: some View {
         RowLayout {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(title).written(Self.name)
                 Text(hint)
-                    .written(WindowType.small, Bauspiel.Palette.caption)
+                    .written(WindowType.small, Bauspiel.Palette.secondary)
                     .monospacedDigit()
             }
             .fixedSize(horizontal: false, vertical: true)
+            // Two lines have as much air to the lines between the rows as one.
+            .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
             .accessibilityValue(isDone ? L10n.tr("Done") : "")
             HStack(spacing: 8) {
@@ -971,69 +947,82 @@ private struct StepRow<Control: View>: View {
                 if isDone {
                     ToolIcon(symbol: "checkmark", size: 22)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                        .padding(.trailing, 14)
                         .accessibilityHidden(true)
                 }
             }
         }
-        .padding(.bottom, 8)
-        .frame(minHeight: 60)
-        .overlay(alignment: .bottom) { Hairline() }
+        .frame(minHeight: 52)
+        .padding(.top, isFirst ? 0 : 8)
+        .overlay(alignment: .top) { if !isFirst { Hairline() } }
     }
 }
 
-struct MicrophoneStep: View {
+private struct MicrophoneStep: View {
     var state: AppState
+    /// Everything before it is there, so this is what to press now.
+    let isNext: Bool
 
     var body: some View {
         let step = WelcomeStep.microphone(isGranted: state.microphoneGranted, isRefused: state.microphoneRefused)
         let title = L10n.mac("Hear you")
-        StepRow(title: title, hint: step.hint, isDone: step.isDone) {
+        StepRow(title: title, hint: step.hint, isDone: step.isDone, isFirst: true) {
             ForEach(step.acts, id: \.self) { act in
                 Button(act.title) {
                     if act == .microphoneSettings { state.openMicrophoneSettings() } else { state.requestMicrophone() }
                 }
-                .buttonStyle(.pill(.ink))
+                .buttonStyle(.pill(isNext ? .ink : .soft))
                 .accessibilityLabel("\(act.title), \(title)")
             }
         }
     }
 }
 
-struct TypingStep: View {
+private struct TypingStep: View {
     var state: AppState
-    @State private var asksToRepair = false
+    let isNext: Bool
 
     var body: some View {
-        let step = WelcomeStep.typing(
-            state.accessibilityState,
-            returnedWithoutGrant: state.accessibilityReturnedWithoutGrant,
-            modelState: state.modelState
-        )
-        let title = L10n.mac("Type for you")
-        StepRow(title: title, hint: step.hint, isDone: step.isDone) {
+        let step = state.typingStep
+        StepRow(title: TypingAct.name, hint: step.hint, isDone: step.isDone) {
             FlowRow(spacing: 8, lineSpacing: 8) {
                 ForEach(step.acts, id: \.self) { act in
-                    Button(act.title) { carryOut(act) }
-                        .buttonStyle(.pill(act == step.acts.last ? .ink : .quiet))
-                        .disabled(act == .repairLater)
-                        .help(help(act))
-                        .accessibilityLabel("\(act.title), \(title)")
-                        .accessibilityHint(help(act))
+                    TypingAct(state: state, act: act, kind: act != step.acts.last ? .quiet : isNext ? .ink : .soft)
                 }
             }
         }
-        .confirmationDialog(
-            L10n.tr("Repair Accessibility access?"), isPresented: $asksToRepair, titleVisibility: .visible
-        ) {
-            Button(L10n.tr("Reset Ramble’s access and relaunch"), role: .destructive) { state.repairAccessibility() }
-            Button(L10n.tr("Cancel"), role: .cancel) {}
-        } message: {
-            Text(L10n.tr("macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again."))
-        }
+    }
+}
+
+/// One thing that can be done so that Ramble may type.
+struct TypingAct: View {
+    var state: AppState
+    let act: WelcomeStep.Act
+    let kind: PillButtonStyle.Kind
+    var height = WindowSize.pill
+    /// The least that its words take.
+    var words: CGFloat?
+    @State private var asksToRepair = false
+
+    static var name: String { L10n.mac("Type for you") }
+
+    var body: some View {
+        Button(action: carryOut) { Text(act.title).frame(minWidth: words) }
+            .buttonStyle(.pill(kind, height: height))
+            .disabled(act == .repairLater)
+            .help(help)
+            .accessibilityLabel("\(act.title), \(Self.name)")
+            .accessibilityHint(help)
+            .confirmationDialog(
+                L10n.tr("Repair Accessibility access?"), isPresented: $asksToRepair, titleVisibility: .visible
+            ) {
+                Button(L10n.tr("Reset Ramble’s access and relaunch"), role: .destructive) { state.repairAccessibility() }
+                Button(L10n.tr("Cancel"), role: .cancel) {}
+            } message: {
+                Text(L10n.tr("macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again."))
+            }
     }
 
-    private func carryOut(_ act: WelcomeStep.Act) {
+    private func carryOut() {
         switch act {
         case .allowTyping: state.requestAccessibility()
         case .typingSettings: state.openAccessibilitySettings()
@@ -1043,7 +1032,7 @@ struct TypingStep: View {
         }
     }
 
-    private func help(_ act: WelcomeStep.Act) -> String {
+    private var help: String {
         switch act {
         case .repair, .askRepair: L10n.tr("Removes Ramble’s old Accessibility entry and relaunches the app.")
         case .repairLater: L10n.tr("Available once the model has downloaded.")
@@ -1052,22 +1041,37 @@ struct TypingStep: View {
     }
 }
 
-struct ModelStep: View {
+extension AppState {
+    /// How far the permission to type is, in the words of the first run.
+    var typingStep: WelcomeStep {
+        WelcomeStep.typing(
+            accessibilityState, returnedWithoutGrant: accessibilityReturnedWithoutGrant, modelState: modelState
+        )
+    }
+
+    /// The same for the speech model.
+    var speechModelStatus: ModelStatus {
+        ModelStatus.make(
+            state: modelState,
+            preparation: enginePreparation,
+            place: .onboarding,
+            downloadMegabytes: remainingDownloadMegabytes,
+            isEngineReady: isEngineReady,
+            isPreparingEngine: isPreparingEngine,
+            hasMirror: modelHasMirror
+        )
+    }
+}
+
+private struct ModelStep: View {
     var state: AppState
+    let isNext: Bool
 
     var body: some View {
-        let status = ModelStatus.make(
-            state: state.modelState,
-            preparation: state.enginePreparation,
-            place: .onboarding,
-            downloadMegabytes: state.remainingDownloadMegabytes,
-            isEngineReady: state.isEngineReady,
-            isPreparingEngine: state.isPreparingEngine,
-            hasMirror: state.modelHasMirror
-        )
+        let status = state.speechModelStatus
         let model = WelcomeModel(state.modelState, status: status)
         StepRow(title: L10n.mac("Understand you"), hint: model.hint, isDone: model.isDone) {
-            ModelControls(status: status, progress: model.progress, acts: model.acts, isMain: true) { act in
+            ModelControls(status: status, progress: model.progress, acts: model.acts, isMain: isNext) { act in
                 if act == .cancel { state.cancelModelInstall() } else { state.installModel() }
             }
         }
@@ -1124,8 +1128,7 @@ private struct ModelControls: View {
     }
 
     private func kind(_ act: ModelStatus.Action) -> PillButtonStyle.Kind {
-        if act == .cancel { return .quiet }
-        return isMain ? .ink : .soft
+        isMain && act != .cancel ? .ink : .soft
     }
 }
 
@@ -1147,8 +1150,8 @@ private struct ShareBar: View {
 }
 
 /// Models that are offered and not needed: a newer one, while the old one goes
-/// on writing, Hebrew for a Mac with a Hebrew keyboard, and a better one for each
-/// language the person speaks. Nobody is asked which: their keyboards tell.
+/// on writing, and Hebrew for a Mac with a Hebrew keyboard. A better one for a language isn't
+/// here: the first whisper offers it, "Show me around" does for English, and Settings have it.
 private struct MoreModels: View {
     var state: AppState
 
@@ -1178,12 +1181,6 @@ private struct MoreModels: View {
                 }
             }
         }
-        ForEach(state.secondEars.shown, id: \.self) { language in
-            let plan = state.modelPlan(for: language, isFirstStart: true)
-            StepRow(title: plan.title, hint: plan.hint, isDone: false) {
-                LanguageModelSwitch(state: state, language: language)
-            }
-        }
     }
 
     private func row(_ status: ModelStatus, carryOut: @escaping (ModelStatus.Action) -> Void) -> some View {
@@ -1199,29 +1196,6 @@ private struct MoreModels: View {
 
 // MARK: - The way out
 
-/// The words, and right under them the way out. Without room for all of them the
-/// words scroll, and the way out stays in sight: a row more once pushed it out.
-private struct WordsOverWayOut: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let parts = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
-        return proposal.replacingUnspecifiedDimensions(
-            by: CGSize(width: parts.map(\.width).max() ?? 0, height: parts.map(\.height).reduce(0, +))
-        )
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 2 else { return }
-        let whole = ProposedViewSize(width: bounds.width, height: nil)
-        let wayOut = subviews[1].sizeThatFits(whole).height
-        let words = min(subviews[0].sizeThatFits(whole).height, max(0, bounds.height - wayOut))
-        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: words))
-        subviews[1].place(
-            at: CGPoint(x: bounds.minX, y: bounds.minY + words),
-            proposal: ProposedViewSize(width: bounds.width, height: wayOut)
-        )
-    }
-}
-
 private struct WayOut: View {
     var state: AppState
     let isAgain: Bool
@@ -1235,31 +1209,21 @@ private struct WayOut: View {
             typesForYou: state.accessibilityGranted,
             knowsTheWords: state.modelState.isReady
         )
-        FlowRow(spacing: 8, lineSpacing: 8) {
+        StageFoot {
             switch exit {
-            case .tryDictation, .tryWithoutTyping:
-                Button(L10n.mac("Try it"), action: tryIt)
-                    .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
-                    .keyboardShortcut(.defaultAction)
-                Button(L10n.tr("Skip"), action: leave)
-                    .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
-            case .notYet:
-                Button(L10n.tr("Start"), action: leave)
-                    .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(true)
-                Button(L10n.tr("Not now"), action: leave)
-                    .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
+            case .tryDictation, .tryWithoutTyping: StageButton(L10n.mac("Try it"), act: tryIt)
+            case .notYet: StageButton(L10n.tr("Start"), act: leave).disabled(true)
+            case .done: StageButton(L10n.tr("Done"), act: leave)
+            }
+        } rest: {
+            switch exit {
+            case .tryDictation, .tryWithoutTyping: Button(L10n.tr("Skip"), action: leave)
+            case .notYet: Button(L10n.tr("Not now"), action: leave)
             case .done:
-                Button(L10n.tr("Done"), action: leave)
-                    .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
-                    .keyboardShortcut(.defaultAction)
-                if state.microphoneGranted, state.modelState.isReady {
-                    Button(L10n.mac("Try it"), action: tryIt)
-                        .buttonStyle(.pill(.soft, height: WindowSize.pillLarge))
-                }
+                if state.microphoneGranted, state.modelState.isReady { Button(L10n.mac("Try it"), action: tryIt) }
             }
         }
+        .buttonStyle(.pill(.quiet))
     }
 }
 

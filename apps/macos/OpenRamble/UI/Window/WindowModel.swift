@@ -37,7 +37,7 @@ final class WindowModel {
     var asksAboutLips = false
     /// The question that the page of numbers answers.
     var numbersView = NumbersView.days
-    /// The setting to show when Settings opens, and the one it reads now.
+    /// The page of Settings that is open. `.dictation` is the first one.
     var settingsGroup = SettingsGroup.dictation
     /// A setting that a search or another page points at: it is scrolled to and
     /// lit for a moment. The page clears it.
@@ -47,16 +47,11 @@ final class WindowModel {
     var scope = LibraryScope.all
     /// While the person is still typing there is nothing to look for yet.
     let search = RecallSearch(pause: .milliseconds(120))
-    /// The caret is in the sidebar search field or the Settings search field.
+    /// The caret is in the search field over the list, the only one there is.
     var isTypingSidebarSearch = false
-    var isTypingSettingsSearch = false
-    /// The caret is in either search field.
     var isTypingSearch: Bool {
-        get { isTypingSidebarSearch || isTypingSettingsSearch }
-        set {
-            isTypingSidebarSearch = newValue
-            if !newValue { isTypingSettingsSearch = false }
-        }
+        get { isTypingSidebarSearch }
+        set { isTypingSidebarSearch = newValue }
     }
     /// Counts the times the sidebar search field was asked for: a new number
     /// puts the caret into it.
@@ -64,12 +59,11 @@ final class WindowModel {
     /// How many of them the sidebar search field has answered. It outlives the
     /// list, which a narrow window builds anew each time.
     @ObservationIgnored var answeredSearchCalls = 0
-    /// Counts the times the Settings search field was asked for.
-    private(set) var settingsSearchCalls = 0
-    @ObservationIgnored var answeredSettingsSearchCalls = 0
     /// What the person chose with the button at the top; the width decides
     /// until then.
     var isListHidden: Bool?
+    /// What the width of the window says about the list, until somebody chose.
+    var isNarrow = false
     var isChoosingFiles = false
     var isVoiceControlPresented = false
     var isWhatsNewPresented = false
@@ -93,12 +87,10 @@ final class WindowModel {
 
     /// The first thing of that day in the list. What was deleted still counts,
     /// so a day can have words and nothing to open.
-    func openFirst(of day: Date, in state: AppState) {
+    func first(of day: Date, in state: AppState) -> UUID? {
         let said = state.history.map { HomeDay.Said(id: $0.id, date: $0.date) }
             + state.recordings.map { HomeDay.Said(id: $0.id, date: $0.startedAt) }
-        guard let id = HomeDay.first(on: day, of: said) else { return }
-        scope = .all
-        open(id)
+        return HomeDay.first(on: day, of: said)
     }
 
     func openNumbers(_ view: NumbersView) {
@@ -106,8 +98,12 @@ final class WindowModel {
         place.go(to: .numbers)
     }
 
+    /// Back to the first page of Settings.
+    func leaveSettingsGroup() { settingsGroup = .dictation }
+
     func openSettings(_ group: SettingsGroup, at setting: Setting? = nil) {
-        settingsGroup = group
+        // The page that has the row, wherever the asker thought it was.
+        settingsGroup = setting?.group ?? group
         pointedSetting = setting
         place.go(to: .settings)
     }
@@ -118,6 +114,11 @@ final class WindowModel {
         go(to: .recordScreen)
         // Asked for twice, it still goes back to where it was at first.
         if self.visit == nil { self.visit = visit }
+    }
+
+    /// The button at the top, and its row in the View menu.
+    func turnTheList() {
+        if !page.isAlone { isListHidden = !(isListHidden ?? isNarrow) }
     }
 
     /// A list that lies over the page goes when a page was asked for. Beside
@@ -131,11 +132,6 @@ final class WindowModel {
     func forget(_ gone: Set<UUID>, next: UUID? = nil) { place.forget(gone, next: next) }
 
     func openSearch() {
-        if page == .settings {
-            putListAway()
-            settingsSearchCalls += 1
-            return
-        }
         // The field is in the list, which a narrow window hides.
         isListHidden = false
         if page.isAlone { leave() }

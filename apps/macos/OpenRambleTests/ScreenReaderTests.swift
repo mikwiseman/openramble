@@ -48,12 +48,10 @@ final class ScreenReaderTests: XCTestCase {
         )
         let model = try await open()
 
-        for (id, what, count) in [
-            (short, "a short dictation", 1), (long, "a long one: beside Copy and beside the tabs", 2), (recording.id, "a recording", 1),
-        ] {
+        for (id, what) in [(short, "a short dictation"), (long, "a long one"), (recording.id, "a recording")] {
             model.open(id)
-            try await wait("the menus on the page of \(what)") {
-                self.found().filter { $0.role == kAXMenuButtonRole && $0.name == L10n.tr("More") }.count == count
+            try await wait("one menu on the page of \(what)") {
+                self.found().filter { $0.role == kAXMenuButtonRole && $0.name == L10n.tr("More") }.count == 1
             }
         }
     }
@@ -414,21 +412,18 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
-    /// Each language brings a row, and two of them pushed the way out down under
-    /// the reeds, where nobody saw it and no click reached it.
-    func testTheWayOutAnswersUnderEveryRowInEveryWindow() async throws {
+    /// The rows scroll and the way out doesn't, so it is in sight in the smallest window too.
+    func testTheWayOutAnswersInEveryWindow() async throws {
         let own = [NSSize(width: 1_180, height: 760), NSSize(width: 1_200, height: 800), NSSize(width: 620, height: 560)]
         // First, because a window that closes with everything ready ends the first run.
-        let (state, skipped) = try await clickTheWayOut(L10n.tr("Skip"), languages: ["en", "ru"], size: own[2])
+        let (state, skipped) = try await clickTheWayOut(L10n.tr("Skip"), size: own[2])
         try await wait("Skip in the smallest window") { skipped.page == .home }
         XCTAssertTrue(state.hasCompletedOnboarding)
         window?.close()
-        for languages in [["en"], ["en", "ru"]] {
-            for size in own {
-                let (_, model) = try await clickTheWayOut(L10n.mac("Try it"), languages: languages, size: size)
-                try await wait("Try it, \(languages) in \(size)") { model.welcomeStage == .tryIt }
-                window?.close()
-            }
+        for size in own {
+            let (_, model) = try await clickTheWayOut(L10n.mac("Try it"), size: size)
+            try await wait("Try it in \(size)") { model.welcomeStage == .tryIt }
+            window?.close()
         }
     }
 
@@ -473,8 +468,8 @@ final class ScreenReaderTests: XCTestCase {
                 try await click(name, in: window)
                 try await wait("\(next) after \(name) in \(size)") { model.around.scene == next }
             }
-            // Everything is set up already, so nothing is skipped.
-            try await click(L10n.tr("Done"), in: window)
+            // Everything is set up already, so nothing is skipped. The last step has no × beside its button.
+            try await click(model.around.isLast(state.aroundFacts) ? L10n.tr("Skip") : L10n.mac("Close"), in: window)
             try await wait("back where it was asked for, in \(size)") { model.page == .dictionary }
             XCTAssertEqual(kept(), before, "nothing of the person's is changed")
             XCTAssertEqual(state.history.map(\.id), [said])
@@ -623,8 +618,8 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(isSaid(.broken))
     }
 
-    /// The whisper has a row of its own in Settings, also for whoever has taught
-    /// nothing, and one press leads to where it is tried.
+    /// The whisper has a row of its own beside how Ramble works, also for whoever has
+    /// taught nothing, and one press leads to where it is tried.
     func testSettingsLeadToTheWhisper() async throws {
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
@@ -633,11 +628,10 @@ final class ScreenReaderTests: XCTestCase {
         let state = harness.makeState(), model = WindowModel()
         state.refreshPermissions()
         await state.refreshModelState()
-        model.openSettings(.dictation)
+        model.openSettings(.ramble, at: .howItWorks)
         let window = show(state, model)
         window.setContentSize(NSSize(width: 1_200, height: 800))
         try await wait("how it goes") {
-            // Where the better English could be here and isn't, a second line follows it.
             self.axStrings().contains {
                 $0.hasPrefix(L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)))
             }
@@ -654,7 +648,7 @@ final class ScreenReaderTests: XCTestCase {
         let (state, model, host) = try await tryOut(.whisper, saying: "Nobody else has to hear this.")
         let counted = state.rambleStats.totalTakes, kept = state.history.map(\.id)
         try await wait("one line about the key") {
-            self.axStrings().contains { $0.contains("the same key as always") }
+            self.axStrings().contains { $0.contains(L10n.mac("Ramble notices that you whisper.")) }
         }
         XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone, "Home needn't offer it")
 
@@ -856,19 +850,15 @@ final class ScreenReaderTests: XCTestCase {
     /// Everything is ready, and the reeds stand at their full height. The
     /// button is found by its name, because every row above it moves it.
     private func clickTheWayOut(
-        _ name: String, languages: [String] = [], size: NSSize = NSSize(width: 1_200, height: 800)
+        _ name: String, size: NSSize = NSSize(width: 1_200, height: 800)
     ) async throws -> (AppState, WindowModel) {
         harness.defaults.set(false, forKey: AppState.onboardingCompletedKey)
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
         try harness.installModelMarker()
         let state = harness.makeState(), model = WindowModel()
-        // Not the languages of whoever runs this.
-        state.secondEars.memory = 32 * 1_073_741_824
-        state.secondEars.person = { ([], languages) }
         await state.refreshModelState()
         XCTAssertTrue(state.modelState.isReady)
-        XCTAssertEqual(state.secondEars.shown.count, languages.count, "a switch for each language")
         model.go(to: .welcome)
         let window = show(state, model)
         window.setContentSize(size)
@@ -882,9 +872,15 @@ final class ScreenReaderTests: XCTestCase {
     private func click(_ name: String, in window: NSWindow) async throws {
         func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == name } }
         try await wait(name) { button() != nil }
-        // The page comes to rest before its place is read.
+        // The page comes to rest before its place is read. On a busy Mac it scrolls for longer.
         try await Task.sleep(for: .milliseconds(400))
-        let place = try place(of: XCTUnwrap(button()), in: window)
+        var place = try place(of: XCTUnwrap(button()), in: window)
+        for _ in 0..<20 {
+            try await Task.sleep(for: .milliseconds(100))
+            let now = try self.place(of: XCTUnwrap(button()), in: window)
+            if now == place { break }
+            place = now
+        }
         XCTAssertGreaterThanOrEqual(place.minY, 0, "\(name) is in sight in \(window.frame.size)")
         // Near its lower edge, which the reeds reach first.
         try click(at: NSPoint(x: place.midX, y: place.minY + 6), in: window)

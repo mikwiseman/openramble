@@ -31,7 +31,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable, Sendable {
         case .recordings: L10n.tr("Recordings")
         case .shortcuts: L10n.tr("Shortcuts")
         case .privacy: L10n.tr("Privacy")
-        case .ramble: L10n.tr("General")
+        case .ramble: L10n.mac("Advanced")
         }
     }
 }
@@ -124,25 +124,22 @@ struct WindowShape: Equatable {
     let isNarrow: Bool
     /// The list is beside the page or over it.
     let showsList: Bool
-    /// Between the sheet and the edge of the window. A page that never has the list beside
-    /// it is the window itself: a sheet on another ground looked like a second frame.
-    let margin: CGFloat
 
     /// `isListHidden` is what the person chose with the button at the top, and
     /// `nil` until they do: then the width decides.
     init(width: CGFloat, isListHidden: Bool?, page: WindowPage = .home) {
         isNarrow = width < Self.narrow
         showsList = !page.isAlone && !(isListHidden ?? isNarrow)
-        margin = page.isAlone ? 0 : WindowSize.margin
     }
 
     /// The list has a place of its own.
     var isListBeside: Bool { showsList && !isNarrow }
     /// Without the list the Record button lies on the page, and what stands at
-    /// the foot of a page makes room for it.
-    var lift: CGFloat { showsList ? 0 : 72 }
-    /// From the edge of the sheet to its words.
+    /// the foot of a page makes room for it. Every page keeps at least 24 points
+    /// more under its last line, which then ends where the words begin to go away.
+    var lift: CGFloat { showsList ? 0 : DockSize.room - 24 }
+    /// From the edge of the page to its words.
     var side: CGFloat { isNarrow ? 28 : 56 }
-    /// From the top of the sheet to its first line.
-    var top: CGFloat { showsList ? 56 : 72 }
+    /// From the top of the window to the first line of the page.
+    var top: CGFloat { showsList ? 64 : 80 }
 }

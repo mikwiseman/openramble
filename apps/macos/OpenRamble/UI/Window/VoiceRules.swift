@@ -91,7 +91,7 @@ enum VoiceTeachingStep: Equatable {
 }
 
 /// How far the teaching of a voice is. Only what the page shows: how loud it is
-/// comes many times a second and goes to the field alone.
+/// comes many times a second and goes to the sign alone.
 enum VoiceStage: Equatable {
     /// The small model that tells voices apart is not on this Mac yet.
     case needsModel
@@ -100,13 +100,6 @@ enum VoiceStage: Equatable {
     /// The microphone is closed, and this is why.
     case stopped(Advice)
     case taught
-
-    /// How high the reeds stand under the line. A microphone that is turned down has two
-    /// rows of its own between the buttons and the small print, and the reeds give them up.
-    static func field(in sheet: CGFloat, showsLowMicrophone: Bool, showsLevel: Bool) -> CGFloat {
-        let rows: CGFloat = (showsLowMicrophone ? 56 : 0) + (showsLevel ? 28 : 0)
-        return min(380, max(rows > 0 ? 100 : 140, sheet - 364 - rows))
-    }
 
     /// What the person can do so that it goes on.
     enum Advice: Equatable {
@@ -213,9 +206,9 @@ enum VoiceStage: Equatable {
         }
     }
 
-    /// The loudness that moves the reeds. The level of the teaching is the
+    /// The loudness that moves the sign. The level of the teaching is the
     /// average of the samples, made 5.2 times larger.
-    /// A whisper is as far under a voice as `whisperIsUnder`, and bends them as well.
+    /// A whisper is as far under a voice as `whisperIsUnder`, and moves it as well.
     static func loudness(of teaching: AppState.VoiceLockTeachingState, isWhisper: Bool = false) -> Double {
         guard case let .listening(_, _, level, _, _) = teaching, level > 0 else { return 0 }
         return ReedField.loudness(decibels: 20 * log10(Double(level) / 5.2) + (isWhisper ? whisperIsUnder : 0))

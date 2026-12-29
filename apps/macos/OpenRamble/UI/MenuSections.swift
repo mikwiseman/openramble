@@ -17,7 +17,6 @@ enum MenuRow: Hashable {
     case revealRecoveredRecordings
     case recordingLine
     case startRecording
-    case startScreenRecording
     /// The last dictation, on the clipboard. It went with the short menu of
     /// 0.65, and it was missed: words are often needed a second time.
     case copyLast
@@ -53,10 +52,10 @@ enum MenuRow: Hashable {
 ///   recovery-storage fault, when safe cleanup cannot be persisted, the row
 ///   stays until that is resolved: hiding voice data would break the privacy
 ///   promise.
-/// - At rest the menu is seven rows, and one more where there are lips to read:
-///   what can be started, the last dictation to copy, what is being listened to,
-///   and the way into the window or out of the app. Settings and everything else that was said are in the window, one
-///   click further.
+/// - At rest the menu is six rows, and one more where there are lips to read:
+///   the last dictation to copy, a recording to start, what is being listened to,
+///   and the way into the window or out of the app. Settings, a recording of the
+///   screen and everything else that was said are in the window, one click further.
 /// - A row above those is something that needs the person: words that
 ///   could not land, an unfinished dictation, kept audio, setup, a new voice.
 ///   It goes when it is dealt with. Settings has a row only then too, while
@@ -125,7 +124,7 @@ enum MenuSections {
                 sections.append([.revealRecoveredRecordings])
             }
             if recordingState == .idle {
-                sections.append([.startRecording, .startScreenRecording, .copyLast])
+                sections.append([.copyLast, .startRecording])
                 sections.append([.microphonePicker] + switches.map(MenuRow.turn))
             }
         }

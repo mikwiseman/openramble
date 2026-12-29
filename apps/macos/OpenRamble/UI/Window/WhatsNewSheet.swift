@@ -15,7 +15,7 @@ struct WhatsNewCard: View {
         // long the sentence is.
         HStack(spacing: 14) {
             Text(L10n.mac("Whisper, and Ramble writes it."))
-                .written(WindowType.wordsLong)
+                .written(WindowType.lead)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
@@ -30,16 +30,16 @@ struct WhatsNewCard: View {
             .accessibilityLabel(L10n.tr("Dismiss"))
             .help(L10n.tr("Dismiss"))
         }
-        .padding(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 14))
-        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 24, style: .continuous))
-        .frame(maxWidth: 620, alignment: .leading)
+        .padding(EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 14))
+        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.mac("What’s New in Ramble"))
+        .environment(\.pillsLieFlat, true)
     }
 }
 
-/// Interactive What's New sheet with hardware-filtered release cards and real
-/// local demonstrations. Permanently reopenable from Help → What's New in Ramble.
+/// What is new, a line for each thing this Mac can do, and most of them can be tried
+/// right there. Permanently reopenable from Help → What's New in Ramble.
 struct WhatsNewSheet: View {
     enum RecordDryRunMode: String, CaseIterable, Hashable {
         case voiceNote
@@ -86,63 +86,44 @@ struct WhatsNewSheet: View {
     @State private var expandedDemo: WhatsNew.Feature?
     @State private var dryRunMode = RecordDryRunMode.voiceNote
     @State private var cafeDemo = WhatsNewCafeDemo()
-    @State private var cardsHeight: CGFloat = 0
+    @State private var rowsHeight: CGFloat = 0
+    /// Three things are read. More of them are there for whoever wants them.
+    @State private var showsAll = false
+    private static let atFirst = 3
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        let features = state.whatsNewFeatures
-        let fallbackHeight: CGFloat = CGFloat(features.count) * 112 + (expandedDemo == nil ? 0 : 210)
-        let scrollHeight = min(500, max(180, cardsHeight > 0 ? cardsHeight : fallbackHeight))
+        let all = state.whatsNewFeatures
+        let features = showsAll ? all : Array(all.prefix(Self.atFirst))
         VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding(.horizontal, 28)
-                .padding(.top, 26)
-                .padding(.bottom, 16)
-
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(features) { feature in
-                            featureCard(feature)
-                                .id(feature)
-                        }
+            Text(L10n.mac("What’s New in Ramble"))
+                .written(WindowType.title)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            rows(features)
+                .padding(.top, 12)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                if features.count < all.count {
+                    Button(L10n.tr("More")) {
+                        withAnimation(still ? nil : Bauspiel.Motion.slide) { showsAll = true }
                     }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 2)
-                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { measured in
-                        guard measured > 0, abs(measured - cardsHeight) > 0.5 else { return }
-                        cardsHeight = measured
-                    }
+                    .buttonStyle(.pill(.quiet))
                 }
-                .frame(height: scrollHeight)
-                .scrollBounceBehavior(.basedOnSize)
-                .onChange(of: expandedDemo) { _, active in
-                    guard let active else { return }
-                    withAnimation(still ? nil : Bauspiel.Motion.slide) {
-                        proxy.scrollTo(active, anchor: .bottom)
-                    }
-                }
+                Button(L10n.tr("Done")) { close() }
+                    .buttonStyle(.pill(.ink))
+                    .keyboardShortcut(.defaultAction)
             }
-
-            Hairline()
-                .padding(.top, 14)
-
-            footer
-                .padding(.horizontal, 28)
-                .padding(.top, 14)
-                .padding(.bottom, 22)
+            .padding(.top, 20)
         }
-        .frame(width: 580)
-        .background(Bauspiel.Palette.sheet)
-        .tint(Bauspiel.Palette.ink)
+        .calmSheet(width: 580)
         .onAppear {
             state.markWhatsNewSeen()
-            if expandedDemo == nil {
-                expandedDemo = initialExpandedDemo
-                dryRunMode = initialDryRunMode
-            }
+            guard expandedDemo == nil, let initialExpandedDemo else { return }
+            showsAll = !all.prefix(Self.atFirst).contains(initialExpandedDemo)
+            expandedDemo = initialExpandedDemo
+            dryRunMode = initialDryRunMode
         }
         .onDisappear {
             cafeDemo.stop()
@@ -151,51 +132,51 @@ struct WhatsNewSheet: View {
         .followingInterfaceLanguage()
     }
 
-    // MARK: - Header & footer
+    // MARK: - The rows
 
-    private var header: some View {
-        HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(L10n.mac("What’s New in Ramble"))
-                    .written(WindowType.title)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                Text(L10n.mac("Everything here runs on this Mac."))
-                    .written(WindowType.lead, Bauspiel.Palette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+    /// They scroll only where the sheet would be higher than a small screen.
+    private func rows(_ features: [WhatsNew.Feature]) -> some View {
+        let guess = CGFloat(features.count) * 76 + (expandedDemo == nil ? 0 : 210)
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(features) { feature in
+                        if feature != features.first { Hairline() }
+                        row(feature).id(feature)
+                    }
+                }
+                // Room for the ring around the button that has the keys.
+                .padding(.horizontal, 4)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { measured in
+                    guard measured > 0, abs(measured - rowsHeight) > 0.5 else { return }
+                    rowsHeight = measured
+                }
             }
-            Spacer(minLength: 8)
-            Button(action: { close() }) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .medium))
-                    .frame(width: 28, height: 28)
+            .frame(height: min(500, max(60, rowsHeight > 0 ? rowsHeight : guess)))
+            .scrollBounceBehavior(.basedOnSize)
+            // Each row has as much air over it and under it.
+            .fadesAtItsEnds(over: 12, under: 14)
+            .onChange(of: expandedDemo) { _, active in
+                guard let active else { return }
+                withAnimation(still ? nil : Bauspiel.Motion.slide) {
+                    proxy.scrollTo(active, anchor: .bottom)
+                }
             }
-            .buttonStyle(.pill(.quiet, height: 28, round: true))
-            .accessibilityLabel(L10n.tr("Done"))
-            .help(L10n.tr("Done"))
         }
+        .padding(.horizontal, -4)
     }
 
-    private var footer: some View {
-        HStack(spacing: 12) {
-            Text(L10n.mac("Find this anytime in the Help menu."))
-                .written(WindowType.tiny, Bauspiel.Palette.caption)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            Button(L10n.tr("Done")) { close() }
-                .buttonStyle(.pill(.ink))
-                .keyboardShortcut(.defaultAction)
-        }
-    }
-
-    // MARK: - Feature cards
-
-    private func featureCard(_ feature: WhatsNew.Feature) -> some View {
+    private func row(_ feature: WhatsNew.Feature) -> some View {
         let isExpanded = expandedDemo == feature
+        let isLive = feature == .cafeVoiceLock && cafeDemo.phase == .listening
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
-                iconTile(symbol: feature.symbol, isLive: feature == .cafeVoiceLock && cafeDemo.phase == .listening)
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 14) {
+                Image(systemName: feature.symbol)
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(isLive ? Bauspiel.Palette.live : Bauspiel.Palette.ink)
+                    .frame(width: Self.symbolWidth)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
                     FlowRow(spacing: 8, lineSpacing: 4) {
                         Text(feature.title(hasSystemAudio: state.systemAudioMode == .enabled))
                             .written(WindowType.textStrong)
@@ -226,46 +207,22 @@ struct WhatsNewSheet: View {
             }
 
             if isExpanded {
-                Hairline()
                 expandedContent(for: feature)
+                    .padding(.leading, Self.symbolWidth + 14)
             }
         }
-        .padding(16)
-        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 16, style: .continuous))
-        .overlay {
-            if contrast == .increased {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
-            }
-        }
+        .padding(.vertical, 14)
         .accessibilityElement(children: .contain)
     }
 
-    private func iconTile(symbol: String, isLive: Bool) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Bauspiel.Palette.sheet)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Bauspiel.Palette.hairline, lineWidth: 1)
-                }
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(isLive ? Bauspiel.Palette.live : Bauspiel.Palette.ink)
-        }
-        .frame(width: 36, height: 36)
-        .accessibilityHidden(true)
-    }
+    private static let symbolWidth: CGFloat = 24
 
     private func shortcutChip(_ text: String) -> some View {
         Text(verbatim: text)
             .written(WindowType.tiny, Bauspiel.Palette.secondary)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(Bauspiel.Palette.sheet, in: .capsule)
-            .overlay {
-                Capsule().strokeBorder(Bauspiel.Palette.hairline, lineWidth: 1)
-            }
+            .background(Bauspiel.Palette.well, in: .capsule)
             // Keyboard shortcuts always read left-to-right, including in Hebrew.
             .environment(\.layoutDirection, .leftToRight)
     }
@@ -340,6 +297,7 @@ struct WhatsNewSheet: View {
 
     // MARK: - Expanded live demos
 
+    /// Its buttons are quiet: the one dark button of the sheet is Done.
     @ViewBuilder
     private func expandedContent(for feature: WhatsNew.Feature) -> some View {
         switch feature {
@@ -363,7 +321,7 @@ struct WhatsNewSheet: View {
                     .written(WindowType.lead)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(L10n.tr("Start")) { cafeDemo.start(with: state) }
-                    .buttonStyle(.pill(.ink))
+                    .buttonStyle(.pill(.soft))
 
             case .listening:
                 HStack(spacing: 8) {
@@ -379,7 +337,7 @@ struct WhatsNewSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 FlowRow(spacing: 8, lineSpacing: 8) {
                     Button(L10n.tr("Stop")) { cafeDemo.finish() }
-                        .buttonStyle(.pill(.ink))
+                        .buttonStyle(.pill(.soft))
                     Button(L10n.tr("Cancel")) {
                         cafeDemo.stop()
                         expandedDemo = nil
@@ -400,9 +358,9 @@ struct WhatsNewSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 FlowRow(spacing: 8, lineSpacing: 8) {
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
-                        .buttonStyle(.pill(.ink))
-                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.soft))
+                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
+                        .buttonStyle(.pill(.quiet))
                 }
 
             case .failed:
@@ -411,9 +369,9 @@ struct WhatsNewSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 FlowRow(spacing: 8, lineSpacing: 8) {
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
-                        .buttonStyle(.pill(.ink))
-                    Button(L10n.tr("Settings…")) { close(then: .setting(.voice)) }
                         .buttonStyle(.pill(.soft))
+                    Button(L10n.tr("Settings…")) { close(then: .setting(.voice)) }
+                        .buttonStyle(.pill(.quiet))
                     Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.quiet))
                 }
@@ -435,19 +393,16 @@ struct WhatsNewSheet: View {
                         }
                     }
                 }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Bauspiel.Palette.sheet, in: .rect(cornerRadius: 12, style: .continuous))
 
                 FlowRow(spacing: 8, lineSpacing: 8) {
                     if !visit.sound.isEmpty {
                         Button(cafeDemo.player.isPlaying ? L10n.tr("Pause") : L10n.tr("Play")) {
                             cafeDemo.player.toggle(visit.sound)
                         }
-                        .buttonStyle(.pill(.ink))
+                        .buttonStyle(.pill(.soft))
                     }
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
-                        .buttonStyle(.pill(.soft))
+                        .buttonStyle(.pill(.quiet))
                     Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.quiet))
                 }
@@ -485,9 +440,6 @@ struct WhatsNewSheet: View {
                         : L10n.mac("Click the arrow beside Record, then “%@”.", L10n.mac("With this Mac’s sound"))
                 )
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Bauspiel.Palette.sheet, in: .rect(cornerRadius: 12, style: .continuous))
 
             let speakers = activeMode.speakerSettings(onlyMe: state.isVoiceLockActive)
             let permissions = activeMode.permissionsSettings(
@@ -514,21 +466,21 @@ struct WhatsNewSheet: View {
                         close()
                         state.startNewRecording()
                     }
-                    .buttonStyle(.pill(.ink))
+                    .buttonStyle(.pill(.soft))
                     .disabled(state.meetingState != .idle)
                 } else {
                     Button(L10n.mac("Start meeting recording")) {
                         close()
                         state.startRecording()
                     }
-                    .buttonStyle(.pill(.ink))
+                    .buttonStyle(.pill(.soft))
                     .disabled(state.meetingState != .idle)
                 }
                 if let permissions {
                     Button(Setting.permissions.title) {
                         close(then: permissions)
                     }
-                    .buttonStyle(.pill(.soft))
+                    .buttonStyle(.pill(.quiet))
                 }
                 Button(L10n.tr("Settings…")) {
                     close(then: settingsTarget)

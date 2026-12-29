@@ -33,12 +33,9 @@ struct LanguageModelRowPlan: Equatable {
     let canRetry: Bool
     let isProblem: Bool
 
-    /// `isFirstStart`: one short sentence.
-    init(_ language: SecondEar.Language, _ state: LanguageModelState, megabytes: Int, isFirstStart: Bool = false) {
+    init(_ language: SecondEar.Language, _ state: LanguageModelState, megabytes: Int) {
         title = SecondEarWords.title(for: [language])
         let whatItDoes = switch language {
-        case .english where isFirstStart: SecondEarWords.englishInOneLine
-        case .russian where isFirstStart: SecondEarWords.inOneLine
         case .english: SecondEarWords.writesEnglish
         case .russian: SecondEarWords.whatItDoes
         }
@@ -148,10 +145,9 @@ struct LanguageModelRow: View {
 }
 
 extension AppState {
-    func modelPlan(for language: SecondEar.Language, isFirstStart: Bool = false) -> LanguageModelRowPlan {
+    func modelPlan(for language: SecondEar.Language) -> LanguageModelRowPlan {
         LanguageModelRowPlan(
-            language, voicePack.model(for: language), megabytes: voicePack.megabytes(for: language),
-            isFirstStart: isFirstStart
+            language, voicePack.model(for: language), megabytes: voicePack.megabytes(for: language)
         )
     }
 }

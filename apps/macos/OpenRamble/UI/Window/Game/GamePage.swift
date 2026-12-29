@@ -43,7 +43,7 @@ struct GamePage: View {
 
     /// The top of the sheet lies under the window's own bar, which takes the
     /// clicks. The header sits below it so Finish can always be pressed.
-    private static let bar = WindowSize.bar - WindowSize.margin
+    private static let bar = WindowSize.bar
     private static let scrollTop = "game-top"
 
     private struct SpokenKey: Equatable {

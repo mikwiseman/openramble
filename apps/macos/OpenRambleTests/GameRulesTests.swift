@@ -891,7 +891,7 @@ final class GamePageWiringTests: XCTestCase {
         try await wait("VoicePage door opens game") { model.page == .game }
         XCTAssertFalse(state.voiceLockEnabled, "starting a game must preserve Everyone")
 
-        // Door 2: Settings -> Your voice menu holds Teach again, door, Forget my voice.
+        // Door 2: Settings -> My voice, whose menu holds Learn again, door, Delete my voice.
         // Clicking the door row opens .game without toggling Voice Lock.
         model.openSettings(.dictation)
         state.voiceLockEnabled = false
@@ -911,7 +911,7 @@ final class GamePageWiringTests: XCTestCase {
         try open(voiceMenu)
         try await wait("Settings voice menu rows") { GameDoorMenuProbe.rows != nil }
         let eligibleRows = try XCTUnwrap(GameDoorMenuProbe.rows)
-        let teachIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Read the lines again…")))
+        let teachIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Learn again")))
         let doorIndex = try XCTUnwrap(eligibleRows.firstIndex(of: "A reading game"))
         let forgetIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Delete my voice…")))
         XCTAssertLessThan(teachIndex, doorIndex)
@@ -937,8 +937,8 @@ final class GamePageWiringTests: XCTestCase {
         L10n.shared.language = .english
         try await wait("English settings voice menu button") { self.menuButton(Setting.voice.title) != nil }
         state.resetVoiceLockProfile()
-        try await wait("Teach pill replaces voice menu after forgetting") {
-            self.button(L10n.tr("Add my voice")) != nil && self.menuButton(Setting.voice.title) == nil
+        try await wait("nothing is left to do with a voice that was forgotten") {
+            self.menuButton(Setting.voice.title) == nil
         }
     }
 

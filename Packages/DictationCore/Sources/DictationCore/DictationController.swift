@@ -2407,7 +2407,7 @@ public final class DictationController {
                     : isUnfinishedListed
                         ? L10n.tr(" The recording is in Ramble, where you can transcribe it again.")
                         : L10n.tr(" The recording is kept on this Mac for a few days")
-                            + L10n.tr(" (Settings → General → Show support folder).")
+                            + L10n.tr(" (Settings → Advanced → Show support folder).")
             )
         } catch {
             let disposition = recording.disposition

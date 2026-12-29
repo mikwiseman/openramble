@@ -22,33 +22,35 @@ enum ImportLanguageQuestion {
     }
 }
 
-/// Shown over the window while a file is held above it.
+/// Shown over the window while a file is held above it: what happens when it is let go.
 struct ImportDropOverlay: View {
+    @State private var isHere = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
     var body: some View {
         ZStack {
-            Rectangle().fill(Bauspiel.Palette.page.opacity(0.88))
-            VStack(spacing: 12) {
-                ToolIcon(symbol: "folder", size: 20)
+            // The page is still there, only quieter.
+            Bauspiel.Palette.sheet.opacity(0.6)
+            VStack(spacing: 6) {
+                Image(systemName: "arrow.down.doc")
+                    .font(.system(size: 28, weight: .light))
                     .foregroundStyle(Bauspiel.Palette.ink)
-                    .frame(width: 48, height: 48)
-                    .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
-                LabelText(L10n.tr("Drop to transcribe"), role: Bauspiel.Typography.display)
-                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .padding(.bottom, 8)
+                Text(L10n.tr("Drop to transcribe")).written(WindowType.title)
                 Text(L10n.mac("The file is copied into Ramble. Nothing leaves this Mac."))
-                    .bauspiel(Bauspiel.Typography.body)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .written(WindowType.text, Bauspiel.Palette.secondary)
             }
-            .padding(.horizontal, 40)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 400)
+            .padding(.horizontal, 36)
             .padding(.vertical, 32)
-            .contentBlock(padding: 0)
-            .overlay {
-                RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
-                    .strokeBorder(
-                        Bauspiel.Palette.ink,
-                        style: StrokeStyle(lineWidth: Bauspiel.Line.field, dash: [6, 4])
-                    )
-            }
+            .floats(in: .rect(cornerRadius: 28, style: .continuous))
+            .scaleEffect(isHere || still ? 1 : 0.97)
+            .padding(24)
         }
+        .opacity(isHere ? 1 : 0)
+        .onAppear { withAnimation(Bauspiel.Motion.quick) { isHere = true } }
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)

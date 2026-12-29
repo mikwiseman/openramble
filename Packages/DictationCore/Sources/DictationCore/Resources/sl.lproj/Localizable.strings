@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Snema se samo vaš mikrofon";
 "Only your microphone was recorded. The others in this call weren’t." = "Posnet je bil samo vaš mikrofon. Sogovorniki v tem klicu niso bili.";
 "Open System Settings" = "Odpri Nastavitve sistema";
-"Opens screen recording choices" = "Odpre možnosti snemanja zaslona";
 "Opens the folder with the saved sound" = "Odpre mapo s shranjenim zvokom";
 "Others" = "Sogovorniki";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, prilagojen na podlagi modelov Parakeet Ultra © Moondream in Parakeet TDT 0.6B v3 © NVIDIA, z licenco CC BY-SA 4.0.";
@@ -428,7 +427,7 @@
 "Transcribing, %@ percent done." = "Prepisovanje, končano %@ %%.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Za narekovanje ali snemanje v hebrejščini preklopite tipkovnico na hebrejščino. Pri uvozu datoteke vas aplikacija vpraša, v katerem jeziku je.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Uvožene datoteke lahko zdaj prepisujete v hebrejščini. Za narekovanje ali snemanje v hebrejščini dodajte hebrejsko tipkovnico in preklopite nanjo.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Neobvezno. Za narekovanje v hebrejščini preklopite tipkovnico na hebrejščino. Deluje tudi za zvočne datoteke.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Za narekovanje v hebrejščini preklopite tipkovnico na hebrejščino.";
 "Allowed" = "Dovoljeno";
 "Copied" = "Kopirano";
 "Version copied" = "Različica kopirana";
@@ -596,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Loči vaš glas od drugih v tem Macu.";
 "Show Ramble in" = "Kje prikazati Ramble";
 "Show support folder" = "Prikaži podporno mapo";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Vaš govor se v besedilo spremeni v tem Macu, ne na internetu. Ramble gre na internet samo po posodobitve in prenose, ki jih zahtevate. Če dodate drugo napravo, se povežeta samo prek vašega lastnega omrežja.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Vaš govor se v besedilo spremeni v tem Macu, ne na internetu. Ramble gre na internet samo po posodobitve in prenose, ki jih zahtevate.";
 "Speech model installation failed" = "Namestitev govornega modela ni uspela";
 "Speech model installation failed. %@" = "Namestitev govornega modela ni uspela. %@";
 "Speech model needs repair" = "Govorni model je treba popraviti";
@@ -735,7 +734,7 @@
 "I talk, Ramble types, and the room stays out of it." = "Jaz govorim, Ramble piše, hrup prostora pa ostane zunaj.";
 "This is my voice on an ordinary day, at an ordinary pace." = "To je moj glas na običajen dan, v običajnem tempu.";
 "When someone else speaks, leave their words where they are." = "Ko govori nekdo drug, pusti njegove besede pri miru.";
-" (Settings → General → Show support folder)." = " (Nastavitve → Splošno → Prikaži podporno mapo).";
+" (Settings → Advanced → Show support folder)." = " (Nastavitve → Napredno → Prikaži podporno mapo).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble zdaj ne more ločiti vašega glasu od drugih. Poglejte »Moj glas« v Nastavitvah.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nič ni bilo prepoznano. Posnetek bo izginil, ko zaprete Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nič ni bilo prepoznano. Posnetek je v Ramblu.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble bolje loči šepet, če najprej še enkrat berete na glas. Traja približno 15 sekund.";
 "Read aloud first" = "Najprej beri na glas";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Berite v svojem drugem jeziku tako, kot običajno govorite. Traja približno 10 sekund.";
-"Read it in your other language" = "Beri v drugem jeziku";
-"Read your other language again" = "Znova beri v drugem jeziku";
 "Remove other language" = "Odstrani drugi jezik";
 "Remove whisper" = "Odstrani šepet";
 "Skip" = "Preskoči";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Govorite v svojem drugem jeziku: preberite kar koli v bližini ali povejte, kaj ste danes počeli.";
 "This is my quiet voice, late at night or close to the screen." = "To je moj tihi glas, pozno ponoči ali blizu zaslona.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Da bi Ramble izpustil tuje glasove, mora še enkrat slišati, kako berete. Traja 15 sekund.";
-"Voice and other language. Kept only on this Mac." = "Glas in drugi jezik. Shranjeno samo v tem Macu.";
-"Voice and whisper. Kept only on this Mac." = "Glas in šepet. Shranjeno samo v tem Macu.";
-"Voice, whisper and other language. Kept only on this Mac." = "Glas, šepet in drugi jezik. Shranjeno samo v tem Macu.";
 "When I whisper to myself, keep my words and leave the room out." = "Ko tiho šepetam zase, obdrži moje besede, hrup prostora pa pusti zunaj.";
 "Whisper a little closer to the microphone." = "Šepetajte malo bližje mikrofonu.";
 "Whisper again" = "Znova šepetaj";

@@ -353,9 +353,9 @@ struct RowWords: Equatable {
         saysSeconds: Bool = false, importLine: String? = nil
     ) {
         let kind = RecordingsPlaceholder.kind(of: recording)
-        // The name is the person's own and not what was said, so it is read
-        // while the words are covered.
-        head = recording.title ?? kind
+        // A name tells as much as the words do, so it is covered with them.
+        let isNameCovered = isCovered && recording.title != nil
+        head = isNameCovered ? nil : recording.title ?? kind
         isHeadQuiet = false
         // Found by its name alone, a recording has no place to show.
         marks = isCovered || passage?.matches.isEmpty != false ? nil : passage
@@ -364,7 +364,7 @@ struct RowWords: Equatable {
         let endNote = RecordingsPlaceholder.endNote(for: recording.endReason)
         let lossNote = RecordingsPlaceholder.degradedNote(for: recording)
         warning = endNote ?? lossNote
-        spokenName = RecordingTime.title(of: recording)
+        spokenName = isNameCovered ? RecordingTime.moment(recording.startedAt) : RecordingTime.title(of: recording)
         spokenValue = Self.list([
             kind,
             RecordingTime.spoken(recording.duration),
@@ -382,9 +382,9 @@ struct RowWords: Equatable {
         return max(1, seconds.rounded())
     }
 
-    private static func time(of date: Date, saysSeconds: Bool = false) -> String {
+    static func time(of date: Date, saysSeconds: Bool = false) -> String {
         let style = Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale)
-        return date.formatted(saysSeconds ? style.second() : style)
+        return date.formatted(saysSeconds ? style.second() : style).withSpacesInSight
     }
 
     private static func list(_ parts: [String?]) -> String {

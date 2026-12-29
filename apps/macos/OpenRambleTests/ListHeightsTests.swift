@@ -77,12 +77,14 @@ final class ListHeightsTests: XCTestCase {
             defer { window.close() }
             try await Task.sleep(for: .milliseconds(900))
             let table = try XCTUnwrap(self.table(in: window.contentView))
-            let sight = try XCTUnwrap(table.enclosingScrollView?.contentView), top = sight.bounds.minY, rows = table.numberOfRows
+            let list = try XCTUnwrap(table.enclosingScrollView), rows = table.numberOfRows
+            XCTAssertEqual(list.contentView.bounds.minY, -list.contentInsets.top, accuracy: 1, what)
             comes(state)
             for _ in 0..<40 where table.numberOfRows == rows { try await Task.sleep(for: .milliseconds(50)) }
             try await Task.sleep(for: .milliseconds(500))
             XCTAssertGreaterThan(table.numberOfRows, rows, what)
-            XCTAssertEqual(sight.bounds.minY, top, accuracy: 1, what)
+            // A recording has no heading over it, so there is more air over the list than before.
+            XCTAssertEqual(list.contentView.bounds.minY, -list.contentInsets.top, accuracy: 1, what)
             XCTAssertEqual(table.rows(in: table.visibleRect).location, 0, what)
         }
     }
@@ -211,9 +213,8 @@ final class ListHeightsTests: XCTestCase {
         XCTAssertGreaterThan(list.contentView.bounds.minY, 550)
     }
 
-    /// A heading is as high as its words need, and all but the first keep 13
-    /// points from the part above. The table would make no row lower than 32, or
-    /// 40 for a person who has large icons in sidebars.
+    /// A heading is as high as its words and the air over them, also for a person who has large
+    /// icons in sidebars: there the table by itself makes no row lower than 40.
     func testAHeadingIsNoHigherThanItsWords() async throws {
         let state = harness.makeState()
         state.history = said(2, daysAgo: 0) + said(1, daysAgo: 1)
@@ -222,7 +223,7 @@ final class ListHeightsTests: XCTestCase {
             defer { window.close() }
             try await Task.sleep(for: .milliseconds(900))
             let table = try XCTUnwrap(self.table(in: window.contentView))
-            XCTAssertEqual(heights(in: table), [26, 62, 62, 39, 62], "\(icons) icons")
+            XCTAssertEqual(heights(in: table), [34, 52, 52, 34, 52], "\(icons) icons")
         }
     }
 

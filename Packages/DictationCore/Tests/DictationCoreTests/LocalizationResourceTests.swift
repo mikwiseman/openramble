@@ -75,10 +75,10 @@ final class LocalizationResourceTests: XCTestCase {
     }
 
     /// The privacy lead names every reason to go online (updates, and whatever the person
-    /// asks to download: speech models, extra downloads, the teacher of a lesson) and the
-    /// person's other devices, and is translated in all 26 languages.
+    /// asks to download: speech models, extra downloads, the teacher of a lesson), and is
+    /// translated in all 26 languages. The row of the person's other devices speaks for itself.
     func testPrivacyLeadNamesAllNetworkUsesInEveryLanguage() throws {
-        let lead = "Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network."
+        let lead = "Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for."
         XCTAssertEqual(try catalog(.english)[lead], lead)
         for language in AppLanguage.allCases where language != .english {
             let translated = try XCTUnwrap(try catalog(language)[lead], "\(language): missing privacy lead")

@@ -91,15 +91,17 @@ struct NeedCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: 20, leading: 24, bottom: 18, trailing: 20))
-        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 24, style: .continuous))
-        .frame(maxWidth: 620, alignment: .leading)
+        .padding(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 16))
+        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
+        .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous)))
+        .environment(\.pillsLieFlat, true)
         .accessibilityElement(children: .contain)
     }
 }
 
-/// The parts of every card: a quiet line that says what this is, the words, how
-/// far it is, and what can be done.
+/// The parts of every card: a quiet line that says what this is, the words, how far it is, and what
+/// can be done. Ramble's own sentence has the buttons beside it. Under what the person said they
+/// have a line of their own.
 private struct HomeCard<Buttons: View>: View {
     var about: String?
     let words: String
@@ -114,12 +116,28 @@ private struct HomeCard<Buttons: View>: View {
     @ViewBuilder let buttons: () -> Buttons
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        if about == nil, hasButtons {
+            RowLayout {
+                said.padding(.vertical, 4)
+                FlowRow(spacing: 8, lineSpacing: 8) { buttons() }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                said
+                if hasButtons {
+                    FlowRow(spacing: 8, lineSpacing: 8) { buttons() }
+                }
+            }
+        }
+    }
+
+    private var said: some View {
+        VStack(alignment: .leading, spacing: 6) {
             if let about {
                 Text(about).written(WindowType.small, Bauspiel.Palette.secondary)
             }
             Text(words)
-                .written(WindowType.wordsLong)
+                .written(about == nil ? WindowType.lead : WindowType.wordsLong)
                 .lineLimit(lines)
                 .textSelection(.enabled)
             if let progress {
@@ -135,9 +153,6 @@ private struct HomeCard<Buttons: View>: View {
             }
             if let note {
                 Text(note).written(WindowType.small, isNoteUrgent ? Bauspiel.Palette.danger : Bauspiel.Palette.secondary)
-            }
-            if hasButtons {
-                FlowRow(spacing: 8, lineSpacing: 8) { buttons() }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -298,18 +313,23 @@ private struct WaitingNeed: View {
                 isNoteUrgent: waiting.isKeptNowhereElse,
                 lines: 4
             ) {
-                Button(waiting.action == .retry ? waiting.actionVerb : L10n.tr("Copy")) {
-                    if waiting.action == .retry { state.retryRecoveredText() }
-                    else if waiting.isUnsavedHold { state.copyWords(waiting.words) }
-                    else { state.copyWaitingWords() }
+                // What is copied already needs no second Copy.
+                if waiting.isCopied, waiting.action != .retry, !waiting.isUnsavedHold {
+                    Button(L10n.tr("Done")) { state.keepWaitingWordsForLater() }.buttonStyle(.pill(.soft))
+                } else {
+                    Button(waiting.action == .retry ? waiting.actionVerb : L10n.tr("Copy")) {
+                        if waiting.action == .retry { state.retryRecoveredText() }
+                        else if waiting.isUnsavedHold { state.copyWords(waiting.words) }
+                        else { state.copyWaitingWords() }
+                    }
+                    .buttonStyle(.pill(waiting.isCopied ? .soft : .ink))
                 }
-                .buttonStyle(.pill(waiting.isCopied ? .soft : .ink))
                 if waiting.isUnsavedHold {
                     Button(L10n.tr("Delete"), role: .destructive) { state.discardWaitingWords(waiting) }
                         .buttonStyle(.pill(.quiet))
-                } else if waiting.isCopied {
+                } else if waiting.isCopied, waiting.action == .retry {
                     Button(L10n.tr("Dismiss")) { state.keepWaitingWordsForLater() }.buttonStyle(.pill(.quiet))
-                } else if waiting.canKeepForLater {
+                } else if !waiting.isCopied, waiting.canKeepForLater {
                     Button(L10n.tr("Not now")) { state.keepWaitingWordsForLater() }
                         .buttonStyle(.pill(.quiet))
                         .accessibilityHint(L10n.mac("Keeps the words in Ramble"))
