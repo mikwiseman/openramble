@@ -637,6 +637,19 @@ public struct LipPieceJoinResult: Sendable, Equatable {
     }
 }
 
+/// A whole take whose lips are read by themselves, without the ear.
+public struct LipLookRequest: Sendable, Equatable {
+    public let crops: LipCropSequence
+    /// The take. A newer one supersedes it.
+    public let sessionID: DictationSessionID
+    /// What is left of the take's time.
+    public let deadline: Duration
+
+    public init(crops: LipCropSequence, sessionID: DictationSessionID, deadline: Duration) {
+        (self.crops, self.sessionID, self.deadline) = (crops, sessionID, deadline)
+    }
+}
+
 /// Reads the lips of one take at a time and joins them with what was heard.
 ///
 /// Every call names its take, and the newest take has the reader. What an older
@@ -660,12 +673,21 @@ public protocol LipPieceJoining: Sendable {
 
     /// Joins one stretch. Nil, or an error, keeps today's text.
     func joinPiece(_ request: LipPieceJoinRequest) async throws -> LipPieceJoinResult?
+
+    /// What the lips say by themselves. Nil when they couldn't be read in time.
+    func look(_ request: LipLookRequest) async -> LipReading?
+
+    /// Whether the reader's file is open. After a `look` that gave nothing it isn't where
+    /// the reader could not be opened.
+    var isOpen: Bool { get async }
 }
 
 extension LipPieceJoining {
     public func beginTake(session: DictationSessionID, gridStart: Double) async {}
     public func feedCut(_ cut: LipCutFrame, session: DictationSessionID) async {}
     public func cancelTake(session: DictationSessionID) async {}
+    public func look(_ request: LipLookRequest) async -> LipReading? { nil }
+    public var isOpen: Bool { true }
 }
 
 /// Read-only view over the ear's single-segment encoder projection and

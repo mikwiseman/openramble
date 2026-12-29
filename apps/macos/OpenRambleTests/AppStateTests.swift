@@ -483,6 +483,8 @@ final class AppStateTests: XCTestCase {
 
     func testStorageCapacityStopKeepsTextAndExplainsWhyWithoutSound() async throws {
         try installModelMarker()
+        // The reason recording stopped takes precedence over a microphone gap.
+        await capture.setLostAudio(.seconds(1))
         let state = makeState()
         await state.refreshModelState()
         monitor.onPress?()
@@ -1492,16 +1494,13 @@ final class AppStateTests: XCTestCase {
         XCTAssertNil(state.lastNotice)
 
         let asker = Process()
-        asker.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-        asker.arguments = ["-c", """
-        import fcntl, sys
-        with open(sys.argv[1], "r+") as lock:
-            try:
-                fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                print("free")
-            except OSError:
-                print("held")
-        """, DictationPriority.location(under: harness.root).path]
+        // Not python3: on a Mac with two Xcodes that one may not start at all.
+        asker.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        asker.arguments = ["-fc", """
+        # No lock here is no lock held: then it lies under the wrong root.
+        [[ -e "$1" ]] && zmodload zsh/system || exit
+        if zsystem flock -t 0 "$1"; then print free; else print held; fi
+        """, "asker", DictationPriority.location(under: harness.root).path]
         let output = Pipe()
         asker.standardOutput = output
         try asker.run()
@@ -1941,6 +1940,19 @@ final class AppStateTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: malformed.path))
     }
 
+    func testAPrivateCopyLeavesTheInstalledRamblesStagingAlone() throws {
+        let incoming = root.appending(path: "is.waiwai.dictation/incoming", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: incoming, withIntermediateDirectories: true)
+        let staged = incoming.appending(path: "audio-550E8400-E29B-41D4-A716-446655440000.wav")
+        try Data([1]).write(to: staged)
+
+        try LegacyAgentStagingCleanup.removeAbandonedAudio(
+            bundleIdentifier: "is.waiwai.dictation.private", temporaryDirectory: root
+        )
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: staged.path))
+    }
+
     func testRetiredAgentStagingCleanupCannotEscapeIncomingThroughASymlink() throws {
         let temporary = root.appending(path: "darwin-temp-link", directoryHint: .isDirectory)
         let incoming = temporary
@@ -2078,13 +2090,13 @@ final class AppStateTests: XCTestCase {
         // passes on a fast machine and fails on a loaded one.
         var notices = await overlay.notices
         for _ in 0..<500
-        where !notices.contains(where: { $0.message.contains("recovered 1 unfinished recording") }) {
+        where !notices.contains(where: { $0.message.contains("under Recovered Recordings") }) {
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(2))
             notices = await overlay.notices
         }
         XCTAssertTrue(
-            notices.contains { $0.message.contains("recovered 1 unfinished recording") },
+            notices.contains { $0.message.contains("under Recovered Recordings") },
             "new crash recovery must be disclosed: \(notices.map(\.message))"
         )
     }
@@ -2923,6 +2935,23 @@ final class RecoveredFileTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(5))
         }
         try await Task.sleep(for: .milliseconds(400))
+    }
+
+    func testAMicrophoneGapIsShownOnceWithoutSound() async throws {
+        try harness.installModelMarker()
+        await harness.capture.setLostAudio(.milliseconds(2_600))
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        await dictate(state)
+        try await waitForTheTakeToEnd(state)
+
+        let inserted = await harness.inserter.insertedTexts
+        let shown = await harness.overlay.notices.map(\.message)
+        XCTAssertEqual(inserted, ["Ping test"])
+        XCTAssertEqual(state.history.first?.text, "Ping test")
+        XCTAssertEqual(shown, ["The microphone cut out for 3 s. Check the text."])
+        XCTAssertEqual(harness.sounds.playCount, 0)
     }
 
     /// One notice per take. When History cannot keep a take that has its own

@@ -100,7 +100,7 @@ final class LocalizationResourceTests: XCTestCase {
     }
 
     func testUnlockedHistoryRetryLabelIsTranslatedInEveryLanguage() throws {
-        let key = "Read again without the Lock"
+        let key = "Transcribe anyway"
         let english = try catalog(.english)
         XCTAssertEqual(english[key], key)
         for language in AppLanguage.allCases where language != .english {

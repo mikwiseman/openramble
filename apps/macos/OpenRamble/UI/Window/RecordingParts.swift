@@ -15,6 +15,9 @@ struct RecordingWork: View {
     // With nothing to say there is no view at all, and so no gap on the page.
     var body: some View {
         if let coming { WordsComing(state: state, coming: coming) }
+        if state.recordingWaitingForVoices == recording.id, let share = state.diarizationModelState.progress {
+            WorkLine(title: L10n.mac("Getting what tells voices apart"), share: share)
+        }
         if state.diarizingRecordingID == recording.id {
             WorkLine(title: L10n.mac("Telling the voices apart"))
         }

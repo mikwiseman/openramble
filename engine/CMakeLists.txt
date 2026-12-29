@@ -54,8 +54,10 @@ set(ORE_SOURCES
     src/ore_mouth_track_klt.c
     src/ore_mouth_track_zncc.c
     src/ore_mouth_tracker.c
+    src/ore_place.c
     src/ore_scribe.c
     src/ore_scribe_mouth.c
+    src/ore_seat.c
     src/ore_second_stream.c
     src/ore_speaker.c
     src/ore_stream.c
@@ -64,7 +66,10 @@ set(ORE_SOURCES
     src/ore_sync_offset.c
     src/ore_team.c
     src/ore_threads.c
-    src/ore_trie.c)
+    src/ore_tracks.c
+    src/ore_trie.c
+    src/ore_whisper_owner.c
+    src/ore_keeper.c)
 
 if(APPLE AND (CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$" OR CMAKE_OSX_ARCHITECTURES MATCHES "arm64"))
     option(ORE_METAL "Enable Apple Silicon Metal backend" ON)
@@ -191,6 +196,16 @@ if(UNIX)
         target_link_libraries(team-bench PRIVATE "-framework CoreFoundation")
     else()
         target_compile_definitions(team-bench PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+    endif()
+
+    # The wait for the English model to weigh the sentences of a whisper.
+    add_executable(judge-bench tools/judge_bench.c)
+    target_link_libraries(judge-bench PRIVATE ore)
+    if(NOT APPLE)
+        target_compile_definitions(judge-bench PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+    endif()
+    if(NOT MSVC)
+        target_compile_options(judge-bench PRIVATE -Wall -Wextra -ffp-contract=off)
     endif()
 
     # Four-network synthetic chain benchmark (made-up weights & made-up sound).
@@ -452,6 +467,66 @@ if(UNIX AND NOT APPLE)
 endif()
 add_test(NAME test_addon COMMAND test_addon ${CMAKE_CURRENT_BINARY_DIR}/addon_selftest)
 
+add_executable(test_tracks tests/test_tracks.c)
+target_link_libraries(test_tracks PRIVATE ore)
+if(NOT MSVC)
+    target_compile_options(test_tracks PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_tracks PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_tracks COMMAND test_tracks)
+
+add_executable(test_speaker_step_marks tests/test_speaker_step_marks.c)
+target_link_libraries(test_speaker_step_marks PRIVATE ore)
+if(NOT MSVC)
+    target_compile_options(test_speaker_step_marks PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_speaker_step_marks PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_speaker_step_marks COMMAND test_speaker_step_marks)
+
+add_executable(test_seat tests/test_seat.c)
+target_link_libraries(test_seat PRIVATE ore)
+if(NOT MSVC)
+    target_compile_options(test_seat PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_seat PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_seat COMMAND test_seat)
+
+add_executable(test_place tests/test_place.c)
+target_include_directories(test_place PRIVATE src)
+target_link_libraries(test_place PRIVATE ore)
+if(NOT MSVC)
+    target_compile_options(test_place PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_place PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_place COMMAND test_place)
+
+add_executable(test_whisper_owner tests/test_whisper_owner.c)
+target_include_directories(test_whisper_owner PRIVATE src)
+target_link_libraries(test_whisper_owner PRIVATE ore)
+if(NOT MSVC)
+    target_compile_options(test_whisper_owner PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_whisper_owner PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+
+# The small network that aims three microphones, held against the answers of its lesson.
+# The weights come with the app and lie in the repository only once they are public.
+set(ORE_KEEPER_WEIGHTS ${CMAKE_CURRENT_SOURCE_DIR}/../Packages/LocalASR/Sources/LocalASR/Resources/aim-at-me.bin)
+add_executable(test_keeper tests/test_keeper.c)
+target_link_libraries(test_keeper PRIVATE ore)
+if(EXISTS ${ORE_KEEPER_WEIGHTS})
+    add_test(NAME test_keeper COMMAND test_keeper ${ORE_KEEPER_WEIGHTS})
+endif()
+
 # Comparison tools need an installed transcribe.cpp (cmake --install with
 # TRANSCRIBE_INSTALL=ON); they are not part of the library.
 set(ORE_TCPP_PREFIX "" CACHE PATH "Install prefix of transcribe.cpp for the comparison tools")
@@ -483,3 +558,7 @@ if(ORE_TCPP_PREFIX)
     target_link_libraries(kbench-ggml PRIVATE ore)
     ore_link_tcpp(kbench-ggml)
 endif()
+
+add_executable(test_keeper_inputs tests/test_keeper_inputs.c)
+target_link_libraries(test_keeper_inputs PRIVATE ore)
+add_test(NAME test_keeper_inputs COMMAND test_keeper_inputs ${CMAKE_CURRENT_BINARY_DIR}/keeper_test.bin)

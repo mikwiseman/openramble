@@ -9,13 +9,21 @@ Why a separate script, and not generate_appcast from Sparkle: it collects the fe
 from the folder with images and writes its own release descriptions. We need
 English "what's new" text and exactly one entry per version.
 
-It is launched from scripts/release.sh, the parameters come from environment variables.
+It is launched from scripts/release.sh and scripts/early.py, the parameters come from
+environment variables.
+
+An early version (CHANNEL=early) is an entry with a channel, which Sparkle offers
+only to an app that asks for it. Its number is that of a normal version with a
+second part, 153.1, so the next normal one, 154, is newer for everybody. The normal
+entry stays, and stays first: other scripts read it there. TAKE_OUT=153.1 removes an
+early entry and does nothing else.
 """
 
 from __future__ import annotations
 
 import html
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -24,6 +32,8 @@ from pathlib import Path
 
 SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 ET.register_namespace("sparkle", SPARKLE_NS)
+# One that is taken out again leaves the one before it for those who come new.
+KEEP_EARLY = 3
 
 
 def required(name: str) -> str:
@@ -79,15 +89,45 @@ def notes_to_html(text: str) -> str:
     return "".join(blocks)
 
 
-def build_number(item: ET.Element) -> int:
+Build = tuple[int, ...]
+
+
+def parse_build(text: str) -> Build:
+    """153 is a normal version, 153.2 the second early one after it."""
+    if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", text):
+        raise ValueError(f"not a build number: {text}")
+    return tuple(int(part) for part in text.split("."))
+
+
+def build_number(item: ET.Element) -> Build:
     """Record build number. It’s also the key: one version - one record."""
-    node = item.find(sparkle("version"))
-    if node is None or node.text is None:
-        return -1
     try:
-        return int(node.text.strip())
+        return parse_build((item.findtext(sparkle("version")) or "").strip())
     except ValueError:
-        return -1
+        return (-1,)
+
+
+def is_early(item: ET.Element) -> bool:
+    return item.find(sparkle("channel")) is not None
+
+
+def in_order(items: list[ET.Element], keep: int) -> list[ET.Element]:
+    """The normal versions, then the early ones that are newer than all of them."""
+    normal = [item for item in items if not is_early(item)][:keep]
+    newest = max((build_number(item) for item in normal), default=(-1,))
+    early = [item for item in items if is_early(item) and build_number(item) > newest]
+    return normal + early[:KEEP_EARLY]
+
+
+def write(tree: ET.ElementTree, channel: ET.Element, items: list[ET.Element], appcast: Path) -> None:
+    for old in channel.findall("item"):
+        channel.remove(old)
+    channel.extend(items)
+    ET.indent(tree, space="  ")
+    appcast.parent.mkdir(parents=True, exist_ok=True)
+    tree.write(appcast, encoding="utf-8", xml_declaration=True)
+    with appcast.open("a", encoding="utf-8") as handle:
+        handle.write("\n")
 
 
 def load_channel(path: Path, title: str, feed_url: str) -> tuple[ET.ElementTree, ET.Element]:
@@ -107,11 +147,24 @@ def load_channel(path: Path, title: str, feed_url: str) -> tuple[ET.ElementTree,
     return ET.ElementTree(rss), channel
 
 
+def take_out(appcast: Path, text: str) -> None:
+    tree, channel = load_channel(appcast, "", "")
+    items = channel.findall("item")
+    left = [item for item in items if not (is_early(item) and build_number(item) == parse_build(text))]
+    if len(left) == len(items):
+        sys.exit(f"update-appcast: there is no early version {text} in {appcast}")
+    write(tree, channel, left, appcast)
+    print(f" took early version {text} out of {appcast}")
+
+
 def main() -> None:
     appcast = Path(required("APPCAST"))
+    if os.environ.get("TAKE_OUT"):
+        take_out(appcast, os.environ["TAKE_OUT"])
+        return
     notes_path = Path(required("NOTES_PATH"))
     version = required("VERSION")
-    build = int(required("BUILD"))
+    build = parse_build(required("BUILD"))
     minimum_os = required("MIN_OS")
     feed_url = required("FEED_URL")
     dmg_url = required("DMG_URL")
@@ -119,29 +172,39 @@ def main() -> None:
     signature = required("SIGNATURE")
     app_name = required("APP_NAME")
     keep = int(os.environ.get("KEEP_ITEMS", "10"))
+    channel_name = os.environ.get("CHANNEL", "")
+    hardware = os.environ.get("HARDWARE", "")
+
+    written = ".".join(map(str, build))
+    if bool(channel_name) != (len(build) == 2):
+        sys.exit(f"update-appcast: {written} - an early version has a second number, a normal one has none.")
 
     tree, channel = load_channel(appcast, app_name, feed_url)
     items = channel.findall("item")
 
     # The build number must increase: Sparkle compares it, and the version
     # with a lower number simply won’t arrive for anyone.
-    newest = max((build_number(item) for item in items), default=-1)
+    newest = max((build_number(item) for item in items), default=(-1,))
     if build < newest:
         sys.exit(
-            f"update-appcast: build {build} is smaller than already published {newest}.\n"
+            f"update-appcast: build {written} is smaller than already published {'.'.join(map(str, newest))}.\n"
             "Raise CURRENT_PROJECT_VERSION in apps/macos/project.yml."
         )
     if build == newest:
-        print(f" assembly {build} is already in the feed - I’m replacing the entry")
+        print(f" assembly {written} is already in the feed - I’m replacing the entry")
 
     item = ET.Element("item")
     ET.SubElement(item, "title").text = version
     ET.SubElement(item, "pubDate").text = format_datetime(
         datetime.now(timezone.utc).astimezone()
     )
-    ET.SubElement(item, sparkle("version")).text = str(build)
+    ET.SubElement(item, sparkle("version")).text = written
     ET.SubElement(item, sparkle("shortVersionString")).text = version
     ET.SubElement(item, sparkle("minimumSystemVersion")).text = minimum_os
+    if channel_name:
+        ET.SubElement(item, sparkle("channel")).text = channel_name
+    if hardware:
+        ET.SubElement(item, sparkle("hardwareRequirements")).text = hardware
     ET.SubElement(item, "description").text = notes_to_html(
         notes_path.read_text(encoding="utf-8")
     )
@@ -156,26 +219,9 @@ def main() -> None:
         },
     )
 
-    # Re-release of the same assembly should not leave a duplicate in the feed.
-    for old in items:
-        if build_number(old) == build:
-            channel.remove(old)
-
-    # Fresh - first, then the rest of the entries in the same order.
-    children = list(channel)
-    remaining = channel.findall("item")
-    channel.insert(children.index(remaining[0]) if remaining else len(children), item)
-
-    for extra in channel.findall("item")[keep:]:
-        channel.remove(extra)
-
-    ET.indent(tree, space="  ")
-    appcast.parent.mkdir(parents=True, exist_ok=True)
-    tree.write(appcast, encoding="utf-8", xml_declaration=True)
-    with appcast.open("a", encoding="utf-8") as handle:
-        handle.write("\n")
-
-    print(f" wrote version {version} (build {build}) to {appcast}")
+    # Fresh first. Re-release of the same assembly should not leave a duplicate.
+    write(tree, channel, in_order([item] + [old for old in items if build_number(old) != build], keep), appcast)
+    print(f" wrote version {version} (build {written}) to {appcast}")
 
 
 if __name__ == "__main__":

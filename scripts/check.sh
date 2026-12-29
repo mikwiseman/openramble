@@ -1,11 +1,17 @@
 #!/bin/bash
 # Banish everything that should be green before committing.
 #
-# ./scripts/check.sh the packages + application + network gate
-# ./scripts/check.sh --fast packets and gate only (seconds, no Xcode)
-# ./scripts/check.sh --app application only
-# ./scripts/check.sh --ios the iPhone app, in the iOS Simulator (CI runs it on
-#                          every pull request; it needs an iOS simulator here)
+# ./scripts/check.sh           sources, packages, shared core and application
+# ./scripts/check.sh --fast    without the application
+# ./scripts/check.sh --app     the application only
+# ./scripts/check.sh --ios     the iPhone app, in the iOS Simulator (CI runs it on
+#                              every pull request; it needs an iOS simulator here)
+# ./scripts/check.sh packages mac-core    these parts, by the names CI has for them:
+#                              network-surface packages mac-core mac-app iphone
+#
+# A part that was green is not run a second time for exactly the same files,
+# Xcode, macOS and models: scripts/ci/proof.py keeps a note of it, committed or
+# not. CHECK_AGAIN=1 runs it nevertheless.
 #
 # The script itself fixes the build freeze, which everyone else stumbles over: SwiftPM
 # asks Keychain for credentials for the binary artifact download host
@@ -20,18 +26,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MODE="${1:-all}"
 ARTIFACT_CACHE="$HOME/Library/Caches/org.swift.swiftpm/artifacts"
 
 green() { printf '\033[32m%s\033[0m\n' "$1"; }
 red()   { printf '\033[31m%s\033[0m\n' "$1"; }
 
 fail() { red "$1"; exit 1; }
-
-# shellcheck source=lib/checked-tree.sh
-source scripts/lib/checked-tree.sh
-# shellcheck source=lib/red-tests.sh
-source scripts/lib/red-tests.sh
 
 # --- Warming up the binary artifact cache ---------------------------------------
 
@@ -76,33 +76,56 @@ Check the network: curl -sSI https://github.com/sparkle-project/Sparkle/releases
   rm -rf "$work"
 }
 
+# --- Never the same twice ---------------------------------------------------
+
+# once <part> <function>
+once() {
+  local part="$1" note
+  note=$(python3 scripts/ci/proof.py here "$part")
+  if [[ -e "$note" && "${CHECK_AGAIN:-0}" != "1" ]]; then
+    green "$part: was green on this Mac for exactly these files"
+    return 0
+  fi
+  "$2"
+  # What changed while the tests ran, they may not have seen.
+  if [[ "$(python3 scripts/ci/proof.py here "$part")" == "$note" ]]; then
+    mkdir -p "$(dirname "$note")"
+    find "$(dirname "$note")" -name 'proof-*' -mtime +14 -delete
+    : > "$note"
+  fi
+}
+
 # --- Steps ------------------------------------------------------------------
 
+# What scripts/ci/mac-tests.py says at its end, and which tests needed a second try.
+said_side_by_side() {
+  grep -E "^  (red at first|green alone)|: Executed [0-9]+ tests, with|^Longest: |^Side by side" "$1"
+}
+
 run_packages() {
+  local log package
+  log=$(mktemp)
   for package in DictationCore LocalASR VoiceLessons; do
     echo "→ $package"
-    local log
-    log=$(mktemp)
     # -warnings-as-errors because that is what CI does. Without it this script
     # said "everything is green" on code CI then rejected, which is worse than
     # no check at all: it spends the trust it was built to earn.
-    if swift build --package-path "Packages/$package" --build-tests \
-         -Xswiftc -warnings-as-errors > "$log" 2>&1 \
-       && swift test --skip-build --package-path "Packages/$package" >> "$log" 2>&1; then
-      # We look for the line with the counter in the entire output, not in the tail: after it
-      # swift-testing prints its lines, and tail does not catch it.
-      grep -E "Executed [0-9]+ tests, with|Test run with [0-9]+ tests" "$log" \
-        | grep -v "Test run with 0 tests" \
-        | tail -1
-    elif red_tests_pass_alone "$package" "$log"; then
-      :
-    else
-      grep -E "error:|failed" "$log" | head -20
+    if ! swift build --package-path "Packages/$package" --build-tests \
+         -Xswiftc -warnings-as-errors > "$log" 2>&1; then
+      grep "error:" "$log" | head -20
       rm -f "$log"
-      fail "$package tests failed."
+      fail "$package does not compile."
     fi
-    rm -f "$log"
   done
+  echo "→ Tests of the packages, side by side"
+  if ./scripts/ci/mac-tests.py DictationCore LocalASR VoiceLessons > "$log" 2>&1; then
+    said_side_by_side "$log"
+    rm -f "$log"
+  else
+    grep -E "error:|^  red" "$log" | tail -40
+    rm -f "$log"
+    fail "The packages' tests failed."
+  fi
 }
 
 run_shared_core() {
@@ -188,16 +211,16 @@ run_app() {
   xcodegen=$(scripts/pinned-xcodegen.sh)
   (cd apps/macos && "$xcodegen" generate > /dev/null)
 
-  echo "→Application tests"
+  echo "→Application tests, side by side"
   local log
   log=$(mktemp)
   if (cd apps/macos && xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
         -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO \
-        -retry-tests-on-failure -test-iterations 2 test) > "$log" 2>&1 \
-     && name_red_tests "$log"; then
-    grep -E "Executed [0-9]+ tests, with" "$log" | tail -1
+        build-for-testing) > "$log" 2>&1 \
+     && ./scripts/ci/mac-tests.py app >> "$log" 2>&1; then
+    said_side_by_side "$log"
   else
-    grep -E "error:" "$log" | head -20
+    grep -E "error:|^  red" "$log" | tail -40
     rm -f "$log"
     fail "Application tests failed."
   fi
@@ -248,22 +271,28 @@ run_network_gate() {
   green "diagnostics stay opt-in"
   ./scripts/check-tests-stay-away.sh > /dev/null || fail "A test reaches for the installed Ramble."
   green "tests leave the installed Ramble alone"
+  ./scripts/check-long-functions.py || fail "A function grew too long for the compiler."
+  green "everything compiles in reasonable time"
 }
 
-case "$MODE" in
-  --fast) run_packages; run_shared_core; run_network_gate ;;
-  --app)  run_app ;;
-  --ios)  run_ios ;;
-  all|*)
-    note=$(checked_tree_note) || note=""
-    run_packages; run_shared_core; run_app; run_network_gate
-    # Only if the files are still those the check began with.
-    if [[ -n "$note" && "$(checked_tree_note || true)" == "$note" ]]; then
-      mkdir -p "$(dirname "$note")"
-      date > "$note"
-    fi
-    ;;
+case "${1:-all}" in
+  all)    PARTS=(network-surface packages mac-core mac-app) ;;
+  --fast) PARTS=(network-surface packages mac-core) ;;
+  --app)  PARTS=(mac-app) ;;
+  --ios)  PARTS=(iphone) ;;
+  *)      PARTS=("$@") ;;
 esac
+for part in "${PARTS[@]}"; do
+  case "$part" in
+    # Takes seconds, and comes first because of it.
+    network-surface) run_network_gate ;;
+    packages)        once packages run_packages ;;
+    mac-core)        once mac-core run_shared_core ;;
+    mac-app)         once mac-app run_app ;;
+    iphone)          once iphone run_ios ;;
+    *)               fail "There is no part called $part; see the top of scripts/check.sh." ;;
+  esac
+done
 
 green "
 Everything is green."

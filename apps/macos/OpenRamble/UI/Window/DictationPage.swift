@@ -13,6 +13,7 @@ struct DictationPage: View {
 
     @State private var voice: SaidVoice?
     @State private var translating: TranslationRequest?
+    @State private var microphones = Microphones()
     #if RAMBLE_CLEANUP_TRIAL
     @State private var cleanup: CleanupReview?
     #endif
@@ -33,6 +34,9 @@ struct DictationPage: View {
                     ShapeTabs(state: state, entry: entry, isTranslating: translating != nil, translate: translate)
                 }
                 words
+                if entry.text.isEmpty, microphones.isLow, let level = microphones.level {
+                    LowMicrophone(microphones: microphones, level: level)
+                }
                 if let problem = state.shapeProblem, problem.entryID == entry.id {
                     SaidWarning(text: problem.message)
                 }
@@ -44,6 +48,7 @@ struct DictationPage: View {
         } bottom: {
             if let voice { VoiceFoot(player: player, voice: voice) }
         }
+        .watches(microphones, of: state)
         #if RAMBLE_CLEANUP_TRIAL
         .sheet(item: $cleanup) { review in
             if cleanupIsCurrent {
@@ -174,7 +179,7 @@ struct DictationPage: View {
     }
 
     static func retryActionTitle(for entry: HistoryEntry) -> String {
-        retranscribesWithoutLock(entry) ? L10n.tr("Read again without the Lock") : L10n.tr("Transcribe again")
+        retranscribesWithoutLock(entry) ? L10n.tr("Transcribe anyway") : L10n.tr("Transcribe again")
     }
 
     private func load() {

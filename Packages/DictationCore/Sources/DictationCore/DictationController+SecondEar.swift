@@ -102,14 +102,14 @@ extension DictationController {
         take.displaced = take.displaced || take.scorer != nil
         take.scorer = nil
         if scope.isAlive, let writing = take.writing, writing.isAccepted,
-           let ready = await leadEnglish(take, by: writing, until: .now) { return ready }
+           let ready = await leadEnglish(take, by: writing, until: scope.clock.now) { return ready }
         if let original { return .init(run: original) }
         return .init(run: await processed(take))
     }
 
     private static func secondReading(_ take: SecondHearing) async -> SecondHearing.Outcome {
         var take = take
-        let asked = ContinuousClock.now
+        let asked = take.source.scope?.clock.now ?? .now
         // A whispered take has its own rule, and the cleaner leaves it alone and
         // says so before it begins.
         if take.isLocked, take.cleaning == nil, let whisperVoice = take.source.whisperVoice,
@@ -799,6 +799,17 @@ extension DictationController {
         return WhisperMode.assess(hasWhisperedMark: true, steps: voice.whisperSteps).isActive
     }
 
+    /// Whether a whisper is most likely somebody else's: `WhisperMode.isUnlikeThePerson`. Asked
+    /// only where Ramble knows the person's whisper: nobody else has a `listener`.
+    static func isSomebodyElsesWhisper(
+        _ samples: [Float], by listener: LeadingEarSource.Listener?, in scope: TakeScope, refused: RefusedSound
+    ) async -> Bool {
+        guard let listener, let voice = await wholeVoice(
+            of: samples, by: listener, in: scope, limit: whisperPatience, refused: refused
+        ) else { return false }
+        return WhisperMode.isUnlikeThePerson(voice.whisperSteps)
+    }
+
     /// Whether others talk in a take and the person doesn't: `OthersOnly`.
     static func holdsOnlyOthers(
         _ samples: [Float], heard text: String, own: Double, by source: SecondEarSource?, refused: RefusedSound
@@ -817,13 +828,23 @@ extension DictationController {
         of samples: [Float], by listener: @escaping LeadingEarSource.Listener, for source: SecondEarSource,
         refused: RefusedSound
     ) async -> LeadingEarSource.Voice? {
+        await wholeVoice(
+            of: samples, by: listener, in: source.scope ?? TakeScope(),
+            limit: source.limit(min(samples.count, SecondEarSource.longestTake)), refused: refused
+        )
+    }
+
+    private static func wholeVoice(
+        of samples: [Float], by listener: @escaping LeadingEarSource.Listener, in scope: TakeScope,
+        limit: Duration, refused: RefusedSound
+    ) async -> LeadingEarSource.Voice? {
         let door = SecondReadingDoor(refused)
         let allowed = door.allowedAudio(in: samples)
         guard !allowed.isEmpty, samples.count <= longestWhisper else { return nil }
-        return await (source.scope ?? TakeScope()).whisperVoice(
+        return await scope.whisperVoice(
             samples: allowed,
             ranges: door.allowedRanges(in: samples.indices),
-            limit: source.limit(min(samples.count, SecondEarSource.longestTake)),
+            limit: limit,
             by: listener
         )
     }
@@ -831,7 +852,7 @@ extension DictationController {
     /// How long a person waits at most for the second model's words of a take that
     /// is known to be a whisper: late is better than wrong. Any other take keeps
     /// `SecondEarSource.limit`.
-    static let whisperPatience: Duration = .milliseconds(2_500)
+    nonisolated static let whisperPatience: Duration = .milliseconds(2_500)
 
     /// Voice 5.1 hears too little of a whisper to have a long one to itself, as
     /// it has a long Russian take.
@@ -858,13 +879,49 @@ extension DictationController {
         let assessment = WhisperMode.assess(hasWhisperedMark: true, steps: voice.whisperSteps)
         guard assessment.isActive else { return nil }
 
+        func resolveFirst() async -> TextPipeline.Run {
+            if let existing = take.original.get() { return existing }
+            return await processed(take)
+        }
+        func keepingDialledSigns(_ text: String) -> String {
+            LeadingEnglish.keepingDialledSigns(
+                in: text, of: take.refused.allowedWords(take.words), length: Double(take.samples.count) / 16_000,
+                untimed: take.refused.isEmpty ? take.text : nil
+            )
+        }
+
         let language = whisperedLanguage(of: take.text, source: source)
+        if source.tongue != nil, language == .english, door.allowsAll(of: samples.indices) {
+            // Both ask the same reader, so what it does for a voice stops here already.
+            take.writing?.cancel(looksOn: true)
+            take.early?.english?.cancel()
+        }
+        if let heard = await whisperedTongue(
+            in: samples, first: take.text, voice: voice, source: source, scope: scope, until: end, door: door
+        ) {
+            take.writing?.cancel()
+            take.early?.english?.cancel()
+            let text = keepingDialledSigns(heard)
+            // How many words stray letters make says nothing about the whisper.
+            let isStray = source.tongue?.isStray(take.text) == true
+            let source = isStray ? .second : WhisperMode.decide(
+                hasWhisperedMark: true, steps: voice.whisperSteps, firstText: take.text, secondText: text
+            ).source
+            let report = SecondEarReport(
+                language: .english, audio: take.length, waited: asked.duration(to: .now),
+                answered: true, changes: source == .second ? 1 : 0, whisper: source
+            )
+            guard source == .second else { return SecondHearing.Outcome(run: await resolveFirst(), report: report) }
+            let run = await processed(text, words: [], by: take.pipeline, scorer: nil, displaced: take.displaced)
+            return SecondHearing.Outcome(run: run, written: (text, []), report: report)
+        }
+
         guard let language,
               let chosen = WhisperMode.leader(
                   for: language,
                   hasEnglishScribe: source.readers[.english] != nil,
                   hasRussianTaughtEar: source.leading != nil,
-                  hasRussianEar: source.readers[.russian] != nil
+                  hasRussianEar: source.aloneInRussian != nil
               ) else { return nil }
         if chosen != .russianTaughtEar, !door.allowsAll(of: samples.indices) { return nil }
 
@@ -872,11 +929,6 @@ extension DictationController {
         // whisper leader, keeping whisper `hearAhead` warm only for English.
         take.writing?.cancel(looksOn: chosen == .englishScribe)
         take.early?.english?.cancel()
-
-        func resolveFirst() async -> TextPipeline.Run {
-            if let existing = take.original.get() { return existing }
-            return await processed(take)
-        }
 
         let ending = chosen == .russianTaughtEar && samples.count > SecondEarSource.longestTake
             ? MeasurementBox<Int>() : nil
@@ -909,12 +961,7 @@ extension DictationController {
         case .first, .empty:
             return SecondHearing.Outcome(run: await resolveFirst(), report: report)
         case .second:
-            let text = report.language == .english
-                ? LeadingEnglish.keepingDialledSigns(
-                    in: decision.text, of: take.refused.allowedWords(take.words), length: Double(take.samples.count) / 16_000,
-                    untimed: take.refused.isEmpty ? take.text : nil
-                )
-                : decision.text
+            let text = report.language == .english ? keepingDialledSigns(decision.text) : decision.text
             let run = await processed(text, words: [], by: take.pipeline, scorer: nil, displaced: take.displaced)
             if let cut = ending?.get() {
                 let first = await resolveFirst()
@@ -999,6 +1046,11 @@ extension DictationController {
         let assessment = WhisperMode.assess(hasWhisperedMark: true, steps: voice.whisperSteps)
         guard assessment.isActive else { return nil }
 
+        if let source, let text = await whisperedTongue(
+            in: samples, first: "", voice: voice, source: source, scope: scope, until: asked + patience, door: door
+        ) {
+            return .helper(text: text, language: .english, waited: asked.duration(to: .now))
+        }
         if let source, samples.count <= longestWhisper {
             // Keep Russian first among readers that follow the owner. A blank from
             // one of them leaves the ordinary retry below, never a room-only helper.
@@ -1012,7 +1064,7 @@ extension DictationController {
                     for: language,
                     hasEnglishScribe: taughtEnglish || (allowPlain && hasEnglish),
                     hasRussianTaughtEar: taughtRussian,
-                    hasRussianEar: allowPlain && source.readers[.russian] != nil
+                    hasRussianEar: allowPlain && source.aloneInRussian != nil
                 ) else { continue }
                 let helperSamples: [Float]
                 let helperHeard: Range<Int>
@@ -1077,7 +1129,7 @@ extension DictationController {
 
     private static func spokenLanguage(of text: String, source: SecondEarSource) -> SecondEar.Language? {
         if let lang = source.language(of: text) { return lang }
-        if SecondEar.asks(text), source.leading != nil || source.readers[.russian] != nil {
+        if SecondEar.asks(text), source.leading != nil || source.aloneInRussian != nil {
             return .russian
         }
         if source.readers[.english] != nil,
@@ -1205,7 +1257,7 @@ extension DictationController {
             let joined = prepared.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
             return joined.isEmpty && words.contains(where: { !$0.isEmpty }) ? nil : joined
         case .russianEar:
-            guard door.allowsAll(of: heard), let read = source.readers[.russian],
+            guard door.allowsAll(of: heard), let read = source.aloneInRussian,
                   let answer = await scope.inTime(upTo: left, { await read(samples, firstText) }),
                   let admitted = door.admit(untimed: source.prepared(answer), heard: heard) else { return nil }
             let prepared = admitted.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1225,6 +1277,10 @@ extension DictationController {
             }
             guard let answer, let admitted = door.admit(untimed: answer, heard: heard) else { return nil }
             let trimmed = admitted.trimmingCharacters(in: .whitespacesAndNewlines)
+            // A blank is meaningful. A runaway reading must not replace the
+            // primary or come back through the recovery of an empty take.
+            guard trimmed.isEmpty || !EnglishEyesRule.runaway(trimmed, seconds: Double(samples.count) / 16_000)
+            else { return nil }
             return trimmed
         }
     }

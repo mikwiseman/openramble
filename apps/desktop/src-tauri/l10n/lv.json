@@ -352,6 +352,7 @@
   "take.sample": "Šādi",
   "take.showAll": "Rādīt visu",
   "take.starting": "Ieslēdz mikrofonu",
+  "take.tooShort": "Par īsu. Turiet taustiņu nospiestu mazliet ilgāk.",
   "take.truncated": "Apturēts pēc 10 minūtēm. Uzrakstīts tas, ko pateicāt.",
   "take.voiceLocked": "Cita balss. Nekas netika uzrakstīts.",
   "take.voiceLockedHeld": "Cita balss. Audio ir vēsturē, līdz iziesiet no Ramble.",

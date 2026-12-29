@@ -1,0 +1,174 @@
+import Foundation
+import XCTest
+@testable import DictationCore
+
+/// A whisper of a person whose Lock knows only their voice was thrown away with "Your voice
+/// wasn't heard", in a quiet room with nobody else in it.
+final class BlankWhisperTests: XCTestCase {
+    /// Four seconds: hiss in bursts as breath, a hum with overtones as a voice, and the room.
+    static func sound(breath: Double, voice: Double, room: Double = 0.0004) -> [Float] {
+        var state: UInt64 = 0x1234_5678_9ABC_DEF0
+        var last = 0.0
+        return (0..<64_000).map { i in
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let white = Double((state >> 33) & 0x7FFF_FFFF) / Double(0x7FFF_FFFF) * 2 - 1
+            let hiss = white - 0.65 * last
+            last = white
+            let turn = 2 * Double.pi * Double(i) / 16_000
+            let burst = pow(max(0, sin(turn * 1.3)), 2)
+            let folds = sin(turn * 150) + 0.5 * sin(turn * 300) + 0.02 * sin(turn * 2_100)
+            return Float((room + breath * burst) * hiss + voice * burst * folds)
+        }
+    }
+
+    /// "Your voice wasn't heard" is only true where somebody talked.
+    func testOnlyAPitchOverTheRoomIsAVoice() {
+        func isAVoice(_ samples: [Float]) -> Bool { BlankWhisper.isAVoice(BlankWhisper.signs(of: samples)) }
+        XCTAssertTrue(isAVoice(Self.sound(breath: 0.01, voice: 0.05)))
+        XCTAssertTrue(isAVoice(Array(Self.sound(breath: 0.01, voice: 0.05).prefix(32_000))))
+        XCTAssertFalse(isAVoice([Float](repeating: 0.1, count: 32_000)))
+        XCTAssertFalse(isAVoice(Self.sound(breath: 0.01, voice: 0)))
+        XCTAssertFalse(isAVoice(Self.sound(breath: 0, voice: 0)))
+        XCTAssertFalse(isAVoice([Float](repeating: 0, count: 64_000)))
+        XCTAssertFalse(isAVoice([]))
+    }
+
+    /// Lips without a sound at a MacBook, 2.1, 1.1 and 1.9 s, and a soft whisper beside them.
+    func testARoomWithoutAVoiceIsOnlyTheRoom() {
+        func isOnlyTheRoom(_ overRoomDB: Double?, _ pitch: Double?) -> Bool {
+            BlankWhisper.isOnlyTheRoom(.init(
+                voiceBandDBFS: -60, voicingRatio: 1, breathRiseDB: 3, pitch: pitch, overRoomDB: overRoomDB
+            ))
+        }
+        for pitch in [0.27, 0.22, 0.25] { XCTAssertTrue(isOnlyTheRoom(1.8, pitch)) }
+        XCTAssertFalse(isOnlyTheRoom(4.1, 0.24))
+        // Eight people at other tables: hardly over their own noise, but with a pitch.
+        XCTAssertFalse(isOnlyTheRoom(2.9, 0.48))
+        XCTAssertFalse(isOnlyTheRoom(nil, 0.25))
+        XCTAssertFalse(isOnlyTheRoom(1.8, nil), "nobody measured it")
+
+        func isOnlyTheRoom(_ samples: [Float]) -> Bool { BlankWhisper.isOnlyTheRoom(BlankWhisper.signs(of: samples)) }
+        XCTAssertTrue(isOnlyTheRoom(Self.sound(breath: 0, voice: 0)))
+        XCTAssertTrue(isOnlyTheRoom(Self.sound(breath: 0, voice: 0, room: 0.05)), "a loud fan")
+        XCTAssertFalse(isOnlyTheRoom(Self.sound(breath: 0.01, voice: 0)))
+        XCTAssertFalse(isOnlyTheRoom(Self.sound(breath: 0.01, voice: 0.05)))
+        XCTAssertFalse(isOnlyTheRoom([]))
+    }
+
+    func testOnlyBreathWithoutAPitchIsAWhisper() {
+        XCTAssertTrue(BlankWhisper.isOne(Self.sound(breath: 0.01, voice: 0)))
+        // Soft, barely over the room.
+        XCTAssertTrue(BlankWhisper.isOne(Self.sound(breath: 0.002, voice: 0)))
+        XCTAssertFalse(BlankWhisper.isOne(Self.sound(breath: 0.01, voice: 0.05)))
+        // The room alone, silence and nothing at all.
+        XCTAssertFalse(BlankWhisper.isOne(Self.sound(breath: 0, voice: 0)))
+        XCTAssertFalse(BlankWhisper.isOne([Float](repeating: 0, count: 64_000)))
+        XCTAssertFalse(BlankWhisper.isOne([]))
+    }
+
+    func testTheJournalGetsNumbersOnly() throws {
+        let mark = [Float](repeating: 1, count: VoiceLockGate.embeddingDimension)
+        let spoken = VoiceLockProfile(embedding: mark, enrolledSeconds: 20, sampleCount: 4, enrolledDeviceUID: nil, prototypes: [
+            VoiceLockPrototype(
+                slot: .anchorClean, embedding: mark, voicedSeconds: 20, rmsDBFS: -31.4, immutable: true, updatedAt: Date()
+            )
+        ])
+        let signs = VoiceLockWhisperSigns(voiceBandDBFS: -52.6, voicingRatio: 1, breathRiseDB: .infinity, pitch: 0.17)
+        let piece = WhisperNumbers(lesson: .notAWhisper, signs: signs, spoken: spoken, embedding: mark)
+        let line = String(decoding: try JSONEncoder().encode(piece), as: UTF8.self)
+        XCTAssertEqual(try JSONDecoder().decode(WhisperNumbers.self, from: Data(line.utf8)), piece)
+        XCTAssertEqual(piece.outcome, .notAWhisper)
+        XCTAssertEqual(piece.pitchPercent, 17)
+        XCTAssertNil(piece.breathRiseDB, "what can't be measured is left out")
+        XCTAssertEqual(piece.lowSoundDBFS, -53)
+        XCTAssertEqual(piece.lessonLowSoundDBFS, -31)
+        XCTAssertEqual(piece.likenessPercent, 100)
+        XCTAssertEqual(WhisperNumbers(lesson: nil, signs: nil, spoken: spoken).outcome, .counted)
+    }
+
+    @MainActor
+    private func take(
+        _ samples: [Float], isLocked: Bool = true, words: String? = "meet me at nine",
+        prepare: (DictationController) -> Void = { _ in }
+    ) async throws -> (controller: DictationController, asked: Int, finished: [FinishedTake], notices: [DictationNotice], pasted: [String]) {
+        let capture = FakeCapture(), inserter = FakeInserter(), overlay = FakeOverlay()
+        await capture.setBufferedSamples(samples)
+        let nothing = ASRResult(text: "", audioDuration: 4, processingDuration: 0.01, usedSpeakerConditioning: isLocked)
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in nothing }, transcribeSamples: { _ in nothing },
+            inserter: inserter, overlay: overlay, sounds: FakeSounds()
+        )
+        let asked = MeasurementBox<Int>()
+        controller.readWithoutVoiceLock = { heard in
+            XCTAssertEqual(heard, samples)
+            asked.set((asked.get() ?? 0) + 1)
+            return words
+        }
+        var finished: [FinishedTake] = []
+        controller.onFinishedTake = {
+            finished.append($0)
+            return true
+        }
+        var notices: [DictationNotice] = []
+        controller.onNotice = { notices.append($0) }
+        prepare(controller)
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<1_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        controller.stop()
+        for _ in 0..<1_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(controller.state, .idle)
+        try await Task.sleep(for: .milliseconds(50))
+        return (controller, asked.get() ?? 0, finished, notices, await inserter.insertedTexts)
+    }
+
+    @MainActor
+    func testItsWordsWaitForOneClick() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0)
+        let take = try await take(whisper) {
+            $0.isUntaughtWhisper = { _, _, _ in true }
+            $0.offerWhisperLesson = { _ in
+                XCTFail("the words come first, the lesson after the click")
+                return true
+            }
+        }
+        XCTAssertEqual(take.pasted, [], "never by itself")
+        XCTAssertEqual(take.notices.count, 1)
+        let notice = try XCTUnwrap(take.notices.first)
+        XCTAssertEqual(notice.recoverableText?.lowercased().hasPrefix("meet me at"), true)
+        XCTAssertEqual(notice.holdReason, .unverifiedWhisper)
+        XCTAssertTrue(notice.isOtherVoice)
+        let kept = try XCTUnwrap(take.finished.first)
+        XCTAssertEqual(take.finished.count, 1)
+        XCTAssertEqual(kept.text, notice.recoverableText)
+        XCTAssertEqual(kept.holdReason, .unverifiedWhisper)
+        XCTAssertEqual(kept.heldWhisper, whisper, "Ramble can learn it after the click")
+    }
+
+    @MainActor
+    func testAVoiceIsNeverOfferedAndNeitherIsATakeWithoutTheLock() async throws {
+        let voice = try await take(Self.sound(breath: 0.01, voice: 0.05))
+        XCTAssertEqual(voice.asked, 0)
+        XCTAssertEqual(voice.finished.map(\.text), [""])
+        let open = try await take(Self.sound(breath: 0.01, voice: 0), isLocked: false)
+        XCTAssertEqual(open.asked, 0)
+        XCTAssertEqual(open.finished.map(\.text), [""])
+    }
+
+    @MainActor
+    func testWithoutWordsEverythingStaysAsItWas() async throws {
+        for words in [nil, "", " … "] as [String?] {
+            var offered = 0
+            let take = try await take(Self.sound(breath: 0.01, voice: 0), words: words) {
+                $0.isUntaughtWhisper = { _, _, _ in true }
+                $0.offerWhisperLesson = { _ in
+                    offered += 1
+                    return true
+                }
+            }
+            XCTAssertEqual(take.asked, 1)
+            XCTAssertEqual(take.finished.map(\.text), [""], "the recording stays in History")
+            XCTAssertEqual(offered, 1)
+            XCTAssertTrue(take.notices.isEmpty)
+        }
+    }
+}

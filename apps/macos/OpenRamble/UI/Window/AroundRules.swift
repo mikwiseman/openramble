@@ -1,0 +1,211 @@
+import DictationCore
+import Foundation
+
+// The first minutes with Ramble are played, not read: every scene asks for one
+// thing, and the field answers. What comes next is decided here, out of what
+// this Mac can do by now.
+
+/// One moment of the walk around Ramble, in the order they come.
+enum AroundScene: CaseIterable, Hashable, Sendable {
+    case hello
+    /// The microphone, asked for when it has something to do.
+    case say
+    /// macOS calls it Accessibility.
+    case typing
+    /// The speech model is still on its way, and nothing goes on without it.
+    case wait
+    /// The first sentence, held and spoken.
+    case key
+    /// The same key, only quietly.
+    case whisper
+    /// Two people talk along, and the lips tell whose words are the person's. Nobody
+    /// comes here by walking: "Try it" leads here, once the lips can be read.
+    case lips
+    /// The way out. It has no page of its own.
+    case over
+
+    /// Has a reed of its own at the top. The first page is the way in, and waiting
+    /// is no step.
+    var isStep: Bool { [.say, .typing, .key, .whisper].contains(self) }
+}
+
+/// What this Mac and this person have by now.
+struct AroundFacts: Equatable, Sendable {
+    var hearsYou = false
+    var typesForYou = false
+    /// The speech model is here.
+    var knowsTheWords = false
+
+    /// Nothing stands between the person and a dictation but the key.
+    var isReady: Bool { hearsYou && knowsTheWords }
+}
+
+/// Where the person is on the walk. Nobody comes past the same scene twice, and
+/// what cannot be played is not shown.
+struct AroundWalk: Equatable, Sendable {
+    private(set) var scene = AroundScene.hello
+    private(set) var seen: Set<AroundScene> = []
+    /// Somebody came only to try something, from Home or from Settings, and goes
+    /// back there afterwards.
+    let isTrial: Bool
+
+    /// Whoever begins further on has seen what comes before.
+    init(at scene: AroundScene = .hello) {
+        self.scene = scene
+        seen = Set(AroundScene.allCases.prefix { $0 != scene })
+        isTrial = false
+    }
+
+    /// Only this one.
+    init(trying scene: AroundScene) {
+        self.scene = scene
+        seen = Set(AroundScene.allCases).subtracting([scene])
+        isTrial = true
+    }
+
+    /// On to the next scene that can be played now.
+    mutating func goOn(_ facts: AroundFacts) {
+        seen.insert(scene)
+        scene = AroundScene.allCases.first { !seen.contains($0) && isOpen($0, facts) } ?? .over
+    }
+
+    /// Nothing comes after this but the way out.
+    func isLast(_ facts: AroundFacts) -> Bool {
+        var next = self
+        next.goOn(facts)
+        return next.scene == .over
+    }
+
+    private func isOpen(_ scene: AroundScene, _ facts: AroundFacts) -> Bool {
+        switch scene {
+        case .hello, .say: true
+        case .typing: !facts.typesForYou
+        case .wait: !facts.knowsTheWords
+        case .key, .whisper: facts.isReady
+        case .lips, .over: false
+        }
+    }
+
+    /// The reeds at the top: how many stand, and how many there will be. What is
+    /// still to come is counted as if it goes well, so that their number stays.
+    func steps(_ facts: AroundFacts) -> (stand: Int, of: Int) {
+        var facts = facts
+        facts.knowsTheWords = true
+        if !seen.contains(.say) { facts.hearsYou = true }
+        let coming = AroundScene.allCases.filter {
+            $0.isStep && ($0 == scene || seen.contains($0) || isOpen($0, facts))
+        }
+        return (coming.count { seen.contains($0) && $0 != scene }, coming.count)
+    }
+}
+
+/// Whether somebody said hello. The microphone brings a loudness and nothing
+/// more is asked of it: what was said is thrown away.
+struct AroundHearing: Equatable, Sendable {
+    /// Over this it is a voice near the Mac and not the room, on the scale that
+    /// also moves the reeds: about -43 dBFS.
+    static let voice = 0.2
+    /// A short "hello". A key that clicks is over long before.
+    static let enough = 0.35
+
+    private var spoken: TimeInterval = 0
+    private var last: TimeInterval?
+    var isHeard: Bool { spoken >= Self.enough }
+
+    mutating func hear(_ loudness: Double, at time: TimeInterval) {
+        if let last, loudness >= Self.voice { spoken += min(0.2, max(0, time - last)) }
+        last = time
+    }
+}
+
+/// A line out of which the wind takes words.
+struct WindLine: Hashable, Sendable {
+    enum Fate: Hashable, Sendable {
+        case stays
+        /// Flies off.
+        case goes
+        /// Stands there only after the others are gone.
+        case comes
+    }
+
+    struct Word: Hashable, Sendable {
+        let text: String
+        let fate: Fate
+    }
+
+    let words: [Word]
+
+    /// Everything that was heard, and what is left of it in the end. What stays
+    /// stands there as it is written in the end, comma and capital included.
+    init(heard: String, written: String) {
+        let heard = heard.split(whereSeparator: \.isWhitespace).map(String.init)
+        let written = written.split(whereSeparator: \.isWhitespace).map(String.init)
+        let from = heard.map(Self.letters), to = written.map(Self.letters)
+        // The longest run of words that both have, counted from the end.
+        var longest = Array(repeating: Array(repeating: 0, count: to.count + 1), count: from.count + 1)
+        for row in from.indices.reversed() {
+            for column in to.indices.reversed() {
+                longest[row][column] = from[row] == to[column] && !from[row].isEmpty
+                    ? longest[row + 1][column + 1] + 1
+                    : max(longest[row + 1][column], longest[row][column + 1])
+            }
+        }
+        var words: [Word] = []
+        var row = 0, column = 0
+        while row < from.count || column < to.count {
+            if row < from.count, column < to.count, from[row] == to[column], !from[row].isEmpty {
+                words.append(Word(text: written[column], fate: .stays))
+                row += 1
+                column += 1
+            } else if row < from.count, column == to.count || longest[row + 1][column] >= longest[row][column + 1] {
+                words.append(Word(text: heard[row], fate: .goes))
+                row += 1
+            } else {
+                words.append(Word(text: written[column], fate: .comes))
+                column += 1
+            }
+        }
+        self.words = words
+    }
+
+    /// The wind has nothing to do here.
+    var isCalm: Bool { words.allSatisfy { $0.fate == .stays } }
+    /// Something was said that is not there in the end.
+    var letsGo: Bool { words.contains { $0.fate == .goes } }
+    /// Something is there in the end that stood nowhere before.
+    var brings: Bool { words.contains { $0.fate == .comes } }
+    /// Only those.
+    var arrivals: String { words.filter { $0.fate == .comes }.map(\.text).joined(separator: ", ") }
+    var before: String { words.filter { $0.fate != .comes }.map(\.text).joined(separator: " ") }
+    var after: String { words.filter { $0.fate != .goes }.map(\.text).joined(separator: " ") }
+
+    private static func letters(_ word: String) -> String {
+        String(word.lowercased().filter { $0.isLetter || $0.isNumber })
+    }
+}
+
+/// What the lips did in a whisper that was said to the pad. Only what is known
+/// is said: which words are other ones because of them, and not which are right.
+enum LipsTold: Hashable, Sendable {
+    /// Some words stand there only because of them.
+    case brought
+    /// None came, and some are gone.
+    case tookAway
+    case nothing
+    /// They had no say. Nil where nobody can tell the person what to change.
+    case without(LipsReport.Obstacle?)
+
+    /// `report` is what became of the camera in the same take.
+    init(isWhispered: Bool, sawLips: Bool, line: WindLine?, report: LipsReport? = nil) {
+        self = if sawLips {
+            line?.brings == true ? .brought : line?.letsGo == true ? .tookAway : .nothing
+        } else if let report {
+            // They were read, and the ears had it already.
+            report.outcome == .noSay && report.isCameraOpen ? .nothing : .without(report.obstacle)
+        } else {
+            .without(isWhispered ? nil : .aloud)
+        }
+    }
+
+    var isDone: Bool { if case .without = self { false } else { true } }
+}

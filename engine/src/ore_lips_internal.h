@@ -26,12 +26,20 @@ enum {
     LIPS_FRAME_PIXELS   = ORE_LIPS_FRAME_SIZE * ORE_LIPS_FRAME_SIZE,
     LIPS_CROP_PIXELS    = ORE_LIPS_CROP_SIZE * ORE_LIPS_CROP_SIZE,
     LIPS_STEM_IN        = 80, // 5 frames * 4 * 4 pixels
+    LIPS_MAX_RANK       = 64, // of what a lesson adds beside a matrix
 };
+
+// The norms of a Conformer layer.
+enum { LN_N1, LN_N2, LN_N3, LN_POST, LN_CN1, LN_CN2, LN_COUNT };
 
 typedef struct {
     ore_tensor    w; // dims[0] = in, dims[1] = out
     const float * b; // NULL when no bias
     int           in, out;
+    // What a lesson added beside the weights (see ore_lips_learned_open): y += (x down^T) up. rank 0: nothing.
+    const float * down; // [rank][in] F32
+    const float * up;   // [rank][out] F32
+    int           rank;
 } lips_lin;
 
 typedef struct {
@@ -64,6 +72,8 @@ typedef struct {
 typedef struct {
     const float * n1, * n2, * n3, * post;
     const float * cn1, * cn2, * dw, * dwb;
+    // What a lesson adds after each of these norms, by LN_ number. NULL: nothing.
+    const float * shift[LN_COUNT];
     lips_lin      g1, u1, d1, g2, u2, d2;
     lips_lin      q, k, v, o, c1, c2;
 } lips_enc_layer;
@@ -122,23 +132,33 @@ struct ore_lips_model {
     size_t         spm_normalizer_name_len;
 };
 
+// A part that a lesson made for one person. `worn` is the reader with it: the
+// same weights in the same file, other norms, and the narrow layers beside them.
+struct ore_lips_learned {
+    ore_gguf *             g;
+    const ore_lips_model * base;
+    ore_lips_model         worn;
+    float *                norms; // the norms' numbers with the part's scale and shift worked in
+};
+
 typedef struct ore_lips_metal ore_lips_metal;
 
 enum {
     LB_SEE_X, LB_SEE_Y, LB_SEE_Z, LB_PACK,
     LB_FACE_OUT, LB_LIP_OUT, LB_JOIN_IN, LB_JOIN_NORM, LB_JOINED,
     LB_ENC, LB_ENC_A, LB_ENC_B, LB_ENC_C, LB_ENC_D,
-    LB_DEC_X, LB_DEC_A, LB_DEC_B, LB_DEC_F, LB_DEC_SCORES,
+    LB_DEC_X, LB_DEC_A, LB_DEC_B, LB_DEC_KV, LB_DEC_F,
     LB_COUNT
 };
 
 typedef struct {
     ore_buf f;      // 6 * n_in scratch for gemm_f32
-    ore_buf scores; // [T] attention scores
+    ore_buf scores; // [T] attention scores, or the decoder's if a sentence is longer
 } lips_thread;
 
 struct ore_lips {
-    const ore_lips_model * m;
+    const ore_lips_model * m;    // the reader as it is worn now
+    const ore_lips_model * base; // the reader as it was opened
     const ore_kernels *    k;
     ore_pool *             pool;
     int                    threads;
@@ -173,7 +193,6 @@ struct ore_lips {
     int *          len;
     int            n_nodes;
     int            cap_nodes;
-    int *          dec_row;
     const float ** dec_k;
     const float ** dec_v;
     int            dec_ptrs_cap;

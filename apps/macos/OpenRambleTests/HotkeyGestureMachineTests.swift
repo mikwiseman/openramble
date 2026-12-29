@@ -320,14 +320,34 @@ final class HotkeyGestureMachineTests: XCTestCase {
         XCTAssertEqual(machine.handle(event(.rightCommand, flags: 0, after: 0.1)), .none)
     }
 
-    func testScenario018() {
+    func testHoldRightAfterStoppingHandsFree() {
+        let held = Bits.command | Bits.rightCommandSide
+        for gap in [0.05, 0.15, 0.3, 0.5] {
+            var machine = HotkeyGestureMachine(hotkey: .rightCommand)
+            machine.isHandsFreeActive = true
+            XCTAssertEqual(machine.handle(event(.rightCommand, flags: held)), .stopHandsFree)
+            machine.isHandsFreeActive = false
+            XCTAssertEqual(machine.handle(event(.rightCommand, flags: 0, after: 0.02)), .none)
+            XCTAssertFalse(machine.isHeld)
+
+            XCTAssertEqual(machine.handle(event(.rightCommand, flags: held, after: gap)), .press)
+            XCTAssertEqual(machine.handle(event(.rightCommand, flags: 0, after: gap + 1)), .release(after: 0))
+        }
+    }
+
+    func testDoubleTapRightAfterStoppingHandsFree() {
         var machine = HotkeyGestureMachine(hotkey: .rightCommand)
         machine.isHandsFreeActive = true
         let held = Bits.command | Bits.rightCommandSide
 
         XCTAssertEqual(machine.handle(event(.rightCommand, flags: held)), .stopHandsFree)
         machine.isHandsFreeActive = false
-        XCTAssertEqual(machine.handle(event(.rightCommand, flags: 0, after: 0.1)), .release(after: 0.25))
+        XCTAssertEqual(machine.handle(event(.rightCommand, flags: 0, after: 0.02)), .none)
+        XCTAssertEqual(machine.handle(event(.rightCommand, flags: held, after: 0.05)), .press)
+        XCTAssertEqual(machine.handle(event(.rightCommand, flags: 0, after: 0.1)), .release(after: 0.3))
+        XCTAssertEqual(machine.handle(event(.rightCommand, flags: held, after: 0.2)), .doubleTap)
+        machine.isHandsFreeActive = true
+        XCTAssertEqual(machine.handle(event(.rightCommand, flags: 0, after: 0.25)), .none)
     }
 
     // MARK: - Change key
@@ -357,9 +377,12 @@ final class HotkeyGestureMachineTests: XCTestCase {
         var machine = HotkeyGestureMachine(hotkey: .rightCommand)
         machine.isHandsFreeActive = true
         _ = machine.handle(event(.rightCommand, flags: Bits.command | Bits.rightCommandSide))
+        machine.isHandsFreeActive = false
 
-        // In this mode, recording is stopped by pressing rather than releasing.
+        // The press already stopped recording, even if the binding changes before key-up.
         XCTAssertEqual(machine.setHotkey(.fn), .none)
+        XCTAssertEqual(machine.handle(event(.fn, flags: Bits.function, after: 0.1)), .press)
+        XCTAssertEqual(machine.handle(event(.fn, flags: 0, after: 1)), .release(after: 0))
     }
 
     func testScenario022() {

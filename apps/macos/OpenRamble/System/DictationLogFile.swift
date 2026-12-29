@@ -8,7 +8,7 @@ enum DiagnosticEvent: String, Codable, Sendable {
     case dictationCompleted, dictationWarning, dictationFailed, transcriptionStalled
     case recognitionFailed, recognitionModelUnavailable, recognitionAudioInvalid, recognitionEngineFailed, recognitionCancelled
     case dictationStageFailed, recognitionFallback
-    case dictationUnrecognized
+    case dictationUnrecognized, dictationLips
     case enginePreparing, engineReady, engineUnavailable, engineFailed
     case audioConfigurationChanged, audioCaptureFailed
     case recordingIdle, recordingStarting, recordingActive, recordingPaused, recordingStopping, recordingFailed
@@ -34,6 +34,16 @@ final class DictationLogFile: @unchecked Sendable {
         let timedOut: Bool?
         let fallbackReason: DictationFallbackReason?
         let failureReason: DictationFailureReason?
+        let lips: Lips?
+    }
+
+    /// Did the camera open for a dictation, was there a face, and had the lips a say?
+    struct Lips: Codable, Sendable, Equatable {
+        let cameraOpen: Bool
+        let facePercent: Int?
+        /// Few of them where it's dark, or where the Mac is busy.
+        let picturesPerSecond: Int?
+        let result: LipsReport.Outcome
     }
 
     struct Recognition: Codable, Sendable {
@@ -102,6 +112,13 @@ final class DictationLogFile: @unchecked Sendable {
         record(.recognitionFallback, errorCode: code, fallbackReason: reason)
     }
 
+    func record(_ report: LipsReport) {
+        record(.dictationLips, lips: Lips(
+            cameraOpen: report.isCameraOpen, facePercent: report.facePercent,
+            picturesPerSecond: report.pictures, result: report.outcome
+        ))
+    }
+
     let directory: URL
     private let maxBytes: Int
     private let version: String
@@ -149,7 +166,7 @@ final class DictationLogFile: @unchecked Sendable {
     func record(_ event: DiagnosticEvent, milliseconds: Int? = nil, errorCode: Int? = nil,
                 recognition: Recognition? = nil, stage: DictationFailureStage? = nil,
                 timedOut: Bool? = nil, fallbackReason: DictationFallbackReason? = nil,
-                failureReason: DictationFailureReason? = nil, at time: Date = Date()) {
+                failureReason: DictationFailureReason? = nil, lips: Lips? = nil, at time: Date = Date()) {
         queue.async {
             guard self.enabled else { return }
             do {
@@ -161,7 +178,7 @@ final class DictationLogFile: @unchecked Sendable {
                 let entry = Entry(time: time, event: event, version: self.version, build: self.build,
                                   milliseconds: milliseconds, errorCode: errorCode, recognition: recognition,
                                   stage: stage, timedOut: timedOut, fallbackReason: fallbackReason,
-                                  failureReason: failureReason)
+                                  failureReason: failureReason, lips: lips)
                 var data = try Self.encoder().encode(entry)
                 data.append(10)
                 let url = self.directory.appending(path: "events-\(Self.day(time)).jsonl")

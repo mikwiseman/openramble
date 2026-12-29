@@ -532,7 +532,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         let (joiner, reader, _) = makeJoiner()
         let take = DictationSessionID()
         // A camera that wakes up late, sends two pictures into one slot, leaves
-        // one out and loses the face for one.
+        // one out, for which the last one stands in, and loses the face for one.
         let cuts = [
             makeCut(at: 10.02, seen: false), makeCut(at: 10.05, seen: false),
             makeCut(at: 10.53, pixel: 1), makeCut(at: 10.545, pixel: 2), makeCut(at: 10.565, pixel: 3),
@@ -546,7 +546,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         XCTAssertEqual(reader.begins, [take])
         XCTAssertEqual(reader.finishCalls, 0)
         let whileHeld = reader.fedPictures
-        XCTAssertEqual(whileHeld, [1, 3, 4, 0, 5, 0, 6])
+        XCTAssertEqual(whileHeld, [1, 3, 4, 4, 5, 0, 6])
 
         let whole = try XCTUnwrap(LipCropAligner.align(cuts: cuts, windowStart: 10, windowEnd: 11, gridStart: 10))
         let first = try XCTUnwrap(whole.faceSeen.firstIndex(of: true))
@@ -670,6 +670,52 @@ final class OreLipPieceJoinerTests: XCTestCase {
         let superseded = try await firstTask.value
         XCTAssertEqual(reader.decodes, 1, "the first take must never decode the second take’s pictures")
         XCTAssertNil(superseded, "today's text stands")
+    }
+
+    /// The key goes down again while the lips of a whisper are being read. The next take waits
+    /// with its pictures, and if it is dropped, it doesn't take the reader along.
+    func testAWhisperThatIsBeingReadKeepsTheReaderWhileTheNextTakeIsSaid() async throws {
+        for isDropped in [true, false] {
+            let (joiner, reader, _) = makeJoiner()
+            let gate = TestGate()
+            reader.setFinishGate(gate)
+            let first = DictationSessionID(), next = DictationSessionID()
+            let request = LipLookRequest(crops: makeCrops(frameCount: 6), sessionID: first, deadline: .seconds(5))
+            let looking = Task { await joiner.look(request) }
+            for _ in 0..<500 where reader.finishCalls == 0 { try await Task.sleep(for: .milliseconds(2)) }
+
+            func sayTheNext(from slot: Int) async {
+                await joiner.beginTake(session: next, gridStart: 0)
+                for slot in slot..<slot + 3 {
+                    await joiner.feedCut(makeCut(at: Double(slot) / 25, pixel: 2), session: next)
+                }
+            }
+            await sayTheNext(from: 0)
+            if isDropped { await joiner.cancelTake(session: next) }
+            await gate.open()
+            reader.setFinishGate(nil)
+            let reading = await looking.value
+            XCTAssertEqual(reading?.sentence, "the cat sat")
+            let chances = await reading?.chances(["the cat sat"])
+            XCTAssertEqual(chances?.count, 1, "asked about the sentences")
+            XCTAssertEqual(reader.begins, [first])
+
+            // The first is over. A dropped take doesn't come back, any other is read whole.
+            await joiner.cancelTake(session: first)
+            XCTAssertEqual(reader.cancelled, [first])
+            if isDropped {
+                await sayTheNext(from: 3)
+                XCTAssertEqual(reader.begins, [first])
+            } else {
+                await joiner.feedCut(makeCut(at: 0.12, pixel: 2), session: next)
+                let after = await joiner.look(
+                    LipLookRequest(crops: makeCrops(frameCount: 4, pixel: 2), sessionID: next, deadline: .seconds(5))
+                )
+                XCTAssertEqual(after?.sentence, "the cat sat")
+                XCTAssertEqual(reader.begins, [first, next])
+                XCTAssertEqual(reader.fedPictures, [2, 2, 2, 2])
+            }
+        }
     }
 
     func testCancelledTakeIsOverForGood() async throws {
@@ -906,7 +952,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
     func testJoinsWithTheRealEngineAndLeavesItsMemoryOfTheTake() async throws {
         try await withMadeUpModels { models in
             // Neither the factory nor asking for readiness opens the lips' file.
-            let made = makeOreLipPieceJoiner(modelPath: models.lips, transcriber: models.transcriber)
+            let made = makeOreLipPieceJoiner(modelPath: models.lips, personal: nil, transcriber: models.transcriber)
             let isMadeReady = await made.isReady
             XCTAssertTrue(isMadeReady)
             (made as? any LipPieceJoinerResting)?.rest()

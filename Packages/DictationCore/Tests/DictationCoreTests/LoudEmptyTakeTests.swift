@@ -297,17 +297,26 @@ final class LoudEmptyTakeTests: XCTestCase {
         private let duration: TimeInterval
         private let samples: [Float]
         private let file = URL(fileURLWithPath: "/tmp/loud-empty-take-test.wav")
+        /// How long the file is still being written after the key came up.
+        private let writing: Duration
 
-        init(duration: TimeInterval, samples: [Float]) {
+        init(duration: TimeInterval, samples: [Float], writing: Duration = .zero) {
             self.duration = duration
             self.samples = samples
+            self.writing = writing
         }
 
         func startRecording() async throws -> URL { file }
         func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, duration) }
         func takeBufferedSamples() async -> [Float]? { samples }
         func freezeRecording() async throws -> CapturedRecording {
-            CapturedRecording(url: file, duration: duration, samples: samples)
+            let written = Task { [file, writing] () async throws -> URL in
+                try await Task.sleep(for: writing)
+                return file
+            }
+            return CapturedRecording(
+                url: file, duration: duration, samples: samples, readableTask: written, durableTask: written
+            )
         }
         func abortRecording() async {}
     }
@@ -317,9 +326,10 @@ final class LoudEmptyTakeTests: XCTestCase {
         kept: Bool = true,
         historyOff: Bool = false,
         filterSuppresses: Bool = false,
+        samples: [Float] = speech,
         mixVoice: @escaping @Sendable () async -> LeadingEarSource.Voice?
     ) async throws -> RunOutcome {
-        let capture = TimedCapture(duration: duration, samples: Self.speech)
+        let capture = TimedCapture(duration: duration, samples: samples)
         let inserter = FakeInserter()
         let overlay = FakeOverlay()
         let sounds = FakeSounds()
@@ -376,13 +386,27 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(result.cleanerCancels, 1)
     }
 
-    func testLoudEmptyTakeStaysSilentWhenNumbersSayNo() async throws {
+    /// No card with a button then, only what every take without words says.
+    func testLoudEmptyTakeOffersNothingWhenNumbersSayNo() async throws {
         let voice = Self.uniformVoice(short: 0.05, long: 0.08)
         let result = try await runWordlessLockedTake { voice }
 
         XCTAssertEqual(result.archived, [""])
-        XCTAssertTrue(result.notices.isEmpty)
-        XCTAssertEqual(result.attentionPlays, 0)
+        XCTAssertEqual(result.notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertNil(result.notices.first?.readAgainSession)
+    }
+
+    /// The two numbers of a room without a voice are made of noise and can say yes, too.
+    func testARoomWithoutAVoiceWasNotTooLoud() async throws {
+        let voice = Self.uniformVoice(short: 0.20, long: 0.25)
+        let room = BlankWhisperTests.sound(breath: 0, voice: 0, room: 0.05)
+        XCTAssertFalse(SilentTakePolicy.isQuiet(room))
+        for refusesWords in [false, true] {
+            let result = try await runWordlessLockedTake(filterSuppresses: refusesWords, samples: room) { voice }
+            XCTAssertEqual(result.archived, [""])
+            XCTAssertEqual(result.notices.map(\.message), ["Too quiet to hear. The recording is in Ramble."])
+            XCTAssertNil(result.notices.first?.readAgainSession)
+        }
     }
 
     func testLoudEmptyTakeShowsNoCardWhenHistoryRefuses() async throws {
@@ -400,8 +424,10 @@ final class LoudEmptyTakeTests: XCTestCase {
         let result = try await runWordlessLockedTake(historyOff: true) { voice }
 
         XCTAssertEqual(result.archived, [""])
-        XCTAssertTrue(result.notices.isEmpty)
-        XCTAssertEqual(result.attentionPlays, 0)
+        XCTAssertEqual(
+            result.notices.map(\.message), ["Nothing was recognized. The recording stays only until you quit Ramble."]
+        )
+        XCTAssertNil(result.notices.first?.readAgainSession)
     }
 
     func testAccidentalTapNeverShowsLoudEmptyCard() async throws {
@@ -420,8 +446,8 @@ final class LoudEmptyTakeTests: XCTestCase {
         }
         XCTAssertLessThan(started.duration(to: .now), .seconds(5))
         XCTAssertEqual(result.archived, [""])
-        XCTAssertTrue(result.notices.isEmpty)
-        XCTAssertEqual(result.attentionPlays, 0)
+        XCTAssertEqual(result.notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertNil(result.notices.first?.readAgainSession)
     }
 
     /// Nothing was written, so he says it again at once. The question whether it was too
@@ -430,17 +456,22 @@ final class LoudEmptyTakeTests: XCTestCase {
         let speech = Self.speech, asked = MeasurementBox<Bool>()
         let cleaner = StubCleaner {
             asked.set(true)
-            try? await Task.sleep(for: .seconds(20))
+            // It never answers, and only ends when nobody waits for it any more.
+            try? await Task.sleep(for: .seconds(3600))
             return nil
         }
         let empty = ASRResult(text: "", audioDuration: 3, processingDuration: 0, usedSpeakerConditioning: true)
         let controller = DictationController(
-            capture: TimedCapture(duration: 3, samples: speech), transcribe: { _ in empty },
+            // The next key goes down before the file is there: the question stays open all the same.
+            capture: TimedCapture(duration: 3, samples: speech, writing: .milliseconds(60)), transcribe: { _ in empty },
             transcribeSamples: { _ in empty }, inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds()
         )
         controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
-        var kept: [ContinuousClock.Instant] = []
-        controller.onTakeFinished = { _, _, _, _, _ in kept.append(.now); return true }
+        // The question's own time stands still here: only the next take can end it.
+        let clock = HandClock()
+        controller.takeClock = clock
+        var kept = 0
+        controller.onTakeFinished = { _, _, _, _, _ in kept += 1; return true }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
@@ -448,12 +479,16 @@ final class LoudEmptyTakeTests: XCTestCase {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         for _ in 0..<1000 where !controller.isNextTakeOpen { try await Task.sleep(for: .milliseconds(2)) }
         try await Task.sleep(for: .milliseconds(400))
-        XCTAssertEqual(kept.count, 0, "the question is still open")
-        let released = ContinuousClock.now
+        XCTAssertEqual(kept, 0, "the question is still open")
         controller.stop()
-        for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertEqual(kept.count, 2)
-        XCTAssertLessThan(released.duration(to: try XCTUnwrap(kept.first)), .milliseconds(300))
+        for _ in 0..<1000 where kept == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(kept, 1, "the next take ends it at once")
+        // Nobody waits behind the second one, so its question may take its time.
+        for _ in 0..<1000 where controller.state != .idle {
+            clock.advance(by: .milliseconds(100))
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(kept, 2)
     }
 
     func testVoiceLockSuppressedTakeShowsQuietCardWhenMixSaysOwnerSpoke() async throws {

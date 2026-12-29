@@ -679,22 +679,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertLessThan(first.lowerBound, second.lowerBound, "in the order they were said")
     }
 
-    // MARK: - 9. #12 Target-App Lock
-
-    func testWordsGoToTheAppTheyWereStartedIn() {
-        // Target-App Lock preserves origin target even if user switches to another window to read
-        let state = harness.makeState()
-        let notes = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 201, localizedName: "Notes")
-        let safari = TargetApplication(bundleIdentifier: "com.apple.Safari", processIdentifier: 202, localizedName: "Safari")
-        state.targetAppLockEnabled = true
-        state.lockOriginTargetIfNeeded(notes)
-        let resolved = state.resolvedDestinationTarget(frontmost: safari)
-        XCTAssertEqual(resolved?.bundleIdentifier, "com.apple.Notes")
-
-        state.clearLockedOriginTarget()
-        XCTAssertEqual(state.resolvedDestinationTarget(frontmost: safari)?.bundleIdentifier, "com.apple.Safari")
-    }
-
     /// Notes are not written any more, and the ones somebody wrote are still read.
     func testNotesWrittenByAnEarlierVersionAreStillRead() throws {
         let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())

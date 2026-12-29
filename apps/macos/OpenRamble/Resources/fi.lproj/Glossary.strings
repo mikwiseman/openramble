@@ -22,7 +22,7 @@
 "Audio unavailable" = "Ääni ei ole käytettävissä";
 "Download again · %@ MB" = "Lataa uudelleen · %@ Mt";
 "Learning your voice: %@ of %@ seconds." = "Opitaan ääntäsi: %@ / %@ sekuntia.";
-"Think out loud in a loud room." = "Ajattele ääneen meluisassa huoneessa.";
+"Think out loud." = "Ajattele ääneen.";
 "Only me" = "Vain minä";
 "Everyone here" = "Kaikki täällä";
 "Appearance" = "Ulkoasu";
@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Vain muistissa. Liitä tai poista sanat ennen lopettamista.";
 "Saved in Ramble." = "Tallennettu Rambleen.";
 "It is no longer in Ramble." = "Tätä ei enää ole Ramblessa.";
-"Ramble needs its speech model first. It is in Settings." = "Ramble tarvitsee ensin puhemallin. Se löytyy asetuksista.";
 
 /* MenuContent */
 "Only my voice" = "Vain oma ääni";
@@ -88,7 +87,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kun olet valmis, paina %@. Escape kumoaa sanelun.";
 "Let go when you are done. Escape cancels it." = "Kun olet valmis, päästä irti. Escape kumoaa sanelun.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Sanasi ilmestyvät kohdistimen kohdalle missä tahansa apissa. Paina kahdesti, niin voit puhua kädet vapaana.";
+"Your words land at the cursor, in any app." = "Sanasi ilmestyvät kohdistimen kohdalle missä tahansa apissa.";
 
 /* WindowSidebar */
 "Clear search" = "Tyhjennä haku";
@@ -97,7 +96,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Aloita sanelu painamalla kahdesti. Näppäintä ei tarvitse pitää pohjassa. Lopeta painamalla vielä kerran.";
 "Only with your hands free" = "Vain kun sanelet kädet vapaana";
 "Sound in a browser keeps playing" = "Selaimen ääni jatkuu";
-"Even if you look at another window" = "Vaikka katsoisit toista ikkunaa";
 "Nothing is recorded until you press Record" = "Mitään ei tallenneta, ennen kuin klikkaat Tallenna";
 "Only on this Mac" = "Vain tällä Macilla";
 "Never your words" = "Ei koskaan sanojasi";
@@ -173,7 +171,6 @@
 "You choose when to install" = "Sinä päätät, milloin asennetaan";
 "Never your words. It goes nowhere until you send it" = "Ei koskaan sanojasi. Raportti pysyy täällä, kunnes lähetät sen";
 "Save a report" = "Tallenna raportti";
-"Show me" = "Näytä";
 "Credits" = "Tekijät";
 "Models and libraries…" = "Mallit ja kirjastot…";
 "All licenses…" = "Kaikki lisenssit…";
@@ -225,7 +222,7 @@
 "Key to hold" = "Sanelunäppäin";
 "Ramble hears" = "Ramble kuulee";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "”%@” auttaa jättämään muiden sanat pois tekstistä. Heidän äänensä voivat silti kuulua tallenteessa.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Ääniprofiilisi säilyy tällä Macilla. Kun olet lukenut ääneen, ”%@” tulee käyttöön. Asetuksissa voit valita ”%@” tai poistaa profiilisi.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Ääniprofiilisi säilyy tällä Macilla. Kun olet lukenut ääneen, ”%@” tulee käyttöön. Asetuksissa voit valita ”%@” tai poistaa profiilisi.";
 "My voice" = "Oma ääni";
 "Where the words show" = "Missä sanat näkyvät";
 "Size of the listening window" = "Saneluikkunan koko";
@@ -239,7 +236,6 @@
 "Pause music while I talk" = "Keskeytä musiikki, kun puhun";
 "Turn sound down while I talk" = "Hiljennä ääntä, kun puhun";
 "Only on built-in speakers, unless Ramble detects a call" = "Vain sisäisillä kaiuttimilla, ellei Ramble havaitse puhelua";
-"Write in the app I started in" = "Kirjoita appiin, jossa aloitin";
 "Space after each dictation" = "Välilyönti jokaisen sanelun jälkeen";
 "Sound when words did not land" = "Äänimerkki, jos sanani eivät päässeet perille";
 "“Send it” presses Return" = "”Send it” painaa Return-näppäintä";
@@ -297,11 +293,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Pidä %@ painettuna ja puhu.";
-"%@ hears %@." = "%@ kuulee %@.";
 "only you" = "vain sinut";
 "everyone" = "kaikki";
 "Teach it my voice…" = "Opeta Ramblelle ääneni…";
-"This Mac cannot tell voices apart." = "Tämä Mac ei erota ääniä toisistaan.";
 
 /* RecordedPage */
 "Share" = "Jaa";
@@ -319,7 +313,6 @@
 "Getting what tells voices apart" = "Ladataan äänten erottelua";
 "Telling voices apart needs one more small download" = "Äänten erottelu tarvitsee vielä yhden pienen latauksen";
 "The download for telling voices apart failed" = "Äänten erottelun lataus epäonnistui";
-"They stay hidden while Voice Lock is on." = "Sanat pysyvät piilossa, kun Voice Lock on päällä.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble tuntee äänesi. Meluisassa huoneessa Ramble auttaa nyt suodattamaan muut puhujat pois.";
@@ -398,7 +391,7 @@
 "Learned %@ min · your version is in use" = "Oppimiseen käytetty %@ min · oma versiosi on käytössä";
 "Learned %@ min · not in use yet" = "Oppimiseen käytetty %@ min · ei vielä käytössä";
 "Forget what Ramble learned about your lips?" = "Unohdetaanko, mitä Ramble oppi huulistasi?";
-"The saved lip sums are removed from this Mac." = "Huulten liiketiedot poistetaan tältä Macilta.";
+"What it learned about your lips is deleted from this Mac." = "Huulten liiketiedot poistetaan tältä Macilta.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble käyttää tätä sanaa vain silloin, kun se sopii.";
@@ -454,24 +447,16 @@
 "Speak a test sentence" = "Sano testilause";
 "Allow typing" = "Salli kirjoittaminen";
 "What’s New in Ramble" = "Uutta Ramblessa";
-"What’s new" = "Uutta";
-"See what’s new" = "Katso uutuudet";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Kuule Voice Lock kahvilassa, testaa kuiskausta ja kokeile äänikomentoja.";
-"Try what’s new in Ramble, right on this Mac." = "Kokeile Ramblen uutuuksia suoraan tällä Macilla.";
 "Every demo runs locally on this Mac." = "Jokainen kokeilu toimii paikallisesti tällä Macilla.";
 "Find this anytime in the Help menu." = "Löydät tämän milloin tahansa Ohje-valikosta.";
 "Try it now" = "Kokeile nyt";
 "Hide demo" = "Piilota kokeilu";
-"Café Voice Lock" = "Kahvilan Voice Lock";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Kuule, miten Ramble säilyttää äänesi ja suodattaa vieressä puhuvan pois.";
 "Read this line aloud, then press Stop to hear the café mix." = "Lue tämä rivi ääneen ja paina Lopeta kuullaksesi kahvilamiksauksen.";
 "Mixing with the café…" = "Sekoitetaan kahvilan ääniin…";
 "Speak for about 4 seconds so the café mix can run." = "Puhu noin 4 sekuntia, jotta kahvilamiksaus voidaan tehdä.";
-"Open Voice Lock" = "Avaa Voice Lock";
-"Sleeping Goose whisper check" = "Kuiskaustesti";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Lue yksi rivi ääneen, kuiskaa se sitten ja vertaa, mitä Ramble kuulee.";
 "Voice controls" = "Äänikomennot";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Avaa paikallinen komentoikkuna asetuksiin siirtymistä tai kuunteluvalintaa varten.";
+"Ask Ramble to open a setting or to hear only you." = "Pyydä Ramblea avaamaan asetus tai kuuntelemaan vain sinua.";
 "Voice note or meeting" = "Äänimuistiinpano tai kokous";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Paina %@ äänimuistiinpanoon pelkällä mikrofonilla. Käytä Tallenna-painikkeen nuolta kokoukseen tämän Macin äänellä.";
 "Meeting or call" = "Kokous tai puhelu";
@@ -484,3 +469,112 @@
 "Start voice note" = "Aloita äänimuistiinpano";
 "Start meeting recording" = "Aloita kokoustallennus";
 "For a group, first choose “%@”." = "Jos puhujia on useita, valitse ensin ”%@”.";
+"Try new things early" = "Kokeile uutta etuajassa";
+"New features reach you first. They can still have faults" = "Saat uudet ominaisuudet ensimmäisenä. Niissä voi vielä olla vikoja";
+"Early versions come as updates. Turn this off, and everything below stops" = "Varhaiset versiot tulevat päivityksinä. Kun poistat tämän käytöstä, kaikki alla pysähtyy";
+"What worked, what didn’t?" = "Mikä toimi, mikä ei?";
+"You write it and send it yourself. Ramble sends nothing" = "Kirjoitat ja lähetät itse. Ramble ei lähetä mitään";
+"Another model for Russian" = "Toinen malli venäjälle";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "”Tarkempi venäjä” käyttää silloin TheWhisper-mallia GigaAM:n sijaan";
+"Whisper in other languages" = "Kuiskaa muilla kielillä";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "”Tarkempi englanti” kuulee silloin myös italian-, saksan-, ranskan- ja espanjankielisen kuiskauksen. Opeta Ramblelle ensin kuiskauksesi";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Toinen valinnainen venäjän malli on TheWhisper large-v3-turbo © TheStage AI, lisenssi CC BY 4.0, tehty mallista Whisper © OpenAI (MIT). Pienensimme sitä.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valinnainen huuliltalukija on FLARE © Jing-Xuan Zhang ja muut, lisenssi MIT. Pienensimme sitä.";
+"Whisper beside people" = "Kuiskaa muiden lähellä";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook suuntaa kolme mikrofoniaan sinuun. Auttaa eniten, kun kuiskaat ja muut puhuvat. Ensimmäinen sekunti voi jäädä pois";
+"Tell my whisper from others" = "Erota kuiskaukseni muiden kuiskauksista";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble oppii, missä istut MacBookin ääressä. Opeta sille ensin äänesi ja kuiskauksesi";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valinnainen. Vähemmän virheitä, myös kuiskatessa. Teksti tulee hetken myöhemmin.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Päivät";
+"Hours" = "Tunnit";
+"Pace" = "Tahti";
+"A word" = "Sana";
+"Whispers" = "Kuiskaukset";
+"Lips" = "Huulet";
+"Year" = "Vuosi";
+"%@ spoken, not typed." = "%@ puhuttu, ei kirjoitettu.";
+"I talk most around %@." = "Puhun eniten noin kello %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Yksi kaisla jokaista tuntia kohden, keskiyöstä keskiyöhön, saneluista, jotka Ramblella on vielä.";
+"My fastest dictation: %@." = "Nopein saneluni: %@.";
+"%@ words a minute" = "%@ sanaa minuutissa";
+"Usually %@. People type about %@." = "Yleensä %@. Ihmiset kirjoittavat noin %@.";
+"How often do I say %@?" = "Kuinka usein sanon %@?";
+"Not yet." = "En vielä kertaakaan.";
+"Its best day: %@" = "Sen paras päivä: %@";
+"The field shows the last eight weeks." = "Kentässä näkyvät viimeiset kahdeksan viikkoa.";
+"Another word" = "Toinen sana";
+"No whispers yet." = "Ei vielä kuiskauksia.";
+"Hold the key and whisper something. Ramble counts from now on." = "Pidä näppäintä painettuna ja kuiskaa jotain. Ramble laskee tästä lähtien.";
+"%@ whispered." = "%@ kuiskattu.";
+"Dictations: %@" = "Saneluja: %@";
+"Counted since %@" = "Laskettu alkaen %@";
+"My lips have said nothing yet." = "Huuleni eivät ole vielä sanoneet mitään.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble lukee niitä, kun kuiskaan englanniksi, ja laskee tästä lähtien.";
+"Ramble can read them when I whisper in English." = "Ramble osaa lukea niitä, kun kuiskaan englanniksi.";
+"%@ changed by my lips." = "%@ huulteni muuttamana.";
+"What I said stands above the water. What my lips changed lies below it." = "Veden yläpuolella on se, mitä sanoin. Sen alla on se, mitä huuleni muuttivat.";
+"Changed: %@" = "Muutettu: %@";
+"Nothing to count here yet." = "Täällä ei ole vielä mitään laskettavaa.";
+"That is %@ × %@." = "Se on %@ × %@.";
+"Alice in Wonderland" = "Liisa Ihmemaassa";
+"War and Peace" = "Sota ja rauha";
+
+/* The first minutes, played: "Show me around" */
+"Starts one download, %@ MB. No account." = "Käynnistää yhden latauksen, %@ Mt. Ei tiliä.";
+"Say hello." = "Sano hei.";
+"The reeds bend when Ramble hears you." = "Ruoko taipuu, kun Ramble kuulee sinut.";
+"There you are." = "Siinähän sinä olet.";
+"The red sun is up only while the microphone is open." = "Punainen aurinko näkyy vain, kun mikrofoni on auki.";
+"Next" = "Seuraava";
+"Finish" = "Lopeta";
+"Let Ramble type for you." = "Anna Ramblen kirjoittaa puolestasi.";
+"The words are on their way." = "Sanat ovat matkalla.";
+"Show me around" = "Näytä paikat";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Pidä %@ painettuna ja kuiskaa.";
+"Whisper a sentence." = "Kuiskaa lause.";
+"Whispering needs no button of its own. You dictate as always." = "Kuiskaamiselle ei ole omaa painiketta. Sanele kuten aina.";
+"“Nobody else has to hear this.”" = "”Kenenkään muun ei tarvitse kuulla tätä.”";
+"Whisper like this in any app." = "Kuiskaa näin missä tahansa apissa.";
+"The underlined words came from your lips." = "Alleviivatut sanat luettiin huuliltasi.";
+"Your lips sent some words away." = "Huulesi karkottivat muutaman sanan.";
+"Your lips changed nothing this time." = "Tällä kertaa huulesi eivät muuttaneet mitään.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble kuuli äänen eikä kuiskausta. Vielä kerran, hiljempaa.";
+"Teach my whisper" = "Opeta kuiskaukseni";
+"Whisper, and Ramble writes it." = "Kuiskaa, niin Ramble kirjoittaa.";
+"Microphone level" = "Mikrofonin taso";
+"Your microphone is at %@. Turn it up, or come closer." = "Mikrofonisi on tasolla %@. Nosta tasoa tai tule lähemmäs.";
+"Turn it up" = "Nosta tasoa";
+"Too quiet to hear. Your microphone is at %@." = "Liian hiljaista kuulla. Mikrofonisi on tasolla %@.";
+"Hold %@ and speak, or whisper." = "Pidä %@ painettuna ja puhu tai kuiskaa.";
+"Helps keep other voices out." = "Auttaa pitämään muut äänet poissa.";
+"The camera is on only while you hold the key, and no picture is saved." = "Kamera on päällä vain, kun pidät näppäintä painettuna, eikä yhtään kuvaa tallenneta.";
+"One download, %@." = "Yksi lataus, %@.";
+"“%@” goes on, too." = "Myös ”%@” menee päälle.";
+"First read a few lines aloud, so that Ramble knows you." = "Lue ensin muutama rivi ääneen, jotta Ramble tuntee sinut.";
+"Works together with “%@”." = "Toimii yhdessä valinnan ”%@” kanssa.";
+"Get it" = "Lataa";
+"Ramble couldn’t write that down. Say it once more." = "Ramble ei saanut sitä kirjoitettua. Sano se vielä kerran.";
+"Written without your lips this time. Once more." = "Tällä kertaa kirjoitettu ilman huuliasi. Vielä kerran.";
+"The camera wasn’t ready. Once more." = "Kamera ei ollut valmis. Vielä kerran.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble ei nähnyt kasvojasi. Katso kameraan ja vielä kerran.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Joku on yhtä lähellä kameraa kuin sinä. Tule lähemmäs ja vielä kerran.";
+"Ramble lost your face. Hold still, and once more." = "Ramble kadotti kasvosi. Pysy paikallasi ja vielä kerran.";
+"That was too long for your lips. Once more, shorter." = "Se oli liian pitkä huulillesi. Vielä kerran, lyhyemmin.";
+"Lips are read in English only. Once more, in English." = "Huulilta luetaan vain englantia. Vielä kerran, englanniksi.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "Käytä huulia varten MacBookin omaa mikrofonia ja puhu lyhyesti.";
+"That was too quiet. Once more, closer to the Mac." = "Se oli liian hiljaista. Vielä kerran, lähempänä Macia.";
+"That didn’t sound like you. Once more, a little louder." = "Se ei kuulostanut sinulta. Vielä kerran, hieman kovempaa.";
+"Whisper softly in English and look at the camera." = "Kuiskaa hiljaa englanniksi ja katso kameraan.";
+"Your lips can help Ramble hear your whisper while others talk." = "Huulesi voivat auttaa Ramblea kuulemaan kuiskauksesi, kun muut puhuvat.";
+"An experiment." = "Kokeilu.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Hiljaa, mutta ei äänettömästi. Katso kameraan. Tämä Mac toistaa kahden ihmisen puhetta.";
+"Whisper this" = "Kuiskaa tämä";
+"Whisper this in English" = "Kuiskaa tämä englanniksi";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Pelkät huulet eivät vielä riitä. Kuiskaa hieman kovempaa.";
+"Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble ei saanut selvää sanoista. Vielä kerran, hieman kovempaa.";
+"English whispers come out best with “%@”." = "Englanninkielinen kuiskaus onnistuu parhaiten valinnalla ”%@”.";

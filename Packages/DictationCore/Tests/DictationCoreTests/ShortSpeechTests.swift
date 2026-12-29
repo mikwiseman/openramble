@@ -25,7 +25,7 @@ final class ShortSpeechTests: XCTestCase {
     private func take(
         _ samples: [Float]?, milliseconds: Int, conditioned: Bool = false,
         file: [Float]? = nil, interrupt: Bool = false, held: Duration? = nil,
-        keyDown: Duration = .zero
+        keyDown: Duration = .zero, handsFree: Bool = false
     ) async throws {
         archived = 0
         notices = []
@@ -56,7 +56,10 @@ final class ShortSpeechTests: XCTestCase {
         try await until { controller.state == .listening }
         if keyDown > .zero { try await Task.sleep(for: keyDown) }
         if interrupt { controller.preserveActiveRecording(reason: "Device removed") }
-        else if let held {
+        else if handsFree {
+            controller.promoteToHandsFree()
+            controller.stopHandsFree()
+        } else if let held {
             let up = ContinuousClock.now
             controller.stop(releasedAt: up, pressedAt: up - held)
         } else { controller.stop() }
@@ -65,10 +68,9 @@ final class ShortSpeechTests: XCTestCase {
         XCTAssertTrue(inserted.isEmpty)
     }
 
-    /// A real microphone always hears the room. A touched key leaves no row in
-    /// History and no message, however loud the room was.
+    /// A tap leaves no row in History and no message, however loud the room was.
     func testATouchedKeyLeavesNothingEvenWithSound() async throws {
-        for length in [120, 249, 250, 320] {
+        for length in [120, 249] {
             for peak: Float in [0.0008, 0.015, 0.3] {
                 for held: Duration? in [nil, .milliseconds(400), .milliseconds(1_400)] {
                     try await take(Self.sound(length, peak: peak), milliseconds: length, held: held)
@@ -77,6 +79,34 @@ final class ShortSpeechTests: XCTestCase {
                 }
             }
         }
+        try await take(Self.sound(320), milliseconds: 320, held: .milliseconds(249))
+        XCTAssertTrue(notices.isEmpty)
+    }
+
+    func testAShortTakeWithSoundAsksForALongerHold() async throws {
+        let hint = DictationNotice(kind: .info, message: "Too short. Hold the key a little longer.")
+        for length in [250, 300, 349] {
+            for peak: Float in [0.0008, 0.015, 0.3] {
+                try await take(Self.sound(length, peak: peak), milliseconds: length, held: .milliseconds(length))
+                XCTAssertEqual(archived, 0)
+                XCTAssertEqual(notices, [hint], "\(length) \(peak)")
+            }
+        }
+        try await take(Self.sound(300), milliseconds: 300, held: .milliseconds(1_499))
+        XCTAssertEqual(notices, [hint])
+        try await take(nil, milliseconds: 300, file: Self.sound(300))
+        XCTAssertEqual(notices, [hint])
+        try await take(nil, milliseconds: 300)
+        XCTAssertTrue(notices.isEmpty)
+        try await take(Self.sound(350, peak: 0.3), milliseconds: 350)
+        XCTAssertEqual(archived, 1)
+        XCTAssertFalse(notices.contains(hint))
+    }
+
+    func testStoppingHandsFreeNeverAsksForALongerHold() async throws {
+        try await take(Self.sound(300, peak: 0.3), milliseconds: 300, handsFree: true)
+        XCTAssertTrue(notices.isEmpty)
+        XCTAssertEqual(archived, 0)
     }
 
     /// The microphone opened late: the hold counts from the key.
@@ -110,6 +140,23 @@ final class ShortSpeechTests: XCTestCase {
         XCTAssertEqual(archived, 1)
     }
 
+    /// A word said very softly is under the level of speech, too. It is no silence, whether
+    /// the key was down for one second or for two.
+    func testAWordSaidVerySoftlyIsKeptAfterAShortHold() async throws {
+        var word = Self.sound(1000, peak: 0.0008)
+        for i in 5_000..<9_800 { word[i] *= 5 }
+        try await take(word, milliseconds: 1000)
+        XCTAssertEqual(archived, 1)
+        XCTAssertEqual(notices.map(\.message), ["Too quiet to hear. The recording is in Ramble."])
+        XCTAssertEqual(notices.map(\.kind), [.info])
+
+        // A key that clicks is no word.
+        var click = Self.sound(1000, peak: 0.0008)
+        for i in 5_000..<5_800 { click[i] *= 20 }
+        try await take(click, milliseconds: 1000)
+        XCTAssertEqual(archived, 0)
+    }
+
     /// The recording is short because the microphone opened late. Without a time
     /// from the keyboard the hold counts from the start of the take.
     func testTheHoldCountsFromTheKeyWhenTheMicrophoneOpensLate() async throws {
@@ -130,6 +177,7 @@ final class ShortSpeechTests: XCTestCase {
         XCTAssertEqual(archived, 1)
         try await take(Self.sound(320), milliseconds: 320, interrupt: true)
         XCTAssertEqual(archived, 1)
+        XCTAssertEqual(notices.map(\.message), ["Device removed"])
     }
 
     func testThePhysicalHoldDecidesDespiteTheDoubleTapTimerAndALateStart() async throws {
@@ -146,7 +194,8 @@ final class ShortSpeechTests: XCTestCase {
         for length in [120, 249, 250, 320] {
             try await take(Array(repeating: 0, count: length * 16), milliseconds: length)
             XCTAssertEqual(archived, 0)
-            XCTAssertEqual(notices.isEmpty, length < 250)
+            XCTAssertEqual(notices.compactMap(\.reason), length < 250 ? [] : [.silentInput])
+            XCTAssertEqual(notices.count, length < 250 ? 0 : 1)
         }
     }
 }

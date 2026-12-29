@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import IOKit
 import LocalASR
 import Observation
 
@@ -24,19 +25,34 @@ final class VoicePackController {
     /// Why a language's model did not come, for its row.
     private(set) var problems: [VoiceBundleItem: String] = [:]
 
-    /// The files that follow "Only me" and "Also read my lips", as one row.
-    private static let helpers: [VoiceBundleItem] = [.cleaner, .lips]
+    /// The files that follow "Only me" and "Read my lips", as one row.
+    private static let helpers: [VoiceBundleItem] = [.cleaner, .lips, .lipReader]
 
     /// Of the helpers alone. A language's model has its own row and its own switch.
     var summary: VoiceBundleSummary {
-        let helpers = snapshot.only(Set(Self.helpers))
+        let helpers = offered.only(Set(Self.helpers))
         let wait = asked.first { !Set(Self.helpers).isDisjoint(with: $0) && $0 != fetched }
         return (wait.map(helpers.waiting) ?? helpers).summary(for: obtainable, formatError: ModelStatus.message(for:))
     }
 
+    /// Which of the two models for Russian its row and its switch are about.
+    private(set) var russian = VoiceBundleItem.russianHelper
+
+    /// The other one may stay on the Mac, but it doesn't go on coming.
+    func useRussian(_ item: VoiceBundleItem) {
+        let before = russian
+        guard item != before else { return }
+        giveUp { $0 == [before] }
+        russian = item
+    }
+
+    private func item(for language: SecondEar.Language) -> VoiceBundleItem {
+        language == .russian ? russian : VoiceBundleItem(language)
+    }
+
     /// How far the model for `language` is.
     func model(for language: SecondEar.Language) -> LanguageModelState {
-        let item = VoiceBundleItem(language)
+        let item = item(for: language)
         // The last click counts, also while an earlier one is still being carried out.
         if leaving.contains(item) { return asked.contains([item]) ? .waiting(isNext: mayFetchModels()) : .removing }
         switch snapshot.states[item] ?? .notInstalled {
@@ -53,18 +69,72 @@ final class VoicePackController {
 
     /// What its switch downloads.
     func megabytes(for language: SecondEar.Language) -> Int {
-        VoiceBundleSummary.megabytes(snapshot.byteCounts[VoiceBundleItem(language)] ?? 0)
+        VoiceBundleSummary.megabytes(snapshot.byteCounts[item(for: language)] ?? 0)
+    }
+
+    func isOnItsWay(_ item: VoiceBundleItem) -> Bool {
+        asked.contains { $0.contains(item) } || snapshot.states[item]?.isBusy == true
+    }
+
+    /// Several files that somebody wanted with one click, as one download.
+    func download(of items: [VoiceBundleItem]) -> OneDownload {
+        var all = OneDownload()
+        for item in items {
+            let bytes = snapshot.byteCounts[item] ?? 0
+            all.total += bytes
+            switch snapshot.states[item] ?? .notInstalled {
+            case .ready: all.received += bytes
+            case let .downloading(received, _):
+                all.received += received
+                all.isOnItsWay = true
+            case .verifying:
+                all.received += bytes
+                all.isOnItsWay = true
+                all.isChecking = true
+            case .notInstalled, .repairRequired, .failed, .deleting:
+                if isOnItsWay(item) {
+                    all.isOnItsWay = true
+                } else {
+                    all.missing += bytes
+                    all.problem = all.problem ?? problem(of: item)
+                }
+            }
+        }
+        return all
+    }
+
+    /// Why it isn't here, in words.
+    private func problem(of item: VoiceBundleItem) -> String? {
+        if item.language != nil { return problems[item] }
+        guard case let .failed(reason, _) = summary.phase else { return nil }
+        return reason
     }
 
     /// The plan without the files that nobody can get yet.
     private var obtainable: VoiceBundlePlan {
-        plan.obtainable(states: snapshot.states, canDownload: snapshot.canDownload)
+        plan.obtainable(states: offered.states, canDownload: offered.canDownload)
     }
 
     /// Whether a file is on this Mac or can be downloaded.
     func canHave(_ item: VoiceBundleItem) -> Bool {
-        item.isObtainable(states: snapshot.states, canDownload: snapshot.canDownload)
+        item.isObtainable(states: offered.states, canDownload: offered.canDownload)
     }
+
+    /// A lip reader that would never be asked is not offered. What is here already
+    /// can be repaired anywhere.
+    private var offered: VoicePackSnapshot {
+        let isHere = (snapshot.states[.lipReader] ?? .notInstalled) != .notInstalled
+        return isHere || isMacBook ? snapshot : snapshot.withoutOffering(.lipReader)
+    }
+
+    /// The lips only take part in a whisper that the MacBook's own three microphones heard,
+    /// aimed at the person, which no Intel Mac does.
+    @ObservationIgnored var isMacBook: Bool = {
+        guard EarlyAccess.isOffered else { return false }
+        let battery = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        defer { if battery != 0 { IOObjectRelease(battery) } }
+        return battery != 0
+    }()
 
     /// Whether any extra model is on this Mac or can be downloaded. Where none
     /// is, no sentence in the app speaks of them.
@@ -78,6 +148,8 @@ final class VoicePackController {
     @ObservationIgnored var mayFetchModels: @MainActor () -> Bool = { true }
     @ObservationIgnored var onExtraModelsRemoved: @MainActor () -> Void = {}
     @ObservationIgnored var onFilesChanged: @MainActor (_ lipsChanged: Bool) async -> Void = { _ in }
+    /// The lip reader was downloaded, or deleted.
+    @ObservationIgnored var onLipReader: @MainActor (_ isHere: Bool) -> Void = { _ in }
 
     @ObservationIgnored private var store: VoicePackStore?
     @ObservationIgnored private var hasLooked = false
@@ -145,7 +217,7 @@ final class VoicePackController {
         guard let wishes, !knowsWishes else { return }
         knowsWishes = true
         let languages = (wishes.stringArray(forKey: Self.wishesKey) ?? []).compactMap(SecondEar.Language.init(rawValue:))
-        for language in languages where readyFiles[VoiceBundleItem(language)] == nil { switchOn(language) }
+        for language in languages where readyFiles[item(for: language)] == nil { switchOn(language) }
         keepWishes()
     }
 
@@ -161,11 +233,12 @@ final class VoicePackController {
 
     /// Starts one combined download for every missing item in the current plan.
     /// Must only be invoked from an explicit button press.
-    func installMissing() {
+    /// - Parameter only: What the button named, where it isn't all of them.
+    func installMissing(only named: Set<VoiceBundleItem>? = nil) {
         updatePlan()
-        let wanted = obtainable.wanted
-        guard store != nil, removing == nil, !wanted.isEmpty,
-              !asked.contains(where: { !Set($0).isDisjoint(with: Self.helpers) }) else { return }
+        let wanted = obtainable.wanted.filter { named?.contains($0) ?? true }
+        guard store != nil, leaving.isDisjoint(with: wanted), !wanted.isEmpty,
+              !asked.contains(where: { !Set($0).isDisjoint(with: wanted) }) else { return }
         asked.append(wanted)
         goOn()
     }
@@ -184,7 +257,7 @@ final class VoicePackController {
 
     /// The person switched it on: it comes as soon as it is its turn.
     func switchOn(_ language: SecondEar.Language) {
-        let item = VoiceBundleItem(language)
+        let item = item(for: language)
         guard store != nil, canHave(item), !asked.contains([item]) else { return }
         problems[item] = nil
         doubted.remove(language)
@@ -195,7 +268,7 @@ final class VoicePackController {
     /// The person switched it off: what is on its way stops, and what is here goes,
     /// a damaged one that was about to come anew too.
     func switchOff(_ language: SecondEar.Language) {
-        let item = VoiceBundleItem(language)
+        let item = item(for: language)
         problems[item] = nil
         giveUp { $0 == [item] }
         remove([item]) {}
@@ -207,8 +280,9 @@ final class VoicePackController {
     func doubt(_ language: SecondEar.Language) {
         guard let store, case .on(isManaged: true) = model(for: language),
               doubted.insert(language).inserted else { return }
+        let item = item(for: language)
         Task { @MainActor [weak self] in
-            let next = await store.readEveryByte(of: VoiceBundleItem(language))
+            let next = await store.readEveryByte(of: item)
             self?.snapshot = next
             await self?.syncReadyFiles(from: store)
         }
@@ -223,7 +297,7 @@ final class VoicePackController {
         else { return }
         fetched = next
         isGivenUp = false
-        let beforeLips = readyFiles[.lips]
+        let beforeLips = readyFiles[.lips], beforeReader = readyFiles[.lipReader]
         fetching = Task { @MainActor [weak self] in
             let outcome = await store.install(next)
             guard let self else { return }
@@ -236,6 +310,7 @@ final class VoicePackController {
             self.fetched = nil
             for item in next where item.language != nil { self.problems[item] = Self.problem(of: outcome) }
             await self.syncReadyFiles(from: store)
+            if self.readyFiles[.lipReader] != beforeReader { self.onLipReader(self.readyFiles[.lipReader] != nil) }
             await self.onFilesChanged(self.readyFiles[.lips] != beforeLips)
             self.fetching = nil
             self.goOn()
@@ -252,7 +327,7 @@ final class VoicePackController {
 
     private func remove(_ items: [VoiceBundleItem], then: @escaping @MainActor () -> Void) {
         guard let store else { return }
-        let before = removing, beforeLips = readyFiles[.lips]
+        let before = removing, beforeLips = readyFiles[.lips], beforeReader = readyFiles[.lipReader]
         removals += 1
         let mine = removals
         leaving.formUnion(items)
@@ -263,6 +338,7 @@ final class VoicePackController {
             self.snapshot = left
             then()
             await self.syncReadyFiles(from: store)
+            if self.readyFiles[.lipReader] != beforeReader { self.onLipReader(self.readyFiles[.lipReader] != nil) }
             await self.onFilesChanged(self.readyFiles[.lips] != beforeLips)
             // Another one may have been removed after it, and still be going.
             guard self.removals == mine else { return }

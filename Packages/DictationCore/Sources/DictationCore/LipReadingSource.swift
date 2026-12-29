@@ -6,22 +6,67 @@ import Foundation
 /// - When Take 2 begins (or enters lip reading), any in-flight Take 1 lip
 ///   resolution is superseded and cancelled immediately: Take 1 returns today's
 ///   text byte-for-byte without waiting for a slow or cancellation-deaf reader,
-///   and Take 2 never queues behind Take 1.
+///   and Take 2 never queues behind Take 1. The lips of a whisper are the one
+///   exception: they go on until Take 2 is spoken (`LipLook.decide`).
 /// - A late result from an earlier `takeNumber` can never replace a later take.
 public final class LipTakeCoordinator: @unchecked Sendable {
+    /// What the takes so far say about whose mouth the camera sees.
+    var mouth: KnownMouth { lock.withLock { nextMouth } }
+    private var nextMouth: KnownMouth
+    /// The one that was forgotten last, and the last take that filmed it.
+    private var forgotten: (mouth: KnownMouth, upTo: UInt64)?
+
     private struct InFlight {
         let takeNumber: UInt64
         let sessionID: DictationSessionID
+        /// The next press leaves it alone, only a cancel ends it.
+        let outlastsPress: Bool
         let supersede: @Sendable () -> Void
     }
 
     private let lock = NSLock()
     private var nextNumber: UInt64 = 0
     private var latestNumber: UInt64 = 0
-    private var cancelledThrough: UInt64 = 0
+    /// One by one: a take that is dropped says nothing about the one before it.
+    private var cancelled: Set<UInt64> = []
     private var inFlight: InFlight?
+    private var practice: DictationSessionID?
 
-    public init() {}
+    /// The replay pad is identified after the camera opens, before the take is read.
+    public func setPractice(_ session: DictationSessionID, isForThePad: Bool) {
+        lock.withLock {
+            if isForThePad { practice = session }
+            else if practice == session { practice = nil }
+        }
+    }
+
+    /// The mouth that was filmed. One that was forgotten since counts for nothing any more,
+    /// and the next one isn't it.
+    func mouth(for session: DictationSessionID, take: UInt64) -> KnownMouth {
+        lock.withLock {
+            if let forgotten, take <= forgotten.upTo { return forgotten.mouth }
+            return practice == session ? nextMouth.forPractice() : nextMouth
+        }
+    }
+
+    /// - Parameters:
+    ///   - knowsMouth: whether the person's mouth proved itself in an earlier run.
+    ///   - remember: told when that changes. That one word is all that is ever kept of it.
+    public init(knowsMouth: Bool = false, remember: @escaping @Sendable (Bool) -> Void = { _ in }) {
+        nextMouth = KnownMouth(isKnownForGood: knowsMouth, remember: remember)
+    }
+
+    /// The next mouth has to prove itself anew. The takes until now keep the old one, which
+    /// can't be known any more, also where nobody has looked at their film yet.
+    public func forgetMouth() {
+        lock.withLock {
+            forgotten = (nextMouth, latestNumber)
+            nextMouth = nextMouth.forgotten()
+        }
+    }
+
+    /// Whether the mouth is known for good.
+    public var remembersMouth: Bool { mouth.isRemembered }
 
     /// Most recently issued take number (`0` before any take begins).
     public var currentTakeNumber: UInt64 {
@@ -37,7 +82,7 @@ public final class LipTakeCoordinator: @unchecked Sendable {
             if nextNumber == 0 { nextNumber = 1 }
             let number = nextNumber
             latestNumber = number
-            if let old = inFlight, old.takeNumber < number {
+            if let old = inFlight, old.takeNumber < number, !old.outlastsPress {
                 inFlight = nil
                 return (number, old)
             }
@@ -52,9 +97,9 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     public func cancelTake(takeNumber: UInt64) {
         guard takeNumber > 0 else { return }
         let matching: InFlight? = lock.withLock {
-            if takeNumber > cancelledThrough {
-                cancelledThrough = takeNumber
-            }
+            cancelled.insert(takeNumber)
+            // Nobody holds a take that was over a hundred takes ago.
+            if cancelled.count > 100, let oldest = cancelled.min() { cancelled.remove(oldest) }
             guard let current = inFlight, current.takeNumber == takeNumber else {
                 return nil
             }
@@ -69,9 +114,14 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     public func isCurrent(takeNumber: UInt64) -> Bool {
         lock.withLock {
             takeNumber > 0
-                && takeNumber > cancelledThrough
                 && takeNumber == latestNumber
+                && !cancelled.contains(takeNumber)
         }
+    }
+
+    /// Whether the camera or the take itself was called off. A newer take isn't that.
+    fileprivate func isCancelled(takeNumber: UInt64) -> Bool {
+        lock.withLock { cancelled.contains(takeNumber) }
     }
 
     /// Registers an active resolution flight for `takeNumber`. Returns `false`
@@ -79,13 +129,14 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     fileprivate func registerFlight(
         takeNumber: UInt64,
         sessionID: DictationSessionID,
+        outlastsPress: Bool = false,
         supersede: @escaping @Sendable () -> Void
     ) -> Bool {
         let (accepted, staleOlder): (Bool, InFlight?) = lock.withLock {
-            guard takeNumber > 0, takeNumber > cancelledThrough else {
+            guard takeNumber > 0, !cancelled.contains(takeNumber) else {
                 return (false, nil)
             }
-            if latestNumber > takeNumber {
+            if latestNumber > takeNumber, !outlastsPress {
                 return (false, nil)
             }
             if takeNumber > latestNumber {
@@ -93,7 +144,9 @@ public final class LipTakeCoordinator: @unchecked Sendable {
                 if nextNumber < takeNumber { nextNumber = takeNumber }
             }
             let old = inFlight
-            inFlight = InFlight(takeNumber: takeNumber, sessionID: sessionID, supersede: supersede)
+            inFlight = InFlight(
+                takeNumber: takeNumber, sessionID: sessionID, outlastsPress: outlastsPress, supersede: supersede
+            )
             return (true, old)
         }
         if let staleOlder, staleOlder.takeNumber != takeNumber {
@@ -112,8 +165,56 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     }
 }
 
+extension LipLook {
+    /// The camera wasn't switched off, nor the take thrown away.
+    var isWanted: Bool {
+        guard let take else { return true }
+        return !take.coordinator.isCancelled(takeNumber: take.number)
+    }
+
+    /// A camera that is switched off ends the wait for the film at once, even during scoring.
+    /// The English reading is in hand and can still supply this take's words.
+    ///
+    /// The next press doesn't: whoever dictates quickly would lose the sentence that only
+    /// the lips know. While the person speaks nobody waits for this take, and the wait ends
+    /// when the next key comes up (`TakeScope.endOptionalWaits`), or as soon as the next take
+    /// needs the reader for itself.
+    /// - Parameter longest: how long it may take as long as the camera hasn't said that it
+    ///   saw no mouth.
+    func decide(
+        in scope: TakeScope, upTo limit: Duration, orWhileSeen longest: Duration = .zero,
+        _ work: @escaping @Sendable () async -> LipListeners.Said?
+    ) async -> LipListeners.Said? {
+        let inTime = { @Sendable () async -> LipListeners.Said? in
+            guard longest > limit else { return await scope.inTime(upTo: limit, work) }
+            let end = scope.clock.now + longest
+            let work = Task { await work() }
+            defer { work.cancel() }
+            if let said = await scope.inTime(upTo: limit, { await work.value }) { return said }
+            return sawNobody() ? nil : await scope.inTime(upTo: scope.clock.now.duration(to: end)) { await work.value }
+        }
+        guard let take else { return await inTime() }
+        guard isWanted else { return nil }
+        let task = Task { await inTime() }
+        guard take.coordinator.registerFlight(
+            takeNumber: take.number, sessionID: scope.id, outlastsPress: true, supersede: { task.cancel() }
+        ) else {
+            task.cancel()
+            return nil
+        }
+        defer { take.coordinator.clearFlight(takeNumber: take.number) }
+        let answer = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        return isWanted ? answer : nil
+    }
+}
+
 /// One clock for the whole lip budget, including formatting and the final
-/// paste check. The camera's timestamps have a separate origin.
+/// paste check, and for a take's shared end time (`TakeScope`). Tests hold one
+/// of their own in their hands. The camera's timestamps have a separate origin.
 protocol LipDeadlineClock: Clock where Instant == ContinuousClock.Instant {}
 
 extension ContinuousClock: LipDeadlineClock {}
@@ -297,6 +398,10 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
     private let forwarder: Task<Void, Never>
     private let lock = NSLock()
     private var phase: Phase = .active
+    private var wasFilmRead = false
+    private var seen = LipsReport.Sight()
+
+    var sight: LipsReport.Sight { lock.withLock { seen } }
 
     public init(
         sessionID: DictationSessionID,
@@ -339,15 +444,39 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         }
         guard isFirst else { return .empty }
         sound.close()
-        guard let take = await camera.value, lock.withLock({ phase == .finishing }) else { return .empty }
+        guard let take = await camera.value, lock.withLock({
+            seen.isOpen = true
+            return phase == .finishing
+        }) else { return .empty }
         let snapshot = await take.finish(audioEndTimestamp: audioEndTimestamp)
-        lock.withLock { if phase == .finishing { phase = .finished } }
+        let faces = snapshot.cuts.count { $0.faceSeen }
+        let times = snapshot.cuts.map(\.timestampSeconds)
+        let seconds = (times.max() ?? 0) - (times.min() ?? 0)
+        lock.withLock {
+            seen.face = Double(faces) / Double(max(1, snapshot.cuts.count))
+            seen.pictures = seconds > 0 ? Int((Double(times.count - 1) / seconds).rounded()) : nil
+            if phase == .finishing { phase = .finished }
+        }
         await forwarder.value
         return snapshot
     }
 
-    /// The take is over: stops the camera if it still runs, and the reader if it
-    /// was given anything of this take while the key was held.
+    /// The reader is given the whole film now, after the key came up (`LipReadingCoordinator.look`).
+    /// `false` when the take is over: nobody would free those pictures any more.
+    func filmMayBeRead() -> Bool {
+        lock.withLock {
+            guard phase != .cancelled else { return false }
+            wasFilmRead = true
+            return true
+        }
+    }
+
+    /// The reader was asked and had nothing to say, and this is why.
+    func lipsGaveNothing(_ why: LipsReport.Outcome) { lock.withLock { seen.problem = why } }
+
+    /// The take is over: stops the camera if it still runs, and frees what the reader has
+    /// of it. It may be through with a film that nobody asks about any more: nothing else
+    /// would take those pictures out of its memory then.
     public func cancel() {
         let before = lock.withLock {
             defer { phase = .cancelled }
@@ -359,9 +488,9 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         forwarder.cancel()
         let session = sessionID
         let joiner = source.joiner
-        let isReading = sound.isOpen
+        let hasPictures = sound.isOpen || lock.withLock { wasFilmRead }
         // Neither waits for the other one.
-        if isReading {
+        if hasPictures {
             Task.detached(priority: .userInitiated) { await joiner.cancelTake(session: session) }
         }
         if before != .finished {
@@ -443,7 +572,8 @@ public enum LipReadingCoordinator {
                 lip: cut.lip,
                 face: cut.face,
                 faceSeen: cut.faceSeen,
-                mouthPoints: cut.mouthPoints
+                mouthPoints: cut.mouthPoints,
+                faceObservation: cut.faceObservation
             )
         }
         return LipCutTakeSnapshot(
@@ -458,13 +588,14 @@ public enum LipReadingCoordinator {
         samples: [Float],
         sampleRate: Int,
         usedVoiceLock: Bool,
+        isWhisper: Bool = false,
         pictures: @Sendable () async -> LipCutTakeSnapshot,
         source: LipReadingSource
     ) async -> PreparedTake {
-        let snapshot = await pictures()
-        guard snapshot.seenCount > 0 else { return .skip(.noValidCrops) }
+        let film = LipFilm(await pictures()), snapshot = film.snapshot
+        guard film.problem == nil else { return .skip(.noValidCrops) }
         guard !Task.isCancelled else { return .skip(.cancelled) }
-        let soundAcoustics = source.acoustics.classify(samples: samples, sampleRate: sampleRate)
+        let soundAcoustics = isWhisper ? .whisper : source.acoustics.classify(samples: samples, sampleRate: sampleRate)
         guard !Task.isCancelled else { return .skip(.cancelled) }
 
         // Nil or unavailable matcher (e.g. missing sync weights file): behave
@@ -524,6 +655,40 @@ public enum LipReadingCoordinator {
         }
 
         return .ready(acoustics: acoustics, crops: crops, syncSignal: signal)
+    }
+
+    /// What the lips of a whisper say by themselves (`LipTeam`), or why they say nothing:
+    /// the person wasn't seen for at least half of the take, or no word came before `end`.
+    static func look(
+        at pictures: @Sendable () async -> LipCutTakeSnapshot,
+        whispered samples: [Float],
+        usedVoiceLock: Bool,
+        source: LipReadingSource,
+        sessionID: DictationSessionID,
+        until end: ContinuousClock.Instant
+    ) async -> Result<LipReading, LipsReport.Outcome> {
+        guard LipReadingPolicy.shouldCapture(source.config) == .capture else { return .failure(.notAsked) }
+        let seconds = Double(samples.count) / Double(defaultSampleRate)
+        guard seconds <= LipReadingPolicy.longestTakeSeconds else { return .failure(.tooLong) }
+        let film = LipFilm(await pictures())
+        let start = startOfSound(in: film.snapshot, lasting: seconds)
+        let crops: LipCropSequence
+        switch film.crops(ofSoundFrom: start, lasting: seconds) {
+        case let .success(found): crops = found
+        case let .failure(why): return .failure(why)
+        }
+        if source.voiceMatcher?.isAvailable == true {
+            guard case .ready = await prepare(
+                samples: samples, sampleRate: defaultSampleRate, usedVoiceLock: usedVoiceLock, isWhisper: true,
+                pictures: { film.snapshot }, source: source
+            ) else { return .failure(.noSay) }
+        }
+        let left = source.deadlineClock.now.duration(to: end)
+        guard left > .zero, !Task.isCancelled else { return .failure(.noAnswer) }
+        if let reading = await source.joiner.look(LipLookRequest(crops: crops, sessionID: sessionID, deadline: left)) {
+            return .success(reading)
+        }
+        return .failure(await source.joiner.isOpen || Task.isCancelled ? .noAnswer : .notOpen)
     }
 
     /// - Parameters:
@@ -608,6 +773,7 @@ public enum LipReadingCoordinator {
 
         let answer = Promised<LipReadingPolicy.Resolution>()
         let giveUp: @Sendable () -> Void = { answer.give(today(.cancelled)) }
+        let mouth = coordinator?.mouth(for: sessionID, take: takeNumber) ?? KnownMouth()
         if let coordinator,
            !coordinator.registerFlight(takeNumber: takeNumber, sessionID: sessionID, supersede: giveUp) {
             return today(.cancelled)
@@ -616,7 +782,8 @@ public enum LipReadingCoordinator {
             answer.give(await read(
                 todayText: todayText, todayWords: todayWords, samples: samples, sampleRate: sampleRate,
                 engineRun: engineRun, usedVoiceLock: usedVoiceLock, needsVoiceLock: needsVoiceLock,
-                pictures: pictures, prepared: prepared, source: source, sessionID: sessionID, until: end
+                pictures: pictures, prepared: prepared, source: source, sessionID: sessionID,
+                mouth: mouth, until: end
             ))
         }
         let timer = Task.detached(priority: .userInitiated) {
@@ -659,6 +826,7 @@ public enum LipReadingCoordinator {
         prepared: (@Sendable () async -> PreparedTake)?,
         source: LipReadingSource,
         sessionID: DictationSessionID,
+        mouth: KnownMouth,
         until end: ContinuousClock.Instant
     ) async -> LipReadingPolicy.Resolution {
         func today(_ reason: LipReadingPolicy.SkipReason) -> LipReadingPolicy.Resolution {
@@ -780,7 +948,8 @@ public enum LipReadingCoordinator {
             }
             return LipReadingPolicy.resolve(todayText: todayText, decision: decision, outcome: nil)
         }
-        let outcome = await join(spans, by: source, until: end) { range, crops, text, left in
+        let isTheirs = { mouth.mayCount(lips: $0, heard: $1, throughLock: usedVoiceLock) }
+        let outcome = await join(spans, by: source, until: end, isTheirs: isTheirs) { range, crops, text, left in
             let from = Double(range.lowerBound) / Double(sampleRate)
             let to = Double(range.upperBound) / Double(sampleRate)
             return LipPieceJoinRequest(
@@ -797,6 +966,7 @@ public enum LipReadingCoordinator {
         }
         // Nobody waits for the reader to put its things away.
         Task.detached(priority: .userInitiated) { await source.joiner.cancelTake(session: sessionID) }
+        guard let outcome else { return fallback(.mouthVoiceMismatch) }
         let resolved = LipReadingPolicy.resolve(todayText: workingText, decision: decision, outcome: outcome)
         if resolved.source == .today, didDropStrangerWords {
             return .init(text: workingText, source: .joined, skipReason: nil)
@@ -806,12 +976,15 @@ public enum LipReadingCoordinator {
 
     /// Words without a picture stay as the ear heard them, the others are joined
     /// with the lips. One stretch that fails keeps the whole of today's text.
+    /// - Parameter isTheirs: whether these lips may have a say beside this text; see `KnownMouth`.
+    /// - Returns: `nil` where the mouth in the picture isn't the person's.
     private static func join(
         _ spans: [LipVisibilityPlanner.Span],
         by source: LipReadingSource,
         until end: ContinuousClock.Instant,
+        isTheirs: (String, String) -> Bool,
         request: (Range<Int>, LipCropSequence, String, Duration) -> LipPieceJoinRequest
-    ) async -> LipReadingPolicy.LipReadingOutcome {
+    ) async -> LipReadingPolicy.LipReadingOutcome? {
         var texts: [String] = []
         var lipsBest: [String] = []
         for span in spans {
@@ -830,6 +1003,7 @@ public enum LipReadingCoordinator {
                 guard LipReadingPolicy.isPlausibleJoinedText(written, forTodayText: text) else { return .nonsense }
                 texts.append(written)
                 if let best = joined.lipsBest?.trimmingCharacters(in: .whitespacesAndNewlines), !best.isEmpty {
+                    guard isTheirs(best, text) else { return nil }
                     lipsBest.append(best)
                 }
             }

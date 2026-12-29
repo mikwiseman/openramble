@@ -55,8 +55,8 @@ struct VoiceControlPanel: View {
     @ViewBuilder private var contents: some View {
         switch phase {
         case .ready, .missed, .stale:
-            message(startTitle, ru ? "Например, «Покажи блокировку голоса» или «Слушай всех»."
-                                   : "Try “Show me Voice Lock” or “Switch to Everyone”.")
+            message(startTitle, ru ? "Например, «Открой настройки» или «Слушай только меня»."
+                                   : "Try “Open settings” or “Listen only to me”.")
             Text(ru ? "До 6 секунд. На этом Mac, без сохранения звука и текста."
                     : "Up to 6 seconds on this Mac. No audio or text is saved.")
                 .bauspiel(WindowType.small)

@@ -75,91 +75,84 @@ assert_release_source_unchanged() {
     || fail "Tracked release inputs changed $checkpoint; restart from a clean tree."
 }
 
-# Evidence that this commit was verified, from one of two places.
+# Evidence that this commit was tested, and nothing tested twice.
 #
-# The point of the gate is that the code was tested, not that a particular
-# server tested it. Waiting for GitHub adds a queue, a cold runner and a
-# network that fails — three releases died on a TLS handshake with every test
-# green. Running the same suites here, on the machine about to build the
-# artifact, is the same evidence and arrives in minutes.
+# A job that was green at GitHub leaves a proof for exactly these files, compiler
+# and settings, also when it ran on the pull request and the merge changed
+# nothing (scripts/ci/proof.py). What has no proof runs here, on the machine about
+# to build the artifact, so a slow server holds up a release no longer than the
+# tests take.
 #
-# VERIFY=local runs them now, unless the same files passed them on this Mac in
-# the last day. VERIFY=ci waits for the run on this exact SHA,
-# and the default tries CI and falls back to running them — so a slow or
-# unreachable server can never block a release.
+# Two things cannot run here, and this waits for them while GitHub is at it: the
+# Intel half of this image ("Intel Mac", a quarter of an hour) and the arithmetic
+# of a lesson ("Lesson helper", on Linux). RELEASE_WITHOUT="intel" goes ahead
+# without, and is only for the day GitHub has no machine and somebody decided it.
+#
+# VERIFY=auto does this, VERIFY=local runs here whatever can run here, and
+# VERIFY=ci runs nothing here and stops when a proof is missing.
 VERIFY="${VERIFY:-auto}"
+CAN_RUN_HERE=(network-surface packages mac-core mac-app)
 
-ci_is_green() {
-  command -v gh >/dev/null || return 1
+proofs_missing() {
+  command -v gh >/dev/null || { echo "gh is not installed." >&2; return 1; }
+  python3 scripts/ci/proof.py missing "$HEAD_SHA"
+}
 
-  gh_retry() {
-    local attempt
-    for attempt in 1 2 3; do
-      gh "$@" && return 0
-      sleep $((attempt * 3))
-    done
-    return 1
-  }
+[[ "$VERIFY" == "auto" || "$VERIFY" == "local" || "$VERIFY" == "ci" ]] \
+  || fail "VERIFY must be auto, local or ci."
+MISSING=$(proofs_missing) || fail "GitHub does not say what is proven for $HEAD_SHA."
+if [[ "$VERIFY" == "local" ]] || ! ./scripts/ci/xcode.sh --check; then
+  # Another Xcode builds another app than the one CI tested.
+  MISSING=$(printf '%s\n' "$MISSING" "${CAN_RUN_HERE[@]}" | sort -u)
+fi
 
-  # Not the whole matrix: the Windows and Linux desktop builds take half an
-  # hour and say nothing about the DMG being signed here. "Intel Mac" is in:
-  # it is the only place the Intel half of this artifact's code is run.
-  local required=(
-    "Package tests" "Mac app and release" "Network surface"
-    "Mac core and bridge" "Intel Mac" "Lesson helper"
-  )
-  local run_id jobs job outcome
-  run_id=$(gh_retry run list --branch main --limit 10 \
-    --json databaseId,headSha,workflowName \
-    --jq '[.[] | select(.headSha == "'"$HEAD_SHA"'") | select(.workflowName == "CI")][0].databaseId') || return 1
-  [[ -n "$run_id" && "$run_id" != "null" ]] || return 1
-
-  jobs=$(gh_retry run view "$run_id" --json jobs) || return 1
-  for job in "${required[@]}"; do
-    outcome=$(printf '%s' "$jobs" | jq -r '[.jobs[] | select(.name == "'"$job"'")][0].conclusion // "missing"')
-    [[ "$outcome" == "success" ]] || return 1
+RUN_HERE=()
+for part in "${CAN_RUN_HERE[@]}"; do
+  grep -qx "$part" <<<"$MISSING" && RUN_HERE+=("$part")
+done
+# Sets LEFT to what only GitHub can run and has not finished. Red is the end.
+LEFT=""
+ask_for_the_rest() {
+  local part running=""
+  LEFT=""
+  for part in intel lesson-helper; do
+    grep -qx "$part" <<<"$MISSING" || continue
+    [[ " ${RELEASE_WITHOUT:-} " != *" $part "* ]] || continue
+    LEFT="$LEFT $part"
   done
-  return 0
+  [[ -n "$LEFT" ]] || return 0
+  running=$(python3 scripts/ci/proof.py running "$HEAD_SHA") || return 0
+  for part in $LEFT; do
+    grep -qx "$part" <<<"$running" \
+      || fail "Not green at GitHub, and it cannot run here: $part
+Look at https://github.com/mikwiseman/openramble/commit/$HEAD_SHA/checks"
+  done
 }
+[[ -z "${RELEASE_WITHOUT:-}" ]] || echo "→ WITHOUT asking for a proof of: $RELEASE_WITHOUT"
+ask_for_the_rest
 
-# shellcheck source=lib/checked-tree.sh
-source scripts/lib/checked-tree.sh
+TESTED_MODELS_HERE=0
+if [[ ${#RUN_HERE[@]} -eq 0 ]]; then
+  echo "→ Every test of this commit was green at GitHub, for exactly these files"
+elif [[ "$VERIFY" == "ci" ]]; then
+  fail "No proof from CI for $HEAD_SHA: ${RUN_HERE[*]}"
+else
+  echo "→ No proof yet for ${RUN_HERE[*]}; testing here"
+  ./scripts/check.sh "${RUN_HERE[@]}" || fail "The checks did not pass; nothing was released."
+  [[ " ${RUN_HERE[*]} " != *" packages "* ]] || TESTED_MODELS_HERE=1
+fi
 
-# The complete check runs every test below, with the models as well.
-TESTED_HERE=0
-
-verify_here() {
-  local note
-  TESTED_HERE=1
-  note=$(checked_tree_note) || note=""
-  if [[ -n "$note" && -n "$(find "$note" -mtime -1 2>/dev/null)" ]]; then
-    echo "→ These files passed the complete check here: $(cat "$note")"
-    return 0
-  fi
-  echo "→ Verifying this commit here"
-  ./scripts/check.sh || fail "The checks did not pass; nothing was released."
-}
-
-case "$VERIFY" in
-  local)
-    verify_here
-    ;;
-  ci)
-    ci_is_green || fail "No green CI on SHA $HEAD_SHA for the jobs covering this artifact."
-    echo "→ CI: the jobs covering this artifact are green"
-    ;;
-  auto)
-    if ci_is_green; then
-      echo "→ CI: the jobs covering this artifact are green"
-    else
-      echo "→ CI is not green yet or is unreachable; verifying here instead"
-      verify_here
-    fi
-    ;;
-  *)
-    fail "VERIFY must be auto, local or ci."
-    ;;
-esac
+WAITING_SINCE=$(date +%s)
+while [[ -n "$LEFT" ]]; do
+  # No answer is not a proof: then what was missing still is.
+  if ANSWER=$(proofs_missing); then MISSING="$ANSWER"; fi
+  ask_for_the_rest
+  [[ -n "$LEFT" ]] || break
+  (( $(date +%s) - WAITING_SINCE < 45 * 60 )) \
+    || fail "GitHub has not finished$LEFT for $HEAD_SHA within 45 minutes."
+  echo "→ Waiting for GitHub:$LEFT"
+  sleep 60
+done
 
 # --- Update signing key -------------------------------------------------
 
@@ -317,16 +310,16 @@ Then run the script again. The release stops before the expensive build
 and notarization steps."
 fi
 
-# The second recognizer for English has not been counted on a Mac yet; see
-# scripts/build-dmg.sh. Before the tests, because they take minutes.
-[[ ! -e Packages/CohereEar/CohereEar.xcframework && "${WITH_ENGLISH_HELPER:-0}" != "1" ]] \
-  || fail "The second recognizer for English is not for the public yet: release from a folder without Packages/CohereEar/CohereEar.xcframework."
+# transcribe.cpp belongs into early versions only; see scripts/build-dmg.sh.
+# Before the tests, because they take minutes.
+[[ ! -e Packages/CohereEar/CohereEar.xcframework && "${WITH_TRANSCRIBE_CPP:-0}" != "1" ]] \
+  || fail "transcribe.cpp is for early versions only: release from a folder without Packages/CohereEar/CohereEar.xcframework."
 
 # The application links the shared core, and that binary is generated rather
 # than committed — so a fresh checkout, which is exactly what a release worktree
 # is, does not have it. Built before anything that compiles Swift.
 echo "→ Building the shared core for Swift"
-./scripts/build-ffi.sh >/dev/null
+FFI_REBUILD=1 ./scripts/build-ffi.sh >/dev/null
 
 echo "→ Checking the network surface"
 ./scripts/check-network-surface.sh >/dev/null
@@ -334,34 +327,21 @@ echo "→ Checking the network surface"
 echo "→ Checking the diagnostics surface"
 ./scripts/check-diagnostics-surface.sh >/dev/null
 
-echo "→ Running tests"
-# Quiet while they pass, loud when they do not. Sending test output straight
-# to /dev/null once cost two full release cycles: the script exited 1 with no
-# reason anywhere, and the failing assertion was simply gone.
-run_quietly() {
-  local label="$1"; shift
-  local output
+# The one thing GitHub's machines leave out: they have no model, so there the
+# tests that dictate for real are skipped.
+if [[ "$TESTED_MODELS_HERE" == "0" ]]; then
+  echo "→ Dictating with the real model"
+  # Quiet while it passes, loud when it does not. Sending test output straight
+  # to /dev/null once cost two full release cycles: the script exited 1 with no
+  # reason anywhere, and the failing assertion was simply gone.
   output=$(mktemp -t openramble-release-test)
-  if ! "$@" >"$output" 2>&1; then
-    echo "✗ $label failed:"
+  if ! ./scripts/ci/watch-tests.py 600 swift test --package-path Packages/LocalASR >"$output" 2>&1; then
+    echo "✗ LocalASR tests failed:"
+    grep -E "error:|failed" "$output" | head -20 || true
     tail -40 "$output"
-    echo "(full output: $output)"
-    return 1
+    fail "(full output: $output)"
   fi
   rm -f "$output"
-}
-
-if [[ "$TESTED_HERE" == "1" ]]; then
-  echo "  all of them passed in the complete check of these files"
-else
-  run_quietly "DictationCore tests" swift test --package-path Packages/DictationCore
-  run_quietly "LocalASR tests" swift test --package-path Packages/LocalASR
-  run_quietly "VoiceLessons tests" swift test --package-path Packages/VoiceLessons
-  XCODEGEN=$(./scripts/pinned-xcodegen.sh)
-  (cd apps/macos && "$XCODEGEN" generate >/dev/null)
-  run_quietly "application tests" xcodebuild -project apps/macos/OpenRamble.xcodeproj \
-    -scheme OpenRamble -destination 'platform=macOS,arch=arm64' \
-    CODE_SIGNING_ALLOWED=NO test
 fi
 
 echo "→ Checking runtime without a network"

@@ -6,24 +6,24 @@ import Foundation
 /// from this list and the search looks through it, so what can be found is there.
 enum Setting: String, CaseIterable, Identifiable, Sendable {
     case key, microphone, whoIsHeard, voice, readsMyLips, learnMyLips, liveWords, wordsPlace, windowSize, handsFreeEnd
-    case quieterSound, pauseMusic, startingApp, spaceAfter, soundWhenNotLanded, sendIt
+    case quieterSound, pauseMusic, spaceAfter, soundWhenNotLanded, sendIt
     case callOffer, knownVoices
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
     case appearance, language, presence, login, aiApps, commandLine, speechModel, hebrew
-    case updates, version, problemLog, report, howItWorks, credits
+    case updates, tryEarly, version, problemLog, report, howItWorks, credits
 
     var id: Self { self }
 
     var group: SettingsGroup {
         switch self {
         case .key, .microphone, .whoIsHeard, .voice, .readsMyLips, .learnMyLips, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
-             .quieterSound, .pauseMusic, .startingApp, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
+             .quieterSound, .pauseMusic, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
         case .callOffer, .knownVoices: .recordings
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys, .clicker: .shortcuts
         case .keep, .cover, .spotlight, .everything, .permissions, .devices: .privacy
         case .appearance, .language, .presence, .login, .aiApps, .commandLine, .speechModel, .hebrew,
-             .updates, .version, .problemLog, .report, .howItWorks, .credits: .ramble
+             .updates, .tryEarly, .version, .problemLog, .report, .howItWorks, .credits: .ramble
         }
     }
 
@@ -42,7 +42,6 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .handsFreeEnd: .handsFreeEnd
         case .quieterSound: .quieterSound
         case .pauseMusic: .pauseMusic
-        case .startingApp: .startingApp
         case .spaceAfter: .spaceAfter
         case .soundWhenNotLanded: .soundWhenNotLanded
         case .sendIt: .sendIt
@@ -69,6 +68,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .speechModel: .speechModel
         case .hebrew: .hebrew
         case .updates: .updates
+        case .tryEarly: .tryEarly
         case .version: .version
         case .problemLog: .problemLog
         case .report: .report
@@ -93,7 +93,6 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .handsFreeEnd: L10n.mac("Finish when I stop talking", language: language)
         case .quieterSound: L10n.mac("Turn sound down while I talk", language: language)
         case .pauseMusic: L10n.mac("Pause music while I talk", language: language)
-        case .startingApp: L10n.mac("Write in the app I started in", language: language)
         case .spaceAfter: L10n.mac("Space after each dictation", language: language)
         case .soundWhenNotLanded: L10n.mac("Sound when words did not land", language: language)
         case .sendIt: L10n.mac("“Send it” presses Return", language: language)
@@ -124,6 +123,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .speechModel: L10n.tr("Speech model", language: language)
         case .hebrew: L10n.tr("Hebrew", language: language)
         case .updates: L10n.mac("Look for updates", language: language)
+        case .tryEarly: L10n.mac("Try new things early", language: language)
         case .version: L10n.mac("Version", language: language)
         case .problemLog: L10n.mac("Keep a problem log on this Mac", language: language)
         case .report: L10n.mac("Something is wrong", language: language)
@@ -138,9 +138,13 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         showsReadsMyLips: Bool = true,
         showsLearnMyLips: Bool = true,
         showsForgetLips: Bool = false,
-        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported
+        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported,
+        ownFolder: String? = AppPaths.ownFolder
     ) -> Bool {
         switch self {
+        // The command, the plugin and the publishing belong to the installed Ramble.
+        // A private copy beside it would take them over (`scripts/private-copy.py`).
+        case .aiApps, .commandLine: ownFolder == nil
         case .readsMyLips: showsReadsMyLips
         case .learnMyLips: (showsReadsMyLips && showsLearnMyLips) || showsForgetLips
         case .quieterSound: hasAudioProcesses
@@ -155,7 +159,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .key:
             DictationHotkey.allCases.flatMap { [$0.title(language: language), $0.shortTitle(language: language)] }
         case .microphone:
-            MicrophoneChoice.menuTitles(language: language)
+            MicrophoneChoice.menuTitles(language: language) + [MicrophoneLevelSlider.title(language: language)]
         case .whoIsHeard:
             HearsChoice.menuTitles(language: language)
         case .voice:
@@ -225,8 +229,6 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             [L10n.mac("Only on built-in speakers, unless Ramble detects a call", language: language)]
         case .pauseMusic:
             [L10n.mac("Sound in a browser keeps playing", language: language)]
-        case .startingApp:
-            [L10n.mac("Even if you look at another window", language: language)]
         case .callOffer:
             [L10n.mac("Nothing is recorded until you press Record", language: language)]
         case .knownVoices:
@@ -251,6 +253,9 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             [L10n.mac("25 languages", language: language), L10n.mac("Personalize on this Mac", language: language)]
         case .updates:
             [L10n.mac("You choose when to install", language: language)]
+        case .tryEarly:
+            // What has no row there is no answer: a whisper is explained at "My voice".
+            [EarlyAccess().hint(rows: [], language: language)] + EarlyAccess().rows().map { $0.title(language) }
         case .problemLog:
             [L10n.mac("Never your words", language: language)]
         case .report:
@@ -270,7 +275,6 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
                 L10n.mac("Only my voice", language: language),
                 L10n.mac("only you", language: language),
                 L10n.mac("everyone", language: language),
-                L10n.mac("Think out loud in a loud room.", language: language),
                 L10n.mac("Optional. In a loud room, Ramble helps filter out other speakers.", language: language),
                 L10n.mac("Try it in a café", language: language),
                 L10n.mac("Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:", language: language),
@@ -287,7 +291,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .report:
             return [L10n.mac("Save a report", language: language)]
         case .howItWorks:
-            return [L10n.mac("Show me", language: language)]
+            return [L10n.mac("Show me around", language: language)]
         default:
             return []
         }

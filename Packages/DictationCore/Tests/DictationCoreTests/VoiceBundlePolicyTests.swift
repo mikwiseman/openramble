@@ -7,14 +7,18 @@ final class VoiceBundlePolicyTests: XCTestCase {
         .cleaner: 31_000_000,
         .englishHelper: 994_461_408, // 971 MB + 23 MB Voice Lock
         .russianHelper: 854_955_648, // 855 MB
+        .otherRussianHelper: 886_385_216,
         .lips: 12_000_000,
+        .lipReader: 429_905_088,
     ]
 
     private let allDownloadable: [VoiceBundleItem: Bool] = [
         .cleaner: true,
         .englishHelper: true,
         .russianHelper: true,
+        .otherRussianHelper: true,
         .lips: true,
+        .lipReader: true,
     ]
 
     // MARK: - Plan selection by choices and spoken languages
@@ -35,20 +39,26 @@ final class VoiceBundlePolicyTests: XCTestCase {
             VoiceBundlePlan(onlyMyVoice: true, readsMyLips: false, cleansOtherVoicesAllowed: false).wanted, []
         )
         XCTAssertEqual(SecondEar.Language.allCases.map { VoiceBundleItem($0).language }, SecondEar.Language.allCases)
+        XCTAssertEqual(VoiceBundleItem(.russian), .russianHelper, "the other one is asked for by name")
+        XCTAssertEqual(VoiceBundleItem.otherRussianHelper.language, .russian)
     }
 
-    func testCameraRowAddsLipsOnlyWhenTurnedOn() {
+    func testCameraRowAddsTheLipReaderOnlyWhenTurnedOn() {
         let withCamera = VoiceBundlePlan(
             onlyMyVoice: true,
             readsMyLips: true
         )
-        XCTAssertEqual(withCamera.wanted, [.cleaner, .lips])
+        XCTAssertEqual(withCamera.wanted, [.cleaner, .lipReader])
 
         let cameraAlone = VoiceBundlePlan(
             onlyMyVoice: false,
             readsMyLips: true
         )
-        XCTAssertEqual(cameraAlone.wanted, [.lips])
+        XCTAssertEqual(cameraAlone.wanted, [.lipReader])
+        XCTAssertNil(VoiceBundleItem.lipReader.language)
+        XCTAssertTrue(
+            VoiceBundleItem.lipReader.requiresLanguageHelperHardware, "it only takes part beside the English model"
+        )
     }
 
     // MARK: - Old settings keep their meaning
@@ -84,7 +94,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
             settings: optedOut,
             knowsVoice: true
         )
-        XCTAssertEqual(planFromOptOut.wanted, [.lips])
+        XCTAssertEqual(planFromOptOut.wanted, [.lipReader])
 
         let cameraOnDefaultLearn = VoiceLegacySettings(storedLipReadingEnabled: true)
         XCTAssertTrue(cameraOnDefaultLearn.readsMyLips)
@@ -111,9 +121,9 @@ final class VoiceBundlePolicyTests: XCTestCase {
             byteCounts: sizes,
             canDownload: allDownloadable
         )
-        XCTAssertEqual(summary.missingItems, [.cleaner, .lips])
-        XCTAssertEqual(summary.missingMegabytes, 43)
-        XCTAssertEqual(summary.phase, .missing(megabytes: 43, canDownload: true))
+        XCTAssertEqual(summary.missingItems, [.cleaner, .lipReader])
+        XCTAssertEqual(summary.missingMegabytes, 461)
+        XCTAssertEqual(summary.phase, .missing(megabytes: 461, canDownload: true))
         XCTAssertTrue(summary.showsQuietRow)
         XCTAssertTrue(summary.canDownloadMissing)
     }
@@ -125,7 +135,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
         )
         let states: [VoiceBundleItem: VoiceBundleItemState] = [
             .cleaner: .ready(isManagedDownload: true),
-            .lips: .notInstalled,
+            .lipReader: .notInstalled,
         ]
         let summary = VoiceBundleSummary.evaluate(
             plan: plan,
@@ -133,9 +143,9 @@ final class VoiceBundlePolicyTests: XCTestCase {
             byteCounts: sizes,
             canDownload: allDownloadable
         )
-        XCTAssertEqual(summary.missingItems, [.lips])
-        XCTAssertEqual(summary.missingMegabytes, 12)
-        XCTAssertEqual(summary.phase, .missing(megabytes: 12, canDownload: true))
+        XCTAssertEqual(summary.missingItems, [.lipReader])
+        XCTAssertEqual(summary.missingMegabytes, 430)
+        XCTAssertEqual(summary.phase, .missing(megabytes: 430, canDownload: true))
         XCTAssertEqual(summary.removableItems, [.cleaner])
         XCTAssertEqual(summary.removableMegabytes, 31)
     }
@@ -191,14 +201,28 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertTrue(damaged.showsQuietRow)
     }
 
-    func testTheCamerasMissingFileIsStillNamedOnceTheCameraIsOn() {
+    /// One button fetches all that is missing, so a lip reader that nobody can get
+    /// would take the button away from the sound cleaner, too.
+    func testALipReaderThatNobodyCanGetLeavesTheCleanerItsButton() {
         let on = VoiceBundlePlan(
             onlyMyVoice: true, readsMyLips: true
         )
-        XCTAssertEqual(on.obtainable(states: [:], canDownload: [:]).wanted, [.lips])
-        XCTAssertFalse(VoiceBundleItem.lips.isObtainable(states: [:], canDownload: [:]))
-        XCTAssertTrue(VoiceBundleItem.lips.isObtainable(states: [.lips: .ready(isManagedDownload: false)], canDownload: [:]))
-        XCTAssertTrue(VoiceBundleItem.lips.isObtainable(states: [:], canDownload: [.lips: true]))
+        let onlyTheCleaner: [VoiceBundleItem: Bool] = [.cleaner: true, .lipReader: false]
+        XCTAssertEqual(on.obtainable(states: [:], canDownload: [:]).wanted, [])
+        let summary = VoiceBundleSummary.evaluate(
+            plan: on.obtainable(states: [:], canDownload: onlyTheCleaner),
+            states: [:], byteCounts: sizes, canDownload: onlyTheCleaner
+        )
+        XCTAssertEqual(summary.phase, .missing(megabytes: 31, canDownload: true))
+        XCTAssertEqual(summary.missingItems, [.cleaner])
+
+        // One put there by hand, or a damaged one, still counts.
+        for state in [VoiceBundleItemState.ready(isManagedDownload: false), .repairRequired("checksum")] {
+            XCTAssertEqual(
+                on.obtainable(states: [.lipReader: state], canDownload: onlyTheCleaner).wanted, [.cleaner, .lipReader]
+            )
+        }
+        XCTAssertEqual(on.obtainable(states: [:], canDownload: [.lipReader: true]).wanted, [.lipReader])
     }
 
     func testReadyHidesQuietRowAndExposesRemovableFiles() {
@@ -239,6 +263,35 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertEqual(summary.phase, .ready)
         XCTAssertEqual(summary.removableItems, [])
         XCTAssertEqual(summary.removableMegabytes, 0)
+    }
+
+    /// A later Ramble may have no address for a file, or another version of it. What the
+    /// earlier one loaded still takes its room, and there must be a way to get rid of it.
+    func testWhatAnotherVersionLeftBehindCanBeRemoved() {
+        for wanted in [false, true] {
+            let summary = VoiceBundleSummary.evaluate(
+                plan: VoiceBundlePlan(onlyMyVoice: false, readsMyLips: wanted),
+                states: [.lipReader: .notInstalled],
+                byteCounts: sizes,
+                canDownload: [:],
+                leftovers: [.lipReader]
+            )
+            XCTAssertEqual(summary.removableItems, [.lipReader])
+            XCTAssertTrue(summary.showsInModelsList)
+            XCTAssertFalse(summary.someRemovableWorks)
+            XCTAssertFalse(summary.removableComesBack)
+            XCTAssertEqual(summary.phase == .idle, !wanted)
+        }
+        let damaged = VoiceBundleSummary.evaluate(
+            plan: VoiceBundlePlan(onlyMyVoice: false, readsMyLips: false),
+            states: [.cleaner: .ready(isManagedDownload: true), .lipReader: .repairRequired("bad")],
+            byteCounts: sizes,
+            canDownload: [.cleaner: true, .lipReader: true],
+            leftovers: [.lipReader]
+        )
+        XCTAssertEqual(damaged.removableItems, [.cleaner, .lipReader])
+        XCTAssertTrue(damaged.someRemovableWorks)
+        XCTAssertTrue(damaged.removableComesBack)
     }
 
     func testDownloadingAndFailureStatesSurfaceCleanly() {

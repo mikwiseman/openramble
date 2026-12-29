@@ -69,8 +69,7 @@ extension CohereSecondEar {
     /// use, openEyes verifies the adapter and guard, and ORE binds that adapter
     /// to the model table, Lock lesson and exact camera model.
     public func installedWhisperFiles(camera: URL) -> (@Sendable () -> Bool)? {
-        guard !Self.isBuilt else { return nil } // The C++ reader has no Lock or mouth input.
-        return EnglishEyesFiles.whisperFiles(beside: file, camera: camera)
+        EnglishEyesFiles.whisperFiles(beside: file, camera: camera)
     }
 }
 

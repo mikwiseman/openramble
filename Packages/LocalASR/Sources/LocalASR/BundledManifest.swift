@@ -137,12 +137,30 @@ extension ModelManifest {
         return try decode(from: LocalFile.read(url))
     }
 
+    /// The optional 430 MB lip reader, FLARE by Jing-Xuan Zhang and others.
+    public static func bundledLipReader() throws -> ModelManifest {
+        guard let url = Bundle.module.url(forResource: "lip-reader-manifest", withExtension: "json") else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+
     /// The optional second recognizer manifest for `language`.
     public static func bundledSecondEar(for language: SecondEar.Language) throws -> ModelManifest {
         guard let url = Bundle.module.url(
             forResource: "second-ear-\(language.rawValue)-manifest",
             withExtension: "json"
         ) else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+}
+
+extension ModelManifest {
+    /// Another second recognizer for Russian (`TheWhisperEar`).
+    public static func bundledTheWhisper() throws -> ModelManifest {
+        guard let url = Bundle.module.url(forResource: "second-ear-russian-thewhisper-manifest", withExtension: "json") else {
             throw ModelManifestError.resourceMissing
         }
         return try decode(from: LocalFile.read(url))
@@ -161,14 +179,16 @@ public enum VoicePackManifests {
 
     /// What people can download in this version. Every other item keeps its
     /// placeholder, and the app names it nowhere.
-    public static let published: Set<VoiceBundleItem> = [.englishHelper, .russianHelper]
+    public static let published: Set<VoiceBundleItem> = [.englishHelper, .russianHelper, .otherRussianHelper, .lipReader]
 
     public static func bundled(for item: VoiceBundleItem) throws -> ModelManifest {
         switch item {
         case .cleaner: try ModelManifest.bundledVoiceCleaner()
         case .englishHelper: try ModelManifest.bundledSecondEar(for: .english)
         case .russianHelper: try ModelManifest.bundledSecondEar(for: .russian)
+        case .otherRussianHelper: try ModelManifest.bundledTheWhisper()
         case .lips: try ModelManifest.bundledLips()
+        case .lipReader: try ModelManifest.bundledLipReader()
         }
     }
 

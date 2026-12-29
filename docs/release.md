@@ -73,9 +73,8 @@ machine has been prepared.
 The release script requires:
 
 - a clean `main` branch exactly matching `origin/main`;
-- a successful CI run for the same commit, or the complete local check, which
-  the script then runs itself (`VERIFY=local`), unless exactly the same files
-  passed it on this Mac in the last day;
+- every test green for exactly this code, wherever it ran; see
+  [Nothing is tested twice](#nothing-is-tested-twice);
 - matching marketing and bundle versions in `apps/macos/project.yml`;
 - English release notes at `docs/release-notes/<version>.md`;
 - an installed recognition model for both offline runtime checks;
@@ -114,6 +113,98 @@ and version-bumped and never existed for anyone, because the tail was never
 run and nothing said so. The feed kept serving 0.11.0 and looked healthy doing
 it. A release is not a build that succeeded; it is a feed that serves it.
 
+### Nothing is tested twice
+
+A CI job that was green leaves a proof: a name made of the job and a checksum of
+all files it could read, the workflow and the pinned Xcode among them
+([`scripts/ci/proof.py`](../scripts/ci/proof.py)). A merge that changed nothing
+finds the proof of its pull request, and the release finds it too. So
+
+- `release.sh` runs here only what has no proof, by itself;
+- `./scripts/check.sh` keeps the same kind of note on this Mac, committed or not,
+  and `CHECK_AGAIN=1` runs everything nevertheless;
+- the Intel half and the lesson helper's sums cannot run here. The script waits
+  for GitHub while they run and stops if one is red. `RELEASE_WITHOUT="intel"`
+  goes ahead without, when GitHub has no machine and somebody decided it;
+- the proofs count only while this Mac has the Xcode that CI tests with
+  (`scripts/ci/xcode-version`). To move to a new one, install it here, change the
+  file, and check that GitHub's image named in `ci.yml` has it;
+- the tests that dictate with the real model run at every release, because
+  GitHub's machines have no model, and the image itself is always built, signed,
+  opened and checked anew.
+
+At night CI asks for no proof and runs everything. When GitHub has no machine for
+a job and drops it, `again.yml` starts it again.
+
+GitHub gives the account five Macs at a time, for all branches together. A pull
+request that can wait gets the label `no mac`: it runs everything but the Mac
+jobs, and taking the label off starts them.
+
+### Early versions
+
+```bash
+git push origin COMMIT:refs/heads/early/NAME   # GitHub tests it, beside all others
+./scripts/early.py --try                       # everything but publishing
+./scripts/early.py                             # and out it goes
+```
+
+The quickest way for a small change: push it to a branch of its own under `early/`, start
+`--try` at the same moment, and call `early.py` when everybody has said yes. It publishes the
+image that `--try` made, in about a minute, and builds again only if the commit, its number or
+the image is another one. On a branch under `early/` GitHub runs only what an early version
+waits for, the dictation tests on Linux, so no Mac is needed, and ten commits are tested at
+once. A push to a pull request, however, ends the tests of the push before it. `early.py`
+deletes the branch when its version is out: the tag holds the commit from then on.
+
+For the people who switched on early versions in Settings. It is made of any commit that
+is on GitHub, needs no merge, and is for Apple silicon only. It stands in the same feed
+under the channel `early`, which nobody else is offered, with a number like 153.2: higher
+than the normal version before it and lower than the next one, so everybody comes back to
+the normal way by themselves. On GitHub it is a pre-release with the tag `early-153.2`.
+
+It is built in `~/.openramble/early/folder`, wherever it was asked for, so only what has
+changed since the last one is compiled; a fresh checkout compiles for ten minutes and more.
+The folder it was asked from can be worked in at once. Two at a time wait for each other.
+Everything runs with the lowest priority, so whoever works on that Mac goes first, their
+dictation above all.
+`./scripts/early.py --from-nothing` compiles all of it again.
+
+Before anybody gets it, three questions are asked, because nothing repairs them later: are
+the dictation tests green, does the finished app dictate without a network and open in an
+empty home, and would the version that people have accept it as an update. The dictation
+tests run on GitHub's Linux machines from the push on, and on this Mac once it has compiled
+and only waits for Apple; the first green answer counts. All other tests
+run when it is out, and if one is red the version leaves the feed again. With
+`--rest-elsewhere` they are left to another Mac, so that this one is free at once, and
+whoever sees red there runs `take-out` here. That does not help those who have it already:
+
+```bash
+./scripts/early.py back early-153.1   # the last good one again, as 153.3
+./scripts/early.py back v0.72.0       # or the last normal version
+./scripts/early.py take-out 153.2     # only stop offering one
+```
+
+Take the last good early version if there is one. 0.72 has no switch for early versions:
+whoever goes back to it is offered nothing before the next normal version.
+
+What only early versions have is built along: transcribe.cpp, which reads the other model for
+Russian, by `scripts/build-cohere-ear.sh` with cmake. A folder that has
+it can't make a normal version: `scripts/release.sh` says so.
+
+Two small files that the microphones and whispers need are not public: `aim-at-me.bin` and
+`whisper-owner.bin`, in `Packages/LocalASR/Sources/LocalASR/Resources`. git ignores them, and
+without them their tests are skipped. No version for people is built without them:
+`python3 scripts/ci/proof.py weights` says which one is missing or another one.
+
+`back` compiles nothing. It takes the published program, gives it a higher number and has
+it signed and notarized once more. How long every step took is in
+`~/.openramble/early/times.jsonl`.
+
+An early version compiles file by file, a release each module as one whole: the optimizer
+does a whole module on one processor core, minutes after every change. And it is made by
+`xcodebuild build`, because `archive` always begins from nothing.
+`SWIFT_COMPILATION_MODE=wholemodule ./scripts/early.py` builds an early one like a release.
+
 ### Build, sign, notarize, and update the feed
 
 `ship.sh` calls this; run it directly only when you want the build without the
@@ -129,9 +220,9 @@ Never pipe it into `tail` or `head` to shorten the output. A pipeline reports
 the exit code of its last command, so a refusal to build reads as a release
 that worked — which is exactly how a release goes missing.
 
-The script checks the shipping network surface, runs the package and
-application tests, traces a recognition for network calls, and always creates a
-fresh universal arm64/x86_64 archive and DMG from the checked-out SHA. It
+The script checks the shipping network surface, runs what has no proof yet,
+dictates with the real model, traces a recognition for network calls, and always
+creates a fresh universal arm64/x86_64 archive and DMG from the checked-out SHA. It
 rechecks that HEAD and tracked inputs stayed unchanged before the archive and
 again after exact-DMG verification. Reusing an earlier artifact is deliberately
 unsupported.

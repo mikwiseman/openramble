@@ -5,41 +5,32 @@ import SwiftUI
 
 /// One calm Home card shown once per release milestone to updating users.
 /// Never auto-dismissed on a timer: persists `lastSeenReleaseMilestone` only
-/// when the person explicitly dismisses it or opens `WhatsNewSheet`.
+/// when the person explicitly dismisses it or goes where it leads.
 struct WhatsNewCard: View {
     var state: AppState
     let window: WindowModel
 
     var body: some View {
-        let features = state.whatsNewFeatures
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                Text(L10n.mac("What’s new"))
-                    .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
-                Spacer(minLength: 4)
-                Button(action: state.dismissWhatsNewCard) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .medium))
-                        .frame(width: 28, height: 28)
-                }
-                .buttonStyle(.pill(.quiet, height: 28, round: true))
-                .accessibilityLabel(L10n.tr("Dismiss"))
-                .help(L10n.tr("Dismiss"))
-            }
-            Text(WhatsNew.cardSummary(for: features))
+        // One row, so that the button stays in sight in a small window, however
+        // long the sentence is.
+        HStack(spacing: 14) {
+            Text(L10n.mac("Whisper, and Ramble writes it."))
                 .written(WindowType.wordsLong)
                 .fixedSize(horizontal: false, vertical: true)
-            FlowRow(spacing: 8, lineSpacing: 8) {
-                Button(L10n.mac("See what’s new")) {
-                    window.carryOut(.whatsNew)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
                 .buttonStyle(.pill(.ink))
-                Button(L10n.tr("Not now"), action: state.dismissWhatsNewCard)
-                    .buttonStyle(.pill(.quiet))
+                .fixedSize()
+            Button(action: state.dismissWhatsNewCard) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .medium))
+                    .frame(width: 28, height: 28)
             }
+            .buttonStyle(.pill(.quiet, height: 28, round: true))
+            .accessibilityLabel(L10n.tr("Dismiss"))
+            .help(L10n.tr("Dismiss"))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: 20, leading: 24, bottom: 18, trailing: 20))
+        .padding(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 14))
         .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 24, style: .continuous))
         .frame(maxWidth: 620, alignment: .leading)
         .accessibilityElement(children: .contain)
@@ -281,7 +272,7 @@ struct WhatsNewSheet: View {
 
     private func isActionBusy(for feature: WhatsNew.Feature) -> Bool {
         switch feature {
-        case .cafeVoiceLock, .sleepingGooseWhisper:
+        case .cafeVoiceLock, .whisper:
             state.dictationState != .idle || state.meetingState != .idle
         case .voiceControls:
             state.dictationState != .idle || state.meetingState != .idle
@@ -319,13 +310,8 @@ struct WhatsNewSheet: View {
                 close(then: .page(.teachVoice))
             }
 
-        case .sleepingGooseWhisper:
-            if state.canTryWhisperOneLine {
-                state.prepareWhisperOneLineCheck()
-                close(then: .page(.game))
-            } else {
-                close(then: .setting(.speechModel))
-            }
+        case .whisper:
+            close(then: state.aroundFacts.isReady ? .tryIt(.whisper) : .setting(.speechModel))
 
         case .voiceControls:
             close(then: .voiceControl)
@@ -361,7 +347,7 @@ struct WhatsNewSheet: View {
             cafeInlineDemo
         case .voiceNoteVsMeeting:
             recordDryRunPanel
-        case .englishModel, .russianModel, .sleepingGooseWhisper, .voiceControls:
+        case .englishModel, .russianModel, .whisper, .voiceControls:
             EmptyView()
         }
     }
@@ -415,7 +401,7 @@ struct WhatsNewSheet: View {
                 FlowRow(spacing: 8, lineSpacing: 8) {
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
                         .buttonStyle(.pill(.ink))
-                    Button(L10n.mac("Open Voice Lock")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.soft))
                 }
 
@@ -428,7 +414,7 @@ struct WhatsNewSheet: View {
                         .buttonStyle(.pill(.ink))
                     Button(L10n.tr("Settings…")) { close(then: .setting(.voice)) }
                         .buttonStyle(.pill(.soft))
-                    Button(L10n.mac("Open Voice Lock")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.quiet))
                 }
 
@@ -462,7 +448,7 @@ struct WhatsNewSheet: View {
                     }
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
                         .buttonStyle(.pill(.soft))
-                    Button(L10n.mac("Open Voice Lock")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.mac("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.quiet))
                 }
             }
@@ -577,6 +563,7 @@ final class WhatsNewCafeDemo {
     }
 
     private(set) var phase = Phase.idle
+    var loudness: Double { capture?.loudness ?? 0 }
     let player = CafePlayer()
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var task: Task<Void, Never>?

@@ -23,22 +23,35 @@ public extension LipPixelBufferCutting {
     func resetTake() {}
 }
 
+private extension FaceDetection {
+    var observation: EyesFaceObservation {
+        EyesFaceObservation(faceCount: 1, centerX: mouthCenter.x, centerY: mouthCenter.y, size: faceWidth)
+    }
+}
+
 extension VisionFaceFinder: LipPixelBufferCutting {
     public func cutLips(in pixelBuffer: CVPixelBuffer, timestampSeconds: Double) -> LipCutFrame {
-        guard let live = try? processPixelBuffer(
-            pixelBuffer,
-            orientation: .up,
-            timestampSeconds: timestampSeconds,
-            includeReaderCuts: true
-        ),
-        let cuts = live.readerCuts else {
-            return .unseen(at: timestampSeconds)
+        VisionLipPixelBufferCutter(finder: self).cutLips(in: pixelBuffer, timestampSeconds: timestampSeconds)
+    }
+
+    fileprivate func cutSingleFace(
+        in image: CVPixelBuffer, at time: Double, cut: (GrayImage, FaceDetection, Double) -> LipCutFrame
+    ) -> LipCutFrame {
+        guard let found = try? faces(in: image, orientation: .up) else { return .unseen(at: time) }
+        let count = found.widths.count
+        guard let face = Self.selectPrimaryFace(from: found.detections),
+              let gray = GrayImage.fromPixelBuffer(image, orientation: .up) else {
+            return .unseen(at: time, faceObservation: count > 1 ? .init(faceCount: count, centerX: 0, centerY: 0, size: 0) : nil)
         }
+        let seen = cut(gray, face, time)
+        guard count > 1 else { return seen }
+        // Whether the largest one is the person's, the whole film decides (`LipFilm`).
         return LipCutFrame(
-            timestampSeconds: timestampSeconds,
-            lip: cuts.lip.pixels,
-            face: cuts.face.pixels,
-            faceSeen: true
+            timestampSeconds: seen.timestampSeconds, lip: seen.lip, face: seen.face, faceSeen: seen.faceSeen,
+            mouthPoints: seen.mouthPoints, faceObservation: EyesFaceObservation(
+                faceCount: count, centerX: face.mouthCenter.x, centerY: face.mouthCenter.y, size: face.faceWidth,
+                nextSize: Self.nextSize(beside: face, widths: found.widths)
+            )
         )
     }
 }
@@ -100,11 +113,7 @@ public final class LiveVisionFaceFinder: LipPixelBufferCutting, @unchecked Senda
     }
 
     public func cutLips(in pixelBuffer: CVPixelBuffer, timestampSeconds: Double) -> LipCutFrame {
-        guard let detection = try? finder.detectPrimary(in: pixelBuffer, orientation: .up),
-              let gray = GrayImage.fromPixelBuffer(pixelBuffer, orientation: .up) else {
-            return .unseen(at: timestampSeconds)
-        }
-        return cutReader(frame: gray, detection: detection, timestampSeconds: timestampSeconds)
+        finder.cutSingleFace(in: pixelBuffer, at: timestampSeconds, cut: cutReader)
     }
 
     /// Cuts the lip reader's `96 x 96` upright greyscale lip and face frames
@@ -126,7 +135,8 @@ public final class LiveVisionFaceFinder: LipPixelBufferCutting, @unchecked Senda
             lip: cut.lip.pixels,
             face: cut.face.pixels,
             faceSeen: true,
-            mouthPoints: mouthPoints
+            mouthPoints: mouthPoints,
+            faceObservation: d.observation
         )
     }
 
@@ -275,22 +285,13 @@ public struct VisionLipPixelBufferCutter: LipPixelBufferCutting {
     }
 
     public func cutLips(in pixelBuffer: CVPixelBuffer, timestampSeconds: Double) -> LipCutFrame {
-        guard let live = try? finder.processPixelBuffer(
-            pixelBuffer,
-            orientation: .up,
-            timestampSeconds: timestampSeconds,
-            includeReaderCuts: true,
-            readerCutter: readerCutter
-        ),
-        let cuts = live.readerCuts else {
-            return .unseen(at: timestampSeconds)
+        finder.cutSingleFace(in: pixelBuffer, at: timestampSeconds) { gray, face, time in
+            let cuts = readerCutter.cutSingleFrame(frame: gray, detection: face)
+            return LipCutFrame(
+                timestampSeconds: time, lip: cuts.lip.pixels, face: cuts.face.pixels,
+                faceSeen: true, faceObservation: face.observation
+            )
         }
-        return LipCutFrame(
-            timestampSeconds: timestampSeconds,
-            lip: cuts.lip.pixels,
-            face: cuts.face.pixels,
-            faceSeen: true
-        )
     }
 }
 
@@ -424,6 +425,8 @@ private struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
     private struct SendableSession: @unchecked Sendable {
         let session: AVCaptureSession
         let output: AVCaptureVideoDataOutput
+        // Keep the delegate alive until the output is disconnected on the camera queue.
+        let delegate: any AVCaptureVideoDataOutputSampleBufferDelegate
     }
 
     func isAuthorized() -> Bool {
@@ -479,7 +482,7 @@ private struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
             captureSession.stopRunning()
             return nil
         }
-        let box = SendableSession(session: captureSession, output: output)
+        let box = SendableSession(session: captureSession, output: output, delegate: delegate)
         return (
             cameraUID: device.uniqueID,
             stop: {
@@ -503,7 +506,7 @@ private struct AVFoundationLipCameraBackend: LipCameraHardwareBackend {
 /// - Stops immediately on `finish`, `cancel`, `cancelAll` (screen lock, Mac
 ///   sleep, user switch, recording start, screen-recording camera),
 ///   `stopSynchronouslyForTermination` (app quit), and `deinit`.
-public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+public final class LipCameraCapture: NSObject, LipCameraCapturing, @unchecked Sendable {
     /// Selects how the single shared `LipCameraCapture` cuts frames for a take:
     /// - `.legacyLipReader`: `96 x 96` dual cuts retained in the finish snapshot.
     /// - `.eyesHints`: `88 x 88` mouth cuts via `OreMouthFinder` streamed live
@@ -530,6 +533,7 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
 
     private struct RunningSession {
         let sessionID: DictationSessionID
+        let delegate: FrameDelegate
         let stop: @Sendable () -> Void
     }
 
@@ -728,38 +732,46 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
 
     // MARK: - AVCaptureVideoDataOutputSampleBufferDelegate
 
-    public func captureOutput(
-        _ output: AVCaptureOutput,
-        didOutput sampleBuffer: CMSampleBuffer,
-        from connection: AVCaptureConnection
-    ) {
-        let timestampSeconds = Self.monotonicSeconds(
-            for: sampleBuffer,
-            knownPipelineDelaySeconds: Self.knownPipelineDelaySeconds(for: sampleBuffer)
-        )
-        guard let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        // A repeated hardware picture (identical sensor buffer re-sent at 30 fps
-        // in low light or by a virtual camera) is not a new picture: drop it
-        // immediately before spending Vision/KLT CPU or occupying a 25 Hz slot.
-        if let signature = Self.sampleLumaSignature(of: imageBuffer) {
-            let isRepeat: Bool = lock.withLock {
-                guard state.activeSession != nil else { return true }
-                if let prev = state.lastHardwareFrameSignature, prev == signature {
-                    return true
-                }
-                state.lastHardwareFrameSignature = signature
-                return false
-            }
-            if isRepeat { return }
+    /// Each output keeps its own identity even if a late timestamp maps to "now".
+    final class FrameDelegate: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
+        private weak var owner: LipCameraCapture?
+
+        init(owner: LipCameraCapture) {
+            self.owner = owner
         }
-        processPixelBuffer(imageBuffer, timestampSeconds: timestampSeconds)
+
+        func captureOutput(
+            _ output: AVCaptureOutput,
+            didOutput sampleBuffer: CMSampleBuffer,
+            from connection: AVCaptureConnection
+        ) {
+            let time = LipCameraCapture.monotonicSeconds(
+                for: sampleBuffer,
+                knownPipelineDelaySeconds: LipCameraCapture.knownPipelineDelaySeconds(for: sampleBuffer)
+            )
+            guard let image = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            processPixelBuffer(image, timestampSeconds: time)
+        }
+
+        func processPixelBuffer(_ image: CVPixelBuffer, timestampSeconds: Double) {
+            owner?.processPixelBuffer(image, timestampSeconds: timestampSeconds, from: self)
+        }
     }
 
-    /// Processes one live frame on the camera queue (also callable in unit tests
-    /// without real AVFoundation hardware). Never retains `pixelBuffer`.
-    func processPixelBuffer(_ pixelBuffer: CVPixelBuffer, timestampSeconds: Double) {
+    /// Only direct synthetic frames arrive without a hardware delegate.
+    func processPixelBuffer(_ pixelBuffer: CVPixelBuffer, timestampSeconds: Double, from delegate: FrameDelegate? = nil) {
+        let signature = delegate == nil ? nil : Self.sampleLumaSignature(of: pixelBuffer)
         let snapshot: (session: DictationSessionID, cutter: any LipPixelBufferCutting, retain: Bool)? = lock.withLock {
-            guard let active = state.activeSession else { return nil }
+            guard let active = state.activeSession, timestampSeconds.isFinite,
+                  timestampSeconds >= state.audioStartTimestamp else { return nil }
+            if let delegate {
+                guard let runningSession, runningSession.sessionID == active, runningSession.delegate === delegate else { return nil }
+            }
+            // Stale frames must not suppress the new camera's first identical picture.
+            if let signature {
+                guard state.lastHardwareFrameSignature != signature else { return nil }
+                state.lastHardwareFrameSignature = signature
+            }
             if retainSnapshotCuts, state.cuts.count >= Self.maxBufferedCuts { return nil }
             if let last = state.lastProcessedTimestamp,
                timestampSeconds - last < Self.minimumFrameIntervalSeconds {
@@ -808,7 +820,10 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
             return
         }
 
-        guard let started = backend.startSession(delegate: self, queue: queue) else {
+        // A release, cancellation or another press may have won while TCC answered.
+        guard lock.withLock({ state.activeSession == sessionID }) else { return }
+        let delegate = FrameDelegate(owner: self)
+        guard let started = backend.startSession(delegate: delegate, queue: queue) else {
             failStart(for: sessionID)
             return
         }
@@ -816,7 +831,7 @@ public final class LipCameraCapture: NSObject, LipCameraCapturing, AVCaptureVide
         let stillActive: Bool = lock.withLock {
             guard state.activeSession == sessionID else { return false }
             state.cameraUID = started.cameraUID
-            runningSession = RunningSession(sessionID: sessionID, stop: started.stop)
+            runningSession = RunningSession(sessionID: sessionID, delegate: delegate, stop: started.stop)
             return true
         }
         if !stillActive {

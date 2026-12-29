@@ -97,7 +97,7 @@ Use **Only my voice** in the menu when you want to dictate alone in a noisy room
 
 1. In **Settings → Dictation**, find **Ramble hears** and choose **Only me**. Download the speaker model if asked.
 2. For a new profile, choose **Start** and read the lines in your usual voice in a quiet place. Keep reading until Ramble confirms it knows your voice. You can repeat a line. Completing the first spoken step turns on **Only me**.
-3. The whisper step is optional. When the spoken step finishes, choose **Now whisper it**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later.
+3. The whisper step is optional. When the spoken step finishes, choose **Now whisper it**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later. If a whisper of yours had to wait for a click and took five seconds or more, Ramble can also learn it on the spot: put the words in, then choose **Learn it from this one**. **Remove whisper** takes it back.
 
 Opening **My voice** won’t teach Ramble from your previous dictations. A voice profile stays on this Mac. Teaching a known voice again preserves your choice of whom to include. Under **My voice** in Settings, open **Ramble knows it** and choose **Forget my voice…** to remove the profile.
 
@@ -230,6 +230,17 @@ The installer is not signed yet, so Windows warns when you start it the first ti
 - The dictation key works in an **X11 session**. Wayland does not let an app listen to the keyboard. Sign in to an X11 session to use the key, or press Record in Ramble's window and copy the words.
 - On Wayland, Ramble types through `ydotool` if it is running, or `wtype` outside GNOME. Otherwise it copies the text and you press Ctrl+V.
 - Some clipboard managers, such as Clipman in Xfce, can keep dictated text although Ramble marks it as private.
+
+## Try new things early
+
+New features for the Mac can reach you before they are proven. In **Settings → General**, turn on **Try new things early**. It is off until you do.
+
+- Early versions then come as updates, and each one waits for your click. They need a Mac with Apple silicon.
+- What is new in it simply works. There is nothing to choose.
+- **What worked, what didn’t?** opens a form on GitHub, which is public, or a letter in your mail app. You write it and send it yourself. Ramble sends nothing.
+- Turn it off, and everything that is new stops at once. The next normal version takes the place of the early one.
+
+If your Ramble doesn't have the switch yet, get your first early version [here](https://mikwiseman.github.io/openramble/early/).
 
 ## Build from source
 

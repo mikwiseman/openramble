@@ -1010,6 +1010,52 @@ final class TextInserterTests: XCTestCase {
         XCTAssertEqual(board.contents, "what the person copied")
     }
 
+    /// Another application copies while the paste waits for the modifiers, and
+    /// ⌘V would put that copy into the person's field. The dictation goes on
+    /// the board once more, and the copy comes back after it.
+    func testACopyFromAnotherAppBeforeThePasteIsNotPasted() async throws {
+        let board = RealBoard(holding: "what the person copied")
+        defer { board.release() }
+        let watcher = BoardReader(board: board.name)
+        let pastingApp = BoardReader(board: board.name)
+        let system = system!
+        system.onHeldModifiers = {
+            guard system.heldModifiersCallCount == 1 else { return }
+            watcher.readNow()
+            board.copy("other message")
+        }
+        system.onPost = { pastingApp.read(after: .milliseconds(20)) }
+
+        try await board.inserter(system: system).insert("DICTATED", into: target)
+
+        XCTAssertEqual(watcher.texts, ["DICTATED"])
+        let texts = await pastingApp.texts(count: 1)
+        XCTAssertEqual(texts, ["DICTATED"])
+        XCTAssertEqual(system.postedKeys.count, 1)
+        XCTAssertEqual(board.contents, "other message")
+    }
+
+    /// It copies again over the second try: no key at all. The words wait for
+    /// the person, and what was copied stays where it is.
+    func testNoKeyIsSentWhileAnotherAppKeepsCopying() async {
+        let board = RealBoard(holding: "what the person copied")
+        defer { board.release() }
+        let watcher = BoardReader(board: board.name)
+        system.onHeldModifiers = {
+            watcher.readNow()
+            board.copy("other message")
+        }
+
+        await XCTAssertThrowsErrorAsync(
+            try await board.inserter(system: system).insert("DICTATED", into: target),
+            expected: .clipboardWriteFailed
+        )
+
+        XCTAssertEqual(watcher.texts, ["DICTATED", "DICTATED"], "the words were tried twice")
+        XCTAssertEqual(system.postedKeys.count, 0)
+        XCTAssertEqual(board.contents, "other message")
+    }
+
     /// The application serves the read from its main thread. Whatever runs
     /// after the insertion on the main actor (edit learning reads the focused
     /// field) must not start before the target has its text.
@@ -1367,6 +1413,8 @@ private final class ClearThenRewriteGatedPasteboard: DictationPasteboard, @unche
         }
     }
 
+    func stillHolds(_ transaction: PasteboardTransaction) -> Bool { true }
+
     func restore(_ transaction: PasteboardTransaction) throws {
         let snapshot = lock.withLock { () -> String? in
             guard let index = snapshots.firstIndex(where: { $0.transaction == transaction }) else {
@@ -1446,6 +1494,11 @@ private struct RealBoard {
     let name = "is.waiwai.dictation.tests.\(UUID().uuidString)"
 
     init(holding contents: String) {
+        copy(contents)
+    }
+
+    /// What the person, or another application, copies.
+    func copy(_ contents: String) {
         let board = NSPasteboard(name: NSPasteboard.Name(name))
         board.prepareForNewContents(with: .currentHostOnly)
         board.setString(contents, forType: .string)

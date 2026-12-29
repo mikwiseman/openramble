@@ -6,12 +6,12 @@ import Foundation
 /// directly on every platform.
 public enum SettingsSearchKey: String, CaseIterable, Hashable, Sendable {
     case key, microphone, whoIsHeard, voice, readsMyLips, learnMyLips, liveWords, wordsPlace, windowSize, handsFreeEnd
-    case quieterSound, pauseMusic, startingApp, spaceAfter, soundWhenNotLanded, sendIt
+    case quieterSound, pauseMusic, spaceAfter, soundWhenNotLanded, sendIt
     case callOffer, knownVoices
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
     case appearance, language, presence, login, aiApps, commandLine, speechModel, hebrew
-    case updates, version, problemLog, report, howItWorks, credits
+    case updates, tryEarly, version, problemLog, report, howItWorks, credits
 }
 
 /// Pure, stateless finder for Settings rows.
@@ -416,7 +416,6 @@ public enum SettingsSearchWords: Sendable {
         .handsFreeEnd: ["silence", "auto stop", "hands free", "pause", "timeout", "automatic"],
         .quieterSound: ["duck", "ducking", "volume", "lower", "mute", "speakers", "quiet"],
         .pauseMusic: ["media", "spotify", "apple music", "playback", "mute", "audio"],
-        .startingApp: ["focus", "target app", "window lock", "paste destination", "active app"],
         .spaceAfter: ["trailing space", "whitespace", "spacing", "blank", "gap"],
         .soundWhenNotLanded: ["alert", "beep", "chime", "notification", "feedback", "audio cue"],
         .sendIt: ["enter", "submit", "return key", "auto send", "chat", "messenger"],
@@ -443,6 +442,7 @@ public enum SettingsSearchWords: Sendable {
         .speechModel: ["asr", "offline", "parakeet", "download", "recognition", "personal model", "cleaner"],
         .hebrew: ["ivrit", "rtl", "israel", "language model", "keyboard"],
         .updates: ["auto update", "sparkle", "upgrade", "new version", "release", "check"],
+        .tryEarly: ["beta", "test version", "experiments", "experimental", "preview", "labs"],
         .version: ["build", "about", "release", "number", "check now", "info"],
         .problemLog: ["debug", "diagnostics", "logs", "troubleshooting", "console", "trace"],
         .report: ["bug", "issue", "feedback", "support", "crash", "diagnostics", "zip"],
@@ -464,7 +464,6 @@ public enum SettingsSearchWords: Sendable {
         .handsFreeEnd: ["тишина", "автостоп", "без удержания", "пауза", "остановка", "автоматически"],
         .quieterSound: ["тише", "громкость", "приглушить", "звук", "динамики", "приглушение"],
         .pauseMusic: ["медиа", "музыка", "плеер", "воспроизведение", "пауза", "аудио"],
-        .startingApp: ["фокус", "окно", "приложение", "вставка", "закрепить окно"],
         .spaceAfter: ["пробел", "отступ", "автопробел", "в конце", "разделитель"],
         .soundWhenNotLanded: ["сигнал", "оповещение", "звуковой сигнал", "уведомление", "писк"],
         .sendIt: ["отправь", "энтер", "ввод", "отправка", "чат", "мессенджер"],
@@ -491,6 +490,7 @@ public enum SettingsSearchWords: Sendable {
         .speechModel: ["модель", "распознавание", "офлайн", "загрузка", "дополнительные модели", "обучение"],
         .hebrew: ["иврит", "израиль", "клавиатура", "справа налево", "модель"],
         .updates: ["обновления", "автообновление", "новая версия", "проверка", "релиз"],
+        .tryEarly: ["бета", "тестовая версия", "эксперименты", "экспериментальные", "предварительная версия"],
         .version: ["версия", "сборка", "о программе", "номер", "проверить сейчас"],
         .problemLog: ["логи", "журнал", "отладка", "диагностика", "ошибки"],
         .report: ["ошибка", "баг", "поддержка", "отчёт", "проблема", "папка поддержки"],
@@ -568,10 +568,6 @@ public enum SettingsSearchWords: Sendable {
         case .pauseMusic:
             [
                 L10n.tr("Pause", language: language),
-            ]
-        case .startingApp:
-            [
-                L10n.tr("Text inserted", language: language),
             ]
         case .spaceAfter:
             [
@@ -726,6 +722,9 @@ public enum SettingsSearchWords: Sendable {
                 L10n.tr("Check now", language: language),
                 L10n.tr("Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use.", language: language),
             ]
+        case .tryEarly:
+            // The same word in all of them.
+            ["beta"]
         case .version:
             [
                 L10n.tr("Check now", language: language),

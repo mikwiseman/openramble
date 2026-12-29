@@ -98,7 +98,9 @@ extension DictationController {
         let available = LostWords.AvailableReaders(
             hasRussianTaughtHelper: context.helper?.leading != nil && (recordedVoice != nil || cleanedVoice != nil),
             hasEnglishTaughtHelper: context.helper?.leadingEnglish?.voice != nil,
-            helperLanguages: Set(context.helper?.readers.keys.map { $0 } ?? []),
+            helperLanguages: Set(context.helper?.readers.keys.filter {
+                $0 != .russian || context.helper?.aloneInRussian != nil
+            } ?? []),
             hasCleanedVoice51: hasCleaner,
             hasRawVoice51: context.transcribeSamples != nil
         )
@@ -210,7 +212,7 @@ extension DictationController {
         case let .languageHelper(language, audio):
             guard context.refused.allowsUntimed(range),
                   let source = context.helper,
-                  let reader = source.readers[language] else { return nil }
+                  let reader = language == .russian ? source.aloneInRussian : source.readers[language] else { return nil }
             let readSlice: [Float]
             if audio == .cleaned, let cleaner = context.cleaner, cleaner.isOwnerValid,
                let mixed = await cleaner.mix(samples), mixed.count == samples.count {

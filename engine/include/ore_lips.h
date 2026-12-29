@@ -33,6 +33,9 @@ extern "C" {
 
 typedef struct ore_lips_model ore_lips_model;
 typedef struct ore_lips       ore_lips;
+// What a lesson learned about one person's lips (GGUF of architecture
+// "flare-lips-learned", some 19 MB), worn over one certain reader.
+typedef struct ore_lips_learned ore_lips_learned;
 
 enum {
     ORE_LIPS_FRAME_SIZE = 96,   // input grey picture width and height in pixels
@@ -126,6 +129,51 @@ const float * ore_lips_enc(const ore_lips * lips);
 // typically token 2). Writes `vocab` log-probabilities to `logp` and stores the
 // new node id in `*out_node` (when non-NULL).
 ore_status ore_lips_next(ore_lips * lips, int parent, int token, float * logp, int * out_node);
+
+// The same for `count` sentences at once, bit for bit what `count` calls of
+// ore_lips_next give, for about the price of one up to 16: the weights go
+// through memory once. A parent may be a node of this same call that stands
+// before it (they are numbered on from ore_lips_next_node), so a sentence that
+// is known already is told in one call. `logp` takes [count][vocab], `nodes`
+// (may be NULL) [count]. After any error no node was added.
+#define ORE_LIPS_MAX_NEXT 256
+ore_status ore_lips_next_many(ore_lips * lips, int count, const int * parents, const int * tokens, float * logp,
+                              int * nodes);
+// The number that the next node gets.
+int        ore_lips_next_node(const ore_lips * lips);
+
+// ---- one person's own lips -------------------------------------------------
+//
+// A lesson changes no weight of the reader. It learns a scale and a shift for
+// every norm of the Conformer and the decoder and a narrow pair of layers beside
+// every matrix of the Conformer. The eyes stay as they are, so what they gave for
+// a film (ore_lips_rows) is all that a lesson needs of it, and a part can be put
+// on and taken off between two takes without reading anything again.
+
+// Which reader this is: a number over its norms and its word table. A part
+// belongs to the reader it was learned on and is refused by every other.
+uint64_t ore_lips_model_mark(const ore_lips_model * model);
+
+// Opens a part for `model`, which has to stay open longer than the part. NULL if
+// the file is broken, belongs to another reader or holds a number that is none.
+ore_lips_learned * ore_lips_learned_open(const ore_lips_model * model, const char * path, const char ** error);
+ore_lips_learned * ore_lips_learned_open_memory(const ore_lips_model * model, const void * bytes, size_t size,
+                                                const char ** error);
+void               ore_lips_learned_close(ore_lips_learned * learned);
+
+// Puts a part on, or takes it off (NULL). What was encoded before is forgotten;
+// pictures that are being fed stay. A part must be taken off before it is closed.
+// ORE_ERR_INVALID if it was opened for another model.
+ore_status ore_lips_wear(ore_lips * lips, const ore_lips_learned * learned);
+int        ore_lips_wears(const ore_lips * lips);
+
+// What the eyes gave for the encoded film, [frames][dim], the same with a part
+// and without. NULL if nothing is encoded. Valid until the next encode, begin,
+// trim or close. No picture can be made of it again, but it is one person's face
+// at work: whoever keeps it keeps it like the voice.
+const float * ore_lips_rows(const ore_lips * lips);
+// Encodes a film from what the eyes gave for it instead of from its pictures.
+ore_status    ore_lips_encode_rows(ore_lips * lips, const float * rows, int n_frames, float * out_enc);
 
 typedef struct {
     double frontend_ms;  // ConvNeXt visual front ends (face + lip) and join

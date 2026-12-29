@@ -4,6 +4,9 @@ from pathlib import Path
 import re
 import unittest
 
+# docs/early wears copies of the shared look. Run here, so that a change of the look cannot leave it behind.
+from test_early_page import EarlyPage  # noqa: F401
+
 ROOT = Path(__file__).resolve().parents[2]
 SYSTEM = ROOT / "design/system"
 CONTROLS_CSS = "apps/desktop/ui/window/controls.css"

@@ -5,8 +5,12 @@
 // once, English, every word as it was said, with the times of the words, on the
 // graphics processor. Another setting is another recognizer and is measured
 // again. The times are not used, but what looks for them runs beside the rest.
+//
+// The one for Russian is of the Whisper family and has settings of its own: its
+// text alone, the likeliest word every time, and never a second try.
 #include "cohere_ear.h"
 #include "transcribe.h"
+#include "transcribe/whisper.h"
 
 #include <pthread.h>
 #include <stdatomic.h>
@@ -19,6 +23,7 @@ struct cohere_ear {
     bool (*stops)(void * user);
     void *       user;
     int32_t      asks_left;
+    bool         is_whisper;
     char *       text;
     cohere_ear * next;
 };
@@ -81,6 +86,8 @@ cohere_ear * cohere_ear_open(const char * path) {
         static bool is_registered;
         if (!is_registered) is_registered = atexit(end) == 0;
         transcribe_set_abort_callback(ear->session, is_stopped, ear);
+        ear->is_whisper = transcribe_model_accepts_ext_kind(ear->model, TRANSCRIBE_EXT_SLOT_RUN,
+                                                            TRANSCRIBE_EXT_KIND_WHISPER_RUN);
         ear->next = open_ears;
         open_ears = ear;
     }
@@ -103,7 +110,7 @@ void cohere_ear_close(cohere_ear * ear) {
     pthread_mutex_unlock(&at_work);
 }
 
-cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_t count,
+cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_t count, bool hurries,
                                  bool (*stops)(void * user), void * user) {
     if (!ear) return COHERE_EAR_BROKEN;
     struct transcribe_run_params run;
@@ -111,6 +118,20 @@ cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_
     run.language         = "en";
     run.timestamps       = TRANSCRIBE_TIMESTAMPS_WORD;
     run.transcript_style = TRANSCRIBE_TRANSCRIPT_STYLE_VERBATIM;
+    // Whisper's own recipe reads a clip it is unsure of again with chance in it, and
+    // calls quiet speech silence. Whether its words count is decided elsewhere.
+    struct transcribe_whisper_run_ext whisper;
+    if (ear->is_whisper) {
+        transcribe_whisper_run_ext_init(&whisper);
+        whisper.temperature_inc         = 0;
+        whisper.compression_ratio_thold = TRANSCRIBE_WHISPER_THOLD_DISABLED;
+        whisper.logprob_thold           = TRANSCRIBE_WHISPER_LOGPROB_DISABLED;
+        whisper.no_speech_thold         = TRANSCRIBE_WHISPER_THOLD_DISABLED;
+        run.language                    = "ru";
+        run.timestamps                  = TRANSCRIBE_TIMESTAMPS_NONE;
+        run.transcript_style            = TRANSCRIBE_TRANSCRIPT_STYLE_DEFAULT;
+        run.family                      = &whisper.ext;
+    }
 
     pthread_mutex_lock(&at_work);
     free(ear->text);
@@ -125,7 +146,20 @@ cohere_ear_result cohere_ear_run(cohere_ear * ear, const float * samples, int32_
         // people's voices this kind of network can begin to repeat itself, and
         // then it writes many more and none that count.
         ear->asks_left                 = 40 + count / 1000;
+        // The library gives a clip the shortest window that holds it
+        // (6-short-window.patch), and silence behind it makes that the whole one.
+        const int32_t half_a_minute = 30 * 16000;
+        float *       filled        = NULL;
+        if (ear->is_whisper && !hurries && count < half_a_minute) {
+            filled = calloc(half_a_minute, sizeof *filled);
+            if (filled) {
+                memcpy(filled, samples, count * sizeof *samples);
+                samples = filled;
+                count   = half_a_minute;
+            }
+        }
         const transcribe_status status = transcribe_run(ear->session, samples, count, &run);
+        free(filled);
         ear->stops                     = NULL;
         ear->user                      = NULL;
         if (status == TRANSCRIBE_OK) {

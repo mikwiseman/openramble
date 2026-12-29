@@ -230,10 +230,12 @@ final class DictationControllerFailurePathTests: XCTestCase {
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
 
         clock.advance(by: 3 * 3600)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening, "nothing may stop a long recording but the person")
 
         controller.stop()
@@ -243,6 +245,18 @@ final class DictationControllerFailurePathTests: XCTestCase {
     }
 
     // MARK: - Press Return
+
+    func testLockBetweenPasteAndReturnDoesNotSendOrRepeatTheText() async {
+        let controller = makeController(recognized: "done. send it", allowPressReturnCommand: true)
+        controller.onTextInserted = { [weak controller] _ in controller?.stopForSessionLock() }
+
+        await runFullDictation(controller)
+
+        let deeds = await inserter.deeds
+        XCTAssertEqual(deeds, ["paste"])
+        XCTAssertNil(controller.pendingRecovery)
+        XCTAssertEqual(controller.state, .idle)
+    }
 
     func testFailedReturnDoesNotPretendTheTextWasLost() async throws {
         // The text was inserted, but pressing Return failed - for example, the user
@@ -334,7 +348,13 @@ final class DictationControllerFailurePathTests: XCTestCase {
         await capture.setDuration(0.1)
         let controller = makeController()
 
-        await runFullDictation(controller)
+        // The keyboard says how long the key was down. How long this machine takes
+        // between two lines of the test says nothing about that.
+        let pressed = ContinuousClock.now
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+        controller.stop(releasedAt: pressed + .milliseconds(100), pressedAt: pressed)
+        await settle()
 
         let calls = await transcribeCalls.count
         let inserted = await inserter.insertedTexts
@@ -512,6 +532,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
         await settle()
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
         controller.cancel()
         await waitUntilIdle(controller)
@@ -535,6 +556,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(20))
         await gate.open()
         await settle()
+        await controller.reaches(.listening)
         XCTAssertEqual(controller.state, .listening)
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertEqual(controller.state, .listening)
@@ -682,6 +704,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
 
         await waitUntilIdle(controller)
         await settle()
+        await controller.reaches(.idle)
         XCTAssertEqual(controller.state, .idle)
         XCTAssertEqual(notices.map(\.message), [Self.slowStartMessage])
         let attention = await sounds.attentionPlays

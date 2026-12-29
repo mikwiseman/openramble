@@ -31,6 +31,12 @@ public enum WhisperMode {
     /// enter whisper mode.
     public static let minWhisperLikeness: Double = PersonsQuarter.leastLikeness
 
+    /// Under so much likeness to both marks a whisper is nobody's in particular
+    /// (`isUnlikeThePerson`). A colleague's whisper comes in beside a silent person, too, and the
+    /// quarter most like the person is then like neither mark, while one of their own nearly
+    /// always is, whether a lesson taught it or one dictation (`WhisperFromTake`).
+    public static let leastLikeness: Double = 0.30
+
     /// Minimum word-count share the second model must reach relative to
     /// Voice 5.1 before leading; strictly under half keeps Voice 5.1's text
     /// (`secondWords * 2 < firstWords`).
@@ -215,6 +221,27 @@ public enum WhisperMode {
             personSteps: person.count,
             voicedSteps: voicedSteps
         )
+    }
+
+    /// The marks a take is read with, once it is known whether the owner whispers in it.
+    ///
+    /// Spoken aloud, it is read by the other marks alone. In a whisper the whispered mark counts
+    /// as much as the spoken one: its handicap keeps strangers out as long as nobody knows who is
+    /// there, and behind this door it only took the owner's own words.
+    public static func marks(_ marks: [VoiceLockPrototype], isActive: Bool) -> [VoiceLockPrototype] {
+        guard isActive else { return marks.filter { $0.slot != .whispered } }
+        return marks.map {
+            var mark = $0
+            if mark.slot == .whispered { mark.handicap = 0 }
+            return mark
+        }
+    }
+
+    /// Whether a take that is known to be a whisper is like neither mark of the person. Without
+    /// a voice in it there is nobody to tell anything about.
+    public static func isUnlikeThePerson(_ steps: [Step]) -> Bool {
+        let person = assess(hasWhisperedMark: true, steps: steps)
+        return person.voicedSteps > 0 && max(person.meanSpokenLong, person.meanWhisperedLong) < leastLikeness
     }
 
     /// Selects which second recognizer leads inside whisper mode for `language`.

@@ -299,13 +299,15 @@ final class StaysFastTakeTests: XCTestCase {
                             let old = OldLine(line: line, inked: inked ?? words.count, tappable: inked != nil)
                             let new = Paragraph(line: line, width: width, player: player, hasSound: true)
                             let pictures = try [AnyView(old), AnyView(new)].map { view in
-                                let renderer = ImageRenderer(content: view
-                                    .typeset(Bauspiel.Typography.wordsSmall)
-                                    .frame(width: width, alignment: .leading)
-                                    .environment(\.layoutDirection, direction)
-                                    .environment(\.dynamicTypeSize, size))
-                                renderer.scale = scale
-                                return try XCTUnwrap(renderer.cgImage)
+                                try inThreeTurns {
+                                    let renderer = ImageRenderer(content: view
+                                        .typeset(Bauspiel.Typography.wordsSmall)
+                                        .frame(width: width, alignment: .leading)
+                                        .environment(\.layoutDirection, direction)
+                                        .environment(\.dynamicTypeSize, size))
+                                    renderer.scale = scale
+                                    return renderer.cgImage
+                                }
                             }
                             XCTAssertNil(
                                 Self.difference(pictures[0], pictures[1]), "\(language) \(width) \(size) \(direction) \(inked ?? -1)"
@@ -579,7 +581,11 @@ final class StaysFastTakeTests: XCTestCase {
                 defer { open.close() }
                 open.page.settle()
                 let scroll = try XCTUnwrap(open.page.find(UIScrollView.self))
-                let middle = (scroll.contentOffset.y + share * scroll.bounds.height) / scroll.contentSize.height
+                // The page puts the word as far down the screen as it is into its paragraph. In
+                // the hour of 100 paragraphs each of these words is the first of one, so it
+                // stands at the top. On an iPad that is 4 % of the page away from the other.
+                let down = which == \Library.hour ? share : 0
+                let middle = (scroll.contentOffset.y + down * scroll.bounds.height) / scroll.contentSize.height
                 XCTAssertEqual(middle, share, accuracy: 0.02, "\(what), a word at \(share)")
                 holds(open.firstPicture, within: 0.25, "\(what), a word at \(share), the first picture")
                 let before = scroll.contentOffset.y

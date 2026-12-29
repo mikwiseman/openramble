@@ -18,9 +18,11 @@ else
   while IFS= read -r udid; do
     [[ -n "$udid" ]] && destinations+=("$udid")
   done < <(xcrun simctl list devices available --json | python3 -c '
-import json, os, sys
+import json, os, re, sys
 devices = json.load(sys.stdin)["devices"]
-runtimes = sorted((r for r in devices if "iOS-" in r), key=lambda r: [int(p) for p in r.split("iOS-")[1].split("-")], reverse=True)
+# GitHub also has a runtime made for one iPhone, whose name holds no version.
+versions = {r: [int(p) for p in m[1].split("-")] for r in devices if (m := re.search(r"iOS-(\d+(?:-\d+)*)$", r))}
+runtimes = sorted(versions, key=versions.get, reverse=True)
 picked_phone = None
 picked_pad = None
 for runtime in runtimes:
@@ -90,26 +92,42 @@ fi
 xctestrun=$(find "$DERIVED_DATA/Build/Products" -maxdepth 1 -name '*.xctestrun' | sort | tail -1)
 [[ -n "$xctestrun" ]] || { echo "No .xctestrun file found under $DERIVED_DATA/Build/Products." >&2; exit 1; }
 
-for dest in "${destinations[@]}"; do
-  echo "→ Waiting for simulator $dest"
+# Runs the tests on one device. Its own words go to a file, the short ones here.
+test_on() {
+  local dest="$1" log="$2"
   xcrun simctl boot "$dest" >/dev/null 2>&1 || true
   xcrun simctl bootstatus "$dest" -b > /dev/null
   echo "→ test-without-building ($dest)"
-  if ! xcodebuild test-without-building \
-        -xctestrun "$xctestrun" \
-        -destination "id=$dest" \
-        -parallel-testing-enabled NO 2>&1 \
-      | tee "$log" \
-      | grep --line-buffered -E "^(Test Suite '.*' (started|passed|failed)|Test Case '.*' failed|\*\* .* \*\*)|error:"; then
-    :
-  fi
+  xcodebuild test-without-building \
+      -xctestrun "$xctestrun" \
+      -destination "id=$dest" \
+      -parallel-testing-enabled NO 2>&1 \
+    | tee "$log" \
+    | grep --line-buffered -E "^(Test Suite '.*' (started|passed|failed)|Test Case '.*' failed|\*\* .* \*\*)|error:" || true
   if ! grep -qE "\*\* (TEST EXECUTE|TEST) SUCCEEDED \*\*" "$log"; then
     grep -E -A12 "error:|failed|Failing" "$log" | head -60
     echo "The iOS app's test-without-building failed on $dest." >&2
-    exit 1
+    return 1
   fi
-  grep -E "Executed [0-9]+ tests, with" "$log" | tail -1
-  # Free CoreSimulator memory before booting a second simulator on hosted runners.
+  echo "$dest: $(grep -E "Executed [0-9]+ tests, with" "$log" | tail -1)"
+}
+
+logs=$(mktemp -d)
+trap 'rm -rf "$log" "$logs"' EXIT
+# iPhone and iPad at once where there is room for both. A hosted runner has
+# memory for one simulator at a time.
+if [[ "$(sysctl -n hw.ncpu)" -ge 8 ]]; then
+  running=()
+  for dest in "${destinations[@]}"; do
+    test_on "$dest" "$logs/$dest" &
+    running+=($!)
+  done
+  code=0
+  for one in "${running[@]}"; do wait "$one" || code=1; done
+  exit "$code"
+fi
+for dest in "${destinations[@]}"; do
+  test_on "$dest" "$logs/$dest"
   if [[ ${#destinations[@]} -gt 1 ]]; then
     xcrun simctl shutdown "$dest" 2>/dev/null || true
   fi

@@ -22,7 +22,7 @@
 "Audio unavailable" = "Аудиото не е налично";
 "Download again · %@ MB" = "Изтегли отново · %@ МБ";
 "Learning your voice: %@ of %@ seconds." = "Изучаване на гласа ви: %@ от %@ секунди.";
-"Think out loud in a loud room." = "Мислете на глас в шумна стая.";
+"Think out loud." = "Мислете на глас.";
 "Only me" = "Само аз";
 "Everyone here" = "Всички тук";
 "Appearance" = "Изглед";
@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Само в паметта. Поставете или изтрийте тези думи, преди да излезете.";
 "Saved in Ramble." = "Запазено в Ramble.";
 "It is no longer in Ramble." = "Това вече го няма в Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "Първо Ramble има нужда от модела за реч. Ще го намерите в Настройки.";
 
 /* MenuContent */
 "Only my voice" = "Само моят глас";
@@ -88,7 +87,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Когато свършите, натиснете %@. Escape отменя диктовката.";
 "Let go when you are done. Escape cancels it." = "Когато свършите, пуснете клавиша. Escape отменя диктовката.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Думите ви се появяват при курсора, във всяко приложение. Натиснете два пъти, за да говорите без задържане.";
+"Your words land at the cursor, in any app." = "Думите ви се появяват при курсора, във всяко приложение.";
 
 /* WindowSidebar */
 "Clear search" = "Изчисти търсенето";
@@ -97,7 +96,6 @@
 "Press twice to start hands-free. Press once more to finish." = "Натиснете два пъти, за да започнете без задържане. Натиснете още веднъж, за да приключите.";
 "Only with your hands free" = "Само в режим без задържане";
 "Sound in a browser keeps playing" = "Звукът в браузъра не спира";
-"Even if you look at another window" = "Дори да гледате друг прозорец";
 "Nothing is recorded until you press Record" = "Нищо не се записва, докато не натиснете „Запиши“";
 "Only on this Mac" = "Само на този Mac";
 "Never your words" = "Без вашите думи";
@@ -173,7 +171,6 @@
 "You choose when to install" = "Вие решавате кога да се инсталират";
 "Never your words. It goes nowhere until you send it" = "Без вашите думи. Не отива никъде, докато не го изпратите";
 "Save a report" = "Запази отчет";
-"Show me" = "Покажи ми";
 "Credits" = "Автори";
 "Models and libraries…" = "Модели и библиотеки…";
 "All licenses…" = "Всички лицензи…";
@@ -225,7 +222,7 @@
 "Key to hold" = "Клавиш за диктовка";
 "Ramble hears" = "Ramble чува";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "„%@“ помага чуждите думи да не попадат в текста. В запазения звук може да се чуват и други гласове.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Гласовият ви профил остава на този Mac. Когато завършите четенето на глас, се включва „%@“. В настройките можете да изберете „%@“ или да изтриете профила си.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Гласовият ви профил остава на този Mac. Когато завършите четенето на глас, се включва „%@“. В настройките можете да изберете „%@“ или да изтриете профила си.";
 "My voice" = "Моят глас";
 "Where the words show" = "Къде да се виждат думите";
 "Size of the listening window" = "Размер на прозореца при диктовка";
@@ -239,7 +236,6 @@
 "Pause music while I talk" = "Спирай музиката, докато говоря";
 "Turn sound down while I talk" = "Намалявай звука, докато говоря";
 "Only on built-in speakers, unless Ramble detects a call" = "Само с вградените говорители, ако Ramble не засече разговор";
-"Write in the app I started in" = "Пиши в приложението, в което започвам";
 "Space after each dictation" = "Интервал след всяка диктовка";
 "Sound when words did not land" = "Звук, когато думите не се поставят";
 "“Send it” presses Return" = "„Send it“ натиска Return";
@@ -297,11 +293,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Задръжте %@ и говорете.";
-"%@ hears %@." = "%@ чува %@.";
 "only you" = "само вас";
 "everyone" = "всички";
 "Teach it my voice…" = "Научи Ramble на гласа ми…";
-"This Mac cannot tell voices apart." = "Този Mac не може да различава гласове.";
 
 /* RecordedPage */
 "Share" = "Сподели";
@@ -319,7 +313,6 @@
 "Getting what tells voices apart" = "Изтегля се моделът, който различава гласовете";
 "Telling voices apart needs one more small download" = "За различаване на гласовете е нужно още едно малко изтегляне";
 "The download for telling voices apart failed" = "Моделът, който различава гласовете, не можа да се изтегли";
-"They stay hidden while Voice Lock is on." = "Остават скрити, докато Voice Lock е включен.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble познава гласа ви. В шумна стая Ramble вече помага да отсее другите говорещи.";
@@ -398,7 +391,7 @@
 "Learned %@ min · your version is in use" = "Обучение: %@ мин · използва се вашата версия";
 "Learned %@ min · not in use yet" = "Обучение: %@ мин · все още не се използва";
 "Forget what Ramble learned about your lips?" = "Да забрави ли Ramble наученото за устните ви?";
-"The saved lip sums are removed from this Mac." = "Данните за движението на устните се изтриват от този Mac.";
+"What it learned about your lips is deleted from this Mac." = "Данните за движението на устните се изтриват от този Mac.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble използва тази дума само там, където подхожда.";
@@ -454,24 +447,16 @@
 "Speak a test sentence" = "Кажете пробно изречение";
 "Allow typing" = "Разреши писане";
 "What’s New in Ramble" = "Какво ново в Ramble";
-"What’s new" = "Какво ново";
-"See what’s new" = "Виж новостите";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Чуйте Voice Lock в кафене, тествайте шепот и опитайте гласовите команди.";
-"Try what’s new in Ramble, right on this Mac." = "Опитайте новостите в Ramble директно на този Mac.";
 "Every demo runs locally on this Mac." = "Всяка демонстрация работи локално на този Mac.";
 "Find this anytime in the Help menu." = "Достъпно по всяко време от менюто „Помощ“.";
 "Try it now" = "Опитай сега";
 "Hide demo" = "Скрий демото";
-"Café Voice Lock" = "Voice Lock в кафене";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Чуйте как Ramble пази вашия глас и отсява непознат, който говори до вас.";
 "Read this line aloud, then press Stop to hear the café mix." = "Прочетете реда на глас, след това натиснете Стоп, за да чуете микса от кафенето.";
 "Mixing with the café…" = "Смесване с кафенето…";
 "Speak for about 4 seconds so the café mix can run." = "Говорете около 4 секунди, за да може да се направи миксът от кафенето.";
-"Open Voice Lock" = "Отвори Voice Lock";
-"Sleeping Goose whisper check" = "Проверка на шепот";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Прочетете един ред на глас, после прошепнете и сравнете какво чува Ramble.";
 "Voice controls" = "Гласово управление";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Отворете локален прозорец с команди за настройки или избор кого чува Ramble.";
+"Ask Ramble to open a setting or to hear only you." = "Помолете Ramble да отвори настройка или да слуша само вас.";
 "Voice note or meeting" = "Гласова бележка или среща";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Натиснете %@ за гласова бележка само от микрофона. Използвайте стрелката до Запис за среща със звука на този Mac.";
 "Meeting or call" = "Среща или разговор";
@@ -484,3 +469,112 @@
 "Start voice note" = "Започни бележка";
 "Start meeting recording" = "Запиши среща";
 "For a group, first choose “%@”." = "За група първо изберете „%@“.";
+"Try new things early" = "Опитвай новостите първи";
+"New features reach you first. They can still have faults" = "Новите функции стигат първо до вас. В тях още може да има грешки";
+"Early versions come as updates. Turn this off, and everything below stops" = "Ранните версии идват като актуализации. Изключите ли това, всичко отдолу спира";
+"What worked, what didn’t?" = "Какво проработи и какво не?";
+"You write it and send it yourself. Ramble sends nothing" = "Вие го пишете и изпращате. Ramble не изпраща нищо";
+"Another model for Russian" = "Друг модел за руски";
+"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Тогава „По-точен руски“ използва TheWhisper вместо GigaAM";
+"Whisper in other languages" = "Шепот на други езици";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Тогава „По-точен английски“ чува и шепот на италиански, немски, френски и испански. Първо научете Ramble на шепота си";
+"The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другият незадължителен руски модел е TheWhisper large-v3-turbo © TheStage AI, с лиценз CC BY 4.0, създаден от Whisper © OpenAI (MIT). Направихме го по-малък.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Незадължителният модел за четене по устни е FLARE © Jing-Xuan Zhang и други, с лиценз MIT. Направихме го по-малък.";
+"Whisper beside people" = "Шепот сред хора";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook насочва трите си микрофона към вас. Помага най-много, когато шепнете, а други говорят. Първата секунда може да се изгуби";
+"Tell my whisper from others" = "Различаване на моя шепот от чуждия";
+"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble научава къде седите пред MacBook. Първо го научете на гласа и шепота си";
+"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "По желание. По-малко грешки, и при шепот. Текстът идва миг по-късно.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Дни";
+"Hours" = "Часове";
+"Pace" = "Темпо";
+"A word" = "Дума";
+"Whispers" = "Шепот";
+"Lips" = "Устни";
+"Year" = "Година";
+"%@ spoken, not typed." = "%@ изговорени, не написани.";
+"I talk most around %@." = "Най-много говоря около %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "По една тръстика за всеки час, от полунощ до полунощ, от диктовките, които Ramble още пази.";
+"My fastest dictation: %@." = "Най-бързата ми диктовка: %@.";
+"%@ words a minute" = "%@ думи в минута";
+"Usually %@. People type about %@." = "Обикновено %@. Хората пишат с около %@.";
+"How often do I say %@?" = "Колко често казвам %@?";
+"Not yet." = "Още нито веднъж.";
+"Its best day: %@" = "Най-добрият ѝ ден: %@";
+"The field shows the last eight weeks." = "Полето показва последните осем седмици.";
+"Another word" = "Друга дума";
+"No whispers yet." = "Още няма шепот.";
+"Hold the key and whisper something. Ramble counts from now on." = "Задръжте клавиша и прошепнете нещо. Ramble брои от сега нататък.";
+"%@ whispered." = "%@ с шепот.";
+"Dictations: %@" = "Диктовки: %@";
+"Counted since %@" = "Броено от %@";
+"My lips have said nothing yet." = "Устните ми още не са казали нищо.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble чете по тях, когато шепна на английски, и брои от сега нататък.";
+"Ramble can read them when I whisper in English." = "Ramble може да чете по тях, когато шепна на английски.";
+"%@ changed by my lips." = "%@ променени от устните ми.";
+"What I said stands above the water. What my lips changed lies below it." = "Над водата е казаното. Под нея е това, което устните ми промениха.";
+"Changed: %@" = "Променени: %@";
+"Nothing to count here yet." = "Тук още няма какво да се брои.";
+"That is %@ × %@." = "Това е %@ × „%@“.";
+"Alice in Wonderland" = "Алиса в Страната на чудесата";
+"War and Peace" = "Война и мир";
+
+/* The first minutes, played: "Show me around" */
+"Starts one download, %@ MB. No account." = "Започва едно изтегляне, %@ МБ. Без акаунт.";
+"Say hello." = "Кажете „здравей“.";
+"The reeds bend when Ramble hears you." = "Тръстиките се навеждат, когато Ramble ви чува.";
+"There you are." = "Ето ви.";
+"The red sun is up only while the microphone is open." = "Червеното слънце грее само докато микрофонът е включен.";
+"Next" = "Напред";
+"Finish" = "Край";
+"Let Ramble type for you." = "Нека Ramble пише вместо вас.";
+"The words are on their way." = "Думите пътуват насам.";
+"Show me around" = "Разведи ме";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Задръжте %@ и шепнете.";
+"Whisper a sentence." = "Прошепнете едно изречение.";
+"Whispering needs no button of its own. You dictate as always." = "Шепотът няма отделен бутон. Диктувайте както винаги.";
+"“Nobody else has to hear this.”" = "„Никой друг не трябва да чува това.“";
+"Whisper like this in any app." = "Шепнете така във всяко приложение.";
+"The underlined words came from your lips." = "Подчертаните думи са прочетени по устните ви.";
+"Your lips sent some words away." = "Устните ви отпратиха някои думи.";
+"Your lips changed nothing this time." = "Този път устните ви не промениха нищо.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble чу глас, а не шепот. Още веднъж, по-тихо.";
+"Teach my whisper" = "Научете моя шепот";
+"Whisper, and Ramble writes it." = "Шепнете, а Ramble записва.";
+"Microphone level" = "Ниво на микрофона";
+"Your microphone is at %@. Turn it up, or come closer." = "Микрофонът ви е на %@. Усилете го или говорете по-близо.";
+"Turn it up" = "Усили";
+"Too quiet to hear. Your microphone is at %@." = "Твърде тихо, не се чува. Микрофонът ви е на %@.";
+"Hold %@ and speak, or whisper." = "Задръжте %@ и говорете или шепнете.";
+"Helps keep other voices out." = "Помага чуждите гласове да останат навън.";
+"The camera is on only while you hold the key, and no picture is saved." = "Камерата работи само докато държите клавиша и не се запазва нито една снимка.";
+"One download, %@." = "Едно изтегляне, %@.";
+"“%@” goes on, too." = "Включва се и „%@“.";
+"First read a few lines aloud, so that Ramble knows you." = "Първо прочетете няколко реда на глас, за да ви познава Ramble.";
+"Works together with “%@”." = "Работи заедно с „%@“.";
+"Get it" = "Изтегляне";
+"Ramble couldn’t write that down. Say it once more." = "Ramble не успя да го запише. Кажете го още веднъж.";
+"Written without your lips this time. Once more." = "Този път е записано без устните ви. Още веднъж.";
+"The camera wasn’t ready. Once more." = "Камерата не беше готова. Още веднъж.";
+"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble не видя лицето ви. Погледнете към камерата и пак.";
+"Somebody is as close to the camera as you. Come nearer, and once more." = "Някой е толкова близо до камерата, колкото и вие. Приближете се и пак.";
+"Ramble lost your face. Hold still, and once more." = "Ramble изгуби лицето ви. Стойте неподвижно и пак.";
+"That was too long for your lips. Once more, shorter." = "Това беше твърде дълго за устните ви. Още веднъж, по-кратко.";
+"Lips are read in English only. Once more, in English." = "По устните се чете само на английски. Още веднъж, на английски.";
+"For your lips, use the MacBook’s own microphone, and keep it short." = "За устните използвайте микрофона на самия MacBook и говорете кратко.";
+"That was too quiet. Once more, closer to the Mac." = "Беше твърде тихо. Още веднъж, по-близо до Mac.";
+"That didn’t sound like you. Once more, a little louder." = "Това не звучеше като вас. Още веднъж, малко по-силно.";
+"Whisper softly in English and look at the camera." = "Шепнете тихо на английски и гледайте в камерата.";
+"Your lips can help Ramble hear your whisper while others talk." = "Устните ви могат да помогнат на Ramble да чуе шепота ви, докато други говорят.";
+"An experiment." = "Експеримент.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Тихо, но не беззвучно. Гледайте в камерата. Този Mac пуска разговор на двама души.";
+"Whisper this" = "Прошепнете това";
+"Whisper this in English" = "Прошепнете това на английски";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Само устните още не стигат. Шепнете малко по-силно.";
+"Nothing to write yet. Hold the key while you speak." = "Още няма какво да се запише. Дръжте клавиша, докато говорите.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble не долови думи. Още веднъж, малко по-силно.";
+"English whispers come out best with “%@”." = "Шепотът на английски излиза най-добре с „%@“.";

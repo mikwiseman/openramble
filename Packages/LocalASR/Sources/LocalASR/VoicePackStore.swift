@@ -25,7 +25,9 @@ public struct VoicePackBatchProgress: Sendable, Equatable {
 public struct VoicePackSnapshot: Sendable, Equatable {
     public let states: [VoiceBundleItem: VoiceBundleItemState]
     public let byteCounts: [VoiceBundleItem: Int64]
-    public let canDownload: [VoiceBundleItem: Bool]
+    public private(set) var canDownload: [VoiceBundleItem: Bool]
+    /// What lies in an item's folder and is not the version that this Ramble uses.
+    public let leftovers: Set<VoiceBundleItem>
     public let activeBatchProgress: VoicePackBatchProgress?
     public let isDeleting: Bool
     public let removalFailure: String?
@@ -40,6 +42,7 @@ public struct VoicePackSnapshot: Sendable, Equatable {
         states: [VoiceBundleItem: VoiceBundleItemState] = [:],
         byteCounts: [VoiceBundleItem: Int64] = [:],
         canDownload: [VoiceBundleItem: Bool] = [:],
+        leftovers: Set<VoiceBundleItem> = [],
         activeBatchProgress: VoicePackBatchProgress? = nil,
         isDeleting: Bool = false,
         removalFailure: String? = nil,
@@ -51,6 +54,7 @@ public struct VoicePackSnapshot: Sendable, Equatable {
         self.states = states
         self.byteCounts = byteCounts
         self.canDownload = canDownload
+        self.leftovers = leftovers
         self.activeBatchProgress = activeBatchProgress
         self.isDeleting = isDeleting
         self.removalFailure = removalFailure
@@ -67,6 +71,7 @@ public struct VoicePackSnapshot: Sendable, Equatable {
             states: states.filter { items.contains($0.key) },
             byteCounts: byteCounts.filter { items.contains($0.key) },
             canDownload: canDownload.filter { items.contains($0.key) },
+            leftovers: leftovers.intersection(items),
             activeBatchProgress: isTheirBatch ? activeBatchProgress : nil,
             isDeleting: isTheirRemoval && isDeleting,
             removalFailure: isTheirRemoval ? removalFailure : nil,
@@ -77,11 +82,18 @@ public struct VoicePackSnapshot: Sendable, Equatable {
         )
     }
 
+    /// The same where nobody is offered `item`.
+    public func withoutOffering(_ item: VoiceBundleItem) -> VoicePackSnapshot {
+        var other = self
+        other.canDownload[item] = false
+        return other
+    }
+
     /// The same while `items` wait for their turn.
     public func waiting(for items: [VoiceBundleItem]) -> VoicePackSnapshot {
         let bytes = items.filter { states[$0]?.isReady != true }.reduce(Int64(0)) { $0 + (byteCounts[$1] ?? 0) }
         return VoicePackSnapshot(
-            states: states, byteCounts: byteCounts, canDownload: canDownload,
+            states: states, byteCounts: byteCounts, canDownload: canDownload, leftovers: leftovers,
             activeBatchProgress: .init(activeItem: nil, receivedBytes: 0, totalBytes: bytes, isVerifying: false),
             batchItems: items
         )
@@ -105,7 +117,8 @@ public struct VoicePackSnapshot: Sendable, Equatable {
             isBatchVerifying: activeBatchProgress?.isVerifying ?? false,
             isBatchDeleting: isDeleting,
             removalFailure: removalFailure,
-            batchFailure: formattedFailure
+            batchFailure: formattedFailure,
+            leftovers: leftovers
         )
     }
 }
@@ -131,6 +144,9 @@ public enum VoicePackInstallOutcome: Sendable, Equatable {
 /// Performs zero network I/O on its own — all transfers go strictly through
 /// `ModelDownloading` after an explicit `install(_:)` call.
 public actor VoicePackStore {
+    /// The lip reader that somebody has put into the models' folder by hand.
+    public static let lipReaderFile = "LipReader/lips.gguf"
+
     private let modelsRoot: URL
     private var checkedHelpers: [URL: (stamp: SecondEarFileStamp, valid: Bool)] = [:]
     private let manifests: [VoiceBundleItem: ModelManifest]
@@ -155,6 +171,7 @@ public actor VoicePackStore {
 
     private var itemStates: [VoiceBundleItem: VoiceBundleItemState] = [:]
     private var readyDirectories: [VoiceBundleItem: URL] = [:]
+    private var leftovers: Set<VoiceBundleItem> = []
     private var activeBatchProgress: VoicePackBatchProgress?
     private var isDeleting = false
     private var batchItems: [VoiceBundleItem] = []
@@ -272,6 +289,7 @@ public actor VoicePackStore {
                 canDownload[item] = (!manifest.hasPlaceholderAddress || allowSourceOverride)
                     && (isAppleSilicon || !item.requiresAppleSilicon)
                     && (hasRoomForLanguageHelpers || !item.requiresLanguageHelperHardware)
+                    && (item != .otherRussianHelper || SecondEarModel.readsTheWhisper)
             } else {
                 byteCounts[item] = 0
                 canDownload[item] = false
@@ -281,6 +299,7 @@ public actor VoicePackStore {
             states: itemStates,
             byteCounts: byteCounts,
             canDownload: canDownload,
+            leftovers: leftovers,
             activeBatchProgress: activeBatchProgress,
             isDeleting: isDeleting,
             removalFailure: removalFailure,
@@ -363,6 +382,8 @@ public actor VoicePackStore {
             return
         }
         let modelState = await store.refreshState()
+        let isUnused = !modelState.isReady && holdsFiles(layout.modelDirectory)
+        if isUnused { leftovers.insert(item) } else { leftovers.remove(item) }
         switch modelState {
         case .ready:
             itemStates[item] = .ready(isManagedDownload: true)
@@ -656,6 +677,12 @@ public actor VoicePackStore {
         return makeSnapshot()
     }
 
+    /// A folder alone takes no room, and a download that was stopped leaves one.
+    private func holdsFiles(_ folder: URL) -> Bool {
+        let all = fileManager.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey])
+        return all?.contains { ($0 as? URL).map(isNonEmptyRegularFile) == true } == true
+    }
+
     private func hasManagedDirectory(for item: VoiceBundleItem) -> Bool {
         if itemStates[item]?.isManagedReady == true { return true }
         if case .repairRequired = itemStates[item] { return true }
@@ -687,7 +714,7 @@ public actor VoicePackStore {
 
     private func primaryManifestFile(for item: VoiceBundleItem, in manifest: ModelManifest) -> ModelManifest.File? {
         switch item {
-        case .englishHelper, .russianHelper:
+        case .englishHelper, .russianHelper, .otherRussianHelper, .lipReader:
             return SecondEarModel.primaryModelFile(in: manifest)
         case .cleaner:
             return manifest.files.first { $0.path == OreVoiceCleaner.fileName } ?? manifest.files.first
@@ -696,15 +723,18 @@ public actor VoicePackStore {
         }
     }
 
+    private static func model(for item: VoiceBundleItem) -> SecondEarModel? {
+        SecondEarModel.all(russian: item).first { $0.language == item.language }
+    }
+
     private func verifiedManualFile(for item: VoiceBundleItem) -> URL? {
         guard let url = manualFile(for: item) else { return nil }
-        guard item == .englishHelper || item == .russianHelper else { return url }
+        guard item.language != nil else { return url }
         guard let stamp = SecondEarFileStamp(of: url) else { return nil }
         if let cached = checkedHelpers[url], cached.stamp == stamp {
             return cached.valid ? url : nil
         }
-        let language: SecondEar.Language = item == .englishHelper ? .english : .russian
-        guard let model = SecondEarModel.all().first(where: { $0.language == language }) else { return nil }
+        guard let model = Self.model(for: item) else { return nil }
         let valid = model.files.contains { (try? ModelVerifier().verify(file: $0, at: url)) != nil }
         guard SecondEarFileStamp(of: url) == stamp else { return nil }
         checkedHelpers[url] = (stamp, valid)
@@ -722,14 +752,8 @@ public actor VoicePackStore {
                     .appending(path: OreVoiceCleaner.fileName, directoryHint: .notDirectory),
             ]
             return candidates.first(where: isNonEmptyRegularFile)
-        case .englishHelper:
-            return SecondEarModel.all()
-                .first { $0.language == .english }?
-                .placedFile(inModels: modelsRoot)
-        case .russianHelper:
-            return SecondEarModel.all()
-                .first { $0.language == .russian }?
-                .placedFile(inModels: modelsRoot)
+        case .englishHelper, .russianHelper, .otherRussianHelper:
+            return Self.model(for: item)?.placedFile(inModels: modelsRoot)
         case .lips:
             let candidates = [
                 modelsRoot.appending(path: "Eyes", directoryHint: .isDirectory)
@@ -737,6 +761,9 @@ public actor VoicePackStore {
                 modelsRoot.appending(path: "mouth.eyes", directoryHint: .notDirectory),
             ]
             return candidates.first { isNonEmptyRegularFile($0) && OreAdapter.hasEyesLayout(at: $0) }
+        case .lipReader:
+            let file = modelsRoot.appending(path: Self.lipReaderFile, directoryHint: .notDirectory)
+            return isNonEmptyRegularFile(file) ? file : nil
         }
     }
 

@@ -321,6 +321,8 @@ final class FakePasteboard: DictationPasteboard, @unchecked Sendable {
         }
     }
 
+    func stillHolds(_ transaction: PasteboardTransaction) -> Bool { true }
+
     func restore(_ transaction: PasteboardTransaction) throws {
         log.record("restore")
         lock.lock()
@@ -349,6 +351,7 @@ actor FakeCapture: AudioCapturing {
     /// Shorter than the limit - and the session will end without recognition. This is how it is checked
     /// full circle of dictation without touching the real model.
     private var duration: TimeInterval = 2.0
+    private var lostAudio: Duration?
     /// The take's PCM, when a test needs to say what it sounded like.
     private var bufferedSamples: [Float]?
     private var liveAudioSink: (@Sendable ([Float]) -> Void)?
@@ -377,6 +380,7 @@ actor FakeCapture: AudioCapturing {
     init(file: URL) { self.file = file }
 
     func setDuration(_ value: TimeInterval) { duration = value }
+    func setLostAudio(_ value: Duration?) { lostAudio = value }
     func setBufferedSamples(_ samples: [Float]?) { bufferedSamples = samples }
     func setLiveAudioSink(_ sink: (@Sendable ([Float]) -> Void)?) { liveAudioSink = sink }
     func emitLiveAudio(_ samples: [Float]) { liveAudioSink?(samples) }
@@ -447,6 +451,13 @@ actor FakeCapture: AudioCapturing {
         // Real sound: a take that is cut off goes into the list with it.
         try writeAbandonedTestWAV(to: takeFile, sampleBytes: 32_000, isClosed: true)
         return (takeFile, duration)
+    }
+
+    func freezeRecording() async throws -> CapturedRecording {
+        let recording = try await stopRecording()
+        return CapturedRecording(
+            url: recording.url, duration: recording.duration, samples: bufferedSamples, lostAudio: lostAudio
+        )
     }
 
     func abortRecording() async {
@@ -675,6 +686,7 @@ final class AppHarness {
     let screenRecordingMonitor = FakeShortcutMonitor()
     let momentFlagMonitor = FakeShortcutMonitor()
     var soundVolumeDriver: any SoundVolumeDriving = NoOpSoundVolumeDriver()
+    var microphoneLevelDriver: any MicrophoneLevelDriving = NoOpMicrophoneLevelDriver()
     /// The engine imported files are transcribed with.
     let importEngine = ScriptedImportRecognizer()
     let overlay = FakeOverlay()
@@ -860,6 +872,9 @@ final class AppHarness {
         state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
         state.otherMicrophoneProbe = { false }
         state.isOverFullScreenTalk = { false }
+        // Everybody on a MacBook is offered the lip reader now. Whether the suite runs on one
+        // must not matter, so a test that is about a MacBook says so.
+        state.voicePack.isMacBook = false
         state.doubtsItsModel = false
         // No page of a test reaches the tester's Downloads or browser.
         state.pagesFolder = root
@@ -881,6 +896,7 @@ final class AppHarness {
                 editSelectionShortcutMonitor: editSelectionMonitor,
                 momentFlagShortcutMonitor: momentFlagMonitor,
                 soundVolumeDriver: soundVolumeDriver,
+                microphoneLevelDriver: microphoneLevelDriver,
                 protectedInputDevice: protectedInputDeviceOverride ?? { _ in nil },
                 intelligence: intelligence,
                 inserter: inserterOverride ?? inserter,

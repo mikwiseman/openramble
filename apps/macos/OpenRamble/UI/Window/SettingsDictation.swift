@@ -79,6 +79,22 @@ struct MicrophoneRow: View {
     #endif
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            choice
+            if let level = microphones.level {
+                SettingRow(title: MicrophoneLevelSlider.title(), hint: microphones.isLow ? level.advice : nil) {
+                    if level.canBeSet {
+                        MicrophoneLevelSlider(microphones: microphones, level: level)
+                    } else if microphones.isLow {
+                        Button(L10n.tr("Open System Settings")) { microphones.turnUp() }.buttonStyle(.pill)
+                    }
+                }
+            }
+        }
+        .watches(microphones, of: state)
+    }
+
+    private var choice: some View {
         SettingRow(title: Setting.microphone.title, hint: microphones.missing) {
             // The microphone that is used, also when the Mac chooses it.
             ChangeWord(value: microphones.name ?? MicrophoneChoice.systemDefaultTitle(), name: Setting.microphone.title) {
@@ -105,9 +121,6 @@ struct MicrophoneRow: View {
                 #endif
             }
         }
-        .onAppear { microphones.start(for: state) }
-        .onDisappear { microphones.stop() }
-        .onChange(of: state.inputDeviceUID) { microphones.ask() }
     }
 }
 
@@ -221,10 +234,12 @@ struct VoiceRow: View {
                 // What was learned can be deleted in every state.
                 if hasVoice, !isKnownWord { MoreMenu(kind: .quiet) { forget } }
             }
-            if model == nil, state.isVoiceLockActive, state.voicePack.summary.showsQuietRow {
+            // With the lips on, their own row has the button for it.
+            if model == nil, state.isVoiceLockActive, state.lipReaderDownload == nil, state.voicePack.summary.showsQuietRow {
                 VoicePackQuietRow(controller: state.voicePack)
                     .padding(.bottom, 10)
             }
+            WhisperRow(state: state, window: window)
         }
         .saysAloud(state.problem(of: .forgetMyVoice))
         .confirmationDialog(
@@ -252,7 +267,7 @@ struct VoiceRow: View {
                 }
                 .buttonStyle(.pill)
             } else if showsMissingWhisperHint {
-                Button(L10n.mac("Now whisper it")) {
+                Button(L10n.mac("Teach my whisper")) {
                     openExtra(.whispered)
                 }
                 .buttonStyle(.pill)
@@ -367,7 +382,7 @@ struct VoiceRow: View {
         case .all:
             var lines = [knownHint]
             if showsMissingWhisperHint {
-                lines.append(L10n.tr("Your whisper isn’t taught yet."))
+                lines.append(L10n.tr("Whispers work better beside others once Ramble knows yours."))
             }
             if state.cleanerNeedsLesson {
                 lines.append(L10n.mac("To take other voices out, Ramble needs to hear you once more. 15 seconds."))
@@ -382,25 +397,14 @@ struct VoiceRow: View {
     private var knownHint: String {
         switch (state.hasWhisperedVoiceMark, state.hasOtherLanguageVoiceMark) {
         case (true, true):
-            withWhisperHelp(L10n.mac("Voice, whisper and other language. Kept only on this Mac."))
+            L10n.mac("Voice, whisper and other language. Kept only on this Mac.")
         case (true, false):
-            withWhisperHelp(L10n.mac("Voice and whisper. Kept only on this Mac."))
+            L10n.mac("Voice and whisper. Kept only on this Mac.")
         case (false, true):
             L10n.mac("Voice and other language. Kept only on this Mac.")
         case (false, false):
             L10n.mac("Kept only on this Mac")
         }
-    }
-
-    /// The second model leads where the person whispers. If the quiet voice
-    /// files row already names what is missing, do not repeat it here. And say
-    /// nothing of a model that nobody can download yet.
-    private func withWhisperHelp(_ text: String) -> String {
-        guard !state.secondEars.isAnyReady, !state.voicePack.summary.showsQuietRow,
-              SecondEar.Language.allCases.contains(where: { state.secondEars.canDownload($0) }) else { return text }
-        return [
-            text, L10n.mac("Ramble writes whispers best with a second speech model. It isn’t on this Mac."),
-        ].joined(separator: "\n")
     }
 
     private var modelHint: String {
@@ -421,25 +425,80 @@ struct VoiceRow: View {
     }
 }
 
+/// Nobody has to teach a whisper or to switch it on. It is said how it goes, where it
+/// can be tried, and what makes it better while that isn't here.
+struct WhisperRow: View {
+    var state: AppState
+    let window: WindowModel
+
+    var body: some View {
+        if state.aroundFacts.isReady {
+            SettingRow(
+                title: L10n.mac("Whisper"),
+                hint: [
+                    L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)),
+                    english.map { _ in L10n.mac("English whispers come out best with “%@”.", SecondEarWords.title(for: [.english])) },
+                ].compactMap(\.self).joined(separator: "\n")
+            ) {
+                if let english {
+                    Button(L10n.mac("Download · %@ MB", String(english))) { state.switchOnModel(for: .english) }
+                        .buttonStyle(.pill)
+                }
+                TryItButton(state: state, window: window, scene: .whisper)
+            }
+        }
+    }
+
+    /// The size of the better English where this Mac could have it and nobody asked for it.
+    private var english: Int? {
+        guard state.voicePack.canHave(.englishHelper), state.voicePack.model(for: .english) == .off else { return nil }
+        return state.voicePack.megabytes(for: .english)
+    }
+}
+
 // MARK: - While I talk, and after
 
+/// To the place where it can be tried, and back here afterwards.
+struct TryItButton: View {
+    var state: AppState
+    let window: WindowModel
+    let scene: AroundScene
+
+    var body: some View {
+        if scene == .lips ? state.mayTryLips : state.aroundFacts.isReady {
+            Button(L10n.mac("Try it")) { window.carryOut(.tryIt(scene)) }
+                .buttonStyle(.pill)
+                .accessibilityHint(scene == .lips ? Setting.readsMyLips.title : L10n.mac("Whisper a sentence."))
+        }
+    }
+}
+
+/// The switch, and beside it the one thing that the lips wait for.
 struct ReadsMyLipsRow: View {
     var state: AppState
+    let window: WindowModel
     @State private var asksToForget = false
 
     var body: some View {
-        let refusal = state.lipsCameraRefusal
         let problem = state.problem(of: .forgetLips)
-        SettingRow(title: Setting.readsMyLips.title, hint: problem ?? refusal?.title ?? state.missingLips ?? ReadsMyLipsCopy.hint) {
-            if let settings = refusal?.settingsTitle {
-                Button(settings) { state.openCameraSettings() }
+        let forgetsSums = state.learnsYourLipsSummary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
+        let help = state.lipsHelp
+        SettingRow(
+            title: Setting.readsMyLips.title,
+            hint: problem ?? help.words(refusal: state.lipsCameraRefusal) ?? ReadsMyLipsCopy.hint
+        ) {
+            if case let .fetching(download) = help {
+                RowProgress(name: Setting.readsMyLips.title, fraction: download.fraction, label: download.label)
+            }
+            LipsButton(state: state, window: window, help: help)
+            if forgetsSums || state.knowsYourMouth {
+                Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                     .buttonStyle(.pill)
             }
-            if state.learnsYourLipsSummary.hasAnyStoredSums, !state.showsLearnMyLipsSetting {
-                Button(L10n.tr("Forget")) { asksToForget = true }
-                    .buttonStyle(.pill)
-            }
-            Toggle(Setting.readsMyLips.title, isOn: state.binding(\.readsMyLips))
+            // Off stops a download that is only for them.
+            Toggle(Setting.readsMyLips.title, isOn: Binding(
+                get: { state.readsMyLips }, set: { if $0 { state.readsMyLips = true } else { state.turnOffLips() } }
+            ))
                 .toggleStyle(BlockSwitchStyle())
                 .labelsHidden()
         }
@@ -452,7 +511,7 @@ struct ReadsMyLipsRow: View {
             Button(L10n.tr("Forget"), role: .destructive) { state.forgetLearnedLips() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.mac("The saved lip sums are removed from this Mac."))
+            Text(L10n.mac("What it learned about your lips is deleted from this Mac."))
         }
     }
 }
@@ -487,7 +546,7 @@ struct LearnMyLipsRow: View {
             Button(L10n.tr("Forget"), role: .destructive) { state.forgetLearnedLips() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.mac("The saved lip sums are removed from this Mac."))
+            Text(L10n.mac("What it learned about your lips is deleted from this Mac."))
         }
     }
 }
@@ -505,7 +564,7 @@ struct LiveWordsRow: View {
         guard state.showsLivePreview, let cover = state.livePreviewCover else { return nil }
         return switch cover {
         case .coveredText: L10n.tr("Words stay hidden while “%@” is on.", Setting.cover.title)
-        case .voiceLock: L10n.mac("They stay hidden while Voice Lock is on.")
+        case .voiceLock: L10n.tr("Words stay hidden while “%@” is on.", HearsChoice.onlyMe.title())
         }
     }
 }

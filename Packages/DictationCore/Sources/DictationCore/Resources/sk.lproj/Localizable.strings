@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS si o povolenie požiada pri prvom nahrávaní.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ h";
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "%@ už používa akcia „%@“.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Náhľad kamery nie je k dispozícii";
 "Cancel" = "Zrušiť";
 "Check that your display and selected devices are available, then try again." = "Skontrolujte, či sú obrazovka a vybrané zariadenia dostupné, a skúste to znova.";
-"Checking every file against its checksum." = "Overuje sa kontrolný súčet každého súboru.";
+"Making sure that everything arrived." = "Kontroluje sa, či všetko dorazilo.";
 "Command line" = "Príkazový riadok";
 "Connect a display, then try again." = "Pripojte obrazovku a skúste to znova.";
 "Continue" = "Pokračovať";
@@ -249,16 +248,17 @@
 "The dictionary couldn't be exported: %@" = "Slovník sa nepodarilo exportovať: %@";
 "The dictionary file couldn't be read." = "Súbor slovníka sa nepodarilo prečítať.";
 "The dictionary wasn't saved: %@" = "Slovník sa neuložil: %@";
-"The download didn't match its checksums: %@" = "Stiahnuté súbory nezodpovedajú kontrolným súčtom: %@";
+"The download arrived damaged. Try again." = "Stiahnutý súbor dorazil poškodený. Skúste to znova.";
 "The export was cancelled." = "Export bol zrušený.";
 "The file couldn't be opened." = "Súbor sa nepodarilo otvoriť.";
 "The key you hold down while dictating" = "Kláves, ktorý pri diktovaní držíte";
+"The microphone cut out for %@ s. Check the text." = "Mikrofón na %@ s vypadol. Skontrolujte text.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofón alebo zvukové zariadenie sa odpojilo. Diktovanie sa zastavilo.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Z mikrofónu neprichádza zvuk. Skontrolujte, či sú slúchadlá pripojené k tomuto Macu.";
 "The microphone stopped (%@)." = "Mikrofón sa zastavil (%@).";
 "The microphone stopped responding: %@" = "Mikrofón prestal reagovať: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Vybraný mikrofón nie je pripojený. Diktovanie používa predvolený mikrofón systému.";
-"The model didn't load. An explicit repair will redownload " = "Model sa nenačítal. Oprava znova stiahne ";
+"The speech model didn’t start. Download it again: %@ MB." = "Model reči sa nespustil. Stiahnite ho znova: %@ MB.";
 "The model's file list is corrupted: %@" = "Zoznam súborov modelu je poškodený: %@";
 "The other side is being captured." = "Druhá strana sa nahráva.";
 "The other side is not being captured." = "Druhá strana sa nenahráva.";
@@ -326,7 +326,8 @@
 " The recording couldn't be kept: %@" = " Nahrávku sa nepodarilo uchovať: %@";
 " The recording couldn't be kept." = " Nahrávku sa nepodarilo uchovať.";
 " The recording is kept on this Mac for a few days" = " Nahrávka zostane na tomto Macu niekoľko dní";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofón nič nenahral. Skontrolujte, či je vybrané správne vstupné zariadenie a či nie je stlmené.";
+"Too short. Hold the key a little longer." = "Príliš krátke. Podržte kláves o čosi dlhšie.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofón nič nenahral. Skontrolujte, či je vybraný správny mikrofón a či nie je stlmený.";
 "The speech model is still getting ready. This dictation was kept." = "Rečový model sa ešte pripravuje. Tento diktát zostal uložený.";
 "Transcribing took too long and was stopped." = "Prepisovanie trvalo príliš dlho a zastavilo sa.";
 "Nothing was recognized, so nothing was inserted." = "Nič sa nerozpoznalo, preto sa nič nevložilo.";
@@ -491,7 +492,7 @@
 "Words" = "Slová";
 "Delete word “%@”" = "Vymazať slovo „%@“";
 "Remove variant “%@”" = "Odstrániť variant „%@“";
-"Text only — replaces exact matches without guiding speech recognition" = "Len text – nahrádza presné zhody bez vplyvu na rozpoznávanie reči";
+"Changes only how it is written, not what Ramble hears" = "Mení len zápis, nie to, čo Ramble počuje";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Vybraný súbor sa nepodarilo otvoriť.";
@@ -660,8 +661,7 @@
 "The draft was empty and was removed." = "Koncept bol prázdny a bol odstránený.";
 "There is no recent dictation to continue." = "Nie je tu žiadny nedávny diktát, v ktorom by sa dalo pokračovať.";
 "Moment marked at %@." = "Okamih označený: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Po prerušenej relácii sa obnovili nedokončené nahrávky: %@. Ak si chcete zvuk vypočuť alebo ho vymazať, otvorte v menu „Obnovené nahrávky“. Uchovávajú sa najviac sedem dní.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Po prerušenej relácii sa obnovili nedokončené nahrávky: %@. Ak si chcete zvuk vypočuť alebo ho vymazať, otvorte v menu „Obnovené nahrávky“. Uchovávajú sa najviac sedem dní.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Prerušené diktáty sú v bezpečí. Sedem dní ich nájdete v menu pod „Obnovené nahrávky“.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Preklad beží na tomto Macu. Jazyky stačí stiahnuť raz: Systémové nastavenia → Všeobecné → Jazyk a región.";
 "Translation needs macOS 15 or later." = "Preklad vyžaduje macOS 15 alebo novší.";
 "Download this language first in System Settings → General → Language & Region." = "Najprv stiahnite tento jazyk: Systémové nastavenia → Všeobecné → Jazyk a región.";
@@ -742,6 +742,9 @@
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble teraz nedokáže odlíšiť váš hlas od ostatných. Pozrite si „Môj hlas“ v Nastaveniach.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nič sa nerozpoznalo. Nahrávka zmizne, keď Ramble ukončíte.";
 "Nothing was recognized. The recording is in Ramble." = "Nič sa nerozpoznalo. Nahrávka je v Ramble.";
+"Too quiet to hear. The recording is in Ramble." = "Príliš potichu, nepočuť. Nahrávka je v Ramble.";
+"Too quiet to hear. The recording stays only until you quit Ramble." = "Príliš potichu, nepočuť. Nahrávka zmizne, keď Ramble ukončíte.";
+"Your voice wasn’t heard. The recording is in Ramble." = "Váš hlas nebolo počuť. Nahrávka je v Ramble.";
 "General" = "Všeobecné";
 " Its sound is in your list, where you can transcribe it again." = " Zvuk je v zozname a odtiaľ ho môžete prepísať znova.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Zvuk je uložený. Keď Ramble nabudúce otvoríte, nájdete ho v zozname.";
@@ -757,7 +760,6 @@
 "Ramble knows your whisper too." = "Ramble pozná aj váš šepot.";
 "Ramble still heard your voice. Whisper with breath only." = "Ramble stále počul váš hlas. Šepkajte bez hlasu, len dychom.";
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble lepšie odlíši šepot, ak najprv ešte raz budete čítať nahlas. Zaberie to asi 15 sekúnd.";
-"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Šepot zapisuje Ramble najlepšie s druhým rečovým modelom. Na tomto Macu nie je.";
 "Read aloud first" = "Najprv čítať nahlas";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Čítajte vo svojom ďalšom jazyku tak, ako bežne hovoríte. Zaberie to asi 10 sekúnd.";
 "Read it in your other language" = "Čítať v ďalšom jazyku";
@@ -777,9 +779,9 @@
 "Whisper again" = "Šepkať znova";
 "Whisper again…" = "Šepkať znova…";
 "Whisper once more, closer to the microphone and in a quiet place." = "Šepkajte ešte raz, bližšie k mikrofónu a na tichom mieste.";
-"Also read my lips" = "Odčítavať aj z pier";
+"Read my lips" = "Odčítavať z pier";
 "Camera pictures stay in memory on this Mac and are never saved." = "Snímky z kamery zostávajú v pamäti tohto Macu a nikdy sa neukladajú.";
-"Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble sleduje ústa pred Macom, nech patria komukoľvek.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Váš posledný šepot bol zapísaný bez vašich pier. Tento Mac bol príliš zaneprázdnený.";
 "Extra models" = "Doplnkové modely";
 "Missing: %@" = "Chýba: %@";
 "sound cleaner" = "čistenie zvuku";
@@ -847,20 +849,18 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Príliš hlučno na istotu. Vaša nahrávka je v Histórii.";
 "Read it again" = "Rozpoznať znova";
-"Read again without the Lock" = "Rozpoznať znova bez Voice Lock";
+"Transcribe anyway" = "Aj tak prepísať";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Neskôr";
 "Now the same, whispered. It takes about 12 seconds." = "Teraz to isté šepotom. Zaberie to asi 12 sekúnd.";
 "Your voice is saved. You can add your whisper later in Settings." = "Váš hlas je uložený. Šepot môžete pridať neskôr v Nastaveniach.";
-"Your whisper isn’t taught yet." = "Váš šepot ešte nie je naučený.";
+"Whispers work better beside others once Ramble knows yours." = "Vedľa ostatných funguje šepot lepšie, keď Ramble pozná ten váš.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble váš šepot ešte nepozná. Vaša nahrávka je v Histórii.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble sa môže naučiť váš šepot z tejto nahrávky. Všetko zostane na tomto Macu.";
+"Learn it from this one" = "Naučiť z tejto nahrávky";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šepkáte? Keď Ramble spozná váš šepot, robí menej chýb.";
+"Whispering? Ramble can make fewer mistakes in English." = "Šepkáte? V angličtine môže Ramble robiť menej chýb.";
 
 /* DraftHoldRule */
-"Held for review" = "Podržané na kontrolu";
-"Your voice wasn't clear enough. Held for review." = "Váš hlas nebol dostatočne zreteľný. Podržané na kontrolu.";
-"Short take wasn't confirmed as your voice. Held for review." = "Krátky záznam nebol potvrdený ako váš hlas. Podržané na kontrolu.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Šepot nebol potvrdený ako váš hlas. Podržané na kontrolu.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Mikrofón sa zmenil a hlas nebol potvrdený. Podržané na kontrolu.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Tichý záznam nebol potvrdený ako váš hlas. Podržané na kontrolu.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble si nie je istý, že ste to boli vy. Nevložené.";

@@ -1,0 +1,172 @@
+# The lips as one more listener for a whisper
+
+Somebody whispers in English beside people who talk. Voice 5.1 with Voice Lock knows whose voice it is and drops words. The English model writes
+better and follows whoever is loudest. The camera sees who speaks and can't tell many sounds apart. So three whole sentences go on the table, one
+from each, the lips and the English model say how likely they find every one of them, and a rule picks one. The text is always one of the three.
+Since the evening of 28 December there is a fourth: what the English model hears while it follows the person's voice.
+
+In the app: `LipTeam.swift` (the rule, its numbers in one place), `LipListeners.swift` (who is asked, and when), `KnownMouth.swift` (whose
+mouth it is), behind the switch "Also read my lips", off until somebody turns it on. In the engine: `ore_scribe_judge`, the English model's chance
+of each word of somebody else's sentence. `rule.py` is the rule in Python.
+
+## What it brings
+
+Wrong words of 100, whispered sentences from films in computed rooms, a MacBook's measured microphones, two colleagues who talk aloud, 28 December
+2026. All but the first row behind the small network that aims the microphones. The three numbers of the rule were chosen on 29 people. Then 13
+others were read, once.
+
+| | 29 people, beside colleagues | alone | 13 new people, beside colleagues | alone |
+|---|---:|---:|---:|---:|
+| today's Ramble with Voice Lock | 52.5 | 14.8 | 33.9 | 8.6 |
+| the English model unless it says far less (0.73) | 17.4 | 1.6 | 8.8 | 3.4 |
+| best way found without a camera, a search of seconds | 14.4 | 2.1 | 7.3 | 4.5 |
+| **with the lips, this rule** | **9.4** | **2.0** | **4.6** | **1.3** |
+| with the lips, a search of seconds | 8.0 | 1.6 | 4.3 | 1.5 |
+
+The app's own Swift code, run on Linux with the real models on 60 practice whispers (an older network): 12.0 wrong words of 100, the English model by
+itself 27.2. The lips' opinions are those of the Python program to 0.03, and the rule decides like `rule.py` in all 60.
+
+## The fourth sentence
+
+The English model has a Voice Lock of its own. Told whose voice to follow it writes another sentence than by itself. Wrong words of 100 on the 303
+practice takes of the 29 people, with colleagues as loud as the whisper, softer ones, and nobody else:
+
+| | loud | softer | alone |
+|---|---:|---:|---:|
+| the English model unless it says far less (0.73) | 28.8 | 6.1 | 1.6 |
+| the one that follows the voice, no camera | 18.9 | 5.4 | 1.6 |
+| three sentences, a mouth that is known | 12.7 | 5.0 | 1.7 |
+| **four sentences, a mouth that is known** | **8.7** | **5.2** | **1.5** |
+| three sentences, a mouth never seen before | 27.5 | 5.4 | 1.5 |
+| four sentences, a mouth never seen before | 16.7 | 5.2 | 1.7 |
+
+Its numbers were chosen on these takes, so they flatter it. With the setting chosen on one half and counted on the other it is 10.3 beside loud
+colleagues. The 13 new people were read with three sentences only.
+
+## Without a camera
+
+The reading that follows the person's voice helps by itself, too, and since 29 December every whisper beside others is read that way behind the
+switch "Whisper beside people", with or without a camera (`SecondEarSource.followingEnglish`, `LipTeam.heardBesideOthers`): where the two English
+readings differ in at most a quarter of the words, the free one is written, else the one that follows the voice, else what Voice Lock heard. The rule
+was frozen before 83 new people (267 whispers, computed rooms) were read, once. Wrong words of 100:
+
+| | colleagues as loud | softer | both | alone |
+|---|---:|---:|---:|---:|
+| today's Ramble with Voice Lock | 61.9 | 22.1 | 42.0 | 8.8 |
+| 0.73, the English model unless it says far less | 15.8 | 4.8 | 10.3 | 2.0 |
+| **the new rule, no camera** | **10.3** | **3.9** | **7.1** | **2.0** |
+| four sentences, a mouth that is known | 7.7 | 3.1 | 5.4 | 2.0 |
+
+Against 0.73 that is 31% fewer (14 to 46), so proven. The camera's part on top, 25% fewer (5 to 40) beside loud colleagues, missed its own line of 20
+on the second way of counting (18%, 1 to 33), so it is undecided. Most of the new rule's gain sits in whispers in which Voice Lock heard nothing, 24
+of 267.
+
+Just those wait for a click, unless the judge of "Tell my whisper from others" hears words in its own sound or a known mouth said the same. The third
+reading is asked only where the small network hears a whisper beside others, but it follows a colleague, too, while the person is silent. With the
+click no more of a colleague's sentences go in at once than with 0.73's rule. How much the voice is like the person's is no way out: a line chosen on
+one half of the people failed on the other. Of 202 whispers beside others (the 13 people above, read by the finished code), 19 had a blank Lock. In 9
+of them more than half of the words were wrong, in one 26 of somebody else's beside 7 of the person's, who did speak. Over all 202 there are 17.4
+wrong words of 100 with 0.73's rule, 14.2 in what goes in at once now and 11.7 with what waits. Where the judge knows the whisper, the sound it calls
+the person's is read once more, as before. Only words heard in that sound, in time, spare the click: the judge can be wrong, too, and then the
+sentence is the colleague's.
+
+So the lesson decides. After a spoken one nearly all of the gain beside loud colleagues sits in sentences that wait. After a whispered one Voice Lock
+was never blank in the whispers counted, and the gain goes in at once.
+Whoever puts in a whisper that waited is therefore offered the whisper lesson, at most once a day (`offerToLearnTheWhisper`).
+
+What it costs is one more reading, about as long as the English model's first: a whisper of 2.4 s is there 0.8 s after the key instead of 0.55, one of
+8 s after 1.8 s instead of 1.2, on four processor cores without a graphics chip. It has until 2.5 s after the key. Where the first reading was so slow
+that this can't be enough, or where both ears wrote the same words, it isn't asked (`LipsInTimeTests` measures it). With the lips, on an Apple silicon
+MacBook: 0.7 s for 2.4 s of whisper, 1.05 s for 5 s, 1.3 s for 8 s, the middle of six takes.
+
+## Whose mouth it is
+
+With somebody else in front of the camera the rule writes what that person says: 72 to 84 wrong words of 100. So a mouth has to prove itself, with
+words that are there anyway: its sentence and one that Voice Lock let through, or that follows the person's voice, share half of their letters. Then
+it is believed for ten minutes, also where nobody heard a word. If the ears hear the person well and the lips say something else, it is believed no
+longer. One long clear whisper on which all agree makes the mouth known for good: a yes that stays after a restart, until two sure takes in a row
+contradict it. Ramble can't tell faces apart, so it is the yes that is kept and nothing about the mouth.
+
+- Of 153 takes with somebody else's mouth none got through. The most alike pair shared 29% of its letters.
+- The person's own mouth pays a little for it, mostly in the first take: 10 to 11 wrong words instead of 8.7 on the 29 people.
+- No click is asked for only where the lips said the very sentence that is written and the person's voice says it, too. And
+  only from a mouth that has shown to be the person's: a whisper went in for its voice alone, and the lips said just those words. Before that the
+  lips help with the words, and the click stays. Voice Lock lets a neighbour's words through now and then, and it may be the neighbour in the
+  picture. One such whisper is enough for ten minutes: 73 of the 101 practice whispers alone in the room could be it, at least one for 27 of 29
+  people. One on which both ears agree is enough for good (68 of 101).
+- In 21 of the 303 takes Voice Lock heard nothing. In 14 of them the lips vouch, and 15 of 100 words are wrong. The other 7 wait for a click, with 74 of 100 wrong.
+- The English model may not vouch. It also writes what a colleague says, and that colleague may be the one in the picture.
+
+## After a dictation in another language
+
+Up to 0.75 a whisper of which Voice 5.1 heard nothing, or three words at most, was read by the
+English model only if the last dictation had been English. So after a Russian one, or right
+after the start, neither that model nor the lips were asked about the soft whispers that need
+them most. Now they are, and the English model's own certainty of the middle word decides
+whether it was English: at least .8, and four words or more.
+
+| Whispers told to be English | With four words or more | Pass |
+| --- | --- | --- |
+| Russian | 153 | 3 |
+| Hebrew | 33 | 0 |
+| English | 119 | 114 |
+
+These are whispers made by a computer out of sentences of FLEURS (CC BY 4.0), whole ones and
+their first 1.6 and 2.6 seconds; the three Russian ones that pass are such beginnings. Real
+English whispers from the practice films pass in 97 of 100 cases alone in the room and in 83
+beside loud colleagues. Italian, German, French and Greek whispers pass, too, but the model
+writes them in their own language, and the check of the language stops them. Real Russian
+whispers weren't counted. What passes waits for a click, unless the lips said it or the
+person's whisper is known.
+
+## Slow cameras and a second face
+
+In 0.74 and 0.75 the lips could stay silent in every whisper, and the journal couldn't say why.
+Two rules did it. One doubtful picture threw the whole film away: a second face anywhere, a face
+that moved by half its width from one picture to the next, or one that grew by a third. In 22
+films of people at a webcam that hit 49 of 508 pieces of 3 s with a face in nearly all pictures. And
+a camera with 15 pictures a second, as a dark room makes it, came to the reader with a black
+picture in two of five places. Lips alone, no sound, 65 pieces of 3 s, 21 films, 610 words as the
+English model heard them:
+
+| Pictures | Wrong words of 100 | Pieces that still resemble what was said |
+| --- | ---: | ---: |
+| 25 a second | 30.0 | 63 of 65 |
+| 20, black ones between | 43.0 | 47 |
+| 20, the nearest one instead | 38.4 | 52 |
+| 15, black ones between | 55.9 | 33 |
+| **15, the nearest one instead** | **37.7** | **57** |
+| 10, the nearest one instead | 58.9 | 35 |
+| 25, but the first half second missing | 40.8 | 53 |
+
+Only pieces in which the lips agree with the sound when all pictures are there were counted, so the
+first row is flattered. The rows below it are what matters.
+
+Now `LipFilm` leaves out the pictures that don't show the person and keeps the rest. The person is
+whoever is seen in at least 80 of 100 pictures with a face and is one and a half times as large as
+anybody else. If more than 5 of 100 show somebody about as large, nothing is read. Of the 508
+pieces it reads 496 instead of 459. A second person was then put into the 472 pieces with one face,
+taken from another film, and the person was lost in up to 95 of 100 pictures:
+
+| The second person | Films | The person read | The other one read |
+| --- | ---: | ---: | ---: |
+| behind, a third to two thirds as large | 6,136 | 1,320 | 3 |
+| beside them, about as large | 6,136 | 9 | 11 |
+
+All 14 wrong ones are films in which the person was found in 1 picture of 10 or 20 and the other
+one in nearly all of them. The old rule read none of the 12,272. The places of the faces are real,
+from MediaPipe's finder and not from Apple's, and the pairs are computed.
+
+## What it doesn't show
+
+- The rooms are computed and the whispers acted for films. A real room and a real camera are still to come.
+- The right words are those on which two models agreed, one of them our English model. That flatters every row in which it writes.
+- The lip reader is FLARE, which learned from films that are for research only. It isn't part of Ramble and isn't offered.
+- The films are for measuring inside only. They aren't here, and neither are their words.
+
+## What was tried and left out
+
+The same idea without a camera: Voice 5.1 with the Lock, the same without it, and the English model, each judging three sentences. 27.9 wrong words
+with the older rule that mixes single words, 24.3 with whole sentences (13% fewer, 4 to 22, 202 takes, an older English model). Then the English
+model got better at whispers, and simply taking its sentence was enough. A second judge and a third reading for the little that is left aren't
+worth their wait and their code.

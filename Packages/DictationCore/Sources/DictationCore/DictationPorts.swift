@@ -274,9 +274,8 @@ public struct CapturedRecording: Sendable {
     /// post-ASR actor hop from delaying insertion or accidentally reading the
     /// next session's metric.
     public let startupLatency: Duration?
-    /// Audio the device produced and the capture never received: cycles it
-    /// skipped because the thread reading it was late. `nil` from a capture
-    /// that cannot tell; zero is a measurement.
+    /// Total audio lost to skipped cycles and gaps while reopening the input.
+    /// A capture that cannot measure this reports `nil`.
     public let lostAudio: Duration?
     /// Which kind of microphone recorded this take, and at what rate. `nil`
     /// from a capture that does not know its device.
@@ -289,10 +288,16 @@ public struct CapturedRecording: Sendable {
     /// Whether several microphones make up its sound, or a part of it. That is softer
     /// than one of them, so its loudness can't be held against what one of them heard.
     public var holdsSeveralMicrophones = false
+    /// What the small network said of the whole take, where it aimed it (`OreKeeper`).
+    public var aimSigns: AimSigns?
     /// One-shot in-memory enroller attached only to an unbroken, unpaused, quiet,
     /// non-whispered built-in three-microphone take so verified solo owner speech
     /// can update the stored numeric direction prior (~51 KB POD, zero audio saved).
     public var quietThreeMicDirection: ThreeMicQuietDirectionEnroller? = nil
+    /// Raw 48 kHz three-microphone audio kept only in memory up to 30 s when
+    /// the whisper owner rule is on. Never on disk; freed right after judging,
+    /// on cancel, on "Delete all", or on "Forget my voice".
+    public var rawThreeMic48k: WhisperOwnerRawAudio? = nil
 
     private let readableTask: Task<URL, Error>
     // Quit can follow the writer without retaining the samples or their recovery closure.
@@ -1014,6 +1019,9 @@ public struct DictationNotice: Sendable, Equatable {
     /// Non-nil when the card offers a "Read it again" button for this wordless
     /// take kept in History (`LoudEmptyTake`).
     public let readAgainSession: DictationSessionID?
+    /// The microphone stood so low that nobody could be heard, so the card offers a
+    /// button that turns it up.
+    public let offersLouderMicrophone: Bool
 
     public init(
         kind: Kind,
@@ -1025,7 +1033,8 @@ public struct DictationNotice: Sendable, Equatable {
         insertionFailure: TextInsertionError? = nil,
         isOtherVoice: Bool = false,
         holdReason: DraftHoldReason? = nil,
-        readAgainSession: DictationSessionID? = nil
+        readAgainSession: DictationSessionID? = nil,
+        offersLouderMicrophone: Bool = false
     ) {
         self.kind = kind
         self.message = message
@@ -1039,6 +1048,18 @@ public struct DictationNotice: Sendable, Equatable {
         self.isOtherVoice = isOtherVoice || holdReason != nil
         self.holdReason = holdReason
         self.readAgainSession = readAgainSession
+        self.offersLouderMicrophone = offersLouderMicrophone
+    }
+
+    static func microphoneGap(_ lostAudio: Duration?) -> DictationNotice? {
+        guard let lostAudio else { return nil }
+        let seconds = (lostAudio + .milliseconds(500)).components.seconds
+        guard seconds > 0 else { return nil }
+        return DictationNotice(
+            kind: .info,
+            message: L10n.tr("The microphone cut out for %@ s. Check the text.", String(seconds)),
+            wordsDidNotLand: false
+        )
     }
 }
 

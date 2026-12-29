@@ -1,5 +1,6 @@
 import DictationCore
 import LocalASR
+import SwiftUI
 import XCTest
 
 /// First-start onboarding (including live Try-It beat), versioned What's New
@@ -229,6 +230,45 @@ final class WindowFirstRunTests: XCTestCase {
         XCTAssertEqual(window.page, .home)
     }
 
+    /// In a small window 143 points are left for it under the sentence, and its
+    /// button is what it is there for.
+    func testTheCardIsLowEnoughForASmallWindow() {
+        let state = harness.makeState(), window = WindowModel()
+        for language in [AppLanguage.english, .russian] {
+            L10n.shared.language = language
+            let card = WhatsNewCard(state: state, window: window).frame(width: 620)
+            let height = NSHostingView(rootView: card).fittingSize.height
+            XCTAssertGreaterThan(height, 60)
+            XCTAssertLessThanOrEqual(height, 143, language.rawValue)
+        }
+    }
+
+    /// One press leads to the whisper itself, once this Mac can do it, and nothing else
+    /// stands there before. What was new earlier is in the Help menu.
+    func testTheCardLeadsToTheWhisperAndOnlyOnce() async throws {
+        harness.permissions.microphoneGranted = true
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        harness.defaults.set("0.70", forKey: WhatsNew.key)
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        XCTAssertTrue(state.isPastTheFirstRun())
+        state.refreshPermissions()
+        XCTAssertTrue(state.showsWhatsNewCard)
+        XCTAssertFalse(state.offersWhatsNew, "not while the speech model starts")
+        await state.refreshModelState()
+        for _ in 0..<1500 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
+        XCTAssertTrue(state.offersWhatsNew)
+
+        state.markWhatsNewSeen()
+        XCTAssertFalse(state.offersWhatsNew)
+        let next = harness.makeState()
+        XCTAssertTrue(next.isPastTheFirstRun())
+        next.refreshPermissions()
+        await next.refreshModelState()
+        for _ in 0..<1500 where !next.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
+        XCTAssertFalse(next.offersWhatsNew)
+    }
+
     func testViewingWhatsNewSheetMarksMilestoneSeenAndSupportsCleanSheetHandoffToVoiceControls() {
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
         harness.defaults.set("0.69", forKey: WhatsNew.key)
@@ -279,14 +319,14 @@ final class WindowFirstRunTests: XCTestCase {
         )
         XCTAssertEqual(
             WhatsNew.features(for: fullEnglish),
-            [.cafeVoiceLock, .sleepingGooseWhisper, .voiceControls, .voiceNoteVsMeeting]
+            [.cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting]
         )
 
         var fullRussian = fullEnglish
         fullRussian.language = .russian
         XCTAssertEqual(
             WhatsNew.features(for: fullRussian),
-            [.cafeVoiceLock, .sleepingGooseWhisper, .voiceControls, .voiceNoteVsMeeting]
+            [.cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting]
         )
 
         // Mac without diarization hardware hides Café Voice Lock.
@@ -294,25 +334,24 @@ final class WindowFirstRunTests: XCTestCase {
         noVoiceLock.canTellVoices = false
         XCTAssertEqual(
             WhatsNew.features(for: noVoiceLock),
-            [.sleepingGooseWhisper, .voiceControls, .voiceNoteVsMeeting]
+            [.whisper, .voiceControls, .voiceNoteVsMeeting]
         )
 
-        // The café speaks no Hebrew, and the whisper check and voice controls know
-        // English and Russian only.
+        // The café speaks no Hebrew, and voice controls know English and Russian only.
         var hebrew = fullEnglish
         hebrew.language = .hebrew
-        XCTAssertEqual(WhatsNew.features(for: hebrew), [.voiceNoteVsMeeting])
+        XCTAssertEqual(WhatsNew.features(for: hebrew), [.whisper, .voiceNoteVsMeeting])
         var german = fullEnglish
         german.language = .german
-        XCTAssertEqual(WhatsNew.features(for: german), [.cafeVoiceLock, .voiceNoteVsMeeting])
+        XCTAssertEqual(WhatsNew.features(for: german), [.cafeVoiceLock, .whisper, .voiceNoteVsMeeting])
 
         // The model of a language comes first, and only where it can be had and isn't yet.
         var canHaveMore = german
         canHaveMore.models = [.russian, .english]
         XCTAssertEqual(
-            WhatsNew.features(for: canHaveMore), [.russianModel, .englishModel, .cafeVoiceLock, .voiceNoteVsMeeting]
+            WhatsNew.features(for: canHaveMore),
+            [.russianModel, .englishModel, .cafeVoiceLock, .whisper, .voiceNoteVsMeeting]
         )
-        XCTAssertEqual(WhatsNew.cardSummary(for: [.englishModel, .cafeVoiceLock]), SecondEarWords.writesEnglish)
 
         // Before macOS 14.2 nothing records this Mac's sound.
         for language in AppLanguage.allCases {
@@ -384,28 +423,6 @@ final class WindowFirstRunTests: XCTestCase {
         }
     }
 
-    func testSleepingGooseWhisperOneLineCheckIsUngatedWithoutVoiceLock() async throws {
-        try harness.installModelMarker()
-        let state = harness.makeState()
-        await state.refreshModelState()
-
-        // No Voice Lock profile, no diarization model: full noisy game stays gated,
-        // while the Sleeping Goose 1-line whisper check is ungated and ready.
-        XCTAssertFalse(state.knowsVoice)
-        XCTAssertFalse(state.canPlayGame)
-        XCTAssertTrue(state.canTryWhisperOneLine)
-
-        let runner = try XCTUnwrap(state.prepareWhisperOneLineCheck())
-        XCTAssertEqual(runner.round, .whisper)
-        XCTAssertEqual(runner.availableRounds, [.whisper])
-        XCTAssertFalse(runner.usesVoiceLock)
-        XCTAssertNotNil(state.game, "ungated whisper runner is served while active")
-        XCTAssertNotNil(WhisperPair(set: runner.whisperSets.first))
-
-        runner.leave()
-        XCTAssertNil(state.game, "leaving ungated whisper check restores normal gating")
-    }
-
     // MARK: - Existing FirstRun invariants
 
     func testWhoeverHasSaidSomethingIsPastTheFirstRun() {
@@ -440,6 +457,17 @@ final class WindowFirstRunTests: XCTestCase {
 
         state.clearHistory()
         XCTAssertTrue(state.isPastTheFirstRun(), "it stays over when everything is deleted")
+    }
+
+    func testRestoredWordsWithoutPreferencesOrHistorySkipWelcome() throws {
+        let words = [DictionaryReplacement(spoken: "red reed", written: "RedReed")]
+        try harness.makeState().write(words: words, snippets: nil)
+        let restored = harness.makeState()
+        XCTAssertFalse(restored.hasCompletedOnboarding)
+        XCTAssertTrue(restored.isPastTheFirstRun())
+        XCTAssertNil(harness.defaults.string(forKey: WhatsNew.key))
+        XCTAssertEqual(restored.replacements, words)
+        XCTAssertTrue(restored.hasCompletedOnboarding)
     }
 
     func testARecordingIsSomethingSaidAsWell() throws {

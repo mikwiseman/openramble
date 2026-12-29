@@ -283,6 +283,21 @@ struct SpeedRig {
     }
 }
 
+// MARK: - Pictures
+
+/// A picture of a view. The simulator draws it with the Mac's own graphics and
+/// gives nothing when they don't answer within two seconds, as on a busy machine.
+/// So it is drawn up to three times. If nothing comes then either, the test fails.
+@MainActor
+func inThreeTurns<Picture>(
+    file: StaticString = #filePath, line: UInt = #line, _ draw: () -> Picture?
+) throws -> Picture {
+    for _ in 1...2 {
+        if let picture = draw() { return picture }
+    }
+    return try XCTUnwrap(draw(), file: file, line: line)
+}
+
 // MARK: - The clock
 
 /// A window of an iPhone's size, and the time the main thread spends on it.

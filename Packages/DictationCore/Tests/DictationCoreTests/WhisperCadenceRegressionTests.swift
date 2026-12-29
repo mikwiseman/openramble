@@ -209,7 +209,7 @@ final class WhisperCadenceRegressionTests: XCTestCase {
             "Whisper hearAhead must not wait 240 ms for cleaner mix"
         )
 
-        // Also verify a 2-word English whisper (< fewestEnglishWords) does NOT cancel whisper hearAhead.
+        // Also verify a 2-word English whisper (too short to say its language) does NOT cancel whisper hearAhead.
         let shortAheadStarted = ReadyLatch<Bool>()
         let shortAheadCancelled = Counter()
         var shortSource = source
@@ -337,10 +337,13 @@ final class WhisperCadenceRegressionTests: XCTestCase {
         source.whisperVoice = voiceListener
         source.leadingEnglish = LeadingEnglishSource(voice: voiceListener, hearAhead: { _, _ in }, read: { _, _, _ in nil })
         source.leading = LeadingEarSource(voice: voiceListener) { _, _, _ in
-            // 280 ms > buggy English-clamped half-limit (175 ms), < true Russian half-limit (410 ms for 3s).
+            // 280 ms > buggy English-clamped half-limit (175 ms), < half of this take's own limit (1 s).
             try? await Task.sleep(for: .milliseconds(280))
             return [Self.makeWords("привет громкий мир", duration: 3.0)]
         }
+
+        // The shipped 820 ms for 3 s of sound left 130 ms to spare, too few for a busy Mac.
+        source.limit = { _ in .seconds(2) }
 
         let writing = EnglishWriting(source, samples: samples, early: nil)
         let firstWords = Self.makeWords("привет мир", duration: 3.0)

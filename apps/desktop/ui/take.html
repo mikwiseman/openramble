@@ -413,7 +413,7 @@
 
       const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "voiceLockedHeld", "onlySilence", "failed", "failedHeld"]);
       // Nothing was written and nothing is wrong: no sign says that.
-      const plain = new Set(["nothingToInsert", "nothingRecognized", "nothingRecognizedHeld"]);
+      const plain = new Set(["tooShort", "nothingToInsert", "nothingRecognized", "nothingRecognizedHeld"]);
       function drawEnding({ ending }) {
         mark = "";
         sized("normal");

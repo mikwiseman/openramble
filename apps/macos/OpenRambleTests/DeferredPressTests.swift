@@ -93,6 +93,20 @@ final class DeferredPressTests: XCTestCase {
         XCTAssertEqual(starts, 1)
     }
 
+    func testScreenLockBeforeRetryDispatchKeepsTheWordsAndForgetsThePress() async throws {
+        let state = try await waiting()
+        state.retryRecoveredText()
+        harness.monitor.onPress?()
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
+
+        try await until { state.dictationState != .inserting }
+        let (pastes, starts) = await (harness.inserter.insertedTexts, harness.capture.startCount)
+        XCTAssertTrue(pastes.isEmpty)
+        XCTAssertEqual(starts, 1)
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+    }
+
     func testLandedPasteChecksPhysicalKeyEvenWithoutAReleaseEvent() async throws {
         let state = try await pasteUnderway()
         harness.monitor.isKeyDown = false

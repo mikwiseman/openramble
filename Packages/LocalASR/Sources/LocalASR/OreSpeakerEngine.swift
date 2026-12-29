@@ -93,7 +93,7 @@ public struct SpeakerConditioning: Sendable, Equatable {
 /// sliding-window CMVN on dense scans, and bit-exact multi-threaded execution.
 public actor OreSpeakerEngine {
     /// Owns one `ore_speaker *` C handle and closes it deterministically.
-    fileprivate final class Handle: @unchecked Sendable {
+    final class Handle: @unchecked Sendable {
         private let pointer: OpaquePointer
         private let lock = NSLock()
 
@@ -148,6 +148,12 @@ public actor OreSpeakerEngine {
     /// Pre-loads and SHA-256-verifies `weight.bin` in the background.
     public func warm(modelDirectory: URL) {
         _ = ensureHandle(modelDirectory: modelDirectory)
+    }
+
+    /// Returns the loaded `ore_speaker *` handle for another `LocalASR` bridge
+    /// (such as `OreWhisperOwner`), one caller at a time via `Handle.use`.
+    func speakerHandle(modelDirectory: URL) -> Handle? {
+        ensureHandle(modelDirectory: modelDirectory)
     }
 
     /// Releases the loaded speaker engine and its scratch buffers.
@@ -507,7 +513,8 @@ public actor OreSpeakerEngine {
     /// per-step raw long-window spoken vs whispered likenesses for `WhisperMode`
     /// in the same pass. Where those say the owner does not whisper, the take is
     /// read against the other marks alone, so a whispered mark changes nothing
-    /// in ordinary speech. A single zero-handicap mark stays bit-identical to
+    /// in ordinary speech, and where they do, without the handicap
+    /// (`WhisperMode.marks`). A single zero-handicap mark stays bit-identical to
     /// the legacy path.
     public func buildConditioning(
         samples: [Float],
@@ -529,10 +536,11 @@ public actor OreSpeakerEngine {
             whisperedIndex: whisperedIdx
         )
         var made: SpeakerConditioning? = both.made
-        let others = protos.filter { $0.slot != .whispered }
         let isWhispered = WhisperMode.assess(hasWhisperedMark: true, steps: steps).isActive
-        if !others.isEmpty, !isWhispered {
-            made = conditioning(samples: samples, protos: others, profile: profile, modelDirectory: modelDirectory)?.made
+        let marks = WhisperMode.marks(protos, isActive: isWhispered)
+        if !marks.isEmpty, marks != protos {
+            let again = conditioning(samples: samples, protos: marks, profile: profile, modelDirectory: modelDirectory)?.made
+            made = again ?? (isWhispered ? both.made : nil)
         }
         return made.flatMap {
             var whole = SpeakerConditioning(ownerEmbedding: $0.ownerEmbedding, fddt: $0.fddt, whisperSteps: steps)

@@ -26,6 +26,7 @@ struct VoicePage: View {
     @State private var isFresh = false
     @State private var isKnown = false
     @State private var player = CafePlayer()
+    @State private var microphones = Microphones()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -50,6 +51,7 @@ struct VoicePage: View {
             }
         }
         .background { VoiceWatch(state: state, hear: hear) }
+        .watches(microphones, of: state)
         .onAppear(perform: arrive)
         // Whatever takes the person away, the microphone closes.
         .onDisappear {
@@ -99,7 +101,7 @@ struct VoicePage: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
         if let visit {
-            InTheCafe(visit: visit).padding(.top, 20)
+            CafeWords(visit: visit).padding(.top, 20)
         } else {
             LineToRead(line: step.line(at: stage.line), words: stage.isListening ? readWords : nil)
                 .padding(.top, 20)
@@ -109,14 +111,28 @@ struct VoicePage: View {
         } else {
             buttons.padding(.top, 24)
         }
+        if showsMicrophone, let level = microphones.level {
+            VStack(alignment: .leading, spacing: 10) {
+                if microphones.isLow { LowMicrophone(microphones: microphones, level: level) }
+                if step == .extra(.whispered), level.canBeSet {
+                    MicrophoneLevelSlider(microphones: microphones, level: level)
+                }
+            }
+            .padding(.top, 20)
+        }
         if step == .spoken, stage == .taught, state.knowsVoice {
             if state.voicePack.summary.showsQuietRow {
                 VoicePackQuietRow(controller: state.voicePack)
                     .padding(.top, 18)
             }
-            if state.showsReadsMyLipsSetting || state.showsForgetLearnedLipsSetting {
-                VoiceCameraChoiceRow(state: state)
-                    .padding(.top, 14)
+            let learnsLips = state.showsLearnMyLipsSetting || state.showsForgetLearnedLipsSetting
+            if state.showsReadsMyLipsSetting || learnsLips {
+                VStack(spacing: 0) {
+                    if state.showsReadsMyLipsSetting { ReadsMyLipsRow(state: state, window: window) }
+                    if learnsLips { LearnMyLipsRow(state: state) }
+                }
+                .frame(maxWidth: 620)
+                .padding(.top, 14)
             }
         }
         if let note {
@@ -124,6 +140,16 @@ struct VoicePage: View {
                 .written(WindowType.small, Bauspiel.Palette.caption)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
+        }
+    }
+
+    /// Ramble remembers how far it was turned up while the voice was read, so it had
+    /// better not be moved then.
+    private var showsMicrophone: Bool {
+        switch stage {
+        case .taught, .needsModel, .stopped(.denied): false
+        case .listening: step != .spoken
+        case .ready, .stopped: true
         }
     }
 
@@ -150,7 +176,7 @@ struct VoicePage: View {
         // reading or an extra whispered sample keeps the current mode.
         if step == .spoken, !state.knowsVoice {
             return L10n.mac(
-                "Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile.",
+                "Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile.",
                 HearsChoice.onlyMe.title(), HearsChoice.everyone.title()
             )
         }
@@ -190,7 +216,7 @@ struct VoicePage: View {
                 if case let .extra(mode) = step, state.hasVoiceLockMark(mode) {
                     removeExtraButton(for: mode)
                 }
-                MicrophoneWord(state: state)
+                ListeningMicrophone(state: state)
             }
         }
     }
@@ -466,34 +492,6 @@ private struct LineToRead: View {
     }
 }
 
-/// What Ramble writes in the café, and under it what it would have written
-/// without the voice.
-private struct InTheCafe: View {
-    let visit: CafeVisit
-    @Environment(\.windowShape) private var shape
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: visit.withVoice)
-                .written(shape.isNarrow ? WindowType.lead : WindowType.words)
-            if let other = visit.other {
-                Text(other.title)
-                    .written(WindowType.small, Bauspiel.Palette.caption)
-                    .padding(.top, 20)
-                if !other.text.isEmpty {
-                    Text(verbatim: other.text)
-                        .written(WindowType.text, Bauspiel.Palette.secondary)
-                        .padding(.top, 4)
-                }
-            }
-        }
-        .textSelection(.enabled)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: 760, alignment: .leading)
-        .accessibilityElement(children: .contain)
-    }
-}
-
 /// How much of the voice has been taken in.
 private struct Heard: View {
     let seconds: Double
@@ -509,7 +507,7 @@ private struct Heard: View {
 
 /// The microphone, for the moment when it is the wrong one. It cannot be
 /// changed while it listens.
-private struct MicrophoneWord: View {
+struct ListeningMicrophone: View {
     var state: AppState
     @State private var microphones = Microphones()
 
@@ -525,9 +523,7 @@ private struct MicrophoneWord: View {
             .labelsHidden()
         }
         .padding(.leading, 8)
-        .onAppear { microphones.start(for: state) }
-        .onDisappear { microphones.stop() }
-        .onChange(of: state.inputDeviceUID) { microphones.ask() }
+        .watches(microphones, of: state)
     }
 }
 
@@ -577,78 +573,20 @@ private struct VoiceModelBlock: View {
     }
 }
 
-// MARK: - The camera choice and quiet missing-files row
+// MARK: - What goes with a voice that is known
 
-/// One camera choice of its own, because macOS asks for the camera, plus the
-/// separate "Learn my lips" row directly under it where there is one.
-private struct VoiceCameraChoiceRow: View {
+/// The lips are switched on and have no voice to go by: one press puts that right.
+struct VoiceForTheLips: View {
     var state: AppState
-    @State private var asksToForget = false
+    let teach: () -> Void
 
     var body: some View {
-        let summary = state.learnsYourLipsSummary
-        let refusal = state.lipsCameraRefusal
-        let problem = state.problem(of: .forgetLips)
-        VStack(alignment: .leading, spacing: 12) {
-            if state.showsReadsMyLipsSetting {
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(ReadsMyLipsCopy.title)
-                            .written(WindowType.textStrong)
-                        Text((!state.showsLearnMyLipsSetting ? problem : nil) ?? refusal?.title ?? state.missingLips ?? ReadsMyLipsCopy.hint)
-                            .written(WindowType.small, Bauspiel.Palette.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 12)
-                    if let settings = refusal?.settingsTitle {
-                        Button(settings) { state.openCameraSettings() }
-                            .buttonStyle(.pill)
-                    }
-                    if summary.hasAnyStoredSums, !state.showsLearnMyLipsSetting {
-                        Button(L10n.tr("Forget")) { asksToForget = true }
-                            .buttonStyle(.pill)
-                    }
-                    Toggle(ReadsMyLipsCopy.title, isOn: state.binding(\.readsMyLips))
-                        .toggleStyle(BlockSwitchStyle())
-                        .labelsHidden()
-                }
+        if state.lipsNeedVoiceLock, state.lipsCameraRefusal == nil {
+            Button(state.knowsVoice ? HearsChoice.onlyMe.title() : HearsChoice.teachTitle()) {
+                if state.writeOnlyMe(true) { teach() }
             }
-
-            if state.showsLearnMyLipsSetting || state.showsForgetLearnedLipsSetting {
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(LearnMyLipsCopy.title)
-                            .written(WindowType.textStrong)
-                        Text(problem ?? LearnMyLipsCopy.settingsHint(for: summary))
-                            .written(WindowType.small, Bauspiel.Palette.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 12)
-                    if summary.hasAnyStoredSums {
-                        Button(L10n.tr("Forget")) { asksToForget = true }
-                            .buttonStyle(.pill)
-                    }
-                    if state.showsLearnMyLipsSetting {
-                        Toggle(LearnMyLipsCopy.title, isOn: state.binding(\.learnsYourLipsEnabled))
-                            .toggleStyle(BlockSwitchStyle())
-                            .labelsHidden()
-                    }
-                }
-                .padding(.leading, state.showsReadsMyLipsSetting ? 16 : 0)
-            }
-        }
-        .saysAloud(problem)
-        .frame(maxWidth: 620, alignment: .leading)
-        .accessibilityElement(children: .contain)
-        .confirmationDialog(
-            L10n.mac("Forget what Ramble learned about your lips?"),
-            isPresented: $asksToForget,
-            titleVisibility: .visible
-        ) {
-            Button(L10n.tr("Forget"), role: .destructive) { state.forgetLearnedLips() }
-            Button(L10n.tr("Cancel"), role: .cancel) {}
-        } message: {
-            Text(L10n.mac("The saved lip sums are removed from this Mac."))
+            .buttonStyle(.pill)
+            .disabled(state.dictationState != .idle || !state.isDiarizationModelAvailable)
         }
     }
 }
@@ -680,18 +618,21 @@ struct VoicePackQuietRow: View {
             }
             Spacer(minLength: 8)
             if let action = plan.action {
-                Button(action.title) { perform(action) }
+                Button(action.title) { controller.perform(action) }
                     .buttonStyle(.pill)
             }
         }
         .frame(maxWidth: 620, alignment: .leading)
         .accessibilityElement(children: .contain)
     }
+}
 
-    private func perform(_ action: VoicePackRowPlan.Action) {
+extension VoicePackController {
+    /// What the button of a row does.
+    func perform(_ action: VoicePackRowPlan.Action) {
         switch action {
-        case .download, .retry: controller.installMissing()
-        case .cancel: controller.cancelInstall()
+        case .download, .retry: installMissing()
+        case .cancel: cancelInstall()
         }
     }
 }

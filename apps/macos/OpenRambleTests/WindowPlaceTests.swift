@@ -55,14 +55,14 @@ final class WindowPlaceTests: XCTestCase {
     /// was recorded, is not taken away from it.
     func testARecordingDoesNotTurnEveryPage() {
         let said = WindowPage.said([one])
-        let all: [WindowPage] = [.home, said, .year, .recordScreen, .dictionary, .settings, .teachVoice, .welcome]
+        let all: [WindowPage] = [.home, said, .numbers, .recordScreen, .dictionary, .settings, .teachVoice, .welcome]
         XCTAssertEqual(all.filter { !$0.yieldsToAStart }, [.teachVoice, .welcome])
-        XCTAssertEqual(all.filter(\.yieldsToAnEnd), [.home, said, .year])
+        XCTAssertEqual(all.filter(\.yieldsToAnEnd), [.home, said, .numbers])
     }
 
     /// One button that starts a recording at a time.
     func testThePageThatRecordsTheScreenHasTheOnlyButton() {
-        let all: [WindowPage] = [.home, .said([one]), .year, .recordScreen, .dictionary, .settings, .teachVoice, .welcome]
+        let all: [WindowPage] = [.home, .said([one]), .numbers, .recordScreen, .dictionary, .settings, .teachVoice, .welcome]
         XCTAssertEqual(all.filter { !$0.hasRecordButton }, [.recordScreen, .teachVoice, .welcome])
     }
 

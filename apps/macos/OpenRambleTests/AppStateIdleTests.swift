@@ -203,6 +203,109 @@ final class AppStateIdleTests: XCTestCase {
 
     // MARK: - Sleep and awakening
 
+    func testScreenLockEndsAHoldWithoutPastingEvenAfterAQuickUnlock() async throws {
+        harness.lipReadingBuildEnabled = false
+        let state = try await makeReadyState(recordingDuration: 2)
+        state.isHistoryInFront = { false }
+        monitor.onPress?()
+        try await waitFor("the microphone") { state.dictationState == .listening }
+
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        state.refreshPermissions()
+        XCTAssertFalse(state.isDictationReady)
+        XCTAssertFalse(monitor.isRunning)
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
+        XCTAssertTrue(monitor.isRunning)
+        try await waitFor("the words") { state.dictationState == .idle }
+        let (stops, aborts, typed) = await (capture.stopCount, capture.abortCount, harness.inserter.insertedTexts)
+        XCTAssertEqual(stops, 1)
+        XCTAssertEqual(aborts, 0)
+        XCTAssertEqual(typed, [])
+        XCTAssertEqual(state.waitingWords, WaitingWords(words: "Ping test", cause: .noTextField, isCopied: true))
+        XCTAssertEqual(state.history.map(\.text), ["Ping test"])
+        XCTAssertEqual(harness.copied, ["Ping test"])
+
+        harness.transcription.text = "new take"
+        try await runCycle(state)
+        let pasted = await harness.inserter.insertedTexts
+        XCTAssertEqual(pasted, ["New take"])
+    }
+
+    func testMouseTakeStopsOnLockAndKeysWaitForUnlockAndSessionReturn() async throws {
+        let state = try await makeReadyState(recordingDuration: 2)
+        let buttons = state.hardwareTriggers
+        buttons.setMouseSideButtonsEnabled(true)
+        defer { buttons.stopMonitoring() }
+        let back = HardwareTriggerSource.mouseSideButton(buttonNumber: 3)
+        buttons.process(.down(source: back, timestamp: 1), isRecording: false)
+        XCTAssertEqual(state.dictationState, .preparing)
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        harness.workspaceNotifications.post(name: NSWorkspace.willSleepNotification, object: nil)
+        harness.workspaceNotifications.post(name: NSWorkspace.didWakeNotification, object: nil)
+        XCTAssertFalse(monitor.isRunning)
+        harness.workspaceNotifications.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
+        try await waitFor("the mouse take") { state.dictationState == .idle }
+        XCTAssertEqual(state.recoveredText, "Ping test")
+        XCTAssertFalse(monitor.isRunning)
+
+        harness.workspaceNotifications.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        monitor.onPress?()
+        try await waitFor("the next microphone") { state.dictationState == .listening }
+        XCTAssertEqual(buttons.process(.up(source: back, timestamp: 2), isRecording: true), .ignore)
+        monitor.onRelease?()
+        try await waitFor("the next take") { state.dictationState == .idle }
+    }
+
+    func testSwitchingUsersEndsHandsFreeButKeepsTheMeetingRecording() async throws {
+        let state = try await makeReadyState(recordingDuration: 2)
+        state.startRecording(includingSystemAudio: true)
+        try await waitFor("the meeting") { state.meetingState == .recording }
+        monitor.onDoubleTap?()
+        try await waitFor("hands-free") { state.dictationState == .listening && state.isHandsFreeActive }
+
+        harness.workspaceNotifications.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        try await waitFor("dictation to end") { state.dictationState == .idle }
+        XCTAssertFalse(monitor.isHandsFreeActive)
+        XCTAssertFalse(monitor.isRunning)
+        XCTAssertEqual(state.recoveredText, "Ping test")
+        state.retryRecoveredText()
+        XCTAssertEqual(state.dictationState, .idle)
+        let typed = await harness.inserter.insertedTexts
+        XCTAssertTrue(typed.isEmpty)
+        XCTAssertEqual(state.meetingState, .recording)
+        XCTAssertEqual(harness.meetingCapture.stopCount, 0)
+
+        harness.workspaceNotifications.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        XCTAssertTrue(monitor.isRunning)
+        state.stopRecording()
+        try await waitFor("the meeting to end") { state.meetingState == .idle }
+    }
+
+    /// The voice lesson has a microphone of its own. It closes with the others,
+    /// and the page is back at Start.
+    func testALessonEndsWhenTheMacLocksSwitchesUsersOrSleeps() {
+        let state = harness.makeState()
+        for (center, name) in [
+            (harness.keyboardNotifications, Notification.Name("com.apple.screenIsLocked")),
+            (harness.workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification),
+            (harness.workspaceNotifications, NSWorkspace.willSleepNotification),
+        ] {
+            let lesson = Task { _ = try? await Task.sleep(for: .seconds(60)) }
+            state.voiceLockTeachingTask = lesson
+            state.voiceLockTeachingSource = MicrophoneAudioSource()
+            state.voiceLockTeachingState = .listening(
+                enrolledSeconds: 3.5, requiredSeconds: 12, level: 0, promptIndex: 1, feedback: nil
+            )
+
+            center.post(name: name, object: nil)
+
+            XCTAssertTrue(lesson.isCancelled, name.rawValue)
+            XCTAssertNil(state.voiceLockTeachingSource, name.rawValue)
+            XCTAssertEqual(state.voiceLockTeachingState, .idle, name.rawValue)
+        }
+    }
+
     /// Mac fell asleep in the middle of dictation.
     ///
     /// The release of a key that happened in a dream will not reach us. Non-stop
@@ -273,6 +376,24 @@ final class AppStateIdleTests: XCTestCase {
         try await waitFor("session closed") { state.dictationState == .idle }
         let recording = await capture.isRecording
         XCTAssertFalse(recording)
+    }
+
+    /// A slow microphone hears before it says that it is open. Sleep in
+    /// between keeps those words.
+    func testSleepWhileTheMicrophoneOpensKeepsWhatItHeard() async throws {
+        let state = try await makeReadyState(recordingDuration: 2)
+        await capture.holdStarts()
+        monitor.onPress?()
+        XCTAssertEqual(state.dictationState, .preparing)
+
+        harness.workspaceNotifications.post(name: NSWorkspace.willSleepNotification, object: nil)
+        await capture.releaseStarts()
+
+        try await waitFor("dictation ended") { state.dictationState == .idle }
+        let (stops, aborts) = await (capture.stopCount, capture.abortCount)
+        XCTAssertEqual(stops, 1)
+        XCTAssertEqual(aborts, 0, "the sound was thrown away")
+        XCTAssertEqual(state.history.map(\.text), ["Ping test"])
     }
 
     func testScenario012() async throws {

@@ -458,7 +458,9 @@ final class EarlyEnglish: @unchecked Sendable {
     /// The key is up: nothing more is begun, and what is being read goes on only
     /// where the take isn't read whole now, or nothing was said since. The look at the
     /// last pause goes on, too: that is the sound that will be written.
-    func takeIsOver() {
+    /// - Parameter count: how long the finished take is. The key can overtake the live
+    ///   sound, and what came of it so far would make a long take a short one.
+    func takeIsOver(count: Int? = nil) {
         let given: [() -> Void] = lock.withLock {
             isOver = true
             var given: [() -> Void] = trying.map { [$0.cancel] } ?? []
@@ -466,7 +468,7 @@ final class EarlyEnglish: @unchecked Sendable {
                 given.append(whole.reading.cancel)
                 self.whole = nil
             }
-            if Double(heardCount) / 16_000 <= EnglishWriting.readsWhole, let reading { given.append(reading.cancel) }
+            if Double(count ?? heardCount) / 16_000 <= EnglishWriting.readsWhole, let reading { given.append(reading.cancel) }
             return given
         }
         given.forEach { $0() }
@@ -1008,7 +1010,8 @@ final class EnglishWriting: @unchecked Sendable {
     /// Its text, or nothing where that isn't the take. It waits until `end` and no
     /// longer: what isn't read by then the first one has written.
     func finish(by end: ContinuousClock.Instant, checkingSpelling: Bool = false) async -> Written? {
-        let left = ContinuousClock.now.duration(to: end)
+        let clock: any LipDeadlineClock = source.scope?.clock ?? ContinuousClock()
+        let left = clock.now.duration(to: end)
         if left > .zero {
             // Leave time to check a draft only where the Lock is still reading it. Without
             // a tolerance macOS wakes up to a tenth of the wait later, and all of it is gone.
@@ -1019,13 +1022,13 @@ final class EnglishWriting: @unchecked Sendable {
                 if check {
                     // The draft can still land while the last moments run.
                     for left in stride(from: 5, through: 0, by: -1) {
-                        try await Task.sleep(until: end - reserve * left / 5, tolerance: .zero, clock: .continuous)
+                        try await clock.sleep(until: end - reserve * left / 5, tolerance: .zero)
                         if lock.withLock({
                             !hasRead && !free.isEmpty && draft?.writer.isUntouched == true && settled() != nil
                         }) { return }
                     }
                 }
-                try await Task.sleep(until: end, tolerance: .zero, clock: .continuous)
+                try await clock.sleep(until: end, tolerance: .zero)
             }) { await self.isWritten() }
         }
         return valid(lock.withLock {
@@ -1444,7 +1447,7 @@ extension DictationController {
             // Asking the engine about a name is part of the same optional read.
             let scope = source.scope ?? TakeScope(end: end)
             // If spelling the draft stalls, return the scored original before the shared cutoff.
-            let left = ContinuousClock.now.duration(to: end)
+            let left = scope.clock.now.duration(to: end)
             let budget = answer.isDraft && scope.end == end ? left * 0.75 : left
             guard let checked = await scope.inTime(upTo: budget, {
                 runPipeline(

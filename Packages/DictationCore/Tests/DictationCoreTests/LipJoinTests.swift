@@ -210,6 +210,77 @@ final class LipJoinTests: XCTestCase {
         func piece(_ id: Int) -> String { vocab[id] }
     }
 
+    /// The order in which `say` looks at the pieces: the likelier first, of equal ones the earlier.
+    func testTheHighestAreTheFirstOfASortedList() {
+        var seed: UInt64 = 7
+        func next() -> Int {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int(seed >> 33)
+        }
+        for round in 0..<200 {
+            let values = (0..<(round % 45)).map { _ in next() % 9 == 0 ? -Double.infinity : Double(next() % 12) / 4 - 3 }
+            let sorted = values.indices.sorted { values[$0] != values[$1] ? values[$0] > values[$1] : $0 < $1 }
+            for count in [0, 1, 7, 20, 60] {
+                XCTAssertEqual(LipJoin.highest(count, of: values), Array(sorted.prefix(count)))
+            }
+        }
+    }
+
+    /// The search asks for all of its sentences together, and gets what it would get one by one.
+    func testSayAsksForAllItsSentencesAtOnce() {
+        final class Together: LipJoin.LipDecoding {
+            var nodes: [[Int]] = [], asked: [Int] = [], alone = 0
+            var vocabSize: Int { 12 }
+            func reset() { nodes = [] }
+            func said(_ sentence: [Int]) -> [Double] {
+                (0..<vocabSize).map { -Double((sentence.reduce(3) { ($0 * 31 + $1) % 1_009 } + $0 * 17) % 23) / 5 - ($0 == 2 ? 1 : 0) }
+            }
+            func step(parentNode: Int, token: Int) -> (node: Int, logProbs: [Double]) {
+                alone += 1
+                return add(parentNode, token)
+            }
+            func add(_ parent: Int, _ token: Int) -> (node: Int, logProbs: [Double]) {
+                nodes.append((parent < 0 ? [] : nodes[parent]) + [token])
+                return (nodes.count - 1, said(nodes.last!))
+            }
+            func piece(_ id: Int) -> String { "\u{2581}w\(id)" }
+        }
+        final class Batch: LipJoin.LipDecoding {
+            let base = Together()
+            var vocabSize: Int { base.vocabSize }
+            func reset() { base.reset() }
+            func step(parentNode: Int, token: Int) -> (node: Int, logProbs: [Double]) { base.step(parentNode: parentNode, token: token) }
+            func steps(_ asked: [(parentNode: Int, token: Int)]) -> [(node: Int, logProbs: [Double])] {
+                base.asked.append(asked.count)
+                return asked.map { base.add($0.parentNode, $0.token) }
+            }
+            func piece(_ id: Int) -> String { base.piece(id) }
+        }
+        let single = Together(), batch = Batch()
+        let expected = LipJoin.say(decoder: single, frameCount: 60, beam: 6)
+        XCTAssertGreaterThan(expected.count, 1)
+        XCTAssertEqual(LipJoin.say(decoder: batch, frameCount: 60, beam: 6), expected)
+        XCTAssertEqual(batch.base.alone, 1, "only the beginning is asked for alone")
+        XCTAssertEqual(batch.base.asked.reduce(1, +), single.alone, "nothing more is computed than before")
+        XCTAssertEqual(batch.base.asked.max(), 6)
+    }
+
+    /// A reader that stops in the middle of a step writes no sentence.
+    func testSayWritesNothingWhenOneOfItsSentencesHasNoAnswer() {
+        final class Stopping: LipJoin.LipDecoding {
+            var count = 0
+            var vocabSize: Int { 8 }
+            func reset() {}
+            func step(parentNode: Int, token: Int) -> (node: Int, logProbs: [Double]) { (0, (0..<8).map { -Double($0) }) }
+            func steps(_ asked: [(parentNode: Int, token: Int)]) -> [(node: Int, logProbs: [Double])] {
+                count += 1
+                return asked.enumerated().map { count == 1 && $0.offset == 1 ? (-1, []) : step(parentNode: 0, token: 0) }
+            }
+            func piece(_ id: Int) -> String { "x" }
+        }
+        XCTAssertEqual(LipJoin.say(decoder: Stopping(), frameCount: 60, beam: 4), [])
+    }
+
     func testSayMatchesGraphPy() {
         let vocab = [
             "<pad>", "<s>", "</s>", "<unk>",

@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import DictationAudio
 import DictationCore
 import LocalASR
 import QuartzCore
@@ -314,11 +315,43 @@ final class WindowPicturesTests: XCTestCase {
         let world = try await makeWorld(.wholeYear)
         for look in looks {
             let stage = try await show(world, look)
-            stage.change { $0.go(to: .year) }
+            stage.change { $0.openNumbers(.year) }
             // It is written in front of the person, longer than a page needs to
             // stand.
             try await stage.settle(for: folder != nil)
             try await see("year", on: stage)
+        }
+    }
+
+    /// Every question about how somebody speaks, with its answer and its field.
+    func testTheNumbers() async throws {
+        let world = try await makeWorld(.wellCounted)
+        XCTAssertEqual(world.state.whispersAndLips.looks, 40)
+        let asked = NumbersView.allCases.filter { $0 != .year }
+        for look in looks {
+            let stage = try await show(world, look)
+            for view in asked { try await see("numbers-\(view.rawValue)", on: stage) { $0.openNumbers(view) } }
+        }
+        for language in [AppLanguage.russian, .hebrew, .german] {
+            L10n.shared.language = language
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .hebrew))
+            for view in asked { try await see("numbers-\(view.rawValue)-\(language.rawValue)", on: stage) { $0.openNumbers(view) } }
+        }
+    }
+
+    /// Before anything was said, and with old dictations that nobody asked for a
+    /// whisper or for lips.
+    func testTheNumbersOnTheirFirstDay() async throws {
+        for (name, kind) in [("nothing", WindowWorld.Kind.firstDay), ("no-lips", .ordinary)] {
+            let world = try await makeWorld(kind)
+            // The question is there only where Ramble can read lips.
+            world.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
+            for look in looks {
+                let stage = try await show(world, look)
+                for view in [NumbersView.hours, .word, .whispers, .lips] {
+                    try await see("numbers-\(name)-\(view.rawValue)", on: stage) { $0.openNumbers(view) }
+                }
+            }
         }
     }
 
@@ -380,12 +413,77 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    func testReturningHomeShowsCalmWhatsNewCardUntilDismissed() async throws {
-        for language in [AppLanguage.english, .russian, .hebrew] {
+    private static let quotes = CharacterSet(charactersIn: "“”")
+
+    /// The walk around Ramble, scene by scene. For these pictures alone:
+    /// `scripts/window-pictures.sh <folder> testAround`.
+    func testAround() async throws {
+        let known = try await makeWorld(.ordinary), new = try await makeWorld(.firstRun)
+        known.state.makeGameOutput = { NextTable() }
+        let mic = TalkingMicrophone()
+        known.state.makeGameMicrophone = { _ in mic }
+        known.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
+        known.state.lipsAreReadyForTests = true
+        let words = WelcomeTrialRules.samplePrompt.trimmingCharacters(in: Self.quotes)
+        for look in looks {
+            var stage = try await show(new, look)
+            try await see("around-hello", on: stage) { $0.walk(to: .hello) }
+            try await see("around-allow-the-microphone", on: stage) { $0.walk(to: .say) }
+            try await see("around-typing", on: stage) { $0.walk(to: .typing) }
+            try await see("around-wait", on: stage) { $0.walk(to: .wait) }
+
+            stage = try await show(known, look)
+            // Somebody speaks, so the sun is up and the reeds bend.
+            stage.change { $0.walk(to: .say) }
+            // This window is never in front, and only there does one open.
+            try await Task.sleep(for: .milliseconds(100))
+            NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+            try await wait("the microphone is open") { mic.isOpen }
+            try await see("around-there-you-are", on: stage)
+            try await see("around-key", on: stage) { $0.walk(to: .key) }
+            try await wait("the microphone is closed again") { !mic.isOpen }
+            try await see("around-key-done", on: stage) { $0.welcomeTrialText = words }
+            try await see("around-whisper", on: stage) { $0.walk(to: .whisper) }
+            try await see("around-whisper-done", on: stage) {
+                $0.welcomeTrialText = WelcomeTrialRules.samplePrompt(for: .whisper).trimmingCharacters(in: Self.quotes)
+            }
+            try await see("around-lips", on: stage) {
+                $0.welcomeTrialText = ""
+                $0.around = AroundWalk(trying: .lips)
+            }
+            try await see("around-lips-brought", on: stage) {
+                $0.welcomeTrialText = "Meet me by the river after seven."
+                known.state.controller?.onTakeSigns?(TakeSigns(
+                    session: DictationSessionID(), text: "Meet me by the river after seven.",
+                    withoutLips: "Meet me by a flat white the liver after seven.", sawLips: true, isWhispered: true
+                ))
+            }
+            // First the wind takes the others.
+            if folder != nil { try await Task.sleep(for: .seconds(2.5)) }
+            try await see("around-lips-brought", on: stage)
+        }
+        // The longest words, the smallest window and the other direction.
+        for language in [AppLanguage.german, .russian, .hebrew] {
             L10n.shared.language = language
-            for look in looks where look.isNarrow || language == .english {
+            for size in [Look.wide, Look.smallest] {
+                let stage = try await show(known, Look(size: size, isDark: language == .hebrew))
+                try await see("around-hello-\(language.rawValue)", on: stage) { $0.walk(to: .hello) }
+                try await see("around-key-\(language.rawValue)", on: stage) { $0.walk(to: .key) }
+                try await see("around-whisper-\(language.rawValue)", on: stage) { $0.walk(to: .whisper) }
+                try await see("around-lips-\(language.rawValue)", on: stage) { $0.around = AroundWalk(trying: .lips) }
+            }
+        }
+    }
+
+    func testReturningHomeShowsCalmWhatsNewCardUntilDismissed() async throws {
+        for language in [AppLanguage.english, .russian, .hebrew, .german] {
+            L10n.shared.language = language
+            let smallest = [Look(size: Look.smallest, isDark: false)]
+            for look in looks.filter({ $0.isNarrow || language == .english }) + smallest {
                 let world = try await makeWorld(.firstDay)
                 let state = world.state
+                // With the lips it says one sentence more.
+                world.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
                 state.finishOnboarding()
                 XCTAssertTrue(state.isPastTheFirstRun())
                 XCTAssertTrue(state.showsWhatsNewCard)
@@ -495,6 +593,94 @@ final class WindowPicturesTests: XCTestCase {
         for dark in [false, true] {
             let stage = try await show(world, Look(size: Look.wide, isDark: dark))
             try await see("settings-lips-en", on: stage) { $0.open(.setting(setting)) }
+        }
+        // Switched on, it can be tried right beside the switch.
+        world.state.readsMyLips = true
+        for language in [AppLanguage.english, .russian, .german] {
+            L10n.shared.language = language
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .russian))
+            try await see("settings-lips-on-\(language.rawValue)", on: stage) { $0.open(.setting(setting)) }
+        }
+    }
+
+    /// The two cards on Home: switched off, asking, bringing what the lips need, and
+    /// with a camera that may not look.
+    func testTheTwoCardsOnHome() async throws {
+        let looks = [
+            (AppLanguage.english, Look(size: Look.wide, isDark: false)), (.english, Look(size: Look.wide, isDark: true)),
+            (.english, Look(size: Look.narrow, isDark: true)), (.english, Look(size: Look.smallest, isDark: false)),
+            (.russian, Look(size: Look.narrow, isDark: false)), (.german, Look(size: Look.narrow, isDark: false)),
+            (.russian, Look(size: Look.smallest, isDark: true)), (.german, Look(size: Look.smallest, isDark: false)),
+            (.hebrew, Look(size: Look.wide, isDark: true)),
+        ]
+        for (language, look) in looks {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let state = world.state
+            state.voicePack.isMacBook = true
+            // GitHub's Macs have less than the 16 GB that the lips need.
+            state.voicePack.open(VoicePackStore(
+                modelsRoot: try AppPaths(root: world.harness.root).models(),
+                downloader: world.harness.downloader, memory: 16 << 30
+            ))
+            await state.voicePack.refresh()
+            state.dismissWhatsNewCard()
+            let stage = try await show(world, look)
+            let name = "home-cards-\(language.rawValue)"
+            state.voiceLockEnabled = false
+            try await see("\(name)-off", on: stage) { $0.go(to: .home) }
+            #if arch(arm64)
+            XCTAssertTrue(state.showsReadsMyLipsSetting)
+            try await see("\(name)-asks", on: stage) { $0.asksAboutLips = true }
+            stage.change { $0.asksAboutLips = false }
+            XCTAssertFalse(state.turnOnLips())
+            try await wait("half of it is here") { state.voicePack.download(of: state.fetchedForLips).received > 0 }
+            try await see("\(name)-comes", on: stage)
+            world.harness.screenCameraPermission = .denied
+            state.refreshScreenRecordingPermissions()
+            try await see("\(name)-no-camera", on: stage)
+            #endif
+        }
+    }
+
+    /// A microphone at 25%: its control in Settings, what Home says after a take in which
+    /// nobody was heard, and the same beside the whisper lesson.
+    func testALowMicrophone() async throws {
+        let looks = [
+            (AppLanguage.english, Look(size: Look.wide, isDark: false)), (.english, Look(size: Look.narrow, isDark: true)),
+            (.russian, Look(size: Look.narrow, isDark: false)), (.german, Look(size: Look.narrow, isDark: false)),
+            (.hebrew, Look(size: Look.wide, isDark: true)),
+        ]
+        for (language, look) in looks {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let level = MicrophoneLevel(device: "mic", position: 0.25, decibels: -6, isBuiltIn: true, canBeSet: true)
+            world.state.microphoneLevelDriver = FakeMicrophoneLevel(level)
+            let stage = try await show(world, look)
+            let name = "low-microphone-\(language.rawValue)"
+            try await see("\(name)-settings", on: stage) { $0.openSettings(.dictation, at: .microphone) }
+            try await see("\(name)-lesson", on: stage) {
+                world.state.pendingVoiceLockExtraMark = .whispered
+                $0.go(to: .teachVoice)
+            }
+            stage.change { $0.go(to: .home) }
+            try await stage.settle(for: false)
+            world.state.takeLevel = level
+            let notice = try XCTUnwrap(world.state.explainSilence(nil, .other))
+            world.state.notify(notice)
+            try await see("\(name)-home", on: stage)
+        }
+    }
+
+    func testTryNewThingsEarlyInSettings() async throws {
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .russian))
+            let name = "settings-early-\(language.rawValue)"
+            try await see("\(name)-off", on: stage) { $0.open(.setting(.tryEarly)) }
+            world.state.early.isOn = true
+            try await see("\(name)-on", on: stage)
         }
     }
 
@@ -810,12 +996,52 @@ final class WindowPicturesTests: XCTestCase {
 private struct Look {
     static let wide = NSSize(width: 1_280, height: 800)
     static let narrow = NSSize(width: 760, height: 640)
+    /// What `RambleWindow` asks for at least, and the strip of the window's
+    /// buttons above it. No person can pull it smaller.
+    static let smallest = NSSize(width: 620, height: 560 + WindowSize.bar)
 
     let size: NSSize
     let isDark: Bool
 
     var isNarrow: Bool { size.width < WindowShape.narrow }
     var name: String { "\(Int(size.width))-\(isDark ? "dark" : "light")" }
+}
+
+private extension WindowModel {
+    /// Right to this scene of the walk around Ramble.
+    func walk(to scene: AroundScene) {
+        if page != .welcome { go(to: .welcome) }
+        welcomeStage = .around
+        around = AroundWalk(at: scene)
+    }
+}
+
+/// Somebody says hello to it for as long as it is open. The sound is a sine
+/// wave, and no microphone of this Mac is asked.
+private final class TalkingMicrophone: MeetingAudioSource, @unchecked Sendable {
+    private let lock = NSLock()
+    private var timer: (any DispatchSourceTimer)?
+    var isOpen: Bool { lock.withLock { timer != nil } }
+    var deviceName: String? { nil }
+
+    func start(
+        onBlock: @escaping @Sendable (MeetingAudioBlock) -> Void,
+        onFailure _: @escaping @Sendable (MeetingSourceFailure) -> Void
+    ) throws {
+        let hello = (0..<800).map { 0.3 * sin(Float($0) * 2 * .pi * 200 / 16_000) }
+        let timer = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
+        timer.schedule(deadline: .now(), repeating: .milliseconds(50))
+        timer.setEventHandler { onBlock(MeetingAudioBlock(hostNanoseconds: nil, samples: hello)) }
+        lock.withLock { self.timer = timer }
+        timer.activate()
+    }
+
+    func stop() {
+        lock.withLock {
+            timer?.cancel()
+            timer = nil
+        }
+    }
 }
 
 /// One window far outside the screen, and what is seen in it.

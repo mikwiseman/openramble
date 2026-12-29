@@ -413,16 +413,9 @@ public enum DraftHoldRule {
         switch reason {
         case .bystanderSuspect:
             return L10n.tr("Your voice wasn't heard. Not pasted.")
-        case .borderlineSimilarity:
-            return L10n.tr("Your voice wasn't clear enough. Held for review.")
-        case .shortUtteranceUncertain:
-            return L10n.tr("Short take wasn't confirmed as your voice. Held for review.")
-        case .unverifiedWhisper:
-            return L10n.tr("Whispered take wasn't confirmed as your voice. Held for review.")
-        case .microphoneChanged:
-            return L10n.tr("Microphone changed and voice wasn't confirmed. Held for review.")
-        case .veryQuietAmbiguous:
-            return L10n.tr("Quiet take wasn't confirmed as your voice. Held for review.")
+        // Why Ramble doubts is its own affair. What to know is the same each time.
+        case .borderlineSimilarity, .shortUtteranceUncertain, .unverifiedWhisper, .microphoneChanged, .veryQuietAmbiguous:
+            return L10n.tr("Ramble isn’t sure that was you. Not pasted.")
         }
     }
 }

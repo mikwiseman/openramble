@@ -10,6 +10,7 @@ SMOKE_SCRIPT="$REPOSITORY_ROOT/scripts/smoke-installed-artifact.sh"
 NETWORK_SCRIPT="$REPOSITORY_ROOT/scripts/check-network-surface.sh"
 RELEASE_DOC="$REPOSITORY_ROOT/docs/release.md"
 CI_WORKFLOW="$REPOSITORY_ROOT/.github/workflows/ci.yml"
+PROOF_SCRIPT="$REPOSITORY_ROOT/scripts/ci/proof.py"
 APP_ENTITLEMENTS="$REPOSITORY_ROOT/apps/macos/OpenRamble/OpenRamble.entitlements"
 
 fail_test() {
@@ -37,6 +38,19 @@ for required_gate in \
 do
   grep -Fq -- "$required_gate" "$RELEASE_SCRIPT" \
     || fail_test "release safety gate disappeared: $required_gate"
+done
+
+# Tests are not repeated when CI was green for exactly these files. That is only
+# true while the proof is asked for, the compiler is the same one, and the shared
+# core and the image are still made anew.
+for proof_gate in \
+  'python3 scripts/ci/proof.py missing "$HEAD_SHA"' \
+  './scripts/ci/xcode.sh --check' \
+  'FFI_REBUILD=1 ./scripts/build-ffi.sh' \
+  'swift test --package-path Packages/LocalASR'
+do
+  grep -Fq -- "$proof_gate" "$RELEASE_SCRIPT" \
+    || fail_test "a release no longer proves that its code was tested: $proof_gate"
 done
 
 if grep -Fq 'REUSE_VERIFIED_ARTIFACT' "$RELEASE_SCRIPT"; then
@@ -83,6 +97,7 @@ done
 
 for mounted_artifact_gate in \
   'hdiutil attach "$ARTIFACT"' \
+  '"$LSREGISTER" -u' \
   '-readonly' \
   'Unexpected top-level DMG entry:' \
   'EXPECTED_DMG_NAME="$EXPECTED_APP_NAME-$EXPECTED_VERSION.dmg"' \
@@ -113,7 +128,7 @@ arch_runs=$(grep -Fc '/usr/bin/arch -"$architecture"' "$SMOKE_SCRIPT" || true)
 if grep -Eq 'arch -x86_64|arch -arch x86_64' "$SMOKE_SCRIPT"; then
   fail_test "the artifact check runs Intel code under Rosetta"
 fi
-grep -Fq '"Intel Mac"' scripts/release.sh \
+grep -Fq '"Intel Mac": "intel"' "$PROOF_SCRIPT" && grep -Fq 'for part in intel lesson-helper; do' "$RELEASE_SCRIPT" \
   || fail_test "a release no longer requires the Intel Mac job"
 grep -Fq 'name: Intel Mac' .github/workflows/ci.yml \
   || fail_test "CI no longer runs the Intel half on an Intel Mac"
@@ -134,7 +149,7 @@ grep -Fq 'sign --identifier "$LESSONS_IDENTIFIER" "$LESSONS"' "$BUILD_SCRIPT" \
   || fail_test "build-dmg.sh does not sign the lesson helper with its own identifier"
 grep -Fq 'REQUIRE_LESSON_HELPER="$LESSON_HELPER"' "$RELEASE_SCRIPT" \
   || fail_test "release.sh no longer asks whether the lesson helper is in the image"
-grep -Fq '"Lesson helper"' "$RELEASE_SCRIPT" \
+grep -Fq '"Lesson helper": "lesson-helper"' "$PROOF_SCRIPT" \
   || fail_test "a release no longer requires the tests of the lesson helper"
 
 grep -Fq 'Checking the recognition engine...' "$NETWORK_SCRIPT" \
@@ -150,6 +165,10 @@ grep -Fq 'APP_NAME="OpenRamble"' "$RELEASE_SCRIPT" \
   || fail_test "release.sh still publishes the old product name"
 grep -Fq 'DMG_BASENAME="OpenRamble"' "$BUILD_SCRIPT" \
   || fail_test "production DMG still uses the old product name"
+grep -Fq 'grep -qa uniffi_bindgen "$binary"' "$BUILD_SCRIPT" \
+  || fail_test "build-dmg.sh no longer keeps the generator of the bridge out of the app"
+grep -Fq 'DEAD_CODE_STRIPPING: YES' "$PROJECT_YML" \
+  || fail_test "the app would carry the code that nothing calls again"
 grep -Fq './scripts/smoke-installed-artifact.sh "$DMG_PATH"' "$BUILD_SCRIPT" \
   || fail_test "build-dmg.sh does not mount and smoke the DMG it just created"
 grep -Fq 'A notarized build requires recognition with network denied.' "$BUILD_SCRIPT" \
@@ -180,11 +199,11 @@ if grep -Fq 'codesign --force "${CODESIGN_KEYCHAIN_ARGS[@]}"' "$BUILD_SCRIPT"; t
   fail_test "legacy Developer ID codesign still expands an empty keychain array under nounset"
 fi
 
-# The second recognizer for English may be in a build for one Mac, never in a
-# public one, and nobody has to remember that: both scripts look for it.
-grep -Fq '[[ ! -e Packages/CohereEar/CohereEar.xcframework && "${WITH_ENGLISH_HELPER:-0}" != "1" ]]' "$RELEASE_SCRIPT" \
-  || fail_test "release.sh would publish the second recognizer for English"
-grep -Fq 'elif [[ -e Packages/CohereEar/CohereEar.xcframework ]]; then' "$BUILD_SCRIPT" \
-  || fail_test "build-dmg.sh takes the second recognizer for English without being asked"
+# transcribe.cpp may be in an early version, never in a normal one, and nobody has
+# to remember that: both scripts look for it.
+grep -Fq '[[ ! -e Packages/CohereEar/CohereEar.xcframework && "${WITH_TRANSCRIBE_CPP:-0}" != "1" ]]' "$RELEASE_SCRIPT" \
+  || fail_test "release.sh would publish transcribe.cpp"
+grep -Fq 'elif [[ -z "${FROM_APP:-}" && -e Packages/CohereEar/CohereEar.xcframework ]]; then' "$BUILD_SCRIPT" \
+  || fail_test "build-dmg.sh takes transcribe.cpp without being asked"
 
 printf 'PASS: autonomous release keeps machine-verifiable artifact gates\n'

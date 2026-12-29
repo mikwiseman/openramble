@@ -130,12 +130,7 @@ pub enum ShortRecordingOutcome {
 pub struct DurationPolicy;
 
 impl DurationPolicy {
-    /// Below this there is nothing to recognize.
-    ///
-    /// The engine refuses recordings under 300 ms, but that is not the only
-    /// reason: someone who pressed and instantly released simply changed their
-    /// mind, and showing them a recognition error would frighten them for no
-    /// reason.
+    /// Minimum for live recognition. Shorter audio may still belong in History.
     pub const MINIMUM_SECONDS: f64 = 0.35;
 
     /// How long a hold must last before an empty recording stops being a change

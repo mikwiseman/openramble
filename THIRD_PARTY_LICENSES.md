@@ -316,6 +316,22 @@ OpenRamble's own engine (`engine/include/ore_ear.h`).
   SOFTWARE.
 ```
 
+### Two small files for whispers beside people (Mac)
+
+`aim-at-me.bin` aims a MacBook's three microphones at the person in front of it.
+`whisper-owner.bin` tells whose whisper it is. Both are inside the application,
+were made by WaiWai, LLC from the recordings below, and begin from no model of
+anybody else. We cut the recordings into short pieces, computed whispers out of
+some of them and played them in simulated rooms. We distribute no training
+audio. The datasets come as is, without warranties, and their creators do not
+endorse OpenRamble.
+
+- `aim-at-me.bin`: LibriSpeech, "train-clean-100", by Vassil Panayotov, Guoguo
+  Chen, Daniel Povey and Sanjeev Khudanpur, https://www.openslr.org/12
+  (CC BY 4.0)
+- `whisper-owner.bin`: English recordings of Mozilla Common Voice 22 (CC0 1.0).
+  It judges voice marks of the speaker model listed below.
+
 ### Parakeet TDT 0.6B v3 Hebrew, GGUF conversion (optional)
 
 Optional Hebrew speech model, downloaded on the Mac only when the user clicks
@@ -367,7 +383,9 @@ The dependency is pinned immutably:
 
 The Swift/Kotlin bindings and shared text, sync, history, game and page logic
 (`core/ramble-ffi`, linked into the Mac, iPhone and Android apps) also compile
-these Rust crates (exact versions in `Cargo.lock`):
+these Rust crates (exact versions in `Cargo.lock`). The licence texts of all of
+them, and of the crates that they bring along, are in
+`Contents/Resources/Rust-LICENSES.txt` inside the Mac app bundle:
 
 | Component | Version | License | Purpose |
 |---|---|---|---|
@@ -503,25 +521,27 @@ The Mac app bundle and its **All licenses…** viewer include `LICENSE`,
 `lessons-LICENSES.txt`.
 
 The Mac app's optional English helper model runs in OpenRamble's own engine
-(`engine/include/ore_scribe.h`, `OreScribeReader.swift`), or optionally on
-transcribe.cpp built from source with the patches in
-`Packages/CohereEar/patches` via `scripts/build-cohere-ear.sh` (Apple silicon
-only; builds without that script omit transcribe.cpp and use OpenRamble's own
-engine).
+(`engine/include/ore_scribe.h`, `OreScribeReader.swift`). Early versions for
+Apple silicon also carry transcribe.cpp, built from source with the patches in
+`Packages/CohereEar/patches` via `scripts/build-cohere-ear.sh`, for another
+Russian model (`TheWhisperEar.swift`). Builds without that script omit it.
 
 | Component | Version | License | Purpose |
 |---|---|---|---|
 | [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) | 0.6.0, `fcdf11ce393741db1bf7a84c9d3b6d74c6684866` | MIT | Reading the clip |
 | [ggml](https://github.com/ggml-org/ggml), as transcribe.cpp carries it | 1.1.0, `2ca32666e16586ff4e8008b8c92f2e534b8e4f51` | MIT | Computing on the graphics processor |
+| [miniz](https://github.com/richgel999/miniz), as transcribe.cpp carries it | 3.1.1, `d10b03cc73475af673df40f06e5cefd1d5f940d9` | MIT | How often a text repeats itself, for the Whisper family |
 
 transcribe.cpp: Copyright (c) 2026 The transcribe.cpp authors. ggml: Copyright
 (c) 2023-2026 The ggml authors. In ggml, the matrix products of tinyBLAS:
-Copyright 2024 Mozilla Foundation, and YaRN: Copyright (c) 2023 Jeffrey Quesnelle
-and Bowen Peng. In transcribe.cpp, the Unicode helpers come from llama.cpp:
-Copyright (c) 2023-2026 The ggml authors, and the segments of speech from Silero
-VAD: Copyright (c) 2020-present Silero Team. Each of them comes under the MIT
-terms printed above. The exponential and the logarithms that place the words
-follow [SLEEF](https://github.com/shibatch/sleef), Copyright Naoki Shibata and
+Copyright 2024 Mozilla Foundation, and YaRN: Copyright (c) 2023 Jeffrey
+Quesnelle and Bowen Peng. In transcribe.cpp, the Unicode helpers come from
+llama.cpp: Copyright (c) 2023-2026 The ggml authors, and the segments of speech
+from Silero VAD: Copyright (c) 2020-present Silero Team. miniz: Copyright
+2013-2014 RAD Game Tools and Valve Software, Copyright 2010-2014 Rich Geldreich
+and Tenacious Software LLC. Each of them comes under the MIT terms printed
+above. The exponential and the logarithms that place the words follow
+[SLEEF](https://github.com/shibatch/sleef), Copyright Naoki Shibata and
 contributors, Boost Software License 1.0.
 
 ## Data bundled with the applications
@@ -925,6 +945,73 @@ revision, exact byte count, and SHA-256 checksum are not confirmed.
   `3b61bd280664e5bbb7f4e8cc14b042b89cf1c3b6cbaf6b487fac32fa404cdfd1`): the
   optional Russian model above in 4 bits, manual only, in `Models/SecondEar/`.
 
+### Another Russian model (TheWhisper large-v3-turbo, GGUF conversion)
+
+An experiment for Apple silicon Macs, instead of the optional Russian model above,
+in builds with transcribe.cpp only (`TheWhisperEar.swift`). Base weights are
+[`TheStageAI/thewhisper-large-v3-turbo`](https://huggingface.co/TheStageAI/thewhisper-large-v3-turbo)
+by TheStage AI, [CC BY 4.0](licenses/CC-BY-4.0.txt), the file `model.safetensors`
+of 1 December 2026, made from OpenAI's Whisper large-v3-turbo (MIT, Copyright (c)
+2022 OpenAI). Changed here: converted to GGUF and packed to 8 bits with
+transcribe.cpp's own programs. TheStage AI doesn't endorse OpenRamble.
+
+- `second-ear-ru-thewhisper-Q8_0.gguf` (`886385216` bytes, SHA-256
+  `d0e2ee6068e846106e324320b5755a9d33c15cb9d439b689cb71a2120e4d9cae`):
+  downloaded only when somebody switches it on, from
+  <https://huggingface.co/mikwiseman/openramble-second-ear-russian-thewhisper>
+  or the GitHub release `models-d0e2ee60`.
+
+### Lip reader (FLARE)
+
+An experiment in early versions, for Apple silicon Macs with 16 GB of memory. It
+reads an English whisper from the camera (`OreLipsReader.swift`).
+
+- Original work: FLARE by Jing-Xuan Zhang, Genshun Wan, Jianqing Gao, Jia Pan,
+  Yumei Zhang and Lichen Zhang (Shaanxi Normal University, iFLYTEK Research, and
+  the Key Laboratory of Intelligent Computing and Service Technology for Folk
+  Song), <https://arxiv.org/abs/2610.19559>. Code:
+  <https://github.com/jxzhanggg/FLARE>, MIT License, Copyright (c) 2026
+  Jing-Xuan Zhang. Weights: <https://huggingface.co/Anony94/FLARE-checkpoints>,
+  marked MIT, revision `4274a85d71186eda7ac425e13e0de27596b3265a`.
+- Taught by its makers with about 4966 hours of video. About a third of them come
+  from two collections that their owners give out for non-commercial academic
+  research only: LRS2 (BBC) and AVYT-talking. The others are LRS3 and
+  AVSpeech (CC BY 4.0) and VoxCeleb2 (CC BY-SA 4.0), with noises from MUSAN
+  (CC BY 4.0). None of these videos is in the file.
+- Changed by us: the half-precision copy that Speechless
+  (<https://github.com/andytyler/speechless>) makes of the weights was rounded to
+  8 bits and put into one file for the engine. No weight was trained further.
+  The makers of FLARE don't endorse OpenRamble.
+- `lips.gguf` (`429905088` bytes, SHA-256
+  `5f5d13986d2175a6d869bb90d6fe9ac8bd08a7ddcbdb2fd598feb9f208aa61c2`):
+  downloaded only when somebody switches on "Read my lips" and presses
+  Download, from <https://huggingface.co/mikwiseman/openramble-lip-reader> or
+  the GitHub release `models-5f5d1398`.
+
+```
+  MIT License
+
+  Copyright (c) 2026 Jing-Xuan Zhang
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+```
+
 ### Other files for the English model
 
 Other packings of the optional English model above, and add-ons for it.
@@ -934,8 +1021,8 @@ Other packings of the optional English model above, and add-ons for it.
   `9274849f28f7bd3bf2bdef9e1ff19f15118e5f428c128052cabe6071c383a4f6`, also
   accepted on Windows and Linux as `cohere2-q3s.gguf`) and
   `second-ear-en-Q8_0.gguf` (`2352361856` bytes, SHA-256
-  `5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca`, Mac
-  `transcribe.cpp` builds only).
+  `5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca`, for
+  tests with `transcribe.cpp` only).
 - Manual-only English camera sidecars pinned in `EnglishEyesFiles.swift`:
   `second-ear-en-eyes.ormouth` (`13057216` bytes, SHA-256
   `06e73072d9f92c38479144c751642c8c46c94bf4d5166ee8c9d2f14097baba9c`) and
@@ -969,11 +1056,11 @@ counts, and SHA-256 checksums not confirmed):
 - Externally built personal mouth reader `LipSums/own-<12hex>.eyes`
   (`OwnEyes.swift`, named from the first 12 hex characters of the base
   `mouth.eyes` SHA-256): neither created, bundled, nor downloaded by Ramble.
-- Developer lip reader path (`OreLipsReader.swift`): accepts a local GGUF of
-  Fairseq's FLARE decoder with embedded `dict.wrd.txt` and SentencePiece
-  `spm.model`.
+- Developer lip reader path (`OreLipsReader.swift`): opens the "Lip reader
+  (FLARE)" above from a path a developer gives instead of the downloaded one.
 - Upstream base models, training datasets, copyright holders, and final
-  licenses for all files in this group: not confirmed.
+  licenses for `mouth.eyes`, `mouth-i8.orhint`, `mouth.ormine` and
+  `ore_sync.bin`: not confirmed.
 
 ### "Learn my voice" downloads (inactive in 0.72)
 

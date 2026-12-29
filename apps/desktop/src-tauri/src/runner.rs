@@ -60,6 +60,7 @@ type Look = Box<dyn Fn() -> Option<Target> + Send + Sync>;
 /// A dictation whose key is up, on its way to its words.
 struct Over {
     ended: Ended,
+    suggest_longer_hold: bool,
     /// How long the microphone was open.
     recorded: Option<Duration>,
     /// Its microphone was unplugged.
@@ -297,20 +298,25 @@ impl Runner {
     pub fn key_up(self: &Arc<Self>, after: Duration) {
         let released = Instant::now();
         let _take = self.take();
-        let tap = {
+        let (tap, pressed) = {
             let mut key = self.key();
             if key.hands_free {
                 return;
             }
             let opened_a_take = key.recording_since.is_some() && key.undecided.is_none();
-            (opened_a_take && !after.is_zero()).then(|| {
+            let tap = (opened_a_take && !after.is_zero()).then(|| {
                 key.presses += 1;
                 key.tapped = Some(key.presses);
                 key.presses
-            })
+            });
+            (tap, key.pressed_at.filter(|_| opened_a_take))
         };
+        let suggest_longer_hold = pressed.is_some_and(|at| {
+            self.dictation
+                .should_suggest_longer_hold(released.duration_since(at))
+        });
         let Some(tap) = tap else {
-            return self.finish_at(released);
+            return self.finish_at(released, suggest_longer_hold);
         };
         let this = Arc::clone(self);
         std::thread::spawn(move || {
@@ -319,9 +325,14 @@ impl Runner {
             if this.key().tapped != Some(tap) {
                 return;
             }
-            // Nobody pressed again. A tap is too short to have said anything.
+            // Only now do we know the press wasn't part of a double tap.
             this.key().clear();
             this.dictation.cancel();
+            if suggest_longer_hold {
+                this.after().owed.get_or_insert(Block::Ending {
+                    ending: crate::take::Ending::TooShort,
+                });
+            }
             this.show_what_is_left();
         });
     }
@@ -422,10 +433,10 @@ impl Runner {
     /// The take is over: close the microphone, and have it turned into words.
     /// Called with the take held.
     fn finish_take(&self) {
-        self.finish_at(Instant::now());
+        self.finish_at(Instant::now(), false);
     }
 
-    fn finish_at(&self, released: Instant) {
+    fn finish_at(&self, released: Instant, suggest_longer_hold: bool) {
         let (was_tap, pressed_at, recorded, target) = {
             let mut key = self.key();
             key.tapped = None;
@@ -455,6 +466,7 @@ impl Runner {
             ended: self
                 .dictation
                 .end_at(pressed_at.elapsed(), target, released),
+            suggest_longer_hold,
             recorded,
             is_lost,
         };
@@ -483,6 +495,11 @@ impl Runner {
             .unwrap_or_else(|_| Outcome::Failed("The dictation could not be written down.".into()));
         let outcome = heard(outcome, over.recorded);
         report(&outcome);
+        if over.suggest_longer_hold && !over.is_lost && outcome == Outcome::DroppedSilently {
+            return Block::Ending {
+                ending: crate::take::Ending::TooShort,
+            };
+        }
         let ending = Block::after(&outcome, None, self.hotkey());
         if over.is_lost {
             ending.without_its_microphone()
@@ -1067,6 +1084,36 @@ mod tests {
         // Too late for a second press.
         runner.key_down(true, None, Instant::now());
         assert!(!runner.is_hands_free());
+    }
+
+    #[test]
+    fn a_short_take_with_sound_waits_for_a_possible_second_press() {
+        for (held, wait, hands_free) in [
+            (300, WINDOW, false),
+            (300, Duration::from_secs(5), true),
+            (400, Duration::ZERO, false),
+        ] {
+            let (runner, _) = runner_with_a_take();
+            runner
+                .dictation
+                .record_with(Capture::that_heard(&[0.1; 4_800]));
+            runner.key().pressed_at = Some(Instant::now() - Duration::from_millis(held));
+            runner.key_up(wait);
+            if hands_free {
+                runner.key_down(true, None, Instant::now());
+                runner.stop_hands_free(None);
+                assert_eq!(runner.block(), Block::Hidden);
+            } else {
+                until("the tap to end", || runner.key().recording_since.is_none());
+                let _take = runner.take();
+                assert_eq!(
+                    runner.block(),
+                    Block::Ending {
+                        ending: Ending::TooShort
+                    }
+                );
+            }
+        }
     }
 
     /// Holding stays what it was: the release ends the take there and then.

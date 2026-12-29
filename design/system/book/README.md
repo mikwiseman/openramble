@@ -20,11 +20,11 @@ Everything a person can do is one of five things, and each looks like only one o
 | Go somewhere | A row | `SideList` |
 | Look at it another way | A text tab | `TextTabs` |
 
-There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, steppers, chips, toolbars, accordions, or links in the middle of a text. What seems to need one is an underlined word with a menu, or is not needed.
+There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, steppers, chips, toolbars, accordions, or links in the middle of a text. What seems to need one is an underlined word with a menu, or is not needed. The one slider is the level of the microphone (Mac): it is the Mac's own control, and stands where a person whispers.
 
 ## Where things stand
 
-- The window is `ground` with one `sheet` on it, `window-margin` from the edge, with corners of `sheet-round`. Nothing lies on the sheet but the one card on Home (`NeedCard`), and a menu while it is open. No cards in cards.
+- The window is `ground` with one `sheet` on it, `window-margin` from the edge, with corners of `sheet-round`. Nothing lies on the sheet but the cards on Home (`NeedCard`, and on the Mac the two switches with a picture), and a menu while it is open. No cards in cards.
 - Left: the search, three places (Home, Dictionary, Settings), everything that was said, and Record at the foot. Right: one page.
 - On a page the words are above and the voice is below. The sound, the reeds and the days always stand at the foot.
 - Words begin `page-side` from the edge of the sheet and `page-top` from its top, and are read no wider than `page-most`.
@@ -63,8 +63,19 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 ## What moves
 
 - The reeds move with the voice. A button goes down by one point. What comes, comes within a quarter of a second from 4 points below, and what goes is gone in a fifth. That is all.
-- Nothing moves at rest: no pulse, no shimmer, no loop. Only where a page waits for a voice a light breeze goes through the reeds.
+- Nothing moves at rest: no pulse, no shimmer, no loop. Only where a page waits for a voice a light breeze goes through the reeds. The two pictures on Home move for three seconds: when they come, when their switch is pressed and when the pointer comes to them.
 - With Reduce Motion everything is where it ends up, or fades. The reeds stand still, and the sun says how loud it is.
+
+## The first minutes
+
+- Five short steps: hello, the microphone, the cursor, the first sentence, and the same in a whisper. Everything else is found where it lives: Voice Lock and the lips on Home, the rest in Settings.
+- They are played, not read. A scene asks for one thing, and the field at the foot answers. No page lists features, and none only explains.
+- One line says what to do. When a try brought no words, the same line says why and what helps. The next press stands in one place through all of it, with Skip beside it, in front of the reeds and never behind them.
+- macOS is asked for a permission in the scene that needs it. What waits for the speech model comes later, and nobody watches a download.
+- Words that nobody wanted go with the wind: they lift, fly off the way the line is read, and the others move together (`WindWords`). It is how Voice Lock and the lips are shown, everywhere.
+- Nobody is drawn there: no faces, no animals, no guests. The sun and the wind of a voice are only ever real.
+- Whispering is no mode and has no switch. It is only shown.
+- **Show me around** plays it again and changes nothing.
 
 ## Signs
 
@@ -82,8 +93,9 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 
 ## Never
 
-- A second window, a wizard, a tour, a tooltip that teaches, a banner, a "New" badge, a dot that wants to be clicked.
+- A second window, a wizard, a tour of arrows and bubbles, a tooltip that teaches, a banner, a "New" badge, a dot that wants to be clicked.
 - A dashboard: tiles of numbers, axes, rings, percentages of a goal.
 - Glass under words, glass on glass, gradients behind text, blurred decoration.
 - Something that looks as if it can be pressed and cannot.
-- A picture of a voice that nobody spoke.
+- A picture of a voice that nobody spoke. Only the two small ones on Home may show what their switch does: in ink, and without the sun.
+- Faces, animals and other cartoons. What has to be drawn is made of Ramble's own reeds.

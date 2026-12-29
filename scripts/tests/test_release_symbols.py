@@ -1,4 +1,5 @@
 """A real Mach-O / dSYM pair proves archival and mismatch rejection."""
+import importlib.util
 import json
 import plistlib
 from pathlib import Path
@@ -8,6 +9,13 @@ import unittest
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def script():
+    spec = importlib.util.spec_from_file_location('symbols', ROOT / 'scripts/archive-release-symbols.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class ReleaseSymbolsTests(unittest.TestCase):
@@ -22,6 +30,14 @@ class ReleaseSymbolsTests(unittest.TestCase):
     def test_manual_publish_instructions_include_symbols(self):
         instructions = (ROOT / 'scripts/release.sh').read_text().split('cat <<TEXT')[-1]
         self.assertIn('"$HOME/.openramble/release-symbols/OpenRamble-$VERSION-symbols.zip"', instructions)
+
+    def test_many_early_versions_share_one_version(self):
+        name = script().file_name
+        self.assertEqual(name('0.73.0', '154'), 'OpenRamble-0.73.0-symbols.zip')
+        self.assertEqual(name('0.73.0', '153.2'), 'OpenRamble-0.73.0-153.2-symbols.zip')
+        for version, build in [('0.73', '154'), ('0.73.0', '153.2.1'), ('0.73.0', '')]:
+            with self.assertRaises(ValueError):
+                name(version, build)
 
     def test_exact_binary_and_symbols_survive_build_cleanup(self):
         with tempfile.TemporaryDirectory() as temporary:

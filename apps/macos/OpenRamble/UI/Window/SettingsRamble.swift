@@ -346,7 +346,7 @@ struct SpeechModelRow: View {
                 }
             }
             ForEach(state.secondEars.shown, id: \.self) { LanguageModelRow(state: state, language: $0) }
-            // One row for the files behind "Only me" and "Also read my lips".
+            // One row for the files behind "Only me" and "Read my lips".
             if state.voicePack.summary.showsInModelsList {
                 VoicePackRow(controller: state.voicePack)
             }
@@ -391,7 +391,7 @@ private struct VoicePackRow: View {
                 RowProgress(name: plan.title, fraction: progress, label: plan.progressLabel)
             }
             if let action = plan.action {
-                Button(action.title) { perform(action) }
+                Button(action.title) { controller.perform(action) }
                     .buttonStyle(.pill)
             }
             if plan.isReady && plan.progress == nil && plan.action == nil {
@@ -415,17 +415,12 @@ private struct VoicePackRow: View {
             Button(L10n.tr("Remove"), role: .destructive) { controller.removeInstalled() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.mac(
-                "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
-                String(plan.removableMegabytes)
-            ))
-        }
-    }
-
-    private func perform(_ action: VoicePackRowPlan.Action) {
-        switch action {
-        case .download, .retry: controller.installMissing()
-        case .cancel: controller.cancelInstall()
+            Text(plan.comesBack
+                ? L10n.mac(
+                    "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
+                    String(plan.removableMegabytes)
+                )
+                : L10n.tr("Dictation keeps working without it."))
         }
     }
 }
@@ -605,6 +600,60 @@ struct UpdatesRow: View {
     }
 }
 
+/// The switch for early versions, and under it what there is to try. Everything
+/// about it stands here and nowhere else.
+struct EarlyRow: View {
+    var state: AppState
+    var experiments = Experiment.all
+    /// As it was when the page opened: no row goes away under the pointer.
+    @State private var opened: [Experiment]?
+
+    var body: some View {
+        let title = Setting.tryEarly.title, rows = opened ?? state.early.rows(of: experiments)
+        if EarlyAccess.isOffered {
+            VStack(alignment: .leading, spacing: 0) {
+                SwitchRow(
+                    title: title, hint: state.early.hint(rows: rows), isOn: state.binding(\.early.isOn)
+                )
+                ForEach(rows.filter { state.early.isOn || $0.isForEverybody }) { experiment in
+                    SwitchRow(
+                        title: experiment.title(nil), hint: experiment.sentence(nil), isOn: isTrying(experiment)
+                    )
+                }
+                if state.early.isOn {
+                    SettingRow(
+                        title: L10n.mac("What worked, what didn’t?"),
+                        hint: L10n.mac("You write it and send it yourself. Ramble sends nothing")
+                    ) {
+                        // A name, the same in every language.
+                        Button(action: openForm) { Text(verbatim: "GitHub") }.buttonStyle(.pill)
+                        Button(L10n.tr("Email"), action: openLetter).buttonStyle(.pill)
+                    }
+                }
+            }
+            .onAppear { opened = state.early.rows(of: experiments) }
+        } else {
+            SettingRow(title: title) { RowFact(L10n.tr("Unavailable on this Mac")) }
+        }
+    }
+
+    private func isTrying(_ experiment: Experiment) -> Binding<Bool> {
+        Binding(get: { state.isTrying(experiment) }, set: { state.early.choices[experiment.id] = $0 })
+    }
+
+    private func openForm() {
+        NSWorkspace.shared.open(EarlyFeedback.form(version: VersionRow.number))
+    }
+
+    private func openLetter() {
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        NSWorkspace.shared.open(EarlyFeedback.letter(
+            version: VersionRow.number, system: "\(system.majorVersion).\(system.minorVersion)",
+            early: state.early, experiments: experiments
+        ))
+    }
+}
+
 struct VersionRow: View {
     @ObservedObject var updater: SparkleUpdater
     @State private var isCopied = false
@@ -613,7 +662,7 @@ struct VersionRow: View {
     var body: some View {
         SettingRow(title: Setting.version.title) {
             Button(action: copy) {
-                Text(isCopied ? L10n.tr("Version copied") : number)
+                Text(isCopied ? L10n.tr("Version copied") : Self.number)
                     .written(WindowType.text, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                     .contentShape(.rect)
             }
@@ -632,7 +681,7 @@ struct VersionRow: View {
         Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "?"
     }
 
-    private var number: String { "\(Self.value("CFBundleShortVersionString")) (\(Self.value("CFBundleVersion")))" }
+    static var number: String { "\(Self.value("CFBundleShortVersionString")) (\(Self.value("CFBundleVersion")))" }
 
     private var sentence: String {
         L10n.tr("Version %@ (%@)", Self.value("CFBundleShortVersionString"), Self.value("CFBundleVersion"))
@@ -702,9 +751,11 @@ struct ReportRow: View {
 }
 
 struct HowItWorksRow: View {
+    var state: AppState
+
     var body: some View {
         SettingRow(title: Setting.howItWorks.title) {
-            Button(L10n.mac("Show me")) { NSWorkspace.shared.open(RambleLinks.guide) }.buttonStyle(.pill)
+            Button(L10n.mac("Show me around")) { state.startOnboardingReplay() }.buttonStyle(.pill)
         }
     }
 }
@@ -767,7 +818,7 @@ struct Credits: View {
     var namesTheTeacher: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             line(L10n.tr("Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT."))
             line(L10n.tr("OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0."))
             line(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
@@ -784,9 +835,15 @@ struct Credits: View {
                 if extraModels.contains(.russianHelper) {
                     line(L10n.mac("The optional Russian model is GigaAM Multilingual v2 © Giga, licensed under MIT. We taught it to follow one voice, and made it smaller."))
                 }
+                if extraModels.contains(.otherRussianHelper) {
+                    line(L10n.mac("The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller."))
+                }
                 if extraModels.contains(.cleaner) {
                     line(L10n.mac("The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)."))
                 }
+            }
+            if extraModels.contains(.lipReader) {
+                line(L10n.mac("The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller."))
             }
             line(L10n.mac("Bundled word lists use FineWeb-2 (ODC-By 1.0), Habr Q&A and Wikidata (CC0 1.0), YODAS (CC BY 3.0), Common Voice (CC0 1.0), Google FLEURS (CC BY 4.0), Russian LibriSpeech, SCOWL, eyo-kernel, models.dev, LiteLLM, npm-high-impact (MIT), and CMUdict (BSD-2-Clause)."))
             line(L10n.mac("Bundled sound loops use DEMAND and Josh Woodward (CC BY 4.0), Freesound (CC0 1.0), LibriVox, and US Marine Band (public domain). The app also uses transcribe.cpp, ggml, and MLX Swift (MIT), Swift Numerics (Apache 2.0), and UniFFI (MPL-2.0)."))

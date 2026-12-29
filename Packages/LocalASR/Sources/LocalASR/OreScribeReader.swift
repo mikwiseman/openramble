@@ -1,4 +1,5 @@
 #if os(macOS)
+import DictationCore
 import Foundation
 import ORE
 
@@ -239,6 +240,13 @@ final class OreScribeReader: CohereReader {
     }
     var writesClean: Bool { ore_scribe_model_writes_clean(model) != 0 }
     func setClean(_ clean: Bool) { ore_scribe_set_clean(scribe, clean ? 1 : 0) }
+    private var language: String? = "en"
+    /// Every network that this engine opens can find a language out.
+    func setLanguage(_ language: String?) -> Bool {
+        if let language, ore_scribe_model_knows(model, language) == 0 { return false }
+        self.language = language
+        return true
+    }
 
     /// Only the speed comparison must reject a successful CPU fallback.
     init?(_ file: URL, requireMetal: Bool = false) {
@@ -505,25 +513,25 @@ final class OreScribeReader: CohereReader {
         preEncodedGraphics = 0
         if preHit {
             if requireMetal && cachedGraphics == 0 { return .nothing }
-            status = ore_scribe_decode(scribe, "en")
+            status = ore_scribe_decode(scribe, language)
         } else {
             guard applyConditioning(effectiveCond), applyMouth(effectiveMouth) else { return .nothing }
             if let owner = effectiveCond, let look = owner.look {
                 status = look.use {
                     ore_scribe_run_locked(
                         scribe, $0, samples, Int32(clamping: samples.count),
-                        owner.mark, look.marks, look.handicaps, Int32(look.handicaps.count), "en"
+                        owner.mark, look.marks, look.handicaps, Int32(look.handicaps.count), language
                     )
                 }
             } else if let shared = OreTeamBridge.shared.matchingSharedMel(for: samples) {
                 status = shared.mel.withUnsafeBufferPointer { buf in
                     ore_scribe_run_mel(
                         scribe, buf.baseAddress, shared.nMels, shared.nFrames,
-                        Int32(clamping: samples.count), "en"
+                        Int32(clamping: samples.count), language
                     )
                 }
             } else {
-                status = ore_scribe_run(scribe, samples, Int32(clamping: samples.count), "en")
+                status = ore_scribe_run(scribe, samples, Int32(clamping: samples.count), language)
             }
         }
         switch status {
@@ -639,6 +647,67 @@ final class OreScribeReader: CohereReader {
             return ScribeWordUncertainty.RawPiece(bytes: info.bytes, isSpecial: info.isSpecial)
         }
         return UncertaintyReading(reading: reading, tokens: tokens, words: words)
+    }
+
+    /// The words with the certainty of their letters (`TwoReaders`).
+    func readWithCertainty(_ samples: [Float], until stop: CohereSecondEar.Stop) -> (CohereReading, [TwoReaders.Word]) {
+        let read = readWithUncertainty(samples, knowing: "", until: stop)
+        guard case .text(let text) = read.reading else { return (read.reading, []) }
+        let words = read.words.map { word in
+            let sure = word.tokens.compactMap { token -> Double? in
+                guard let best = token.candidates.first, best.piece.contains(where: { $0.isLetter || $0.isNumber }) else { return nil }
+                return min(1, exp(Double(best.logprob)))
+            }.min() ?? 0
+            let start = max(0, Double(word.startFrame) * 0.08)
+            return TwoReaders.Word(text: word.word, certainty: sure, start: start, end: max(start, Double(word.endFrame) * 0.08))
+        }
+        // Words that aren't the text's would be judged by somebody else's certainty.
+        guard words.map(\.text) == text.split(whereSeparator: \.isWhitespace).map(String.init) else { return (.nothing, []) }
+        return (read.reading, words)
+    }
+
+    /// What it thinks of each of these sentences (`LipTeam`). The engine judges the
+    /// sound that it heard last, so after another one, or a voice it followed, it hears
+    /// these samples again and writes nothing.
+    func judge(
+        _ sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop
+    ) -> (CohereReading, [LipListeners.Judged]?) {
+        let heard = hearAhead(samples, speakerConditioning: nil, until: stop)
+        guard case .text = heard else { return (heard, nil) }
+        guard !stop.isAsked, !requireMetal || preEncodedGraphics != 0 else { return (.nothing, nil) }
+        ore_scribe_set_abort(scribe, { stop in
+            guard let stop else { return 0 }
+            return Unmanaged<CohereSecondEar.Stop>.fromOpaque(stop).takeUnretainedValue().isAsked ? 1 : 0
+        }, Unmanaged.passUnretained(stop).toOpaque())
+        defer {
+            ore_scribe_set_abort(scribe, nil, nil)
+            withExtendedLifetime(stop) {}
+        }
+        // A word has at least one letter, and gets at most a mark.
+        let room = (sentences.map(\.utf8.count).max() ?? 0) + 1
+        let texts = sentences.map { strdup($0) }
+        let chances = sentences.map { _ in UnsafeMutablePointer<Float>.allocate(capacity: room) }
+        let written = sentences.map { _ in UnsafeMutablePointer<CChar>.allocate(capacity: 2 * room) }
+        defer {
+            texts.forEach { free($0) }
+            chances.forEach { $0.deallocate() }
+            written.forEach { $0.deallocate() }
+        }
+        guard texts.allSatisfy({ $0 != nil }) else { return (.broken, nil) }
+        var opinions = sentences.indices.map { index in
+            ore_scribe_opinion(
+                sentence: UnsafePointer(texts[index]), chances: chances[index], most: Int32(clamping: room),
+                written: written[index], room: 2 * room, n_words: 0, end: 0
+            )
+        }
+        let status = ore_scribe_judge(scribe, "en", &opinions, Int32(clamping: opinions.count))
+        guard status == ORE_OK else { return (status == ORE_ERR_MEMORY ? .broken : .nothing, nil) }
+        let judged = opinions.map { opinion -> LipListeners.Judged in
+            guard opinion.n_words >= 0 else { return .init(chances: [], written: "") }
+            let words = UnsafeBufferPointer(start: opinion.chances, count: Int(opinion.n_words)).map { Double($0) }
+            return .init(chances: words + [Double(opinion.end)], written: String(cString: opinion.written))
+        }
+        return (heard, judged)
     }
 
     /// Releases CPU and shared Metal scratch buffers while keeping weights open.

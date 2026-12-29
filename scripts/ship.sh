@@ -129,11 +129,14 @@ fi
 # Not piped. A pipeline reports the exit code of its last command, so
 # `release.sh | tail` reports tail's success no matter how the release ended —
 # which is exactly how a refusal to build reads as a release that worked.
-say "Building, signing and notarizing (15-25 minutes)"
+#
+# caffeinate, because a Mac that falls asleep in the middle stops the upload to
+# Apple, and the release waits until somebody touches a key.
+say "Building, signing and notarizing"
 SPARKLE_KEY_PATH="$SPARKLE_KEY_PATH" \
 DEVELOPER_ID="$DEVELOPER_ID" \
 WAI_MODELS_ROOT="$WAI_MODELS_ROOT" \
-  ./scripts/release.sh
+  caffeinate -ims ./scripts/release.sh
 
 DMG="artifacts/dmg/OpenRamble-$VERSION.dmg"
 [[ -f "$DMG" ]] || fail "release.sh finished but produced no image at $DMG."

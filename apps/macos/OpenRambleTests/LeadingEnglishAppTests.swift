@@ -50,6 +50,12 @@ final class LeadingEnglishAppTests: XCTestCase {
         XCTFail("timed out", line: line)
     }
 
+    /// The sound is looked at in the background, behind everything else the Mac does. On a busy one that takes seconds.
+    private func theOfferIsDecided(_ state: AppState) async {
+        await state.voiceOfferTask?.value
+        XCTAssertNil(state.voiceOfferTask)
+    }
+
     private func dictate(_ state: AppState) async throws -> String? {
         harness.monitor.onPress?()
         try await waitUntil { state.dictationState == .listening }
@@ -85,13 +91,13 @@ final class LeadingEnglishAppTests: XCTestCase {
         // An ordinary voice says nothing.
         await harness.capture.setBufferedSamples(Self.sound(whispered: false))
         _ = try await dictate(state)
-        try await waitUntil { state.voiceOfferTask == nil }
+        await theOfferIsDecided(state)
         XCTAssertNil(overlay.shownTake.voiceOffer)
 
         // Without the speaker model the lesson can't begin, and the one offer waits.
         await harness.capture.setBufferedSamples(Self.sound(whispered: true))
         _ = try await dictate(state)
-        try await waitUntil { state.voiceOfferTask == nil }
+        await theOfferIsDecided(state)
         XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 0)
         try harness.installDiarizationModelMarker()
         await state.refreshModelState()
@@ -106,20 +112,70 @@ final class LeadingEnglishAppTests: XCTestCase {
 
         now += 30 * 86_400
         _ = try await dictate(state)
-        try await waitUntil { state.voiceOfferTask == nil }
+        await theOfferIsDecided(state)
         XCTAssertNil(overlay.shownTake.voiceOffer)
         XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 1)
     }
 
-    /// Four seconds of syllables: breath alone, or a hum with overtones.
-    private static func sound(whispered: Bool) -> [Float] {
+    /// At a desk a whisper stands only a little over the hiss. One of those may be a fan,
+    /// two are a whisper. The worst a mistake can do is this one question: every sentence
+    /// is written as it was heard.
+    func testASoftWhisperOffersTheLessonTheSecondTimeAndChangesNoWord() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(60))
+        harness.overlayOverride = overlay
+        let state = try await started()
+        state.voiceLockEnabled = false
+        state.isOverFullScreenTalk = { false }
+        var now = Date(timeIntervalSince1970: 1_798_272_000)
+        state.voiceOfferClock = { now }
+        state.voiceOfferCountVoices = { _ in SpeakerVoiceCounts(voiced: 60, one: 60, mixed: 0) }
+        try harness.installDiarizationModelMarker()
+        await state.refreshModelState()
+        XCTAssertTrue(state.diarizationModelState.isReady)
+        let soft = Self.sound(whispered: true, hiss: 0.02), aloud = Self.sound(whispered: false, hiss: 0.02)
+        XCTAssertEqual(VoiceOfferSignal.whisperSign(samples: soft), .possible)
+        XCTAssertEqual(VoiceOfferSignal.whisperSign(samples: aloud), .spoken)
+
+        /// Dictates `sound` and says how often the lesson has been offered since the start.
+        func offers(after sound: [Float]) async throws -> Int {
+            await harness.capture.setBufferedSamples(sound)
+            let inserted = try await dictate(state)
+            XCTAssertEqual(inserted, clean)
+            XCTAssertEqual(state.history.first?.text, clean)
+            await theOfferIsDecided(state)
+            now += 60
+            return state.voiceOfferState.firstWhisper.shownCount
+        }
+        for sound in [soft, aloud, soft, aloud] {
+            let shown = try await offers(after: sound)
+            XCTAssertEqual(shown, 0)
+        }
+        var shown = try await offers(after: soft)
+        XCTAssertEqual(shown, 0)
+        now += 3_600
+        shown = try await offers(after: soft)
+        XCTAssertEqual(shown, 0, "the last one was more than an hour ago")
+        shown = try await offers(after: soft)
+        XCTAssertEqual(shown, 1)
+        XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, .firstWhisper)
+        now += 30 * 86_400
+        for sound in [soft, soft, soft] {
+            shown = try await offers(after: sound)
+            XCTAssertEqual(shown, 1, "it is asked once, ever")
+        }
+        let written = await harness.inserter.insertedTexts
+        XCTAssertEqual(written, Array(repeating: clean, count: 10))
+    }
+
+    /// Four seconds of syllables: breath alone, or a hum with overtones, over a hiss.
+    static func sound(whispered: Bool, hiss: Float = 0.0005) -> [Float] {
         var seed: UInt32 = 1, before: Float = 0
         return (0..<64_000).map { index in
             seed = seed &* 1_664_525 &+ 1_013_904_223
             let white = Float(seed >> 8) / Float(1 << 23) - 1
             defer { before = white }
             let time = Double(index) / 16_000, beat = time.truncatingRemainder(dividingBy: 0.4)
-            guard beat < 0.25 else { return 0.0005 * white }
+            guard beat < 0.25 else { return hiss * white }
             let swell = Float(sin(.pi * beat / 0.25))
             if whispered { return 0.08 * swell * (white - 0.65 * before) }
             return 0.2 * swell * Float((1...3).reduce(0) { $0 + sin(2 * .pi * 150 * Double($1) * time) / Double($1) })
@@ -204,6 +260,43 @@ final class LeadingEnglishAppTests: XCTestCase {
         XCTAssertNil(voices["headset"])
     }
 
+    /// Only in early versions, and only for a whisper that was taught.
+    func testItWritesAWhisperInAnotherLanguageInEarlyVersions() async throws {
+        let state = try await started()
+        harness.keyboardLanguages = KeyboardLanguages(current: "it", enabled: ["en", "it"], preferred: ["it-IT"])
+        ear.hearsVoices = true
+        let mark = [Float](repeating: 1 / 16, count: 256), now = Date()
+        let spoken = VoiceLockProfile(embedding: mark, enrolledSeconds: 60, sampleCount: 1, enrolledDeviceUID: nil)
+        let whispered = spoken.withMark(
+            VoiceLockPrototype(
+                slot: .whispered, embedding: mark, voicedSeconds: 12, rmsDBFS: -38, immutable: false, updatedAt: now
+            ), now: now
+        )
+        func teach(_ profile: VoiceLockProfile) {
+            state.voiceLockProfiles = [VoiceLockProfileStore.deviceKey(for: nil): profile]
+            state.voiceLockProfile = profile
+        }
+        teach(whispered)
+        XCTAssertTrue(state.hasWhisperedVoiceMark)
+        XCTAssertNil(state.secondEarSource()?.tongue)
+        state.early = EarlyAccess(isOn: true)
+        let tongue = try XCTUnwrap(state.secondEarSource()?.tongue)
+        XCTAssertEqual(tongue.personal, ["en", "it"])
+        let samples = [Float](repeating: 0.1, count: 32_000)
+        let known = LeadingEarSource.Voice(mark: mark, lock: Array(repeating: [0.5, 0.5, 0, 1], count: 25).flatMap(\.self))
+        let heard = await tongue.read(samples, "domani arrivo", known, "it")
+        XCTAssertEqual(heard, "Domani arrivo un po' più tardi.")
+        // Without the person everybody's words would pass for theirs.
+        let nobody = await tongue.read(samples, "domani arrivo", LeadingEarSource.Voice(mark: [], lock: []), nil)
+        XCTAssertNil(nobody)
+        XCTAssertEqual(ear.asked, ["it for him"])
+        ear.hearsVoices = false
+        XCTAssertNil(state.secondEarSource()?.tongue, "it would write everybody down")
+        ear.hearsVoices = true
+        teach(spoken)
+        XCTAssertNil(state.secondEarSource()?.tongue)
+    }
+
     func testItCanBeSwitchedOff() async throws {
         let state = try await started()
         XCTAssertNotNil(state.secondEarSource()?.leadingEnglish)
@@ -240,6 +333,12 @@ private final class WritingEar: SecondEarReading, @unchecked Sendable {
         lock.withLock {
             all.append(person == nil ? "clean" : "clean for him")
             return "We should call the printer tomorrow, and ask about the paper." + stranger
+        }
+    }
+    func readWhisper(_: [Float], knowing _: String, person _: SpeakerConditioning, language: String?) async -> String? {
+        lock.withLock {
+            all.append("\(language ?? "any language") for him")
+            return "Domani arrivo un po' più tardi."
         }
     }
     func rest() {}

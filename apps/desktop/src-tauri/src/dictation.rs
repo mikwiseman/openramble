@@ -1651,6 +1651,14 @@ impl Dictation {
             .map(Capture::level)
     }
 
+    pub(crate) fn should_suggest_longer_hold(&self, held: std::time::Duration) -> bool {
+        self.capture
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_ref()
+            .is_some_and(|capture| capture.should_suggest_longer_hold(held))
+    }
+
     /// Whether the microphone of the take that records is gone.
     pub fn microphone_is_lost(&self) -> bool {
         let capture = self.capture.lock();

@@ -21,7 +21,7 @@ let package = Package(
         // `engine/` folder: C11 + Apple Silicon Metal on macOS and iOS arm64,
         // pure C11 on Intel Macs, Windows, Linux and the server.
         .package(name: "ORE", path: "../../engine"),
-        // The second recognizer for English, on Apple silicon Macs. A stub
+        // transcribe.cpp for `TheWhisperEar`, on Apple silicon Macs. A stub
         // until scripts/build-cohere-ear.sh has built it.
         .package(path: "../CohereEar"),
     ],

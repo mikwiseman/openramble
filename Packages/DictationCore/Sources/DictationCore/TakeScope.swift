@@ -7,6 +7,8 @@ public final class TakeScope: @unchecked Sendable {
     public let id: DictationSessionID
     /// The previous take may finish while this one waits for the microphone.
     let expectsEnglish: Bool
+    /// What time it is for everything that ends with `end`.
+    let clock: any LipDeadlineClock
     @MainActor var microphone: String?
     @MainActor var voiceReading: UsualVoice.Reading?
     /// Outlives the capture buffers so shutdown still reaches a take waiting to paste.
@@ -27,11 +29,19 @@ public final class TakeScope: @unchecked Sendable {
     /// pre-refusal full-take check can never poison an allowed-sound check.
     private var whisperChecks: [[Range<Int>]: WhisperCheck] = [:]
 
-    public init(
+    public convenience init(
         id: DictationSessionID = DictationSessionID(), end: ContinuousClock.Instant? = nil, expectsEnglish: Bool = false
+    ) {
+        self.init(id: id, end: end, expectsEnglish: expectsEnglish, clock: ContinuousClock())
+    }
+
+    init(
+        id: DictationSessionID = DictationSessionID(), end: ContinuousClock.Instant? = nil, expectsEnglish: Bool = false,
+        clock: any LipDeadlineClock
     ) {
         self.id = id
         self.expectsEnglish = expectsEnglish
+        self.clock = clock
         optionalEnd = end
     }
 
@@ -66,8 +76,9 @@ public final class TakeScope: @unchecked Sendable {
 
     /// Time left before `end`, clamped to `<= limit` when `limit` is given so an
     /// ordinary reading never waits longer than its own stage allowance.
-    public func remaining(upTo limit: Duration? = nil, now: ContinuousClock.Instant = .now) -> Duration {
+    public func remaining(upTo limit: Duration? = nil, now: ContinuousClock.Instant? = nil) -> Duration {
         guard isAlive else { return .zero }
+        let now = now ?? clock.now
         let shared = lock.withLock { optionalEnd }.map { max(.zero, now.duration(to: $0)) }
         switch (shared, limit) {
         case let (s?, l?): return min(s, max(.zero, l))
@@ -83,15 +94,15 @@ public final class TakeScope: @unchecked Sendable {
         upTo limit: Duration? = nil,
         _ work: @escaping @Sendable () async -> T?
     ) async -> T? {
-        let now = ContinuousClock.now
+        let now = clock.now
         let budget = remaining(upTo: limit, now: now)
         guard budget > .zero else { return nil }
         let cutoff = now + budget
-        let task = Task {
+        let task = Task { [clock] in
             try? await withTranscriptionDeadline(budget, sleep: {
-                try await ContinuousClock().sleep(until: cutoff, tolerance: .zero)
+                try await clock.sleep(until: cutoff, tolerance: .zero)
             }) {
-                guard self.isAlive, ContinuousClock.now < cutoff else { return nil as T? }
+                guard self.isAlive, clock.now < cutoff else { return nil as T? }
                 return await work()
             }
         }
@@ -102,7 +113,7 @@ public final class TakeScope: @unchecked Sendable {
         } onCancel: {
             task.cancel()
         }
-        guard isAlive, !task.isCancelled, ContinuousClock.now < cutoff else { return nil }
+        guard isAlive, !task.isCancelled, clock.now < cutoff else { return nil }
         return result
     }
 
@@ -180,7 +191,7 @@ public final class TakeScope: @unchecked Sendable {
     func addOptionalWait(_ handler: @escaping @Sendable () -> Void) -> UUID {
         let token = UUID()
         let already: Bool = lock.withLock {
-            if cancelled || optionalEnd.map({ $0 <= .now }) == true { return true }
+            if cancelled || optionalEnd.map({ $0 <= clock.now }) == true { return true }
             optionalWaitHandlers[token] = handler
             return false
         }
@@ -196,7 +207,7 @@ public final class TakeScope: @unchecked Sendable {
     /// released next take needs the recognizer), leaving the take itself alive
     /// so its plain words still paste.
     public func endOptionalWaits() {
-        cap(at: .now)
+        cap(at: clock.now)
         let (handlers, inFlightTasks, waiters): (
             [@Sendable () -> Void],
             [Task<LeadingEarSource.Voice?, Never>],

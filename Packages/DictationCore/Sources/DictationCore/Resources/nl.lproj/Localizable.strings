@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS vraagt erom bij je eerste opname.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ u";
 "%@ h %@ min" = "%@ u %@ min";
 "%@ is already %@." = "%@ wordt al gebruikt voor “%@”.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Cameravoorvertoning niet beschikbaar";
 "Cancel" = "Annuleer";
 "Check that your display and selected devices are available, then try again." = "Controleer of je scherm en de gekozen apparaten beschikbaar zijn en probeer het opnieuw.";
-"Checking every file against its checksum." = "De controlesom van elk bestand wordt gecontroleerd.";
+"Making sure that everything arrived." = "Er wordt gecontroleerd of alles is aangekomen.";
 "Command line" = "Opdrachtregel";
 "Connect a display, then try again." = "Sluit een scherm aan en probeer het opnieuw.";
 "Continue" = "Ga door";
@@ -249,16 +248,17 @@
 "The dictionary couldn't be exported: %@" = "Kan het woordenboek niet exporteren: %@";
 "The dictionary file couldn't be read." = "Kan het woordenboekbestand niet lezen.";
 "The dictionary wasn't saved: %@" = "Het woordenboek is niet bewaard: %@";
-"The download didn't match its checksums: %@" = "De download komt niet overeen met de controlesommen: %@";
+"The download arrived damaged. Try again." = "De download is beschadigd aangekomen. Probeer het opnieuw.";
 "The export was cancelled." = "Exporteren is geannuleerd.";
 "The file couldn't be opened." = "Kan het bestand niet openen.";
 "The key you hold down while dictating" = "De toets die je ingedrukt houdt tijdens het dicteren";
+"The microphone cut out for %@ s. Check the text." = "De microfoon viel %@ s uit. Controleer de tekst.";
 "The microphone or audio device was disconnected. Dictation stopped." = "De microfoon of het audioapparaat is losgekoppeld. Dicteren is gestopt.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Er komt geen audio van de microfoon. Controleer of je headset met deze Mac is verbonden.";
 "The microphone stopped (%@)." = "De microfoon is gestopt (%@).";
 "The microphone stopped responding: %@" = "De microfoon reageert niet meer: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "De gekozen microfoon is niet aangesloten. Dicteren gebruikt de systeemstandaard.";
-"The model didn't load. An explicit repair will redownload " = "Het model is niet geladen. Voor herstel is een nieuwe download nodig van ";
+"The speech model didn’t start. Download it again: %@ MB." = "Het spraakmodel is niet gestart. Download het opnieuw: %@ MB.";
 "The model's file list is corrupted: %@" = "De bestandslijst van het model is beschadigd: %@";
 "The other side is being captured." = "De anderen worden opgenomen.";
 "The other side is not being captured." = "De anderen worden niet opgenomen.";
@@ -326,7 +326,8 @@
 " The recording couldn't be kept: %@" = " Kan de opname niet bewaren: %@";
 " The recording couldn't be kept." = " Kan de opname niet bewaren.";
 " The recording is kept on this Mac for a few days" = " De opname blijft een paar dagen op deze Mac bewaard";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "De microfoon heeft niets opgenomen. Controleer of het juiste invoerapparaat is gekozen en niet is gedempt.";
+"Too short. Hold the key a little longer." = "Te kort. Houd de toets iets langer ingedrukt.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "De microfoon heeft niets opgenomen. Controleer of de juiste microfoon is gekozen en niet is gedempt.";
 "The speech model is still getting ready. This dictation was kept." = "Het spraakmodel wordt nog klaargemaakt. Dit dictaat is bewaard.";
 "Transcribing took too long and was stopped." = "Transcriberen duurde te lang en is gestopt.";
 "Nothing was recognized, so nothing was inserted." = "Er is niets herkend, dus er is niets ingevoegd.";
@@ -491,7 +492,7 @@
 "Words" = "Woorden";
 "Delete word “%@”" = "Verwijder woord “%@”";
 "Remove variant “%@”" = "Verwijder variant “%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Alleen tekst — vervangt exacte overeenkomsten zonder de spraakherkenning te sturen";
+"Changes only how it is written, not what Ramble hears" = "Verandert alleen hoe het wordt geschreven, niet wat Ramble hoort";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Kan het gekozen bestand niet openen.";
@@ -660,8 +661,7 @@
 "The draft was empty and was removed." = "Het concept was leeg en is verwijderd.";
 "There is no recent dictation to continue." = "Er is geen recent dictaat om mee verder te gaan.";
 "Moment marked at %@." = "Moment gemarkeerd op %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble heeft na een onderbroken sessie %@ onvoltooide opname hersteld. Open “Herstelde opnamen” in het menu om de audio te beluisteren of te verwijderen. Die wordt maximaal zeven dagen bewaard.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble heeft na een onderbroken sessie %@ onvoltooide opnamen hersteld. Open “Herstelde opnamen” in het menu om de audio te beluisteren of te verwijderen. Die wordt maximaal zeven dagen bewaard.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Onderbroken dictaten zijn veilig. Je vindt ze zeven dagen lang in het menu onder “Herstelde opnamen”.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Vertalen gebeurt op deze Mac. Download de talen één keer via Systeeminstellingen → Algemeen → Taal en regio.";
 "Translation needs macOS 15 or later." = "Voor vertalen is macOS 15 of nieuwer nodig.";
 "Download this language first in System Settings → General → Language & Region." = "Download eerst deze taal via Systeeminstellingen → Algemeen → Taal en regio.";
@@ -742,6 +742,9 @@
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble kan jouw stem nu niet van andere stemmen onderscheiden. Kijk in Instellingen bij “Mijn stem”.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Er is niets herkend. De opname wordt alleen bewaard tot je Ramble afsluit.";
 "Nothing was recognized. The recording is in Ramble." = "Er is niets herkend. De opname staat in Ramble.";
+"Too quiet to hear. The recording is in Ramble." = "Te zacht om te horen. De opname staat in Ramble.";
+"Too quiet to hear. The recording stays only until you quit Ramble." = "Te zacht om te horen. De opname wordt alleen bewaard tot je Ramble afsluit.";
+"Your voice wasn’t heard. The recording is in Ramble." = "Je stem was niet te horen. De opname staat in Ramble.";
 "General" = "Algemeen";
 " Its sound is in your list, where you can transcribe it again." = " Het geluid staat in je lijst. Daar kun je het opnieuw transcriberen.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Je audio is bewaard. Als Ramble weer opent, vind je die in je lijst.";
@@ -757,7 +760,6 @@
 "Ramble knows your whisper too." = "Ramble kent ook je fluisterstem.";
 "Ramble still heard your voice. Whisper with breath only." = "Ramble hoorde je stem nog. Fluister zonder stem, alleen met adem.";
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble onderscheidt fluisteren beter als je eerst nog een keer hardop leest. Dat duurt ongeveer 15 seconden.";
-"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Ramble schrijft fluisteren het best op met een tweede spraakmodel. Dat staat niet op deze Mac.";
 "Read aloud first" = "Lees eerst hardop";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Lees voor in je andere taal, zoals je normaal praat. Dat duurt ongeveer 10 seconden.";
 "Read it in your other language" = "Lees in je andere taal";
@@ -777,9 +779,9 @@
 "Whisper again" = "Fluister opnieuw";
 "Whisper again…" = "Fluister opnieuw…";
 "Whisper once more, closer to the microphone and in a quiet place." = "Fluister nog een keer, dichter bij de microfoon en op een rustige plek.";
-"Also read my lips" = "Ook liplezen";
+"Read my lips" = "Liplezen";
 "Camera pictures stay in memory on this Mac and are never saved." = "Camerabeelden blijven in het geheugen op deze Mac en worden nooit bewaard.";
-"Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble kijkt naar de mond voor de Mac, van wie die ook is.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Je laatste gefluister is zonder je lippen opgeschreven. Deze Mac had het te druk.";
 "Extra models" = "Extra modellen";
 "Missing: %@" = "Ontbrekend: %@";
 "sound cleaner" = "geluidsopschoning";
@@ -847,20 +849,18 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Te luid om zeker te zijn. Je opname staat in Geschiedenis.";
 "Read it again" = "Opnieuw herkennen";
-"Read again without the Lock" = "Opnieuw herkennen zonder Voice Lock";
+"Transcribe anyway" = "Toch transcriberen";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Later";
 "Now the same, whispered. It takes about 12 seconds." = "Nu hetzelfde, gefluisterd. Het duurt zo’n 12 seconden.";
 "Your voice is saved. You can add your whisper later in Settings." = "Je stem is opgeslagen. Je kunt je fluisterstem later toevoegen in Instellingen.";
-"Your whisper isn’t taught yet." = "Je fluisterstem is nog niet aangeleerd.";
+"Whispers work better beside others once Ramble knows yours." = "Naast anderen werkt fluisteren beter als Ramble jouw gefluister kent.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble kent je fluisterstem nog niet. Je opname staat in Geschiedenis.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble kan je fluisterstem uit deze opname leren. Alles blijft op deze Mac.";
+"Learn it from this one" = "Uit deze leren";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Fluister je? Ramble maakt minder fouten zodra het je fluisterstem kent.";
+"Whispering? Ramble can make fewer mistakes in English." = "Fluister je? In het Engels kan Ramble minder fouten maken.";
 
 /* DraftHoldRule */
-"Held for review" = "Vastgehouden voor controle";
-"Your voice wasn't clear enough. Held for review." = "Je stem was niet duidelijk genoeg. Vastgehouden voor controle.";
-"Short take wasn't confirmed as your voice. Held for review." = "Korte opname werd niet bevestigd als jouw stem. Vastgehouden voor controle.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Gefluisterde opname werd niet bevestigd als jouw stem. Vastgehouden voor controle.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "De microfoon is gewijzigd en de stem werd niet bevestigd. Vastgehouden voor controle.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Zachte opname werd niet bevestigd als jouw stem. Vastgehouden voor controle.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble weet niet zeker of jij het was. Niet geplakt.";

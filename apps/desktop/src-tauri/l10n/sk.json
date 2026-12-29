@@ -355,6 +355,7 @@
   "take.sample": "Takto",
   "take.showAll": "Zobraziť všetko",
   "take.starting": "Zapína sa mikrofón",
+  "take.tooShort": "Príliš krátke. Podržte kláves o čosi dlhšie.",
   "take.truncated": "Zastavené po 10 minútach. Napísalo sa, čo ste povedali.",
   "take.voiceLocked": "Iný hlas. Nič sa nenapísalo.",
   "take.voiceLockedHeld": "Iný hlas. Zvuk je v histórii, kým Ramble neukončíte.",

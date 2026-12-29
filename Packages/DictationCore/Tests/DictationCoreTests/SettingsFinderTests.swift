@@ -295,12 +295,12 @@ final class SettingsFinderTests: XCTestCase {
     private func group(of key: SettingsSearchKey) -> Group {
         switch key {
         case .key, .microphone, .whoIsHeard, .voice, .readsMyLips, .learnMyLips, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
-             .quieterSound, .pauseMusic, .startingApp, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
+             .quieterSound, .pauseMusic, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
         case .callOffer, .knownVoices: .recordings
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys, .clicker: .shortcuts
         case .keep, .cover, .spotlight, .everything, .permissions, .devices: .privacy
         case .appearance, .language, .presence, .login, .aiApps, .commandLine, .speechModel, .hebrew,
-             .updates, .version, .problemLog, .report, .howItWorks, .credits: .ramble
+             .updates, .tryEarly, .version, .problemLog, .report, .howItWorks, .credits: .ramble
         }
     }
 
@@ -327,7 +327,7 @@ final class SettingsFinderTests: XCTestCase {
         case .microphone: L10n.tr("Microphone", language: language)
         case .whoIsHeard: mac("Ramble hears")
         case .voice: mac("My voice")
-        case .readsMyLips: mac("Also read my lips")
+        case .readsMyLips: mac("Read my lips")
         case .learnMyLips: mac("Learn my lips")
         case .liveWords: mac("Show words while I talk")
         case .wordsPlace: mac("Where the words show")
@@ -335,7 +335,6 @@ final class SettingsFinderTests: XCTestCase {
         case .handsFreeEnd: mac("Finish when I stop talking")
         case .quieterSound: mac("Turn sound down while I talk")
         case .pauseMusic: mac("Pause music while I talk")
-        case .startingApp: mac("Write in the app I started in")
         case .spaceAfter: mac("Space after each dictation")
         case .soundWhenNotLanded: mac("Sound when words did not land")
         case .sendIt: mac("“Send it” presses Return")
@@ -362,6 +361,7 @@ final class SettingsFinderTests: XCTestCase {
         case .speechModel: L10n.tr("Speech model", language: language)
         case .hebrew: L10n.tr("Hebrew", language: language)
         case .updates: mac("Look for updates")
+        case .tryEarly: mac("Try new things early")
         case .version: mac("Version")
         case .problemLog: mac("Keep a problem log on this Mac")
         case .report: mac("Something is wrong")
@@ -455,7 +455,6 @@ final class SettingsFinderTests: XCTestCase {
         case .handsFreeEnd: [mac("Only with your hands free")]
         case .quieterSound: [mac("Only on built-in speakers, unless Ramble detects a call")]
         case .pauseMusic: [mac("Sound in a browser keeps playing")]
-        case .startingApp: [mac("Even if you look at another window")]
         case .callOffer: [mac("Nothing is recorded until you press Record")]
         case .knownVoices: [mac("Name a person in a recording, and Ramble can remember their voice"), mac("Kept only on this Mac")]
         case .spotlight: [mac("Only on this Mac")]
@@ -463,6 +462,7 @@ final class SettingsFinderTests: XCTestCase {
         case .aiApps: ["Claude, Codex, Antigravity"]
         case .speechModel: [mac("25 languages")]
         case .updates: [mac("You choose when to install")]
+        case .tryEarly: [mac("New features reach you first. They can still have faults")]
         case .problemLog: [mac("Never your words")]
         case .report: [mac("Never your words. It goes nowhere until you send it")]
         default: []

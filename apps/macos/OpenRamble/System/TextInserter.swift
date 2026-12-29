@@ -17,6 +17,9 @@ public protocol DictationPasteboard: Sendable {
     /// Once the transaction is restored no read can be added, so asking after
     /// `restore` gives the final answer.
     func firstRead(of transaction: PasteboardTransaction) -> ContinuousClock.Instant?
+    /// Whether the board still holds what this transaction put there. `false`
+    /// once anyone has copied something else.
+    func stillHolds(_ transaction: PasteboardTransaction) -> Bool
     /// Return the original content only if the post still belongs to us.
     func restore(_ transaction: PasteboardTransaction) throws
 }
@@ -97,6 +100,11 @@ private final class PasteboardTransactionStorage: @unchecked Sendable {
 
     func firstRead(_ id: UUID) -> ContinuousClock.Instant? {
         lock.withLock { firstReads[id] }
+    }
+
+    /// The board's change count while it was ours; `nil` once restored.
+    func ownedChangeCount(_ id: UUID) -> Int? {
+        lock.withLock { snapshots[id]?.ownedChangeCount ?? expiredOwnership[id] }
     }
 
     func take(_ id: UUID) -> Claim {
@@ -223,6 +231,10 @@ public struct HostOnlyPasteboard: DictationPasteboard {
 
     public func firstRead(of transaction: PasteboardTransaction) -> ContinuousClock.Instant? {
         transactions.firstRead(transaction.id)
+    }
+
+    public func stillHolds(_ transaction: PasteboardTransaction) -> Bool {
+        NSPasteboard(name: NSPasteboard.Name(name)).changeCount == transactions.ownedChangeCount(transaction.id)
     }
 
     /// Explicit Copy command: the user himself allowed to replace the clipboard, but
@@ -967,23 +979,35 @@ public struct TextInserter: TextInserting {
         let pasteKey = await system.pasteKeyCode()
         try Task.checkCancellation()
 
-        let transaction = try pasteboard.beginHostOnlyWrite(text)
+        var transaction = try pasteboard.beginHostOnlyWrite(text)
         let pasteDispatchedAt: ContinuousClock.Instant
         do {
             // If a bounded controller wait expired while a synchronous
             // pasteboard call was blocked, restore rather than dispatching a
             // late paste into a session that has already returned to idle.
             try Task.checkCancellation()
+            var hasWrittenAgain = false
             repeat {
+                if !pasteboard.stillHolds(transaction) {
+                    // Another application has copied since, and ⌘V would paste
+                    // that. Write once more over it: its copy is then what
+                    // comes back after the paste.
+                    guard !hasWrittenAgain else { throw TextInsertionError.clipboardWriteFailed }
+                    hasWrittenAgain = true
+                    try pasteboard.restore(transaction)
+                    // A copy is a clear and then a write. Let it finish.
+                    try await Task.sleep(for: Self.readQuiet)
+                    transaction = try pasteboard.beginHostOnlyWrite(text)
+                }
                 try await waitUntilClicksAreReported()
                 try await waitForModifiersRelease()
                 try Task.checkCancellation()
                 // The last check is performed after changing the clipboard and directly
                 // before an irreversible event Cmd+V.
                 try await validateTarget(target)
-            } while system.secondsSinceAClick() < Self.clickIsReported
-            try validateAccessibility()
-            try Task.checkCancellation()
+                try validateAccessibility()
+                try Task.checkCancellation()
+            } while system.secondsSinceAClick() < Self.clickIsReported || !pasteboard.stillHolds(transaction)
             try system.post(keyCode: pasteKey, flags: .maskCommand)
             // Header: from now on, the text is in someone else's window.
             // Everything further is buffer protection, and it is not speed.

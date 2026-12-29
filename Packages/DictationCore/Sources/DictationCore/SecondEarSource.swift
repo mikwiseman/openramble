@@ -30,6 +30,14 @@ public struct SecondEarSource: Sendable {
     /// The languages in which the first recognizer decides by ear which of the
     /// second one's words count (`SecondEar.Listener`).
     public internal(set) var asksTheVoice: Set<SecondEar.Language>
+    /// The Russian one here writes down strangers and noise as well. Its words count
+    /// where the first one hears them too, and nobody asks it for words of its own.
+    public var russianNeverWritesAlone = false {
+        didSet { if russianNeverWritesAlone { asksTheVoice.insert(.russian) } }
+    }
+    /// The Russian one where its words stand by themselves: in a whisper, or in a gap
+    /// the first one left.
+    var aloneInRussian: Reader? { russianNeverWritesAlone ? nil : readers[.russian] }
     /// The person writes "еще" and not "ещё" (`WritingHabits`).
     let leavesYoOut: Bool
     /// One for each language that has one here.
@@ -37,6 +45,16 @@ public struct SecondEarSource: Sendable {
     /// Whisper-only readers that keep non-whisper add-ons (such as the English
     /// café `.orlora`) off for whispered takes. Falls back to `readers` when unset.
     public var whisperReaders: [SecondEar.Language: Reader] = [:]
+    /// The English one with the certainty of each word, for a take that the small
+    /// network aimed (`TwoReaders`). Nil where the person didn't switch that on.
+    public var sureEnglish: (@Sendable (_ samples: [Float]) async -> [TwoReaders.Word]?)?
+    /// What it hears while it follows the person's voice: whose words they are, for a whisper
+    /// beside others (`LipTeam.heardBesideOthers`). `english` is what it heard without that,
+    /// a help to read faster. Nil where it knows no voices.
+    public var followingEnglish: (@Sendable (_ english: String, _ samples: [Float]) async -> String?)?
+    /// Who weighs the sentences of such a take where the camera saw the person speak
+    /// (`LipTeam`). Nil where the person didn't switch that on.
+    public var lipListeners: LipListeners?
     /// Whether a text in Latin letters is English, as the system sees it.
     let isEnglish: @Sendable (_ text: String) -> Bool
     /// The longest a person waits for so many samples. Tests in which the second
@@ -50,6 +68,8 @@ public struct SecondEarSource: Sendable {
     /// when Voice Lock is on and the active profile has a whispered mark.
     /// Always `nil` without a whispered mark, leaving today's rules untouched.
     public var whisperVoice: LeadingEarSource.Listener?
+    /// The English one for a whisper in another language it knows. Nil where nobody switched that on.
+    public var tongue: WhisperTongue?
     /// The English one where it writes the take (`LeadingEnglish`).
     public var leadingEnglish: LeadingEnglishSource?
 
@@ -160,7 +180,7 @@ public struct SecondEarSource: Sendable {
 
     /// The longest a person waits for it. At the limit the first one's words go
     /// in, and the second one is told to stop.
-    static func limit(forSamples count: Int) -> Duration {
+    public static func limit(forSamples count: Int) -> Duration {
         .milliseconds(700) + .milliseconds(40) * (Double(count) / 16_000)
     }
 

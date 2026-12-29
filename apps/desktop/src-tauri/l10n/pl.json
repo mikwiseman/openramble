@@ -355,6 +355,7 @@
   "take.sample": "Właśnie tak",
   "take.showAll": "Pokaż wszystko",
   "take.starting": "Włączanie mikrofonu",
+  "take.tooShort": "Za krótko. Przytrzymaj klawisz trochę dłużej.",
   "take.truncated": "Zatrzymano po 10 minutach. Wpisano wypowiedziane słowa.",
   "take.voiceLocked": "Inny głos. Nic nie wpisano.",
   "take.voiceLockedHeld": "Inny głos. Nagranie jest w Historii, dopóki nie zakończysz Ramble.",

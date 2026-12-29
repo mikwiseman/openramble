@@ -117,6 +117,24 @@ extension AppState {
         }
     }
 
+    /// The model for Russian: the second one while the person tries it, in an app that
+    /// can read it.
+    private var russianModel: VoiceBundleItem {
+        isTrying(.otherRussian) && SecondEarModel.readsTheWhisper ? .otherRussianHelper : .russianHelper
+    }
+
+    func openSecondEars(modelsRoot: URL) {
+        voicePack.useRussian(russianModel)
+        secondEars.open(SecondEarModel.all(russian: russianModel), in: modelsRoot, downloader: modelDownloader)
+    }
+
+    /// An experiment was switched.
+    func experimentsChanged() {
+        guard voicePack.russian != russianModel, let modelsRoot = try? paths.models() else { return }
+        openSecondEars(modelsRoot: modelsRoot)
+        Task { await secondEars.refresh() }
+    }
+
     /// The person switched on the better model of a language.
     func switchOnModel(for language: SecondEar.Language) {
         // `defaults write` can keep all of them silent, and then the switch would lie.
@@ -124,7 +142,7 @@ extension AppState {
         voicePack.switchOn(language)
     }
 
-    /// Connects the store behind "Only my voice", "Also read my lips" and the
+    /// Connects the store behind "Only my voice", "Read my lips" and the
     /// better models for a language.
     func connectVoicePack(modelsRoot: URL, downloader: any ModelDownloading) {
         voicePack.computePlan = { [weak self] in
@@ -140,6 +158,9 @@ extension AppState {
         voicePack.onExtraModelsRemoved = { [weak self] in
             self?.clearVoiceCleanerOwner()
         }
+        voicePack.onLipReader = { [weak self] isHere in
+            if isHere { self?.switchOnWhatTheLipsNeed() } else { self?.restLipJoiner() }
+        }
         voicePack.onFilesChanged = { [weak self] lipsChanged in
             guard let self else { return }
             await secondEars.refresh()
@@ -154,12 +175,13 @@ extension AppState {
 
     /// A dictation begins.
     func prepareSecondEars() {
+        tellMicrophonesOfTheVoice()
         secondEars.englishCafeAddonMode = englishCafeAddonMode
         secondEars.prepare()
         takeVoice.want(
             voiceLockEnabled
                 && (secondEars.canLead || secondEars.hearsVoicesInEnglish || hasWhisperedVoiceMark || findsLostWords
-                    || threeMicProvider?.isEnabled() == true)
+                    || threeMicProvider?.isEnabled() == true || threeMicProvider?.isWhisperOwnerEnabled() == true)
         )
     }
 
@@ -182,16 +204,42 @@ extension AppState {
             readers: readers,
             isEnglish: SecondEars.isEnglish
         )
+        source.russianNeverWritesAlone = secondEars.russianNeverWritesAlone
         source.whisperReaders = secondEars.whisperReaders
+        if voiceLockEnabled, isTrying(.aimAtMe) {
+            source.sureEnglish = secondEars.sureEnglish
+            source.followingEnglish = secondEars.englishFollowing { [weak self] samples in
+                await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+            }
+            source.lipListeners = lipListeners(following: source.followingEnglish)
+        }
         if let limit = secondEars.limit { source.limit = { _ in limit } }
         if voiceLockEnabled {
             source.leading = secondEars.leading { [weak self] samples in await self?.voice(in: samples) }
             if hasWhisperedVoiceMark {
                 source.whisperVoice = { [weak self] samples in await self?.voice(in: samples) }
+                if isTrying(.otherWhispers) {
+                    let keyboards = keyboardLanguages()
+                    source.tongue = secondEars.tongue(personal: PersonLanguages.codes(
+                        keyboards: keyboards.enabled, preferred: keyboards.preferred
+                    ))
+                }
             }
         }
         source.leadingEnglish = cleanEnglish
         return source
+    }
+
+    /// Who weighs the sentences of an English whisper beside the lips (`LipTeam`).
+    private func lipListeners(
+        following follow: (@Sendable (_ english: String, _ samples: [Float]) async -> String?)?
+    ) -> LipListeners? {
+        guard isLipReadingSwitchActive, let judge = secondEars.englishJudge else { return nil }
+        return LipListeners(judge: judge, follow: follow) { [weak self] samples in
+            // The first of the four numbers of each step is the likeness to the person.
+            guard let rows = await self?.voice(in: samples)?.lock else { return nil }
+            return stride(from: 0, to: rows.count, by: 4).map { rows[$0] }
+        }
     }
 
     /// What Voice Lock knows of a take: found already when the take was
