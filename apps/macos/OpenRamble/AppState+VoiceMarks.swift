@@ -257,6 +257,8 @@ extension AppState {
         }
         voiceLockProfiles[key] = profile
         voiceLockProfile = profile
+        // A whisper is taught now, or taken away with all that was heard of it.
+        shortWhispers = nil
         return true
     }
 }

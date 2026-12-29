@@ -960,7 +960,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     secondEar: ear,
                     configure: {
                         $0.expectsEnglish = true
-                        $0.readWithoutVoiceLock = { _ in "call me at noon" }
+                        // As the app does: beside people English words aren't the person's alone.
+                        $0.readWithoutVoiceLock = { _, besidePeople in besidePeople ? nil : "call me at noon" }
                         $0.onBlankTake = { notes.append($0) }
                     }
                 )

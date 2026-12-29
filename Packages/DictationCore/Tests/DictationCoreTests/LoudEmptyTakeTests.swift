@@ -90,7 +90,7 @@ final class LoudEmptyTakeTests: XCTestCase {
 
     /// Each helper writes whispers of its own language better, and nothing else.
     func testTheWordsOfABlankWhisperComeFromTheHelperOfItsLanguage() async {
-        func words(_ own: String, _ helped: String?) async -> (String, asked: SecondEar.Language?) {
+        func words(_ own: String, _ helped: String?) async -> (String?, asked: SecondEar.Language?) {
             var asked: SecondEar.Language?
             let text = await LoudEmptyTake.whisper(own, isEnglish: { $0.contains("Meet") }) { asked = $0; return helped }
             return (text, asked)
@@ -113,6 +113,15 @@ final class LoudEmptyTakeTests: XCTestCase {
             let (text, asked) = await words(own, helped)
             XCTAssertEqual(text, expected)
             XCTAssertEqual(asked, asks, own)
+        }
+        // Where others are in the sound, only the Russian helper's words are the person's.
+        for (own, helped, expected) in [
+            (own, "Встретимся завтра у старой библиотеки.", "Встретимся завтра у старой библиотеки."),
+            (own, nil, nil), (own, "Встретимся завтра.", nil), (english, "Meet me at the old library.", nil),
+            ("Открой Safari и найди аптеку.", "Открой сафари и найди аптеку.", nil),
+        ] as [(String, String?, String?)] {
+            let text = await LoudEmptyTake.whisper(own, besidePeople: true, isEnglish: { $0.contains("Meet") }) { _ in helped }
+            XCTAssertEqual(text, expected)
         }
     }
 

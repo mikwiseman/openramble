@@ -918,6 +918,9 @@ public final class AppState {
     /// The numbers of a whisper that waits for a click, until the click or the next take.
     @ObservationIgnored var whisperToLearn: WhisperToLearn?
     @ObservationIgnored var whisperToLearnTask: Task<Void, Never>?
+    /// The whispers that were put in and are too short to teach, as one. Only in memory, until
+    /// the next one makes it long enough.
+    @ObservationIgnored var shortWhispers: WhisperToLearn?
     /// When an empty take last may have been a whisper that was never taught.
     @ObservationIgnored var mayHaveWhisperedAt: Date?
     /// The same for dictations with words.
@@ -3405,15 +3408,17 @@ public final class AppState {
                 }
             }
             if let transcriber {
-                controller.readWithoutVoiceLock = { [weak self] samples in
+                controller.readWithoutVoiceLock = { [weak self] samples, besidePeople in
                     let own = try? await transcriber.transcribeTimed(
                         samples: quietTake.raised(samples), speakerConditioning: nil, marks: true, shouldYield: { false }
                     )
                     guard !Task.isCancelled else { return nil }
                     guard let own, EmptyTakeFallback.hasSpokenContent(own.text) else {
-                        return await self?.readAloneWithHelper(samples)
+                        return besidePeople ? nil : await self?.readAloneWithHelper(samples)
                     }
-                    return await LoudEmptyTake.whisper(own.text, isEnglish: SecondEars.isEnglish) {
+                    return await LoudEmptyTake.whisper(
+                        own.text, besidePeople: besidePeople, isEnglish: SecondEars.isEnglish
+                    ) {
                         await self?.readAloneWithHelper(samples, in: [$0], for: AppState.whisperHelperPatience)
                     }
                 }
@@ -5031,6 +5036,7 @@ public final class AppState {
 
     public func clearHistory() {
         forgetWhisperToLearn()
+        shortWhispers = nil
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         cancelRetranscription()
@@ -9802,6 +9808,7 @@ public final class AppState {
         voiceOfferPresenter?.dismissVoiceOffer()
         pendingVoiceLockExtraMark = nil
         forgetWhisperToLearn()
+        shortWhispers = nil
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         stopVoiceLockTeaching()
