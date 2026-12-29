@@ -710,16 +710,18 @@ if [[ -d web/voices ]]; then
   while IFS= read -r hit; do
     # What is left once the page's own files, the policy and the name of SVG are taken out.
     rest=$(sed -E \
-      -e 's/^(web\/voices\/app\.js:.*)fetch\(new URL\(path, import\.meta\.url\)\)/\1/' \
+      -e 's/^(web\/voices\/(app|whisper\/round)\.js:.*)fetch\(new URL\(path, import\.meta\.url\)\)/\1/' \
       -e 's/^(web\/voices\/dom\.js:.*)"http:\/\/www\.w3\.org\/2000\/svg"/\1/' \
       -e 's/^(web\/voices\/game\/crowd\.js:.*)fetch\(new URL\(`\.\.\/sounds\/\$\{file\}\.mp3`, import\.meta\.url\)\)/\1/' \
       -e 's/^(web\/voices\/microphone\.js:.*)fetch\(address\)/\1/' \
-      -e 's/^(web\/voices\/shell\.js:.*)fetch\(new URL\("\.\/ear", import\.meta\.url\)\)/\1/' \
-      -e "s/^(web\/voices\/index\.html:[0-9]+: *content=\"default-src 'none';).*$/\1/" <<< "$hit")
+      -e 's/^(web\/voices\/shell\.js:.*)fetch\(new URL\("\.\/(ear|eye|film)", import\.meta\.url\)\)/\1/' \
+      -e "s/^(web\/voices\/(whisper\/)?index\.html:[0-9]+: *content=\"default-src 'none';).*$/\1/" <<< "$hit")
     grep -qE "$PAGE_FORBIDDEN" <<< "${rest#*:*:}" && voices_violation "$hit"
-  done < <(grep -nE "$PAGE_FORBIDDEN" web/voices/*.js web/voices/game/*.js web/voices/*.css web/voices/index.html | grep -vE '^[^:]+:[0-9]+: *(//|/?\*)' || true)
+  done < <(grep -nE "$PAGE_FORBIDDEN" web/voices/*.js web/voices/game/*.js web/voices/whisper/*.js web/voices/*.css web/voices/index.html web/voices/whisper/index.html | grep -vE '^[^:]+:[0-9]+: *(//|/?\*)' || true)
+  local_only="content=\"default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'\""
   for required in \
-    "web/voices/index.html|content=\"default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'\"" \
+    "web/voices/index.html|$local_only" \
+    "web/voices/whisper/index.html|$local_only" \
     'web/voices/microphone.js|const address = new URL("./ear.js", import.meta.url);'; do
     grep -qF -- "${required#*|}" "${required%%|*}" || voices_violation "${required%%|*} no longer has '${required#*|}'"
   done
@@ -730,8 +732,8 @@ fi
 
 # --- The recording app on a Mac (apps/voices-mac) ----------------------------
 # The same pages in a window. The window is a web view, so what it may open is
-# pinned: the app's own files and what the microphone hears, both given by
-# Pages.swift under a scheme of the app's own. No address of the internet stands
+# pinned: the app's own files, what the microphone hears and what the camera of the
+# whisper round sees, all given by Pages.swift under a scheme of the app's own. No address of the internet stands
 # in it, and nothing else in it can ask for one.
 if [[ -d apps/voices-mac ]]; then
   echo "Checking the recording app on a Mac..."
@@ -748,8 +750,9 @@ if [[ -d apps/voices-mac ]]; then
   done < <(grep -rnE "$FORBIDDEN|https?:|URLRequest|\.load\(|loadFileURL|loadSimulatedRequest|loadHTMLString|URL\(string|Process\(|dlopen|CloudKit|MultipeerConnectivity" apps/voices-mac/Sources --include='*.swift' \
     | grep -vE ':[0-9]+: *//' \
     | grep -vE '^apps/voices-mac/Sources/VoicesMac/(Pages|Shell)\.swift:[0-9]+:(import WebKit$|[^"]*WKWebView)' \
-    | grep -vF 'Shell.swift:'"$(grep -nF 'view.load(URLRequest(url: Pages.address))' apps/voices-mac/Sources/VoicesMac/Shell.swift | cut -d: -f1)"':' \
+    | grep -vF 'Shell.swift:'"$(grep -nF 'view.load(URLRequest(url: eye == nil ? Pages.address : Pages.whisper))' apps/voices-mac/Sources/VoicesMac/Shell.swift | cut -d: -f1)"':' \
     | grep -vF 'static let address = URL(string: "voices://localhost/index.html#invited")!' \
+    | grep -vF 'static let whisper = URL(string: "voices://localhost/whisper/index.html")!' \
     | grep -vF 'let body = try? Data(contentsOf: file, options: .mappedIfSafe)' \
     || true)
   for required in \
@@ -760,7 +763,13 @@ if [[ -d apps/voices-mac ]]; then
   done
   while IFS= read -r hit; do
     voices_mac_violation "a right that the app doesn't need: $hit"
-  done < <(grep -nE '<key>' apps/voices-mac/Voices.entitlements | grep -vF 'com.apple.security.device.audio-input' || true)
+  done < <(grep -nE '<key>' apps/voices-mac/Voices.entitlements apps/voices-mac/Whisper.entitlements \
+    | grep -vF 'com.apple.security.device.audio-input' \
+    | grep -vE '^apps/voices-mac/Whisper\.entitlements:.*com\.apple\.security\.device\.camera' || true)
+  # What teaches never sees anybody: only the whisper round, whose papers name the film, asks for the camera.
+  if grep -q 'NSCameraUsageDescription' apps/voices-mac/Info.plist apps/voices-mac/*.lproj/InfoPlist.strings; then
+    voices_mac_violation "Info.plist asks for the camera"
+  fi
 fi
 
 if [[ $status -eq 0 ]]; then
