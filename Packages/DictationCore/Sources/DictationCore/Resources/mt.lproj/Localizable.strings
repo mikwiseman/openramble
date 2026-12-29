@@ -742,6 +742,9 @@
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Bħalissa Ramble ma jistax jagħżel leħnek minn ta’ ħaddieħor. Ara “Leħni” fl-Issettjar.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tibqa’ biss sakemm toħroġ minn Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tinsab f’Ramble.";
+"Too quiet to hear. The recording is in Ramble." = "Baxx wisq biex jinstema’. Ir-reġistrazzjoni tinsab f’Ramble.";
+"Too quiet to hear. The recording stays only until you quit Ramble." = "Baxx wisq biex jinstema’. Ir-reġistrazzjoni tibqa’ biss sakemm toħroġ minn Ramble.";
+"Your voice wasn’t heard. The recording is in Ramble." = "Leħnek ma nstemax. Ir-reġistrazzjoni tinsab f’Ramble.";
 "General" = "Ġenerali";
 " Its sound is in your list, where you can transcribe it again." = " L-awdjo tagħha qiegħed fil-lista tiegħek, minn fejn tista' tittraskrivih mill-ġdid.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " L-awdjo tiegħek issejvjat. Meta terġa' tiftaħ Ramble, issibu fil-lista tiegħek.";

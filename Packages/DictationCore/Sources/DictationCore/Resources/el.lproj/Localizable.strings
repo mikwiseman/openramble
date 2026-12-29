@@ -742,6 +742,9 @@
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Το Ramble δεν μπορεί τώρα να ξεχωρίσει τη φωνή σας από άλλες. Δείτε το «Η φωνή μου» στις Ρυθμίσεις.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Δεν αναγνωρίστηκε τίποτα. Η εγγραφή μένει μόνο μέχρι να κλείσετε το Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Δεν αναγνωρίστηκε τίποτα. Η εγγραφή βρίσκεται στο Ramble.";
+"Too quiet to hear. The recording is in Ramble." = "Πολύ σιγά, δεν ακούγεται. Η εγγραφή βρίσκεται στο Ramble.";
+"Too quiet to hear. The recording stays only until you quit Ramble." = "Πολύ σιγά, δεν ακούγεται. Η εγγραφή μένει μόνο μέχρι να κλείσετε το Ramble.";
+"Your voice wasn’t heard. The recording is in Ramble." = "Η φωνή σας δεν ακούστηκε. Η εγγραφή βρίσκεται στο Ramble.";
 "General" = "Γενικά";
 " Its sound is in your list, where you can transcribe it again." = " Ο ήχος βρίσκεται στη λίστα σας, όπου μπορείτε να τον απομαγνητοφωνήσετε ξανά.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Ο ήχος σας αποθηκεύτηκε. Την επόμενη φορά που θα ανοίξει το Ramble, θα τον βρείτε στη λίστα σας.";

@@ -742,6 +742,9 @@
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble teraz nedokáže odlíšiť váš hlas od ostatných. Pozrite si „Môj hlas“ v Nastaveniach.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nič sa nerozpoznalo. Nahrávka zmizne, keď Ramble ukončíte.";
 "Nothing was recognized. The recording is in Ramble." = "Nič sa nerozpoznalo. Nahrávka je v Ramble.";
+"Too quiet to hear. The recording is in Ramble." = "Príliš potichu, nepočuť. Nahrávka je v Ramble.";
+"Too quiet to hear. The recording stays only until you quit Ramble." = "Príliš potichu, nepočuť. Nahrávka zmizne, keď Ramble ukončíte.";
+"Your voice wasn’t heard. The recording is in Ramble." = "Váš hlas nebolo počuť. Nahrávka je v Ramble.";
 "General" = "Všeobecné";
 " Its sound is in your list, where you can transcribe it again." = " Zvuk je v zozname a odtiaľ ho môžete prepísať znova.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Zvuk je uložený. Keď Ramble nabudúce otvoríte, nájdete ho v zozname.";

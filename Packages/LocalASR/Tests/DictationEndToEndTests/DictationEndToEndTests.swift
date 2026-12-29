@@ -427,7 +427,7 @@ final class DictationEndToEndTests: EndToEndScenario {
         await waitUntil("the notice") { await !self.overlay.notices.isEmpty }
         let notices = await overlay.notices
         XCTAssertEqual(notices.map(\.kind), [.info])
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertEqual(notices.map(\.message), ["Too quiet to hear. The recording is in Ramble."])
     }
 
     /// A muted or dead input gives nothing at all. That take is not kept, and

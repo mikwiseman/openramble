@@ -439,7 +439,8 @@ final class VoiceLockTests: XCTestCase {
         // History keeps the sound and none of the words.
         XCTAssertEqual(archivedTexts, [""])
         XCTAssertEqual(leftOut, [true])
-        XCTAssertTrue(notices.isEmpty)
+        // Said without a sound: often it was somebody else beside the Mac.
+        XCTAssertEqual(notices.map(\.message), [L10n.tr("Your voice wasn’t heard. The recording is in Ramble.")])
         let soundCount = await sounds.attentionPlays
         XCTAssertEqual(soundCount, 0)
     }

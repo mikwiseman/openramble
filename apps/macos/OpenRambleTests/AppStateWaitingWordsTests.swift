@@ -112,15 +112,31 @@ final class AppStateWaitingWordsTests: XCTestCase {
     // MARK: Words Voice Lock left out
 
     /// A take the lock left without a word, and what another voice said in it.
+    /// Somebody talks, in bursts and over a soft hiss. Only a voice can be refused.
+    private static let somebody: [Float] = {
+        var chance = MadeUpVoice.Chance(seed: 7)
+        var last = 0.0
+        return (0..<32_000).map { i in
+            let white = 2 * chance.next() - 1
+            let hiss = white - 0.65 * last
+            last = white
+            let turn = 2 * Double.pi * Double(i) / 16_000
+            let burst = pow(max(0, sin(turn * 1.3)), 2)
+            let folds = sin(turn * 150) + 0.5 * sin(turn * 300) + 0.02 * sin(turn * 2_100)
+            return Float((0.0004 + 0.01 * burst) * hiss + 0.05 * burst * folds)
+        }
+    }()
+
     private func takeOfAnotherVoice(
-        keeping retention: HistoryRetention = .forever, whileRecording: () -> Void = {}
+        keeping retention: HistoryRetention = .forever, sound: [Float] = AppStateWaitingWordsTests.somebody,
+        whileRecording: () -> Void = {}
     ) async throws -> AppState {
         try harness.installModelMarker()
         // The lock can only tell voices apart with its own model.
         try harness.installDiarizationModelMarker()
         let recognizer = ReadinessControlledRecognizer()
         harness.recognizer = recognizer
-        await harness.capture.setBufferedSamples([Float](repeating: 0.1, count: 32_000))
+        await harness.capture.setBufferedSamples(sound)
         let state = harness.makeState()
         state.historyRetention = retention
         await state.refreshModelState()
@@ -177,6 +193,18 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertTrue(harness.makeState().history.isEmpty)
     }
 
+    /// The lock also stays blank where nobody talked, and then nobody was refused. Neither
+    /// History nor the line on the screen may say so.
+    func testATakeWithoutAVoiceOnlySaysThatNothingWasRecognized() async throws {
+        let state = try await takeOfAnotherVoice(sound: [Float](repeating: 0.1, count: 32_000))
+        for _ in 0..<400 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(state.lastNotice?.message, "Nothing was recognized. The recording is in Ramble.")
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertNil(entry.isVoiceRefused)
+        XCTAssertEqual(entry.wordlessTitle, "Nothing recognized")
+        XCTAssertNotNil(entry.voiceLockDeviceKey, "recognized again, it still belongs to the same voice")
+    }
+
     /// Quitting takes nothing from a History that is kept.
     func testQuittingLeavesAKeptHistoryAlone() async throws {
         let state = try await takeOfAnotherVoice()
@@ -206,6 +234,8 @@ final class AppStateWaitingWordsTests: XCTestCase {
         let entry = try XCTUnwrap(state.history.first)
         XCTAssertNotNil(entry.voiceLockDeviceKey)
         XCTAssertEqual(entry.wordlessTitle, "Your voice wasn’t heard")
+        for _ in 0..<400 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(state.lastNotice?.message, "Your voice wasn’t heard. The recording is in Ramble.")
         XCTAssertNotNil(state.historyAudioURL(for: entry))
 
         for app in [state, harness.makeState()] {
@@ -215,7 +245,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
             await recognizer.setFileResult(ASRResult(text: "see you on friday", audioDuration: 2, processingDuration: 0))
             let decodes = await recognizer.fileDecodes
             app.retranscribeHistoryEntry(entry)
-            for _ in 0..<400 where app.isRetranscribing || app.lastNotice == nil {
+            for _ in 0..<400 where app.isRetranscribing || app.lastNotice?.message != "Still nothing recognized." {
                 try await Task.sleep(for: .milliseconds(5))
             }
             let after = await recognizer.fileDecodes

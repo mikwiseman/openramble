@@ -43,6 +43,10 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// again keeps to the same voice whatever the switch says by then.
     public let voiceLockDeviceKey: String?
 
+    /// Set for a take without words in which Voice Lock compared a voice, and it wasn't the
+    /// person's. Without it nobody knows more than that nothing was recognized.
+    public let isVoiceRefused: Bool?
+
     /// Per-word timestamps, only where the entry itself holds them: written by
     /// an earlier version, or for a take with no sound to put them beside.
     /// `DictationHistoryStore.words(for:)` finds them wherever they are.
@@ -78,6 +82,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         language: String? = nil,
         appName: String? = nil,
         voiceLockDeviceKey: String? = nil,
+        isVoiceRefused: Bool? = nil,
         words: [WordTimestamp]? = nil,
         isUnfinished: Bool? = nil,
         isOtherVoice: Bool? = nil,
@@ -93,6 +98,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         self.language = language
         self.appName = appName
         self.voiceLockDeviceKey = voiceLockDeviceKey
+        self.isVoiceRefused = isVoiceRefused
         self.words = words
         self.isUnfinished = isUnfinished
         self.isOtherVoice = (isOtherVoice == true || holdReason != nil) ? true : nil
@@ -112,6 +118,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         language = try container.decodeIfPresent(String.self, forKey: .language)
         appName = try container.decodeIfPresent(String.self, forKey: .appName)
         voiceLockDeviceKey = try container.decodeIfPresent(String.self, forKey: .voiceLockDeviceKey)
+        isVoiceRefused = try container.decodeIfPresent(Bool.self, forKey: .isVoiceRefused)
         words = try container.decodeIfPresent([WordTimestamp].self, forKey: .words)
         isUnfinished = try container.decodeIfPresent(Bool.self, forKey: .isUnfinished)
         isOtherVoice = try container.decodeIfPresent(Bool.self, forKey: .isOtherVoice)
@@ -340,6 +347,7 @@ public struct DictationHistoryStore: Sendable {
         language: String? = nil,
         appName: String? = nil,
         voiceLockDeviceKey: String? = nil,
+        isVoiceRefused: Bool = false,
         words: [WordTimestamp]? = nil,
         isOtherVoice: Bool = false,
         holdReason: DraftHoldReason? = nil,
@@ -380,6 +388,7 @@ public struct DictationHistoryStore: Sendable {
                 language: language,
                 appName: appName,
                 voiceLockDeviceKey: voiceLockDeviceKey,
+                isVoiceRefused: isVoiceRefused ? true : nil,
                 words: store(words, besideAudio: storedName),
                 isOtherVoice: (isOtherVoice || holdReason != nil) ? true : nil,
                 holdReason: holdReason
@@ -604,6 +613,7 @@ public struct DictationHistoryStore: Sendable {
             language: resolvedLanguage,
             appName: existing.appName,
             voiceLockDeviceKey: clearVoiceLock ? nil : existing.voiceLockDeviceKey,
+            isVoiceRefused: clearVoiceLock ? nil : existing.isVoiceRefused,
             words: existing.words,
             isOtherVoice: existing.isOtherVoice,
             holdReason: existing.holdReason
@@ -656,6 +666,7 @@ public struct DictationHistoryStore: Sendable {
                 language: existing.language,
                 appName: existing.appName,
                 voiceLockDeviceKey: existing.voiceLockDeviceKey ?? voiceLockDeviceKey,
+                isVoiceRefused: existing.isVoiceRefused,
                 words: store(self.words(for: existing).map { known in
                     known + words.map {
                         WordTimestamp(text: $0.text, start: $0.start + base, end: $0.end + base)
