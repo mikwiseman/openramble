@@ -896,6 +896,18 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertEqual(place.midX, page.midX, accuracy: 2, "beside the switch: \(place)")
     }
 
+    /// Pause and Stop stand beside the time of a recording that runs. The time itself does nothing.
+    func testTheTimeOfARunningRecordingIsNoButton() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        _ = show(state, model)
+        func isAButton(_ name: String) -> Bool { found().contains { $0.role == kAXButtonRole && $0.name == name } }
+        try await wait("Record") { isAButton(L10n.tr("Record")) }
+        state.startNewRecording()
+        try await wait("Stop") { isAButton(L10n.tr("Stop recording")) }
+        try await wait("the time") { self.found().contains { $0.name.contains(L10n.tr("Recording")) } }
+        XCTAssertFalse(isAButton(L10n.tr("Recording")))
+    }
+
     func testARowWithASwitchSaysItsNameOnce() async throws {
         show(SwitchRow(title: "Find my words", hint: "Only on this Mac", isOn: .constant(true)))
         try await wait("the switch") { self.found().contains { $0.role == kAXCheckBoxRole } }

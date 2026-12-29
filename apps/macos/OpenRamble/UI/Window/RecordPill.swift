@@ -158,11 +158,15 @@ private struct RecordPress: View {
             return .handled
         }
         .help(phase == .idle ? ShortcutHint.text(L10n.tr("Start recording"), "⌘N") : isPaused ? L10n.tr("Resume recording") : "")
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name(of: phase))
-        .accessibilityValue(phase == .recording || isPaused ? RecordingTime.spoken(state.liveDuration) : "")
-        .accessibilityAddTraits(isButton ? .isButton : [])
-        .accessibilityAction { if isButton { tap() } }
+        .accessibilityRepresentation {
+            // A running time is something to read. An action alone would make it a button.
+            if isButton {
+                Button(name(of: phase), action: tap)
+            } else {
+                Text(name(of: phase))
+                    .accessibilityValue(phase == .recording || isPaused ? RecordingTime.spoken(state.liveDuration) : "")
+            }
+        }
     }
 
     private func word(_ text: String) -> some View {
