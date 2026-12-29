@@ -189,6 +189,15 @@ private enum CaptureStartOutcome: Sendable {
     case failed(String)
 }
 
+/// What is known about a take in which nobody was heard.
+public enum Unheard: Sendable {
+    /// The microphone gave no sound at all, which only a muted one explains.
+    case deadSilent
+    /// Only the room, and the camera saw the person's face: the lips moved without a sound.
+    case onlyLips
+    case other
+}
+
 /// The camera of one take, from its key-down until its text is settled.
 private struct LipTake {
     let session: DictationSessionID
@@ -690,7 +699,7 @@ public final class DictationController {
     /// Nobody was heard in a take. Its owner is given what would be said about it, `nil`
     /// for nothing, and whether the microphone gave no sound at all, and may know better
     /// why. Never asked about a touched key, nor where the message already says what to do.
-    public var explainSilence: (@MainActor (_ usual: DictationNotice?, _ isDeadSilent: Bool) -> DictationNotice?)?
+    public var explainSilence: (@MainActor (_ usual: DictationNotice?, _ unheard: Unheard) -> DictationNotice?)?
 
     /// Whether a take is only tried out, on a page of the app that says by itself how it
     /// went. Nothing of it is in History, so no message about it may say so.
@@ -802,6 +811,7 @@ public final class DictationController {
     public var previousTakeLanguage: SecondEar.Language?
     /// The camera of the running take. Nil while the hidden switch is off.
     private var lips: LipTake?
+    private var lastSight: (session: DictationSessionID, report: LipsReport)?
     /// Eyes encoder-hints session of the running take. Nil when off or model has no hints.
     private var eyes: EyesTake?
     /// Lazily created only when hidden lip reading is enabled and the caller did
@@ -2237,10 +2247,10 @@ public final class DictationController {
                     ?? L10n.tr("Nothing was recognized, so nothing was inserted."),
                 wordsDidNotLand: true
             )
-            notice = explainSilence?(silence, empty || silent) ?? silence
+            notice = explainSilence?(silence, empty || silent ? .deadSilent : .other) ?? silence
         } else {
             let isTap = isEmptyTap(recording)
-            var voiceWasRefused = leftOutByLock && !lockCouldNotCheck && hadWords
+            var voiceWasRefused = leftOutByLock && !lockCouldNotCheck && hadWords, isOnlyTheRoom = false
             if leftOutByLock, !lockCouldNotCheck, let heard, !heard.isEmpty {
                 let signs = await Task.detached(priority: .userInitiated) { BlankWhisper.signs(of: heard) }.value
                 if !isTap, interruption == nil, let text = await wordsOfABlankWhisper(
@@ -2248,7 +2258,8 @@ public final class DictationController {
                 ) {
                     return await holdBlankWhisper(text, heard, recording: recording, target: target, session: session)
                 }
-                voiceWasRefused = hadWords || BlankWhisper.isAVoice(signs)
+                isOnlyTheRoom = BlankWhisper.isOnlyTheRoom(signs)
+                voiceWasRefused = !isOnlyTheRoom && (hadWords || BlankWhisper.isAVoice(signs))
             }
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
@@ -2272,7 +2283,7 @@ public final class DictationController {
             }
             let historyOff = historyEndsWithApp?() == true
             let mixVoiceTask: Task<LeadingEarSource.Voice?, Never>?
-            if leftOutByLock, !lockCouldNotCheck, !isTap, !historyOff, nextTakes.isEmpty,
+            if leftOutByLock, !lockCouldNotCheck, !isTap, !historyOff, !isOnlyTheRoom, nextTakes.isEmpty,
                let cleaner, cleaner.isOwnerValid, let mixSamples = samples, !mixSamples.isEmpty {
                 let limit = max(
                     currentTake?.remaining(upTo: VoiceCleanerSource.postKeyUpLimit) ?? .zero,
@@ -2329,11 +2340,11 @@ public final class DictationController {
                 kept: Bool
             ) -> DictationNotice? {
                 if kept, !lockCouldNotCheck, interruption == nil, isOnlyTried?(session) == true {
-                    return isTap ? nil : explainSilence?(nil, false)
+                    return isTap ? nil : explainSilence?(nil, .other)
                 }
                 let usual = usualNotice(source, kept: kept)
                 guard kept, !isTap, !lockCouldNotCheck, usual?.readAgainSession == nil else { return usual }
-                return explainSilence?(usual, false) ?? usual
+                return explainSilence?(usual, isOnlyTheRoom && sawTheFace(in: session) ? .onlyLips : .other) ?? usual
             }
             func usualNotice(
                 _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
@@ -2345,6 +2356,7 @@ public final class DictationController {
                     lockCouldNotCheck: lockCouldNotCheck,
                     isTap: isTap,
                     historyEndsWithApp: historyOff,
+                    isOnlyTheRoom: isOnlyTheRoom,
                     cleanedMixVoice: mixVoice
                 ) {
                     return DictationNotice(
@@ -2375,7 +2387,7 @@ public final class DictationController {
                     message = why + audioIsSaved
                 case .success where lockCouldNotCheck:
                     message = why
-                case .success where isQuiet:
+                case .success where isQuiet || isOnlyTheRoom:
                     message = historyEndsWithApp?() == true
                         ? L10n.tr("Too quiet to hear. The recording stays only until you quit Ramble.")
                         : L10n.tr("Too quiet to hear. The recording is in Ramble.")
@@ -2389,7 +2401,7 @@ public final class DictationController {
             if let arrived {
                 let kept = keepWordlessTake(
                     arrived, of: recording, leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck,
-                    voiceWasRefused: voiceWasRefused, wasTooQuiet: isQuiet,
+                    voiceWasRefused: voiceWasRefused, wasTooQuiet: isQuiet || isOnlyTheRoom,
                     microphone: microphone, target: target, session: session, since: started, isLate: false
                 )
                 // The card says that the recording is in History, so it has to stay there.
@@ -2419,7 +2431,7 @@ public final class DictationController {
                     await foreground?.value
                     let kept = keepWordlessTake(
                         late, of: recording, leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck,
-                        voiceWasRefused: voiceWasRefused, wasTooQuiet: isQuiet,
+                        voiceWasRefused: voiceWasRefused, wasTooQuiet: isQuiet || isOnlyTheRoom,
                         microphone: microphone, target: target, session: session, since: started, isLate: true
                     )
                     if let answer = noticeFor(late, kept: kept) {
@@ -7001,7 +7013,15 @@ public final class DictationController {
         let report = LipsReport(lips.sight, lips.outcome ?? unasked)
         lips.end()
         self.lips = nil
+        lastSight = (lips.session, report)
         onLipsReport?(report)
+    }
+
+    /// The camera had the person in the picture for half of the take.
+    private func sawTheFace(in session: DictationSessionID) -> Bool {
+        if let lips, lips.session == session { return (lips.sight.face ?? 0) >= 0.5 }
+        guard let lastSight, lastSight.session == session else { return false }
+        return lastSight.report.isCameraOpen && (lastSight.report.face ?? 0) >= 0.5
     }
 
     private func remainingBudget(

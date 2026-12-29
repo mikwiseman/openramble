@@ -3728,7 +3728,7 @@ public final class AppState {
                         message: L10n.mac("Your voice wasn’t heard. The recording stays only until you quit Ramble."),
                         wordsDidNotLand: true
                     )
-                    let notice = self.explainSilence(usual, isDeadSilent: false) ?? usual
+                    let notice = self.explainSilence(usual, .other) ?? usual
                     if self.dictationState == .idle {
                         self.notify(notice)
                     } else if !isLate {
@@ -3838,8 +3838,8 @@ public final class AppState {
                 self?.takeEndingNotice(notice) ?? notice
             }
             controller.isOnlyTried = { [weak self] in self?.isPractice($0) == true }
-            controller.explainSilence = { [weak self] usual, isDeadSilent in
-                self?.explainSilence(usual, isDeadSilent: isDeadSilent)
+            controller.explainSilence = { [weak self] usual, unheard in
+                self?.explainSilence(usual, unheard)
             }
             // Resolved again as the take ends, by the rule its key-down used.
             controller.microphoneName = { [weak self] in

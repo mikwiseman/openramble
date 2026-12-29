@@ -32,4 +32,15 @@ public enum BlankWhisper {
         return pitch >= VoiceLockGate.defaultMostPitchOfAWhisper
             && signs.breathRiseDB >= VoiceLockGate.defaultMinWhisperBreathRiseDB
     }
+
+    /// With less than this over the room, and no pitch, nobody was loud enough to be heard:
+    /// lips without a sound had 1.8 dB at a MacBook, an even room has 0.6. People who talk in
+    /// a loud room have a pitch, whoever of them it is.
+    static let leastOverRoomDB = 3.0
+
+    /// Whether the take holds only the room.
+    static func isOnlyTheRoom(_ signs: VoiceLockWhisperSigns) -> Bool {
+        guard let pitch = signs.pitch, pitch.isFinite, let over = signs.overRoomDB, over.isFinite else { return false }
+        return pitch < VoiceLockGate.defaultMostPitchOfAWhisper && over < leastOverRoomDB
+    }
 }
