@@ -453,8 +453,9 @@ struct SettingRow<Control: View>: View {
         }
         .environment(\.pillsLieFlat, true)
         .environment(\.isInSettingRow, true)
-        // Two lines need more air round them than one.
-        .padding(.vertical, hint == nil ? 8 : 12)
+        // Two lines need more air round them than one. The first page of Settings still fits a
+        // window 800 high.
+        .padding(.vertical, hint == nil ? 8 : 10)
         .frame(minHeight: WindowSize.settingRow)
         .overlay(alignment: .bottom) { Hairline() }
     }
