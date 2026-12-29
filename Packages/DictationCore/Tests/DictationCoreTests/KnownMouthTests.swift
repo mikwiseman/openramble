@@ -205,6 +205,18 @@ final class KnownMouthTests: XCTestCase {
         XCTAssertEqual(kept.words, [false, true])
     }
 
+    /// Its film was taken before, and is looked at only afterwards.
+    func testATakeFilmedBeforeForgettingShowsTheOldMouth() {
+        let takes = LipTakeCoordinator(knowsMouth: true)
+        let first = DictationSessionID(), second = DictationSessionID()
+        let before = takes.beginTake(sessionID: first)
+        takes.setPractice(first, isForThePad: true)
+        takes.forgetMouth()
+        let after = takes.beginTake(sessionID: second)
+        XCTAssertFalse(takes.mouth(for: first, take: before).mayCount(lips: "tovi peka davo", heard: "tovi peka davo", throughLock: true))
+        XCTAssertTrue(takes.mouth(for: second, take: after).mayCount(lips: "tovi peka davo", heard: "tovi peka davo", throughLock: true))
+    }
+
     func testForgetIsForgetting() {
         let kept = Kept(), mouth = LipTakeCoordinator(knowsMouth: true) { kept.words.append($0) }
         mouth.forgetMouth()

@@ -5086,53 +5086,58 @@ public final class DictationController {
             (byMouth, othersOnlyDetected) = (false, true)
             return true
         }
+        /// Whether the instruction waits for a click instead of changing the text.
+        func holdsTheInstruction() async -> Bool {
+            let editAcceptedFromCamera = !cameraOff && ((usedCleanedReading && cleaning?.lips != nil) || helperRun != nil || byMouth)
+            let editSpoken = audioFallback != nil ? plain.text : effectiveText
+            let editInstruction = audioFallback?.output.text ?? processed.text
+            if let holdReason = await evaluateHoldReason(
+                spoken: editSpoken,
+                acceptedFromCamera: editAcceptedFromCamera,
+                helper: finalHelper ?? helper,
+                whose: whose,
+                draftHold: draftHold,
+                draftRecorded: draftRecordedQuestion,
+                samples: allowedSamplesForHold,
+                rawSamples: bufferedSamples,
+                isVoiceLockActive: voiceLockActiveForHold,
+                isWhisperModeActive: whisperModeDetected,
+                othersOnlyDetected: othersOnlyDetected,
+                refused: lostWordsRefused,
+                whisperOwnerState: whisperOwnerState,
+                cleanerOwnerValid: cleaner?.isOwnerValid != false,
+                cachedAudioSummary: whisperOwnerAudioSummary,
+                in: scope
+            ) {
+                guard canHold(recording, session: session) else {
+                    recording.disposition.requestDelete()
+                    await finishWithoutInsertion(session: session)
+                    return true
+                }
+                endLips(for: session)
+                if audioFallback != nil { (effectiveWords, wordsLeftOut) = (plain.words, plain.leftOut) }
+                pendingEditInstruction = editInstruction
+                guard let archive = await archiveTake(
+                    text: historyEndsWithApp?() == true ? "" : editInstruction,
+                    recording: recording, words: effectiveWords,
+                    target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
+                    keepForRecoveryOnLoss: true, trackRetryFile: true, session: session,
+                    isOtherVoice: true, holdReason: holdReason
+                ) else {
+                    pendingEditInstruction = nil
+                    return true
+                }
+                let notice = otherVoiceEditNotice(saved: archive != .notKept, reason: holdReason)
+                await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+                return true
+            }
+            return false
+        }
         func editTheSelection() async -> Bool {
             if let transform = transformBeforeInsert {
                 transformBeforeInsert = nil
                 _ = mouthWasForgotten()
-                let editAcceptedFromCamera = !cameraOff && ((usedCleanedReading && cleaning?.lips != nil) || helperRun != nil || byMouth)
-                let editSpoken = audioFallback != nil ? plain.text : effectiveText
-                let editInstruction = audioFallback?.output.text ?? processed.text
-                if let holdReason = await evaluateHoldReason(
-                    spoken: editSpoken,
-                    acceptedFromCamera: editAcceptedFromCamera,
-                    helper: finalHelper ?? helper,
-                    whose: whose,
-                    draftHold: draftHold,
-                    draftRecorded: draftRecordedQuestion,
-                    samples: allowedSamplesForHold,
-                    rawSamples: bufferedSamples,
-                    isVoiceLockActive: voiceLockActiveForHold,
-                    isWhisperModeActive: whisperModeDetected,
-                    othersOnlyDetected: othersOnlyDetected,
-                    refused: lostWordsRefused,
-                    whisperOwnerState: whisperOwnerState,
-                    cleanerOwnerValid: cleaner?.isOwnerValid != false,
-                    cachedAudioSummary: whisperOwnerAudioSummary,
-                    in: scope
-                ) {
-                    guard canHold(recording, session: session) else {
-                        recording.disposition.requestDelete()
-                        await finishWithoutInsertion(session: session)
-                        return false
-                    }
-                    endLips(for: session)
-                    if audioFallback != nil { (effectiveWords, wordsLeftOut) = (plain.words, plain.leftOut) }
-                    pendingEditInstruction = editInstruction
-                    guard let archive = await archiveTake(
-                        text: historyEndsWithApp?() == true ? "" : editInstruction,
-                        recording: recording, words: effectiveWords,
-                        target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
-                        keepForRecoveryOnLoss: true, trackRetryFile: true, session: session,
-                        isOtherVoice: true, holdReason: holdReason
-                    ) else {
-                        pendingEditInstruction = nil
-                        return false
-                    }
-                    let notice = otherVoiceEditNotice(saved: archive != .notKept, reason: holdReason)
-                    await end(session, saying: notice, audioNotSaved: archive == .textOnly)
-                    return false
-                }
+                if await holdsTheInstruction() { return false }
                 do {
                     guard audioFallback == nil else { throw CancellationError() }
                     let rewritten = try await transform(processed.text, insertionTarget)
@@ -5223,7 +5228,7 @@ public final class DictationController {
             state = .inserting
             dismissOverlay(session: session)
 
-            var acceptedFromCamera = !mouthWasForgotten() && fromEyes
+            var acceptedFromCamera = fromEyes
             var finalSpoken = effectiveText
             // Only to count what the camera changed, never to write it.
             let usedLips = helperRun == nil ? fromEyes : helperReadLips
@@ -5271,7 +5276,11 @@ public final class DictationController {
                     }
                 }
             }
-            // Even the language callback can turn the camera off.
+            // Even the language callback can turn the camera off or forget the mouth.
+            if mouthWasForgotten() {
+                acceptedFromCamera = false
+                if transformed, await holdsTheInstruction() { return }
+            }
             if let fallback = audioFallback {
                 // Never paste the raw instruction in place of an edit.
                 if transformed { return await failedEdit(CancellationError()) }
@@ -6706,7 +6715,7 @@ public final class DictationController {
             read = { await withTaskCancellationHandler { await reading.value } onCancel: { reading.cancel() } }
         }
         return LipLook(
-            mouth: lips.coordinator.mouth(for: session), take: (lips.coordinator, lips.number), read: read,
+            mouth: lips.coordinator.mouth(for: session, take: lips.number), take: (lips.coordinator, lips.number), read: read,
             left: { clock.now.duration(to: released + LipPatience.longest) }
         )
     }

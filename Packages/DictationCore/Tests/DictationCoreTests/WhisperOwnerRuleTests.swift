@@ -861,6 +861,114 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(out.typed, ["Send the blue file"])
     }
 
+    /// Losing the only proof while a rewrite is running must hold the spoken
+    /// instruction, never replace the selection or offer the rewrite as dictation.
+    func testForgetWhileEditingTheSelection() async throws {
+        enum When: CaseIterable { case before, rewriting, inserting, confirmed, never }
+        for when in When.allCases {
+            let coordinator = LipTakeCoordinator(knowsMouth: true)
+            let other = "send the blue file"
+            var controllerUnderTest: DictationController?
+            let out = try await runTake(
+                samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: other, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: Self.withLips(second: "sun the few flies", own: other, likeness: 0.08),
+                draftHold: DraftHoldSource(recordedLikeness: { _ in 0.08 }, spokenLikeness: { _ in 0.08 }),
+                whisperOwner: Self.judge(lands: false),
+                configure: { controller in
+                    controllerUnderTest = controller
+                    Self.lookAtOneFace(controller, says: other, mouth: coordinator)
+                    controller.transformBeforeInsert = { text, _ in
+                        if when == .rewriting { coordinator.forgetMouth() }
+                        return "Edited: " + text
+                    }
+                    if when == .before { controller.onSecondEar = { _ in coordinator.forgetMouth() } }
+                    if when == .inserting { controller.onStateChange = { if $0 == .inserting { coordinator.forgetMouth() } } }
+                    if when == .confirmed { controller.onConfirmedLanguage = { _ in coordinator.forgetMouth() } }
+                }
+            )
+            let info = "\(when), typed=\(out.typed), history=\(out.finished.map(\.text))"
+            XCTAssertEqual(coordinator.remembersMouth, when == .never, info)
+            XCTAssertEqual(out.typed, when == .never ? ["Edited: Send the blue file"] : [], info)
+            XCTAssertEqual(out.finished.map(\.text), when == .never ? ["Edited: Send the blue file"] : ["Send the blue file"], info)
+            XCTAssertEqual(out.finished.first?.holdReason, when == .never ? nil : .unverifiedWhisper, info)
+            XCTAssertEqual(controllerUnderTest?.pendingEditInstruction, when == .never ? nil : "Send the blue file", info)
+            XCTAssertNil(out.waiting, info)
+        }
+    }
+
+    /// The language callback still runs before a paste and may change consent.
+    func testForgetWhenLanguageIsConfirmed() async throws {
+        let coordinator = LipTakeCoordinator(knowsMouth: true)
+        let other = "send the blue file"
+        let out = try await runTake(
+            samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, 0]),
+            transcribeSamples: { _ in
+                ASRResult(text: other, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: Self.withLips(second: "sun the few flies", own: other, likeness: 0.08),
+            draftHold: DraftHoldSource(recordedLikeness: { _ in 0.08 }, spokenLikeness: { _ in 0.08 }),
+            whisperOwner: Self.judge(lands: false),
+            configure: { controller in
+                Self.lookAtOneFace(controller, says: other, mouth: coordinator)
+                controller.onConfirmedLanguage = { _ in coordinator.forgetMouth() }
+            }
+        )
+        XCTAssertFalse(coordinator.remembersMouth)
+        XCTAssertEqual(out.typed, [])
+        XCTAssertEqual(out.waiting, "Send the blue file")
+        XCTAssertEqual(out.finished.first?.holdReason, .unverifiedWhisper)
+    }
+
+    /// The film is already being read when the user forgets the mouth.
+    /// The first recognizer returns only after that change.
+    func testForgetWhileTheFilmIsStillRead() async throws {
+        let mouth = LipTakeCoordinator(knowsMouth: true)
+        let said = "send the blue file"
+        let reading = ReadyLatch<Bool>(), resume = ReadyLatch<Bool>()
+        let film = WhisperFilm(reading: {
+            reading.resolve(true)
+            _ = await resume.wait(upTo: .seconds(2))
+        })
+        let first = try await runTake(
+            samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, 0]),
+            transcribeSamples: { _ in
+                _ = await resume.wait(upTo: .seconds(2))
+                return ASRResult(text: said, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: Self.withLips(second: said, own: said),
+            draftHold: DraftHoldSource(recordedLikeness: { _ in 0.65 }, spokenLikeness: { _ in 0.65 }),
+            whisperOwner: Self.judge(lands: true),
+            configure: { controller in
+                Self.lookAtOneFace(controller, says: said, mouth: mouth, joiner: film)
+                Task { @MainActor in
+                    guard await reading.wait(upTo: .seconds(2)) == true else { return }
+                    mouth.forgetMouth()
+                    XCTAssertFalse(mouth.remembersMouth)
+                    resume.resolve(true)
+                }
+            }
+        )
+        XCTAssertEqual(resume.currentValue, true)
+        XCTAssertEqual(first.typed, ["Send the blue file"])
+        XCTAssertFalse(mouth.remembersMouth)
+        let other = "we meet at four in the lobby"
+        let next = try await runTake(
+            samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, 0]),
+            transcribeSamples: { _ in
+                ASRResult(text: other, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: Self.withLips(second: "sun the few flies", own: other, likeness: 0.08),
+            draftHold: DraftHoldSource(recordedLikeness: { _ in 0.08 }, spokenLikeness: { _ in 0.08 }),
+            whisperOwner: Self.judge(lands: false),
+            configure: { Self.lookAtOneFace($0, says: other, mouth: mouth) }
+        )
+        XCTAssertEqual(next.typed, [])
+        XCTAssertEqual(next.waiting, "We meet at four in the lobby")
+    }
+
     /// The key goes down again before the whisper is in: for a shortcut, whose recording is
     /// dropped, or for the next dictation, that is still said when the lips answer. Neither
     /// takes the lips away from the whisper, whether it isn't looked at yet, or the lips are
