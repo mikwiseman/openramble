@@ -609,11 +609,13 @@ final class WhisperOwnerRuleTests: XCTestCase {
             ("rumble everyone", "ramble everyone", "rumble everyone", [0, 1.0, 0, 0, 0, -0.5]),
             ("rumble everyone", "ramble everyone", "rumble everyone", [1.0, 0, 0, 0, 0, -0.5]),
             ("rumble everyone", "ramble everyone", "ramble everyone", [1.0, 0, 0, 0, 0, -0.5]),
-        ] {
+            ("ramble everyone", "tumble everyone", "ramble everyone", [1.0, 0, 0, 0, 0, -0.5]),
+        ] { for isKnown in [false, true] {
             var film = WhisperFilm(), carriedOut: [SpokenSwitch] = []
             film.sentence = "ramble everyone"
             var told: [LipsReport] = []
-            let typed = try await whisperWithFilm(film, LipTakeCoordinator(), following: own, first: first, second: second, signs: signs) { controller in
+            let coordinator = LipTakeCoordinator(knowsMouth: isKnown)
+            let typed = try await whisperWithFilm(film, coordinator, following: own, first: first, second: second, signs: signs) { controller in
                 controller.onLipsReport = { told.append($0) }
                 controller.isForRamble = { text, _ in
                     SpokenSwitch.asked(in: text).map { what in
@@ -624,8 +626,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     }
                 }
             }
-            XCTAssertEqual(carriedOut, [.everyone], "\(first) | \(second) | \(own) | \(signs) | typed \(typed) | \(told)")
-        }
+            XCTAssertEqual(carriedOut, [.everyone], "\(first) | \(second) | \(own) | \(signs) | known \(isKnown) | typed \(typed) | \(told)")
+        } }
     }
 
     /// What the person said, heard through their own voice: that is every dictation with "Only me" on.

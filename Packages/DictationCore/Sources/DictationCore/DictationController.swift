@@ -5665,7 +5665,8 @@ public final class DictationController {
             // Where the lips had a say, one of the ears has to have heard the same request.
             let ears = lipSentence.map { englishEars + [$0.without ?? "", primary.text] } ?? [effectiveText]
             // Asked beforehand: Swift 6.1 allows no local variable in the right half of && and ||.
-            let byEyes = fromEyes
+            // A mouth that said what an ear heard, too, takes nothing away from it.
+            let byEyes = (usedCleanedReading && cleaning?.lips != nil) || helperRun != nil || byMouth && onlySecondHeard
             let isInDoubt = suppressedByVoiceLock || lockCouldNotCheck || othersOnlyDetected || heardNobody || byEyes
             guard primaryIntact, !isInDoubt, !transformed, byLips == nil, isOnlyTried?(session) != true,
                   let forRamble = isForRamble?(effectiveText, session),
