@@ -136,12 +136,18 @@ extension AppState {
             return lipsWereLate ? ReadsMyLipsCopy.tooBusy() : nil
         }
         let lips = VoicePackRowPlan.itemName(.lipReader)
-        // The older reader of the mouth does without this one.
-        if voicePack.readyFiles[.lips] == nil, voicePack.snapshot.states[.lipReader]?.isReady != true {
-            return ReadsMyLipsCopy.missing(lips)
-        }
+        // Only where nobody can have it does the older reader of the mouth take its place.
+        if voicePack.canHave(.lipReader) || voicePack.readyFiles[.lips] == nil { return ReadsMyLipsCopy.missing(lips) }
         guard secondEars.lacksEnglishEyes else { return nil }
         return ReadsMyLipsCopy.missing("\(lips) (\(VoicePackRowPlan.itemName(.englishHelper)))")
+    }
+
+    /// Why the lips had no say in the last dictation, where the person can change that. It
+    /// stays until the next one, and without their reader there is none to wait for.
+    var lipsObstacle: LipsReport.Obstacle? {
+        guard isLipReadingSwitchActive else { return nil }
+        guard installedLipReader != nil else { return voicePack.canHave(.lipReader) ? .noReader : nil }
+        return lastLips?.obstacle
     }
 
     /// The lips have a say in the next whisper beside others: everything that they need
@@ -278,9 +284,9 @@ extension AppState {
                 isPlatformSupported: true
             )
         }
-        // One camera, one reader: the one with words of its own is there because
-        // somebody put it there.
-        guard installedLipReader == nil else {
+        // One camera, one reader. Where the lip reader is still missing, the older one
+        // doesn't take its place: the camera would look as if the lips were read.
+        guard installedLipReader == nil, !voicePack.canHave(.lipReader) else {
             return EyesHintsPolicy.Configuration(isSwitchOn: false, isPlatformSupported: true)
         }
         guard !isScreenRecordingUsingCamera else {

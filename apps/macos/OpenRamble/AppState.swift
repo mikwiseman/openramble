@@ -1848,6 +1848,8 @@ public final class AppState {
 
     /// The last whisper went in without the lips, because the Mac had no time for them.
     var lipsWereLate = false
+    /// What became of the lips in the last dictation with the camera (`lipsObstacle`).
+    var lastLips: LipsReport?
     /// A test has no model that could read lips.
     var lipsAreReadyForTests: Bool?
 
@@ -3320,6 +3322,7 @@ public final class AppState {
             }
             controller.onLipsReport = { [weak self] report in
                 engineLog.notice("\(report.line, privacy: .public)")
+                self?.lastLips = report
                 self?.diagnostics.record(report)
             }
             controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }

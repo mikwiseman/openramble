@@ -119,6 +119,44 @@ writes them in their own language, and the check of the language stops them. Rea
 whispers weren't counted. What passes waits for a click, unless the lips said it or the
 person's whisper is known.
 
+## Slow cameras and a second face
+
+In 0.74 and 0.75 the lips could stay silent in every whisper, and the journal couldn't say why.
+Two rules did it. One doubtful picture threw the whole film away: a second face anywhere, a face
+that moved by half its width from one picture to the next, or one that grew by a third. In 22
+films of people at a webcam that hit 49 of 508 pieces of 3 s with a face in nearly all pictures. And
+a camera with 15 pictures a second, as a dark room makes it, came to the reader with a black
+picture in two of five places. Lips alone, no sound, 65 pieces of 3 s, 21 films, 610 words as the
+English model heard them:
+
+| Pictures | Wrong words of 100 | Pieces that still resemble what was said |
+| --- | ---: | ---: |
+| 25 a second | 30.0 | 63 of 65 |
+| 20, black ones between | 43.0 | 47 |
+| 20, the nearest one instead | 38.4 | 52 |
+| 15, black ones between | 55.9 | 33 |
+| **15, the nearest one instead** | **37.7** | **57** |
+| 10, the nearest one instead | 58.9 | 35 |
+| 25, but the first half second missing | 40.8 | 53 |
+
+Only pieces in which the lips agree with the sound when all pictures are there were counted, so the
+first row is flattered. The rows below it are what matters.
+
+Now `LipFilm` leaves out the pictures that don't show the person and keeps the rest. The person is
+whoever is seen in at least 80 of 100 pictures with a face and is one and a half times as large as
+anybody else. If more than 5 of 100 show somebody about as large, nothing is read. Of the 508
+pieces it reads 496 instead of 459. A second person was then put into the 472 pieces with one face,
+taken from another film, and the person was lost in up to 95 of 100 pictures:
+
+| The second person | Films | The person read | The other one read |
+| --- | ---: | ---: | ---: |
+| behind, a third to two thirds as large | 6,136 | 1,320 | 3 |
+| beside them, about as large | 6,136 | 9 | 11 |
+
+All 14 wrong ones are films in which the person was found in 1 picture of 10 or 20 and the other
+one in nearly all of them. The old rule read none of the 12,272. The places of the faces are real,
+from MediaPipe's finder and not from Apple's, and the pairs are computed.
+
 ## What it doesn't show
 
 - The rooms are computed and the whispers acted for films. A real room and a real camera are still to come.

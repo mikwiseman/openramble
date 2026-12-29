@@ -29,6 +29,19 @@ public struct LipPictureGrid: Sendable, Equatable {
 
     public func time(of slot: Int) -> Double { start + Double(slot) / fps }
 
+    /// How many slots a picture may stand in for. A camera that has too little light
+    /// slows down, and what it leaves out would come to the reader as a black picture.
+    /// Two carry a camera with 7 pictures a second, and nobody says a sound in less.
+    public static let longestStandIn = 2
+
+    /// Which picture stands in for a slot that the camera left out after `last`, which shows
+    /// the face: the nearer one of that and the `next`, and of two equally near ones the first.
+    /// Nil where both are far. Before its first picture the camera left nothing out.
+    public static func standIn(for slot: Int, after last: Int, before next: Int?) -> Int? {
+        let nearest = next.map { $0 - slot < slot - last ? $0 : last } ?? last
+        return abs(nearest - slot) <= longestStandIn ? nearest : nil
+    }
+
     /// How far a time lies from the middle of its slot. Of two pictures in one
     /// slot the nearer one stays, and of two equally near ones the first.
     public func distance(of time: Double, from slot: Int) -> Double { abs(time - self.time(of: slot)) }
@@ -40,10 +53,12 @@ public struct LipPictureGrid: Sendable, Equatable {
 /// - Operates only on compact `96 x 96` cuts (`<= 18,432` bytes per seen frame,
 ///   `< 0.5 MB/s` at 25 fps). Raw camera frames are never buffered here.
 /// - Single-assignment half-open clock bins `[t_k - 0.5/fps, t_k + 0.5/fps)`:
-///   each camera picture fills at most one 40 ms slot (never duplicated onto an
-///   adjacent slot on low-fps cameras or dropped frames).
-/// - Every slot without a detected face stays strictly `faceSeen[k] == false`
+///   each camera picture is the first choice of one 40 ms slot only.
+/// - Every slot whose picture shows no face stays strictly `faceSeen[k] == false`
 ///   with zeroed crop pixels — never a frozen copy of an earlier or later face.
+/// - A slot that the camera left out takes the nearest picture (`standIn`): with black
+///   pictures between them the lips of a camera with 15 a second were read far worse
+///   (`research/lip-team-2026-12`, "Slow cameras").
 /// - The window begins and ends at the nearest slot of the grid that started at
 ///   `gridStart`, at most 20 ms away. Without one the grid starts with the window.
 public enum LipCropAligner {
@@ -99,6 +114,17 @@ public enum LipCropAligner {
         }
 
         guard faceSeen.contains(true) else { return nil }
+        let given = (0..<frameCount).filter { bestDistance[$0].isFinite }
+        for (index, last) in given.enumerated() where faceSeen[last] {
+            let next = index + 1 < given.count ? given[index + 1] : nil
+            for slot in (last + 1)..<(next ?? frameCount) {
+                guard let other = LipPictureGrid.standIn(for: slot, after: last, before: next), faceSeen[other] else { continue }
+                let from = (other * pixels)..<((other + 1) * pixels), to = (slot * pixels)..<((slot + 1) * pixels)
+                lip.replaceSubrange(to, with: Array(lip[from]))
+                face.replaceSubrange(to, with: Array(face[from]))
+                faceSeen[slot] = true
+            }
+        }
         return LipCropSequence(
             frameCount: frameCount,
             lip: lip,
