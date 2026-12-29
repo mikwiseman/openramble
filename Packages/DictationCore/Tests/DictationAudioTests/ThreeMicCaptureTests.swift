@@ -723,6 +723,7 @@ final class ThreeMicCaptureTests: XCTestCase {
     /// the take must hear the same from three microphones as from one. The level drives
     /// the meter and ends a hands-free take.
     func testATakeSoundsTheSameWithThreeMicrophonesAsWithOne() async throws {
+        struct NothingDrawn: Error {}
         let script: [(level: Float, tenths: Int)] = [(0.3, 30), (0.005, 5), (0.1, 130), (0.005, 9), (0.3, 20), (0.65, 3), (0.005, 5)]
         func hear(
             _ capture: MicrophoneCapture, _ levels: OSAllocatedUnfairLock<[Float]>, _ emit: (Float) -> Void
@@ -739,10 +740,12 @@ final class ThreeMicCaptureTests: XCTestCase {
             _ = try await capture.startRecording()
             for part in script {
                 for _ in 0..<part.tenths {
-                    // The meter leaves out what comes faster than it draws.
+                    // The meter leaves out what comes faster than it draws. It draws once for
+                    // three pieces. Of a whole tenth at once, macOS's converter keeps a part back.
                     let drawn = levels.withLock(\.count)
-                    emit(part.level)
+                    for _ in 0..<3 { emit(part.level) }
                     for _ in 0..<500 where levels.withLock(\.count) == drawn { try await Task.sleep(for: .milliseconds(1)) }
+                    guard levels.withLock(\.count) > drawn else { throw NothingDrawn() }
                 }
             }
             let take = try await capture.freezeRecording()
@@ -764,7 +767,7 @@ final class ThreeMicCaptureTests: XCTestCase {
                 directory: makeTempDir(), onSamples: { block in levelsOfOne.withLock { $0.append(block.reduce(0) { max($0, abs($1)) }) } },
                 openInput: { _ in mono }
             ), levelsOfOne
-        ) { mono.emit(value: $0, frames: 4_800) }
+        ) { mono.emit(value: $0, frames: 1_600) }
         let input = FakeThreeMicInput(), levelsOfThree = OSAllocatedUnfairLock<[Float]>(initialState: [])
         let three = try await hear(
             MicrophoneCapture(
@@ -772,7 +775,7 @@ final class ThreeMicCaptureTests: XCTestCase {
                 openInput: { _ in FakeMonoInput() }, threeMicProvider: MockThreeMicProvider(enabled: true),
                 openThreeMicInput: { _, _, _ in input }
             ), levelsOfThree
-        ) { input.emitInterleaved(ch0: $0, ch1: 0, ch2: 0, frames: 4_800) }
+        ) { input.emitInterleaved(ch0: $0, ch1: 0, ch2: 0, frames: 1_600) }
 
         XCTAssertEqual(input.starts, 1)
         XCTAssertEqual(one.levels.count, three.levels.count)

@@ -1492,16 +1492,12 @@ final class AppStateTests: XCTestCase {
         XCTAssertNil(state.lastNotice)
 
         let asker = Process()
-        asker.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-        asker.arguments = ["-c", """
-        import fcntl, sys
-        with open(sys.argv[1], "r+") as lock:
-            try:
-                fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                print("free")
-            except OSError:
-                print("held")
-        """, DictationPriority.location(under: harness.root).path]
+        // Not python3: on a Mac with two Xcodes that one may not start at all.
+        asker.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        asker.arguments = ["-fc", """
+        zmodload zsh/system || exit
+        if zsystem flock -t 0 "$1"; then print free; else print held; fi
+        """, "asker", DictationPriority.location(under: harness.root).path]
         let output = Pipe()
         asker.standardOutput = output
         try asker.run()
