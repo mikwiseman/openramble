@@ -595,6 +595,7 @@
 "You can whisper now." = "Nyt voit kuiskata.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Mikään ei muuttunut. Yritä uudelleen lähempänä Macia, hiljaisemmassa paikassa.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble ei saanut siitä selvää huuliltasi. Yritä uudelleen, hieman selvemmin.";
+"The camera saw too little. Try again with more light." = "Kamera näki liian vähän. Yritä uudelleen paremmassa valossa.";
 "Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanut sanoista selvää. Yritä uudelleen, hieman kovempaa.";
 "English whispers come out best with “%@”." = "Englanninkielinen kuiskaus onnistuu parhaiten valinnalla ”%@”.";

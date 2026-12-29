@@ -141,7 +141,7 @@ final class BlankWhisperTests: XCTestCase {
             capture: capture, transcribe: { _ in nothing }, transcribeSamples: { _ in nothing },
             inserter: inserter, overlay: overlay, sounds: FakeSounds()
         )
-        let asked = MeasurementBox<Int>(), isBeside = aim != nil
+        let asked = MeasurementBox<Int>(), isBeside = !BlankWhisper.isOne(samples)
         controller.readWithoutVoiceLock = { heard, besidePeople in
             XCTAssertEqual(heard, samples)
             XCTAssertEqual(besidePeople, isBeside)
@@ -186,6 +186,30 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertEqual(kept.text, notice.recoverableText)
         XCTAssertEqual(kept.holdReason, .unverifiedWhisper)
         XCTAssertEqual(kept.heldWhisper, whisper, "Ramble can learn it after the click")
+    }
+
+    /// The small network heard the whisper, and nobody talks beside it. So it goes in like every other dictation,
+    /// and one click takes it back. Nobody has said that it is the person's, so nothing learns from it.
+    @MainActor
+    func testTheOnlyWhisperInTheTakeGoesInAtOnce() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0), sign = AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone
+        var unsure = 0
+        let written = try await take(whisper, aim: sign) { $0.onUnsureWordsWritten = { _, _ in unsure += 1 } }
+        XCTAssertEqual(written.pasted.map { $0.lowercased().hasPrefix("meet me at") }, [true])
+        XCTAssertEqual(unsure, 1)
+        XCTAssertTrue(written.notices.isEmpty)
+        XCTAssertEqual(written.finished.map(\.holdReason), [nil])
+        XCTAssertEqual(written.finished.map(\.isOtherVoice), [false])
+        XCTAssertEqual(written.finished.map(\.heldWhisper), [nil])
+        XCTAssertEqual(written.finished.map(\.text), written.pasted)
+        // A colleague who talks softly has little pitch, too, but the network hears no whisper.
+        let soft = try await take(whisper, aim: AimSigns([0.09, 0, 0.9, 0, 0, 0]))
+        XCTAssertEqual(soft.pasted, [])
+        XCTAssertEqual(soft.finished.map(\.holdReason), [.unverifiedWhisper])
+        // With Rewrite a guess changes no text.
+        let rewrite = try await take(whisper, aim: sign) { $0.transformBeforeInsert = { _, _ in "Blue." } }
+        XCTAssertEqual(rewrite.pasted, [])
+        XCTAssertNotNil(rewrite.controller.pendingEditInstruction)
     }
 
     /// A line that is read from the screen brings its sound (`OneReading`), and Voice Lock doesn't

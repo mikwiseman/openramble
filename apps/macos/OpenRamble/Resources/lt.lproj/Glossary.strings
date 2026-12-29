@@ -595,6 +595,7 @@
 "You can whisper now." = "Dabar galite šnabždėti.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Niekas nepasikeitė. Pabandykite dar kartą arčiau „Mac“, tylesnėje vietoje.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble nepavyko to perskaityti iš jūsų lūpų. Bandykite dar kartą, šiek tiek aiškiau.";
+"The camera saw too little. Try again with more light." = "Kamera matė per mažai. Bandykite dar kartą, kai bus šviesiau.";
 "Nothing to write yet. Hold the key while you speak." = "Dar nėra ko užrašyti. Laikykite klavišą, kol kalbate.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble neišgirdo žodžių. Bandykite dar kartą, truputį garsiau.";
 "English whispers come out best with “%@”." = "Angliškas šnabždesys geriausiai pavyksta su „%@“.";

@@ -595,6 +595,7 @@
 "You can whisper now." = "Nu kan du viska.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Inget har ändrats. Försök igen närmare Mac-datorn, på en lugnare plats.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble kunde inte läsa det på dina läppar. Försök igen, lite tydligare.";
+"The camera saw too little. Try again with more light." = "Kameran såg för lite. Försök igen med mer ljus.";
 "Nothing to write yet. Hold the key while you speak." = "Inget att skriva än. Håll ned tangenten medan du pratar.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble uppfattade inga ord. Försök igen, lite högre.";
 "English whispers come out best with “%@”." = "Engelska viskningar blir bäst med ”%@”.";

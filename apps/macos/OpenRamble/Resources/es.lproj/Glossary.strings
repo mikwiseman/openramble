@@ -595,6 +595,7 @@
 "You can whisper now." = "Ya puedes susurrar.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nada ha cambiado. Inténtalo de nuevo más cerca del Mac, en un lugar más tranquilo.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble no pudo leer eso en tus labios. Inténtalo de nuevo, vocalizando un poco más.";
+"The camera saw too little. Try again with more light." = "La cámara ha visto muy poco. Inténtalo de nuevo con más luz.";
 "Nothing to write yet. Hold the key while you speak." = "Aún no hay nada que escribir. Mantén la tecla mientras hablas.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble no entendió ninguna palabra. Inténtalo de nuevo, un poco más alto.";
 "English whispers come out best with “%@”." = "Los susurros en inglés salen mejor con «%@».";

@@ -117,6 +117,9 @@ final class MicrophoneLevelTests: XCTestCase {
         XCTAssertEqual(lips.message, "Ramble couldn’t read that from your lips. Try again, a bit more clearly.")
         XCTAssertTrue(lips.wordsDidNotLand)
         XCTAssertFalse(lips.hasButton)
+        let dark = try XCTUnwrap(state.explainSilence(usual, .tooFewPictures))
+        XCTAssertEqual(dark.message, "The camera saw too little. Try again with more light.")
+        XCTAssertFalse(dark.hasButton)
 
         // Without History the person still reads how long the sound stays.
         state.historyRetention = .never

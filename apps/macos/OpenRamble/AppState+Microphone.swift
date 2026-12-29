@@ -56,7 +56,7 @@ extension AppState {
         switch unheard {
         case .deadSilent: level.position <= 0
         case .tooQuiet: isLow(level) || level.hasRoom
-        case .onlyLips: isLow(level)
+        case .onlyLips, .tooFewPictures: isLow(level)
         case .refused, .other: false
         }
     }
@@ -67,10 +67,11 @@ extension AppState {
         // Without History the first message also says how long the sound stays.
         let saysMore = historyRetention == .never ? usual?.message : nil
         guard let takeLevel, isToBlame(takeLevel, for: unheard) else {
-            guard unheard == .onlyLips else { return nil }
+            guard unheard == .onlyLips || unheard == .tooFewPictures else { return nil }
+            let why = unheard == .onlyLips ? ReadsMyLipsCopy.clearer() : ReadsMyLipsCopy.tooFewPictures()
             return DictationNotice(
                 kind: usual?.kind ?? .info,
-                message: [saysMore, ReadsMyLipsCopy.clearer()].compactMap(\.self).joined(separator: " "),
+                message: [saysMore, why].compactMap(\.self).joined(separator: " "),
                 wordsDidNotLand: true
             )
         }

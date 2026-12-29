@@ -88,8 +88,8 @@ became of the lips (`result`): `had-a-say`, `asked-no-say`, `too-late`,
 asked and had nothing to say, `result` is the reason: `no-pictures`, `no-face` (not
 there for half of the words), `several-faces`, `face-jumped`, `too-long`,
 `reader-not-open` or `no-answer`. A take in which nobody was heard writes the event
-once more: `only-lips` where the words of the lips, or a quiet whisper that they bear
-out, were pasted, `not-sure` where they weren't sure enough, or one of the reasons above.
+once more: `only-lips` where the words of the lips, or what an ear made of that whisper,
+were pasted, `not-sure` where the lips didn't talk clearly enough, or one of the reasons above.
 
 The ZIP contains `system.json`, `events.jsonl`, `README.txt`, and at most five
 redacted Apple `.ips` crash reports (each source limited to 5 MB, last seven days).
