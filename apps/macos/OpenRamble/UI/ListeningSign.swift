@@ -32,8 +32,9 @@ struct TakeLine: View {
 
     /// Between a sign and its word.
     private static let gap: CGFloat = 12
-    /// The room beside the grass is free most of the time, so half of it counts as this gap.
-    private static let overlap: CGFloat = 8
+    /// The room beside the grass is free most of the time. Before it none is needed, and after it
+    /// most of it counts as the gap.
+    private static let bend: CGFloat = 6
     private static let fade = Animation.easeOut(duration: Bauspiel.Motion.Seconds.crossFade)
 
     var body: some View {
@@ -55,10 +56,9 @@ struct TakeLine: View {
 
     /// As wide as the longest of the three in this language.
     private var room: some View {
-        let grass = DictationOverlaySize.normal.reeds.width - Self.overlap * 2
-        return ZStack {
+        ZStack {
             HStack(spacing: Self.gap) {
-                Color.clear.frame(width: grass, height: 1)
+                Color.clear.frame(width: DictationOverlaySize.normal.reeds.size.width + Self.bend, height: 1)
                 word(L10n.tr("Listening"))
             }
             HStack(spacing: Self.gap) {
@@ -74,11 +74,13 @@ struct TakeLine: View {
     /// The way out stands beside the grass in place of the word: who let go of the key knows that
     /// Ramble listens, and not how it ends.
     private var listens: some View {
-        HStack(spacing: Self.gap) {
+        let sides = DictationOverlaySize.normal.reeds.sides
+        return HStack(spacing: Self.gap) {
             GrassSign(
                 motion: motion, ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink, level: level
             )
-            .padding(.horizontal, -Self.overlap)
+            .padding(.leading, -sides)
+            .padding(.trailing, Self.bend - sides)
             if content.showsKeyCap {
                 if let time = content.elapsedTimer { clock(time) }
                 KeyHint(sentence: L10n.mac("%@ to finish"), key: key, isPressed: isKeyDown)
@@ -138,18 +140,14 @@ struct ListeningSign: View {
     @State private var reeds = ReedMotion(size: .capsule, seed: 3)
 
     var body: some View {
-        HStack(spacing: 4) {
-            GrassSign(motion: reeds, ink: isHearing ? Bauspiel.Palette.live : Bauspiel.Palette.ink, level: level)
-            LabelText(L10n.tr("Listening"), role: Bauspiel.Typography.labelCompact)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .fixedSize()
-        }
-        .padding(.leading, 8)
-        .padding(.trailing, 18)
-        .frame(height: Bauspiel.Size.capsuleHeight)
-        .glassBlock()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.tr("Listening"))
+        let content = OverlayContent(
+            title: L10n.tr("Listening"), mark: isHearing ? .recording : .starting, accessibilityLabel: L10n.tr("Listening")
+        )
+        TakeLine(content: content, key: "", isKeyDown: false, motion: reeds, level: level)
+            .fixedSize()
+            .glassBlock()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L10n.tr("Listening"))
     }
 }
 

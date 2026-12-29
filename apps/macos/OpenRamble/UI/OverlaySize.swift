@@ -45,7 +45,7 @@ public enum DictationOverlaySize: String, CaseIterable, Identifiable, Sendable {
 
     var reeds: Reeds {
         switch self {
-        case .normal: Reeds(size: CGSize(width: 64, height: 28), sides: 14)
+        case .normal: Reeds(size: CGSize(width: 64, height: 28), sides: 20)
         case .small: Reeds(size: CGSize(width: 56, height: 22), sides: 14)
         case .tiny: Reeds(size: CGSize(width: 32, height: 13), sides: 6, zoom: 0.6)
         }
