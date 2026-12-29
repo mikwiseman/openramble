@@ -433,6 +433,17 @@ final class HistoryCommandTests: XCTestCase {
         XCTAssertEqual(search.string, "", "the search, not the name")
     }
 
+    /// Escape leads from an opened page of Settings back to the first one, as its title does.
+    func testEscapeLeadsBackFromAnOpenedPageOfSettings() async throws {
+        let model = WindowModel()
+        let window = try await open(harness.makeState(), model: model, size: NSSize(width: 1_280, height: 800))
+        model.openSettings(.privacy)
+        try await Task.sleep(for: .milliseconds(400))
+        try press("\u{1B}", kVK_Escape, in: window)
+        try await waitUntil({ model.settingsGroup == .dictation }, "the first page of Settings")
+        XCTAssertEqual(model.page, .settings)
+    }
+
     /// Space plays the chosen recording, and no letter search in the table
     /// takes it first. Held down it is still one press. Nobody hears it: the
     /// player renders into nothing.
