@@ -403,7 +403,7 @@ private struct DictionaryRow: View {
         Button(action: edit) { words }
             .buttonStyle(.plain)
             .disabled(!canEdit)
-            .background { RowGlow(isShown: isEdited || isHovered && canEdit) }
+            .background { RowGlow(isShown: isEdited || isHovered && canEdit, isStrong: isEdited) }
             .overlay(alignment: .bottom) { Hairline().padding(.horizontal, DictionaryColumns.inset) }
             .focused($isFocused)
             .modifier(FocusRing(shape: RowGlow.ring, isShown: isFocused))
@@ -439,7 +439,7 @@ private struct DictionaryRow: View {
             Color.clear.frame(width: DictionaryColumns.inset, height: 0)
         }
         .padding(.vertical, 8)
-        .frame(minHeight: 48)
+        .frame(minHeight: 44)
         .contentShape(.rect)
     }
 

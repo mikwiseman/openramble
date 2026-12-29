@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Átírás, %@ százalék kész.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Héber diktáláshoz vagy felvételhez váltson héber billentyűzetre. Fájl importálásakor az alkalmazás megkérdezi, milyen nyelvű.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Az importált fájlokat már héberül is átírhatja. Héber diktáláshoz vagy felvételhez adja hozzá a héber billentyűzetet, és váltson rá.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Nem kötelező. Ha héberül szeretne diktálni, váltson héber billentyűzetre. Hangfájlokkal is működik.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Ha héberül szeretne diktálni, váltson héber billentyűzetre.";
 "Allowed" = "Engedélyezve";
 "Copied" = "Kimásolva";
 "Version copied" = "Verziószám kimásolva";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Elkülöníti a hangját másokétól ezen a Macen.";
 "Show Ramble in" = "Ramble megjelenítése";
 "Show support folder" = "Támogatási mappa megjelenítése";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "A beszédéből ezen a Macen lesz szöveg, nem az interneten. A Ramble csak a frissítésekhez és az Ön által kért letöltésekhez csatlakozik az internethez. Ha másik eszközt is hozzáad, azok csak a saját hálózatán kapcsolódnak össze.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "A beszédéből ezen a Macen lesz szöveg, nem az interneten. A Ramble csak a frissítésekhez és az Ön által kért letöltésekhez csatlakozik az internethez.";
 "Speech model installation failed" = "Nem sikerült telepíteni a beszédmodellt";
 "Speech model installation failed. %@" = "Nem sikerült telepíteni a beszédmodellt. %@";
 "Speech model needs repair" = "A beszédmodell javításra szorul";

@@ -212,7 +212,7 @@ struct PermissionsRow: View {
         guard isAllowed else { return L10n.mac("Something is missing") }
         return switch state.systemAudioPermission {
         case .notChecked:
-            "\(L10n.tr("Allowed")). \(L10n.mac("macOS asks for the Mac’s sound the first time you record it"))"
+            "\(L10n.tr("Allowed")). \(L10n.mac("macOS asks for the Mac’s sound the first time you record it."))"
         case .unsupported: L10n.tr("Recording what you hear needs macOS 14.2 or later. Everything else works.")
         case .declined, .unheard, .working: L10n.tr("Allowed")
         }
@@ -358,7 +358,7 @@ struct DevicesRow: View {
     private func hint(_ devices: Devices) -> String {
         devices.isRefused && !devices.view.devices.isEmpty
             ? L10n.tr("Allow Ramble to use your local network in Settings.")
-            : L10n.mac("Share your dictionary and word count between your devices, without the internet")
+            : L10n.mac("Share your dictionary and word count between your devices, without the internet.")
     }
 
     private func add(_ devices: Devices) {

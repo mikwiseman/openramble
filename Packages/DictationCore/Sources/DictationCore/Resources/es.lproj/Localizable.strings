@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Transcribiendo, %@ por ciento completado.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Para dictar o grabar en hebreo, cambia el teclado a hebreo. Al importar un archivo, se te preguntará en qué idioma está.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Ya puedes transcribir en hebreo los archivos que importes. Para dictar o grabar en hebreo, añade el teclado hebreo y cámbiate a él.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Opcional. Para dictar en hebreo, cambia tu teclado a hebreo. También funciona con archivos de audio.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Para dictar en hebreo, cambia tu teclado a hebreo.";
 "Allowed" = "Permitido";
 "Copied" = "Copiado";
 "Version copied" = "Versión copiada";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Separa tu voz de las demás en este Mac.";
 "Show Ramble in" = "Mostrar Ramble en";
 "Show support folder" = "Mostrar carpeta de soporte";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Lo que dices se convierte en texto en este Mac, no en internet. Ramble solo se conecta a internet para las actualizaciones y las descargas que pidas. Si añades otro dispositivo, los dos se conectan solo por tu propia red.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Lo que dices se convierte en texto en este Mac, no en internet. Ramble solo se conecta a internet para las actualizaciones y las descargas que pidas.";
 "Speech model installation failed" = "No se pudo instalar el modelo de voz";
 "Speech model installation failed. %@" = "No se pudo instalar el modelo de voz. %@";
 "Speech model needs repair" = "Hay que reparar el modelo de voz";

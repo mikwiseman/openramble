@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Transkriberar, %@ procent klart.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Byt tangentbord till hebreiska för att diktera eller spela in på hebreiska. När du importerar en fil får du frågan vilket språk den är på.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Filer som du importerar kan nu transkriberas på hebreiska. Lägg till det hebreiska tangentbordet och byt till det för att diktera eller spela in på hebreiska.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Valfritt. Byt till hebreiskt tangentbord för att diktera på hebreiska. Fungerar även för ljudfiler.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Byt till hebreiskt tangentbord för att diktera på hebreiska.";
 "Allowed" = "Tillåtet";
 "Copied" = "Kopierad";
 "Version copied" = "Version kopierad";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Skiljer din röst från andra på den här Macen.";
 "Show Ramble in" = "Visa Ramble i";
 "Show support folder" = "Visa supportmappen";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Det du säger blir text på den här Macen, inte på internet. Ramble går bara ut på nätet för uppdateringar och för det du själv ber om att hämta. Om du lägger till en enhet till ansluter de bara via ditt eget nätverk.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Det du säger blir text på den här Macen, inte på internet. Ramble går bara ut på nätet för uppdateringar och för det du själv ber om att hämta.";
 "Speech model installation failed" = "Talmodellen kunde inte installeras";
 "Speech model installation failed. %@" = "Talmodellen kunde inte installeras. %@";
 "Speech model needs repair" = "Talmodellen behöver repareras";

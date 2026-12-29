@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Púlsala dos veces para hablar sin mantenerla pulsada. Púlsala una vez más para terminar.";
 "Only when you don’t hold the key" = "Solo cuando no mantienes pulsada la tecla";
-"Music in a browser keeps playing" = "La música de un navegador no se detiene";
-"Nothing is recorded until you press Record" = "No se graba nada hasta que pulses «Grabar»";
+"Music in a browser keeps playing." = "La música de un navegador no se detiene.";
+"Nothing is recorded until you press Record." = "No se graba nada hasta que pulses «Grabar».";
 "Only on this Mac" = "Solo en este Mac";
 "Only on this Mac, and never your words" = "Solo en este Mac, y nunca tus palabras";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Exportar o eliminar";
 "Nothing yet" = "Aún nada";
 "Something is missing" = "Falta algo";
-"macOS asks for the Mac’s sound the first time you record it" = "macOS pide acceso al sonido del Mac la primera vez que lo grabas";
+"macOS asks for the Mac’s sound the first time you record it." = "macOS pide acceso al sonido del Mac la primera vez que lo grabas.";
 "Add a device nearby…" = "Añadir un dispositivo cercano…";
 "Show my devices…" = "Mostrar mis dispositivos…";
 "Remove %@" = "Eliminar %@";
-"Share your dictionary and word count between your devices, without the internet" = "Comparte tu diccionario y tu número de palabras entre tus dispositivos, sin internet";
+"Share your dictionary and word count between your devices, without the internet." = "Comparte tu diccionario y tu número de palabras entre tus dispositivos, sin internet.";
 
 /* RecordingParts */
 "Finding out who said what" = "Averiguando quién dijo qué";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "¿Conectar tus apps de IA?";
 "Turn off publishing after every recording" = "Dejar de publicar después de cada grabación";
 "Copy a prompt that fills my dictionary" = "Copiar una instrucción que rellene mi diccionario";
-"Every finished recording is published by itself" = "Cada grabación terminada se publica sola";
+"Every finished recording is published by itself." = "Cada grabación terminada se publica sola.";
 "Installed" = "Instalada";
 "How to use it…" = "Cómo se usa…";
 "Remove…" = "Eliminar…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 idiomas";
 "New speech model" = "Nuevo modelo de voz";
 "Remove Hebrew…" = "Eliminar el hebreo…";
-"You choose when to install" = "Tú eliges cuándo instalar";
-"The report has none of your words. Nobody gets it until you send it" = "El informe no contiene ninguna de tus palabras. Nadie lo recibe hasta que tú lo envías";
+"You choose when to install." = "Tú eliges cuándo instalar.";
+"The report has none of your words. Nobody gets it until you send it." = "El informe no contiene ninguna de tus palabras. Nadie lo recibe hasta que tú lo envías.";
 "Save a report" = "Guardar un informe";
 "Credits" = "Créditos";
 "Models and libraries…" = "Modelos y bibliotecas…";
@@ -230,7 +230,7 @@
 "Small" = "Pequeño";
 "Tiny" = "Diminuto";
 "Like this" = "Así";
-"It gets bigger when you need to do something" = "Se agranda cuando tienes que hacer algo";
+"It gets bigger when you need to do something." = "Se agranda cuando tienes que hacer algo.";
 "Finish when I stop talking" = "Terminar cuando deje de hablar";
 "Hands-free" = "Manos libres";
 "Pause music while I talk" = "Pausar la música mientras hablo";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Eliminar la voz de %@";
-"Name a person in a recording, and Ramble can remember their voice" = "Pon nombre a una persona en una grabación y Ramble podrá recordar su voz";
+"Name a person in a recording, and Ramble can remember their voice." = "Pon nombre a una persona en una grabación y Ramble podrá recordar su voz.";
 "Kept only on this Mac" = "Guardada solo en este Mac";
 "The voice of %@ was not deleted. Try again." = "No se eliminó la voz de %@. Inténtalo de nuevo.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "En la pantalla";
 "Languages" = "Idiomas";
 "Other apps" = "Otras apps";
-"Search your dictations, and turn sound files into text" = "Busca en tus dictados y convierte archivos de audio en texto";
+"Search your dictations, and turn sound files into text." = "Busca en tus dictados y convierte archivos de audio en texto.";
 "About Ramble" = "Acerca de Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Las novedades te llegan antes. Puede que algunas aún no funcionen bien";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Las versiones anticipadas llegan como actualizaciones. Si desactivas esto, también se desactiva todo lo de abajo";
 "Tell us what works and what doesn’t" = "Cuéntanos qué funciona y qué no";
-"You write it and send it yourself. Ramble sends nothing" = "Lo escribes y lo envías tú. Ramble no envía nada";
+"You write it and send it yourself. Ramble sends nothing." = "Lo escribes y lo envías tú. Ramble no envía nada.";
 "Another model for Russian" = "Otro modelo para el ruso";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "«Ruso más preciso» pasa a usar otro modelo de voz, TheWhisper";
 "Whisper in other languages" = "Susurrar en otros idiomas";

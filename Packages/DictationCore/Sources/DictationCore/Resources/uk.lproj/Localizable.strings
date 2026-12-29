@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Розшифровка, готово відсотків: %@.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Щоб диктувати чи записувати івритом, перемкніть розкладку на іврит. Під час імпорту файлу програма спитає, якою він мовою.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Імпортовані файли вже можна розшифровувати івритом. Щоб диктувати чи записувати івритом, додайте розкладку «Іврит» і перемкніться на неї.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Необов’язково. Щоб диктувати івритом, перемкніть клавіатуру на іврит. Працює і для аудіофайлів.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Щоб диктувати івритом, перемкніть клавіатуру на іврит.";
 "Allowed" = "Дозволено";
 "Copied" = "Скопійовано";
 "Version copied" = "Версію скопійовано";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Відокремлює ваш голос від інших на цьому Mac.";
 "Show Ramble in" = "Показувати Ramble";
 "Show support folder" = "Показати папку підтримки";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Ваше мовлення стає текстом на цьому Mac, а не в інтернеті. Ramble виходить в інтернет лише по оновлення і по те, що ви просите викачати. Якщо додати інший пристрій, вони з’єднаються лише через вашу власну мережу.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Ваше мовлення стає текстом на цьому Mac, а не в інтернеті. Ramble виходить в інтернет лише по оновлення і по те, що ви просите викачати.";
 "Speech model installation failed" = "Не вдалося встановити модель";
 "Speech model installation failed. %@" = "Не вдалося встановити модель. %@";
 "Speech model needs repair" = "Модель потребує відновлення";

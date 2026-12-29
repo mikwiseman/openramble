@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Transcribing, %@ percent done.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "To dictate in Hebrew, switch your keyboard to Hebrew.";
 "Allowed" = "Allowed";
 "Copied" = "Copied";
 "Version copied" = "Version copied";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Separates your voice from others on this Mac.";
 "Show Ramble in" = "Show Ramble in";
 "Show support folder" = "Show support folder";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for.";
 "Speech model installation failed" = "Speech model installation failed";
 "Speech model installation failed. %@" = "Speech model installation failed. %@";
 "Speech model needs repair" = "Speech model needs repair";

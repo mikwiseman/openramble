@@ -42,11 +42,13 @@ struct RowGlow: View {
     }
 
     let isShown: Bool
+    /// For the row that is meant: found by a search, or being changed. The pointer lights a row less.
+    var isStrong = false
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
-            .fill(Bauspiel.Palette.wellHi)
+            .fill(isStrong ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well)
             .padding(Self.inset)
             .opacity(isShown ? 1 : 0)
             .animation(still ? nil : Bauspiel.Motion.quick, value: isShown)

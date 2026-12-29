@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Přepisuji, hotovo %@ %%.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Chcete-li diktovat nebo nahrávat hebrejsky, přepněte klávesnici na hebrejštinu. U importovaného souboru se aplikace zeptá, v jakém je jazyce.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Importované soubory teď můžete přepisovat i v hebrejštině. Chcete-li diktovat nebo nahrávat hebrejsky, přidejte hebrejskou klávesnici a přepněte na ni.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Nepovinné. Když chcete diktovat hebrejsky, přepněte klávesnici na hebrejštinu. Funguje i se zvukovými soubory.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Když chcete diktovat hebrejsky, přepněte klávesnici na hebrejštinu.";
 "Allowed" = "Povoleno";
 "Copied" = "Zkopírováno";
 "Version copied" = "Verze zkopírována";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Odděluje váš hlas od ostatních na tomto Macu.";
 "Show Ramble in" = "Zobrazovat Ramble";
 "Show support folder" = "Zobrazit složku podpory";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Vaše řeč se mění na text na tomto Macu, ne na internetu. Ramble se připojuje k internetu jen kvůli aktualizacím a tomu, co chcete stáhnout. Pokud přidáte další zařízení, spojí se jen přes vaši vlastní síť.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Vaše řeč se mění na text na tomto Macu, ne na internetu. Ramble se připojuje k internetu jen kvůli aktualizacím a tomu, co chcete stáhnout.";
 "Speech model installation failed" = "Instalace modelu se nezdařila";
 "Speech model installation failed. %@" = "Instalace modelu se nezdařila. %@";
 "Speech model needs repair" = "Model je třeba opravit";

@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Agħfasha darbtejn biex titkellem mingħajr ma żżommha. Agħfasha darba oħra biex tispiċċa.";
 "Only when you don’t hold the key" = "Biss meta ma tkunx qed iżżomm it-tasta";
-"Music in a browser keeps playing" = "Il-mużika fil-browser tkompli ddoqq";
-"Nothing is recorded until you press Record" = "Ma jiġi rreġistrat xejn qabel ma tagħfas “Irreġistra”";
+"Music in a browser keeps playing." = "Il-mużika fil-browser tkompli ddoqq.";
+"Nothing is recorded until you press Record." = "Ma jiġi rreġistrat xejn qabel ma tagħfas “Irreġistra”.";
 "Only on this Mac" = "Fuq dan il-Mac biss";
 "Only on this Mac, and never your words" = "Fuq dan il-Mac biss, u qatt kliemek";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Esporta jew ħassar";
 "Nothing yet" = "Għad m’hemm xejn";
 "Something is missing" = "Hemm xi ħaġa nieqsa";
-"macOS asks for the Mac’s sound the first time you record it" = "macOS jitlob permess għall-ħoss tal-Mac l-ewwel darba li tirreġistrah";
+"macOS asks for the Mac’s sound the first time you record it." = "macOS jitlob permess għall-ħoss tal-Mac l-ewwel darba li tirreġistrah.";
 "Add a device nearby…" = "Żid apparat fil-qrib…";
 "Show my devices…" = "Uri l-apparati tiegħi…";
 "Remove %@" = "Neħħi “%@”";
-"Share your dictionary and word count between your devices, without the internet" = "L-istess dizzjunarju u għadd ta’ kliem fuq l-apparati kollha tiegħek, mingħajr internet";
+"Share your dictionary and word count between your devices, without the internet." = "L-istess dizzjunarju u għadd ta’ kliem fuq l-apparati kollha tiegħek, mingħajr internet.";
 
 /* RecordingParts */
 "Finding out who said what" = "Ramble qed isib min qal xiex";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Tqabbad l-apps AI tiegħek?";
 "Turn off publishing after every recording" = "Itfi l-pubblikazzjoni wara kull reġistrazzjoni";
 "Copy a prompt that fills my dictionary" = "Ikkopja prompt li jimla d-dizzjunarju tiegħi";
-"Every finished recording is published by itself" = "Kull reġistrazzjoni lesta tiġi ppubblikata waħedha";
+"Every finished recording is published by itself." = "Kull reġistrazzjoni lesta tiġi ppubblikata waħedha.";
 "Installed" = "Installata";
 "How to use it…" = "Kif tużaha…";
 "Remove…" = "Neħħi…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 lingwa";
 "New speech model" = "Mudell tad-diskors ġdid";
 "Remove Hebrew…" = "Neħħi l-Ebrajk…";
-"You choose when to install" = "Int tagħżel meta tinstalla";
-"The report has none of your words. Nobody gets it until you send it" = "Ir-rapport ma fihx kliemek. Ħadd ma jirċevih qabel ma tibagħtu int";
+"You choose when to install." = "Int tagħżel meta tinstalla.";
+"The report has none of your words. Nobody gets it until you send it." = "Ir-rapport ma fihx kliemek. Ħadd ma jirċevih qabel ma tibagħtu int.";
 "Save a report" = "Issejvja rapport";
 "Credits" = "Krediti";
 "Models and libraries…" = "Mudelli u libreriji…";
@@ -230,7 +230,7 @@
 "Small" = "Żgħir";
 "Tiny" = "Ċkejken ħafna";
 "Like this" = "Hekk";
-"It gets bigger when you need to do something" = "Tikber meta jkollok bżonn tagħmel xi ħaġa";
+"It gets bigger when you need to do something." = "Tikber meta jkollok bżonn tagħmel xi ħaġa.";
 "Finish when I stop talking" = "Temm meta nieqaf nitkellem";
 "Hands-free" = "Mingħajr ma żżomm it-tast";
 "Pause music while I talk" = "Ippawża l-mużika waqt li nitkellem";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Ħassar leħen %@";
-"Name a person in a recording, and Ramble can remember their voice" = "Agħti isem lil persuna f’reġistrazzjoni, u Ramble jista’ jiftakar leħinha";
+"Name a person in a recording, and Ramble can remember their voice." = "Agħti isem lil persuna f’reġistrazzjoni, u Ramble jista’ jiftakar leħinha.";
 "Kept only on this Mac" = "Kollox jibqa’ fuq dan il-Mac";
 "The voice of %@ was not deleted. Try again." = "Il-vuċi ta’ %@ ma tħassritx. Erġa’ pprova.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "Fuq l-iskrin";
 "Languages" = "Lingwi";
 "Other apps" = "Apps oħra";
-"Search your dictations, and turn sound files into text" = "Fittex fid-dettaturi tiegħek u aqleb fajls tal-ħoss f’test";
+"Search your dictations, and turn sound files into text." = "Fittex fid-dettaturi tiegħek u aqleb fajls tal-ħoss f’test.";
 "About Ramble" = "Dwar Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Il-funzjonijiet ġodda tirċevihom int l-ewwel. Xi wħud jistgħu jkunu għadhom ma jaħdmux tajjeb";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Il-verżjonijiet bikrin jaslu bħala aġġornamenti. Jekk titfi dan, jintefa wkoll kull ma hemm taħtu";
 "Tell us what works and what doesn’t" = "Għidilna x’jaħdem u x’ma jaħdimx";
-"You write it and send it yourself. Ramble sends nothing" = "Int tiktbu u tibagħtu. Ramble ma jibgħat xejn";
+"You write it and send it yourself. Ramble sends nothing." = "Int tiktbu u tibagħtu. Ramble ma jibgħat xejn.";
 "Another model for Russian" = "Mudell ieħor għar-Russu";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "“Russu aktar preċiż” imbagħad juża mudell tad-diskors ieħor, TheWhisper";
 "Whisper in other languages" = "Għid bil-baxx b’lingwi oħra";

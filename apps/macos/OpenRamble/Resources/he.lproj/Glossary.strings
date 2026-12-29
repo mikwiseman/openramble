@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "לחיצה כפולה מאפשרת לדבר בלי להחזיק אותו. לחיצה נוספת מסיימת.";
 "Only when you don’t hold the key" = "רק כשלא מחזיקים את המקש";
-"Music in a browser keeps playing" = "מוזיקה בדפדפן ממשיכה להתנגן";
-"Nothing is recorded until you press Record" = "שום דבר לא מוקלט עד שלוחצים על ״הקלטה״";
+"Music in a browser keeps playing." = "מוזיקה בדפדפן ממשיכה להתנגן.";
+"Nothing is recorded until you press Record." = "שום דבר לא מוקלט עד שלוחצים על ״הקלטה״.";
 "Only on this Mac" = "רק ב-Mac הזה";
 "Only on this Mac, and never your words" = "רק ב-Mac הזה, ואף פעם לא המילים שלך";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "ייצוא או מחיקה";
 "Nothing yet" = "עוד אין כלום";
 "Something is missing" = "משהו חסר";
-"macOS asks for the Mac’s sound the first time you record it" = "על השמע של ה-Mac, macOS תשאל בפעם הראשונה שמקליטים אותו";
+"macOS asks for the Mac’s sound the first time you record it." = "על השמע של ה-Mac, macOS תשאל בפעם הראשונה שמקליטים אותו.";
 "Add a device nearby…" = "הוספת מכשיר קרוב…";
 "Show my devices…" = "הצגת המכשירים שלי…";
 "Remove %@" = "הסרת %@";
-"Share your dictionary and word count between your devices, without the internet" = "אותו מילון ואותה ספירת מילים בכל המכשירים שלך, בלי אינטרנט";
+"Share your dictionary and word count between your devices, without the internet." = "אותו מילון ואותה ספירת מילים בכל המכשירים שלך, בלי אינטרנט.";
 
 /* RecordingParts */
 "Finding out who said what" = "בודק מי אמר מה";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "לחבר את יישומי ה-AI שלך?";
 "Turn off publishing after every recording" = "כיבוי הפרסום אחרי כל הקלטה";
 "Copy a prompt that fills my dictionary" = "העתקת הנחיה שממלאת את המילון שלי";
-"Every finished recording is published by itself" = "כל הקלטה שהסתיימה מתפרסמת מעצמה";
+"Every finished recording is published by itself." = "כל הקלטה שהסתיימה מתפרסמת מעצמה.";
 "Installed" = "מותקן";
 "How to use it…" = "איך משתמשים…";
 "Remove…" = "הסרה…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 שפות";
 "New speech model" = "מודל דיבור חדש";
 "Remove Hebrew…" = "הסרת העברית…";
-"You choose when to install" = "ההחלטה מתי להתקין היא שלך";
-"The report has none of your words. Nobody gets it until you send it" = "הדוח לא כולל אף מילה שלך. הוא לא מגיע לאף אחד עד ששולחים אותו";
+"You choose when to install." = "ההחלטה מתי להתקין היא שלך.";
+"The report has none of your words. Nobody gets it until you send it." = "הדוח לא כולל אף מילה שלך. הוא לא מגיע לאף אחד עד ששולחים אותו.";
 "Save a report" = "שמירת דוח";
 "Credits" = "תודות";
 "Models and libraries…" = "מודלים וספריות…";
@@ -230,7 +230,7 @@
 "Small" = "קטן";
 "Tiny" = "זעיר";
 "Like this" = "ככה";
-"It gets bigger when you need to do something" = "גדל כשצריך לעשות משהו";
+"It gets bigger when you need to do something." = "גדל כשצריך לעשות משהו.";
 "Finish when I stop talking" = "סיום כשהדיבור שלי נפסק";
 "Hands-free" = "ללא החזקה";
 "Pause music while I talk" = "השהיית מוזיקה בזמן הדיבור";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "מחיקת הקול של %@";
-"Name a person in a recording, and Ramble can remember their voice" = "נותנים שם לדובר בהקלטה, ו-Ramble יוכל לזכור את הקול";
+"Name a person in a recording, and Ramble can remember their voice." = "נותנים שם לדובר בהקלטה, ו-Ramble יוכל לזכור את הקול.";
 "Kept only on this Mac" = "נשמר רק ב-Mac הזה";
 "The voice of %@ was not deleted. Try again." = "הקול של %@ לא נמחק. אפשר לנסות שוב.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "על המסך";
 "Languages" = "שפות";
 "Other apps" = "יישומים אחרים";
-"Search your dictations, and turn sound files into text" = "חיפוש בהכתבות שלך והפיכת קובצי קול לטקסט";
+"Search your dictations, and turn sound files into text." = "חיפוש בהכתבות שלך והפיכת קובצי קול לטקסט.";
 "About Ramble" = "אודות Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "תכונות חדשות מגיעות אליך קודם. ייתכן שחלקן עדיין לא עובדות טוב";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "גרסאות מוקדמות מגיעות כעדכונים. אם מכבים את זה, נכבה גם כל מה שלמטה";
 "Tell us what works and what doesn’t" = "לספר לנו מה עובד ומה לא";
-"You write it and send it yourself. Ramble sends nothing" = "הכתיבה והשליחה בידיים שלך. Ramble לא שולח כלום";
+"You write it and send it yourself. Ramble sends nothing." = "הכתיבה והשליחה בידיים שלך. Ramble לא שולח כלום.";
 "Another model for Russian" = "מודל אחר לרוסית";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "״רוסית מדויקת יותר״ משתמשת אז במודל דיבור אחר, TheWhisper";
 "Whisper in other languages" = "ללחוש בשפות אחרות";

@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Nospiediet divreiz, lai runātu, neturot taustiņu. Lai beigtu, nospiediet vēlreiz.";
 "Only when you don’t hold the key" = "Tikai tad, kad neturat taustiņu";
-"Music in a browser keeps playing" = "Mūzika pārlūkprogrammā turpinās";
-"Nothing is recorded until you press Record" = "Nekas netiek ierakstīts, kamēr nenospiežat „Ierakstīt”";
+"Music in a browser keeps playing." = "Mūzika pārlūkprogrammā turpinās.";
+"Nothing is recorded until you press Record." = "Nekas netiek ierakstīts, kamēr nenospiežat „Ierakstīt”.";
 "Only on this Mac" = "Tikai šajā Mac";
 "Only on this Mac, and never your words" = "Tikai šajā Mac un nekad jūsu vārdus";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Eksportēt vai dzēst";
 "Nothing yet" = "Vēl nekā nav";
 "Something is missing" = "Kaut kā trūkst";
-"macOS asks for the Mac’s sound the first time you record it" = "Par Mac skaņu macOS pajautās, kad to ierakstīsiet pirmo reizi";
+"macOS asks for the Mac’s sound the first time you record it." = "Par Mac skaņu macOS pajautās, kad to ierakstīsiet pirmo reizi.";
 "Add a device nearby…" = "Pievienot tuvumā esošu ierīci…";
 "Show my devices…" = "Rādīt manas ierīces…";
 "Remove %@" = "Noņemt „%@”";
-"Share your dictionary and word count between your devices, without the internet" = "Kopīgot vārdnīcu un vārdu skaitu starp savām ierīcēm, bez interneta";
+"Share your dictionary and word count between your devices, without the internet." = "Kopīgot vārdnīcu un vārdu skaitu starp savām ierīcēm, bez interneta.";
 
 /* RecordingParts */
 "Finding out who said what" = "Nosaka, kurš ko teica";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Vai savienot jūsu MI lietotnes?";
 "Turn off publishing after every recording" = "Izslēgt publicēšanu pēc katra ieraksta";
 "Copy a prompt that fills my dictionary" = "Kopēt uzvedni manas vārdnīcas aizpildīšanai";
-"Every finished recording is published by itself" = "Katrs pabeigtais ieraksts tiek publicēts automātiski";
+"Every finished recording is published by itself." = "Katrs pabeigtais ieraksts tiek publicēts automātiski.";
 "Installed" = "Instalēts";
 "How to use it…" = "Kā to lietot…";
 "Remove…" = "Noņemt…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 valodas";
 "New speech model" = "Jauns runas modelis";
 "Remove Hebrew…" = "Noņemt ivritu…";
-"You choose when to install" = "Kad instalēt, izlemjat jūs";
-"The report has none of your words. Nobody gets it until you send it" = "Pārskatā nav jūsu vārdu. Neviens to nesaņem, kamēr to nenosūtāt";
+"You choose when to install." = "Kad instalēt, izlemjat jūs.";
+"The report has none of your words. Nobody gets it until you send it." = "Pārskatā nav jūsu vārdu. Neviens to nesaņem, kamēr to nenosūtāt.";
 "Save a report" = "Saglabāt pārskatu";
 "Credits" = "Autori";
 "Models and libraries…" = "Modeļi un bibliotēkas…";
@@ -230,7 +230,7 @@
 "Small" = "Mazs";
 "Tiny" = "Pavisam mazs";
 "Like this" = "Šādi";
-"It gets bigger when you need to do something" = "Tas palielinās, kad jums kaut kas jādara";
+"It gets bigger when you need to do something." = "Tas palielinās, kad jums kaut kas jādara.";
 "Finish when I stop talking" = "Beigt, kad pārstāju runāt";
 "Hands-free" = "Neturot taustiņu";
 "Pause music while I talk" = "Pauzēt mūziku, kamēr runāju";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Dzēst balsi „%@”";
-"Name a person in a recording, and Ramble can remember their voice" = "Ierakstā norādiet cilvēka vārdu, un Ramble varēs iegaumēt šo balsi";
+"Name a person in a recording, and Ramble can remember their voice." = "Ierakstā norādiet cilvēka vārdu, un Ramble varēs iegaumēt šo balsi.";
 "Kept only on this Mac" = "Glabājas tikai šajā Mac";
 "The voice of %@ was not deleted. Try again." = "Balss „%@” netika izdzēsta. Mēģiniet vēlreiz.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "Ekrānā";
 "Languages" = "Valodas";
 "Other apps" = "Citas lietotnes";
-"Search your dictations, and turn sound files into text" = "Meklējiet savos diktējumos un pārvērtiet skaņas failus tekstā";
+"Search your dictations, and turn sound files into text." = "Meklējiet savos diktējumos un pārvērtiet skaņas failus tekstā.";
 "About Ramble" = "Par Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Jaunās funkcijas vispirms nonāk pie jums. Dažas vēl var nedarboties labi";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Agrīnās versijas pienāk kā atjauninājumi. Ja to izslēdzat, izslēdzas arī viss zemāk";
 "Tell us what works and what doesn’t" = "Pastāstiet mums, kas darbojas un kas ne";
-"You write it and send it yourself. Ramble sends nothing" = "Jūs rakstāt un nosūtāt pats. Ramble neko nesūta";
+"You write it and send it yourself. Ramble sends nothing." = "Jūs rakstāt un nosūtāt pats. Ramble neko nesūta.";
 "Another model for Russian" = "Cits modelis krievu valodai";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Precīzāka krievu valoda” tad izmanto citu runas modeli, TheWhisper";
 "Whisper in other languages" = "Čuksti citās valodās";

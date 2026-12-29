@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Stlačte ho dvakrát a hovorte bez držania. Ďalším stlačením skončíte.";
 "Only when you don’t hold the key" = "Len keď kláves nedržíte";
-"Music in a browser keeps playing" = "Hudba v prehliadači hrá ďalej";
-"Nothing is recorded until you press Record" = "Nič sa nenahráva, kým nestlačíte „Nahrať“";
+"Music in a browser keeps playing." = "Hudba v prehliadači hrá ďalej.";
+"Nothing is recorded until you press Record." = "Nič sa nenahráva, kým nestlačíte „Nahrať“.";
 "Only on this Mac" = "Len na tomto Macu";
 "Only on this Mac, and never your words" = "Len na tomto Macu a vždy bez vašich slov";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Exportovať alebo vymazať";
 "Nothing yet" = "Zatiaľ nič";
 "Something is missing" = "Niečo chýba";
-"macOS asks for the Mac’s sound the first time you record it" = "Na zvuk Macu sa macOS opýta, keď ho budete prvýkrát nahrávať";
+"macOS asks for the Mac’s sound the first time you record it." = "Na zvuk Macu sa macOS opýta, keď ho budete prvýkrát nahrávať.";
 "Add a device nearby…" = "Pridať zariadenie nablízku…";
 "Show my devices…" = "Zobraziť moje zariadenia…";
 "Remove %@" = "Odstrániť %@";
-"Share your dictionary and word count between your devices, without the internet" = "Spoločný slovník a počet slov na vašich zariadeniach, bez internetu";
+"Share your dictionary and word count between your devices, without the internet." = "Spoločný slovník a počet slov na vašich zariadeniach, bez internetu.";
 
 /* RecordingParts */
 "Finding out who said what" = "Zisťuje sa, kto čo povedal";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Pripojiť vaše AI aplikácie?";
 "Turn off publishing after every recording" = "Vypnúť zverejňovanie po každej nahrávke";
 "Copy a prompt that fills my dictionary" = "Kopírovať pokyn, ktorý naplní môj slovník";
-"Every finished recording is published by itself" = "Každá hotová nahrávka sa zverejní sama";
+"Every finished recording is published by itself." = "Každá hotová nahrávka sa zverejní sama.";
 "Installed" = "Nainštalované";
 "How to use it…" = "Ako sa používa…";
 "Remove…" = "Odstrániť…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 jazykov";
 "New speech model" = "Nový rečový model";
 "Remove Hebrew…" = "Odstrániť hebrejčinu…";
-"You choose when to install" = "Kedy inštalovať, rozhodujete vy";
-"The report has none of your words. Nobody gets it until you send it" = "V hlásení nie sú žiadne vaše slová. Nikto ho nedostane, kým ho nepošlete";
+"You choose when to install." = "Kedy inštalovať, rozhodujete vy.";
+"The report has none of your words. Nobody gets it until you send it." = "V hlásení nie sú žiadne vaše slová. Nikto ho nedostane, kým ho nepošlete.";
 "Save a report" = "Uložiť správu";
 "Credits" = "Autori";
 "Models and libraries…" = "Modely a knižnice…";
@@ -230,7 +230,7 @@
 "Small" = "Malá";
 "Tiny" = "Maličká";
 "Like this" = "Takto";
-"It gets bigger when you need to do something" = "Zväčší sa, keď máte niečo urobiť";
+"It gets bigger when you need to do something." = "Zväčší sa, keď máte niečo urobiť.";
 "Finish when I stop talking" = "Skončiť, keď prestanem hovoriť";
 "Hands-free" = "Bez držania";
 "Pause music while I talk" = "Pozastaviť hudbu, kým hovorím";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Vymazať hlas: %@";
-"Name a person in a recording, and Ramble can remember their voice" = "Pomenujte osobu v nahrávke a Ramble si bude môcť zapamätať jej hlas";
+"Name a person in a recording, and Ramble can remember their voice." = "Pomenujte osobu v nahrávke a Ramble si bude môcť zapamätať jej hlas.";
 "Kept only on this Mac" = "Len na tomto Macu";
 "The voice of %@ was not deleted. Try again." = "Hlas „%@“ sa nepodarilo vymazať. Skúste to znova.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "Na obrazovke";
 "Languages" = "Jazyky";
 "Other apps" = "Iné aplikácie";
-"Search your dictations, and turn sound files into text" = "Hľadajte vo svojich diktátoch a premeňte zvukové súbory na text";
+"Search your dictations, and turn sound files into text." = "Hľadajte vo svojich diktátoch a premeňte zvukové súbory na text.";
 "About Ramble" = "O aplikácii Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Nové funkcie dostanete ako prví. Niektoré ešte nemusia dobre fungovať";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Predbežné verzie prichádzajú ako aktualizácie. Keď to vypnete, vypne sa aj všetko nižšie";
 "Tell us what works and what doesn’t" = "Napíšte nám, čo funguje a čo nie";
-"You write it and send it yourself. Ramble sends nothing" = "Napíšete a odošlete to sami. Ramble nič neposiela";
+"You write it and send it yourself. Ramble sends nothing." = "Napíšete a odošlete to sami. Ramble nič neposiela.";
 "Another model for Russian" = "Iný model pre ruštinu";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Presnejšia ruština“ potom používa iný rečový model, TheWhisper";
 "Whisper in other languages" = "Šepkanie v iných jazykoch";

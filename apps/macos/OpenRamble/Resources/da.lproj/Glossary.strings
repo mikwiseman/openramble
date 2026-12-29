@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Tryk på den to gange for at tale uden at holde den nede. Tryk én gang til for at afslutte.";
 "Only when you don’t hold the key" = "Kun når du ikke holder tasten nede";
-"Music in a browser keeps playing" = "Musik i en browser spiller videre";
-"Nothing is recorded until you press Record" = "Intet optages, før du klikker på Optag";
+"Music in a browser keeps playing." = "Musik i en browser spiller videre.";
+"Nothing is recorded until you press Record." = "Intet optages, før du klikker på Optag.";
 "Only on this Mac" = "Kun på denne Mac";
 "Only on this Mac, and never your words" = "Kun på denne Mac, og aldrig dine ord";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Eksporter eller slet";
 "Nothing yet" = "Intet endnu";
 "Something is missing" = "Der mangler noget";
-"macOS asks for the Mac’s sound the first time you record it" = "macOS spørger om lyden fra din Mac, første gang du optager den";
+"macOS asks for the Mac’s sound the first time you record it." = "macOS spørger om lyden fra din Mac, første gang du optager den.";
 "Add a device nearby…" = "Tilføj en enhed i nærheden…";
 "Show my devices…" = "Vis mine enheder…";
 "Remove %@" = "Fjern %@";
-"Share your dictionary and word count between your devices, without the internet" = "Del ordbog og ordtal mellem dine enheder, uden internet";
+"Share your dictionary and word count between your devices, without the internet." = "Del ordbog og ordtal mellem dine enheder, uden internet.";
 
 /* RecordingParts */
 "Finding out who said what" = "Finder ud af, hvem der sagde hvad";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Vil du forbinde dine AI-apps?";
 "Turn off publishing after every recording" = "Slå automatisk udgivelse fra";
 "Copy a prompt that fills my dictionary" = "Kopier en prompt, der fylder min ordbog";
-"Every finished recording is published by itself" = "Hver færdig optagelse udgives af sig selv";
+"Every finished recording is published by itself." = "Hver færdig optagelse udgives af sig selv.";
 "Installed" = "Installeret";
 "How to use it…" = "Sådan bruger du det…";
 "Remove…" = "Fjern…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 sprog";
 "New speech model" = "Ny talemodel";
 "Remove Hebrew…" = "Fjern hebraisk…";
-"You choose when to install" = "Du vælger selv, hvornår du installerer";
-"The report has none of your words. Nobody gets it until you send it" = "Ingen af dine ord er med i rapporten. Ingen får den, før du sender den";
+"You choose when to install." = "Du vælger selv, hvornår du installerer.";
+"The report has none of your words. Nobody gets it until you send it." = "Ingen af dine ord er med i rapporten. Ingen får den, før du sender den.";
 "Save a report" = "Gem en rapport";
 "Credits" = "Anerkendelser";
 "Models and libraries…" = "Modeller og biblioteker…";
@@ -230,7 +230,7 @@
 "Small" = "Lille";
 "Tiny" = "Bittelille";
 "Like this" = "Sådan her";
-"It gets bigger when you need to do something" = "Det bliver større, når du skal gøre noget";
+"It gets bigger when you need to do something." = "Det bliver større, når du skal gøre noget.";
 "Finish when I stop talking" = "Afslut, når jeg holder op med at tale";
 "Hands-free" = "Håndfri";
 "Pause music while I talk" = "Sæt musik på pause, mens jeg taler";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Slet stemmen for %@";
-"Name a person in a recording, and Ramble can remember their voice" = "Giv en person i en optagelse et navn, så kan Ramble huske stemmen";
+"Name a person in a recording, and Ramble can remember their voice." = "Giv en person i en optagelse et navn, så kan Ramble huske stemmen.";
 "Kept only on this Mac" = "Gemmes kun på denne Mac";
 "The voice of %@ was not deleted. Try again." = "Stemmen, der tilhører %@, blev ikke slettet. Prøv igen.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "På skærmen";
 "Languages" = "Sprog";
 "Other apps" = "Andre apps";
-"Search your dictations, and turn sound files into text" = "Søg i dine diktater, og lav lydfiler om til tekst";
+"Search your dictations, and turn sound files into text." = "Søg i dine diktater, og lav lydfiler om til tekst.";
 "About Ramble" = "Om Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Du får nye funktioner først. Nogle virker måske ikke så godt endnu";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Tidlige versioner kommer som opdateringer. Slår du det fra, slår du også alt herunder fra";
 "Tell us what works and what doesn’t" = "Fortæl os, hvad der virker, og hvad der ikke gør";
-"You write it and send it yourself. Ramble sends nothing" = "Du skriver og sender selv. Ramble sender intet";
+"You write it and send it yourself. Ramble sends nothing." = "Du skriver og sender selv. Ramble sender intet.";
 "Another model for Russian" = "En anden model til russisk";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "»Mere præcist russisk« bruger så en anden talemodel, TheWhisper";
 "Whisper in other languages" = "Hvisk på andre sprog";

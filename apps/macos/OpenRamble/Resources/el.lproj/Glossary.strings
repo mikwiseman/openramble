@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Πατήστε το δύο φορές για να μιλάτε χωρίς να το κρατάτε. Πατήστε το άλλη μία για να τελειώσετε.";
 "Only when you don’t hold the key" = "Μόνο όταν δεν κρατάτε το πλήκτρο";
-"Music in a browser keeps playing" = "Η μουσική στο πρόγραμμα περιήγησης συνεχίζει να παίζει";
-"Nothing is recorded until you press Record" = "Τίποτα δεν εγγράφεται μέχρι να πατήσετε «Εγγραφή»";
+"Music in a browser keeps playing." = "Η μουσική στο πρόγραμμα περιήγησης συνεχίζει να παίζει.";
+"Nothing is recorded until you press Record." = "Τίποτα δεν εγγράφεται μέχρι να πατήσετε «Εγγραφή».";
 "Only on this Mac" = "Μόνο σε αυτό το Mac";
 "Only on this Mac, and never your words" = "Μόνο σε αυτό το Mac και ποτέ τα λόγια σας";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Εξαγωγή ή διαγραφή";
 "Nothing yet" = "Τίποτα ακόμη";
 "Something is missing" = "Κάτι λείπει";
-"macOS asks for the Mac’s sound the first time you record it" = "Για τον ήχο του Mac, το macOS θα ρωτήσει την πρώτη φορά που θα τον καταγράψετε";
+"macOS asks for the Mac’s sound the first time you record it." = "Για τον ήχο του Mac, το macOS θα ρωτήσει την πρώτη φορά που θα τον καταγράψετε.";
 "Add a device nearby…" = "Προσθήκη κοντινής συσκευής…";
 "Show my devices…" = "Εμφάνιση των συσκευών μου…";
 "Remove %@" = "Αφαίρεση «%@»";
-"Share your dictionary and word count between your devices, without the internet" = "Ίδιο λεξικό και ίδιος αριθμός λέξεων σε όλες τις συσκευές σας, χωρίς διαδίκτυο";
+"Share your dictionary and word count between your devices, without the internet." = "Ίδιο λεξικό και ίδιος αριθμός λέξεων σε όλες τις συσκευές σας, χωρίς διαδίκτυο.";
 
 /* RecordingParts */
 "Finding out who said what" = "Το Ramble βρίσκει ποιος είπε τι";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Σύνδεση των εφαρμογών ΤΝ σας;";
 "Turn off publishing after every recording" = "Διακοπή δημοσίευσης μετά από κάθε εγγραφή";
 "Copy a prompt that fills my dictionary" = "Αντιγραφή οδηγίας που γεμίζει το λεξικό μου";
-"Every finished recording is published by itself" = "Κάθε ολοκληρωμένη εγγραφή δημοσιεύεται αυτόματα";
+"Every finished recording is published by itself." = "Κάθε ολοκληρωμένη εγγραφή δημοσιεύεται αυτόματα.";
 "Installed" = "Εγκατεστημένο";
 "How to use it…" = "Πώς χρησιμοποιείται…";
 "Remove…" = "Αφαίρεση…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 γλώσσες";
 "New speech model" = "Νέο μοντέλο ομιλίας";
 "Remove Hebrew…" = "Αφαίρεση εβραϊκών…";
-"You choose when to install" = "Εσείς επιλέγετε πότε θα γίνει η εγκατάσταση";
-"The report has none of your words. Nobody gets it until you send it" = "Η αναφορά δεν περιέχει τα λόγια σας. Δεν τη λαμβάνει κανείς μέχρι να τη στείλετε";
+"You choose when to install." = "Εσείς επιλέγετε πότε θα γίνει η εγκατάσταση.";
+"The report has none of your words. Nobody gets it until you send it." = "Η αναφορά δεν περιέχει τα λόγια σας. Δεν τη λαμβάνει κανείς μέχρι να τη στείλετε.";
 "Save a report" = "Αποθήκευση αναφοράς";
 "Credits" = "Συντελεστές";
 "Models and libraries…" = "Μοντέλα και βιβλιοθήκες…";
@@ -230,7 +230,7 @@
 "Small" = "Μικρό";
 "Tiny" = "Μικροσκοπικό";
 "Like this" = "Έτσι";
-"It gets bigger when you need to do something" = "Μεγαλώνει όταν πρέπει να κάνετε κάτι";
+"It gets bigger when you need to do something." = "Μεγαλώνει όταν πρέπει να κάνετε κάτι.";
 "Finish when I stop talking" = "Τέλος όταν σταματάω να μιλάω";
 "Hands-free" = "Χωρίς παρατεταμένο πάτημα";
 "Pause music while I talk" = "Παύση μουσικής όσο μιλάω";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Διαγραφή φωνής: %@";
-"Name a person in a recording, and Ramble can remember their voice" = "Ονομάστε κάποιον σε μια εγγραφή για να μπορεί το Ramble να θυμάται τη φωνή του";
+"Name a person in a recording, and Ramble can remember their voice." = "Ονομάστε κάποιον σε μια εγγραφή για να μπορεί το Ramble να θυμάται τη φωνή του.";
 "Kept only on this Mac" = "Φύλαξη μόνο σε αυτό το Mac";
 "The voice of %@ was not deleted. Try again." = "Η φωνή «%@» δεν διαγράφηκε. Δοκιμάστε ξανά.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "Στην οθόνη";
 "Languages" = "Γλώσσες";
 "Other apps" = "Άλλες εφαρμογές";
-"Search your dictations, and turn sound files into text" = "Αναζητήστε στις υπαγορεύσεις σας και μετατρέψτε αρχεία ήχου σε κείμενο";
+"Search your dictations, and turn sound files into text." = "Αναζητήστε στις υπαγορεύσεις σας και μετατρέψτε αρχεία ήχου σε κείμενο.";
 "About Ramble" = "Σχετικά με το Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Οι νέες λειτουργίες έρχονται πρώτα σε εσάς. Κάποιες ίσως δεν λειτουργούν ακόμη καλά";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Οι πρώιμες εκδόσεις έρχονται ως ενημερώσεις. Αν το απενεργοποιήσετε, απενεργοποιούνται και όλα τα παρακάτω";
 "Tell us what works and what doesn’t" = "Πείτε μας τι λειτουργεί και τι όχι";
-"You write it and send it yourself. Ramble sends nothing" = "Το γράφετε και το στέλνετε εσείς. Το Ramble δεν στέλνει τίποτα";
+"You write it and send it yourself. Ramble sends nothing." = "Το γράφετε και το στέλνετε εσείς. Το Ramble δεν στέλνει τίποτα.";
 "Another model for Russian" = "Ένα άλλο μοντέλο για τα ρωσικά";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε άλλο μοντέλο ομιλίας, το TheWhisper";
 "Whisper in other languages" = "Ψίθυρος σε άλλες γλώσσες";

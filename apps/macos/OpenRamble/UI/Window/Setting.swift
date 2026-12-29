@@ -245,18 +245,18 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .learnMyLips:
             [L10n.mac("Personalize on this Mac", language: language), LearnMyLipsCopy.whatIsKept(language: language)]
         case .windowSize:
-            [L10n.mac("It gets bigger when you need to do something", language: language)]
+            [L10n.mac("It gets bigger when you need to do something.", language: language)]
         case .handsFreeEnd:
             [L10n.mac("Only when you don’t hold the key", language: language)]
         case .quieterSound:
             [L10n.mac("Only on the Mac’s own speakers, and not during calls", language: language)]
         case .pauseMusic:
-            [L10n.mac("Music in a browser keeps playing", language: language)]
+            [L10n.mac("Music in a browser keeps playing.", language: language)]
         case .callOffer:
-            [L10n.mac("Nothing is recorded until you press Record", language: language)]
+            [L10n.mac("Nothing is recorded until you press Record.", language: language)]
         case .knownVoices:
             [
-                L10n.mac("Name a person in a recording, and Ramble can remember their voice", language: language),
+                L10n.mac("Name a person in a recording, and Ramble can remember their voice.", language: language),
                 L10n.mac("Kept only on this Mac", language: language),
             ]
         case .clicker:
@@ -268,15 +268,15 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .spotlight:
             [L10n.mac("Only on this Mac", language: language)]
         case .permissions:
-            [L10n.mac("macOS asks for the Mac’s sound the first time you record it", language: language)]
+            [L10n.mac("macOS asks for the Mac’s sound the first time you record it.", language: language)]
         case .devices:
-            [L10n.mac("Share your dictionary and word count between your devices, without the internet", language: language)]
+            [L10n.mac("Share your dictionary and word count between your devices, without the internet.", language: language)]
         case .aiApps:
             ["Claude, Codex, Antigravity"]
         case .speechModel:
             [L10n.mac("25 languages", language: language), L10n.mac("Personalize on this Mac", language: language)]
         case .updates:
-            [L10n.mac("You choose when to install", language: language)]
+            [L10n.mac("You choose when to install.", language: language)]
         case .tryEarly:
             // What has no row there is no answer: a whisper is explained at "Only me".
             [EarlyAccess().hint(rows: [], language: language)]
@@ -284,7 +284,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .problemLog:
             [L10n.mac("Only on this Mac, and never your words", language: language)]
         case .report:
-            [L10n.mac("The report has none of your words. Nobody gets it until you send it", language: language)]
+            [L10n.mac("The report has none of your words. Nobody gets it until you send it.", language: language)]
         default:
             []
         }

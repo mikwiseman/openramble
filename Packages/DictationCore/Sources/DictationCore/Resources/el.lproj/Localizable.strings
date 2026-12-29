@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Απομαγνητοφώνηση, ολοκληρώθηκε το %@ τοις εκατό.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Για υπαγόρευση ή εγγραφή στα εβραϊκά, αλλάξτε το πληκτρολόγιο σε εβραϊκό. Όταν εισάγετε ένα αρχείο, θα ερωτηθείτε σε ποια γλώσσα είναι.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Τα αρχεία που εισάγετε μπορούν πλέον να απομαγνητοφωνηθούν στα εβραϊκά. Για υπαγόρευση ή εγγραφή στα εβραϊκά, προσθέστε το εβραϊκό πληκτρολόγιο και επιλέξτε το.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Προαιρετικό. Για υπαγόρευση στα εβραϊκά, αλλάξτε το πληκτρολόγιό σας στα εβραϊκά. Λειτουργεί και για αρχεία ήχου.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Για υπαγόρευση στα εβραϊκά, αλλάξτε το πληκτρολόγιό σας στα εβραϊκά.";
 "Allowed" = "Επιτρέπεται";
 "Copied" = "Αντιγράφηκε";
 "Version copied" = "Η έκδοση αντιγράφηκε";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Διαχωρίζει τη φωνή σας από άλλες σε αυτό το Mac.";
 "Show Ramble in" = "Εμφάνιση του Ramble";
 "Show support folder" = "Εμφάνιση φακέλου υποστήριξης";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Η ομιλία σας γίνεται κείμενο σε αυτό το Mac, όχι στο διαδίκτυο. Το Ramble συνδέεται στο διαδίκτυο μόνο για ενημερώσεις και για λήψεις που ζητάτε. Αν προσθέσετε άλλη συσκευή, οι δύο συνδέονται μόνο μέσω του δικού σας δικτύου.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Η ομιλία σας γίνεται κείμενο σε αυτό το Mac, όχι στο διαδίκτυο. Το Ramble συνδέεται στο διαδίκτυο μόνο για ενημερώσεις και για λήψεις που ζητάτε.";
 "Speech model installation failed" = "Η εγκατάσταση του μοντέλου ομιλίας απέτυχε";
 "Speech model installation failed. %@" = "Η εγκατάσταση του μοντέλου ομιλίας απέτυχε. %@";
 "Speech model needs repair" = "Το μοντέλο ομιλίας χρειάζεται επιδιόρθωση";

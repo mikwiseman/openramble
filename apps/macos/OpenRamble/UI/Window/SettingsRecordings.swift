@@ -25,7 +25,7 @@ struct KnownVoicesRow: View {
 
     private func hint(isEmpty: Bool) -> String {
         isEmpty
-            ? L10n.mac("Name a person in a recording, and Ramble can remember their voice")
+            ? L10n.mac("Name a person in a recording, and Ramble can remember their voice.")
             : L10n.mac("Kept only on this Mac")
     }
 

@@ -145,7 +145,7 @@ struct AIAppsRow: View {
             return "Claude, Codex, Antigravity"
         }
         if isPromptCopied { return L10n.tr("Prompt copied") }
-        guard !snapshot.autoPublishEnabled else { return L10n.mac("Every finished recording is published by itself") }
+        guard !snapshot.autoPublishEnabled else { return L10n.mac("Every finished recording is published by itself.") }
         return "\(AIAppsChoice.connected.title()): \(snapshot.connectedApps.map(\.displayName).joined(separator: ", "))"
     }
 
@@ -209,7 +209,7 @@ struct CommandLineRow: View {
 
     var body: some View {
         SettingRow(title: Setting.commandLine.title, hint: problem ?? (link == nil
-            ? L10n.mac("Search your dictations, and turn sound files into text")
+            ? L10n.mac("Search your dictations, and turn sound files into text.")
             : CommandLineChoice.installed.title())) {
             if link == nil {
                 Button(CommandLineChoice.install.title(), action: install).buttonStyle(.pill)
@@ -574,7 +574,7 @@ struct UpdatesRow: View {
 
     private var hint: String {
         if let failure = updater.startupFailure { return L10n.tr("Updates are not working. %@", failure) }
-        return L10n.mac("You choose when to install")
+        return L10n.mac("You choose when to install.")
     }
 }
 
@@ -601,7 +601,7 @@ struct EarlyRow: View {
                 if state.early.isOn {
                     SettingRow(
                         title: L10n.mac("Tell us what works and what doesn’t"),
-                        hint: L10n.mac("You write it and send it yourself. Ramble sends nothing")
+                        hint: L10n.mac("You write it and send it yourself. Ramble sends nothing.")
                     ) {
                         // A name, the same in every language.
                         Button(action: openForm) { Text(verbatim: "GitHub") }.buttonStyle(.pill)
@@ -678,7 +678,7 @@ struct ReportRow: View {
         SettingRow(
             title: Setting.report.title,
             hint: problem ?? (isSaved
-                ? L10n.tr("Saved") : L10n.mac("The report has none of your words. Nobody gets it until you send it"))
+                ? L10n.tr("Saved") : L10n.mac("The report has none of your words. Nobody gets it until you send it."))
         ) {
             MoreMenu(kind: .quiet, name: Setting.report.title) {
                 Button(L10n.tr("Show support folder"), action: state.revealSupportFolder)

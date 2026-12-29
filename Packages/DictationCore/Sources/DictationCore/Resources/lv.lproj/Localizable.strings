@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Notiek atšifrēšana, pabeigti %@ procenti.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Lai diktētu vai ierakstītu ivritā, pārslēdziet tastatūru uz ivritu. Importējot failu, lietotne pajautās, kādā valodā tas ir.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Importētos failus jau var atšifrēt ivritā. Lai diktētu vai ierakstītu ivritā, pievienojiet ivrita tastatūru un pārslēdzieties uz to.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Nav obligāti. Lai diktētu ivritā, pārslēdziet tastatūru uz ivritu. Darbojas arī ar audio failiem.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Lai diktētu ivritā, pārslēdziet tastatūru uz ivritu.";
 "Allowed" = "Atļauts";
 "Copied" = "Nokopēts";
 "Version copied" = "Versija nokopēta";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Atdala jūsu balsi no citām šajā Mac.";
 "Show Ramble in" = "Rādīt Ramble";
 "Show support folder" = "Rādīt atbalsta mapi";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Jūsu runa kļūst par tekstu šajā Mac, nevis internetā. Ramble izmanto internetu tikai atjauninājumiem un jūsu pieprasītām lejupielādēm. Ja pievienojat citu ierīci, tās sazinās tikai jūsu pašu tīklā.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Jūsu runa kļūst par tekstu šajā Mac, nevis internetā. Ramble izmanto internetu tikai atjauninājumiem un jūsu pieprasītām lejupielādēm.";
 "Speech model installation failed" = "Runas modeli neizdevās instalēt";
 "Speech model installation failed. %@" = "Runas modeli neizdevās instalēt. %@";
 "Speech model needs repair" = "Runas modelis ir jālabo";

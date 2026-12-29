@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Paina kahdesti, niin voit puhua pitämättä näppäintä pohjassa. Lopeta painamalla vielä kerran.";
 "Only when you don’t hold the key" = "Vain, kun et pidä näppäintä pohjassa";
-"Music in a browser keeps playing" = "Selaimessa soiva musiikki jatkuu";
-"Nothing is recorded until you press Record" = "Mitään ei tallenneta, ennen kuin klikkaat Tallenna";
+"Music in a browser keeps playing." = "Selaimessa soiva musiikki jatkuu.";
+"Nothing is recorded until you press Record." = "Mitään ei tallenneta, ennen kuin klikkaat Tallenna.";
 "Only on this Mac" = "Vain tällä Macilla";
 "Only on this Mac, and never your words" = "Vain tällä Macilla, eikä koskaan sanojasi";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Vie tai poista";
 "Nothing yet" = "Ei vielä mitään";
 "Something is missing" = "Jotain puuttuu";
-"macOS asks for the Mac’s sound the first time you record it" = "macOS kysyy lupaa Macin ääneen, kun tallennat sitä ensimmäisen kerran";
+"macOS asks for the Mac’s sound the first time you record it." = "macOS kysyy lupaa Macin ääneen, kun tallennat sitä ensimmäisen kerran.";
 "Add a device nearby…" = "Lisää lähellä oleva laite…";
 "Show my devices…" = "Näytä omat laitteet…";
 "Remove %@" = "Poista %@";
-"Share your dictionary and word count between your devices, without the internet" = "Jaa sanastosi ja sanamääräsi laitteidesi kesken, ilman internetiä";
+"Share your dictionary and word count between your devices, without the internet." = "Jaa sanastosi ja sanamääräsi laitteidesi kesken, ilman internetiä.";
 
 /* RecordingParts */
 "Finding out who said what" = "Selvitetään, kuka sanoi mitä";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Yhdistetäänkö tekoälyappisi?";
 "Turn off publishing after every recording" = "Laita automaattinen julkaisu pois päältä";
 "Copy a prompt that fills my dictionary" = "Kopioi kehote, joka täyttää sanastoni";
-"Every finished recording is published by itself" = "Jokainen valmis tallenne julkaistaan automaattisesti";
+"Every finished recording is published by itself." = "Jokainen valmis tallenne julkaistaan automaattisesti.";
 "Installed" = "Asennettu";
 "How to use it…" = "Näin käytät sitä…";
 "Remove…" = "Poista…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 kieltä";
 "New speech model" = "Uusi puhemalli";
 "Remove Hebrew…" = "Poista heprea…";
-"You choose when to install" = "Sinä päätät, milloin asennetaan";
-"The report has none of your words. Nobody gets it until you send it" = "Raportissa ei ole sanojasi. Kukaan ei saa sitä, ennen kuin lähetät sen";
+"You choose when to install." = "Sinä päätät, milloin asennetaan.";
+"The report has none of your words. Nobody gets it until you send it." = "Raportissa ei ole sanojasi. Kukaan ei saa sitä, ennen kuin lähetät sen.";
 "Save a report" = "Tallenna raportti";
 "Credits" = "Tekijät";
 "Models and libraries…" = "Mallit ja kirjastot…";
@@ -230,7 +230,7 @@
 "Small" = "Pieni";
 "Tiny" = "Pikkuruinen";
 "Like this" = "Näin";
-"It gets bigger when you need to do something" = "Se suurenee, kun sinun pitää tehdä jotain";
+"It gets bigger when you need to do something." = "Se suurenee, kun sinun pitää tehdä jotain.";
 "Finish when I stop talking" = "Lopeta, kun lakkaan puhumasta";
 "Hands-free" = "Ilman pohjassa pitämistä";
 "Pause music while I talk" = "Keskeytä musiikki, kun puhun";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Poista henkilön %@ ääni";
-"Name a person in a recording, and Ramble can remember their voice" = "Nimeä henkilö tallenteessa, niin Ramble voi muistaa hänen äänensä";
+"Name a person in a recording, and Ramble can remember their voice." = "Nimeä henkilö tallenteessa, niin Ramble voi muistaa hänen äänensä.";
 "Kept only on this Mac" = "Tallessa vain tällä Macilla";
 "The voice of %@ was not deleted. Try again." = "Henkilön %@ ääntä ei poistettu. Yritä uudelleen.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "Näytöllä";
 "Languages" = "Kielet";
 "Other apps" = "Muut apit";
-"Search your dictations, and turn sound files into text" = "Etsi saneluistasi ja muuta äänitiedostot tekstiksi";
+"Search your dictations, and turn sound files into text." = "Etsi saneluistasi ja muuta äänitiedostot tekstiksi.";
 "About Ramble" = "Tietoja Ramblesta";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Saat uudet ominaisuudet ensimmäisenä. Osa ei ehkä vielä toimi kunnolla";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Varhaiset versiot tulevat päivityksinä. Jos laitat tämän pois päältä, myös kaikki alla oleva menee pois päältä";
 "Tell us what works and what doesn’t" = "Kerro meille, mikä toimii ja mikä ei";
-"You write it and send it yourself. Ramble sends nothing" = "Kirjoitat ja lähetät itse. Ramble ei lähetä mitään";
+"You write it and send it yourself. Ramble sends nothing." = "Kirjoitat ja lähetät itse. Ramble ei lähetä mitään.";
 "Another model for Russian" = "Toinen malli venäjälle";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "”Tarkempi venäjä” käyttää silloin toista puhemallia, jonka nimi on TheWhisper";
 "Whisper in other languages" = "Kuiskaa muilla kielillä";

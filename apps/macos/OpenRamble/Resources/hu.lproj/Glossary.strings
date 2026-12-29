@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Nyomja meg kétszer, és nyomva tartás nélkül beszélhet. A befejezéshez nyomja meg még egyszer.";
 "Only when you don’t hold the key" = "Csak ha nem tartja nyomva a billentyűt";
-"Music in a browser keeps playing" = "A böngészőben a zene tovább szól";
-"Nothing is recorded until you press Record" = "A rögzítés a Felvétel gomb megnyomásakor indul";
+"Music in a browser keeps playing." = "A böngészőben a zene tovább szól.";
+"Nothing is recorded until you press Record." = "A rögzítés a Felvétel gomb megnyomásakor indul.";
 "Only on this Mac" = "Csak ezen a Macen";
 "Only on this Mac, and never your words" = "Csak ezen a Macen, és a szavai sosem kerülnek bele";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Exportálás vagy törlés";
 "Nothing yet" = "Még semmi";
 "Something is missing" = "Valami hiányzik";
-"macOS asks for the Mac’s sound the first time you record it" = "A Mac hangjához a macOS az első felvételkor kér engedélyt";
+"macOS asks for the Mac’s sound the first time you record it." = "A Mac hangjához a macOS az első felvételkor kér engedélyt.";
 "Add a device nearby…" = "Közeli eszköz hozzáadása…";
 "Show my devices…" = "Eszközeim megjelenítése…";
 "Remove %@" = "%@ eltávolítása";
-"Share your dictionary and word count between your devices, without the internet" = "A szótára és a szavai száma minden eszközén ugyanazok, internet nélkül";
+"Share your dictionary and word count between your devices, without the internet." = "A szótára és a szavai száma minden eszközén ugyanazok, internet nélkül.";
 
 /* RecordingParts */
 "Finding out who said what" = "A Ramble kideríti, ki mit mondott";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Csatlakoztatja az MI-alkalmazásait?";
 "Turn off publishing after every recording" = "A felvételek automatikus közzétételének kikapcsolása";
 "Copy a prompt that fills my dictionary" = "A szótáramat kitöltő utasítás másolása";
-"Every finished recording is published by itself" = "Minden befejezett felvétel közzététele automatikus";
+"Every finished recording is published by itself." = "Minden befejezett felvétel közzététele automatikus.";
 "Installed" = "Telepítve";
 "How to use it…" = "Hogyan használható…";
 "Remove…" = "Eltávolítás…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 nyelv";
 "New speech model" = "Új beszédmodell";
 "Remove Hebrew…" = "Héber modell eltávolítása…";
-"You choose when to install" = "Ön dönti el, mikor telepíti őket";
-"The report has none of your words. Nobody gets it until you send it" = "A jelentésben nincsenek benne a szavai. Senki sem kapja meg, amíg el nem küldi";
+"You choose when to install." = "Ön dönti el, mikor telepíti őket.";
+"The report has none of your words. Nobody gets it until you send it." = "A jelentésben nincsenek benne a szavai. Senki sem kapja meg, amíg el nem küldi.";
 "Save a report" = "Jelentés mentése";
 "Credits" = "Szerzők";
 "Models and libraries…" = "Modellek és könyvtárak…";
@@ -230,7 +230,7 @@
 "Small" = "Kicsi";
 "Tiny" = "Apró";
 "Like this" = "Így";
-"It gets bigger when you need to do something" = "Megnő, ha Önnek tennie kell valamit";
+"It gets bigger when you need to do something." = "Megnő, ha Önnek tennie kell valamit.";
 "Finish when I stop talking" = "Befejezés, ha elhallgatok";
 "Hands-free" = "Kéz nélkül";
 "Pause music while I talk" = "Zene szüneteltetése, amíg beszélek";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "%@ hangjának törlése";
-"Name a person in a recording, and Ramble can remember their voice" = "Nevezze meg, ki beszél egy felvételen, és a Ramble megjegyezheti a hangját";
+"Name a person in a recording, and Ramble can remember their voice." = "Nevezze meg, ki beszél egy felvételen, és a Ramble megjegyezheti a hangját.";
 "Kept only on this Mac" = "Csak ezen a Macen tárolva";
 "The voice of %@ was not deleted. Try again." = "%@ hangja nem törlődött. Próbálja újra.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "A képernyőn";
 "Languages" = "Nyelvek";
 "Other apps" = "Más alkalmazások";
-"Search your dictations, and turn sound files into text" = "Keressen a diktálásaiban, és alakítson hangfájlokat szöveggé";
+"Search your dictations, and turn sound files into text." = "Keressen a diktálásaiban, és alakítson hangfájlokat szöveggé.";
 "About Ramble" = "A Ramble névjegye";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Az új funkciókat Ön kapja meg elsőként. Lehet, hogy némelyik még nem működik jól";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "A korai verziók frissítésként érkeznek. Ha ezt kikapcsolja, minden kikapcsol, ami alatta van";
 "Tell us what works and what doesn’t" = "Írja meg, mi működik, és mi nem";
-"You write it and send it yourself. Ramble sends nothing" = "Ön írja meg és küldi el. A Ramble semmit sem küld";
+"You write it and send it yourself. Ramble sends nothing." = "Ön írja meg és küldi el. A Ramble semmit sem küld.";
 "Another model for Russian" = "Másik modell az oroszhoz";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "A „Pontosabb orosz” ekkor egy másik beszédmodellt használ: TheWhisper";
 "Whisper in other languages" = "Suttogás más nyelveken";

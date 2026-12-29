@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Tekstistamine, valmis %@ protsenti.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Heebrea keeles dikteerimiseks või salvestamiseks lülitage klaviatuur heebrea keelele. Faili importimisel küsitakse, mis keeles see on.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Imporditud faile saab nüüd tekstistada heebrea keeles. Heebrea keeles dikteerimiseks või salvestamiseks lisage heebrea klaviatuur ja lülituge sellele.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Pole kohustuslik. Heebrea keeles dikteerimiseks lülitage klaviatuur heebrea keelele. Töötab ka helifailidega.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Heebrea keeles dikteerimiseks lülitage klaviatuur heebrea keelele.";
 "Allowed" = "Lubatud";
 "Copied" = "Kopeeritud";
 "Version copied" = "Versioon kopeeritud";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Eraldab teie hääle teistest selles Macis.";
 "Show Ramble in" = "Näita Ramble'it";
 "Show support folder" = "Näita tugikausta";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Teie kõne muudetakse tekstiks selles Macis, mitte internetis. Ramble kasutab internetti ainult värskenduste ja teie soovitud allalaadimiste jaoks. Kui lisate teise seadme, suhtlevad need ainult teie enda võrgus.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Teie kõne muudetakse tekstiks selles Macis, mitte internetis. Ramble kasutab internetti ainult värskenduste ja teie soovitud allalaadimiste jaoks.";
 "Speech model installation failed" = "Kõnemudeli paigaldamine nurjus";
 "Speech model installation failed. %@" = "Kõnemudeli paigaldamine nurjus. %@";
 "Speech model needs repair" = "Kõnemudel vajab parandamist";

@@ -97,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Натиснете го два пъти, за да говорите, без да го държите. За край го натиснете още веднъж.";
 "Only when you don’t hold the key" = "Само когато не държите клавиша";
-"Music in a browser keeps playing" = "Музиката в браузъра не спира";
-"Nothing is recorded until you press Record" = "Нищо не се записва, докато не натиснете „Запиши“";
+"Music in a browser keeps playing." = "Музиката в браузъра не спира.";
+"Nothing is recorded until you press Record." = "Нищо не се записва, докато не натиснете „Запиши“.";
 "Only on this Mac" = "Само на този Mac";
 "Only on this Mac, and never your words" = "Само на този Mac и никога вашите думи";
 
@@ -117,11 +117,11 @@
 "Export or delete" = "Експортиране или изтриване";
 "Nothing yet" = "Още нищо";
 "Something is missing" = "Нещо липсва";
-"macOS asks for the Mac’s sound the first time you record it" = "macOS иска разрешение за звука на Mac, когато го записвате за първи път";
+"macOS asks for the Mac’s sound the first time you record it." = "macOS иска разрешение за звука на Mac, когато го записвате за първи път.";
 "Add a device nearby…" = "Добави устройство наблизо…";
 "Show my devices…" = "Покажи моите устройства…";
 "Remove %@" = "Премахни %@";
-"Share your dictionary and word count between your devices, without the internet" = "Речникът и статистиката ви на всичките ви устройства, без интернет";
+"Share your dictionary and word count between your devices, without the internet." = "Речникът и статистиката ви на всичките ви устройства, без интернет.";
 
 /* RecordingParts */
 "Finding out who said what" = "Установява се кой какво е казал";
@@ -160,7 +160,7 @@
 "Connect your AI apps?" = "Да се свържат ли ИИ приложенията ви?";
 "Turn off publishing after every recording" = "Изключи публикуването след всеки запис";
 "Copy a prompt that fills my dictionary" = "Копирай подкана, която попълва речника ми";
-"Every finished recording is published by itself" = "Всеки завършен запис се публикува сам";
+"Every finished recording is published by itself." = "Всеки завършен запис се публикува сам.";
 "Installed" = "Инсталирано";
 "How to use it…" = "Как се използва…";
 "Remove…" = "Премахни…";
@@ -169,8 +169,8 @@
 "25 languages" = "25 езика";
 "New speech model" = "Нов модел за реч";
 "Remove Hebrew…" = "Премахни иврита…";
-"You choose when to install" = "Вие решавате кога да се инсталират";
-"The report has none of your words. Nobody gets it until you send it" = "В отчета няма ваши думи. Никой не го получава, докато не го изпратите";
+"You choose when to install." = "Вие решавате кога да се инсталират.";
+"The report has none of your words. Nobody gets it until you send it." = "В отчета няма ваши думи. Никой не го получава, докато не го изпратите.";
 "Save a report" = "Запази отчет";
 "Credits" = "Автори";
 "Models and libraries…" = "Модели и библиотеки…";
@@ -230,7 +230,7 @@
 "Small" = "Малък";
 "Tiny" = "Мъничък";
 "Like this" = "Ето така";
-"It gets bigger when you need to do something" = "Уголемява се, когато трябва да направите нещо";
+"It gets bigger when you need to do something." = "Уголемява се, когато трябва да направите нещо.";
 "Finish when I stop talking" = "Завършвай, когато спра да говоря";
 "Hands-free" = "Без задържане";
 "Pause music while I talk" = "Спирай музиката, докато говоря";
@@ -268,7 +268,7 @@
 
 /* SettingsRecordings */
 "Delete the voice of %@" = "Изтрий гласа на %@";
-"Name a person in a recording, and Ramble can remember their voice" = "Дайте име на човек в запис и Ramble ще може да запомни гласа му";
+"Name a person in a recording, and Ramble can remember their voice." = "Дайте име на човек в запис и Ramble ще може да запомни гласа му.";
 "Kept only on this Mac" = "Само на този Mac";
 "The voice of %@ was not deleted. Try again." = "Гласът на %@ не беше изтрит. Опитайте отново.";
 
@@ -286,7 +286,7 @@
 "On the screen" = "На екрана";
 "Languages" = "Езици";
 "Other apps" = "Други приложения";
-"Search your dictations, and turn sound files into text" = "Търсете в диктовките си и превръщайте звукови файлове в текст";
+"Search your dictations, and turn sound files into text." = "Търсете в диктовките си и превръщайте звукови файлове в текст.";
 "About Ramble" = "За Ramble";
 
 /* SaidRules */
@@ -488,7 +488,7 @@
 "You get new features first. Some may not work well yet" = "Новите функции стигат първо до вас. Някои може още да не работят добре";
 "Early versions arrive as updates. Turning this off also turns off everything below" = "Ранните версии идват като актуализации. Ако изключите това, се изключва и всичко отдолу";
 "Tell us what works and what doesn’t" = "Кажете ни какво работи и какво не";
-"You write it and send it yourself. Ramble sends nothing" = "Вие го пишете и изпращате. Ramble не изпраща нищо";
+"You write it and send it yourself. Ramble sends nothing." = "Вие го пишете и изпращате. Ramble не изпраща нищо.";
 "Another model for Russian" = "Друг модел за руски";
 "“More accurate Russian” then uses another speech model, TheWhisper" = "Тогава „По-точен руски“ използва друг модел за реч, TheWhisper";
 "Whisper in other languages" = "Шепот на други езици";

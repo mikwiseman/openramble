@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "מתמלל, הושלמו %@ אחוז.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "כדי להכתיב או להקליט בעברית, יש להעביר את המקלדת לעברית. בייבוא קובץ תופיע שאלה באיזו שפה הוא.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "עכשיו אפשר לתמלל בעברית קבצים מיובאים. כדי להכתיב או להקליט בעברית, יש להוסיף מקלדת עברית ולעבור אליה.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "לא חובה. כדי להכתיב בעברית, מחליפים את המקלדת לעברית. עובד גם עם קובצי שמע.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "כדי להכתיב בעברית, מחליפים את המקלדת לעברית.";
 "Allowed" = "מאושר";
 "Copied" = "הועתק";
 "Version copied" = "הגרסה הועתקה";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "מפריד את הקול שלך מאחרים ב-Mac הזה.";
 "Show Ramble in" = "הצגת Ramble";
 "Show support folder" = "הצגת תיקיית התמיכה";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "הדיבור שלך הופך לטקסט ב-Mac הזה, לא באינטרנט. Ramble מתחבר לאינטרנט רק בשביל עדכונים והורדות שביקשת. אם מוסיפים מכשיר נוסף, המכשירים מתחברים רק דרך הרשת שלך.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "הדיבור שלך הופך לטקסט ב-Mac הזה, לא באינטרנט. Ramble מתחבר לאינטרנט רק בשביל עדכונים והורדות שביקשת.";
 "Speech model installation failed" = "התקנת מודל הדיבור נכשלה";
 "Speech model installation failed. %@" = "התקנת מודל הדיבור נכשלה. %@";
 "Speech model needs repair" = "מודל הדיבור דורש תיקון";

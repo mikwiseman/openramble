@@ -427,7 +427,7 @@
 "Transcribing, %@ percent done." = "Расшифровка, готово %@ %%.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Чтобы диктовать или записывать на иврите, переключите раскладку на иврит. При импорте файла приложение спросит, на каком он языке.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Импортированные файлы уже можно расшифровывать на иврите. Чтобы диктовать или записывать на иврите, добавьте ивритскую раскладку и переключитесь на неё.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Необязательно. Чтобы диктовать на иврите, включите ивритскую раскладку. Работает и для аудиофайлов.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Чтобы диктовать на иврите, включите ивритскую раскладку.";
 "Allowed" = "Разрешено";
 "Copied" = "Скопировано";
 "Version copied" = "Версия скопирована";
@@ -595,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Отделяет ваш голос от других на этом Mac.";
 "Show Ramble in" = "Показывать Ramble";
 "Show support folder" = "Открыть папку поддержки";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Ваша речь становится текстом на этом Mac, а не в интернете. Ramble выходит в интернет только за обновлениями и загрузками, о которых вы попросите. Если добавить другое устройство, они связываются только по вашей собственной сети.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Ваша речь становится текстом на этом Mac, а не в интернете. Ramble выходит в интернет только за обновлениями и загрузками, о которых вы попросите.";
 "Speech model installation failed" = "Не удалось установить модель";
 "Speech model installation failed. %@" = "Не удалось установить модель. %@";
 "Speech model needs repair" = "Модели нужно восстановление";
