@@ -112,6 +112,15 @@ final class PersonalLipsTests: XCTestCase {
         try await isRefused()
     }
 
+    func testALessonFindsThePartInUse() throws {
+        let lips = PersonalLips(inModels: models)
+        XCTAssertFalse(lips.isThere)
+        XCTAssertNil(lips.file)
+        let part = try lay(Data("a lesson".utf8))
+        XCTAssertTrue(lips.isThere)
+        XCTAssertEqual(lips.file?.path, part.path)
+    }
+
     private func readerMark() throws -> String {
         let model = try XCTUnwrap(ore_lips_model_open(path.path, nil))
         defer { ore_lips_model_close(model) }

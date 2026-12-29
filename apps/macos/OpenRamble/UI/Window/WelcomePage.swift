@@ -226,7 +226,10 @@ struct WelcomeTryItView: View {
             || localTrial.phase == .transcribing
     }
     private var isBusy: Bool { isListening || isWriting }
-    private var hasSentence: Bool { WelcomeTrialRules.hasFirstSentence(window.welcomeTrialText) }
+    /// A line that is read for a lesson isn't answered with what was heard.
+    private var hasSentence: Bool {
+        dare?.line == nil && WelcomeTrialRules.hasFirstSentence(window.welcomeTrialText)
+    }
     private var isCovered: Bool {
         state.coverHistoryText && hasSentence && revealedSentence != window.welcomeTrialText
     }
@@ -405,6 +408,8 @@ struct WelcomeTryItView: View {
     /// Why the last try brought no words.
     private var whyNothingCame: String? {
         guard !isBusy, !hasSentence else { return nil }
+        // Whether a line was heard is told by the lesson, and here only what has to be repaired.
+        if dare?.line != nil { return missed.flatMap { $0.kind == .info ? nil : WelcomeTrialRules.missed($0) } }
         let empty = state.emptyTake
         return WelcomeTrialRules.whyNothingCame(
             dare, notice: missed, hasTried: hasTried,
@@ -527,7 +532,7 @@ struct WelcomeTryItView: View {
         } else {
             InterfaceDirection.ofContent(in: L10n.shared.language)
         }
-        let showsLiveWords = isTrialDictating && !liveTail.isEmpty && !state.coverHistoryText
+        let showsLiveWords = isTrialDictating && !liveTail.isEmpty && !state.coverHistoryText && dare?.line == nil
         ZStack(alignment: .topLeading) {
             if isCovered {
                 coveredScratchpad(minHeight: minHeight)
@@ -535,7 +540,7 @@ struct WelcomeTryItView: View {
                 ZStack(alignment: .topLeading) {
                     if !hasSentence, !showsLiveWords {
                         Text(WelcomeTrialRules.samplePrompt(for: dare ?? .speak))
-                            .written(WindowType.wordsLong, Bauspiel.Palette.caption)
+                            .written(WindowType.wordsLong, dare?.line == nil ? Bauspiel.Palette.caption : Bauspiel.Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
                             .allowsHitTesting(false)
                     }
@@ -621,7 +626,7 @@ struct WelcomeTryItView: View {
         )
         if updated != trialTake { trialTake = updated }
         // Whoever only wants to be shown around finds History as it was.
-        if isAgain, let session = state.currentDictationSession {
+        if isAgain || dare?.line != nil, let session = state.currentDictationSession {
             state.practise(session, isForThePad: updated.session == session)
         }
         return updated.isActive(
@@ -710,25 +715,37 @@ struct WelcomeTryItView: View {
 /// "Hold [right ⌘] and speak.", or without the key's permission only what to do.
 struct HoldAndSpeak: View {
     var state: AppState
-    let role: WindowType.Role
-    /// The same key, and a softer voice.
-    var isWhispered = false
-
-    /// All of it, for a screen reader.
-    static func spoken(in state: AppState, isWhispered: Bool = false) -> String {
-        guard WelcomeTrialRules.mode(accessibilityGranted: state.accessibilityGranted) == .dictation else {
-            return isWhispered ? L10n.mac("Whisper a sentence.") : L10n.mac("Speak your first sentence.")
-        }
-        return hold(isWhispered).spoken([state.hotkey.title])
+    enum How {
+        case speak
+        /// The same key, and a softer voice.
+        case whisper
+        /// What stands below.
+        case read
     }
 
-    private static func hold(_ isWhispered: Bool) -> Sentence {
-        Sentence(isWhispered ? L10n.mac("Hold %@ and whisper.") : L10n.mac("Hold %@ and speak."))
+    let role: WindowType.Role
+    var how = How.speak
+
+    /// All of it, for a screen reader.
+    static func spoken(in state: AppState, _ how: How = .speak) -> String {
+        guard WelcomeTrialRules.mode(accessibilityGranted: state.accessibilityGranted) == .dictation else {
+            return how == .whisper ? L10n.mac("Whisper a sentence.") : L10n.mac("Speak your first sentence.")
+        }
+        return hold(how).spoken([state.hotkey.title])
+    }
+
+    private static func hold(_ how: How) -> Sentence {
+        let words = switch how {
+        case .speak: L10n.mac("Hold %@ and speak.")
+        case .whisper: L10n.mac("Hold %@ and whisper.")
+        case .read: L10n.mac("Hold %@ and read aloud.")
+        }
+        return Sentence(words)
     }
 
     var body: some View {
         if WelcomeTrialRules.mode(accessibilityGranted: state.accessibilityGranted) == .dictation {
-            let hold = Self.hold(isWhispered)
+            let hold = Self.hold(how)
             let key = HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0))
             SentenceLine(
                 sentence: hold,
@@ -740,7 +757,7 @@ struct HoldAndSpeak: View {
             }
             .accessibilityAddTraits(.isHeader)
         } else {
-            Text(Self.spoken(in: state, isWhispered: isWhispered))
+            Text(Self.spoken(in: state, how))
                 .written(role)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)

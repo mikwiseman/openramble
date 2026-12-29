@@ -50,6 +50,32 @@ final class AroundPageTests: XCTestCase {
 
     // MARK: What it says
 
+    func testALineToReadStandsThereAlone() {
+        let line = WelcomeDare.line("The soup needs salt.", lead: "Look at the camera.")
+        XCTAssertEqual(WelcomeTrialRules.samplePrompt(for: line), "The soup needs salt.")
+        XCTAssertNil(WelcomeDare.lips.line)
+        func lead(_ hasSentence: Bool, _ state: DictationState = .idle) -> String {
+            WelcomeTrialRules.leadOnTheWalk(
+                line, mode: .dictation, hasSentence: hasSentence, dictationState: state, isHandsFree: false,
+                hotkeyInSentence: "the right Command key", hotkeyShort: "right ⌘"
+            )
+        }
+        XCTAssertEqual(lead(false), "Look at the camera.")
+        XCTAssertNotEqual(lead(false, .listening), "Look at the camera.")
+    }
+
+    func testALessonOfTheLipsSaysHowItGoes() {
+        let nobody = TeachLipsCopy.lead(after: .again, wasSeen: false), misheard = TeachLipsCopy.lead(after: .again, wasSeen: true)
+        XCTAssertTrue(nobody.contains("camera"))
+        XCTAssertNotEqual(nobody, misheard)
+        XCTAssertEqual(TeachLipsCopy.lead(after: nil, wasSeen: true), TeachLipsCopy.lead(after: .passedOver, wasSeen: false))
+        let ends: [LipLesson.End] = [.better, .notBetter, .tooLittle, .failed]
+        XCTAssertEqual(Set(ends.map { TeachLipsCopy.title(.over($0)) }).count, ends.count)
+        for end in ends where end != .better {
+            XCTAssertTrue(TeachLipsCopy.lead(.over(end)).hasPrefix("Nothing has changed."), "\(end)")
+        }
+    }
+
     func testTheLeadSaysHowItWent() {
         func lead(
             _ dare: WelcomeDare, _ hasSentence: Bool, _ lips: LipsTold? = nil, missed: String? = nil,

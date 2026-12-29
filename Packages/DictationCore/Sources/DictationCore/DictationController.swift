@@ -413,6 +413,8 @@ public struct FinishedTake: Sendable {
     public let wasTooQuiet: Bool
     public let microphone: String?
     public let words: [WordTimestamp]
+    /// How long the sound is, in which the words have their times. Nil where that isn't told.
+    public let duration: TimeInterval?
     public let isLate: Bool
     /// `true` when `OtherVoice` / `DraftHoldRule` held this take behind a click instead of pasting it.
     public let isOtherVoice: Bool
@@ -434,6 +436,7 @@ public struct FinishedTake: Sendable {
         wasTooQuiet: Bool = false,
         microphone: String?,
         words: [WordTimestamp],
+        duration: TimeInterval? = nil,
         isLate: Bool,
         isOtherVoice: Bool = false,
         holdReason: DraftHoldReason? = nil,
@@ -450,6 +453,7 @@ public struct FinishedTake: Sendable {
         self.wasTooQuiet = wasTooQuiet
         self.microphone = microphone
         self.words = words
+        self.duration = duration
         self.isLate = isLate
         self.isOtherVoice = isOtherVoice || holdReason != nil
         self.holdReason = holdReason
@@ -5991,6 +5995,7 @@ public final class DictationController {
                 lockCouldNotCheck: lockCouldNotCheck,
                 microphone: microphone,
                 words: words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
+                duration: recording.duration,
                 isLate: false,
                 isOtherVoice: isOtherVoice,
                 holdReason: holdReason,

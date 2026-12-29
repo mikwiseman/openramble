@@ -12,9 +12,12 @@ public struct LipLessonTake: Codable, Equatable, Sendable {
     /// What Ramble's ear heard, word for word as the times in `eyes` count them.
     /// It comes from History through the helper's standard input and is written nowhere.
     public let said: String
+    /// Whether it only tests. Nil for a dictation, whose side follows from its name; a sentence
+    /// that was shown to be read has its side from the page (`LipSitting`).
+    public let onlyTests: Bool?
 
-    public init(id: String, date: Date, eyes: String, said: String) {
-        (self.id, self.date, self.eyes, self.said) = (id, date, eyes, said)
+    public init(id: String, date: Date, eyes: String, said: String, onlyTests: Bool? = nil) {
+        (self.id, self.date, self.eyes, self.said, self.onlyTests) = (id, date, eyes, said, onlyTests)
     }
 }
 

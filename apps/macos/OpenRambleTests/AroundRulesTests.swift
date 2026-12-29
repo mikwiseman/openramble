@@ -27,7 +27,7 @@ final class AroundRulesTests: XCTestCase {
     // MARK: Only to try something
 
     func testOneThingIsTriedAndNothingElse() {
-        for scene in [AroundScene.whisper, .lips] {
+        for scene in [AroundScene.whisper, .lips, .teachLips] {
             var walk = AroundWalk(trying: scene)
             XCTAssertTrue(walk.isTrial)
             XCTAssertEqual(walk.scene, scene)
