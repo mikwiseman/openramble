@@ -57,7 +57,18 @@ enum ReadsMyLipsCopy {
             : L10n.mac("Lips alone aren’t enough yet. Whisper a little louder.", language: language)
     }
 
-    static func hint(isSoundless: Bool = false) -> String { "\(how(isSoundless: isSoundless))\n\(privacyNote)" }
+    static func hint(isSoundless: Bool = false, learns: Bool = false) -> String {
+        "\(how(isSoundless: isSoundless))\n\(privacyNote)" + (learns ? " \(Self.learns())" : "")
+    }
+
+    // Dictations with the camera teach Ramble these lips (`EverydayLips`), once somebody has said yes.
+    static func learns(language: AppLanguage? = nil) -> String {
+        L10n.mac("Ramble learns how your lips move. It keeps only numbers, only on this Mac.", language: language)
+    }
+
+    static func mayLearn(language: AppLanguage? = nil) -> String {
+        L10n.mac("May Ramble learn how your lips move? It keeps only numbers, only on this Mac.", language: language)
+    }
 
     /// Nothing is lost then, only nobody would know why a whisper was heard worse.
     static func tooBusy(language: AppLanguage? = nil) -> String {

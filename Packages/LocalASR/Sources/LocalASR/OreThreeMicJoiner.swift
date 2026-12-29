@@ -719,6 +719,13 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         change { $0.heard([signs], fromOneMicrophone: true) }
     }
 
+    /// What the network says of a take that one microphone heard, for the lips. Nil where it is
+    /// switched off or isn't loaded.
+    public func signs(ofOneMicrophone samples: [Float]) -> AimSigns? {
+        guard aimCheck() else { return nil }
+        return keepers.loaded?.aim([samples, samples, samples])?.signs
+    }
+
     /// Ramble has just asked the person to whisper.
     public func expectWhisper() { change { $0.expect() } }
 

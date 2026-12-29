@@ -72,7 +72,8 @@ extension AppState {
         LipsQuestion(
             bytes: voicePack.download(of: missingLipsModels).total,
             asksForCamera: LipsCamera(screenCameraPermission, isDictating: false) == .ask,
-            isOnlyMe: isVoiceLockActive, first: .init(lipsNeedFirst, knowsVoice: knowsVoice)
+            isOnlyMe: isVoiceLockActive, first: .init(lipsNeedFirst, knowsVoice: knowsVoice),
+            willLearn: canTeachLips && lipsMayLearn == nil
         )
     }
 
@@ -118,6 +119,7 @@ extension AppState {
         facts.needsOnlyMe = !isVoiceLockActive
         facts.wasLate = lipsWereLate
         facts.isReady = lipsAreReady
+        facts.asksToLearn = asksToLearnLips
         facts.missing = missingLips
         return LipsHelp(facts)
     }
@@ -532,8 +534,8 @@ extension AppState {
     /// whenever lip reading must not capture (switch off, Release build, Eyes
     /// already active for this take, or missing/invalid developer model path).
     func lipReadingSource() -> LipReadingSource? {
-        // The lips take part only in a whisper that the MacBook aims at. While it doesn't,
-        // the row says so, and then the camera stays shut, too.
+        // The lips take part only in a whisper, and the aiming network says which take is one, also with one
+        // microphone. While it is off, the row says so, and then the camera stays shut, too.
         // A line that is read from the screen only shows whose mouth it is (`ReadingLesson`). What
         // is said into another app while its page is open is none.
         let isRead = isReadingForLips && readingPad?.isEditorFocused == true
@@ -856,9 +858,10 @@ extension AppState {
         // wrote its cache leaves a piece there that no list of names knows.
         lipLesson?.leave()
         lipLesson = nil
+        if lipsMayLearn == true { lipsMayLearn = nil }
         let lesson = [personalLips?.root].compactMap(\.self)
         let isDone = (try? paths.lipSums()).map {
-            delete(files: [], folders: [$0] + lesson, keys: [], for: .forgetLips)
+            delete(files: [], folders: [$0] + lesson, keys: [EverydayLips.lastKey], for: .forgetLips)
         } ?? false
         if !isDone {
             // Nothing may go on from what is still there.
@@ -887,7 +890,7 @@ extension AppState {
         learnsYourLipsSummary = LearnLipsSummary(
             learnedSeconds: base.learnedSeconds,
             isPersonalMapInUse: base.isPersonalMapInUse && mayPersonalizeLips && lipLearningConfiguration().isActive,
-            hasAnyStoredSums: base.hasAnyStoredSums || anyOnDisk || personalLips?.isThere == true
+            hasAnyStoredSums: base.hasAnyStoredSums || anyOnDisk || personalLips?.isThere == true || (everydayLips?.minutes ?? 0) > 0
         )
     }
 

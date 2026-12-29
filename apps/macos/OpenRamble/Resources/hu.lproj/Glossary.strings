@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "A Ramble szem elől vesztette az arcát. Ne mozogjon, és próbálja újra.";
 "That was too long for lip reading. Try a shorter sentence." = "Ez túl hosszú volt a szájról olvasáshoz. Próbálja rövidebb mondattal.";
 "Lip reading works only in English. Try again in English." = "A szájról olvasás csak angolul működik. Próbálja újra angolul.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "A szájról olvasáshoz a MacBook saját mikrofonja és rövid mondat kell.";
 "That was too quiet. Try again, closer to the Mac." = "Ez túl halk volt. Próbálja újra, közelebb a Machez.";
 "That didn’t sound like you. Try again, a little louder." = "Ez nem az Ön hangjának tűnt. Próbálja újra, kicsit hangosabban.";
 "Whisper softly in English and look at the camera." = "Suttogjon halkan angolul, és nézzen a kamerába.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "Kikapcsoláshoz mondja ezt: „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "A Ramble nem biztos benne, hogy Ön volt az. Kattintson inkább a Ramble-ben erre: „%@”.";
 "If you paste it, Ramble also learns your whisper." = "Ha beilleszti, a Ramble a suttogását is megtanulja.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "A Ramble megtanulja, hogyan mozog az ajka. Csak számokat őriz meg, és csak ezen a Macen.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Megtanulhatja a Ramble, hogyan mozog az ajka? Csak számokat őriz meg, és csak ezen a Macen.";

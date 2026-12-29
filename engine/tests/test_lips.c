@@ -1423,6 +1423,21 @@ static void check_learned(uint32_t mtype, const char * label) {
                       ore_lips_frames(s) == T,
                   "%s/%s: rows read otherwise than the film", label, tables[k]);
 
+            // Only the eyes, for a film that is read in stretches: the same rows, and nothing to ask yet.
+            const int half = T / 2, D = w->D;
+            memset(again, 0, bytes_n);
+            CHECK(ore_lips_begin(s) == ORE_OK && ore_lips_feed(s, lip, face, 11) == ORE_OK &&
+                      ore_lips_feed(s, lip + 11 * LIPS_FRAME_PIXELS, face + 11 * LIPS_FRAME_PIXELS, T - 11) == ORE_OK &&
+                      ore_lips_finish_rows(s, again, T - 1) == ORE_ERR_INVALID && ore_lips_finish_rows(s, NULL, T) == ORE_ERR_INVALID &&
+                      ore_lips_finish_rows(s, again, T) == ORE_OK && memcmp(again, rows, bytes_n) == 0,
+                  "%s/%s: the eyes alone see something else", label, tables[k]);
+            CHECK(ore_lips_frames(s) == 0 && ore_lips_rows(s) == NULL && ore_lips_next(s, -1, 2, lp, NULL) == ORE_ERR_INVALID &&
+                      ore_lips_finish_rows(s, again, T) == ORE_ERR_INVALID,
+                  "%s/%s: something is encoded", label, tables[k]);
+            CHECK(ore_lips_encode_rows(s, rows + (size_t) half * (size_t) D, T - half, again) == ORE_OK && ore_lips_frames(s) == T - half &&
+                      ore_lips_encode_rows(s, rows, half, again) == ORE_OK && ore_lips_frames(s) == half,
+                  "%s/%s: a stretch", label, tables[k]);
+
             // Put on in the middle of a film: the eyes go on.
             CHECK(ore_lips_wear(s, NULL) == ORE_OK && ore_lips_begin(s) == ORE_OK && ore_lips_feed(s, lip, face, 10) == ORE_OK &&
                       ore_lips_wear(s, mine) == ORE_OK &&

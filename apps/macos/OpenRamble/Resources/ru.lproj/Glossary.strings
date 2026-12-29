@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble потерял ваше лицо из виду. Не двигайтесь и попробуйте ещё раз.";
 "That was too long for lip reading. Try a shorter sentence." = "Для чтения по губам это слишком длинно. Попробуйте фразу короче.";
 "Lip reading works only in English. Try again in English." = "Чтение по губам работает только на английском. Попробуйте ещё раз по-английски.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Для чтения по губам нужны микрофон самого MacBook и короткая фраза.";
 "That was too quiet. Try again, closer to the Mac." = "Слишком тихо. Попробуйте ещё раз, ближе к Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Не похоже на ваш голос. Попробуйте ещё раз, чуть громче.";
 "Whisper softly in English and look at the camera." = "Тихо шепчите по-английски и смотрите в камеру.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "Чтобы выключить, скажите «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не уверен, что это были вы. Нажмите «%@» в Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Если вставить, Ramble запомнит и ваш шёпот.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble учится понимать, как двигаются ваши губы. Он хранит только числа и только на этом Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Можно Ramble учиться понимать, как двигаются ваши губы? Он хранит только числа и только на этом Mac.";

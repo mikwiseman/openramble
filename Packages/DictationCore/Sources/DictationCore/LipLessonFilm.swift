@@ -70,3 +70,20 @@ public struct LipLessonFilm: Sendable, Equatable {
         (self.crops, self.said) = (crops, said)
     }
 }
+
+extension FinishedTake {
+    /// Whether Voice Lock is sure that these are the person's words, so that their lips may be learned from them.
+    ///
+    /// Not what waited for a click or was put in later, not what the Lock couldn't compare, and nothing of
+    /// which only a part is there. Whose face was in the picture the voice doesn't know (`LipWitness`).
+    ///
+    /// Nor what the ear didn't hear like that: words that the lips brought would teach them their own mistakes.
+    public var mayTeachLips: Bool {
+        !isOtherVoice && holdReason == nil && !voiceWasRefused && !leftOutByLock && !lockCouldNotCheck && !isLate && hasWholeAudio
+            && (duration ?? .infinity) <= LipReadingPolicy.longestTakeSeconds
+            && LipTeam.agreement(text, words.map(\.text).joined(separator: " ")) >= Self.heardLikeThat
+    }
+
+    /// A comma, a capital or a word from the dictionary may differ. Another sentence may not.
+    private static let heardLikeThat = 0.8
+}

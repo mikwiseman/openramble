@@ -124,7 +124,7 @@ the public privacy description in `README.md` if this boundary ever changes.
   run, what counts as a mistake, whether a taught version stays, and the words
   between the app and the helper (`LessonJob`, `LessonMessage`), and the same for
   a lesson of the lips (`LipLessonJob`, `EyeNumbers`, `LipLessonChooser`), which
-  the app doesn't offer yet; see `docs/lip-lessons.md`. Pure, no
+  comes from everyday dictations once somebody said yes (`EverydayLips`); see `docs/lip-lessons.md`. Pure, no
   dependencies, tested on Linux too.
 - `Packages/LessonHelper` is `ramble-lessons`, which gives the lesson: MLX
   Swift, Swift 6.3, Apple silicon only, and a process of its own, so that a

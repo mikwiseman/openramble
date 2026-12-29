@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "Το Ramble έχασε το πρόσωπό σας. Μην κουνηθείτε και δοκιμάστε ξανά.";
 "That was too long for lip reading. Try a shorter sentence." = "Ήταν πολύ μεγάλο για ανάγνωση χειλιών. Δοκιμάστε μια πιο σύντομη πρόταση.";
 "Lip reading works only in English. Try again in English." = "Η ανάγνωση χειλιών λειτουργεί μόνο στα αγγλικά. Δοκιμάστε ξανά στα αγγλικά.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Η ανάγνωση χειλιών χρειάζεται το μικρόφωνο του ίδιου του MacBook και μια σύντομη πρόταση.";
 "That was too quiet. Try again, closer to the Mac." = "Ήταν πολύ σιγά. Δοκιμάστε ξανά, πιο κοντά στο Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Δεν ακούστηκε σαν εσάς. Δοκιμάστε ξανά, λίγο πιο δυνατά.";
 "Whisper softly in English and look at the camera." = "Ψιθυρίστε σιγά στα αγγλικά και κοιτάξτε την κάμερα.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "Για απενεργοποίηση πείτε «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Κάντε κλικ στο «%@» στο Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Αν το επικολλήσετε, το Ramble μαθαίνει και τον ψίθυρό σας.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Το Ramble μαθαίνει πώς κινούνται τα χείλη σας. Κρατά μόνο αριθμούς, μόνο σε αυτό το Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Μπορεί το Ramble να μάθει πώς κινούνται τα χείλη σας; Κρατά μόνο αριθμούς, μόνο σε αυτό το Mac.";

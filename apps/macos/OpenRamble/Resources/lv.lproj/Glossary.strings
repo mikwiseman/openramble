@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble vairs neredzēja jūsu seju. Nekustieties un mēģiniet vēlreiz.";
 "That was too long for lip reading. Try a shorter sentence." = "Lasīšanai no lūpām tas bija par garu. Mēģiniet īsāku teikumu.";
 "Lip reading works only in English. Try again in English." = "Lasīšana no lūpām darbojas tikai angliski. Mēģiniet vēlreiz angliski.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Lasīšanai no lūpām vajag paša MacBook mikrofonu un īsu teikumu.";
 "That was too quiet. Try again, closer to the Mac." = "Bija pārāk klusu. Mēģiniet vēlreiz, tuvāk Mac datoram.";
 "That didn’t sound like you. Try again, a little louder." = "Tas neizklausījās pēc jums. Mēģiniet vēlreiz, mazliet skaļāk.";
 "Whisper softly in English and look at the camera." = "Čukstiet klusi angliski un skatieties kamerā.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "Lai izslēgtu, sakiet „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nav drošs, ka tas bijāt jūs. Noklikšķiniet uz „%@” programmā Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Ja to ielīmēsiet, Ramble iemācīsies arī jūsu čukstus.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble mācās, kā kustas jūsu lūpas. Tas glabā tikai skaitļus un tikai šajā Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Vai Ramble drīkst mācīties, kā kustas jūsu lūpas? Tas glabā tikai skaitļus un tikai šajā Mac.";

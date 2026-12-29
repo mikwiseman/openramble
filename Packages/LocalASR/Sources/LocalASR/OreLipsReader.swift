@@ -154,6 +154,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
             state.streamingGeneration = nil
             state.activeStop = nil
             state.clearDecodeCache()
+            state.forgetFilm()
             ore_lips_trim(state.session)
             if closesAfterTake { open = nil }
             closesAfterTake = false
@@ -178,6 +179,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
                     state.wear(personal?.part())
                     state.streamingGeneration = nil
                     state.activeStop = stop
+                    state.forgetFilm()
                     let status = ore_lips_begin(state.session)
                     if status == ORE_OK {
                         state.streamingGeneration = gen
@@ -248,6 +250,63 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         } onCancel: {
             stop.now()
             timer?.cancel()
+        }
+    }
+
+    // MARK: - A film that is too long to be read at once
+
+    /// Ends the film of a long take that `begin(_:)` started. Nothing is read yet: `turn(to:of:)`
+    /// opens one stretch of it after another.
+    public func finishFilm(_ take: DictationSessionID, within deadline: Duration?) async -> Bool {
+        guard let (gen, stop) = takeState.current(take), !stop.isAsked else { return false }
+        if let deadline, deadline <= .zero {
+            stop.now()
+            return false
+        }
+        let timer = deadline.map { DeadlineTimer(after: $0) { stop.now() } }
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                queue.async { [self] in
+                    defer { timer?.cancel() }
+                    continuation.resume(returning: finishFilmOnQueue(generation: gen, until: stop))
+                }
+            }
+        } onCancel: {
+            stop.now()
+            timer?.cancel()
+        }
+    }
+
+    /// From now on every answer is about these pictures of the film, as if there were no others.
+    public func turn(to pictures: Range<Int>, of take: DictationSessionID) -> Bool {
+        guard let (gen, stop) = takeState.current(take), !stop.isAsked else { return false }
+        return queue.sync { [self] in
+            guard takeState.isCurrent(gen), !stop.isAsked, let state = open, let film = state.film else { return false }
+            if state.stretch == pictures { return true }
+            let width = Int(ore_lips_model_dim(state.model))
+            guard !pictures.isEmpty, pictures.lowerBound >= 0, pictures.upperBound * width <= film.count else { return false }
+            state.stretch = nil
+            state.clearDecodeCache()
+            installAbort(on: state.session, stop: stop)
+            defer {
+                ore_lips_set_abort(state.session, nil, nil)
+                withExtendedLifetime(stop) {}
+            }
+            let status = film[(pictures.lowerBound * width)..<(pictures.upperBound * width)].withUnsafeBufferPointer {
+                ore_lips_encode_rows(state.session, $0.baseAddress, Int32(pictures.count), nil)
+            }
+            if status == ORE_ERR_MEMORY { open = nil }
+            guard status == ORE_OK, takeState.isCurrent(gen) else { return false }
+            state.stretch = pictures
+            return true
+        }
+    }
+
+    /// What the eyes made of the film that `finishFilm(_:within:)` ended.
+    var filmRows: LipRows? {
+        queue.sync { [self] in
+            guard let state = open, let film = state.film else { return nil }
+            return LipRows(reader: ore_lips_model_mark(state.model), width: Int(ore_lips_model_dim(state.model)), numbers: film)
         }
     }
 
@@ -507,6 +566,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
             state.streamingGeneration = nil
             return false
         }
+        state.received += frameCount
         return takeState.isCurrent(generation)
     }
 
@@ -531,6 +591,28 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
             return false
         }
         return status == ORE_OK && takeState.isCurrent(generation)
+    }
+
+    private func finishFilmOnQueue(generation: UInt64, until stop: Stop) -> Bool {
+        guard takeState.isCurrent(generation), !stop.isAsked, let state = open,
+              state.streamingGeneration == generation else { return false }
+        state.streamingGeneration = nil
+        state.clearDecodeCache()
+        installAbort(on: state.session, stop: stop)
+        defer {
+            ore_lips_set_abort(state.session, nil, nil)
+            withExtendedLifetime(stop) {}
+        }
+        let count = state.received, width = Int(ore_lips_model_dim(state.model))
+        var rows = [Float](repeating: 0, count: count * width)
+        let status = ore_lips_finish_rows(state.session, &rows, Int32(count))
+        if status == ORE_ERR_MEMORY {
+            open = nil
+            return false
+        }
+        guard status == ORE_OK, count > 0, takeState.isCurrent(generation) else { return false }
+        state.film = rows
+        return true
     }
 
     private func installAbort(on session: OpaquePointer, stop: Stop) {
@@ -700,6 +782,11 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
 
         var streamingGeneration: UInt64?
         var activeStop: Stop?
+        /// How many pictures the running film has.
+        var received = 0
+        /// What the eyes made of a long film, and the stretch of it that is open.
+        var film: [Float]?
+        var stretch: Range<Int>?
 
         // What learned this person's lips: the part that was asked for last, and what the engine made of it.
         private var personal: PersonalLips.Part?
@@ -785,6 +872,10 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
             } else {
                 self.cutter = fallbackCutter
             }
+        }
+
+        func forgetFilm() {
+            (received, film, stretch) = (0, nil, nil)
         }
 
         deinit {

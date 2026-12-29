@@ -52,7 +52,8 @@ final class LipsInTimeTests: XCTestCase {
             guard n > 0 else { continue }
             XCTAssertNotNil(took.lips, "\(film.seconds) s: the lips never answered")
             XCTAssertTrue(took.sawLips, "\(film.seconds) s: the text went out without the lips")
-            XCTAssertLessThan(took.text, 3_000, "\(film.seconds) s")
+            // Whoever whispered for half a minute waits a second longer (`LipPatience`).
+            XCTAssertLessThan(took.text, 3_000 + 50 * max(0, film.seconds - 12), "\(film.seconds) s")
         }
     }
 

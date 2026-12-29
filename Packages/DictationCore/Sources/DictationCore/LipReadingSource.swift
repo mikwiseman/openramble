@@ -673,7 +673,7 @@ public enum LipReadingCoordinator {
     ) async -> Result<LipReading, LipsReport.Outcome> {
         await look(
             at: pictures, lasting: Double(samples.count) / Double(defaultSampleRate), seen: LipFilm.isEnough, source: source,
-            sessionID: sessionID, until: end
+            sessionID: sessionID, until: end, cutAt: { LipStretches.cuts(of: samples, sampleRate: defaultSampleRate) }
         ) { film in
             guard source.voiceMatcher?.isAvailable == true else { return true }
             guard case .ready = await prepare(
@@ -693,6 +693,7 @@ public enum LipReadingCoordinator {
 
     /// - Parameters:
     ///   - seen: how much of the take the mouth has to be seen for.
+    ///   - cuts: where a film that is too long to be read at once is cut. Without them it isn't read.
     ///   - fits: whether that mouth made the sound, where there is one.
     static func look(
         at pictures: @Sendable () async -> LipCutTakeSnapshot,
@@ -701,10 +702,12 @@ public enum LipReadingCoordinator {
         source: LipReadingSource,
         sessionID: DictationSessionID,
         until end: ContinuousClock.Instant,
+        cutAt cuts: (() -> [Double])? = nil,
         fits: (_ film: LipCutTakeSnapshot) async -> Bool = { _ in true }
     ) async -> Result<LipReading, LipsReport.Outcome> {
         guard LipReadingPolicy.shouldCapture(source.config) == .capture else { return .failure(.notAsked) }
-        guard seconds <= LipReadingPolicy.longestTakeSeconds else { return .failure(.tooLong) }
+        let isLong = seconds > LipReadingPolicy.longestTakeSeconds
+        guard !isLong || cuts != nil && seconds <= LipReadingPolicy.longestWhisperSeconds else { return .failure(.tooLong) }
         let film = LipFilm(await pictures())
         let start = startOfSound(in: film.snapshot, lasting: seconds)
         let crops: LipCropSequence
@@ -713,10 +716,18 @@ public enum LipReadingCoordinator {
         case let .failure(why): return .failure(why)
         }
         guard await fits(film.snapshot) else { return .failure(.noSay) }
+        let stretches = isLong ? LipStretches.stretches(of: crops, soundFrom: start, lasting: seconds, cutAt: cuts?() ?? []) : []
         let left = source.deadlineClock.now.duration(to: end)
         guard left > .zero, !Task.isCancelled else { return .failure(.noAnswer) }
-        if var reading = await source.joiner.look(LipLookRequest(crops: crops, sessionID: sessionID, deadline: left)) {
+        let request = LipLookRequest(crops: crops, stretches: stretches, sessionID: sessionID, deadline: left)
+        if var reading = await source.joiner.look(request) {
             reading.gap = LipFilm.gap(in: crops, from: start, lasting: seconds)
+            var begins = 0.0
+            for index in reading.parts.indices {
+                let end = reading.parts[index].end
+                reading.parts[index].gap = LipFilm.gap(in: crops, from: start + begins, lasting: end - begins)
+                begins = end
+            }
             return .success(reading)
         }
         return .failure(await source.joiner.isOpen || Task.isCancelled ? .noAnswer : .notOpen)

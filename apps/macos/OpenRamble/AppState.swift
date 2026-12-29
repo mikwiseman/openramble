@@ -663,6 +663,7 @@ public final class AppState {
                 takeTaskRole.begin()
             }
             lessons?.look()
+            everydayLips?.look()
             switch dictationState {
             case .idle:
                 diagnostics.record(.dictationIdle)
@@ -855,6 +856,7 @@ public final class AppState {
             defaults.set(usesPersonalModel, forKey: Keys.usesPersonalModel)
             if !usesPersonalModel { voiceLessonsAllowed = false }
             lessons?.look()
+            everydayLips?.look()
             Task { await refreshModelState() }
         }
     }
@@ -865,6 +867,7 @@ public final class AppState {
             guard oldValue != voiceLessonsAllowed else { return }
             defaults.set(voiceLessonsAllowed, forKey: Keys.voiceLessonsAllowed)
             lessons?.look()
+            everydayLips?.look()
         }
     }
     /// The recognizers that read a dictation once more, one for a language.
@@ -1267,6 +1270,7 @@ public final class AppState {
         didSet {
             guard oldValue != meetingState else { return }
             lessons?.look()
+            everydayLips?.look()
             switch meetingState {
             case .idle: diagnostics.record(.recordingIdle)
             case .starting:
@@ -1556,6 +1560,7 @@ public final class AppState {
             earlierTakes.removeAll { take in !history.contains { $0.id == take.historyEntryID } }
             takeOutOfSpotlight(whatLeft: oldValue)
             lessons?.dictationsChanged()
+            dictationsOfLipsChanged()
             findOwnNames()
         }
     }
@@ -2489,6 +2494,10 @@ public final class AppState {
     @ObservationIgnored var lipLearnCoordinatorStorage: LearnLipsCoordinator?
     /// "Let Ramble learn my lips", from its first line until the page has told how it ended.
     var lipLesson: LipLesson?
+    /// What dictations teach the lips, once the person has said yes (`lipsMayLearn`).
+    var everydayLips: EverydayLips?
+    /// A test has no helper to learn with.
+    var canTeachLipsForTests: Bool?
     /// The six lines after which Ramble knows the person, until their page is left.
     var readingLesson: ReadingLesson?
     /// Where those lines are read into. The camera opens for nothing else then.
@@ -3230,6 +3239,7 @@ public final class AppState {
                 try? startLessons(in: lessonSurroundings, models: try paths.models(), downloader: modelDownloader)
                 if deletionProblems[.forgetMyVoice] == .stuck { lessons?.forgetRecord() }
             }
+            syncEverydayLips()?.look()
             // An older version may have left a lesson record in defaults. Even
             // a Mac without a working teacher must protect it on this launch.
             if lessons == nil, deletionProblems[.forgetMyVoice] == nil, deletionProblems[.deletePersonalModel] == nil {
@@ -3475,6 +3485,11 @@ public final class AppState {
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
             controller.isReadFromTheScreen = { [weak self] in self?.isReadingLines == true && self?.isPractice($0) == true }
             controller.readsLipsWithoutASound = { [weak self] in self?.isTrying(.onlyLips) == true }
+            if let threeMicProvider {
+                controller.signsOfOneMicrophone = { samples in
+                    await Task.detached(priority: .userInitiated) { threeMicProvider.signs(ofOneMicrophone: samples) }.value
+                }
+            }
             controller.encoderHints = { [weak self] in self?.eyesTakeSource() }
             controller.voiceCleaner = { [weak self] in self?.voiceCleanerSource() }
             controller.otherVoiceWaits = { [weak self] in self?.otherVoiceWaits == true }
@@ -3884,6 +3899,7 @@ public final class AppState {
                 else { return false }
 
                 if let newest = self.history.first {
+                    self.everydayLips?.filed(finished, as: newest.id, isTheirs: !lockCouldNotCompare && self.isVoiceLockActive)
                     let duration = max(
                         newest.durationSeconds ?? 0,
                         wholeAudio.flatMap(DictationHistoryStore.wavDurationSeconds(at:)) ?? 0,
@@ -8533,6 +8549,7 @@ public final class AppState {
         transcriptions.remove(at: index)
         if transcriptions.isEmpty { applyPendingModelSwitch() }
         lessons?.look()
+        everydayLips?.look()
         rescheduleIdleUnload()
     }
 

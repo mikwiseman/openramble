@@ -52,6 +52,7 @@ final class LipsReportTests: XCTestCase {
             try LipsReport.reason(XCTUnwrap(AimSigns(signs)), hasEnglishModel: hasEnglishModel)
         }
         XCTAssertEqual(LipsReport.reason(nil, hasEnglishModel: true), .notAimed)
+        XCTAssertEqual(LipsReport.reason(nil, isInPieces: true, hasEnglishModel: true), .tooLong)
         XCTAssertEqual(try reason([0, 0, 0.2, 0, 0.8, -20]), .nobodySpoke)
         XCTAssertEqual(try reason([0, 0, 1, 0, 0, -0.5]), .spokenAloud)
         XCTAssertEqual(try reason([1, 0, 0, 0, 0, -0.5], hasEnglishModel: false), .noEnglishModel)

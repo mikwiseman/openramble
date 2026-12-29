@@ -362,7 +362,7 @@ enum WelcomeTrialRules {
         case .moved: L10n.mac("Ramble lost sight of your face. Hold still and try again.")
         case .tooLong: L10n.mac("That was too long for lip reading. Try a shorter sentence.")
         case .notEnglish: L10n.mac("Lip reading works only in English. Try again in English.")
-        case .notAimed: L10n.mac("Lip reading needs the MacBook’s own microphone and a short sentence.")
+        case .notAimed: tooQuiet
         case .tooBusy: ReadsMyLipsCopy.tooBusy()
         case .noReader: ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.lipReader))
         case .noEnglishModel: ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper))

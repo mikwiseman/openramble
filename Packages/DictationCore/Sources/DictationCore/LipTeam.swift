@@ -37,6 +37,10 @@ public enum LipTeam {
         public static let four = Setting(lips: 0.75, heard: 1.25, length: 4, following: 2, asksTheVoice: false)
     }
 
+    /// How far two sentences are apart that have nothing to do with each other, and by how much the lips have to
+    /// be better than the ears' own choice.
+    private static let somebodyElses = 0.5, clearly = 0.25
+
     /// A sentence and how likely each of its words is, and its end, as natural
     /// logarithms. Empty where nobody can tell.
     public struct Sentence: Sendable, Equatable {
@@ -86,16 +90,32 @@ public enum LipTeam {
         let trustInLock = trust(evidence(lock, cost: lockCost) + owner)
         let trustInOwn = following == nil ? 0 : trust(evidence(own, cost: ownCost) - setting.length * excess(own) + 0.5 + owner)
 
+        /// What nobody has to ask about. The free reading writes a colleague's words now and then, and neither of
+        /// the two that listen for the person heard anything like them. And lips that say one thing over and over.
+        func isOut(_ side: Side) -> Bool {
+            guard following != nil else { return false }
+            let theirs = [lock, own].filter { !$0.isEmpty }
+            return switch side {
+            case .english: !theirs.isEmpty && theirs.allSatisfy { distance(other, $0) > somebodyElses }
+            case .lips: circles > 0 && repetition(lips) >= 0.5 && [lock, own, other].contains { !$0.isEmpty }
+                && [lock, own, other].allSatisfy { $0.isEmpty || distance(seen, $0) > somebodyElses }
+            case .following, .locked: false
+            }
+        }
+        // The lips have to know it clearly better than the ears.
+        let heardAs = following.map { heardBesideOthers(locked: locked.text, english: english.text, following: $0.text) }
+
         var cheapest: (side: Side, price: Double)?
         for (side, letters, look, sentence) in [
             (Side.english, other, otherCost, english), (.following, own, ownCost, following ?? english),
             (.locked, lock, lockCost, locked), (.lips, seen, best, lips),
-        ] where !letters.isEmpty {
+        ] where !letters.isEmpty && !isOut(side) {
             let visual = (setting.lips * look + 0.5 * distance(letters, seen)) / doubt
             let language = (0.05 + max(trustInEnglish, trustInOwn)) * cost(sentence.english.map { max(-12, $0) })
             var heard = 1.3 * trustInLock * distance(letters, lock) + 0.5 * trustInEnglish * distance(letters, other)
             heard += setting.following * trustInOwn * distance(letters, own)
-            let price = visual + language + setting.heard * heard + setting.length * excess(letters)
+            var price = visual + language + setting.heard * heard + setting.length * excess(letters)
+            if side == heardAs { price -= clearly }
             if price < cheapest?.price ?? .infinity { cheapest = (side, price) }
         }
         return cheapest?.side
@@ -160,7 +180,7 @@ public enum LipTeam {
     }
 
     /// How many letters have to change, of the longer one's: 0 for the same, 1 for nothing in common.
-    private static func distance(_ one: [Unicode.Scalar], _ other: [Unicode.Scalar]) -> Double {
+    static func distance(_ one: [Unicode.Scalar], _ other: [Unicode.Scalar]) -> Double {
         1 - LipJoin.normalizedLevenshteinSimilarity(one, other)
     }
 }

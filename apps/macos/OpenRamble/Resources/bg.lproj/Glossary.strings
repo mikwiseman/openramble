@@ -561,7 +561,6 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble изгуби лицето ви от поглед. Стойте неподвижно и опитайте отново.";
 "That was too long for lip reading. Try a shorter sentence." = "Това беше твърде дълго за четене по устните. Опитайте с по-кратко изречение.";
 "Lip reading works only in English. Try again in English." = "Четенето по устните работи само на английски. Опитайте отново на английски.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "За четене по устните са нужни микрофонът на самия MacBook и кратко изречение.";
 "That was too quiet. Try again, closer to the Mac." = "Беше твърде тихо. Опитайте отново, по-близо до Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Това не звучеше като вас. Опитайте отново, малко по-силно.";
 "Whisper softly in English and look at the camera." = "Шепнете тихо на английски и гледайте в камерата.";
@@ -613,3 +612,5 @@
 "To turn it off, say “%@”." = "За да го изключите, кажете „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не е сигурен, че бяхте вие. Щракнете върху „%@“ в Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Ако го поставите, Ramble ще научи и шепота ви.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble научава как се движат устните ви. Пази само числа и само на този Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Може ли Ramble да научи как се движат устните ви? Пази само числа и само на този Mac.";
