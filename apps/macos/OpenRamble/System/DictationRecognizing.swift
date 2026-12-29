@@ -47,6 +47,8 @@ public protocol DictationRecognizing: Sendable {
     /// Fires a non-blocking GPU compute ramp at key-up so peak P-state overlaps
     /// microphone freeze before recognition begins.
     nonisolated func prewarmGPUImmediately()
+    /// Brings the model's file back from the disk where the system dropped it.
+    nonisolated func readAheadImmediately()
     /// Feeds ordered 16 kHz mono audio chunks into the engine's incremental mel
     /// stream while the key is held so FFT/mel work finishes before key-up.
     nonisolated func feedLiveAudioImmediately(_ samples: [Float])
@@ -102,6 +104,8 @@ extension DictationRecognizing {
     public nonisolated func wakeGPUImmediately() {}
 
     public nonisolated func prewarmGPUImmediately() {}
+
+    public nonisolated func readAheadImmediately() {}
 
     public nonisolated func feedLiveAudioImmediately(_ samples: [Float]) {}
 
