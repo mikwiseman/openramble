@@ -41,6 +41,10 @@ struct SettingsHeading: View {
 /// A row that lights up: under the pointer, or because a search led to it.
 struct RowGlow: View {
     static let inset: CGFloat = 4
+    /// For the ring round a whole row. It stays inside the block, which ends at the edge of the row.
+    static var ring: some InsettableShape {
+        RoundedRectangle(cornerRadius: WindowSize.rowRadius + inset, style: .continuous).inset(by: 2 * inset)
+    }
 
     let isShown: Bool
     @Environment(\.accessibilityReduceMotion) private var still
@@ -54,20 +58,22 @@ struct RowGlow: View {
     }
 }
 
-/// A row that opens a page of its own.
+/// A row that opens a page of its own, or what stands under it.
 struct DoorRow: View {
     let title: String
     var hint: String?
+    /// Whether what stands under it is open. A door to a page has no such state.
+    var isOpen: Bool?
     let open: () -> Void
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        // The ring stays inside the block, which ends at the edge of the row.
-        let ring = RoundedRectangle(cornerRadius: WindowSize.rowRadius + RowGlow.inset, style: .continuous).inset(by: 8)
         Button(action: open) {
             SettingRow(title: title, hint: hint) {
-                ToolIcon(symbol: "chevron.right", size: 16).foregroundStyle(Bauspiel.Palette.caption)
+                ToolIcon(symbol: isOpen == nil ? "chevron.right" : "chevron.down", size: 16)
+                    .foregroundStyle(Bauspiel.Palette.caption)
+                    .rotationEffect(.degrees(isOpen == true ? 180 : 0))
             }
             .padding(.horizontal, 16)
             .contentShape(.rect)
@@ -75,7 +81,7 @@ struct DoorRow: View {
         .buttonStyle(.plain)
         .background { RowGlow(isShown: isHovered) }
         .focused($isFocused)
-        .modifier(FocusRing(shape: ring, isShown: isFocused))
+        .modifier(FocusRing(shape: RowGlow.ring, isShown: isFocused))
         .onHover { isHovered = $0 }
         .accessibilityLabel(title)
         .accessibilityHint(hint ?? "")

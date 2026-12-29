@@ -155,6 +155,35 @@ final class WindowDictionaryStoreTests: XCTestCase {
         XCTAssertEqual(state.snippets.map(\.expansion), ["anna@example.com"])
     }
 
+    /// A row that was clicked stands in the two fields, and what is saved takes its place.
+    func testAChangedRowTakesThePlaceOfTheOldOne() throws {
+        let state = harness.makeState()
+        for (said, written) in [("a a", "Aa"), ("", "Postgres"), ("post gress", "Postgres"), ("post gray", "Postgres"), ("c c", "Cc")] {
+            state.addDictionaryWord(written: written, heardAs: said)
+        }
+        func row(_ written: String) throws -> DictionaryList.Row {
+            try XCTUnwrap(DictionaryList(words: state.replacements, texts: state.snippets).rows.first { $0.written == written })
+        }
+        let old = try row("Postgres")
+        XCTAssertEqual(old.draft, DictionaryDraft(said: "post gress, post gray", written: "Postgres"))
+        let kept = try XCTUnwrap(state.replacements.first { $0.spoken == "post gress" }).id
+
+        // One way to say it goes, another comes, and the word is spelled another way.
+        let changed = DictionaryDraft(said: "post gress, post grass", written: "PostgreSQL")
+        XCTAssertEqual(state.changeInDictionary(old, to: changed), DictionaryList.Row.id(ofWord: "PostgreSQL"))
+        XCTAssertEqual(state.replacements.map(\.spoken), ["a a", "post gress", "post grass", "PostgreSQL", "c c"])
+        XCTAssertEqual(state.replacements.map(\.written), ["Aa", "PostgreSQL", "PostgreSQL", "PostgreSQL", "Cc"])
+        XCTAssertEqual(state.replacements[1].id, kept)
+
+        // A word that becomes a text goes to the other store, and a text gets another phrase.
+        XCTAssertNotNil(state.changeInDictionary(try row("Cc"), to: DictionaryDraft(said: "c c", written: "cc@example.com")))
+        XCTAssertFalse(state.replacements.contains { $0.written == "Cc" })
+        XCTAssertNotNil(
+            state.changeInDictionary(try row("cc@example.com"), to: DictionaryDraft(said: "copy", written: "cc@example.com"))
+        )
+        XCTAssertEqual(state.snippets.map(\.trigger), ["copy"])
+    }
+
     func testARemovalCanBeTakenBack() {
         let state = harness.makeState()
         for (said, written) in [("a a", "Aa"), ("b b", "Bb"), ("c c", "Cc")] {
