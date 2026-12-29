@@ -255,7 +255,8 @@ private struct MomentPin: View {
                 Rectangle().frame(width: 1.5)
             }
             .foregroundStyle(Bauspiel.Palette.ink)
-            .padding(.vertical, 3)
+            // A little taller than the tallest bar.
+            .padding(.vertical, 7)
             .frame(width: Self.width, height: WindowSize.pill)
             .contentShape(.rect)
         }
