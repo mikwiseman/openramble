@@ -272,7 +272,10 @@ private struct WindowBar: ViewModifier {
     @ViewBuilder
     private func strip(over page: some View) -> some View {
         if #available(macOS 26.0, *) {
-            page.toolbar { item.sharedBackgroundVisibility(isBare ? .hidden : .automatic) }
+            // Two items: glass that was hidden once would not come back to the same one.
+            page.toolbar {
+                if isBare { item.sharedBackgroundVisibility(.hidden) } else { item }
+            }
         } else {
             page.toolbar { item }
         }
