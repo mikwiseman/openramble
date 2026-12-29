@@ -645,14 +645,12 @@ private struct ListEdges: View {
             )
             .frame(height: Self.top)
             Color.black
+            // Gone where Record begins: the paper it lies on would let a pale line through.
             LinearGradient(
-                stops: hasRecord
-                    ? [
-                        .init(color: .black, location: 0),
-                        .init(color: .black.opacity(0.12), location: 0.3),
-                        .init(color: .clear, location: 0.55),
-                    ]
-                    : [.init(color: .black, location: 0), .init(color: .clear, location: 1)],
+                stops: [
+                    .init(color: .black, location: 0),
+                    .init(color: .clear, location: hasRecord ? 1 - (DockSize.foot + DockSize.height) / WindowList.end : 1),
+                ],
                 startPoint: .top, endPoint: .bottom
             )
             .frame(height: hasRecord ? WindowList.end : WindowList.bareEnd)
