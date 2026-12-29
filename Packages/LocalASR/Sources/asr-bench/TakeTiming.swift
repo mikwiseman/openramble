@@ -18,11 +18,11 @@ import NaturalLanguage
 /// Usage:
 ///   asr-bench time-take <clip.wav>… --voice <lesson.wav> --cleaner <bin> (--helper <gguf> | --leader <gguf>)
 ///     [--seconds 5,10,20] [--ways today,lock,helper,cleaner,both] [--runs 11]
-///     [--ends whole] [--stream-long] [--mics one,live] [--whisper <lesson.wav>] [--speaker-dir <dir>] [--model-dir <dir>]
+///     [--ends whole] [--stream-long] [--mics one,live,aimed] [--door early,aimed] [--whisper <lesson.wav>] [--speaker-dir <dir>] [--model-dir <dir>]
 ///
 /// A take ends in the middle of a word as often as not, so each run leaves out
 /// a little more of the end. `--ends whole` leaves it out at the beginning, for
-/// a take whose last pause is what is timed. `--door loudest,nearer,early` has
+/// a take whose last pause is what is timed. `--door loudest,nearer,early,aimed` has
 /// the English helper listen for the person by each of these rules in turn.
 ///
 /// `today` is the Lock without looking at the voice while the key is held.
@@ -36,6 +36,9 @@ import NaturalLanguage
 /// while the person speaks: three copies of the recording, a little apart. The
 /// joiner asks Voice Lock for marks on its way, and its last 96 ms come after the
 /// key. With `one,live` both take turns, and the wait of every take is printed.
+/// `--mics aimed` aims them at the person once the key is up, as the app does with
+/// "aims at me": three copies again, so the sound stays about the same and only the
+/// time counts. `--door aimed` does something only there.
 @MainActor
 func timeTake(_ args: [String]) async -> Never {
     let options = parseTakeTimingArgs(args)
@@ -85,6 +88,8 @@ func timeTake(_ args: [String]) async -> Never {
     let say: @Sendable ([Float], SpeakerConditioning?, @escaping @Sendable () -> Bool) async throws -> ASRResult = {
         try await transcriber.transcribeTimed(samples: $0, speakerConditioning: $1, marks: true, shouldYield: $2)
     }
+    let keeper = options.mics.contains(.aimed) ? OreKeeper.openBundled() : nil
+    if options.mics.contains(.aimed), keeper == nil { stopTiming("no network that aims", 69) }
     // As `AppState` keeps what Voice Lock found in the stretch just read.
     let takeVoice = TakeVoice()
     func take(
@@ -94,13 +99,18 @@ func timeTake(_ args: [String]) async -> Never {
         takeVoice.want(false)
         takeVoice.want(true)
         let inserter = HeldText(), steps = TakeTimingSteps()
-        let joined = mics == .one ? nil : PlayedMicrophones(samples) { samples in
+        let joined = mics != .live ? nil : PlayedMicrophones(samples) { samples in
             await steps.timed("joiner's voice") {
                 await lock.speakerConditioning(samples: samples, profile: profile, modelDirectory: speakerDirectory)
             }?.fddt
         }
         if mics == .live, joined == nil { return nil }
-        let capture = PlayedCapture(samples, joined)
+        var aim: PlayedCapture.Aim?
+        if mics == .aimed {
+            guard let keeper else { return nil }
+            aim = { sound in await steps.timed("aimed") { keeper.aim([sound, sound, sound]) } }
+        }
+        let capture = PlayedCapture(samples, joined, aim)
         let quiet = QuietTake()
         let controller = DictationController(
             capture: capture,
@@ -374,7 +384,7 @@ private enum TakeTimingWay: String {
     var hasCleaner: Bool { self == .cleaner || self == .both }
 }
 
-private enum TakeTimingMics: String { case one, live }
+private enum TakeTimingMics: String { case one, live, aimed }
 
 private struct TakeTimingRun {
     var wait = Duration.zero
@@ -483,6 +493,11 @@ private final class PlayedMicrophones: @unchecked Sendable {
 
 /// Gives a recording to the take as a microphone would (`RecordingSegmentAttachment`).
 private actor PlayedCapture: AudioCapturing {
+    typealias Aim = @Sendable ([Float]) async -> (sound: [Float], signs: AimSigns)?
+    private let aim: Aim?
+    /// The app deletes its recording after the take. This one never was, and is nothing
+    /// that somebody running this as root could miss.
+    private static let noFile = URL.temporaryDirectory.appending(path: "asr-bench-no-recording.wav")
     private let samples: [Float]
     private let joined: PlayedMicrophones?
     private var sink: (@Sendable ([Float]) -> Void)?
@@ -491,7 +506,9 @@ private actor PlayedCapture: AudioCapturing {
     private var endsUnbrokenSpeech = false
     private var streamsUnbrokenSpeech = false
 
-    init(_ samples: [Float], _ joined: PlayedMicrophones?) { (self.samples, self.joined) = (samples, joined) }
+    init(_ samples: [Float], _ joined: PlayedMicrophones?, _ aim: Aim? = nil) {
+        (self.samples, self.joined, self.aim) = (samples, joined, aim)
+    }
 
     func setLiveAudioSink(_ sink: (@Sendable ([Float]) -> Void)?) { self.sink = sink }
     func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) { pieces = sink }
@@ -567,7 +584,7 @@ private actor PlayedCapture: AudioCapturing {
             }
             return (cut, samples)
         }
-        return URL(fileURLWithPath: "/dev/null")
+        return Self.noFile
     }
     /// The last sound was given.
     func ended() async {
@@ -580,15 +597,19 @@ private actor PlayedCapture: AudioCapturing {
             heard.sound += rest
             sink?(rest)
         }
-        return CapturedRecording(
-            url: URL(fileURLWithPath: "/dev/null"), duration: Double(heard.sound.count) / 16_000, samples: heard.sound,
+        // As in the app, only a take of which no piece was read before the key.
+        let aimed = heard.cut == 0 ? await aim?(heard.sound) : nil
+        var recording = CapturedRecording(
+            url: Self.noFile, duration: Double(heard.sound.count) / 16_000, samples: aimed?.sound ?? heard.sound,
             consumedSampleCount: heard.cut
         )
+        (recording.isJoinedAtRelease, recording.aimSigns) = (aimed != nil, aimed?.signs)
+        return recording
     }
     func stopRecording() -> (url: URL, duration: TimeInterval) {
-        (URL(fileURLWithPath: "/dev/null"), Double(samples.count) / 16_000)
+        (Self.noFile, Double(samples.count) / 16_000)
     }
-    func takeBufferedSamples() -> [Float]? { joined == nil ? samples : nil }
+    func takeBufferedSamples() -> [Float]? { joined == nil && aim == nil ? samples : nil }
     func abortRecording() { playing?.cancel() }
 }
 
