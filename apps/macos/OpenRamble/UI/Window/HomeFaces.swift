@@ -29,6 +29,14 @@ enum LipsHelp: Equatable {
         }
     }
 
+    /// It asks for a click, so it may not end under the days.
+    var needsTheClick: Bool {
+        switch self {
+        case .camera, .failed, .download, .onlyMe: true
+        case .nothing, .fetching, .tooBusy, .ready, .other: false
+        }
+    }
+
     /// Whether the button of the lips also fetches the better English. Then no other row
     /// offers the same download beside it.
     var bringsTheEnglish: Bool {
@@ -148,15 +156,29 @@ struct LipsQuestion: Equatable {
 enum HomeFaces {
     static let gap: CGFloat = 12
     static let widest: CGFloat = 340
+    static let top: CGFloat = 26
+    static let inside = EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 14)
+    static let underPicture: CGFloat = 12
+    /// Lower than this a picture shows nothing.
+    static let lowest: CGFloat = 56
 
     /// In a low window the pictures give way to what needs the person: a card above
-    /// them, and what the lips ask or wait for.
-    static func picture(in sheet: CGFloat, hasCard: Bool, hasMore: Bool = false) -> CGFloat? {
+    /// them, and what the lips ask or wait for. They give way to the words, too, which are
+    /// longer in most languages than in English: `above` is how tall the page is over the two,
+    /// and `words` how tall the words of the taller one are, once that is known.
+    static func picture(
+        in sheet: CGFloat, hasCard: Bool, hasMore: Bool = false, above: CGFloat? = nil, words: CGFloat? = nil
+    ) -> CGFloat? {
+        let most: CGFloat
         switch sheet - (hasCard ? 190 : 0) - (hasMore ? 50 : 0) {
-        case 640...: 124
-        case 560...: 88
-        default: nil
+        case 640...: most = 124
+        case 560...: most = 88
+        default: return nil
         }
+        guard let above, let words else { return most }
+        let around = top + inside.top + underPicture + inside.bottom + HomeLayout.end
+        let room = (HomeLayout.room(in: sheet) - above - words - around).rounded(.down)
+        return room < lowest ? nil : min(most, room)
     }
 }
 
@@ -164,16 +186,22 @@ struct HomeFacesView: View {
     var state: AppState
     let window: WindowModel
     /// How tall the sheet is, and whether a card stands above these two.
-    let sheet: CGFloat
+    let sheet: CGSize
     let hasCard: Bool
+    /// How tall the page is over them, once that is known.
+    let above: CGFloat?
+    /// How tall the words of each are. The pictures get what they leave.
+    @State private var words: [MainSwitch: CGFloat] = [:]
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         let hasOnlyMe = state.has(.onlyMe)
         let hasLips = state.has(.lips)
         let help = hasLips ? state.lipsHelp : .nothing
+        let shown = [hasOnlyMe ? words[.onlyMe] : 0, hasLips ? words[.lips] : 0]
         let picture = HomeFaces.picture(
-            in: sheet, hasCard: hasCard, hasMore: window.asksAboutLips || help != .nothing
+            in: sheet.height, hasCard: hasCard, hasMore: window.asksAboutLips || help != .nothing,
+            above: above, words: shown.contains(nil) ? nil : shown.compactMap(\.self).max()
         )
         VStack(alignment: .leading, spacing: HomeFaces.gap) {
             HStack(alignment: .top, spacing: HomeFaces.gap) {
@@ -183,7 +211,7 @@ struct HomeFacesView: View {
             .fixedSize(horizontal: false, vertical: true)
             .disabled(state.dictationState != .idle)
             if window.asksAboutLips, let question = state.lipsQuestion {
-                LipsAsk(words: question.words) {
+                LipsAsk(words: question.words, isTight: sheet.width < 700) {
                     window.asksAboutLips = false
                     turnOnLips()
                 } no: {
@@ -193,7 +221,7 @@ struct HomeFacesView: View {
             }
         }
         .frame(maxWidth: 2 * HomeFaces.widest + HomeFaces.gap, alignment: .leading)
-        .padding(.top, hasOnlyMe || hasLips ? 26 : 0)
+        .padding(.top, hasOnlyMe || hasLips ? HomeFaces.top : 0)
         .animation(still ? nil : Bauspiel.Motion.move, value: window.asksAboutLips)
         .animation(still ? nil : Bauspiel.Motion.move, value: picture)
     }
@@ -204,7 +232,8 @@ struct HomeFacesView: View {
             line: L10n.mac("Leaves out most of what others say."),
             say: say(.onlyMe),
             picture: .voices, tall: picture,
-            isOn: state.isOn(.onlyMe), isAlive: state.isOn(.onlyMe)
+            isOn: state.isOn(.onlyMe), isAlive: state.isOn(.onlyMe),
+            measured: { measured(.onlyMe, $0) }
         ) { turn(.onlyMe, on: $0) } foot: { EmptyView() }
     }
 
@@ -214,7 +243,8 @@ struct HomeFacesView: View {
             line: ReadsMyLipsCopy.how(isSoundless: state.isTrying(.onlyLips)),
             say: say(.lips),
             picture: .mouth, tall: picture,
-            isOn: state.isOn(.lips) || window.asksAboutLips, isAlive: state.isOn(.lips) && help.letsThemBeRead
+            isOn: state.isOn(.lips) || window.asksAboutLips, isAlive: state.isOn(.lips) && help.letsThemBeRead,
+            measured: { measured(.lips, $0) }
         ) { turn(.lips, on: $0) } foot: {
             LipsFoot(state: state, window: window, help: help, turnOn: turnOnLips)
         }
@@ -232,8 +262,39 @@ struct HomeFacesView: View {
     }
 
     /// Once it takes no more than a word, that word stands there.
-    private func say(_ one: MainSwitch) -> String? {
-        state.turnsAtOnce(one) ? one.alsoSay(turnsOn: !state.isOn(one)) : nil
+    private func say(_ one: MainSwitch) -> SayLine? {
+        guard state.turnsAtOnce(one) else { return nil }
+        let on = !state.isOn(one)
+        return SayLine(whole: one.alsoSay(turnsOn: on), sentence: one.saying(turnsOn: on))
+    }
+
+    /// The page opens with it, so nothing moves.
+    private func measured(_ one: MainSwitch, _ height: CGFloat) {
+        guard words[one] != height else { return }
+        var atOnce = Transaction()
+        atOnce.disablesAnimations = true
+        withTransaction(atOnce) { words[one] = height }
+    }
+}
+
+/// "You can also say “Ramble, only me”." It stays on one line: where that is too long for the
+/// card, the microphone stands for the words before the sentence.
+private struct SayLine: View {
+    let whole: String
+    let sentence: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(whole).lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                ToolIcon(symbol: "mic", size: 13).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                Text(sentence)
+            }
+        }
+        .written(WindowType.small, Bauspiel.Palette.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(whole)
     }
 }
 
@@ -241,12 +302,14 @@ struct HomeFacesView: View {
 private struct FaceCard<Foot: View>: View {
     let title: String
     let line: String
-    let say: String?
+    let say: SayLine?
     let picture: ReedPicture
     let tall: CGFloat?
     let isOn: Bool
     /// Whether the picture shows what the switch brings.
     let isAlive: Bool
+    /// How tall everything under the picture is.
+    let measured: (CGFloat) -> Void
     let turn: (Bool) -> Void
     @ViewBuilder let foot: () -> Foot
     @State private var isHovered = false
@@ -257,29 +320,27 @@ private struct FaceCard<Foot: View>: View {
             if let tall {
                 ReedPictureView(picture, isOn: isAlive, isHovered: isHovered)
                     .frame(height: tall)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, HomeFaces.underPicture)
             }
-            HStack(spacing: 8) {
-                Text(title).written(WindowType.lead).accessibilityHidden(true)
-                Spacer(minLength: 0)
-                Toggle(title, isOn: Binding(get: { isOn }, set: turn))
-                    .toggleStyle(BlockSwitchStyle())
-                    .accessibilityHint(line)
-            }
-            Text(line)
-                .written(WindowType.small, Bauspiel.Palette.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 2)
-                .accessibilityHidden(true)
-            if let say {
-                Text(say)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(title).written(WindowType.lead).accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                    Toggle(title, isOn: Binding(get: { isOn }, set: turn))
+                        .toggleStyle(BlockSwitchStyle())
+                        .accessibilityHint(line)
+                }
+                Text(line)
                     .written(WindowType.small, Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
+                    .padding(.top, 2)
+                    .accessibilityHidden(true)
+                if let say { say.padding(.top, 8) }
+                foot()
             }
-            foot()
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($0) }
         }
-        .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 14))
+        .padding(HomeFaces.inside)
         .frame(maxWidth: HomeFaces.widest, maxHeight: .infinity, alignment: .topLeading)
         .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 24, style: .continuous))
         .contentShape(.rect(cornerRadius: 24, style: .continuous))
@@ -407,11 +468,15 @@ struct LipsButton: View {
 /// Said once, before the camera opens and anything is downloaded.
 private struct LipsAsk: View {
     let words: String
+    /// Beside the buttons the words would become a tall, narrow column.
+    let isTight: Bool
     let yes: () -> Void
     let no: () -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
+        let layout = isTight
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(spacing: 14))
+        layout {
             Text(words)
                 .written(WindowType.text)
                 .fixedSize(horizontal: false, vertical: true)

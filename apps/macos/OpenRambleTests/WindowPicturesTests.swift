@@ -613,7 +613,7 @@ final class WindowPicturesTests: XCTestCase {
             (.english, Look(size: Look.narrow, isDark: true)), (.english, Look(size: Look.smallest, isDark: false)),
             (.russian, Look(size: Look.narrow, isDark: false)), (.german, Look(size: Look.narrow, isDark: false)),
             (.russian, Look(size: Look.smallest, isDark: true)), (.german, Look(size: Look.smallest, isDark: false)),
-            (.hebrew, Look(size: Look.wide, isDark: true)),
+            (.french, Look(size: Look.smallest, isDark: false)), (.hebrew, Look(size: Look.wide, isDark: true)),
         ]
         for (language, look) in looks {
             L10n.shared.language = language
