@@ -36,23 +36,23 @@ enum ReadsMyLipsCopy {
 
     /// Before they are turned on.
     static func whatFor(language: AppLanguage? = nil) -> String {
-        L10n.mac("Your lips can help Ramble hear your whisper while others talk.", language: language)
+        L10n.mac("Ramble also looks at your lips, to understand your whisper better when others talk.", language: language)
     }
 
     /// Where they are tried. `isSoundless`: the experiment is on.
     static func howToTry(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
         isSoundless
             ? "\(whisper(isSoundless: true, language: language)) "
-                + L10n.mac("This Mac plays two people talking.", language: language)
+                + L10n.mac("Meanwhile this Mac plays two people talking, as a test.", language: language)
             : L10n.mac(
-                "Softly, but not silently. Look at the camera. This Mac plays two people talking.", language: language
+                "Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test.", language: language
             )
     }
 
     /// Nothing was heard, and with the experiment nothing could be read either.
     static func louder(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
         isSoundless
-            ? L10n.mac("Ramble couldn’t read that from your lips. Once more, a bit clearer.", language: language)
+            ? L10n.mac("Ramble couldn’t read that from your lips. Try again, a bit more clearly.", language: language)
             : L10n.mac("Lips alone aren’t enough yet. Whisper a little louder.", language: language)
     }
 
@@ -60,7 +60,7 @@ enum ReadsMyLipsCopy {
 
     /// Nothing is lost then, only nobody would know why a whisper was heard worse.
     static func tooBusy(language: AppLanguage? = nil) -> String {
-        L10n.mac("Your last whisper was written without your lips. This Mac was too busy.", language: language)
+        L10n.mac("Your last whisper was written without lip reading. This Mac was too busy.", language: language)
     }
 
     static func missing(_ name: String) -> String {
@@ -80,7 +80,7 @@ enum LearnMyLipsCopy {
     static var whatIsKept: String { whatIsKept(language: nil) }
 
     static func whatIsKept(language: AppLanguage?) -> String {
-        L10n.mac("Keeps numbers about how your lips move on this Mac.", language: language)
+        L10n.mac("Saves measurements of how your lips move, only on this Mac.", language: language)
     }
 
     static func settingsHint(for summary: LearnLipsSummary) -> String {
@@ -90,7 +90,7 @@ enum LearnMyLipsCopy {
 }
 
 /// View plan for both the quiet row on VoicePage / VoiceRow and the single
-/// "Extra models" row under Settings -> Speech model.
+/// "Extra downloads" row under Settings -> Speech model.
 struct VoicePackRowPlan: Equatable {
     enum Action: Equatable {
         case download(megabytes: Int)
@@ -119,7 +119,7 @@ struct VoicePackRowPlan: Equatable {
     let isFailure: Bool
 
     init(_ summary: VoiceBundleSummary) {
-        self.title = L10n.mac("Extra models")
+        self.title = L10n.mac("Extra downloads")
         self.removableMegabytes = summary.removableMegabytes
         self.canRemove = !summary.removableItems.isEmpty && !summary.phase.isBusy
         self.comesBack = summary.removableComesBack
@@ -152,7 +152,7 @@ struct VoicePackRowPlan: Equatable {
         case let .downloading(received, total):
             let receivedMB = VoiceBundleSummary.megabytes(received)
             let totalMB = VoiceBundleSummary.megabytes(total)
-            self.hint = "\(L10n.mac("Downloading extra models"))\n\(L10n.tr("Dictation keeps working while it downloads."))"
+            self.hint = "\(L10n.mac("Getting the extra downloads"))\n\(L10n.tr("Dictation keeps working while it downloads."))"
             self.progress = summary.progress
             self.progressLabel = L10n.tr("%@ of %@ MB", String(receivedMB), String(totalMB))
             self.action = .cancel
@@ -176,7 +176,7 @@ struct VoicePackRowPlan: Equatable {
             self.isFailure = true
 
         case .deleting:
-            self.hint = L10n.mac("Removing extra models")
+            self.hint = L10n.mac("Removing the extra downloads")
             self.progress = nil
             self.progressLabel = nil
             self.action = nil

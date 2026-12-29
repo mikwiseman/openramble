@@ -116,7 +116,7 @@ struct LanguageModelSwitch: View {
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text(L10n.mac(
-                "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
+                "Dictation keeps working without it. To get it back, you download %@ MB again.",
                 String(state.voicePack.megabytes(for: language))
             ))
         }

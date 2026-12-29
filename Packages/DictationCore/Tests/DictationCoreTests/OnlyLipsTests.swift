@@ -138,7 +138,7 @@ final class OnlyLipsTests: XCTestCase {
             XCTAssertEqual(out.finished.map { $0.text.lowercased() }, [Self.guess])
             XCTAssertEqual(out.finished.map(\.holdReason), [.onlyLips])
             XCTAssertEqual(out.finished.map(\.isOtherVoice), [true], "nothing learns from it")
-            XCTAssertEqual(out.notices.map(\.message), ["Read from your lips alone. Not pasted."])
+            XCTAssertEqual(out.notices.map(\.message), ["Only a guess from your lips. Not pasted."])
             XCTAssertEqual(out.notices.first?.recoverableText?.lowercased(), Self.guess)
             XCTAssertEqual(out.reports.last, .onlyLips)
             XCTAssertEqual(out.lessons, 0)

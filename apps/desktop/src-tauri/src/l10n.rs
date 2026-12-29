@@ -503,7 +503,8 @@ mod tests {
         );
         assert_eq!(page.strings.len(), table(english()).len());
         assert_eq!(page.strings["tray.quit"], "יציאה מ-Ramble");
-        assert_eq!(page.strings["voiceLock.toggle"], "Voice Lock");
+        assert_eq!(page.strings["voiceLock.toggle"], "רק אני");
+        assert_eq!(page.strings["commands.scratch.en"], "“scratch that”");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -530,10 +531,10 @@ mod tests {
             "Ramble: удерживайте правый Ctrl, чтобы диктовать"
         );
         // A string its table leaves out is said in English.
-        assert!(!table(named("mt").unwrap()).contains_key("voiceLock.toggle"));
+        assert!(!table(named("mt").unwrap()).contains_key("commands.scratch.en"));
         assert_eq!(
-            say(named("mt").unwrap(), "voiceLock.toggle", &[]),
-            "Voice Lock"
+            say(named("mt").unwrap(), "commands.scratch.en", &[]),
+            "“scratch that”"
         );
     }
 

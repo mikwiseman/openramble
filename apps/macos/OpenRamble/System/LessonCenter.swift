@@ -7,7 +7,7 @@ import VoiceLessons
 /// What lessons ask of the app.
 @MainActor
 protocol LessonHost: AnyObject {
-    /// The switch "Learn my voice".
+    /// The switch "Learn from my dictations".
     var learnsVoice: Bool { get }
     /// Whether History keeps anything at all.
     var keepsDictations: Bool { get }
@@ -42,7 +42,7 @@ struct LessonModel: Equatable, Sendable {
     var voice: [Float]?
 }
 
-/// "Learn my voice": when Ramble learns, what the page says about it, and the
+/// "Learn from my dictations": when Ramble learns, what the page says about it, and the
 /// helper that does it.
 ///
 /// The app only starts the helper, watches it and looks at the result.

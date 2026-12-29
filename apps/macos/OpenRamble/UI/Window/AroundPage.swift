@@ -178,7 +178,7 @@ struct AroundPage: View {
                     Spacer(minLength: 0)
                     // To try one thing has its way back under the field.
                     if !window.around.isTrial {
-                        Button(L10n.mac("Finish"), action: leave)
+                        Button(isAgain ? L10n.tr("Done") : L10n.mac("Skip setup"), action: leave)
                             .buttonStyle(.pill(.quiet))
                             // Where a sentence is spoken, Escape takes it back.
                             .keyboardShortcut(isAgain && !scene.hasPad(state) ? KeyboardShortcut.cancelAction : nil)
@@ -218,7 +218,7 @@ private struct AroundDownload: View {
         if case .downloading = state.modelState {
             let share = (state.modelState.progress ?? 0)
                 .formatted(.percent.precision(.fractionLength(0)).locale(L10n.shared.language.locale))
-            Text(L10n.mac("The speech model, %@", share))
+            Text(L10n.mac("Downloading the speech model, %@", share))
                 .written(WindowType.small, Bauspiel.Palette.caption)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -265,7 +265,7 @@ private struct AroundWords: View {
 
     @ViewBuilder
     private var hello: some View {
-        Text(L10n.mac("Think out loud."))
+        Text(L10n.mac("Talk instead of typing."))
             .written(isCompact ? WindowType.sentence : WindowType.welcome)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
@@ -274,15 +274,15 @@ private struct AroundWords: View {
 
     @ViewBuilder
     private var say: some View {
-        title(ear.isHeard ? L10n.mac("There you are.") : L10n.mac("Say hello."))
+        title(ear.isHeard ? L10n.mac("Ramble hears you.") : L10n.mac("Say hello."))
         lead(sayLead)
         if ear.isDeaf { ListeningMicrophone(state: state) }
     }
 
     private var sayLead: String {
-        if ear.isHeard { return L10n.mac("The red sun is up only while the microphone is open.") }
+        if ear.isHeard { return L10n.mac("The red dot means the microphone is on.") }
         if ear.isDeaf { return L10n.tr("Ramble cannot hear you. Check the microphone.") }
-        if state.microphoneGranted { return L10n.mac("The reeds bend when Ramble hears you.") }
+        if state.microphoneGranted { return L10n.mac("The grass bends when Ramble hears you.") }
         return state.microphoneRefused
             ? L10n.tr("The microphone is off for Ramble.")
             : L10n.tr("Allow the microphone so Ramble can hear you.")
@@ -297,7 +297,7 @@ private struct AroundWords: View {
     /// Nobody has to stay for it: the download goes on without this page.
     @ViewBuilder
     private var wait: some View {
-        title(L10n.mac("The words are on their way."))
+        title(L10n.mac("One download, then you can talk."))
         ModelStep(state: state)
     }
 

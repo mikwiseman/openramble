@@ -117,7 +117,7 @@ final class AppStateExportTests: XCTestCase {
         let url = scratch.appending(path: "degraded.md")
         state.exportTranscript(recording.id, to: url)
         let markdown = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(markdown.contains("The other side of this call was not captured."), markdown)
+        XCTAssertTrue(markdown.contains("The others in this call weren’t."), markdown)
     }
 
     func testTheAudioIsSavedAsAnM4AWorthSending() async throws {

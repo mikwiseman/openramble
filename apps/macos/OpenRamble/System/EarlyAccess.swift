@@ -40,8 +40,8 @@ struct Experiment: Identifiable, Sendable {
     /// Whose whisper it is, heard from where it comes (`WhisperOwnerRule`).
     static let whisperOwner = Experiment(
         id: "whisperOwner",
-        title: { L10n.mac("Tell my whisper from others", language: $0) },
-        sentence: { L10n.mac("Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first", language: $0) },
+        title: { L10n.mac("Leave out other people’s whispers", language: $0) },
+        sentence: { L10n.mac("First add your voice and your whisper. Ramble also learns where you sit", language: $0) },
         startsOn: false
     )
 
@@ -50,7 +50,7 @@ struct Experiment: Identifiable, Sendable {
     static let otherRussian = Experiment(
         id: "otherRussian",
         title: { L10n.mac("Another model for Russian", language: $0) },
-        sentence: { L10n.mac("“More accurate Russian” then uses TheWhisper instead of GigaAM", language: $0) },
+        sentence: { L10n.mac("“More accurate Russian” then uses another speech model, TheWhisper", language: $0) },
         startsOn: false,
         asksThePerson: true
     )
@@ -62,7 +62,7 @@ struct Experiment: Identifiable, Sendable {
         title: { L10n.mac("Whisper in other languages", language: $0) },
         sentence: {
             L10n.mac(
-                "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first",
+                "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first",
                 language: $0
             )
         },
@@ -76,7 +76,7 @@ struct Experiment: Identifiable, Sendable {
         title: { L10n.mac("Dictate without a sound", language: $0) },
         sentence: {
             L10n.mac(
-                "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”",
+                "Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”",
                 language: $0
             )
         },
@@ -179,8 +179,8 @@ struct EarlyAccess: Equatable, Sendable {
     /// The line under the switch, with these rows below it.
     func hint(rows: [Experiment], language: AppLanguage? = nil) -> String {
         !isOn || rows.allSatisfy(\.isForEverybody)
-            ? L10n.mac("New features reach you first. They can still have faults", language: language)
-            : L10n.mac("Early versions come as updates. Turn this off, and everything below stops", language: language)
+            ? L10n.mac("You get new features first. Some may not work well yet", language: language)
+            : L10n.mac("Early versions arrive as updates. Turning this off also turns off everything below", language: language)
     }
 }
 

@@ -421,13 +421,13 @@ final class UntaughtWhisperTakeTests: XCTestCase {
 
     // MARK: - 26-language copy for all new whisper texts
 
-    func testNewWhisperCopyIsTranslatedInAll26LanguagesIncludingHebrewRTL() {
+    func testNewWhisperCopyIsTranslatedInAll26LanguagesIncludingHebrewRTL() throws {
         let keys = [
             "Later",
             "Now the same, whispered. It takes about 12 seconds.",
-            "Your voice is saved. You can add your whisper later in Settings.",
-            "Whispers work better beside others once Ramble knows yours.",
-            "Ramble doesn’t know your whisper yet. Your recording is in History.",
+            "Your voice is saved. You can add your whisper later in Settings, too.",
+            "Then Ramble understands your whisper better when others talk.",
+            "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.",
         ]
         for key in keys {
             XCTAssertEqual(L10n.tr(key, language: .english), key)
@@ -442,13 +442,14 @@ final class UntaughtWhisperTakeTests: XCTestCase {
         // VoiceOfferCopy(.whisper) uses the localized 26-language string.
         XCTAssertEqual(
             VoiceOfferCopy.message(for: .whisper, language: .english),
-            "Ramble doesn’t know your whisper yet. Your recording is in History."
+            "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble."
         )
         XCTAssertEqual(
             VoiceOfferCopy.message(for: .whisper, language: .russian),
-            L10n.tr("Ramble doesn’t know your whisper yet. Your recording is in History.", language: .russian)
+            L10n.tr("Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.", language: .russian)
         )
         let hebrew = VoiceOfferCopy.message(for: .whisper, language: .hebrew)
-        XCTAssertEqual(hebrew.unicodeScalars.first?.value, 0x200F, "Hebrew sentence opening with Ramble must stay RTL")
+        let first = try XCTUnwrap(hebrew.unicodeScalars.first?.value)
+        XCTAssertTrue(first == 0x200F || (0x0590...0x05FF).contains(first), "a Hebrew sentence must open right to left")
     }
 }

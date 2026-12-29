@@ -420,7 +420,7 @@ public enum DraftHoldRule {
         case .borderlineSimilarity, .shortUtteranceUncertain, .unverifiedWhisper, .microphoneChanged, .veryQuietAmbiguous:
             return L10n.tr("Ramble isn’t sure that was you. Not pasted.")
         case .onlyLips:
-            return L10n.tr("Read from your lips alone. Not pasted.")
+            return L10n.tr("Only a guess from your lips. Not pasted.")
         }
     }
 }

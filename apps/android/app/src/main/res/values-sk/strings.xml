@@ -119,7 +119,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Hlučné miestnosti</string>
-    <string name="guide_noisy_body">Hovoríte s ostatnými? Nechajte Voice Lock vypnutý. Keď diktujete osamote, naučte ho svoj hlas: stačí 12 sekúnd reči.</string>
+    <string name="guide_noisy_body">Hovoria okolo vás iní ľudia? Zapnite „Len ja“ a pridajte svoj hlas: 12 sekúnd čítajte nahlas. Na rozhovor s ostatnými to nechajte vypnuté.</string>
     <string name="guide_on_phone_title">Všetko sa deje v tomto telefóne</string>
     <string name="guide_on_phone_body">Ramble mení reč na text v tomto telefóne. Po jednorazovom stiahnutí funguje aj v režime lietadlo.</string>
     <string name="guide_keyboard_title">Hlasová klávesnica v každej aplikácii</string>
@@ -135,7 +135,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Pokračovať</string>
     <string name="first_run_step">Krok %1$d z %2$d</string>
-    <string name="first_run_motto">Premýšľajte nahlas aj v hlučnej miestnosti.</string>
+    <string name="first_run_motto">Hovorte namiesto písania.</string>
     <string name="first_run_subtitle">Beží v tomto telefóne. Pripojenie nie je potrebné.</string>
     <string name="first_run_privacy">Nahrávky zostávajú v tomto telefóne.</string>
     <string name="first_run_get_started">Začať</string>
@@ -195,40 +195,40 @@
     <string name="notification_channel_recording">Počúvam</string>
     <string name="notification_recording_title">Počúvam</string>
     <string name="notification_recording_text">Nič neopúšťa tento telefón.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock je zapnutý. Nič neopúšťa tento telefón.</string>
+    <string name="notification_recording_text_voice_lock">„Len ja“ je zapnuté. Nič neopúšťa tento telefón.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock vynechal iný hlas.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Sústredí sa na váš hlas. Keď hovoríte s ostatnými, Voice Lock vypnite.</string>
+    <string name="notice_voice_lock_ignored">Ramble vynechal iný hlas.</string>
+    <string name="settings_voice_lock">Len ja</string>
+    <string name="settings_voice_lock_note">Vynecháva väčšinu toho, čo hovoria ostatní. Na rozhovor s ostatnými to vypnite.</string>
     <string name="settings_voice_lock_learning">Spoznávam váš hlas: %1$d z 12 sekúnd.</string>
-    <string name="settings_voice_lock_once">Hlas naučíte Ramble len raz. Voice Lock ho spozná na každom mikrofóne.</string>
+    <string name="settings_voice_lock_once">Pridajte svoj hlas raz. Funguje s každým mikrofónom.</string>
     <string name="settings_voice_lock_known">Pozná váš hlas</string>
-    <string name="settings_voice_lock_unreadable">Ramble nedokáže prečítať váš hlasový profil. Naučte ho svoj hlas znova.</string>
-    <string name="settings_voice_lock_reset">Vymazať hlasový profil</string>
-    <string name="settings_voice_lock_reset_title">Vymazať váš hlasový profil?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock bude vypnutý, kým Ramble znova nenaučíte svoj hlas.</string>
+    <string name="settings_voice_lock_unreadable">Ramble nedokáže prečítať váš uložený hlas. Pridajte ho, prosím, znova.</string>
+    <string name="settings_voice_lock_reset">Vymazať môj hlas</string>
+    <string name="settings_voice_lock_reset_title">Vymazať váš hlas z Ramble?</string>
+    <string name="settings_voice_lock_reset_body">Ramble potom bude znova zapisovať, čo hovoria všetci, kým svoj hlas opäť nepridáte.</string>
     <string name="settings_block_screenshots">Blokovať snímky obrazovky</string>
     <string name="settings_block_screenshots_note">Tiež skryje Ramble v náhľade nedávnych aplikácií.</string>
     <string name="notice_discarded">Zahodené</string>
     <string name="stage_headline">Klepnite a hovorte.</string>
     <string name="stage_tap_to_finish">Klepnutím ukončíte</string>
-    <string name="stage_everyone">Všetci tu</string>
+    <string name="stage_everyone">Všetci</string>
     <string name="stage_only_me">Len ja</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Len ja</string>
     <string name="stage_copied_seconds">Skopírované · %1$d s</string>
     <string name="stage_done_seconds">Hotovo · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock vynechal iný hlas.</string>
+    <string name="stage_voice_lock_partial">Ramble vynechal iný hlas.</string>
     <string name="history_title">História</string>
-    <string name="history_cover_note">Text je zakrytý. Klepnutím na diktát si ho prečítate, klepnutím na oko zobrazíte všetky.</string>
+    <string name="history_cover_note">Text je skrytý. Klepnutím na diktát si ho prečítate, klepnutím na oko zobrazíte všetky.</string>
     <string name="history_show_text">Zobraziť text</string>
-    <string name="history_cover_text">Zakryť text</string>
-    <string name="history_covered_label">Zakrytý diktát</string>
+    <string name="history_cover_text">Skryť text</string>
+    <string name="history_covered_label">Skrytý diktát</string>
     <string name="history_another_voice">Iný hlas</string>
     <string name="history_until_closed">Zostane tu, len kým Ramble nezavriete.</string>
     <string name="settings_show_words">Zobrazovať slová počas hovorenia</string>
     <string name="settings_show_words_note">Slová tohto diktátu, ako ich vyslovujete.</string>
-    <string name="settings_cover_history">Zakryť text v histórii</string>
-    <string name="settings_cover_history_note">Text zostáva zakrytý, kým oň nepožiadate.</string>
+    <string name="settings_cover_history">Skrývať text v histórii</string>
+    <string name="settings_cover_history_note">Text zostáva skrytý, kým oň nepožiadate.</string>
     <string name="settings_keep_dictations">Uchovávať diktáty</string>
     <string name="keep_forever">Navždy</string>
     <string name="keep_30d">30 dní</string>
@@ -237,12 +237,12 @@
     <string name="keep_never">Nikdy</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Naučte Ramble svoj hlas.</string>
+    <string name="teach_title">Pridajte svoj hlas.</string>
     <string name="teach_body">Na tichom mieste čítajte nahlas, kým nenahráte 12 sekúnd reči.</string>
     <string name="teach_start">Začať</string>
     <string name="teach_read_aloud">Prečítajte nahlas</string>
     <string name="teach_skip">Neskôr</string>
-    <string name="teach_done">Voice Lock je zapnutý.</string>
+    <string name="teach_done">„Len ja“ je zapnuté.</string>
     <string name="teach_line_1">Kávovary, otvorené kancelárie ani vlaky mi vôbec neprekážajú.</string>
     <string name="teach_line_2">Ja hovorím, Ramble píše a okolitý ruch zostáva vonku.</string>
     <string name="teach_line_3">Toto je môj hlas v bežný deň, bežným tempom.</string>
@@ -253,12 +253,12 @@
     <string name="teach_silence">Ramble vás nepočuje. Skontrolujte mikrofón.</string>
     <string name="teach_mic_denied">Mikrofón je pre Ramble vypnutý.</string>
     <string name="teach_mic_missing">Ramble nevie nájsť mikrofón.</string>
-    <string name="settings_voice_lock_teach">Naučiť</string>
-    <string name="settings_voice_lock_teach_again">Naučiť znova</string>
-    <string name="settings_voice_lock_getting_ready">Príprava Voice Lock…</string>
+    <string name="settings_voice_lock_teach">Pridať môj hlas</string>
+    <string name="settings_voice_lock_teach_again">Prečítať text znova</string>
+    <string name="settings_voice_lock_getting_ready">Pripravuje sa „Len ja“…</string>
     <string name="teach_counter">%1$d z 12 s</string>
     <string name="teach_phone_mic">Mikrofón telefónu</string>
-    <string name="teach_privacy">Váš hlasový profil má asi 1 KB. Zostáva v tomto telefóne a môžete ho vymazať v Nastaveniach.</string>
+    <string name="teach_privacy">Čo sa Ramble naučí o vašom hlase, zostane v tomto telefóne. Vymazať to môžete v Nastaveniach.</string>
     <string name="action_download">Stiahnuť</string>
     <string name="first_run_almost_ready">Takmer hotovo</string>
     <string name="first_run_see_all">Zobraziť všetko, čo Ramble dokáže</string>
@@ -287,7 +287,7 @@
     <string name="stats_title">Vaše čísla</string>
     <string name="take_parts">Časti: %1$d</string>
     <string name="shape_note">Pôvodný text sa nemení.</string>
-    <string name="shape_title">Pretvoriť</string>
+    <string name="shape_title">Prepracovať</string>
     <string name="shape_original">Originál</string>
     <string name="shape_bullets">Zoznam</string>
     <string name="shape_email">E-mail</string>

@@ -250,7 +250,7 @@ final class DraftHoldAppTests: XCTestCase {
 
     /// The click that puts a waiting whisper in teaches it, and nothing more is asked: the
     /// whisper stands where the lesson would have put it. It is taken away in the same place,
-    /// and all of the voice with "Forget my voice".
+    /// and all of the voice with "Delete my voice".
     func testTheClickOnAWaitingWhisperTeachesIt() async throws {
         let (state, overlay) = try await putInAWaitingWhisper(teaches: Self.whisperVoiceprint) { state in
             XCTAssertFalse(state.hasWhisperedVoiceMark, "words that only wait teach nothing")
@@ -278,7 +278,7 @@ final class DraftHoldAppTests: XCTestCase {
             (nil, 6), ([], 6), (Self.whisperVoiceprint, 4), (Self.colleaguesVoiceprint, 6),
         ] as [([Float]?, Double)] {
             let (state, overlay) = try await putInAWaitingWhisper(teaches: teaches, seconds: seconds)
-            XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Now whisper it…")
+            XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Add my whisper…")
             overlay.shownTake.triggerVoiceOfferAction()
             XCTAssertFalse(state.hasWhisperedVoiceMark)
             XCTAssertEqual(state.pendingVoiceLockExtraMark, .whispered)
@@ -311,7 +311,7 @@ final class DraftHoldAppTests: XCTestCase {
                 WhisperToLearn(session: DictationSessionID(), microphone: $0.microphone, embedding: $0.embedding, stats: $0.stats)
             }
         }
-        XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Now whisper it…")
+        XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Add my whisper…")
         XCTAssertNil(state.whisperToLearn)
         XCTAssertFalse(state.hasWhisperedVoiceMark)
     }

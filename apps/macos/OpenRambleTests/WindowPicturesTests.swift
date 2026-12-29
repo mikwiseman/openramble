@@ -757,7 +757,7 @@ final class WindowPicturesTests: XCTestCase {
                 case "lips": model.setWaiting(WaitingWords(words: said, cause: .otherVoice, holdReason: .onlyLips))
                 case "unsure": model.setWaiting(WaitingWords(words: said, cause: .otherVoice, holdReason: .unverifiedWhisper))
                 default: model.showNotice(DictationNotice(
-                    kind: .info, message: L10n.tr("Too loud to be sure. Your recording is in History."),
+                    kind: .info, message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
                     wordsDidNotLand: false, readAgainSession: DictationSessionID()
                 ))
                 }

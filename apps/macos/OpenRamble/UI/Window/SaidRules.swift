@@ -55,7 +55,7 @@ enum SaidTab: Hashable {
         if case let .shape(recipe) = self { recipe } else { nil }
     }
 
-    var title: String { recipe.map(Self.name) ?? L10n.mac("As said") }
+    var title: String { recipe.map(Self.name) ?? L10n.mac("Original") }
 
     static func name(_ recipe: ShapeRecipe) -> String {
         switch recipe {
@@ -65,7 +65,7 @@ enum SaidTab: Hashable {
         case .email: L10n.tr("Email")
         case .post: L10n.tr("Post")
         case .shorten: L10n.mac("Shorter")
-        case .custom: L10n.tr("Shape")
+        case .custom: L10n.tr("Rewrite")
         }
     }
 
@@ -129,9 +129,9 @@ enum RecordingTab: Hashable {
 
     func title(moments: Int) -> String {
         switch self {
-        case .said: L10n.mac("As said")
+        case .said: L10n.mac("Original")
         case .summary: L10n.tr("Summary")
-        case .moments: L10n.mac("Moments, %lld", moments)
+        case .moments: L10n.mac("Bookmarks, %lld", moments)
         case .notes: L10n.tr("Notes")
         }
     }

@@ -2128,7 +2128,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertFalse(mouth.mouth.isThePersons())
     }
 
-    /// "Tell my whisper from others" is off, or knows no place yet: a whisper of which Voice
+    /// "Leave out other people’s whispers" is off, or knows no place yet: a whisper of which Voice
     /// Lock heard words goes in at once and shows whose mouth it is. Nobody needs that switch.
     func testWithoutTheJudgeAWhisperGoesInAndTeachesTheMouth() async throws {
         for second in ["send the blue file", "sun the few flies"] {

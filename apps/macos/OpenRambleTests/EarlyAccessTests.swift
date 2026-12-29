@@ -175,7 +175,7 @@ final class EarlyAccessTests: XCTestCase {
 
         XCTAssertTrue(off.contains("faults"), "said before anybody turns it on")
         XCTAssertEqual(empty, off, "nothing stands below")
-        XCTAssertTrue(full.contains("everything below stops"))
+        XCTAssertTrue(full.contains("turns off everything below"))
     }
 
     /// What is new simply works. What somebody once chose otherwise stays theirs, and can be

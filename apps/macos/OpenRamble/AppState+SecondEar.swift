@@ -4,19 +4,6 @@ import LocalASR
 
 /// What a dictation may ask of `SecondEars`.
 extension AppState {
-    /// What the top of Privacy says Ramble goes online for. It names the extra
-    /// models and the lesson files of "Learn my voice" only in a copy that can
-    /// fetch or already has them.
-    var privacyLead: String {
-        if lessons != nil {
-            L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only.")
-        } else if voicePack.canHaveAny {
-            L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only.")
-        } else {
-            L10n.tr("Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only.")
-        }
-    }
-
     /// `defaults write is.waiwai.dictation secondEarHearsLongTakes -bool YES`
     /// has dictations over 30 seconds read again as well, piece by piece while
     /// the person speaks. It is off: in the first count the pieces lost words

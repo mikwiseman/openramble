@@ -115,7 +115,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Θορυβώδεις χώροι</string>
-    <string name="guide_noisy_body">Μιλάτε μαζί με άλλους; Αφήστε το Voice Lock απενεργοποιημένο. Για υπαγόρευση χωρίς άλλους, μάθετέ του τη φωνή σας με 12 δευτερόλεπτα ομιλίας.</string>
+    <string name="guide_noisy_body">Μιλούν κι άλλοι γύρω σας; Ενεργοποιήστε το «Μόνο εγώ» και προσθέστε τη φωνή σας: διαβάστε δυνατά για 12 δευτερόλεπτα. Για συζήτηση με άλλους, αφήστε το ανενεργό.</string>
     <string name="guide_on_phone_title">Όλα γίνονται σε αυτό το τηλέφωνο</string>
     <string name="guide_on_phone_body">Το Ramble μετατρέπει την ομιλία σε κείμενο σε αυτό το τηλέφωνο. Μετά τη μοναδική λήψη δουλεύει και σε λειτουργία πτήσης.</string>
     <string name="guide_keyboard_title">Φωνητικό πληκτρολόγιο σε κάθε εφαρμογή</string>
@@ -131,7 +131,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Συνέχεια</string>
     <string name="first_run_step">Βήμα %1$d από %2$d</string>
-    <string name="first_run_motto">Σκεφτείτε δυνατά σε ένα θορυβώδες δωμάτιο.</string>
+    <string name="first_run_motto">Μιλήστε αντί να πληκτρολογείτε.</string>
     <string name="first_run_subtitle">Εκτελείται σε αυτό το τηλέφωνο. Δεν χρειάζεται σύνδεση.</string>
     <string name="first_run_privacy">Ο ήχος σας μένει σε αυτό το τηλέφωνο.</string>
     <string name="first_run_get_started">Έναρξη</string>
@@ -191,40 +191,40 @@
     <string name="notification_channel_recording">Ακρόαση</string>
     <string name="notification_recording_title">Ακούει</string>
     <string name="notification_recording_text">Τίποτα δεν φεύγει από αυτό το τηλέφωνο.</string>
-    <string name="notification_recording_text_voice_lock">Το Voice Lock είναι ενεργό. Τίποτα δεν φεύγει από αυτό το τηλέφωνο.</string>
+    <string name="notification_recording_text_voice_lock">Το «Μόνο εγώ» είναι ενεργό. Τίποτα δεν φεύγει από αυτό το τηλέφωνο.</string>
 
-    <string name="notice_voice_lock_ignored">Το Voice Lock άφησε εκτός άλλη φωνή.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Εστιάζει στη φωνή σας. Απενεργοποιήστε το για να μιλάτε μαζί με άλλους.</string>
+    <string name="notice_voice_lock_ignored">Το Ramble άφησε έξω μια άλλη φωνή.</string>
+    <string name="settings_voice_lock">Μόνο εγώ</string>
+    <string name="settings_voice_lock_note">Αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι. Απενεργοποιήστε το για συζήτηση με άλλους.</string>
     <string name="settings_voice_lock_learning">Εκμάθηση της φωνής σας: %1$d από 12 δευτερόλεπτα.</string>
-    <string name="settings_voice_lock_once">Μάθετε στο Ramble τη φωνή σας μία φορά. Το Voice Lock την αναγνωρίζει σε κάθε μικρόφωνο.</string>
+    <string name="settings_voice_lock_once">Προσθέστε τη φωνή σας μία φορά. Λειτουργεί με κάθε μικρόφωνο.</string>
     <string name="settings_voice_lock_known">Γνωρίζει τη φωνή σας</string>
-    <string name="settings_voice_lock_unreadable">Το Ramble δεν μπορεί να διαβάσει το φωνητικό σας προφίλ. Μάθετέ του ξανά τη φωνή σας.</string>
-    <string name="settings_voice_lock_reset">Διαγραφή φωνητικού προφίλ</string>
-    <string name="settings_voice_lock_reset_title">Διαγραφή του φωνητικού σας προφίλ;</string>
-    <string name="settings_voice_lock_reset_body">Το Voice Lock απενεργοποιείται μέχρι να μάθετε ξανά στο Ramble τη φωνή σας.</string>
+    <string name="settings_voice_lock_unreadable">Το Ramble δεν μπορεί να διαβάσει την αποθηκευμένη φωνή σας. Προσθέστε την ξανά.</string>
+    <string name="settings_voice_lock_reset">Διαγραφή της φωνής μου</string>
+    <string name="settings_voice_lock_reset_title">Να διαγραφεί η φωνή σας από το Ramble;</string>
+    <string name="settings_voice_lock_reset_body">Το Ramble θα γράφει ξανά όσα λένε όλοι, μέχρι να προσθέσετε πάλι τη φωνή σας.</string>
     <string name="settings_block_screenshots">Αποκλεισμός στιγμιότυπων οθόνης</string>
     <string name="settings_block_screenshots_note">Κρύβει επίσης το Ramble από την προεπισκόπηση των πρόσφατων εφαρμογών.</string>
     <string name="notice_discarded">Απορρίφθηκε</string>
     <string name="stage_headline">Πατήστε και μιλήστε.</string>
     <string name="stage_tap_to_finish">Πατήστε για τέλος</string>
-    <string name="stage_everyone">Όλοι εδώ</string>
+    <string name="stage_everyone">Όλοι</string>
     <string name="stage_only_me">Μόνο εγώ</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Μόνο εγώ</string>
     <string name="stage_copied_seconds">Αντιγράφηκε · %1$d δ</string>
     <string name="stage_done_seconds">Έγινε · %1$d δ</string>
-    <string name="stage_voice_lock_partial">Το Voice Lock άφησε εκτός άλλη φωνή.</string>
+    <string name="stage_voice_lock_partial">Το Ramble άφησε έξω μια άλλη φωνή.</string>
     <string name="history_title">Ιστορικό</string>
-    <string name="history_cover_note">Το κείμενο είναι καλυμμένο. Πατήστε μια υπαγόρευση για ανάγνωση ή το μάτι για όλες.</string>
+    <string name="history_cover_note">Το κείμενο είναι κρυμμένο. Πατήστε μια υπαγόρευση για να τη διαβάσετε ή το μάτι για να εμφανιστούν όλες.</string>
     <string name="history_show_text">Εμφάνιση κειμένου</string>
-    <string name="history_cover_text">Κάλυψη κειμένου</string>
-    <string name="history_covered_label">Καλυμμένη υπαγόρευση</string>
+    <string name="history_cover_text">Απόκρυψη κειμένου</string>
+    <string name="history_covered_label">Κρυμμένη υπαγόρευση</string>
     <string name="history_another_voice">Άλλη φωνή</string>
     <string name="history_until_closed">Μένει εδώ μόνο μέχρι να κλείσετε το Ramble.</string>
     <string name="settings_show_words">Εμφάνιση λέξεων όσο μιλάω</string>
     <string name="settings_show_words_note">Οι λέξεις αυτής της υπαγόρευσης καθώς τις λέτε.</string>
-    <string name="settings_cover_history">Κάλυψη κειμένου στο Ιστορικό</string>
-    <string name="settings_cover_history_note">Το κείμενο μένει καλυμμένο μέχρι να το ζητήσετε.</string>
+    <string name="settings_cover_history">Απόκρυψη κειμένου στο Ιστορικό</string>
+    <string name="settings_cover_history_note">Το κείμενο μένει κρυμμένο μέχρι να το ζητήσετε.</string>
     <string name="settings_keep_dictations">Διατήρηση υπαγορεύσεων</string>
     <string name="keep_forever">Για πάντα</string>
     <string name="keep_30d">30 ημέρες</string>
@@ -233,12 +233,12 @@
     <string name="keep_never">Ποτέ</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Μάθετε στο Ramble τη φωνή σας.</string>
+    <string name="teach_title">Προσθέστε τη φωνή σας.</string>
     <string name="teach_body">Σε ήσυχο μέρος, διαβάστε δυνατά μέχρι να ηχογραφηθούν 12 δευτερόλεπτα ομιλίας.</string>
     <string name="teach_start">Έναρξη</string>
     <string name="teach_read_aloud">Διαβάστε δυνατά</string>
     <string name="teach_skip">Όχι τώρα</string>
-    <string name="teach_done">Το Voice Lock είναι ενεργό.</string>
+    <string name="teach_done">Το «Μόνο εγώ» είναι ενεργό.</string>
     <string name="teach_line_1">Οι καφετιέρες, τα ανοιχτά γραφεία και τα τρένα δεν με ενοχλούν καθόλου.</string>
     <string name="teach_line_2">Εγώ μιλάω, το Ramble γράφει και ο θόρυβος μένει απ’ έξω.</string>
     <string name="teach_line_3">Αυτή είναι η φωνή μου σε μια συνηθισμένη μέρα, σε κανονικό ρυθμό.</string>
@@ -249,12 +249,12 @@
     <string name="teach_silence">Το Ramble δεν σας ακούει. Ελέγξτε το μικρόφωνο.</string>
     <string name="teach_mic_denied">Το μικρόφωνο είναι απενεργοποιημένο για το Ramble.</string>
     <string name="teach_mic_missing">Το Ramble δεν βρίσκει μικρόφωνο.</string>
-    <string name="settings_voice_lock_teach">Εκμάθηση</string>
-    <string name="settings_voice_lock_teach_again">Εκμάθηση ξανά</string>
-    <string name="settings_voice_lock_getting_ready">Προετοιμασία του Voice Lock…</string>
+    <string name="settings_voice_lock_teach">Προσθήκη της φωνής μου</string>
+    <string name="settings_voice_lock_teach_again">Διάβασμα των γραμμών ξανά</string>
+    <string name="settings_voice_lock_getting_ready">Προετοιμασία του «Μόνο εγώ»…</string>
     <string name="teach_counter">%1$d από 12 δ.</string>
     <string name="teach_phone_mic">Μικρόφωνο τηλεφώνου</string>
-    <string name="teach_privacy">Το φωνητικό σας προφίλ είναι περίπου 1 KB. Μένει σε αυτό το τηλέφωνο και μπορείτε να το διαγράψετε στις Ρυθμίσεις.</string>
+    <string name="teach_privacy">Όσα μαθαίνει το Ramble για τη φωνή σας μένουν σε αυτό το τηλέφωνο. Μπορείτε να τα διαγράψετε στις Ρυθμίσεις.</string>
     <string name="action_download">Λήψη</string>
     <string name="first_run_almost_ready">Σχεδόν έτοιμο</string>
     <string name="first_run_see_all">Δείτε όλα όσα μπορεί να κάνει το Ramble</string>
@@ -283,7 +283,7 @@
     <string name="stats_title">Οι αριθμοί σας</string>
     <string name="take_parts">Μέρη: %1$d</string>
     <string name="shape_note">Το αρχικό σας κείμενο δεν αλλάζει.</string>
-    <string name="shape_title">Μορφοποίηση</string>
+    <string name="shape_title">Αναδιατύπωση</string>
     <string name="shape_original">Αρχικό</string>
     <string name="shape_bullets">Λίστα</string>
     <string name="shape_email">Email</string>

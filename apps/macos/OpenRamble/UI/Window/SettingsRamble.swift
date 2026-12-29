@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 extension RambleAppearance {
     func macTitle(language: AppLanguage? = nil) -> String {
         switch self {
-        case .system: L10n.mac("Like the Mac", language: language)
+        case .system: L10n.mac("Same as the Mac", language: language)
         case .light: L10n.mac("Light", language: language)
         case .dark: L10n.mac("Dark", language: language)
         }
@@ -75,7 +75,7 @@ struct LoginRow: View {
 
 // MARK: - Other programs
 
-/// Items in the "Work with AI apps" row and menu, shared with Settings search.
+/// Items in the "Let AI apps use my dictations" row and menu, shared with Settings search.
 enum AIAppsChoice: CaseIterable, Sendable {
     case connect
     case connected
@@ -184,7 +184,7 @@ struct AIAppsRow: View {
     }
 }
 
-/// Items in the "Command line" row and menu, shared with Settings search.
+/// Items in the "Terminal command" row and menu, shared with Settings search.
 enum CommandLineChoice: CaseIterable, Sendable {
     case install
     case installed
@@ -226,7 +226,7 @@ struct CommandLineRow: View {
         .saysAloud(problem)
         .onAppear { link = CommandLineToolInstaller.installedLink(homeDirectory: home) }
         .confirmationDialog(
-            L10n.mac("Remove the command line tool?"), isPresented: $asksToRemove, titleVisibility: .visible
+            L10n.mac("Remove the Terminal command?"), isPresented: $asksToRemove, titleVisibility: .visible
         ) {
             Button(L10n.tr("Remove"), role: .destructive, action: remove)
             Button(L10n.tr("Cancel"), role: .cancel) {}
@@ -304,7 +304,7 @@ struct SpeechModelRow: View {
             // A newer model comes while this one keeps writing.
             if let upgrade = state.upgradeState {
                 ModelRow(
-                    title: L10n.mac("Newer speech model"),
+                    title: L10n.mac("New speech model"),
                     status: ModelStatus.upgrade(
                         state: upgrade,
                         downloadMegabytes: state.remainingDownloadMegabytes,
@@ -321,12 +321,12 @@ struct SpeechModelRow: View {
             if let lessons = state.lessons {
                 if !state.learnsVoice, state.personalModel.directory != nil,
                    let detail = PersonalModelRow.detail(for: state.personalModel) {
-                    SwitchRow(title: L10n.mac("Your voice"), hint: detail, isOn: PersonalModelRow.isOn(state))
+                    SwitchRow(title: L10n.mac("Use what Ramble learned"), hint: detail, isOn: PersonalModelRow.isOn(state))
                         .disabled(lessons.isDeleting)
                 }
                 LearnMyVoiceRow(state: state, lessons: lessons)
             } else if let detail = state.problem(of: .deletePersonalModel) ?? PersonalModelRow.detail(for: state.personalModel) {
-                let title = L10n.mac("Your voice")
+                let title = L10n.mac("Use what Ramble learned")
                 SettingRow(title: title, hint: detail) {
                     MoreMenu(kind: .quiet) {
                         Button(L10n.mac("Delete what it learned…"), role: .destructive) { asksToDeletePersonal = true }
@@ -359,7 +359,7 @@ struct SpeechModelRow: View {
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text(L10n.tr(
-                "Dictation and speaker identification stop working until you download the %@ MB model again.",
+                "Dictation and telling voices apart stop working until you download the %@ MB again.",
                 String(state.fullModelDownloadMegabytes)
             ))
         }
@@ -410,14 +410,14 @@ private struct VoicePackRow: View {
         }
         .saysAloud(plan.isFailure ? plan.hint : nil)
         .confirmationDialog(
-            L10n.mac("Remove extra models?"), isPresented: $asksToRemove, titleVisibility: .visible
+            L10n.mac("Remove the extra downloads?"), isPresented: $asksToRemove, titleVisibility: .visible
         ) {
             Button(L10n.tr("Remove"), role: .destructive) { controller.removeInstalled() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text(plan.comesBack
                 ? L10n.mac(
-                    "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
+                    "Dictation keeps working without it. To get it back, you download %@ MB again.",
                     String(plan.removableMegabytes)
                 )
                 : L10n.tr("Dictation keeps working without it."))
@@ -433,7 +433,7 @@ struct LearnMyVoiceRow: View {
     @State private var asksToDelete = false
 
     var body: some View {
-        let title = L10n.mac("Learn my voice")
+        let title = L10n.mac("Learn from my dictations")
         let plan = LearnMyVoicePlan(.init(state, lessons))
         SettingRow(title: title, hint: plan.hint) {
             if let progress = plan.progress {
@@ -461,7 +461,7 @@ struct LearnMyVoiceRow: View {
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text(L10n.mac(
-                "Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay.",
+                "This deletes what Ramble learned and its download, and frees up to %@. Ramble then uses its normal model. Your dictations stay.",
                 lessons.bytes.formatted(.byteCount(style: .file).locale(L10n.shared.language.locale))
             ))
         }
@@ -501,7 +501,7 @@ struct HebrewRow: View {
                 Button(L10n.tr("Cancel"), role: .cancel) {}
             } message: {
                 Text(L10n.tr(
-                    "Dictation in other languages keeps working. Getting Hebrew back is another %@ MB over the network.",
+                    "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again.",
                     String(state.hebrewModelMegabytes)
                 ))
             }
@@ -591,7 +591,7 @@ struct UpdatesRow: View {
     var body: some View {
         SwitchRow(title: Setting.updates.title, hint: hint, isOn: $updater.automaticChecksEnabled)
             .disabled(updater.startupFailure != nil)
-            .help(L10n.tr("Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use."))
+            .help(L10n.tr("Checks once a day. This sends the app version and your IP address, nothing else. If you turn it off, Ramble goes online only when you ask."))
     }
 
     private var hint: String {
@@ -622,7 +622,7 @@ struct EarlyRow: View {
                 }
                 if state.early.isOn {
                     SettingRow(
-                        title: L10n.mac("What worked, what didn’t?"),
+                        title: L10n.mac("Tell us what works and what doesn’t"),
                         hint: L10n.mac("You write it and send it yourself. Ramble sends nothing")
                     ) {
                         // A name, the same in every language.
@@ -707,7 +707,7 @@ struct ReportRow: View {
     var body: some View {
         SettingRow(
             title: Setting.report.title,
-            hint: problem ?? L10n.mac("Never your words. It goes nowhere until you send it")
+            hint: problem ?? L10n.mac("The report has none of your words. Nobody gets it until you send it")
         ) {
             if isSaved { RowFact(L10n.tr("Saved")) }
             Button(isSaving ? L10n.tr("Saving report") : L10n.mac("Save a report"), action: save)
@@ -824,7 +824,7 @@ struct Credits: View {
             line(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
             line(L10n.tr("Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference."))
             if namesTheTeacher {
-                line(L10n.mac("The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo."))
+                line(L10n.mac("The optional teacher for “Learn from my dictations” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo."))
             }
             if extraModels.contains(.lips) {
                 line(L10n.mac("Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)."))

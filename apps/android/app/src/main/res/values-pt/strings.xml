@@ -115,7 +115,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Ambientes barulhentos</string>
-    <string name="guide_noisy_body">Falando com outras pessoas? Deixe o Voice Lock desativado. Ao ditar sem mais ninguém, ensine sua voz a ele com 12 segundos de fala.</string>
+    <string name="guide_noisy_body">Outras pessoas falam perto de você? Ative “Só eu” e adicione sua voz: leia em voz alta por 12 segundos. Para uma conversa com outras pessoas, deixe desativado.</string>
     <string name="guide_on_phone_title">Tudo acontece neste celular</string>
     <string name="guide_on_phone_body">O Ramble transforma a fala em texto neste celular. Depois de baixar o modelo uma vez, ele funciona em modo avião.</string>
     <string name="guide_keyboard_title">Teclado por voz em qualquer app</string>
@@ -131,7 +131,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Continuar</string>
     <string name="first_run_step">Etapa %1$d de %2$d</string>
-    <string name="first_run_motto">Pense em voz alta em uma sala barulhenta.</string>
+    <string name="first_run_motto">Fale em vez de digitar.</string>
     <string name="first_run_subtitle">Funciona neste celular. Não precisa de conexão.</string>
     <string name="first_run_privacy">As gravações ficam neste celular.</string>
     <string name="first_run_get_started">Começar</string>
@@ -191,40 +191,40 @@
     <string name="notification_channel_recording">Ouvindo</string>
     <string name="notification_recording_title">Ouvindo</string>
     <string name="notification_recording_text">Nada sai deste celular.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock ativo. Nada sai deste celular.</string>
+    <string name="notification_recording_text_voice_lock">“Só eu” está ativado. Nada sai deste celular.</string>
 
-    <string name="notice_voice_lock_ignored">O Voice Lock deixou outra voz de fora.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Foca na sua voz. Desative para falar com outras pessoas.</string>
+    <string name="notice_voice_lock_ignored">O Ramble deixou outra voz de fora.</string>
+    <string name="settings_voice_lock">Só eu</string>
+    <string name="settings_voice_lock_note">Deixa de fora a maior parte do que os outros dizem. Desative para uma conversa com outras pessoas.</string>
     <string name="settings_voice_lock_learning">Aprendendo sua voz: %1$d de 12 segundos.</string>
-    <string name="settings_voice_lock_once">Ensine sua voz ao Ramble uma única vez. O Voice Lock a reconhece em qualquer microfone.</string>
+    <string name="settings_voice_lock_once">Adicione sua voz uma única vez. Funciona com qualquer microfone.</string>
     <string name="settings_voice_lock_known">Conhece sua voz</string>
-    <string name="settings_voice_lock_unreadable">O Ramble não consegue ler seu perfil de voz. Ensine sua voz de novo.</string>
-    <string name="settings_voice_lock_reset">Apagar perfil de voz</string>
-    <string name="settings_voice_lock_reset_title">Apagar seu perfil de voz?</string>
-    <string name="settings_voice_lock_reset_body">O Voice Lock fica desativado até você ensinar sua voz ao Ramble de novo.</string>
+    <string name="settings_voice_lock_unreadable">O Ramble não consegue ler sua voz salva. Adicione sua voz de novo.</string>
+    <string name="settings_voice_lock_reset">Apagar minha voz</string>
+    <string name="settings_voice_lock_reset_title">Apagar sua voz do Ramble?</string>
+    <string name="settings_voice_lock_reset_body">O Ramble volta a escrever o que todos dizem, até você adicionar sua voz de novo.</string>
     <string name="settings_block_screenshots">Bloquear capturas de tela</string>
     <string name="settings_block_screenshots_note">Também mantém o Ramble fora da visualização de apps recentes.</string>
     <string name="notice_discarded">Descartado</string>
     <string name="stage_headline">Toque e fale.</string>
     <string name="stage_tap_to_finish">Toque para terminar</string>
-    <string name="stage_everyone">Todos aqui</string>
+    <string name="stage_everyone">Todos</string>
     <string name="stage_only_me">Só eu</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Só eu</string>
     <string name="stage_copied_seconds">Copiado · %1$d s</string>
     <string name="stage_done_seconds">Pronto · %1$d s</string>
-    <string name="stage_voice_lock_partial">O Voice Lock deixou outra voz de fora.</string>
+    <string name="stage_voice_lock_partial">O Ramble deixou outra voz de fora.</string>
     <string name="history_title">Histórico</string>
-    <string name="history_cover_note">O texto está coberto. Toque em um ditado para ler ou no olho para mostrar todos.</string>
+    <string name="history_cover_note">O texto está oculto. Toque em um ditado para ler ou no olho para mostrar todos.</string>
     <string name="history_show_text">Mostrar texto</string>
-    <string name="history_cover_text">Cobrir texto</string>
-    <string name="history_covered_label">Ditado coberto</string>
+    <string name="history_cover_text">Ocultar o texto</string>
+    <string name="history_covered_label">Ditado oculto</string>
     <string name="history_another_voice">Outra voz</string>
     <string name="history_until_closed">Fica aqui só até você fechar o Ramble.</string>
     <string name="settings_show_words">Mostrar palavras enquanto falo</string>
     <string name="settings_show_words_note">As palavras deste ditado à medida que você fala.</string>
-    <string name="settings_cover_history">Cobrir texto no Histórico</string>
-    <string name="settings_cover_history_note">O texto fica coberto até você pedir para ver.</string>
+    <string name="settings_cover_history">Ocultar o texto no Histórico</string>
+    <string name="settings_cover_history_note">O texto fica oculto até você pedir para ver.</string>
     <string name="settings_keep_dictations">Manter ditados</string>
     <string name="keep_forever">Sempre</string>
     <string name="keep_30d">30 dias</string>
@@ -233,12 +233,12 @@
     <string name="keep_never">Nunca</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Ensine sua voz ao Ramble.</string>
+    <string name="teach_title">Adicione sua voz.</string>
     <string name="teach_body">Em um lugar silencioso, leia em voz alta até gravar 12 segundos de fala.</string>
     <string name="teach_start">Começar</string>
     <string name="teach_read_aloud">Leia isto em voz alta</string>
     <string name="teach_skip">Agora não</string>
-    <string name="teach_done">O Voice Lock está ativado.</string>
+    <string name="teach_done">“Só eu” está ativado.</string>
     <string name="teach_line_1">Máquinas de café, escritórios abertos e trens não me incomodam nem um pouco.</string>
     <string name="teach_line_2">Eu falo, o Ramble escreve e o ruído da sala fica de fora.</string>
     <string name="teach_line_3">Esta é a minha voz num dia normal, num ritmo normal.</string>
@@ -249,12 +249,12 @@
     <string name="teach_silence">O Ramble não consegue ouvir você. Verifique o microfone.</string>
     <string name="teach_mic_denied">O microfone está desativado para o Ramble.</string>
     <string name="teach_mic_missing">O Ramble não encontra nenhum microfone.</string>
-    <string name="settings_voice_lock_teach">Ensinar</string>
-    <string name="settings_voice_lock_teach_again">Ensinar de novo</string>
-    <string name="settings_voice_lock_getting_ready">Preparando o Voice Lock…</string>
+    <string name="settings_voice_lock_teach">Adicionar minha voz</string>
+    <string name="settings_voice_lock_teach_again">Ler as frases de novo</string>
+    <string name="settings_voice_lock_getting_ready">Preparando “Só eu”…</string>
     <string name="teach_counter">%1$d de 12 s</string>
     <string name="teach_phone_mic">Microfone do celular</string>
-    <string name="teach_privacy">Seu perfil de voz tem cerca de 1 KB. Ele fica neste celular, e você pode apagá-lo nas configurações.</string>
+    <string name="teach_privacy">O que o Ramble aprende sobre sua voz fica neste celular. Você pode apagar isso nas configurações.</string>
     <string name="action_download">Baixar</string>
     <string name="first_run_almost_ready">Quase pronto</string>
     <string name="first_run_see_all">Ver tudo o que o Ramble pode fazer</string>
@@ -283,7 +283,7 @@
     <string name="stats_title">Seus números</string>
     <string name="take_parts">Partes: %1$d</string>
     <string name="shape_note">Seu texto original não muda.</string>
-    <string name="shape_title">Dar forma</string>
+    <string name="shape_title">Reescrever</string>
     <string name="shape_original">Original</string>
     <string name="shape_bullets">Lista</string>
     <string name="shape_email">E-mail</string>

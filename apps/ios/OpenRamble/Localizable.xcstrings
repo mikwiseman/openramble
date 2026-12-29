@@ -12298,151 +12298,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Гласовият профил не можа да се запази."
+            "value": "Гласът ви не можа да се запази."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hlasový profil se nepodařilo uložit."
+            "value": "Váš hlas se nepodařilo uložit."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kunne ikke gemme din stemmeprofil."
+            "value": "Din stemme kunne ikke gemmes."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Stimmprofil konnte nicht gesichert werden."
+            "value": "Deine Stimme konnte nicht gespeichert werden."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν αποθηκεύτηκε το φωνητικό προφίλ σας."
+            "value": "Δεν ήταν δυνατή η αποθήκευση της φωνής σας."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save your voice."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo guardar tu perfil de voz."
+            "value": "No se pudo guardar tu voz."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hääleprofiili ei saanud salvestada."
+            "value": "Teie häält ei õnnestunud salvestada."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ääniprofiilin tallennus epäonnistui."
+            "value": "Ääntäsi ei voitu tallentaa."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d’enregistrer votre profil vocal."
+            "value": "Impossible de sauvegarder votre voix."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן היה לשמור את פרופיל הקול שלך."
+            "value": "לא ניתן היה לשמור את הקול שלך."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glasovni profil nije spremljen."
+            "value": "Vaš glas nije bilo moguće spremiti."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nem sikerült menteni a hangprofilját."
+            "value": "Nem sikerült menteni a hangját."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile salvare il profilo vocale."
+            "value": "Impossibile salvare la tua voce."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nepavyko išsaugoti balso profilio."
+            "value": "Nepavyko išsaugoti jūsų balso."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neizdevās saglabāt balss profilu."
+            "value": "Neizdevās saglabāt jūsu balsi."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ma stajniex nissejvjaw il-profil tal-vuċi tiegħek."
+            "value": "Leħnek ma setax jiġi ssejvjat."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kan je stemprofiel niet bewaren."
+            "value": "Kan je stem niet bewaren."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nie udało się zapisać profilu głosu."
+            "value": "Nie udało się zapisać Twojego głosu."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível salvar o perfil de voz."
+            "value": "Não foi possível salvar sua voz."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Profilul vocal nu a putut fi salvat."
+            "value": "Vocea dvs. nu a putut fi salvată."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось сохранить голосовой профиль."
+            "value": "Не удалось сохранить ваш голос."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hlasový profil sa nepodarilo uložiť."
+            "value": "Váš hlas sa nepodarilo uložiť."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glasovnega profila ni bilo mogoče shraniti."
+            "value": "Vašega glasu ni bilo mogoče shraniti."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det gick inte att spara din röstprofil."
+            "value": "Kunde inte spara din röst."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не вдалося зберегти голосовий профіль."
+            "value": "Не вдалося зберегти ваш голос."
           }
         }
       }
@@ -12452,133 +12458,139 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диктовката не можа да бъде оформена. Думите ви са непроменени."
+            "value": "Тази диктовка не можа да се преработи. Думите ви са непроменени."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toto diktování se nepodařilo přetvořit. Vaše slova zůstala beze změny."
+            "value": "Toto diktování se nepodařilo přepracovat. Vaše slova zůstala beze změny."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kunne ikke omforme denne diktering. Dine ord er uændrede."
+            "value": "Dikteringen kunne ikke omskrives. Dine ord er uændrede."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Diktat konnte nicht umgeformt werden. Deine Worte sind unverändert."
+            "value": "Dieses Diktat konnte nicht umgeschrieben werden. Deine Worte sind unverändert."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν ήταν δυνατή η μορφοποίηση αυτής της υπαγόρευσης. Τα λόγια σας δεν άλλαξαν."
+            "value": "Δεν ήταν δυνατή η αναδιατύπωση αυτής της υπαγόρευσης. Τα λόγια σας δεν άλλαξαν."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t rewrite this dictation. Your words are unchanged."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo dar forma a este dictado. Tus palabras no han cambiado."
+            "value": "No se pudo reescribir este dictado. Tus palabras no han cambiado."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seda dikteerimist ei saanud ümber vormida. Teie sõnad jäid muutmata."
+            "value": "Seda dikteerimist ei õnnestunud ümber kirjutada. Teie sõnad jäid muutmata."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tätä sanelua ei voitu muotoilla. Sanasi ovat ennallaan."
+            "value": "Tätä sanelua ei voitu muotoilla uudelleen. Sanasi ovat ennallaan."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de mettre en forme cette dictée. Vos mots sont inchangés."
+            "value": "Impossible de réécrire cette dictée. Vos mots sont inchangés."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן היה לעצב את ההכתבה הזו. המילים שלך לא השתנו."
+            "value": "לא ניתן היה לשכתב את ההכתבה הזו. המילים שלך לא השתנו."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ovaj diktat nije bilo moguće oblikovati. Vaše riječi nisu promijenjene."
+            "value": "Ovaj diktat nije bilo moguće preoblikovati. Vaše su riječi ostale iste."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ezt a diktálást nem sikerült átalakítani. A szavai változatlanok."
+            "value": "Ezt a diktálást nem sikerült átfogalmazni. A szavai változatlanok."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile dare forma a questa dettatura. Le tue parole sono invariate."
+            "value": "Impossibile riscrivere questa dettatura. Le tue parole sono invariate."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nepavyko pertvarkyti šio diktavimo. Jūsų žodžiai nepakeisti."
+            "value": "Nepavyko perrašyti šio diktavimo. Jūsų žodžiai nepakeisti."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neizdevās pārveidot šo diktātu. Jūsu vārdi nav mainīti."
+            "value": "Neizdevās pārrakstīt šo diktātu. Jūsu vārdi nav mainīti."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ma stajniex nagħtu forma lil din id-dettatura. Kliemek ma nbidilx."
+            "value": "Din id-dettatura ma setgħetx tinkiteb mill-ġdid. Kliemek ma nbidilx."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kan dit dictaat niet omvormen. Je woorden zijn ongewijzigd."
+            "value": "Kan dit dictaat niet herschrijven. Je woorden zijn ongewijzigd."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nie udało się przekształcić tego dyktowania. Twoje słowa pozostały bez zmian."
+            "value": "Nie udało się przeredagować tego dyktowania. Twoje słowa pozostały bez zmian."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível dar forma a este ditado. Suas palavras não mudaram."
+            "value": "Não foi possível reescrever este ditado. Suas palavras não mudaram."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Această dictare nu a putut fi transformată. Cuvintele dvs. au rămas neschimbate."
+            "value": "Această dictare nu a putut fi rescrisă. Cuvintele dvs. au rămas neschimbate."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось оформить эту диктовку. Ваши слова не изменились."
+            "value": "Не удалось переделать эту диктовку. Ваши слова не изменились."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tento diktát sa nepodarilo pretvoriť. Vaše slová zostali nezmenené."
+            "value": "Tento diktát sa nepodarilo prepracovať. Vaše slová zostali nezmenené."
           }
         },
         "sl": {
@@ -12590,13 +12602,13 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kunde inte omforma den här dikteringen. Dina ord är oförändrade."
+            "value": "Kunde inte skriva om dikteringen. Dina ord är oförändrade."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не вдалося оформити це диктування. Ваші слова не змінилися."
+            "value": "Не вдалося переписати це диктування. Ваші слова не змінилися."
           }
         }
       }
@@ -12766,7 +12778,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zakrýt text"
+            "value": "Skrýt text"
           }
         },
         "da": {
@@ -12778,37 +12790,37 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text verdecken"
+            "value": "Text ausblenden"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Κάλυψη κειμένου"
+            "value": "Απόκρυψη κειμένου"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cover text"
+            "value": "Hide text"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar texto"
+            "value": "Ocultar el texto"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kata tekst"
+            "value": "Peida tekst"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Peitä teksti"
+            "value": "Piilota teksti"
           }
         },
         "fr": {
@@ -12820,7 +12832,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כיסוי הטקסט"
+            "value": "הסתרת הטקסט"
           }
         },
         "hr": {
@@ -12832,55 +12844,55 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Szöveg eltakarása"
+            "value": "Szöveg elrejtése"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copri testo"
+            "value": "Nascondi il testo"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uždengti tekstą"
+            "value": "Slėpti tekstą"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aizsegt tekstu"
+            "value": "Paslēpt tekstu"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Għatti t-test"
+            "value": "Aħbi t-test"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dek tekst af"
+            "value": "Verberg tekst"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zakryj tekst"
+            "value": "Ukryj tekst"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cobrir texto"
+            "value": "Ocultar o texto"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acoperiți textul"
+            "value": "Ascundeți textul"
           }
         },
         "ru": {
@@ -12892,7 +12904,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zakryť text"
+            "value": "Skryť text"
           }
         },
         "sl": {
@@ -12926,7 +12938,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zakrýt text v historii"
+            "value": "Skrývat text v historii"
           }
         },
         "da": {
@@ -12938,49 +12950,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text im Verlauf verdecken"
+            "value": "Text im Verlauf ausblenden"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Κάλυψη κειμένου στο Ιστορικό"
+            "value": "Απόκρυψη κειμένου στο Ιστορικό"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cover text in History"
+            "value": "Hide text in History"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar texto en el historial"
+            "value": "Ocultar el texto en el Historial"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kata tekst ajaloos"
+            "value": "Peida tekst ajaloos"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Peitä teksti historiassa"
+            "value": "Piilota teksti historiassa"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer le texte dans l’historique"
+            "value": "Masquer le texte dans l’Historique"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כיסוי טקסט בהיסטוריה"
+            "value": "הסתרת הטקסט בהיסטוריה"
           }
         },
         "hr": {
@@ -12992,55 +13004,55 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Szöveg eltakarása az Előzményekben"
+            "value": "Szöveg elrejtése az Előzményekben"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copri il testo nella Cronologia"
+            "value": "Nascondi il testo nella Cronologia"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uždengti tekstą istorijoje"
+            "value": "Slėpti tekstą istorijoje"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aizsegt tekstu vēsturē"
+            "value": "Paslēpt tekstu vēsturē"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Għatti t-test fl-Istorja"
+            "value": "Aħbi t-test fl-Istorja"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dek tekst af in Geschiedenis"
+            "value": "Verberg tekst in Geschiedenis"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zakryj tekst w Historii"
+            "value": "Ukrywaj tekst w Historii"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cobrir texto no Histórico"
+            "value": "Ocultar o texto no Histórico"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acoperiți textul în Istoric"
+            "value": "Ascundeți textul în Istoric"
           }
         },
         "ru": {
@@ -13052,7 +13064,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zakryť text v histórii"
+            "value": "Skrývať text v histórii"
           }
         },
         "sl": {
@@ -13086,7 +13098,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zakryté diktování"
+            "value": "Skryté diktování"
           }
         },
         "da": {
@@ -13098,19 +13110,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verdecktes Diktat"
+            "value": "Ausgeblendetes Diktat"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Καλυμμένη υπαγόρευση"
+            "value": "Κρυμμένη υπαγόρευση"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Covered dictation"
+            "value": "Hidden dictation"
           }
         },
         "es": {
@@ -13122,13 +13134,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaetud dikteerimine"
+            "value": "Peidetud dikteerimine"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Peitetty sanelu"
+            "value": "Piilotettu sanelu"
           }
         },
         "fr": {
@@ -13140,7 +13152,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הכתבה מכוסה"
+            "value": "הכתבה מוסתרת"
           }
         },
         "hr": {
@@ -13152,55 +13164,55 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eltakart diktálás"
+            "value": "Elrejtett diktálás"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dettatura coperta"
+            "value": "Dettatura nascosta"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uždengtas diktavimas"
+            "value": "Paslėptas diktavimas"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aizsegts diktāts"
+            "value": "Paslēpts diktāts"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dettatura mgħottija"
+            "value": "Dettatura moħbija"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afgedekt dictaat"
+            "value": "Verborgen dictaat"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zakryte dyktowanie"
+            "value": "Ukryte dyktowanie"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ditado coberto"
+            "value": "Ditado oculto"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictare acoperită"
+            "value": "Dictare ascunsă"
           }
         },
         "ru": {
@@ -13212,7 +13224,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zakrytý diktát"
+            "value": "Skrytý diktát"
           }
         },
         "sl": {
@@ -14958,151 +14970,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Изтрий гласовия профил"
+            "value": "Изтрий гласа ми"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Smazat hlasový profil"
+            "value": "Smazat můj hlas"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slet stemmeprofil"
+            "value": "Slet min stemme"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stimmprofil löschen"
+            "value": "Meine Stimme löschen"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Διαγραφή φωνητικού προφίλ"
+            "value": "Διαγραφή της φωνής μου"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete my voice"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar perfil de voz"
+            "value": "Eliminar mi voz"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kustuta hääleprofiil"
+            "value": "Kustuta minu hääl"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Poista ääniprofiili"
+            "value": "Poista ääneni"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer le profil vocal"
+            "value": "Supprimer ma voix"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחיקת פרופיל הקול"
+            "value": "מחיקת הקול שלי"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obriši glasovni profil"
+            "value": "Obriši moj glas"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hangprofil törlése"
+            "value": "Hangom törlése"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina profilo vocale"
+            "value": "Elimina la mia voce"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ištrinti balso profilį"
+            "value": "Ištrinti mano balsą"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dzēst balss profilu"
+            "value": "Dzēst manu balsi"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ħassar il-profil tal-vuċi"
+            "value": "Ħassar leħni"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwijder stemprofiel"
+            "value": "Verwijder mijn stem"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usuń profil głosu"
+            "value": "Usuń mój głos"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagar perfil de voz"
+            "value": "Apagar minha voz"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ștergeți profilul vocal"
+            "value": "Ștergeți vocea mea"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалить голосовой профиль"
+            "value": "Удалить мой голос"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vymazať hlasový profil"
+            "value": "Vymazať môj hlas"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Izbriši glasovni profil"
+            "value": "Izbriši moj glas"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Radera röstprofil"
+            "value": "Radera min röst"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Видалити голосовий профіль"
+            "value": "Видалити мій голос"
           }
         }
       }
@@ -15112,151 +15130,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Да се изтрие ли гласовият ви профил?"
+            "value": "Да се изтрие ли гласът ви от Ramble?"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Smazat váš hlasový profil?"
+            "value": "Smazat váš hlas z Ramble?"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vil du slette din stemmeprofil?"
+            "value": "Vil du slette din stemme fra Ramble?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stimmprofil löschen?"
+            "value": "Deine Stimme aus Ramble löschen?"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Διαγραφή του φωνητικού σας προφίλ;"
+            "value": "Να διαγραφεί η φωνή σας από το Ramble;"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete your voice from Ramble?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Eliminar tu perfil de voz?"
+            "value": "¿Eliminar tu voz de Ramble?"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kas kustutada teie hääleprofiil?"
+            "value": "Kas kustutada teie hääl Ramble’ist?"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Poistetaanko ääniprofiilisi?"
+            "value": "Poistetaanko äänesi Ramblesta?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer votre profil vocal ?"
+            "value": "Supprimer votre voix de Ramble ?"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "למחוק את פרופיל הקול שלך?"
+            "value": "למחוק את הקול שלך מ-Ramble?"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obrisati vaš glasovni profil?"
+            "value": "Obrisati vaš glas iz Ramblea?"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Törli a hangprofilját?"
+            "value": "Törli a hangját a Ramble-ből?"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminare il tuo profilo vocale?"
+            "value": "Eliminare la tua voce da Ramble?"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ištrinti jūsų balso profilį?"
+            "value": "Ištrinti jūsų balsą iš Ramble?"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vai dzēst jūsu balss profilu?"
+            "value": "Vai dzēst jūsu balsi no Ramble?"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tħassar il-profil tal-vuċi tiegħek?"
+            "value": "Tħassar leħnek minn Ramble?"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je stemprofiel verwijderen?"
+            "value": "Je stem uit Ramble verwijderen?"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usunąć Twój profil głosu?"
+            "value": "Usunąć Twój głos z Ramble?"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagar seu perfil de voz?"
+            "value": "Apagar sua voz do Ramble?"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ștergeți profilul dvs. vocal?"
+            "value": "Ștergeți vocea dvs. din Ramble?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалить ваш голосовой профиль?"
+            "value": "Удалить ваш голос из Ramble?"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vymazať váš hlasový profil?"
+            "value": "Vymazať váš hlas z Ramble?"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Želite izbrisati svoj glasovni profil?"
+            "value": "Želite izbrisati svoj glas iz Rambla?"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Radera din röstprofil?"
+            "value": "Radera din röst från Ramble?"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Видалити ваш голосовий профіль?"
+            "value": "Видалити ваш голос із Ramble?"
           }
         }
       }
@@ -19430,151 +19454,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Всички тук"
+            "value": "Всички"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Všichni tady"
+            "value": "Všichni"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle her"
+            "value": "Alle"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle hier"
+            "value": "Alle"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Όλοι εδώ"
+            "value": "Όλοι"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todos aquí"
+            "value": "Todos"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kõik siin"
+            "value": "Kõik"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaikki täällä"
+            "value": "Kaikki"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout le monde ici"
+            "value": "Tout le monde"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כל מי שכאן"
+            "value": "כולם"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Svi ovdje"
+            "value": "Svi"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mindenki itt"
+            "value": "Mindenki"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutti qui"
+            "value": "Tutti"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visi esantieji"
+            "value": "Visi"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visi klātesošie"
+            "value": "Visi"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kulħadd hawn"
+            "value": "Kulħadd"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iedereen hier"
+            "value": "Iedereen"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wszyscy tutaj"
+            "value": "Wszyscy"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todos aqui"
+            "value": "Todos"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toți cei de aici"
+            "value": "Toată lumea"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Все рядом"
+            "value": "Все"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Všetci tu"
+            "value": "Všetci"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vsi tukaj"
+            "value": "Vsi"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alla här"
+            "value": "Alla"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Усі поруч"
+            "value": "Усі"
           }
         }
       }
@@ -20976,157 +21006,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Съсредоточава се върху вашия глас. Изключете Voice Lock, когато говорите заедно с други."
+            "value": "Пропуска повечето от това, което казват другите. За разговор с други го изключете."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soustředí se na váš hlas. Když mluvíte s ostatními, Voice Lock vypněte."
+            "value": "Vynechává většinu toho, co říkají ostatní. Pro rozhovor s ostatními to vypněte."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fokuserer på din stemme. Slå den fra, når I taler sammen."
+            "value": "Udelader det meste af det, andre siger. Slå det fra, når du taler sammen med andre."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konzentriert sich auf deine Stimme. Schalte das aus, wenn ihr zusammen sprecht."
+            "value": "Lässt das meiste weg, was andere sagen. Schalte es für ein Gespräch mit anderen aus."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Εστιάζει στη φωνή σας. Απενεργοποιήστε το για να μιλάτε μαζί με άλλους."
+            "value": "Αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι. Απενεργοποιήστε το για συζήτηση με άλλους."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Focus on your voice. Turn this off to talk together."
+            "value": "Leaves out most of what others say. Turn it off for a talk with others."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se centra en tu voz. Desactívalo para hablar con otras personas."
+            "value": "Deja fuera la mayor parte de lo que dicen los demás. Desactívalo para una conversación con otros."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keskendub teie häälele. Koos rääkimiseks lülitage see välja."
+            "value": "Jätab välja suurema osa teiste jutust. Teistega vesteldes lülitage see välja."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keskittyy ääneesi. Laita pois päältä, kun puhutte yhdessä."
+            "value": "Jättää pois suurimman osan muiden puheesta. Laita pois päältä, kun keskustelet muiden kanssa."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se concentre sur votre voix. Désactivez-le pour parler à plusieurs."
+            "value": "Ignore la majeure partie de ce que disent les autres. Désactivez-le pour une conversation à plusieurs."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מתמקד בקול שלך. לשיחה עם אחרים, יש לכבות אותו."
+            "value": "מסנן את רוב מה שאחרים אומרים. לשיחה עם אחרים, מכבים את זה."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Izdvaja vaš glas. Isključite kad govorite s drugima."
+            "value": "Izostavlja većinu onoga što drugi govore. Za razgovor s drugima to isključite."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Az Ön hangjára összpontosít. Kapcsolja ki, ha együtt beszélnek."
+            "value": "Kihagyja mások szavainak nagy részét. Kapcsolja ki, ha másokkal beszélget."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si concentra sulla tua voce. Disattivalo per parlare insieme ad altri."
+            "value": "Esclude la maggior parte di quello che dicono gli altri. Disattivalo per una conversazione con altri."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sutelkia dėmesį į jūsų balsą. Išjunkite, kai kalbate kartu su kitais."
+            "value": "Neužrašo didžiosios dalies to, ką sako kiti. Išjunkite, kai kalbatės su kitais."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Izceļ jūsu balsi. Izslēdziet, ja runājat kopā ar citiem."
+            "value": "Nepieraksta lielāko daļu no tā, ko saka citi. Izslēdziet, kad sarunājaties ar citiem."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jiffoka fuq il-vuċi tiegħek. Itfih biex titkellmu flimkien."
+            "value": "Iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn. Itfih għal taħdita ma’ oħrajn."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Richt zich op jouw stem. Zet dit uit om samen te praten."
+            "value": "Laat het meeste weg van wat anderen zeggen. Zet het uit voor een gesprek met anderen."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skupia się na Twoim głosie. Wyłącz, aby mówić razem z innymi."
+            "value": "Pomija większość tego, co mówią inni. Do rozmowy z innymi wyłącz."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Foca na sua voz. Desative para falar com outras pessoas."
+            "value": "Deixa de fora a maior parte do que os outros dizem. Desative para uma conversa com outras pessoas."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se concentrează pe vocea dvs. Dezactivați-l ca să vorbiți împreună cu alții."
+            "value": "Omite cea mai mare parte din ce spun alții. Dezactivați opțiunea pentru o discuție cu alții."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выделяет ваш голос. Говорите вместе? Выключите Voice Lock."
+            "value": "Не записывает большую часть того, что говорят другие. Если говорите вместе, выключите."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sústredí sa na váš hlas. Keď hovoríte s ostatnými, Voice Lock vypnite."
+            "value": "Vynecháva väčšinu toho, čo hovoria ostatní. Na rozhovor s ostatnými to vypnite."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Osredotoči se na vaš glas. Izklopite, ko govorite skupaj z drugimi."
+            "value": "Izpusti večino tega, kar govorijo drugi. Za pogovor z drugimi to izklopite."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fokuserar på din röst. Stäng av för att prata tillsammans med andra."
+            "value": "Utelämnar det mesta som andra säger. Stäng av när du samtalar med andra."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Виділяє ваш голос. Говорите разом? Вимкніть Voice Lock."
+            "value": "Відсіює більшість того, що кажуть інші. Для розмови з іншими вимкніть."
           }
         }
       }
@@ -22528,157 +22558,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подготовка на Voice Lock…"
+            "value": "„Само аз“ се подготвя…"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Příprava Voice Lock…"
+            "value": "Připravuje se „Jen já“…"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gør Voice Lock klar…"
+            "value": "Gør »Kun mig« klar…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock wird vorbereitet …"
+            "value": "„Nur ich“ wird vorbereitet …"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Προετοιμασία Voice Lock…"
+            "value": "Προετοιμασία του «Μόνο εγώ»…"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Getting Voice Lock ready…"
+            "value": "Getting “Only me” ready…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparando Voice Lock…"
+            "value": "Preparando «Solo yo»…"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Locki ettevalmistamine…"
+            "value": "Valiku „Ainult mina“ ettevalmistamine…"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Valmistellaan Voice Lockia…"
+            "value": "Valmistellaan valintaa ”Vain minä”…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Préparation de Voice Lock…"
+            "value": "Préparation de « Moi seulement »…"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מכין את Voice Lock…"
+            "value": "מכין את ״רק אני״…"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Priprema Voice Locka…"
+            "value": "Priprema se „Samo ja”…"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Voice Lock előkészítése…"
+            "value": "A „Csak én” előkészítése…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparazione di Voice Lock…"
+            "value": "Preparazione di “Solo io”…"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ruošiamas Voice Lock…"
+            "value": "Ruošiama „Tik aš“…"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sagatavo Voice Lock…"
+            "value": "Sagatavo „Tikai es”…"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qed iħejji Voice Lock…"
+            "value": "“Jien biss” qed jitħejja…"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock voorbereiden…"
+            "value": "“Alleen ik” wordt klaargemaakt…"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przygotowywanie Voice Lock…"
+            "value": "Przygotowywanie „Tylko ja”…"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparando o Voice Lock…"
+            "value": "Preparando “Só eu”…"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se pregătește Voice Lock…"
+            "value": "Se pregătește „Doar eu”…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подготовка Voice Lock…"
+            "value": "Подготовка «Только я»…"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Príprava Voice Lock…"
+            "value": "Pripravuje sa „Len ja“…"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Priprava Voice Locka …"
+            "value": "Pripravlja se »Samo jaz« …"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Förbereder Voice Lock…"
+            "value": "Förbereder ”Bara jag”…"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Підготовка Voice Lock…"
+            "value": "Підготовка «Тільки я»…"
           }
         }
       }
@@ -27652,55 +27682,61 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Označit tento okamžik"
+            "value": "Přidat sem záložku"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marker dette øjeblik"
+            "value": "Sæt et bogmærke her"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diesen Moment markieren"
+            "value": "Hier ein Lesezeichen setzen"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Σήμανση αυτής της στιγμής"
+            "value": "Σελιδοδείκτης σε αυτή τη στιγμή"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bookmark this moment"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marcar este momento"
+            "value": "Añadir un marcador aquí"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Märgi see hetk"
+            "value": "Lisa siia järjehoidja"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Merkitse tämä hetki"
+            "value": "Lisää kirjanmerkki tähän"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marquer ce moment"
+            "value": "Ajouter un signet ici"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סימון הרגע הזה"
+            "value": "הוספת סימנייה לרגע הזה"
           }
         },
         "hr": {
@@ -27712,49 +27748,49 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A pillanat megjelölése"
+            "value": "Könyvjelző ehhez a pillanathoz"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contrassegna questo momento"
+            "value": "Aggiungi un segnalibro qui"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pažymėti šią akimirką"
+            "value": "Pridėti čia žymę"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atzīmēt šo brīdi"
+            "value": "Pievienot šeit grāmatzīmi"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Immarka dan il-mument"
+            "value": "Żid marka f’dan il-mument"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markeer dit moment"
+            "value": "Zet hier een bladwijzer"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oznacz ten moment"
+            "value": "Dodaj zakładkę w tym momencie"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marcar este momento"
+            "value": "Adicionar um marcador aqui"
           }
         },
         "ro": {
@@ -27766,31 +27802,31 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отметить этот момент"
+            "value": "Поставить закладку"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Označiť tento okamih"
+            "value": "Pridať sem záložku"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Označi ta trenutek"
+            "value": "Dodaj zaznamek tukaj"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markera det här ögonblicket"
+            "value": "Sätt ett bokmärke här"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Позначити цей момент"
+            "value": "Додати закладку тут"
           }
         }
       }
@@ -35850,157 +35886,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Говорите заедно с други? Оставете Voice Lock изключен. Когато диктувате без други хора, научете го да разпознава гласа ви с 12 секунди реч."
+            "value": "Говорят ли други хора около вас? Включете „Само аз“ и добавете гласа си: четете на глас 12 секунди. За разговор с други го оставете изключено."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mluvíte s ostatními? Nechte Voice Lock vypnutý. Když diktujete o samotě, naučte ho svůj hlas: stačí 12 sekund řeči."
+            "value": "Mluví kolem vás jiní lidé? Zapněte „Jen já“ a přidejte svůj hlas: 12 sekund čtěte nahlas. Pro rozhovor s ostatními to nechte vypnuté."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taler I sammen? Lad Voice Lock være slået fra. Når du dikterer alene, kan du lære den din stemme med 12 sekunders tale."
+            "value": "Taler andre omkring dig? Slå »Kun mig« til, og tilføj din stemme: Læs højt i 12 sekunder. Lad det være slået fra, når du taler sammen med andre."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprecht ihr zusammen? Lass Voice Lock aus. Wenn du allein diktierst, bring ihm deine Stimme mit 12 Sekunden Sprache bei."
+            "value": "Reden andere um dich herum? Schalte „Nur ich“ ein und füge deine Stimme hinzu: Lies 12 Sekunden laut vor. Für ein Gespräch mit anderen lass es aus."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Μιλάτε μαζί με άλλους; Αφήστε το Voice Lock απενεργοποιημένο. Για υπαγόρευση χωρίς άλλους, μάθετέ του τη φωνή σας με 12 δευτερόλεπτα ομιλίας."
+            "value": "Μιλούν κι άλλοι γύρω σας; Ενεργοποιήστε το «Μόνο εγώ» και προσθέστε τη φωνή σας: διαβάστε δυνατά για 12 δευτερόλεπτα. Για συζήτηση με άλλους, αφήστε το ανενεργό."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talking together? Leave Voice Lock off. For solo dictation, teach it your voice with 12 seconds of speech."
+            "value": "Do others talk around you? Turn on “Only me” and add your voice: read aloud for 12 seconds. For a talk with others, leave it off."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Hablan varias personas? Deja Voice Lock desactivado. Para dictar sin nadie más, enséñale tu voz hablando durante 12 segundos."
+            "value": "¿Hablan otras personas a tu alrededor? Activa «Solo yo» y añade tu voz: lee en voz alta durante 12 segundos. Para una conversación con otros, déjalo desactivado."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Räägite koos? Jätke Voice Lock välja lülitatuks. Üksi dikteerides õpetage sellele oma häält 12 sekundi kõnega."
+            "value": "Kas teised räägivad teie ümber? Lülitage sisse „Ainult mina“ ja lisage oma hääl: lugege 12 sekundit valjusti ette. Teistega vesteldes hoidke see välja lülitatuna."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puhutteko yhdessä? Pidä Voice Lock pois päältä. Kun sanelet yksin, opeta sille äänesi 12 sekunnin puheella."
+            "value": "Puhuvatko muut ympärilläsi? Laita ”Vain minä” päälle ja lisää äänesi: lue ääneen 12 sekuntia. Kun keskustelet muiden kanssa, pidä se pois päältä."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous parlez à plusieurs ? Laissez Voice Lock désactivé. Pour dicter en solo, apprenez-lui votre voix en parlant pendant 12 secondes."
+            "value": "D’autres personnes parlent autour de vous ? Activez « Moi seulement » et ajoutez votre voix : lisez à voix haute pendant 12 secondes. Pour une conversation à plusieurs, laissez-le désactivé."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שיחה עם אחרים? כדאי להשאיר את Voice Lock כבוי. להכתבה לבד, אפשר ללמד אותו את הקול שלך עם 12 שניות של דיבור."
+            "value": "אחרים מדברים סביבך? מפעילים את ״רק אני״ ומוסיפים את הקול שלך: קוראים בקול במשך 12 שניות. לשיחה עם אחרים, משאירים את זה כבוי."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Govorite s drugima? Ostavite Voice Lock isključen. Kad diktirate bez drugih, neka nauči vaš glas iz 12 sekundi govora."
+            "value": "Govore li drugi oko vas? Uključite „Samo ja” i dodajte svoj glas: čitajte naglas 12 sekundi. Za razgovor s drugima ostavite to isključeno."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Együtt beszélnek? Hagyja kikapcsolva a Voice Lockot. Ha egyedül diktál, tanítsa meg neki a hangját 12 másodpercnyi beszéddel."
+            "value": "Mások is beszélnek Ön körül? Kapcsolja be a „Csak én” beállítást, és adja hozzá a hangját: olvasson fel hangosan 12 másodpercig. Ha másokkal beszélget, hagyja kikapcsolva."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parlate insieme? Lascia Voice Lock disattivato. Quando detti senza altre persone, insegnagli la tua voce con 12 secondi di parlato."
+            "value": "Altri parlano intorno a te? Attiva “Solo io” e aggiungi la tua voce: leggi ad alta voce per 12 secondi. Per una conversazione con altri, lascialo disattivato."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kalbate kartu su kitais? Palikite Voice Lock išjungtą. Jei diktuojate be kitų, išmokykite jį atpažinti jūsų balsą – užtenka 12 sekundžių kalbos."
+            "value": "Aplink jus kalba kiti? Įjunkite „Tik aš“ ir pridėkite savo balsą: 12 sekundžių skaitykite garsiai. Kai kalbatės su kitais, palikite tai išjungtą."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runājat kopā ar citiem? Atstājiet Voice Lock izslēgtu. Ja diktējat bez citiem, iemāciet tam savu balsi: pietiek ar 12 sekundēm runas."
+            "value": "Vai jums apkārt runā citi? Ieslēdziet „Tikai es” un pievienojiet savu balsi: 12 sekundes lasiet skaļi. Kad sarunājaties ar citiem, atstājiet to izslēgtu."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qed titkellmu flimkien? Ħalli Voice Lock mitfi. Meta tiddetta waħdek, għallmu l-vuċi tiegħek bi 12-il sekonda ta’ diskors."
+            "value": "Jitkellmu oħrajn madwarek? Ixgħel “Jien biss” u żid leħnek: aqra b’leħen għoli għal 12-il sekonda. Għal taħdita ma’ oħrajn, ħallih mitfi."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Praat je samen? Laat Voice Lock uit. Dicteer je alleen, leer het dan je stem met 12 seconden spraak."
+            "value": "Praten er anderen om je heen? Zet “Alleen ik” aan en voeg je stem toe: lees 12 seconden hardop voor. Laat het uit voor een gesprek met anderen."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mówicie razem? Zostaw Voice Lock wyłączony. Gdy dyktujesz w pojedynkę, nagraj 12 sekund mowy, aby poznał Twój głos."
+            "value": "Inni rozmawiają wokół Ciebie? Włącz „Tylko ja” i dodaj swój głos: czytaj na głos przez 12 sekund. Do rozmowy z innymi zostaw to wyłączone."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falando com outras pessoas? Deixe o Voice Lock desativado. Ao ditar sem mais ninguém, ensine sua voz a ele com 12 segundos de fala."
+            "value": "Outras pessoas falam perto de você? Ative “Só eu” e adicione sua voz: leia em voz alta por 12 segundos. Para uma conversa com outras pessoas, deixe desativado."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorbiți împreună cu alții? Lăsați Voice Lock dezactivat. Când dictați fără alte persoane, lăsați-l să vă învețe vocea din 12 secunde de vorbire."
+            "value": "Vorbesc alții în jurul dvs.? Activați „Doar eu” și adăugați-vă vocea: citiți cu voce tare 12 secunde. Pentru o discuție cu alții, lăsați opțiunea dezactivată."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Говорите вместе? Оставьте Voice Lock выключенным. Если диктуете одни, запишите 12 секунд речи, чтобы Ramble узнал ваш голос."
+            "value": "Рядом говорят другие? Включите «Только я» и добавьте свой голос: почитайте вслух 12 секунд. Если говорите вместе, не включайте."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hovoríte s ostatnými? Nechajte Voice Lock vypnutý. Keď diktujete osamote, naučte ho svoj hlas: stačí 12 sekúnd reči."
+            "value": "Hovoria okolo vás iní ľudia? Zapnite „Len ja“ a pridajte svoj hlas: 12 sekúnd čítajte nahlas. Na rozhovor s ostatnými to nechajte vypnuté."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Govorite skupaj z drugimi? Pustite Voice Lock izklopljen. Ko narekujete brez drugih, ga naučite svojega glasu z 12 sekundami govora."
+            "value": "Ali drugi govorijo okoli vas? Vklopite »Samo jaz« in dodajte svoj glas: 12 sekund berite na glas. Za pogovor z drugimi pustite to izklopljeno."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pratar ni tillsammans? Låt Voice Lock vara avstängt. När du dikterar ensam kan du lära den din röst med 12 sekunders tal."
+            "value": "Pratar andra omkring dig? Slå på ”Bara jag” och lägg till din röst: läs högt i 12 sekunder. Låt det vara av när du samtalar med andra."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Говорите разом? Залиште Voice Lock вимкненим. Якщо диктуєте самі, запишіть 12 секунд мовлення, щоб Ramble упізнавав ваш голос."
+            "value": "Навколо вас говорять інші? Увімкніть «Тільки я» й додайте свій голос: 12 секунд читайте вголос. Для розмови з іншими залиште вимкненим."
           }
         }
       }
@@ -40026,133 +40062,139 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оформи"
+            "value": "Преработи"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Přetvořit"
+            "value": "Přepracovat"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Omform"
+            "value": "Omskriv"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Umformen"
+            "value": "Umschreiben"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Μορφοποίηση"
+            "value": "Αναδιατύπωση"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rewrite"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dar forma"
+            "value": "Reescribir"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vormi ümber"
+            "value": "Kirjuta ümber"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muotoile"
+            "value": "Muotoile uudelleen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettre en forme"
+            "value": "Réécrire"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עיצוב"
+            "value": "שכתוב"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oblikuj"
+            "value": "Preoblikuj"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Átalakítás"
+            "value": "Átfogalmazás"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dai forma"
+            "value": "Riscrivi"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pertvarkyti"
+            "value": "Perrašyti"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pārveidot"
+            "value": "Pārrakstīt"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agħti forma"
+            "value": "Ikteb mill-ġdid"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorm om"
+            "value": "Herschrijf"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przekształć"
+            "value": "Przeredaguj"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dar forma"
+            "value": "Reescrever"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transformați"
+            "value": "Rescrieți"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оформить"
+            "value": "Переделать"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pretvoriť"
+            "value": "Prepracovať"
           }
         },
         "sl": {
@@ -40164,13 +40206,13 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Omforma"
+            "value": "Skriv om"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оформити"
+            "value": "Переписати"
           }
         }
       }
@@ -40180,133 +40222,139 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оформете всяка диктовка"
+            "value": "Преработете всяка диктовка"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Přetvořte jakékoli diktování"
+            "value": "Přepracujte jakékoli diktování"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Omform enhver diktering"
+            "value": "Omskriv enhver diktering"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forme jedes Diktat um"
+            "value": "Jedes Diktat umschreiben"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Μορφοποιήστε οποιαδήποτε υπαγόρευση"
+            "value": "Αναδιατυπώστε οποιαδήποτε υπαγόρευση"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rewrite any dictation"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Da forma a cualquier dictado"
+            "value": "Reescribe cualquier dictado"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vormige ümber mis tahes dikteerimine"
+            "value": "Kirjutage mis tahes dikteerimine ümber"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muotoile mikä tahansa sanelu"
+            "value": "Muotoile mikä tahansa sanelu uudelleen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettez en forme n’importe quelle dictée"
+            "value": "Réécrivez n’importe quelle dictée"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפשר לעצב כל הכתבה"
+            "value": "אפשר לשכתב כל הכתבה"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oblikujte bilo koji diktat"
+            "value": "Preoblikujte bilo koji diktat"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alakítson át bármilyen diktálást"
+            "value": "Fogalmazzon át bármilyen diktálást"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dai forma a qualsiasi dettatura"
+            "value": "Riscrivi qualsiasi dettatura"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pertvarkykite bet kurį diktavimą"
+            "value": "Perrašykite bet kurį diktavimą"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pārveidojiet jebkuru diktātu"
+            "value": "Pārrakstiet jebkuru diktātu"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agħti forma lil kull dettatura"
+            "value": "Ikteb kull dettatura mill-ġdid"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorm elk dictaat om"
+            "value": "Herschrijf elk dictaat"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przekształć dowolne dyktowanie"
+            "value": "Przeredaguj dowolne dyktowanie"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dê forma a qualquer ditado"
+            "value": "Reescreva qualquer ditado"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transformați orice dictare"
+            "value": "Rescrieți orice dictare"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оформите любую диктовку"
+            "value": "Переделайте любую диктовку"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pretvorte ľubovoľný diktát"
+            "value": "Prepracujte ľubovoľný diktát"
           }
         },
         "sl": {
@@ -40318,13 +40366,13 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Omforma vilken diktering som helst"
+            "value": "Skriv om vilken diktering som helst"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оформіть будь-яке диктування"
+            "value": "Перепишіть будь-яке диктування"
           }
         }
       }
@@ -46847,157 +46895,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обучи"
+            "value": "Добави гласа ми"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naučit"
+            "value": "Přidat můj hlas"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oplær"
+            "value": "Tilføj min stemme"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beibringen"
+            "value": "Meine Stimme hinzufügen"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Εκμάθηση"
+            "value": "Προσθήκη της φωνής μου"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teach"
+            "value": "Add my voice"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enseñar"
+            "value": "Añadir mi voz"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Õpeta"
+            "value": "Lisa minu hääl"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opeta"
+            "value": "Lisää ääneni"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apprendre"
+            "value": "Ajouter ma voix"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לימוד"
+            "value": "הוספת הקול שלי"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nauči"
+            "value": "Dodaj moj glas"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tanítás"
+            "value": "Hangom hozzáadása"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insegna"
+            "value": "Aggiungi la mia voce"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mokyti"
+            "value": "Pridėti mano balsą"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mācīt"
+            "value": "Pievienot manu balsi"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Għallem"
+            "value": "Żid leħni"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leer stem"
+            "value": "Voeg mijn stem toe"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naucz"
+            "value": "Dodaj mój głos"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ensinar"
+            "value": "Adicionar minha voz"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Învățați"
+            "value": "Adăugați vocea mea"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обучить"
+            "value": "Добавить мой голос"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naučiť"
+            "value": "Pridať môj hlas"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nauči"
+            "value": "Dodaj moj glas"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lär in"
+            "value": "Lägg till min röst"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Навчити"
+            "value": "Додати мій голос"
           }
         }
       }
@@ -47007,157 +47055,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Научете Ramble да разпознава гласа ви."
+            "value": "Добавете гласа си."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naučte Ramble svůj hlas."
+            "value": "Přidejte svůj hlas."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lær Ramble din stemme."
+            "value": "Tilføj din stemme."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bring Ramble deine Stimme bei."
+            "value": "Füge deine Stimme hinzu."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Μάθετε στο Ramble τη φωνή σας."
+            "value": "Προσθέστε τη φωνή σας."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teach Ramble your voice."
+            "value": "Add your voice."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enseña tu voz a Ramble."
+            "value": "Añade tu voz."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Õpetage Ramble'ile oma häält."
+            "value": "Lisage oma hääl."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opeta Ramble tunnistamaan äänesi."
+            "value": "Lisää äänesi."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apprenez votre voix à Ramble."
+            "value": "Ajoutez votre voix."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מלמדים את Ramble להכיר את הקול שלך."
+            "value": "הוספת הקול שלך."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naučite Ramble prepoznati vaš glas."
+            "value": "Dodajte svoj glas."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tanítsa meg a hangját a Ramble-nek."
+            "value": "Adja hozzá a hangját."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insegna la tua voce a Ramble."
+            "value": "Aggiungi la tua voce."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Išmokykite Ramble atpažinti jūsų balsą."
+            "value": "Pridėkite savo balsą."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iemāciet Ramble savu balsi."
+            "value": "Pievienojiet savu balsi."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Għallem lil Ramble leħnek."
+            "value": "Żid leħnek."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leer Ramble jouw stem."
+            "value": "Voeg je stem toe."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naucz Ramble swojego głosu."
+            "value": "Dodaj swój głos."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ensine sua voz ao Ramble."
+            "value": "Adicione sua voz."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Învățați-l pe Ramble vocea dvs."
+            "value": "Adăugați-vă vocea."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Научите Ramble вашему голосу."
+            "value": "Добавьте свой голос."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naučte Ramble svoj hlas."
+            "value": "Pridajte svoj hlas."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naučite Ramble svojega glasu."
+            "value": "Dodajte svoj glas."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lär Ramble din röst."
+            "value": "Lägg till din röst."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Навчіть Ramble вашого голосу."
+            "value": "Додайте свій голос."
           }
         }
       }
@@ -47167,157 +47215,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обучи отново"
+            "value": "Прочети редовете отново"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naučit znovu"
+            "value": "Přečíst text znovu"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oplær igen"
+            "value": "Læs linjerne igen"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neu beibringen"
+            "value": "Zeilen noch einmal vorlesen"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Εκμάθηση ξανά"
+            "value": "Διάβασμα των γραμμών ξανά"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teach again"
+            "value": "Read the lines again"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enseñar de nuevo"
+            "value": "Leer las frases otra vez"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Õpeta uuesti"
+            "value": "Loe read uuesti ette"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opeta uudelleen"
+            "value": "Lue rivit uudelleen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réapprendre"
+            "value": "Relire les phrases"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לימוד מחדש"
+            "value": "לקרוא שוב את השורות"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nauči ponovno"
+            "value": "Pročitaj retke ponovno"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Újratanítás"
+            "value": "Sorok újbóli felolvasása"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insegna di nuovo"
+            "value": "Leggi di nuovo le frasi"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mokyti dar kartą"
+            "value": "Perskaityti eilutes dar kartą"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mācīt vēlreiz"
+            "value": "Nolasīt rindiņas vēlreiz"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erġa’ għallem"
+            "value": "Erġa’ aqra l-linji"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leer opnieuw"
+            "value": "Lees de regels opnieuw voor"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naucz ponownie"
+            "value": "Przeczytaj tekst ponownie"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ensinar de novo"
+            "value": "Ler as frases de novo"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Învățați din nou"
+            "value": "Citiți din nou rândurile"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обучить заново"
+            "value": "Прочитать строки заново"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naučiť znova"
+            "value": "Prečítať text znova"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nauči znova"
+            "value": "Znova preberi vrstice"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lär in igen"
+            "value": "Läs raderna igen"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Навчити знову"
+            "value": "Прочитати текст знову"
           }
         }
       }
@@ -47327,151 +47375,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Научете Ramble на гласа си веднъж. Voice Lock го познава на всеки микрофон."
+            "value": "Добавете гласа си веднъж. Работи с всеки микрофон."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hlas naučíte Ramble jen jednou. Voice Lock ho pozná na každém mikrofonu."
+            "value": "Přidejte svůj hlas jednou. Funguje s každým mikrofonem."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lær Ramble din stemme én gang. Voice Lock kender den på alle mikrofoner."
+            "value": "Tilføj din stemme én gang. Det virker med alle mikrofoner."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bring Ramble deine Stimme einmal bei. Voice Lock erkennt sie an jedem Mikrofon."
+            "value": "Füge deine Stimme einmal hinzu. Das reicht für jedes Mikrofon."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Μάθετε στο Ramble τη φωνή σας μία φορά. Το Voice Lock την αναγνωρίζει σε κάθε μικρόφωνο."
+            "value": "Προσθέστε τη φωνή σας μία φορά. Λειτουργεί με κάθε μικρόφωνο."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add your voice once. It works with every microphone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enseña tu voz a Ramble una sola vez. Voice Lock la reconoce en cualquier micrófono."
+            "value": "Añade tu voz una sola vez. Funciona con cualquier micrófono."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Õpetage Ramble'ile oma häält üks kord. Voice Lock tunneb selle ära igas mikrofonis."
+            "value": "Lisage oma hääl üks kord. See töötab iga mikrofoniga."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opeta äänesi kerran. Voice Lock tunnistaa sen kaikilla mikrofoneilla."
+            "value": "Lisää äänesi kerran. Se toimii kaikilla mikrofoneilla."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apprenez votre voix à Ramble une seule fois. Voice Lock la reconnaît sur tous les micros."
+            "value": "Ajoutez votre voix une seule fois. Cela fonctionne avec tous les micros."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מלמדים את Ramble את הקול שלך פעם אחת. Voice Lock מזהה אותו בכל מיקרופון."
+            "value": "מוסיפים את הקול שלך פעם אחת. זה עובד עם כל מיקרופון."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naučite Ramble svoj glas samo jednom. Voice Lock ga prepoznaje na svakom mikrofonu."
+            "value": "Dodajte svoj glas jednom. Vrijedi za svaki mikrofon."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elég egyszer megtanítania a hangját. A Voice Lock minden mikrofonon felismeri."
+            "value": "Elég egyszer hozzáadnia a hangját. Minden mikrofonnal működik."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insegna la tua voce a Ramble una volta sola. Voice Lock la riconosce su ogni microfono."
+            "value": "Aggiungi la tua voce una volta sola. Funziona con ogni microfono."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Išmokykite Ramble atpažinti jūsų balsą vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną."
+            "value": "Pridėkite savo balsą vieną kartą. Jis tinka visiems mikrofonams."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iemāciet Ramble savu balsi vienreiz. Voice Lock to pazīst jebkurā mikrofonā."
+            "value": "Pievienojiet savu balsi vienreiz. Tā darbojas ar jebkuru mikrofonu."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Għallem lil Ramble leħnek darba biss. Voice Lock jagħrfu fuq kull mikrofonu."
+            "value": "Żid leħnek darba biss. Jaħdem ma’ kull mikrofonu."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leer Ramble je stem één keer. Voice Lock herkent die op elke microfoon."
+            "value": "Voeg je stem één keer toe. Het werkt met elke microfoon."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naucz Ramble swojego głosu raz. Voice Lock rozpozna go na każdym mikrofonie."
+            "value": "Dodaj swój głos raz. Działa z każdym mikrofonem."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ensine sua voz ao Ramble uma única vez. O Voice Lock a reconhece em qualquer microfone."
+            "value": "Adicione sua voz uma única vez. Funciona com qualquer microfone."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Învățați-l pe Ramble vocea dvs. o singură dată. Voice Lock o recunoaște la orice microfon."
+            "value": "Adăugați-vă vocea o singură dată. Funcționează cu orice microfon."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обучите Ramble своему голосу один раз. Voice Lock узнаёт его на любом микрофоне."
+            "value": "Добавьте свой голос один раз. Он подойдёт к любому микрофону."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hlas naučíte Ramble len raz. Voice Lock ho spozná na každom mikrofóne."
+            "value": "Pridajte svoj hlas raz. Funguje s každým mikrofónom."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naučite Ramble svojega glasu samo enkrat. Voice Lock ga prepozna na vsakem mikrofonu."
+            "value": "Svoj glas dodajte enkrat. Deluje z vsakim mikrofonom."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lär Ramble din röst en gång. Voice Lock känner igen den i alla mikrofoner."
+            "value": "Lägg till din röst en gång. Det fungerar med alla mikrofoner."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Навчіть Ramble свого голосу один раз. Voice Lock упізнає його на будь-якому мікрофоні."
+            "value": "Додайте свій голос один раз. Працює з будь-яким мікрофоном."
           }
         }
       }
@@ -47943,13 +47997,13 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Текстът е скрит. Докоснете диктовка, за да я прочетете, или окото, за да покажете всички."
+            "value": "Текстът е скрит. Докоснете диктовка, за да я прочетете, или окото, за да се покаже всичко."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text je zakrytý. Klepnutím na diktování si ho přečtete, klepnutím na oko zobrazíte všechna."
+            "value": "Text je skrytý. Klepnutím na diktování si ho přečtete, klepnutím na oko zobrazíte všechna."
           }
         },
         "da": {
@@ -47961,19 +48015,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text ist verdeckt. Tippe auf ein Diktat zum Lesen oder auf das Auge für alle."
+            "value": "Text ist ausgeblendet. Tippe auf ein Diktat, um es zu lesen, oder auf das Auge, um alles zu sehen."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το κείμενο είναι καλυμμένο. Πατήστε μια υπαγόρευση για ανάγνωση ή το μάτι για όλες."
+            "value": "Το κείμενο είναι κρυμμένο. Πατήστε μια υπαγόρευση για να τη διαβάσετε ή το μάτι για να εμφανιστούν όλες."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text is covered. Tap a dictation to read it, or the eye to show all."
+            "value": "Text is hidden. Tap a dictation to read it, or the eye to show all."
           }
         },
         "es": {
@@ -47985,85 +48039,85 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst on kaetud. Lugemiseks puudutage dikteerimist või kõigi näitamiseks silma."
+            "value": "Tekst on peidetud. Lugemiseks puudutage dikteerimist või kõigi näitamiseks silma."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teksti on peitetty. Lue sanelu napauttamalla sitä tai näytä kaikki silmästä."
+            "value": "Teksti on piilossa. Lue sanelu napauttamalla sitä tai näytä kaikki napauttamalla silmää."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le texte est masqué. Touchez une dictée pour la lire ou l’œil pour tout afficher."
+            "value": "Le texte est masqué. Touchez une dictée pour la lire, ou l’œil pour tout afficher."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הטקסט מכוסה. הקשה על הכתבה פותחת אותה לקריאה, והקשה על העין מציגה הכול."
+            "value": "הטקסט מוסתר. הקשה על הכתבה פותחת אותה לקריאה, והקשה על העין מציגה הכול."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst je skriven. Dodirnite diktat za čitanje ili oko za prikaz svih."
+            "value": "Tekst je skriven. Dodirnite diktat da biste ga pročitali ili oko da se sve prikaže."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szöveg el van takarva. Koppintson egy diktálásra az olvasáshoz, vagy a szemre az összeshez."
+            "value": "A szöveg el van rejtve. Koppintson egy diktálásra, hogy elolvassa, vagy a szemre, hogy mindet lássa."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il testo è coperto. Tocca una dettatura per leggerla o l’occhio per mostrarle tutte."
+            "value": "Il testo è nascosto. Tocca una dettatura per leggerla o l’occhio per mostrarle tutte."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekstas uždengtas. Bakstelėkite diktavimą, kad jį perskaitytumėte, arba akį, kad matytumėte visus."
+            "value": "Tekstas paslėptas. Bakstelėkite diktavimą, kad jį perskaitytumėte, arba akį, kad matytumėte visus."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teksts ir aizsegts. Pieskarieties diktātam, lai to lasītu, vai acij, lai rādītu visus."
+            "value": "Teksts ir paslēpts. Pieskarieties diktātam, lai to izlasītu, vai acij, lai rādītu visus."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "It-test hu mgħotti. Agħfas dettatura biex taqraha, jew l-għajn biex turi kollox."
+            "value": "It-test huwa moħbi. Agħfas dettatura biex taqraha, jew l-għajn biex turi kollox."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst is afgedekt. Tik op een dictaat om het te lezen of op het oog om alles te tonen."
+            "value": "Tekst is verborgen. Tik op een dictaat om het te lezen, of op het oog om alles te tonen."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst jest zakryty. Stuknij w dyktowanie, aby je przeczytać, lub w oko, aby pokazać wszystkie."
+            "value": "Tekst jest ukryty. Stuknij w dyktowanie, aby je przeczytać, lub w oko, aby pokazać wszystkie."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O texto está coberto. Toque em um ditado para ler ou no olho para mostrar todos."
+            "value": "O texto está oculto. Toque em um ditado para ler ou no olho para mostrar todos."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Textul este acoperit. Atingeți o dictare pentru a o citi sau ochiul pentru a afișa tot."
+            "value": "Textul este ascuns. Atingeți o dictare pentru a o citi sau ochiul pentru a afișa tot."
           }
         },
         "ru": {
@@ -48075,13 +48129,13 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text je zakrytý. Klepnutím na diktát si ho prečítate, klepnutím na oko zobrazíte všetky."
+            "value": "Text je skrytý. Klepnutím na diktát si ho prečítate, klepnutím na oko zobrazíte všetky."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Besedilo je skrito. Tapnite narek za branje ali oko za prikaz vseh."
+            "value": "Besedilo je skrito. Tapnite narek, da ga preberete, ali oko, da se prikaže vse."
           }
         },
         "sv": {
@@ -48109,61 +48163,61 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text zůstává zakrytý, dokud si ho nevyžádáte."
+            "value": "Text zůstává skrytý, dokud si ho nevyžádáte."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teksten forbliver skjult, indtil du beder om den."
+            "value": "Teksten er skjult, indtil du beder om den."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text bleibt verdeckt, bis du ihn aufdeckst."
+            "value": "Text bleibt ausgeblendet, bis du ihn sehen willst."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το κείμενο μένει καλυμμένο μέχρι να το ζητήσετε."
+            "value": "Το κείμενο μένει κρυμμένο μέχρι να το ζητήσετε."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text stays covered until you ask for it."
+            "value": "Text stays hidden until you ask for it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El texto permanece oculto hasta que lo pides."
+            "value": "El texto permanece oculto hasta que pides verlo."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst jääb kaetuks, kuni seda küsite."
+            "value": "Tekst jääb peidetuks, kuni soovite seda näha."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teksti pysyy peitettynä, kunnes pyydät sitä."
+            "value": "Teksti pysyy piilossa, kunnes haluat nähdä sen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le texte reste masqué tant que vous ne le demandez pas."
+            "value": "Le texte reste masqué tant que vous ne demandez pas à le voir."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הטקסט נשאר מכוסה עד שמבקשים לראות אותו."
+            "value": "הטקסט נשאר מוסתר עד שמבקשים לראות אותו."
           }
         },
         "hr": {
@@ -48175,55 +48229,55 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szöveg takarva marad, amíg meg nem jeleníti."
+            "value": "A szöveg rejtve marad, amíg meg nem jeleníti."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il testo resta coperto finché non lo richiedi."
+            "value": "Il testo resta nascosto finché non chiedi di vederlo."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekstas lieka uždengtas, kol jo nepaprašote."
+            "value": "Tekstas lieka paslėptas, kol panorėsite jį pamatyti."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teksts paliek aizsegts, līdz to pieprasāt."
+            "value": "Teksts paliek paslēpts, līdz vēlaties to redzēt."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "It-test jibqa’ mgħotti sakemm titolbu."
+            "value": "It-test jibqa’ moħbi sakemm titolbu."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst blijft afgedekt tot je erom vraagt."
+            "value": "Tekst blijft verborgen tot jij hem wilt zien."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst pozostaje zakryty, dopóki o niego nie poprosisz."
+            "value": "Tekst pozostaje ukryty, dopóki o niego nie poprosisz."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O texto fica coberto até você pedir para ver."
+            "value": "O texto fica oculto até você pedir para ver."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Textul rămâne acoperit până când îl cereți."
+            "value": "Textul rămâne ascuns până când îl cereți."
           }
         },
         "ru": {
@@ -48235,7 +48289,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text zostáva zakrytý, kým oň nepožiadate."
+            "value": "Text zostáva skrytý, kým oň nepožiadate."
           }
         },
         "sl": {
@@ -52741,151 +52795,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Мислете на глас в шумна стая."
+            "value": "Говорете, вместо да пишете."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Přemýšlejte nahlas i v hlučné místnosti."
+            "value": "Mluvte místo psaní."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tænk højt i et støjende rum."
+            "value": "Tal i stedet for at skrive."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denk laut, auch in einem lauten Raum."
+            "value": "Sprechen statt tippen."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Σκεφτείτε δυνατά σε ένα θορυβώδες δωμάτιο."
+            "value": "Μιλήστε αντί να πληκτρολογείτε."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talk instead of typing."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Piensa en voz alta en un lugar ruidoso."
+            "value": "Habla en vez de escribir."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mõelge valjusti lärmakas ruumis."
+            "value": "Rääkige, ärge tippige."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajattele ääneen meluisassa huoneessa."
+            "value": "Puhu, älä näppäile."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pensez à voix haute dans un endroit bruyant."
+            "value": "Parlez au lieu de taper."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחשוב בקול בחדר רועש."
+            "value": "לדבר במקום להקליד."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Razmišljajte naglas u bučnoj prostoriji."
+            "value": "Govorite umjesto da tipkate."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gondolkodjon hangosan egy zajos szobában."
+            "value": "Gépelés helyett beszéljen."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pensa ad alta voce in una stanza rumorosa."
+            "value": "Parla invece di scrivere."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mąstykite garsiai triukšmingoje patalpoje."
+            "value": "Kalbėkite, užuot rašę."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domājiet skaļi trokšņainā telpā."
+            "value": "Runājiet, nevis rakstiet."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aħseb b’leħen għoli f’kamra storbjuża."
+            "value": "Tkellem minflok tittajpja."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denk hardop in een rumoerige ruimte."
+            "value": "Praten in plaats van typen."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Myśl na głos w głośnym pokoju."
+            "value": "Mów zamiast pisać."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pense em voz alta em uma sala barulhenta."
+            "value": "Fale em vez de digitar."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gândiți cu voce tare într-o încăpere zgomotoasă."
+            "value": "Vorbiți în loc să tastați."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Думайте вслух даже в шумной комнате."
+            "value": "Говорите вместо того, чтобы печатать."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Premýšľajte nahlas aj v hlučnej miestnosti."
+            "value": "Hovorte namiesto písania."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Razmišljajte na glas v hrupnem prostoru."
+            "value": "Govorite, namesto da tipkate."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tänk högt i ett bullrigt rum."
+            "value": "Prata i stället för att skriva."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Думайте вголос у шумній кімнаті."
+            "value": "Говоріть, а не друкуйте."
           }
         }
       }
@@ -55999,151 +56059,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Само аз"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Jen já"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Kun mig"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Nur ich"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Μόνο εγώ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only me"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Solo yo"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Ainult mina"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Vain minä"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Moi seulement"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "רק אני"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Samo ja"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Csak én"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Solo io"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Tik aš"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Tikai es"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Jien biss"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Alleen ik"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Tylko ja"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Só eu"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Doar eu"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Только я"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Len ja"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Samo jaz"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Bara jag"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock"
+            "value": "Тільки я"
           }
         }
       }
@@ -56153,157 +56219,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock е включен."
+            "value": "„Само аз“ е включено."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock je zapnutý."
+            "value": "„Jen já“ je zapnuto."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock er slået til."
+            "value": "»Kun mig« er slået til."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock ist an."
+            "value": "„Nur ich“ ist an."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το Voice Lock είναι ενεργό."
+            "value": "Το «Μόνο εγώ» είναι ενεργό."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock is on."
+            "value": "“Only me” is on."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock está activado."
+            "value": "«Solo yo» está activado."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock on sees."
+            "value": "„Ainult mina“ on sees."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock on päällä."
+            "value": "”Vain minä” on päällä."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock est activé."
+            "value": "« Moi seulement » est activé."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "‏Voice Lock פעיל."
+            "value": "״רק אני״ פועל."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock je uključen."
+            "value": "„Samo ja” je uključeno."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Voice Lock be van kapcsolva."
+            "value": "A „Csak én” be van kapcsolva."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock è attivo."
+            "value": "“Solo io” è attivo."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock įjungtas."
+            "value": "„Tik aš“ įjungta."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock ir ieslēgts."
+            "value": "„Tikai es” ir ieslēgts."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock huwa mixgħul."
+            "value": "“Jien biss” huwa mixgħul."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock staat aan."
+            "value": "“Alleen ik” staat aan."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock jest włączony."
+            "value": "„Tylko ja” jest włączone."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Voice Lock está ativado."
+            "value": "“Só eu” está ativado."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock este pornit."
+            "value": "„Doar eu” este activat."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock включён."
+            "value": "«Только я» включено."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock je zapnutý."
+            "value": "„Len ja“ je zapnuté."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock je vklopljen."
+            "value": "»Samo jaz« je vklopljeno."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock är på."
+            "value": "”Bara jag” är på."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock увімкнено."
+            "value": "«Тільки я» увімкнено."
           }
         }
       }
@@ -56313,151 +56379,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock не е достъпен. Проверете го в Настройки."
+            "value": "„Само аз“ не работи в момента. Вижте в Настройки."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock není dostupný. Zkontrolujte ho v Nastavení."
+            "value": "„Jen já“ teď nefunguje. Podívejte se na to v Nastavení."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock er ikke tilgængelig. Tjek den i Indstillinger."
+            "value": "»Kun mig« virker ikke lige nu. Se på det i Indstillinger."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock ist nicht verfügbar. Prüfe es in den Einstellungen."
+            "value": "„Nur ich“ funktioniert gerade nicht. Sieh in den Einstellungen nach."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το Voice Lock δεν είναι διαθέσιμο. Ελέγξτε το στις Ρυθμίσεις."
+            "value": "Το «Μόνο εγώ» δεν λειτουργεί αυτή τη στιγμή. Δείτε το στις Ρυθμίσεις."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Only me” doesn’t work right now. Look at it in Settings."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock no está disponible. Revísalo en Ajustes."
+            "value": "«Solo yo» no funciona en este momento. Revísalo en Ajustes."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock pole saadaval. Kontrollige seda seadetes."
+            "value": "„Ainult mina“ ei tööta praegu. Vaadake seda seadetes."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock ei ole käytettävissä. Tarkista se asetuksista."
+            "value": "”Vain minä” ei toimi juuri nyt. Tarkista se asetuksista."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock n’est pas disponible. Vérifiez-le dans Réglages."
+            "value": "« Moi seulement » ne fonctionne pas pour le moment. Vérifiez-le dans Réglages."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "‏Voice Lock לא זמין. כדאי לבדוק אותו בהגדרות."
+            "value": "״רק אני״ לא עובד כרגע. כדאי לבדוק אותו בהגדרות."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock nije dostupan. Provjerite ga u Postavkama."
+            "value": "„Samo ja” sada ne radi. Pogledajte u Postavkama."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Voice Lock nem érhető el. Ellenőrizze a Beállításokban."
+            "value": "A „Csak én” most nem működik. Nézze meg a Beállításokban."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock non è disponibile. Controllalo in Impostazioni."
+            "value": "“Solo io” al momento non funziona. Controllalo in Impostazioni."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock nepasiekiamas. Patikrinkite jį Nustatymuose."
+            "value": "„Tik aš“ dabar neveikia. Patikrinkite tai Nustatymuose."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock nav pieejams. Pārbaudiet to iestatījumos."
+            "value": "„Tikai es” pašlaik nedarbojas. Pārbaudiet to iestatījumos."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock mhux disponibbli. Iċċekkjah fl-Issettjar."
+            "value": "“Jien biss” bħalissa mhux qed jaħdem. Iċċekkjah fl-Issettjar."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock is niet beschikbaar. Controleer Voice Lock in Instellingen."
+            "value": "“Alleen ik” werkt nu niet. Kijk ernaar in Instellingen."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock jest niedostępny. Sprawdź go w Ustawieniach."
+            "value": "„Tylko ja” teraz nie działa. Sprawdź to w Ustawieniach."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Voice Lock não está disponível. Verifique nos Ajustes."
+            "value": "“Só eu” não está funcionando agora. Verifique nos Ajustes."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock nu este disponibil. Verificați-l în Configurări."
+            "value": "„Doar eu” nu funcționează acum. Verificați în Configurări."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock недоступен. Проверьте его в Настройках."
+            "value": "«Только я» сейчас не работает. Загляните в Настройки."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock nie je dostupný. Skontrolujte ho v Nastaveniach."
+            "value": "„Len ja“ teraz nefunguje. Pozrite sa na to v Nastaveniach."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock ni na voljo. Preverite ga v Nastavitvah."
+            "value": "»Samo jaz« trenutno ne deluje. Poglejte v Nastavitve."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock är inte tillgängligt. Kontrollera det i Inställningar."
+            "value": "”Bara jag” fungerar inte just nu. Titta på det i Inställningar."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock недоступний. Перевірте його в Параметрах."
+            "value": "«Тільки я» зараз не працює. Перевірте це в Параметрах."
           }
         }
       }
@@ -56467,151 +56539,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock се изключва, докато не обучите Ramble отново."
+            "value": "Ramble отново ще пише какво казват всички, докато не добавите пак гласа си."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock bude vypnutý, dokud Ramble znovu nenaučíte svůj hlas."
+            "value": "Ramble pak bude zase zapisovat, co říkají všichni, dokud svůj hlas znovu nepřidáte."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock slås fra, indtil du lærer Ramble din stemme igen."
+            "value": "Så skriver Ramble igen, hvad alle siger, indtil du tilføjer din stemme på ny."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock bleibt aus, bis du Ramble deine Stimme erneut beibringst."
+            "value": "Ramble schreibt dann wieder auf, was alle sagen, bis du deine Stimme neu hinzufügst."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το Voice Lock απενεργοποιείται μέχρι να μάθετε ξανά στο Ramble τη φωνή σας."
+            "value": "Το Ramble θα γράφει ξανά όσα λένε όλοι, μέχρι να προσθέσετε πάλι τη φωνή σας."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble then goes back to writing down what everyone says, until you add your voice again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock se desactiva hasta que vuelvas a enseñar tu voz a Ramble."
+            "value": "Ramble volverá a escribir lo que digan todos, hasta que añadas tu voz otra vez."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock on väljas, kuni õpetate Ramble'ile oma hääle uuesti selgeks."
+            "value": "Pärast seda kirjutab Ramble jälle üles kõigi jutu, kuni lisate oma hääle uuesti."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock on pois päältä, kunnes opetat äänesi Ramblelle uudelleen."
+            "value": "Sen jälkeen Ramble kirjoittaa taas kaikkien puheen, kunnes lisäät äänesi uudelleen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock se désactive jusqu’à ce que vous appreniez à nouveau votre voix à Ramble."
+            "value": "Ramble écrira de nouveau ce que tout le monde dit, jusqu’à ce que vous ajoutiez encore une fois votre voix."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עד ללימוד מחדש, Voice Lock יהיה כבוי."
+            "value": "אחרי זה Ramble יכתוב שוב את מה שכולם אומרים, עד שהקול שלך יתווסף מחדש."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock bit će isključen dok Ramble ponovno ne nauči vaš glas."
+            "value": "Ramble će opet zapisivati što svi govore, dok ponovno ne dodate svoj glas."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Voice Lock kikapcsol, amíg újra meg nem tanítja a Ramble-nek a hangját."
+            "value": "A Ramble ezután újra mindenki szavait leírja, amíg ismét hozzá nem adja a hangját."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock si disattiva finché non insegni di nuovo la tua voce a Ramble."
+            "value": "Ramble scriverà di nuovo quello che dicono tutti, finché non aggiungi un’altra volta la tua voce."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock bus išjungtas, kol vėl neišmokysite Ramble atpažinti jūsų balso."
+            "value": "Tada Ramble vėl užrašys, ką sako visi, kol iš naujo pridėsite savo balsą."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock būs izslēgts, līdz atkal iemācīsiet Ramble savu balsi."
+            "value": "Pēc tam Ramble atkal pierakstīs visu cilvēku teikto, līdz vēlreiz pievienosiet savu balsi."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock jintefa sakemm terġa’ tgħallem lil Ramble."
+            "value": "Imbagħad Ramble jerġa’ jikteb dak li jgħid kulħadd, sakemm terġa’ żżid leħnek."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock gaat uit totdat je Ramble je stem opnieuw leert."
+            "value": "Ramble schrijft dan weer op wat iedereen zegt, tot je je stem opnieuw toevoegt."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock będzie wyłączony, dopóki ponownie nie nauczysz Ramble swojego głosu."
+            "value": "Ramble będzie znów zapisywać słowa wszystkich, dopóki ponownie nie dodasz swojego głosu."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Voice Lock fica desativado até você ensinar sua voz ao Ramble de novo."
+            "value": "O Ramble volta a escrever o que todos dizem, até você adicionar sua voz de novo."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock se oprește până când îl învățați din nou pe Ramble vocea dvs."
+            "value": "Ramble va scrie din nou ce spune toată lumea, până când vă adăugați iar vocea."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock будет выключен, пока вы снова не научите Ramble узнавать ваш голос."
+            "value": "После этого Ramble снова будет записывать слова всех вокруг, пока вы не добавите свой голос ещё раз."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock bude vypnutý, kým Ramble znova nenaučíte svoj hlas."
+            "value": "Ramble potom bude znova zapisovať, čo hovoria všetci, kým svoj hlas opäť nepridáte."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock bo izklopljen, dokler Ramble znova ne naučite svojega glasu."
+            "value": "Ramble bo spet zapisoval, kar povejo vsi, dokler znova ne dodate svojega glasu."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock stängs av tills du lär Ramble din röst igen."
+            "value": "Då skriver Ramble ned vad alla säger igen, tills du lägger till din röst på nytt."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock буде вимкнено, доки ви знову не навчите Ramble впізнавати ваш голос."
+            "value": "Тоді Ramble знову записуватиме слова всіх, доки ви ще раз не додасте свій голос."
           }
         }
       }

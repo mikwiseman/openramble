@@ -1543,7 +1543,7 @@ struct OverlayView: View {
     private func reveals(_ waiting: WaitingWords) -> Bool { choseToReveal ?? waiting.isGuess }
 
     private func coverButton(_ waiting: WaitingWords) -> some View {
-        Button(reveals(waiting) ? L10n.tr("Cover") : L10n.tr("Show")) {
+        Button(reveals(waiting) ? L10n.tr("Hide") : L10n.tr("Show")) {
             choseToReveal = !reveals(waiting)
             showsAllWaitingWords = false
         }

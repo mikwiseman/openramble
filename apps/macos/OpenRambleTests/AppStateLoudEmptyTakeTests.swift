@@ -39,12 +39,12 @@ final class AppStateLoudEmptyTakeTests: XCTestCase {
         let session = DictationSessionID()
         let notice = DictationNotice(
             kind: .info,
-            message: L10n.tr("Too loud to be sure. Your recording is in History."),
+            message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
             wordsDidNotLand: false,
             readAgainSession: session
         )
         let content = OverlayContent.make(state: .idle, notice: notice, elapsed: 0)
-        XCTAssertEqual(content.title, "Too loud to be sure. Your recording is in History.")
+        XCTAssertEqual(content.title, "Too noisy to be sure what you said. The recording is in Ramble.")
         XCTAssertEqual(content.noticeActionTitle, "Read it again")
         XCTAssertEqual(content.tone, .info)
         XCTAssertNil(content.glyph)
@@ -52,7 +52,7 @@ final class AppStateLoudEmptyTakeTests: XCTestCase {
         XCTAssertTrue(content.usesPanel)
         XCTAssertEqual(
             content.voice,
-            .speech("Too loud to be sure. Your recording is in History.", urgent: false)
+            .speech("Too noisy to be sure what you said. The recording is in Ramble.", urgent: false)
         )
 
         // Clicking "Read it again" fires the action once and closes the card.
@@ -78,7 +78,7 @@ final class AppStateLoudEmptyTakeTests: XCTestCase {
         let overlay = DictationOverlay(announcer: FakeAnnouncer(), noticeDuration: .milliseconds(120))
         let notice = DictationNotice(
             kind: .info,
-            message: L10n.tr("Too loud to be sure. Your recording is in History."),
+            message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
             wordsDidNotLand: false,
             readAgainSession: DictationSessionID()
         )
@@ -655,7 +655,7 @@ final class AppStateLoudEmptyTakeTests: XCTestCase {
         let session = DictationSessionID()
         let notice = DictationNotice(
             kind: .info,
-            message: L10n.tr("Too loud to be sure. Your recording is in History."),
+            message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
             wordsDidNotLand: false,
             readAgainSession: session
         )

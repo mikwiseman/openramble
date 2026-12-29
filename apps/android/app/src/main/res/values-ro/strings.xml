@@ -117,7 +117,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Încăperi zgomotoase</string>
-    <string name="guide_noisy_body">Vorbiți împreună cu alții? Lăsați Voice Lock dezactivat. Când dictați fără alte persoane, lăsați-l să vă învețe vocea din 12 secunde de vorbire.</string>
+    <string name="guide_noisy_body">Vorbesc alții în jurul dvs.? Activați „Doar eu” și adăugați-vă vocea: citiți cu voce tare 12 secunde. Pentru o discuție cu alții, lăsați opțiunea dezactivată.</string>
     <string name="guide_on_phone_title">Totul se întâmplă pe acest telefon</string>
     <string name="guide_on_phone_body">Ramble transformă vorbirea în text pe acest telefon. După ce descărcați modelul o singură dată, funcționează și în modul avion.</string>
     <string name="guide_keyboard_title">Tastatură vocală în orice aplicație</string>
@@ -133,7 +133,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Continuați</string>
     <string name="first_run_step">Pasul %1$d din %2$d</string>
-    <string name="first_run_motto">Gândiți cu voce tare într-o încăpere zgomotoasă.</string>
+    <string name="first_run_motto">Vorbiți în loc să tastați.</string>
     <string name="first_run_subtitle">Rulează pe acest telefon. Nu este necesară conexiunea.</string>
     <string name="first_run_privacy">Sunetul rămâne pe acest telefon.</string>
     <string name="first_run_get_started">Începeți</string>
@@ -193,40 +193,40 @@
     <string name="notification_channel_recording">Ascultare</string>
     <string name="notification_recording_title">Ascult</string>
     <string name="notification_recording_text">Nimic nu părăsește acest telefon.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock este pornit. Nimic nu părăsește acest telefon.</string>
+    <string name="notification_recording_text_voice_lock">„Doar eu” este activat. Nimic nu părăsește acest telefon.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock a omis o altă voce.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Se concentrează pe vocea dvs. Dezactivați-l ca să vorbiți împreună cu alții.</string>
+    <string name="notice_voice_lock_ignored">Ramble a omis o altă voce.</string>
+    <string name="settings_voice_lock">Doar eu</string>
+    <string name="settings_voice_lock_note">Omite cea mai mare parte din ce spun alții. Dezactivați opțiunea pentru o discuție cu alții.</string>
     <string name="settings_voice_lock_learning">Vă învață vocea: %1$d din 12 secunde.</string>
-    <string name="settings_voice_lock_once">Învățați-l pe Ramble vocea dvs. o singură dată. Voice Lock o recunoaște la orice microfon.</string>
+    <string name="settings_voice_lock_once">Adăugați-vă vocea o singură dată. Funcționează cu orice microfon.</string>
     <string name="settings_voice_lock_known">Vă cunoaște vocea</string>
-    <string name="settings_voice_lock_unreadable">Ramble nu poate citi profilul dvs. vocal. Învățați-l din nou vocea dvs.</string>
-    <string name="settings_voice_lock_reset">Ștergeți profilul vocal</string>
-    <string name="settings_voice_lock_reset_title">Ștergeți profilul dvs. vocal?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock se oprește până când îl învățați din nou pe Ramble vocea dvs.</string>
+    <string name="settings_voice_lock_unreadable">Ramble nu vă poate citi vocea salvată. Adăugați-o din nou.</string>
+    <string name="settings_voice_lock_reset">Ștergeți vocea mea</string>
+    <string name="settings_voice_lock_reset_title">Ștergeți vocea dvs. din Ramble?</string>
+    <string name="settings_voice_lock_reset_body">Ramble va scrie din nou ce spune toată lumea, până când vă adăugați iar vocea.</string>
     <string name="settings_block_screenshots">Blocați capturile de ecran</string>
     <string name="settings_block_screenshots_note">Ascunde și conținutul Ramble în lista aplicațiilor recente.</string>
     <string name="notice_discarded">Eliminată</string>
     <string name="stage_headline">Atingeți și vorbiți.</string>
     <string name="stage_tap_to_finish">Atingeți pentru a termina</string>
-    <string name="stage_everyone">Toți cei de aici</string>
+    <string name="stage_everyone">Toată lumea</string>
     <string name="stage_only_me">Doar eu</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Doar eu</string>
     <string name="stage_copied_seconds">Copiat · %1$d s</string>
     <string name="stage_done_seconds">Gata · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock a omis o altă voce.</string>
+    <string name="stage_voice_lock_partial">Ramble a omis o altă voce.</string>
     <string name="history_title">Istoric</string>
-    <string name="history_cover_note">Textul este acoperit. Atingeți o dictare pentru a o citi sau ochiul pentru a afișa tot.</string>
+    <string name="history_cover_note">Textul este ascuns. Atingeți o dictare pentru a o citi sau ochiul pentru a afișa tot.</string>
     <string name="history_show_text">Afișați textul</string>
-    <string name="history_cover_text">Acoperiți textul</string>
-    <string name="history_covered_label">Dictare acoperită</string>
+    <string name="history_cover_text">Ascundeți textul</string>
+    <string name="history_covered_label">Dictare ascunsă</string>
     <string name="history_another_voice">Altă voce</string>
     <string name="history_until_closed">Rămâne aici doar până când închideți Ramble.</string>
     <string name="settings_show_words">Afișați cuvintele în timp ce vorbesc</string>
     <string name="settings_show_words_note">Cuvintele acestei dictări pe măsură ce le spuneți.</string>
-    <string name="settings_cover_history">Acoperiți textul în Istoric</string>
-    <string name="settings_cover_history_note">Textul rămâne acoperit până când îl cereți.</string>
+    <string name="settings_cover_history">Ascundeți textul în Istoric</string>
+    <string name="settings_cover_history_note">Textul rămâne ascuns până când îl cereți.</string>
     <string name="settings_keep_dictations">Păstrați dictările</string>
     <string name="keep_forever">Permanent</string>
     <string name="keep_30d">30 de zile</string>
@@ -235,12 +235,12 @@
     <string name="keep_never">Niciodată</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Învățați-l pe Ramble vocea dvs.</string>
+    <string name="teach_title">Adăugați-vă vocea.</string>
     <string name="teach_body">Într-un loc liniștit, citiți cu voce tare până înregistrați 12 secunde de vorbire.</string>
     <string name="teach_start">Începeți</string>
     <string name="teach_read_aloud">Citiți cu voce tare</string>
     <string name="teach_skip">Nu acum</string>
-    <string name="teach_done">Voice Lock este pornit.</string>
+    <string name="teach_done">„Doar eu” este activat.</string>
     <string name="teach_line_1">Aparatele de cafea, birourile deschise și trenurile nu mă deranjează deloc.</string>
     <string name="teach_line_2">Eu vorbesc, Ramble scrie, iar zgomotul din cameră rămâne afară.</string>
     <string name="teach_line_3">Aceasta este vocea mea într-o zi obișnuită, într-un ritm obișnuit.</string>
@@ -251,12 +251,12 @@
     <string name="teach_silence">Ramble nu vă aude. Verificați microfonul.</string>
     <string name="teach_mic_denied">Microfonul este oprit pentru Ramble.</string>
     <string name="teach_mic_missing">Ramble nu găsește niciun microfon.</string>
-    <string name="settings_voice_lock_teach">Învățați</string>
-    <string name="settings_voice_lock_teach_again">Învățați din nou</string>
-    <string name="settings_voice_lock_getting_ready">Se pregătește Voice Lock…</string>
+    <string name="settings_voice_lock_teach">Adăugați vocea mea</string>
+    <string name="settings_voice_lock_teach_again">Citiți din nou rândurile</string>
+    <string name="settings_voice_lock_getting_ready">Se pregătește „Doar eu”…</string>
     <string name="teach_counter">%1$d din 12 s</string>
     <string name="teach_phone_mic">Microfonul telefonului</string>
-    <string name="teach_privacy">Profilul dvs. vocal are aproximativ 1 KB. Rămâne pe acest telefon și îl puteți șterge din Setări.</string>
+    <string name="teach_privacy">Ce învață Ramble despre vocea dvs. rămâne pe acest telefon. Puteți șterge totul din Setări.</string>
     <string name="action_download">Descărcați</string>
     <string name="first_run_almost_ready">Aproape gata</string>
     <string name="first_run_see_all">Vedeți tot ce poate face Ramble</string>
@@ -285,7 +285,7 @@
     <string name="stats_title">Cifrele dvs.</string>
     <string name="take_parts">Părți: %1$d</string>
     <string name="shape_note">Textul original nu se schimbă.</string>
-    <string name="shape_title">Transformați</string>
+    <string name="shape_title">Rescrieți</string>
     <string name="shape_original">Original</string>
     <string name="shape_bullets">Listă</string>
     <string name="shape_email">E-mail</string>

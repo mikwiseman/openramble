@@ -22,7 +22,7 @@ struct KeepRow: View {
     /// distinction between history and recovery visible on the row.
     private var recoveryHint: String {
         L10n.mac(
-            "Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder."
+            "Sound without text can stay until you quit. Unfinished dictations wait in Recovered Recordings. Ramble deletes them after 7 days, or the first time it opens after that."
         )
     }
 
@@ -41,7 +41,7 @@ struct KeepRow: View {
             }
         }
         .confirmationDialog(
-            asked == .never ? L10n.tr("Delete all dictation history?") : L10n.mac("Delete older dictations?"),
+            asked == .never ? L10n.tr("Delete all dictations?") : L10n.mac("Delete older dictations?"),
             isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } }),
             titleVisibility: .visible,
             presenting: asked
@@ -86,7 +86,7 @@ struct KeepRow: View {
 
 // MARK: - Everything I have said
 
-/// Items in the "Everything I have said" menu, shared with Settings search.
+/// Items in the "My dictations on this Mac" menu, shared with Settings search.
 enum EverythingChoice: CaseIterable, Sendable {
     case onThisMac
     case showInFinder
@@ -95,7 +95,7 @@ enum EverythingChoice: CaseIterable, Sendable {
 
     func title(language: AppLanguage? = nil) -> String {
         switch self {
-        case .onThisMac: L10n.mac("On this Mac", language: language)
+        case .onThisMac: L10n.mac("Export or delete", language: language)
         case .showInFinder: L10n.tr("Show in Finder", language: language)
         case .export: L10n.tr("Export…", language: language)
         case .deleteAll: L10n.tr("Delete all…", language: language)
@@ -110,10 +110,10 @@ struct EverythingRow: View {
 
     var body: some View {
         let errorHint = state.problem(of: .deleteAllHistory)
-            ?? (state.historyClearFailed ? L10n.tr("Couldn’t delete the history.") : problem)
+            ?? (state.historyClearFailed ? L10n.tr("Couldn’t delete your dictations.") : problem)
         let hint = errorHint ?? (state.lessons != nil || state.personalModel.directory != nil
-            ? L10n.mac("Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay.")
-            : L10n.mac("Your voice profile, separate recordings, imported files, statistics and dictionary stay."))
+            ? L10n.mac("Your recordings, imported files, numbers, dictionary and voice stay, and so does what Ramble learned from your dictations.")
+            : L10n.mac("Your recordings, imported files, numbers, dictionary and voice stay."))
         SettingRow(title: Setting.everything.title, hint: hint) {
             if state.isClearingHistory {
                 WritingSign().accessibilityLabel(L10n.tr("Working"))
@@ -132,7 +132,7 @@ struct EverythingRow: View {
         }
         .saysAloud(errorHint)
         .confirmationDialog(
-            L10n.tr("Delete all dictation history?"), isPresented: $asksToDelete, titleVisibility: .visible
+            L10n.tr("Delete all dictations?"), isPresented: $asksToDelete, titleVisibility: .visible
         ) {
             Button(L10n.tr("Delete all"), role: .destructive) {
                 state.clearHistory()
@@ -208,7 +208,7 @@ struct PermissionsRow: View {
 
     private var hint: String? {
         switch state.systemAudioPermission {
-        case .notChecked: L10n.mac("macOS asks about its sound when you record for the first time")
+        case .notChecked: L10n.mac("macOS asks for the Mac’s sound the first time you record it")
         case .unsupported: L10n.tr("Recording what you hear needs macOS 14.2 or later. Everything else works.")
         case .declined, .unheard, .working: nil
         }
@@ -354,7 +354,7 @@ struct DevicesRow: View {
     private func hint(_ devices: Devices) -> String {
         devices.isRefused && !devices.view.devices.isEmpty
             ? L10n.tr("Allow Ramble to use your local network in Settings.")
-            : L10n.mac("The same dictionary and numbers, without the internet")
+            : L10n.mac("Share your dictionary and numbers between your devices, without the internet")
     }
 
     private func add(_ devices: Devices) {

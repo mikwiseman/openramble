@@ -257,7 +257,7 @@ private struct MomentPin: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        let label = L10n.mac("Go to the moment at %@", moment.formattedTimestamp)
+        let label = L10n.mac("Go to the bookmark at %@", moment.formattedTimestamp)
         Button(action: go) {
             VStack(spacing: 0) {
                 Circle().frame(width: 8, height: 8).scaleEffect(isHovered ? 1.3 : 1)
@@ -273,12 +273,12 @@ private struct MomentPin: View {
         .onHover { isHovered = $0 }
         .animation(Bauspiel.Motion.quick, value: isHovered)
         .contextMenu {
-            Button(L10n.mac("Remove this moment"), role: .destructive, action: remove)
+            Button(L10n.mac("Remove this bookmark"), role: .destructive, action: remove)
         }
         .help(moment.label ?? label)
         .accessibilityLabel(label)
         .accessibilityValue(moment.label ?? "")
-        .accessibilityAction(named: Text(L10n.mac("Remove this moment")), remove)
+        .accessibilityAction(named: Text(L10n.mac("Remove this bookmark")), remove)
     }
 }
 

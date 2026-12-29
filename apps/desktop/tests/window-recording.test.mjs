@@ -253,7 +253,7 @@ test("words that stop too early say so, beside the words that are there", { skip
   const page = await recording("recording=partial&onesided=1");
   await page.waitForSelector(".turn");
   const notes = await page.$$eval(".recording-news .note", (all) => all.map((one) => one.querySelector("span:not(.sg)").textContent));
-  assert.deepEqual(notes, ["Only your microphone was recorded. The other side of this call was not captured.", "The audio is complete; the transcript is not."]);
+  assert.deepEqual(notes, ["Only your microphone was recorded. The others in this call weren’t.", "The audio is complete; the transcript is not."]);
   await page.click(at("again"));
   await page.waitForFunction(() => document.querySelectorAll(".recording-news .note").length === 1);
   await page.waitForFunction(() => !document.querySelector(".dots3"));
@@ -283,7 +283,7 @@ test("words that could not be read can be asked for again", { skip }, async () =
 test("marked moments have a tab of their own, and play", { skip }, async () => {
   const page = await recording("moments=1");
   await page.waitForSelector(".recording-tabs .tab");
-  assert.deepEqual(await page.$$eval(".recording-tabs .tab", (all) => all.map((one) => one.textContent)), ["As said", "Moments, 3"]);
+  assert.deepEqual(await page.$$eval(".recording-tabs .tab", (all) => all.map((one) => one.textContent)), ["Original", "Bookmarks, 3"]);
   await page.click(at("tab-moments"));
   assert.deepEqual(await page.$$eval(".moment", (all) => all.map((one) => one.textContent)), [
     "0:06ReleaseYouLet’s ship offline meetings for Windows and Linux today.",
@@ -472,7 +472,7 @@ test("marked moments stand on the page", { skip }, async () => {
   await page.waitForTimeout(1100);
   await recorder(page, "(one) => one.flag()");
   await page.waitForSelector(".live-marks li");
-  assert.match(await text(page, ".live-marks .is-only-heard"), /^Moment marked at 0:0[1-3]\.$/);
+  assert.match(await text(page, ".live-marks .is-only-heard"), /^Bookmark added at 0:0[1-3]\.$/);
 });
 
 test("both sounds are named, and one that never came is said", { skip }, async () => {
@@ -527,7 +527,7 @@ test("words that are kept nowhere wait until they are read", { skip }, async () 
 test("a recording that came to nothing says so", { skip }, async () => {
   const page = await record("emptied=1");
   await recorder(page, "(one) => one.stop()");
-  await shows(page, ".live-left .live-said", "Nothing to insert.");
+  await shows(page, ".live-left .live-said", "There were no words to type.");
   assert.equal(await count(page, at("copy")), 0);
   await page.click(at("close"));
   await isOn(page, "home");

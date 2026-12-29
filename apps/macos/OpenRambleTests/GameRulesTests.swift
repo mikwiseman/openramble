@@ -889,7 +889,7 @@ final class GamePageWiringTests: XCTestCase {
         XCTAssertFalse(state.isVoiceLockActive)
         try pressButton("A reading game")
         try await wait("VoicePage door opens game") { model.page == .game }
-        XCTAssertFalse(state.voiceLockEnabled, "starting a game must preserve Everyone here")
+        XCTAssertFalse(state.voiceLockEnabled, "starting a game must preserve Everyone")
 
         // Door 2: Settings -> Your voice menu holds Teach again, door, Forget my voice.
         // Clicking the door row opens .game without toggling Voice Lock.
@@ -911,9 +911,9 @@ final class GamePageWiringTests: XCTestCase {
         XCTAssertEqual(AXUIElementPerformAction(voiceMenu.element, kAXPressAction as CFString), .success)
         try await wait("Settings voice menu rows") { GameDoorMenuProbe.rows != nil }
         let eligibleRows = try XCTUnwrap(GameDoorMenuProbe.rows)
-        let teachIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Teach again…")))
+        let teachIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Read the lines again…")))
         let doorIndex = try XCTUnwrap(eligibleRows.firstIndex(of: "A reading game"))
-        let forgetIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Forget my voice…")))
+        let forgetIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Delete my voice…")))
         XCTAssertLessThan(teachIndex, doorIndex)
         XCTAssertLessThan(doorIndex, forgetIndex)
         let capturedMenu = try XCTUnwrap(GameDoorMenuProbe.captured)
@@ -938,7 +938,7 @@ final class GamePageWiringTests: XCTestCase {
         try await wait("English settings voice menu button") { self.menuButton(Setting.voice.title) != nil }
         state.resetVoiceLockProfile()
         try await wait("Teach pill replaces voice menu after forgetting") {
-            self.button(L10n.tr("Teach")) != nil && self.menuButton(Setting.voice.title) == nil
+            self.button(L10n.tr("Add my voice")) != nil && self.menuButton(Setting.voice.title) == nil
         }
     }
 

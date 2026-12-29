@@ -103,7 +103,7 @@ struct WaitingWords: Equatable {
 
     /// What else the person must know, or `nil`.
     var note: String? {
-        if isUnsavedHold { return L10n.mac("Only in memory. Paste or delete these words before quitting.") }
+        if isUnsavedHold { return L10n.mac("These words aren’t saved. Paste or delete them before you quit Ramble.") }
         return isKeptNowhereElse ? L10n.mac("This dictation couldn’t be saved.") : nil
     }
 
@@ -125,12 +125,12 @@ struct WaitingWords: Equatable {
             return L10n.tr("No text field")
         case .targetChanged:
             // A line of its own under "Copied", like the three beside it.
-            let line = L10n.mac("The active app changed.")
+            let line = L10n.mac("You switched to another app.")
             return line.hasSuffix(".") ? String(line.dropLast()) : line
         case let .typingProtected(holder?):
             return L10n.tr("%@ is blocking paste", holder)
         case .typingProtected(nil):
-            return L10n.tr("Typing protected")
+            return L10n.tr("Typing is blocked")
         case .typingWorksAgain, .notPasted, .otherVoice, .triedInRamble:
             return nil
         }
@@ -150,9 +150,9 @@ struct WaitingWords: Equatable {
             case let .typingProtected(holder?):
                 return L10n.tr("Copied. %@ is blocking paste. Press ⌘V to paste.", holder)
             case .typingProtected(nil):
-                return L10n.tr("Copied. Typing is protected here. Press ⌘V to paste.")
+                return L10n.tr("Copied. macOS blocks typing here. Press ⌘V to paste.")
             case .targetChanged:
-                return L10n.mac("The active app changed.") + " " + L10n.tr("Copied. Press ⌘V to paste.")
+                return L10n.mac("You switched to another app.") + " " + L10n.tr("Copied. Press ⌘V to paste.")
             case .typingWorksAgain, .notPasted, .otherVoice:
                 return L10n.tr("Copied. Press ⌘V to paste.")
             }
@@ -161,13 +161,13 @@ struct WaitingWords: Equatable {
         case let .typingProtected(holder?):
             return L10n.tr("Didn’t paste: %@ is blocking paste.", holder)
         case .typingProtected(nil):
-            return L10n.tr("Didn’t paste while typing is protected.")
+            return L10n.tr("macOS blocks typing right now, as in password fields.")
         case .typingWorksAgain:
             return L10n.tr("Typing works again.")
         case .noTextField, .triedInRamble:
             return L10n.tr("No text field. Click one, then tap %@.", Self.midSentence(key))
         case .targetChanged:
-            return L10n.mac("The active app changed.") + " " + L10n.tr("Not pasted.")
+            return L10n.mac("You switched to another app.") + " " + L10n.tr("Not pasted.")
         case .otherVoice:
             return DraftHoldRule.noticeMessage(for: holdReason ?? .bystanderSuspect)
         case .notPasted:
@@ -286,7 +286,7 @@ enum TakeOutcome: Equatable {
         case let .kept(true, chord?): return L10n.mac("Saved in Ramble. %@ pastes it.", chord)
         case .kept(true, nil): return L10n.mac("Saved in Ramble.")
         case let .kept(false, chord?): return L10n.tr("%@ pastes it until you quit.", chord)
-        case .kept(false, nil): return L10n.tr("The menu pastes it until you quit.")
+        case .kept(false, nil): return L10n.tr("You can paste it from the menu, until you quit Ramble.")
         case .knowsWhisper: return L10n.tr("Ramble knows your whisper too.")
         case .modelComes: return L10n.tr("Dictation keeps working while it downloads.")
         }

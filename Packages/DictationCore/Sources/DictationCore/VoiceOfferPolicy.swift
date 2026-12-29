@@ -574,15 +574,15 @@ public enum VoiceOfferCopy {
             return "Someone else was talking. Teach Ramble your voice, and it writes only you."
         case (.whisper, _):
             return L10n.tr(
-                "Ramble doesn’t know your whisper yet. Your recording is in History.",
+                "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.",
                 language: language
             )
         case (.firstWhisper, _):
             return L10n.tr("Whispering? Ramble makes fewer mistakes once it knows your whisper.", language: language)
         case (.betterEnglish, _):
-            return L10n.tr("Whispering? Ramble can make fewer mistakes in English.", language: language)
+            return L10n.tr("Whispering in English? A better speech model makes fewer mistakes.", language: language)
         case (.betterRussian, _):
-            return L10n.tr("Whispering? Ramble can make fewer mistakes in Russian.", language: language)
+            return L10n.tr("Whispering in Russian? A better speech model makes fewer mistakes.", language: language)
         }
     }
 }

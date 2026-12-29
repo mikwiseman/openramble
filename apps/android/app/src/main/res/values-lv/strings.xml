@@ -117,7 +117,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Trokšņainas telpas</string>
-    <string name="guide_noisy_body">Runājat kopā ar citiem? Atstājiet Voice Lock izslēgtu. Ja diktējat bez citiem, iemāciet tam savu balsi: pietiek ar 12 sekundēm runas.</string>
+    <string name="guide_noisy_body">Vai jums apkārt runā citi? Ieslēdziet „Tikai es” un pievienojiet savu balsi: 12 sekundes lasiet skaļi. Kad sarunājaties ar citiem, atstājiet to izslēgtu.</string>
     <string name="guide_on_phone_title">Viss notiek šajā tālrunī</string>
     <string name="guide_on_phone_body">Ramble pārvērš runu tekstā šajā tālrunī. Pēc vienreizējās lejupielādes tas darbojas arī lidojuma režīmā.</string>
     <string name="guide_keyboard_title">Balss tastatūra jebkurā lietotnē</string>
@@ -133,7 +133,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Turpināt</string>
     <string name="first_run_step">Solis %1$d no %2$d</string>
-    <string name="first_run_motto">Domājiet skaļi trokšņainā telpā.</string>
+    <string name="first_run_motto">Runājiet, nevis rakstiet.</string>
     <string name="first_run_subtitle">Darbojas šajā tālrunī. Savienojums nav nepieciešams.</string>
     <string name="first_run_privacy">Ieraksti paliek šajā tālrunī.</string>
     <string name="first_run_get_started">Sākt</string>
@@ -193,40 +193,40 @@
     <string name="notification_channel_recording">Klausos</string>
     <string name="notification_recording_title">Klausos</string>
     <string name="notification_recording_text">Nekas nepamet šo tālruni.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock ir ieslēgts. Nekas nepamet šo tālruni.</string>
+    <string name="notification_recording_text_voice_lock">„Tikai es” ir ieslēgts. Viss paliek šajā tālrunī.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock izlaida citu balsi.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Izceļ jūsu balsi. Izslēdziet, ja runājat kopā ar citiem.</string>
+    <string name="notice_voice_lock_ignored">Ramble nepierakstīja cita cilvēka teikto.</string>
+    <string name="settings_voice_lock">Tikai es</string>
+    <string name="settings_voice_lock_note">Nepieraksta lielāko daļu no tā, ko saka citi. Izslēdziet, kad sarunājaties ar citiem.</string>
     <string name="settings_voice_lock_learning">Mācās atpazīt jūsu balsi: %1$d no 12 sekundēm.</string>
-    <string name="settings_voice_lock_once">Iemāciet Ramble savu balsi vienreiz. Voice Lock to pazīst jebkurā mikrofonā.</string>
+    <string name="settings_voice_lock_once">Pievienojiet savu balsi vienreiz. Tā darbojas ar jebkuru mikrofonu.</string>
     <string name="settings_voice_lock_known">Pazīst jūsu balsi</string>
-    <string name="settings_voice_lock_unreadable">Ramble nevar nolasīt jūsu balss profilu. Iemāciet tam savu balsi vēlreiz.</string>
-    <string name="settings_voice_lock_reset">Dzēst balss profilu</string>
-    <string name="settings_voice_lock_reset_title">Vai dzēst jūsu balss profilu?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock būs izslēgts, līdz atkal iemācīsiet Ramble savu balsi.</string>
+    <string name="settings_voice_lock_unreadable">Ramble nevar nolasīt jūsu saglabāto balsi. Lūdzu, pievienojiet to vēlreiz.</string>
+    <string name="settings_voice_lock_reset">Dzēst manu balsi</string>
+    <string name="settings_voice_lock_reset_title">Vai dzēst jūsu balsi no Ramble?</string>
+    <string name="settings_voice_lock_reset_body">Pēc tam Ramble atkal pierakstīs visu cilvēku teikto, līdz vēlreiz pievienosiet savu balsi.</string>
     <string name="settings_block_screenshots">Bloķēt ekrānuzņēmumus</string>
     <string name="settings_block_screenshots_note">Paslēpj Ramble arī neseno lietotņu sarakstā.</string>
     <string name="notice_discarded">Atmests</string>
     <string name="stage_headline">Pieskarieties un runājiet.</string>
     <string name="stage_tap_to_finish">Pieskarieties, lai pabeigtu</string>
-    <string name="stage_everyone">Visi klātesošie</string>
+    <string name="stage_everyone">Visi</string>
     <string name="stage_only_me">Tikai es</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Tikai es</string>
     <string name="stage_copied_seconds">Nokopēts · %1$d s</string>
     <string name="stage_done_seconds">Gatavs · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock izlaida citu balsi.</string>
+    <string name="stage_voice_lock_partial">Ramble nepierakstīja cita cilvēka teikto.</string>
     <string name="history_title">Vēsture</string>
-    <string name="history_cover_note">Teksts ir aizsegts. Pieskarieties diktātam, lai to lasītu, vai acij, lai rādītu visus.</string>
+    <string name="history_cover_note">Teksts ir paslēpts. Pieskarieties diktātam, lai to izlasītu, vai acij, lai rādītu visus.</string>
     <string name="history_show_text">Rādīt tekstu</string>
-    <string name="history_cover_text">Aizsegt tekstu</string>
-    <string name="history_covered_label">Aizsegts diktāts</string>
+    <string name="history_cover_text">Paslēpt tekstu</string>
+    <string name="history_covered_label">Paslēpts diktāts</string>
     <string name="history_another_voice">Cita balss</string>
     <string name="history_until_closed">Šeit tikai līdz brīdim, kad aizvērsiet Ramble.</string>
     <string name="settings_show_words">Rādīt vārdus runāšanas laikā</string>
     <string name="settings_show_words_note">Šī diktāta vārdi, kamēr tos sakāt.</string>
-    <string name="settings_cover_history">Aizsegt tekstu vēsturē</string>
-    <string name="settings_cover_history_note">Teksts paliek aizsegts, līdz to pieprasāt.</string>
+    <string name="settings_cover_history">Paslēpt tekstu vēsturē</string>
+    <string name="settings_cover_history_note">Teksts paliek paslēpts, līdz vēlaties to redzēt.</string>
     <string name="settings_keep_dictations">Saglabāt diktātus</string>
     <string name="keep_forever">Mūžīgi</string>
     <string name="keep_30d">30 dienas</string>
@@ -235,12 +235,12 @@
     <string name="keep_never">Nekad</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Iemāciet Ramble savu balsi.</string>
+    <string name="teach_title">Pievienojiet savu balsi.</string>
     <string name="teach_body">Klusā vietā lasiet skaļi, līdz ierakstītas 12 sekundes runas.</string>
     <string name="teach_start">Sākt</string>
     <string name="teach_read_aloud">Nolasiet skaļi</string>
     <string name="teach_skip">Vēlāk</string>
-    <string name="teach_done">Voice Lock ir ieslēgts.</string>
+    <string name="teach_done">„Tikai es” ir ieslēgts.</string>
     <string name="teach_line_1">Kafijas automāti, atvērti biroji un vilcieni man nemaz netraucē.</string>
     <string name="teach_line_2">Es runāju, Ramble raksta, un telpas troksnis paliek ārpusē.</string>
     <string name="teach_line_3">Tā ir mana balss parastā dienā, parastā tempā.</string>
@@ -251,12 +251,12 @@
     <string name="teach_silence">Ramble jūs nedzird. Pārbaudiet mikrofonu.</string>
     <string name="teach_mic_denied">Mikrofons Ramble lietotnei ir izslēgts.</string>
     <string name="teach_mic_missing">Ramble nevar atrast mikrofonu.</string>
-    <string name="settings_voice_lock_teach">Mācīt</string>
-    <string name="settings_voice_lock_teach_again">Mācīt vēlreiz</string>
-    <string name="settings_voice_lock_getting_ready">Sagatavo Voice Lock…</string>
+    <string name="settings_voice_lock_teach">Pievienot manu balsi</string>
+    <string name="settings_voice_lock_teach_again">Nolasīt rindiņas vēlreiz</string>
+    <string name="settings_voice_lock_getting_ready">Sagatavo „Tikai es”…</string>
     <string name="teach_counter">%1$d no 12 s</string>
     <string name="teach_phone_mic">Tālruņa mikrofons</string>
-    <string name="teach_privacy">Jūsu balss profils ir apmēram 1 KB. Tas paliek šajā tālrunī, un to varat dzēst iestatījumos.</string>
+    <string name="teach_privacy">Tas, ko Ramble iemācās par jūsu balsi, paliek šajā tālrunī. To varat dzēst iestatījumos.</string>
     <string name="action_download">Lejupielādēt</string>
     <string name="first_run_almost_ready">Gandrīz gatavs</string>
     <string name="first_run_see_all">Skatīt visu, ko prot Ramble</string>
@@ -285,7 +285,7 @@
     <string name="stats_title">Jūsu skaitļi</string>
     <string name="take_parts">Daļas: %1$d</string>
     <string name="shape_note">Sākotnējais teksts nemainās.</string>
-    <string name="shape_title">Pārveidot</string>
+    <string name="shape_title">Pārrakstīt</string>
     <string name="shape_original">Oriģināls</string>
     <string name="shape_bullets">Saraksts</string>
     <string name="shape_email">E-pasts</string>

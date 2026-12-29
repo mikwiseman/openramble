@@ -104,7 +104,7 @@ struct LipsQuestion: Equatable {
             L10n.mac("The camera is on only while you hold the key, and no picture is saved.", language: language),
             bytes > 0 ? L10n.mac("One download, %@.", size, language: language) : nil,
             isOnlyMe ? nil : knowsVoice
-                ? L10n.mac("“%@” goes on, too.", HearsChoice.onlyMe.title(language: language), language: language)
+                ? L10n.mac("This also turns on “%@”.", HearsChoice.onlyMe.title(language: language), language: language)
                 : L10n.mac("First read a few lines aloud, so that Ramble knows you.", language: language),
         ].compactMap(\.self).joined(separator: " ")
     }

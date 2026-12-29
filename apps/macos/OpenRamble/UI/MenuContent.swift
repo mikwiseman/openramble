@@ -117,7 +117,7 @@ struct MenuContent: View {
                 .shortcutColumn(state.recordingShortcut)
                 .accessibilityHint(
                     state.systemAudioMode == .enabled
-                        ? L10n.tr("Records you and the other side until you stop")
+                        ? L10n.tr("Records you and this Mac’s sound until you stop")
                         : L10n.tr("Records your microphone until you stop")
                 )
 
@@ -154,7 +154,7 @@ struct MenuContent: View {
             Button(L10n.tr("Resume recording")) { state.resumeRecording() }
 
         case .markMoment:
-            Button(L10n.mac("Mark this moment")) { state.dropMomentFlag() }
+            Button(L10n.mac("Bookmark this moment")) { state.dropMomentFlag() }
                 .shortcutColumn(state.momentFlagShortcut)
 
         case .stopRecording:

@@ -267,7 +267,7 @@ public struct AppEnvironment {
     public var lipReadingDeadline: Duration
     /// Language verifier for English utterances >= 4 words.
     public var lipReadingLanguageDetector: @Sendable (String) -> Bool
-    /// What "Learn my voice" needs of this Mac. `nil` where the app has no
+    /// What "Learn from my dictations" needs of this Mac. `nil` where the app has no
     /// helper to learn with, and in a test that is about something else.
     var lessons: LessonCenter.Surroundings?
     /// Optional hidden three-microphone spatial beamformer bridge (OFF by default).
@@ -854,7 +854,7 @@ public final class AppState {
     /// Unified optional helper downloads behind "Only my voice" and "Read my lips".
     let voicePack = VoicePackController()
     let takeVoice = TakeVoice()
-    /// "Learn my voice". `nil` on an Intel Mac and in a build without the helper.
+    /// "Learn from my dictations". `nil` on an Intel Mac and in a build without the helper.
     var lessons: LessonCenter?
     /// The window plays something. A lesson stands still for it.
     @ObservationIgnored var isPlayingBack = false {
@@ -3514,7 +3514,7 @@ public final class AppState {
                 } catch {
                     if state == .preparing {
                         self?.notify(DictationNotice(kind: .warning,
-                            message: L10n.tr("Couldn't pause background CLI transcription for dictation.")))
+                            message: L10n.tr("Couldn’t pause the transcription that runs in the Terminal.")))
                     }
                 }
                 // A session that has started owns the engine until it ends;
@@ -3922,7 +3922,7 @@ public final class AppState {
             notify(
                 DictationNotice(
                     kind: .failure,
-                    message: L10n.tr("Couldn't prepare the app's working folders: %@", String(describing: error.localizedDescription)),
+                    message: L10n.tr("Couldn’t create the folders Ramble needs: %@", String(describing: error.localizedDescription)),
                     reason: .storage
                 )
             )
@@ -4036,7 +4036,7 @@ public final class AppState {
             notices.append(
                 DictationNotice(
                     kind: .warning,
-                    message: L10n.tr("Couldn’t delete audio staged by the retired agent transcription feature. Restart Ramble to retry cleanup.")
+                    message: L10n.tr("Couldn’t delete some old audio files. Restart Ramble to try again.")
                 )
             )
         }
@@ -4084,7 +4084,7 @@ public final class AppState {
             notify(
                 DictationNotice(
                     kind: .failure,
-                    message: L10n.tr("Couldn't prepare recording recovery: %@", String(describing: error.localizedDescription)),
+                    message: L10n.tr("Couldn’t bring back unfinished dictations: %@", String(describing: error.localizedDescription)),
                     reason: .storage
                 )
             )
@@ -4120,7 +4120,7 @@ public final class AppState {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported."),
+                        message: L10n.tr("Ramble couldn’t read its saved audio, so it stopped bringing back unfinished dictations. Nothing was deleted. To see the files, choose “Recovery is off: show files…” in the menu."),
                         reason: .storage
                     )
                 )
@@ -4134,9 +4134,9 @@ public final class AppState {
                 DictationNotice(
                     kind: .info,
                     message: result.newlyImportedCount == 1
-                        ? L10n.mac("An unfinished dictation is in your list again, with its sound.")
+                        ? L10n.mac("An unfinished dictation is back in Ramble, with its sound.")
                         : L10n.mac(
-                            "Unfinished dictations in your list again, with their sound: %@",
+                            "Unfinished dictations are back in Ramble, with their sound: %@",
                             String(describing: result.newlyImportedCount)
                         )
                 )
@@ -4147,7 +4147,7 @@ public final class AppState {
             DictationNotice(
                 kind: .warning,
                 message: L10n.tr(
-                    "Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings."
+                    "Unfinished dictations are safe. For seven days you’ll find them in the menu under Recovered Recordings."
                 )
             )
         )
@@ -4224,7 +4224,7 @@ public final class AppState {
             notify(
                 DictationNotice(
                     kind: .failure,
-                    message: L10n.tr("Couldn't reveal recovered recordings: %@", String(describing: error.localizedDescription)),
+                    message: L10n.tr("Couldn’t show the recovered recordings: %@", String(describing: error.localizedDescription)),
                     reason: .fileOperation
                 )
             )
@@ -4286,7 +4286,7 @@ public final class AppState {
         } catch {
             historyErasePending = true
             // Report to the panel without adding a journal entry while off.
-            let notice = DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage)
+            let notice = DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete your dictations."), reason: .storage)
             Task { await overlay.presentNotice(notice) }
         }
     }
@@ -4648,7 +4648,7 @@ public final class AppState {
                         self.notify(DictationNotice(
                             kind: .info,
                             message: heard
-                                ? L10n.tr("Nothing left after cleanup, so the text was kept.")
+                                ? L10n.tr("There were no words left, so the old text was kept.")
                                 : L10n.tr("Nothing new was recognized, so the text was kept.")
                         ))
                         return
@@ -5078,7 +5078,7 @@ public final class AppState {
         lessons?.wereDeleted(Set(gone))
         history = remaining
         if historyRemovalFailed {
-            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete your dictations."), reason: .storage))
         }
         reloadPendingRecoveryDrafts()
         rollingChainsByHistoryID = [:]
@@ -5150,11 +5150,11 @@ public final class AppState {
         }
         return switch scope {
         case .forgetMyVoice:
-            L10n.mac("Couldn’t forget your voice completely. Ramble will try again next time it starts.")
+            L10n.mac("Couldn’t delete your voice completely. Ramble will try again next time it starts.")
         case .forgetLips:
-            L10n.mac("Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts.")
+            L10n.mac("Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts.")
         case .deleteAllHistory:
-            L10n.tr("Couldn’t delete the history.")
+            L10n.tr("Couldn’t delete your dictations.")
         case .deletePersonalModel:
             L10n.mac("Couldn’t delete everything Ramble learned. Ramble will try again next time it starts.")
         }
@@ -7357,7 +7357,7 @@ public final class AppState {
                 } catch {
                     self.notify(DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("The recording ended but couldn't be filed: %@", String(describing: error.localizedDescription)),
+                        message: L10n.tr("The recording ended, but it couldn’t be saved: %@", String(describing: error.localizedDescription)),
                         reason: .recordingFiling
                     ))
                 }
@@ -7425,7 +7425,7 @@ public final class AppState {
                 } catch {
                     self.notify(DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("The recording ended but couldn't be filed: %@", String(describing: error.localizedDescription)),
+                        message: L10n.tr("The recording ended, but it couldn’t be saved: %@", String(describing: error.localizedDescription)),
                         reason: .recordingFiling
                     ))
                 }
@@ -7688,7 +7688,7 @@ public final class AppState {
             case .empty:
                 message = L10n.tr("“%@” has no sound in it.", name)
             case .cannotStore:
-                message = L10n.mac("Couldn't add “%@” to history.", name)
+                message = L10n.mac("Couldn’t add “%@” to Ramble.", name)
             }
             self?.notify(DictationNotice(kind: .failure, message: message, reason: .recordingImport))
         }
@@ -7936,7 +7936,7 @@ public final class AppState {
         do {
             try copyText(markdown)
         } catch {
-            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy for AI agent."), reason: .clipboard))
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t copy it for an AI app."), reason: .clipboard))
         }
     }
 
@@ -8598,14 +8598,14 @@ public final class AppState {
             microphoneStartFailure = Self.describe(reason)
             let isMeeting = liveRecording?.isMeeting == true || liveCaptureHealth != .notRequested
             let message = isMeeting
-                ? L10n.tr("Your microphone isn't being captured (%@). The other side is still being recorded.", String(describing: Self.describe(reason)))
+                ? L10n.tr("Your microphone isn’t being recorded (%@). The others in the call still are.", String(describing: Self.describe(reason)))
                 : L10n.tr("The microphone stopped (%@).", String(describing: Self.describe(reason)))
             notify(DictationNotice(kind: .warning, message: message))
         case let .systemAudio(reason):
             systemAudioStartFailure = Self.describe(reason)
             notify(DictationNotice(
                 kind: .warning,
-                message: L10n.tr("The other side isn't being recorded (%@). Only your microphone is.", String(describing: Self.describe(reason)))
+                message: L10n.tr("The others in the call aren’t being recorded (%@). Only your microphone is.", String(describing: Self.describe(reason)))
             ))
         case .notIdle, .notRecording, .cannotCreateDirectory:
             notify(DictationNotice(kind: .failure, message: L10n.tr("Recording failed: %@", String(describing: failure)), reason: .recordingFailed))
@@ -8631,7 +8631,7 @@ public final class AppState {
         case let .microphone(reason):
             return L10n.tr("Couldn't start the microphone: %@.", String(describing: describe(reason)))
         case let .systemAudio(reason):
-            return L10n.tr("Couldn't record the other side: %@.", String(describing: describe(reason)))
+            return L10n.tr("Couldn’t record the others in the call: %@.", String(describing: describe(reason)))
         case let .cannotCreateDirectory(message), let .writeFailed(message):
             return L10n.tr("Couldn't start recording: %@", String(describing: message))
         case .notIdle:
@@ -8882,13 +8882,13 @@ public final class AppState {
             endNextTakeWithoutItsKey()
             if dictationState == .preparing || dictationState == .listening {
                 controller?.preserveActiveRecording(
-                    reason: L10n.tr("Accessibility access was revoked. Dictation stopped; open System Settings.")
+                    reason: L10n.tr("Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings.")
                 )
             } else {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Accessibility access was revoked. Open System Settings."),
+                        message: L10n.tr("Accessibility was turned off for Ramble. Turn it on in System Settings."),
                         reason: .accessibilityRevoked
                     )
                 )
@@ -8897,13 +8897,13 @@ public final class AppState {
             endNextTakeWithoutItsKey()
             if dictationState == .preparing || dictationState == .listening {
                 controller?.preserveActiveRecording(
-                    reason: L10n.tr("Microphone access was revoked. Dictation stopped; open System Settings.")
+                    reason: L10n.tr("The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings.")
                 )
             } else {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Microphone access was revoked. The app may need a relaunch."),
+                        message: L10n.tr("The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again."),
                         reason: .microphoneRevoked
                     )
                 )
@@ -9465,7 +9465,7 @@ public final class AppState {
             await speakerDiarizer.unload()
         }
         publishRemainingDownload(main: mainLatest, speaker: finalSpeaker)
-        // "Your voice" may have been switched while this download ran.
+        // "Use what Ramble learned" may have been switched while this download ran.
         await refreshModelState()
     }
 
@@ -9645,7 +9645,7 @@ public final class AppState {
             if recordingWaitingForVoices != nil, !diarizationModelState.isReady {
                 recordingWaitingForVoices = nil
                 if ![.notInstalled, .failed(.cancelled)].contains(diarizationModelState) {
-                    notify(DictationNotice(kind: .failure, message: L10n.mac("The download for telling voices apart failed")))
+                    notify(DictationNotice(kind: .failure, message: L10n.mac("The download to tell voices apart failed")))
                 }
             }
             if voiceLockEnabled {
@@ -9715,7 +9715,7 @@ public final class AppState {
             } catch {
                 self?.notify(DictationNotice(
                     kind: .failure,
-                    message: L10n.tr("Couldn't identify speakers: %@", error.localizedDescription)
+                    message: L10n.tr("Couldn’t find out who said what: %@", error.localizedDescription)
                 ))
             }
         }
@@ -9877,7 +9877,7 @@ public final class AppState {
     }
 
     /// Runs the café mix and distinguishes short/silent speech from a voice-filter
-    /// or engine failure. Conditions from the saved profile even when "Everyone here"
+    /// or engine failure. Conditions from the saved profile even when "Everyone"
     /// is active so the demo works without changing the user's listening mode.
     func cafeOutcome(around lesson: [Float]) async -> CafeOutcome {
         let language = L10n.shared.language
@@ -11313,7 +11313,7 @@ public final class AppState {
             notify(
                 DictationNotice(
                     kind: .warning,
-                    message: L10n.tr("Could not update the login item: %@", String(describing: error.localizedDescription))
+                    message: L10n.tr("Couldn’t change “Start at login”: %@", String(describing: error.localizedDescription))
                 )
             )
         }
@@ -11546,7 +11546,7 @@ public final class AppState {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Voice snippets weren't saved: %@", String(describing: error.localizedDescription)),
+                        message: L10n.tr("Your dictionary phrases weren’t saved: %@", String(describing: error.localizedDescription)),
                         reason: .dictionary
                     )
                 )

@@ -58,7 +58,7 @@ public final class OreThreeMicPrior: @unchecked Sendable {
 ///   `LocalFile.writeOutOfBackup(_:to:)`.
 /// - Never creates an empty file before the first verified quiet solo take enrolls.
 /// - `invalidateInMemory` / `clear` bump a generation counter so an in-flight
-///   background enroll can never write back after "Forget my voice" or "Delete all".
+///   background enroll can never write back after "Delete my voice" or "Delete all".
 public final class OreThreeMicDirectionStore: @unchecked Sendable {
     public static let fileName = ThreeMicSettings.directionPriorFileName
 
@@ -702,7 +702,7 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     }
 
     /// Immediately frees any raw 48 kHz three-microphone audio held by an active capture
-    /// (called on "Delete all" and "Forget my voice").
+    /// (called on "Delete all" and "Delete my voice").
     public func discardActiveRawAudio() {
         let work: (@Sendable () -> Void)? = lock.withLock {
             defer { activeRawDiscard = nil }

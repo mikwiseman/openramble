@@ -67,7 +67,7 @@ final class CaptureHealthTests: XCTestCase {
         XCTAssertEqual(state.title, "Only your microphone is being recorded")
         XCTAssertEqual(state.role, .attention)
         XCTAssertTrue(state.marksRecordingDegraded)
-        XCTAssertEqual(state.announcement, "The other side is not being captured.")
+        XCTAssertEqual(state.announcement, "The others in the call aren’t being recorded.")
         XCTAssertTrue(state.detail?.contains("relaunch") ?? false, "a grant to a running process needs a relaunch")
     }
 
@@ -123,9 +123,9 @@ final class CaptureHealthTests: XCTestCase {
         )
         let unheard = MicrophoneHealth.make(startFailure: nil, elapsed: 3.5, health: silent, now: now)
         XCTAssertEqual(unheard, .unheard(elapsed: 3.5))
-        XCTAssertEqual(unheard.title, "Your microphone isn't being captured")
+        XCTAssertEqual(unheard.title, "Your microphone isn’t being recorded")
         XCTAssertTrue(unheard.marksRecordingDegraded)
-        XCTAssertEqual(unheard.announcement, "Your microphone is not being captured.")
+        XCTAssertEqual(unheard.announcement, "Your microphone isn’t being recorded.")
         XCTAssertTrue(unheard.detail?.contains("exclusive") ?? false)
     }
 

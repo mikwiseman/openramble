@@ -28,7 +28,7 @@ struct ShapeTabs: View {
         if !tabs.isEmpty {
             FlowRow(spacing: 22, lineSpacing: 4) {
                 TextTabs(
-                    name: L10n.mac("Ways to read it"),
+                    name: L10n.mac("Versions of this text"),
                     options: tabs,
                     choice: SaidTab(shown),
                     title: { $0.title },

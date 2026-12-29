@@ -162,7 +162,7 @@ struct VoicePage: View {
 
     private var lead: String {
         if stage == .taught, step == .spoken, !state.isVoiceLockActive {
-            return L10n.mac("Choose “Only me” to help keep nearby voices out of your text.")
+            return L10n.mac("Choose “Only me” to leave out most of what others say.")
         }
         if stage == .taught, flow.hasLearnedWhisper { return VoiceTeachingStep.extra(.whispered).taughtLead }
         return stage.lead(for: step, isContinuation: flow.isWhisperContinuation)
@@ -170,10 +170,10 @@ struct VoicePage: View {
 
     private var note: String? {
         if visit != nil {
-            return L10n.mac("Made on this Mac from what you just read. It is gone when you leave this page.")
+            return L10n.mac("A test made from what you just read. It’s deleted when you leave this page.")
         }
         if flow.isWhisperContinuation, stage != .taught {
-            return L10n.tr("Your voice is saved. You can add your whisper later in Settings.")
+            return L10n.tr("Your voice is saved. You can add your whisper later in Settings, too.")
         }
         guard stage == .ready else { return origin }
         if offersVoiceFirst {
@@ -183,11 +183,11 @@ struct VoicePage: View {
         // reading or an extra whispered sample keeps the current mode.
         if step == .spoken, !state.knowsVoice {
             return L10n.mac(
-                "Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile.",
+                "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac.",
                 HearsChoice.onlyMe.title(), HearsChoice.everyone.title()
             )
         }
-        return L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings.")
+        return L10n.tr("What Ramble learns about your voice stays on this Mac. You can delete it in Settings.")
     }
 
     private var offersVoiceFirst: Bool {
@@ -284,7 +284,7 @@ struct VoicePage: View {
     private func extraEntryTitle(for mode: VoiceLockExtraMark) -> String {
         switch mode {
         case .whispered:
-            state.hasWhisperedVoiceMark ? L10n.mac("Whisper again") : L10n.mac("Now whisper it")
+            state.hasWhisperedVoiceMark ? L10n.mac("Whisper again") : L10n.mac("Add my whisper")
         case .otherLanguage:
             state.hasOtherLanguageVoiceMark
                 ? L10n.mac("Read your other language again")

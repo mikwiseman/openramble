@@ -975,7 +975,7 @@ final class Dictation {
         spotlight.rebuild([])
         syncKeyboardSnapshot()
         if deletionFailed {
-            show(.message(store.saveFailure ?? L10n.tr("Couldn’t delete the history.")), for: nil)
+            show(.message(store.saveFailure ?? L10n.tr("Couldn’t delete your dictations.")), for: nil)
         }
     }
 

@@ -407,7 +407,7 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertEqual(result.notices.count, 1)
         let notice = try XCTUnwrap(result.notices.first)
         XCTAssertEqual(notice.kind, .info)
-        XCTAssertEqual(notice.message, "Too loud to be sure. Your recording is in History.")
+        XCTAssertEqual(notice.message, "Too noisy to be sure what you said. The recording is in Ramble.")
         XCTAssertEqual(notice.wordsDidNotLand, false, "no attention sound")
         XCTAssertNotNil(notice.readAgainSession)
         XCTAssertEqual(result.attentionPlays, 0, "quiet card plays no sound")
@@ -444,7 +444,7 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertTrue(result.archived.isEmpty)
         XCTAssertEqual(result.notices.count, 1)
         XCTAssertNil(result.notices.first?.readAgainSession)
-        XCTAssertNotEqual(result.notices.first?.message, "Too loud to be sure. Your recording is in History.")
+        XCTAssertNotEqual(result.notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
     }
 
     func testLoudEmptyTakeShowsNoCardWhenHistoryIsOff() async throws {
@@ -463,7 +463,7 @@ final class LoudEmptyTakeTests: XCTestCase {
         let result = try await runWordlessLockedTake(duration: 0.2) { voice }
 
         XCTAssertNil(result.notices.first?.readAgainSession)
-        XCTAssertNotEqual(result.notices.first?.message, "Too loud to be sure. Your recording is in History.")
+        XCTAssertNotEqual(result.notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
     }
 
     func testSlowMixVoiceTimesOutQuietly() async throws {
@@ -525,7 +525,7 @@ final class LoudEmptyTakeTests: XCTestCase {
 
         XCTAssertEqual(result.archived, [""])
         XCTAssertEqual(result.notices.count, 1)
-        XCTAssertEqual(result.notices.first?.message, "Too loud to be sure. Your recording is in History.")
+        XCTAssertEqual(result.notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
         XCTAssertEqual(result.notices.first?.wordsDidNotLand, false)
         XCTAssertNotNil(result.notices.first?.readAgainSession)
         XCTAssertEqual(result.attentionPlays, 0)

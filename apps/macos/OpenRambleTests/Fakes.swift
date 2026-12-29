@@ -850,7 +850,7 @@ final class AppHarness {
     var keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en"])
     /// Where a test announces a switch of keyboards.
     let keyboardNotifications = NotificationCenter()
-    /// What "Learn my voice" finds on this Mac. Without it there is no helper,
+    /// What "Learn from my dictations" finds on this Mac. Without it there is no helper,
     /// as on an Intel Mac.
     var lessons: LessonCenter.Surroundings?
     /// Optional microphone UID override for per-microphone Voice Lock tests.
@@ -1047,7 +1047,7 @@ final class AppHarness {
         try installMarker(for: try ModelManifest.bundledDiarization())
     }
 
-    /// The teacher behind "Learn my voice", verified and on disk.
+    /// The teacher behind "Learn from my dictations", verified and on disk.
     func installLessonTeacherMarker() throws {
         try installMarker(for: try ModelManifest.bundledLessonTeacher())
     }

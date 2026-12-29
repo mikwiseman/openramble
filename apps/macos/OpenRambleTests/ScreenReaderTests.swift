@@ -434,7 +434,7 @@ final class ScreenReaderTests: XCTestCase {
                 try await click(name, in: window)
                 try await wait("\(next) after \(name) in \(size)") { model.around.scene == next }
             }
-            try await click(L10n.mac("Finish"), in: window)
+            try await click(L10n.mac("Skip setup"), in: window)
             try await wait("back where it was asked for, in \(size)") { model.page == .dictionary }
             XCTAssertEqual(kept(), before, "nothing of the person's is changed")
             XCTAssertEqual(state.history.map(\.id), [said])
@@ -531,7 +531,7 @@ final class ScreenReaderTests: XCTestCase {
         harness.monitor.onRelease?()
         try await wait("the sentence is there") {
             model.welcomeTrialText == "Hello Ramble."
-                && self.axStrings().contains(L10n.mac("Your words land at the cursor, in any app."))
+                && self.axStrings().contains(L10n.mac("Ramble types where your cursor is, in any app."))
         }
         try await click(L10n.tr("Done"), in: host)
         try await wait("back in Settings") { model.page == .settings }
@@ -614,7 +614,7 @@ final class ScreenReaderTests: XCTestCase {
         let (state, model, host) = try await tryOut(.whisper, saying: "Nobody else has to hear this.")
         let counted = state.rambleStats.totalTakes, kept = state.history.map(\.id)
         try await wait("one line about the key") {
-            self.axStrings().contains { $0.contains("no button of its own") }
+            self.axStrings().contains { $0.contains("the same key as always") }
         }
         XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone, "Home needn't offer it")
 
@@ -622,7 +622,7 @@ final class ScreenReaderTests: XCTestCase {
         try await wait("it listens") { state.dictationState == .listening }
         harness.monitor.onRelease?()
         try await wait("it works everywhere") {
-            self.axStrings().contains(L10n.mac("Whisper like this in any app."))
+            self.axStrings().contains(L10n.mac("Whispering works in any app, too."))
         }
         XCTAssertEqual(model.welcomeTrialText, "Nobody else has to hear this.")
         try await click(L10n.tr("Done"), in: host)
@@ -651,7 +651,7 @@ final class ScreenReaderTests: XCTestCase {
         try await wait("the words") { self.axStrings().contains("Meet me at seven.") }
 
         model.setWaiting(nil)
-        try await wait("the block is gone") { !self.found().contains { $0.name == L10n.tr("Cover") } }
+        try await wait("the block is gone") { !self.found().contains { $0.name == L10n.tr("Hide") } }
         waits("The key is under the mat.", .unverifiedWhisper)
         try await wait("the next words wait") { self.found().contains { $0.name == L10n.tr("Show") } }
         XCTAssertFalse(axStrings().contains("The key is under the mat."), "nobody asked to see these")
@@ -659,7 +659,7 @@ final class ScreenReaderTests: XCTestCase {
         model.setWaiting(nil)
         waits("I left it by the door.", .onlyLips)
         try await wait("the guess") { self.axStrings().contains("I left it by the door.") }
-        try press(L10n.tr("Cover"))
+        try press(L10n.tr("Hide"))
         try await wait("covered") { !self.axStrings().contains("I left it by the door.") }
     }
 
@@ -669,7 +669,7 @@ final class ScreenReaderTests: XCTestCase {
         let table = NextTable()
         let (state, model, host) = try await tryOut(.lips, saying: "Meet me by the liver after seven.", table: table)
         try await wait("one line about the two who talk") {
-            self.axStrings().contains { $0.contains("This Mac plays two people talking") }
+            self.axStrings().contains { $0.contains("this Mac plays two people talking") }
         }
         XCTAssertTrue(state.hasNextTable)
         XCTAssertFalse(table.isTalking)
@@ -681,7 +681,7 @@ final class ScreenReaderTests: XCTestCase {
         harness.monitor.onRelease?()
         try await wait("and is quiet again") { state.dictationState == .idle && !table.isTalking }
         try await wait("nobody whispered") {
-            self.axStrings().contains(L10n.mac("Ramble heard a voice and no whisper. Once more, softer."))
+            self.axStrings().contains(L10n.mac("That was your normal voice, not a whisper. Try again, softer."))
         }
 
         let tell = try XCTUnwrap(state.controller?.onTakeSigns), session = try XCTUnwrap(state.lastDictation?.session)
@@ -690,7 +690,7 @@ final class ScreenReaderTests: XCTestCase {
             withoutLips: "Meet me by the liver after seven.", sawLips: true, isWhispered: true
         ))
         try await wait("it says which word the lips brought") {
-            self.axStrings().contains("\(L10n.mac("The underlined words came from your lips.")) river")
+            self.axStrings().contains("\(L10n.mac("Lip reading added the underlined words.")) river")
         }
         try await wait("and the word is there") { self.axStrings().contains("Meet me by the river after seven.") }
         try await click(L10n.tr("Done"), in: host)

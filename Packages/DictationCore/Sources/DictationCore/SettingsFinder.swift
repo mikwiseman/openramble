@@ -404,7 +404,7 @@ public enum SettingsSearchWords: Sendable {
     /// Curated everyday English words (3–8 per setting; `whoIsHeard` and `voice`
     /// include every phrase requested for Voice Lock and whispering).
     public static let english: [SettingsSearchKey: [String]] = [
-        .key: ["hotkey", "shortcut", "trigger", "modifier", "push to talk", "globe", "dictate key"],
+        .key: ["hotkey", "shortcut", "trigger", "modifier", "push to talk", "globe", "dictate key", "hold"],
         .microphone: ["mic", "audio input", "headset", "airpods", "input device", "recording device"],
         .whoIsHeard: ["only me", "my voice", "voice lock", "other people", "strangers", "noise", "cafe", "whisper", "teach"],
         .voice: ["only me", "my voice", "voice lock", "other people", "strangers", "noise", "cafe", "whisper", "teach"],
@@ -420,17 +420,17 @@ public enum SettingsSearchWords: Sendable {
         .soundWhenNotLanded: ["alert", "beep", "chime", "notification", "feedback", "audio cue"],
         .sendIt: ["enter", "submit", "return key", "auto send", "chat", "messenger"],
         .callOffer: ["zoom", "meet", "teams", "meeting", "detect calls", "auto record"],
-        .knownVoices: ["speakers", "voiceprints", "participants", "people", "diarization", "names"],
+        .knownVoices: ["speakers", "voiceprints", "participants", "people", "diarization", "names", "known voices"],
         .recordKeys: ["meeting", "system audio", "shortcut", "hotkey", "capture", "call"],
         .screenKeys: ["screencast", "video", "display", "monitor", "capture", "shortcut"],
-        .momentKeys: ["bookmark", "flag", "timestamp", "highlight", "pin", "shortcut"],
+        .momentKeys: ["bookmark", "mark", "moment", "flag", "timestamp", "highlight", "pin", "shortcut"],
         .pasteKeys: ["clipboard", "recent", "repeat", "insert", "shortcut", "hotkey"],
         .editKeys: ["rewrite", "apple intelligence", "proofread", "modify", "selection", "shortcut"],
-        .clicker: ["presenter", "remote", "foot pedal", "side buttons", "hardware", "bluetooth"],
+        .clicker: ["clicker", "presenter", "remote", "foot pedal", "side buttons", "hardware", "bluetooth"],
         .keep: ["retention", "auto delete", "expire", "storage", "days", "archive"],
-        .cover: ["blur", "hide", "redact", "mask", "sensitive", "privacy", "screen share"],
+        .cover: ["cover", "blur", "hide", "redact", "mask", "sensitive", "privacy", "screen share"],
         .spotlight: ["index", "macos search", "finder search", "lookup", "indexing"],
-        .everything: ["backup", "markdown", "erase", "wipe", "clear history", "audio files", "finder"],
+        .everything: ["everything", "backup", "markdown", "erase", "wipe", "clear history", "audio files", "finder"],
         .permissions: ["privacy", "system settings", "grant", "access", "screen recording", "repair"],
         .devices: ["iphone", "ipad", "sync", "local network", "wifi", "pair", "lan"],
         .appearance: ["theme", "dark mode", "light mode", "color scheme", "night", "style"],
@@ -438,13 +438,13 @@ public enum SettingsSearchWords: Sendable {
         .presence: ["icon", "tray", "status bar", "visibility", "hide dock"],
         .login: ["autostart", "boot", "startup", "launch automatically", "open at login"],
         .aiApps: ["mcp", "plugin", "claude", "codex", "antigravity", "agent", "assistant"],
-        .commandLine: ["cli", "terminal", "shell", "openramble", "script", "bash", "zsh"],
+        .commandLine: ["command line", "cli", "terminal", "shell", "openramble", "script", "bash", "zsh"],
         .speechModel: ["asr", "offline", "parakeet", "download", "recognition", "personal model", "cleaner"],
         .hebrew: ["ivrit", "rtl", "israel", "language model", "keyboard"],
         .updates: ["auto update", "sparkle", "upgrade", "new version", "release", "check"],
         .tryEarly: ["beta", "test version", "experiments", "experimental", "preview", "labs"],
         .version: ["build", "about", "release", "number", "check now", "info"],
-        .problemLog: ["debug", "diagnostics", "logs", "troubleshooting", "console", "trace"],
+        .problemLog: ["problem log", "debug", "diagnostics", "logs", "troubleshooting", "console", "trace"],
         .report: ["bug", "issue", "feedback", "support", "crash", "diagnostics", "zip"],
         .howItWorks: ["guide", "help", "manual", "documentation", "faq", "tutorial"],
         .credits: ["open source", "attribution", "mit", "github", "third party", "about", "font"],
@@ -471,7 +471,7 @@ public enum SettingsSearchWords: Sendable {
         .knownVoices: ["спикеры", "собеседники", "люди", "участники", "имена", "отпечатки голоса"],
         .recordKeys: ["запись", "созвон", "системный звук", "сочетание", "горячая клавиша"],
         .screenKeys: ["экран", "видео", "скринкаст", "дисплей", "монитор", "сочетание"],
-        .momentKeys: ["закладка", "флаг", "метка", "таймкод", "отметка", "сочетание"],
+        .momentKeys: ["момент", "закладка", "флаг", "метка", "таймкод", "отметка", "сочетание"],
         .pasteKeys: ["буфер", "вставить", "последняя", "повторить", "сочетание"],
         .editKeys: ["редактировать", "переписать", "правка", "выделение", "сочетание"],
         .clicker: ["мышь", "пульт", "кликер", "боковые кнопки", "презентер", "блютуз"],
@@ -515,23 +515,23 @@ public enum SettingsSearchWords: Sendable {
         case .whoIsHeard:
             [
                 L10n.tr("Voice Lock", language: language),
-                L10n.tr("Teach", language: language),
+                L10n.tr("Add my voice", language: language),
                 L10n.tr("Separates your voice from others on this Mac.", language: language),
-                L10n.tr("Now whisper it", language: language),
+                L10n.tr("Add my whisper", language: language),
                 L10n.tr("Whisper again", language: language),
                 L10n.tr("When someone else speaks, leave their words where they are.", language: language),
             ]
         case .voice:
             [
                 L10n.tr("Voice Lock", language: language),
-                L10n.tr("Teach", language: language),
+                L10n.tr("Add my voice", language: language),
                 L10n.tr("Separates your voice from others on this Mac.", language: language),
-                L10n.tr("Now whisper it", language: language),
+                L10n.tr("Add my whisper", language: language),
                 L10n.tr("Whisper again", language: language),
                 L10n.tr("Remove whisper", language: language),
                 L10n.tr("Another language", language: language),
                 L10n.tr("Remove other language", language: language),
-                L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings.", language: language),
+                L10n.tr("What Ramble learns about your voice stays on this Mac. You can delete it in Settings.", language: language),
             ]
         case .readsMyLips:
             [
@@ -543,7 +543,7 @@ public enum SettingsSearchWords: Sendable {
         case .learnMyLips:
             [
                 L10n.tr("lip reading", language: language),
-                L10n.tr("Keeps numbers about how your lips move on this Mac.", language: language),
+                L10n.tr("Saves measurements of how your lips move, only on this Mac.", language: language),
             ]
         case .liveWords:
             [
@@ -586,12 +586,12 @@ public enum SettingsSearchWords: Sendable {
             [
                 L10n.tr("Meeting", language: language),
                 L10n.tr("Call in progress", language: language),
-                L10n.tr("Record this call locally on your Mac", language: language),
+                L10n.tr("Record this call, only on this Mac", language: language),
             ]
         case .knownVoices:
             [
                 L10n.tr("Name this speaker", language: language),
-                L10n.tr("Remember this voice locally", language: language),
+                L10n.tr("Remember this voice, only on this Mac", language: language),
             ]
         case .recordKeys:
             [
@@ -628,18 +628,18 @@ public enum SettingsSearchWords: Sendable {
         case .clicker:
             [
                 L10n.tr("Mouse side buttons", language: language),
-                L10n.tr("Bluetooth clicker", language: language),
+                L10n.tr("Presentation remote", language: language),
                 L10n.tr("Hold Back or Forward to dictate. While this is on, they no longer go back and forward.", language: language),
             ]
         case .keep:
             [
                 L10n.tr("History", language: language),
-                L10n.tr("Delete all dictation history?", language: language),
+                L10n.tr("Delete all dictations?", language: language),
             ]
         case .cover:
             [
-                L10n.tr("Cover", language: language),
-                L10n.tr("Covered dictation", language: language),
+                L10n.tr("Hide", language: language),
+                L10n.tr("Hidden dictation", language: language),
                 L10n.tr("Show text", language: language),
             ]
         case .spotlight:
@@ -693,7 +693,7 @@ public enum SettingsSearchWords: Sendable {
                 L10n.tr("Connect", language: language),
                 L10n.tr("Connected", language: language),
                 L10n.tr("Reconnect", language: language),
-                L10n.tr("Copy for AI agent", language: language),
+                L10n.tr("Copy for an AI app", language: language),
                 L10n.tr("Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing.", language: language),
             ]
         case .commandLine:
@@ -705,7 +705,7 @@ public enum SettingsSearchWords: Sendable {
             ]
         case .speechModel:
             [
-                L10n.tr("Extra models", language: language),
+                L10n.tr("Extra downloads", language: language),
                 L10n.tr("sound cleaner", language: language),
                 L10n.tr("Ready for offline dictation.", language: language),
                 L10n.tr("Update speech model", language: language),
@@ -720,7 +720,7 @@ public enum SettingsSearchWords: Sendable {
         case .updates:
             [
                 L10n.tr("Check now", language: language),
-                L10n.tr("Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use.", language: language),
+                L10n.tr("Checks once a day. This sends the app version and your IP address, nothing else. If you turn it off, Ramble goes online only when you ask.", language: language),
             ]
         case .tryEarly:
             // The same word in all of them.

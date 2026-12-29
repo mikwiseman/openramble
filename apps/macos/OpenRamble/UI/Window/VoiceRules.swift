@@ -36,7 +36,7 @@ enum VoiceTeachingStep: Equatable {
     var readyLead: String {
         switch self {
         case .spoken:
-            L10n.mac("Read this aloud, the way you usually talk. It takes about 15 seconds, once.")
+            L10n.mac("Read this aloud, the way you usually talk. It takes about 15 seconds, and only once.")
         case .extra(.whispered):
             // The shared keys retain their wording. Every Mac Glossary,
             // including English, gives the whisper lesson its own copy.
@@ -49,7 +49,7 @@ enum VoiceTeachingStep: Equatable {
     var taughtLead: String {
         switch self {
         case .spoken:
-            L10n.mac("Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers.")
+            L10n.mac("Ramble knows your voice now, and leaves out most of what others say.")
         case .extra(.whispered):
             L10n.mac("Ramble knows your whisper too.")
         case .extra(.otherLanguage):
@@ -199,7 +199,7 @@ enum VoiceStage: Equatable {
     /// Spoken once by VoiceOver (with the microphone closed) when the voice
     /// lesson goes on by itself to the whisper step.
     static var whisperContinuationAnnouncement: String {
-        "\(L10n.tr("Your voice is saved. You can add your whisper later in Settings.")) \(whisperContinuationLead)"
+        "\(L10n.tr("Your voice is saved. You can add your whisper later in Settings, too.")) \(whisperContinuationLead)"
     }
 
     /// Said by VoiceOver, and only with the microphone closed: anything that is
@@ -237,8 +237,8 @@ struct CafeVisit: Equatable, Sendable {
     /// where that is word for word the same.
     var other: (title: String, text: String)? {
         let words = Self.words(without)
-        if words.isEmpty { return (L10n.mac("Without your voice it would write nothing."), "") }
-        return words == Self.words(withVoice) ? nil : (L10n.mac("Without your voice it would write this:"), without)
+        if words.isEmpty { return (L10n.mac("If Ramble didn’t know your voice, it would write nothing."), "") }
+        return words == Self.words(withVoice) ? nil : (L10n.mac("If Ramble didn’t know your voice, it would write this:"), without)
     }
 
     private static func words(_ text: String) -> [Substring] {

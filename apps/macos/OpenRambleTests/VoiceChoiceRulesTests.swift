@@ -109,8 +109,8 @@ final class VoiceChoiceRulesTests: XCTestCase {
             "An experiment. Whisper softly in English and look at the camera.\nCamera pictures stay in memory on this Mac and are never saved."
         )
         // Whoever only moves the lips gets no words yet, and has to know it before and after.
-        XCTAssertTrue(ReadsMyLipsCopy.whatFor().contains("hear your whisper"))
-        XCTAssertTrue(ReadsMyLipsCopy.howToTry().hasPrefix("Softly, but not silently. Look at the camera."))
+        XCTAssertTrue(ReadsMyLipsCopy.whatFor().contains("understand your whisper"))
+        XCTAssertTrue(ReadsMyLipsCopy.howToTry().hasPrefix("Whisper softly and look at the camera."))
         XCTAssertTrue(ReadsMyLipsCopy.louder().hasPrefix("Lips alone aren’t enough yet."))
         // With the experiment they do now and then. It is said as a try and not as a promise.
         XCTAssertEqual(
@@ -119,13 +119,13 @@ final class VoiceChoiceRulesTests: XCTestCase {
         )
         XCTAssertEqual(
             ReadsMyLipsCopy.howToTry(isSoundless: true),
-            "Whisper softly in English and look at the camera. Without a sound it works only sometimes. This Mac plays two people talking."
+            "Whisper softly in English and look at the camera. Without a sound it works only sometimes. Meanwhile this Mac plays two people talking, as a test."
         )
         XCTAssertTrue(ReadsMyLipsCopy.louder(isSoundless: true).hasPrefix("Ramble couldn’t read that from your lips."))
         XCTAssertEqual(LearnMyLipsCopy.title, "Learn my lips")
         XCTAssertEqual(
             LearnMyLipsCopy.whatIsKept,
-            "Keeps numbers about how your lips move on this Mac."
+            "Saves measurements of how your lips move, only on this Mac."
         )
         for text in [ReadsMyLipsCopy.title, ReadsMyLipsCopy.privacyNote, LearnMyLipsCopy.title, LearnMyLipsCopy.whatIsKept] {
             XCTAssertFalse(text.contains("—"))
@@ -135,7 +135,7 @@ final class VoiceChoiceRulesTests: XCTestCase {
         let active = LearnLipsSummary(learnedSeconds: 900, isPersonalMapInUse: true, hasAnyStoredSums: true)
         XCTAssertEqual(
             LearnMyLipsCopy.settingsHint(for: active),
-            "Keeps numbers about how your lips move on this Mac.\nLearned 15 min · your version is in use"
+            "Saves measurements of how your lips move, only on this Mac.\nLearned from 15 min · in use"
         )
     }
 }

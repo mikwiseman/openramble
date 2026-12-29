@@ -4,7 +4,7 @@ import LocalASR
 import VoiceLessons
 import XCTest
 
-/// "Learn my voice" in the whole app: the switch, the dictations of the
+/// "Learn from my dictations" in the whole app: the switch, the dictations of the
 /// History, and the speech model that comes back with one click.
 @MainActor
 final class LearnMyVoiceAppTests: XCTestCase {
@@ -217,7 +217,7 @@ final class LearnMyVoiceAppTests: XCTestCase {
     }
 
     func testTheRowIsFoundInTheSearch() {
-        XCTAssertEqual(Setting.matching(L10n.mac("Learn my voice")), [.speechModel])
+        XCTAssertEqual(Setting.matching(L10n.mac("Learn from my dictations")), [.speechModel])
     }
 
     /// A copy learned on another computer can remain in use after an update.

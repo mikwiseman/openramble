@@ -111,7 +111,7 @@ final class EmptyTakeTests: XCTestCase {
     }
 
     private static let leftForRecovery = "Nothing was recognized, so nothing was inserted."
-        + " Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings."
+        + " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings."
 
     func testAnEmptyTakeWithSoundIsKeptInHistoryWithoutText() async throws {
         await capture.setBufferedSamples(quiet + [0.1] + quiet)
@@ -258,7 +258,7 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertEqual(
                 notice?.message,
                 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings."
-                    + (keeps ? "" : " Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
+                    + (keeps ? "" : " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings.")
             )
         }
     }

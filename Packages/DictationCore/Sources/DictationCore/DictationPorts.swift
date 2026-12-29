@@ -299,7 +299,7 @@ public struct CapturedRecording: Sendable {
     public var quietThreeMicDirection: ThreeMicQuietDirectionEnroller? = nil
     /// Raw 48 kHz three-microphone audio kept only in memory up to 30 s when
     /// the whisper owner rule is on. Never on disk; freed right after judging,
-    /// on cancel, on "Delete all", or on "Forget my voice".
+    /// on cancel, on "Delete all", or on "Delete my voice".
     public var rawThreeMic48k: WhisperOwnerRawAudio? = nil
 
     private let readableTask: Task<URL, Error>

@@ -62,7 +62,7 @@ private struct CoverCommand: View {
     var state: AppState
 
     var body: some View {
-        Toggle(L10n.mac("Cover the text"), isOn: state.binding(\.coverHistoryText))
+        Toggle(L10n.mac("Hide the text"), isOn: state.binding(\.coverHistoryText))
     }
 }
 
@@ -82,7 +82,7 @@ private struct RecordCommands: View {
         // app. ⌘M stays Minimize while a recording runs: in a meeting that
         // is how a person puts the window away.
         if state.systemAudioMode == .enabled {
-            Button(L10n.mac("Record with this Mac’s sound")) {
+            Button(L10n.mac("Record me and this Mac’s sound")) {
                 state.startRecording()
                 show(.asItIs)
             }
@@ -96,7 +96,7 @@ private struct RecordCommands: View {
         .shortcutColumn(state.screenRecordingShortcut)
         .disabled(state.meetingState != .idle)
         if state.isRecordingInProgress {
-            Button(L10n.mac("Mark this moment")) { state.dropMomentFlag() }
+            Button(L10n.mac("Bookmark this moment")) { state.dropMomentFlag() }
                 .shortcutColumn(state.momentFlagShortcut)
         }
     }

@@ -3,7 +3,7 @@ import Foundation
 import LocalASR
 import VoiceLessons
 
-/// "Learn my voice": what the lessons ask of the app. When Ramble learns and
+/// "Learn from my dictations": what the lessons ask of the app. When Ramble learns and
 /// what comes of it is decided by `LessonCenter`.
 extension AppState: LessonHost {
     var learnsVoice: Bool { voiceLessonsAllowed && usesPersonalModel }

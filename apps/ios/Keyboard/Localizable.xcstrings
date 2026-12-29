@@ -930,157 +930,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диктувай веднъж без Voice Lock"
+            "value": "Диктувай веднъж без „Само аз“"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktovat jednou bez Voice Lock"
+            "value": "Diktovat jednou bez „Jen já“"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dikter én gang uden Voice Lock"
+            "value": "Dikter én gang uden »Kun mig«"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einmal ohne Voice Lock diktieren"
+            "value": "Einmal ohne „Nur ich“ diktieren"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Υπαγόρευση μία φορά χωρίς Voice Lock"
+            "value": "Μία υπαγόρευση χωρίς το «Μόνο εγώ»"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictate once without Voice Lock"
+            "value": "Dictate once without “Only me”"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictar una vez sin Voice Lock"
+            "value": "Dictar una vez sin «Solo yo»"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dikteeri üks kord ilma Voice Lockita"
+            "value": "Dikteeri üks kord ilma valikuta „Ainult mina“"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sanele kerran ilman Voice Lockia"
+            "value": "Sanele kerran ilman valintaa ”Vain minä”"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicter une fois sans Voice Lock"
+            "value": "Dicter une fois sans « Moi seulement »"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הכתבה חד־פעמית בלי Voice Lock"
+            "value": "הכתבה אחת בלי ״רק אני״"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktiraj jednom bez Voice Locka"
+            "value": "Diktiraj jednom bez „Samo ja”"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktálás egyszer Voice Lock nélkül"
+            "value": "Egyszeri diktálás „Csak én” nélkül"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detta una volta senza Voice Lock"
+            "value": "Detta una volta senza “Solo io”"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktuoti vieną kartą be Voice Lock"
+            "value": "Diktuoti vieną kartą be „Tik aš“"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktēt vienreiz bez Voice Lock"
+            "value": "Diktēt vienreiz bez „Tikai es”"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iddetta darba mingħajr Voice Lock"
+            "value": "Iddetta darba mingħajr “Jien biss”"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicteer één keer zonder Voice Lock"
+            "value": "Dicteer één keer zonder “Alleen ik”"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dyktuj raz bez Voice Lock"
+            "value": "Dyktuj raz bez „Tylko ja”"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ditar uma vez sem Voice Lock"
+            "value": "Ditar uma vez sem “Só eu”"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictați o dată fără Voice Lock"
+            "value": "Dictați o dată fără „Doar eu”"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Продиктовать один раз без Voice Lock"
+            "value": "Продиктовать один раз без «Только я»"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktovať raz bez Voice Lock"
+            "value": "Diktovať raz bez „Len ja“"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enkrat narekuj brez Voice Locka"
+            "value": "Enkrat narekuj brez »Samo jaz«"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktera en gång utan Voice Lock"
+            "value": "Diktera en gång utan ”Bara jag”"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Продиктувати один раз без Voice Lock"
+            "value": "Продиктувати один раз без «Тільки я»"
           }
         }
       }

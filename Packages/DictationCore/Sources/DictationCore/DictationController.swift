@@ -2009,14 +2009,14 @@ public final class DictationController {
     /// Where the person finds a dictation whose sound could not be filed yet.
     private var audioIsSaved: String {
         isUnfinishedListed
-            ? L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in your list.")
-            : L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
+            ? L10n.tr(" Your recording is saved. You’ll find it in Ramble the next time you open it.")
+            : L10n.tr(" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings.")
     }
 
     private var possibleRecovery: String {
         isUnfinishedListed
-            ? L10n.tr("If Ramble recovers this recording, you find it in your list.")
-            : L10n.tr("If Ramble recovers this recording, you find it in the menu under Recovered Recordings.")
+            ? L10n.tr("If Ramble can bring this recording back, you’ll find it in Ramble.")
+            : L10n.tr("If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings.")
     }
 
     /// Asks `isUntaughtWhisper`. What Voice Lock found is known already, so this takes a
@@ -2222,7 +2222,7 @@ public final class DictationController {
                 saved == nil
                     ? L10n.tr(" The recording couldn’t be kept.")
                     : isUnfinishedListed
-                        ? L10n.tr(" Its sound is in your list, where you can transcribe it again.")
+                        ? L10n.tr(" The recording is in Ramble, where you can transcribe it again.")
                         : L10n.tr(" The recording is kept on this Mac for a few days")
                             + L10n.tr(" (Settings → General → Show support folder).")
             )
@@ -2468,7 +2468,7 @@ public final class DictationController {
                 ) {
                     return DictationNotice(
                         kind: .info,
-                        message: L10n.tr("Too loud to be sure. Your recording is in History."),
+                        message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
                         wordsDidNotLand: false,
                         readAgainSession: session
                     )
@@ -5245,7 +5245,7 @@ public final class DictationController {
                 ) else { return false }
                 let notice = DictationNotice(
                     kind: .info,
-                    message: L10n.tr("Nothing left to insert after cleanup."),
+                    message: L10n.tr("There were no words left to type."),
                     wordsDidNotLand: false
                 )
                 await end(session, saying: notice, audioNotSaved: archive == .textOnly)
@@ -6350,7 +6350,7 @@ public final class DictationController {
             case .secureInputActive:
                 // Sent and read by nobody while typing is protected. The
                 // words wait, and a tap copies them for the person's own ⌘V.
-                message = L10n.tr("Didn't paste while typing is protected. Your words are waiting.")
+                message = L10n.tr("macOS blocks typing right now, as in password fields. Your words are waiting.")
             case .insertionInProgress:
                 message = L10n.tr("A previous paste is still finishing. Your words are waiting.")
             case .clipboardRestoreFailed:

@@ -115,7 +115,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Mürarikkad ruumid</string>
-    <string name="guide_noisy_body">Räägite koos? Jätke Voice Lock välja lülitatuks. Üksi dikteerides õpetage sellele oma häält 12 sekundi kõnega.</string>
+    <string name="guide_noisy_body">Kas teised räägivad teie ümber? Lülitage sisse „Ainult mina“ ja lisage oma hääl: lugege 12 sekundit valjusti ette. Teistega vesteldes hoidke see välja lülitatuna.</string>
     <string name="guide_on_phone_title">Kõik toimub selles telefonis</string>
     <string name="guide_on_phone_body">Ramble muudab kõne tekstiks selles telefonis. Pärast ühekordset allalaadimist töötab see ka lennurežiimis.</string>
     <string name="guide_keyboard_title">Häälklaviatuur igas rakenduses</string>
@@ -131,7 +131,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Jätka</string>
     <string name="first_run_step">Samm %1$d / %2$d</string>
-    <string name="first_run_motto">Mõelge valjusti lärmakas ruumis.</string>
+    <string name="first_run_motto">Rääkige, ärge tippige.</string>
     <string name="first_run_subtitle">Töötab selles telefonis. Ühendust pole vaja.</string>
     <string name="first_run_privacy">Teie heli jääb sellesse telefoni.</string>
     <string name="first_run_get_started">Alusta</string>
@@ -191,40 +191,40 @@
     <string name="notification_channel_recording">Kuulamine</string>
     <string name="notification_recording_title">Kuulan</string>
     <string name="notification_recording_text">Miski ei lahku sellest telefonist.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock on sees. Miski ei lahku sellest telefonist.</string>
+    <string name="notification_recording_text_voice_lock">„Ainult mina“ on sees. Miski ei lahku sellest telefonist.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock jättis teise hääle välja.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Keskendub teie häälele. Koos rääkimiseks lülitage see välja.</string>
+    <string name="notice_voice_lock_ignored">Ramble jättis kellegi teise hääle välja.</string>
+    <string name="settings_voice_lock">Ainult mina</string>
+    <string name="settings_voice_lock_note">Jätab välja suurema osa teiste jutust. Teistega vesteldes lülitage see välja.</string>
     <string name="settings_voice_lock_learning">Õpib teie häält: %1$d / 12 sekundit.</string>
-    <string name="settings_voice_lock_once">Õpetage Ramble’ile oma häält üks kord. Voice Lock tunneb selle ära igas mikrofonis.</string>
+    <string name="settings_voice_lock_once">Lisage oma hääl üks kord. See töötab iga mikrofoniga.</string>
     <string name="settings_voice_lock_known">Tunneb teie häält</string>
-    <string name="settings_voice_lock_unreadable">Ramble ei saa teie hääleprofiili lugeda. Õpetage talle oma häält uuesti.</string>
-    <string name="settings_voice_lock_reset">Kustuta hääleprofiil</string>
-    <string name="settings_voice_lock_reset_title">Kas kustutada teie hääleprofiil?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock on väljas, kuni õpetate Ramble’ile oma hääle uuesti selgeks.</string>
+    <string name="settings_voice_lock_unreadable">Ramble ei saa teie salvestatud häält lugeda. Palun lisage see uuesti.</string>
+    <string name="settings_voice_lock_reset">Kustuta minu hääl</string>
+    <string name="settings_voice_lock_reset_title">Kas kustutada teie hääl Ramble’ist?</string>
+    <string name="settings_voice_lock_reset_body">Pärast seda kirjutab Ramble jälle üles kõigi jutu, kuni lisate oma hääle uuesti.</string>
     <string name="settings_block_screenshots">Blokeeri ekraanipildid</string>
     <string name="settings_block_screenshots_note">Hoiab Ramble’i eemal ka hiljutiste rakenduste eelvaatest.</string>
     <string name="notice_discarded">Ära visatud</string>
     <string name="stage_headline">Puudutage ja rääkige.</string>
     <string name="stage_tap_to_finish">Lõpetamiseks puudutage</string>
-    <string name="stage_everyone">Kõik siin</string>
+    <string name="stage_everyone">Kõik</string>
     <string name="stage_only_me">Ainult mina</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Ainult mina</string>
     <string name="stage_copied_seconds">Kopeeritud · %1$d s</string>
     <string name="stage_done_seconds">Valmis · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock jättis teise hääle välja.</string>
+    <string name="stage_voice_lock_partial">Ramble jättis kellegi teise hääle välja.</string>
     <string name="history_title">Ajalugu</string>
-    <string name="history_cover_note">Tekst on kaetud. Lugemiseks puudutage dikteerimist või kõigi näitamiseks silma.</string>
+    <string name="history_cover_note">Tekst on peidetud. Lugemiseks puudutage dikteerimist või kõigi näitamiseks silma.</string>
     <string name="history_show_text">Näita teksti</string>
-    <string name="history_cover_text">Kata tekst</string>
-    <string name="history_covered_label">Kaetud dikteerimine</string>
+    <string name="history_cover_text">Peida tekst</string>
+    <string name="history_covered_label">Peidetud dikteerimine</string>
     <string name="history_another_voice">Teine hääl</string>
     <string name="history_until_closed">Siin ainult seni, kuni sulgete Ramble’i.</string>
     <string name="settings_show_words">Näita sõnu rääkimise ajal</string>
     <string name="settings_show_words_note">Selle dikteerimise sõnad rääkimise hetkel.</string>
-    <string name="settings_cover_history">Kata tekst ajaloos</string>
-    <string name="settings_cover_history_note">Tekst jääb kaetuks, kuni seda küsite.</string>
+    <string name="settings_cover_history">Peida tekst ajaloos</string>
+    <string name="settings_cover_history_note">Tekst jääb peidetuks, kuni soovite seda näha.</string>
     <string name="settings_keep_dictations">Säilita dikteerimised</string>
     <string name="keep_forever">Igavesti</string>
     <string name="keep_30d">30 päeva</string>
@@ -233,12 +233,12 @@
     <string name="keep_never">Mitte kunagi</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Õpetage Ramble’ile oma hääl.</string>
+    <string name="teach_title">Lisage oma hääl.</string>
     <string name="teach_body">Lugege vaikses kohas valjusti, kuni olete salvestanud 12 sekundit kõnet.</string>
     <string name="teach_start">Alusta</string>
     <string name="teach_read_aloud">Lugege see valjusti</string>
     <string name="teach_skip">Mitte praegu</string>
-    <string name="teach_done">Voice Lock on sees.</string>
+    <string name="teach_done">„Ainult mina“ on sees.</string>
     <string name="teach_line_1">Kohvimasinad, avatud kontorid ja rongid sobivad mulle hästi.</string>
     <string name="teach_line_2">Mina räägin, Ramble kirjutab ja ruumi müra jääb välja.</string>
     <string name="teach_line_3">See on minu hääl tavalisel päeval, tavalises tempos.</string>
@@ -249,12 +249,12 @@
     <string name="teach_silence">Ramble ei kuule teid. Kontrollige mikrofoni.</string>
     <string name="teach_mic_denied">Mikrofon on Ramble’i jaoks välja lülitatud.</string>
     <string name="teach_mic_missing">Ramble ei leia mikrofoni.</string>
-    <string name="settings_voice_lock_teach">Õpeta</string>
-    <string name="settings_voice_lock_teach_again">Õpeta uuesti</string>
-    <string name="settings_voice_lock_getting_ready">Voice Locki ettevalmistamine…</string>
+    <string name="settings_voice_lock_teach">Lisa minu hääl</string>
+    <string name="settings_voice_lock_teach_again">Loe read uuesti ette</string>
+    <string name="settings_voice_lock_getting_ready">Valiku „Ainult mina“ ettevalmistamine…</string>
     <string name="teach_counter">%1$d / 12 s</string>
     <string name="teach_phone_mic">Telefoni mikrofon</string>
-    <string name="teach_privacy">Teie hääleprofiil on umbes 1 KB. See jääb sellesse telefoni ja te saate selle seadetes kustutada.</string>
+    <string name="teach_privacy">See, mida Ramble teie hääle kohta õpib, jääb sellesse telefoni. Saate selle seadetes kustutada.</string>
     <string name="action_download">Laadi alla</string>
     <string name="first_run_almost_ready">Peaaegu valmis</string>
     <string name="first_run_see_all">Vaadake kõike, mida Ramble suudab</string>
@@ -283,7 +283,7 @@
     <string name="stats_title">Teie arvud</string>
     <string name="take_parts">Osad: %1$d</string>
     <string name="shape_note">Algne tekst ei muutu.</string>
-    <string name="shape_title">Vormi ümber</string>
+    <string name="shape_title">Kirjuta ümber</string>
     <string name="shape_original">Algne</string>
     <string name="shape_bullets">Loend</string>
     <string name="shape_email">E-kiri</string>

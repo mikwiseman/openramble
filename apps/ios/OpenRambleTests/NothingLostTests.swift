@@ -891,7 +891,7 @@ final class NothingLostTests: XCTestCase {
 
         XCTAssertTrue(app.hasSomethingToDelete)
         app.deleteAllTakes()
-        XCTAssertEqual(app.notice, .message(L10n.tr("Couldn’t delete the history.")))
+        XCTAssertEqual(app.notice, .message(L10n.tr("Couldn’t delete your dictations.")))
         XCTAssertTrue(app.hasSomethingToDelete)
     }
 

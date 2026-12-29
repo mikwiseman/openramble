@@ -34,7 +34,7 @@ struct ImportDropOverlay: View {
                     .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
                 LabelText(L10n.tr("Drop to transcribe"), role: Bauspiel.Typography.display)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                Text(L10n.mac("The file is copied into your history. Nothing leaves this Mac."))
+                Text(L10n.mac("The file is copied into Ramble. Nothing leaves this Mac."))
                     .bauspiel(Bauspiel.Typography.body)
                     .foregroundStyle(Bauspiel.Palette.grey)
             }

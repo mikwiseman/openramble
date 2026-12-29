@@ -148,7 +148,7 @@ enum HomeWords {
     static func facts(minutesSaved: Double, daysInARow: Int, locale: Locale = L10n.shared.language.locale) -> String {
         var facts: [String] = []
         if minutesSaved >= 1 {
-            facts.append(L10n.mac("%@ saved over typing", RecordingTime.brief(minutesSaved * 60)))
+            facts.append(L10n.mac("%@ saved, compared with typing", RecordingTime.brief(minutesSaved * 60)))
         }
         if daysInARow > 1 {
             // The system writes the days, so every language has its own plural.

@@ -472,7 +472,7 @@ final class AppStateTranscriptTests: XCTestCase {
         XCTAssertEqual(transcript.utterances.map(\.text), [""])
     }
 
-    /// "Everyone here" in the middle of a note: from there on everyone is
+    /// "Everyone" in the middle of a note: from there on everyone is
     /// written, the person too.
     func testANoteGoesOnWhenTheLockIsSwitchedOff() async throws {
         let harness = try makeHarness()

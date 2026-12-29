@@ -124,7 +124,7 @@ final class ModelUpgradeTests: XCTestCase {
         }
     }
 
-    /// "Tell the voices apart" sent people to Settings to look for a model that has another
+    /// "Show who said what" sent people to Settings to look for a model that has another
     /// name there. Its menu names the download now, so the click brings it.
     func testTellingVoicesApartFetchesWhatItTakes() async throws {
         try harness.installModelMarker()
@@ -140,7 +140,7 @@ final class ModelUpgradeTests: XCTestCase {
         harness.downloader.release(throwing: .httpStatus(404))
         for _ in 0..<500 where state.recordingWaitingForVoices != nil { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertNil(state.recordingWaitingForVoices)
-        XCTAssertEqual(state.lastNotice?.message, L10n.mac("The download for telling voices apart failed"))
+        XCTAssertEqual(state.lastNotice?.message, L10n.mac("The download to tell voices apart failed"))
     }
 
     /// The menu's line about a failed update opens Settings, and the

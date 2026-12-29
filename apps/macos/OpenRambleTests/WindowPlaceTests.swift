@@ -134,7 +134,7 @@ final class WindowPlaceTests: XCTestCase {
                 expectedOnlyMe,
                 "\(language.rawValue) · \(onlyMe)"
             )
-            let everyone = L10n.mac("Everyone here")
+            let everyone = L10n.mac("Everyone")
             XCTAssertEqual(
                 ListFind.matching(" \(everyone) ", words: [], snippets: []),
                 [.setting(.whoIsHeard)],

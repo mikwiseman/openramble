@@ -35,7 +35,7 @@ final class NumbersPageTests: XCTestCase {
             XCTAssertNil(answer.field.opens(0))
         }
         XCTAssertEqual(NumbersAnswers.whispers(WhispersAndLips()).sentence, "No whispers yet.")
-        XCTAssertEqual(NumbersAnswers.lips(WhispersAndLips(), isOn: true).sentence, "My lips have said nothing yet.")
+        XCTAssertEqual(NumbersAnswers.lips(WhispersAndLips(), isOn: true).sentence, "No lip reading yet.")
         for isOn in [true, false] {
             let line = NumbersAnswers.lips(WhispersAndLips(), isOn: isOn).lines[0]
             XCTAssertTrue(line.contains("when I whisper in English"), "only a whisper in English has them read: \(line)")
@@ -104,7 +104,7 @@ final class NumbersPageTests: XCTestCase {
 
         let never = NumbersAnswers.word(try XCTUnwrap(facts.word("umbrella")))
         XCTAssertTrue(never.isEmpty)
-        XCTAssertEqual(never.lines, ["The field shows the last eight weeks."])
+        XCTAssertEqual(never.lines, ["The picture shows the last eight weeks."])
     }
 
     func testAWordCanBeAskedAboutBeforeOneIsAFavourite() {
@@ -126,7 +126,7 @@ final class NumbersPageTests: XCTestCase {
             ], today: noon, timeZone: .gmt)
             return NumbersAnswers.word(try XCTUnwrap(facts.word("lamp"))).lines
         }
-        XCTAssertEqual(try lines(earlier: "Lamp lamp lamp"), ["The field shows the last eight weeks."])
+        XCTAssertEqual(try lines(earlier: "Lamp lamp lamp"), ["The picture shows the last eight weeks."])
         XCTAssertTrue(try lines(earlier: "Lamp")[0].hasSuffix(" · 2 ×"))
     }
 
@@ -138,7 +138,7 @@ final class NumbersPageTests: XCTestCase {
         counted.add(CountedSigns(words: 20, isWhispered: false, lipWords: 0, date: fixture(at: 9)), id: nil, timeZone: .gmt)
         counted.add(CountedSigns(words: 30, isWhispered: false, lipWords: 4, date: fixture(at: 10)), id: id, timeZone: .gmt)
         let answer = NumbersAnswers.lips(counted, isOn: true)
-        XCTAssertEqual(answer.sentence, "%@ changed by my lips.")
+        XCTAssertEqual(answer.sentence, "%@ changed by lip reading.")
         XCTAssertEqual(answer.value, "4 words")
         XCTAssertEqual(answer.field.values.count, NumbersField.least, "two reeds alone would be trees")
         XCTAssertEqual(answer.field.values.suffix(2), [20, 30])

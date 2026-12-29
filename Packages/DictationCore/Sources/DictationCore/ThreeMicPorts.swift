@@ -39,11 +39,11 @@ public enum ThreeMicSettings {
     /// Private file in Application Support storing the quiet-learned 1,025-bin
     /// owner direction relative transfer function prior (~51 KB POD, zero audio
     /// and no voiceprint). Mode `0600`, excluded from backups, removed by
-    /// "Forget my voice" and "Delete all".
+    /// "Delete my voice" and "Delete all".
     public static let directionPriorFileName = "three-mic-direction.orr1"
     /// Private file in Application Support storing the quiet-learned owner mouth
     /// place for the whisper owner judge (64 KB POD, zero audio and no voiceprint).
-    /// Mode `0600`, excluded from backups, removed by "Forget my voice" and "Delete all".
+    /// Mode `0600`, excluded from backups, removed by "Delete my voice" and "Delete all".
     public static let whisperOwnerPlaceFileName = "whisper-owner-place.orr1"
     /// How much louder a raw channel is made for everything after the join.
     ///
@@ -351,7 +351,7 @@ public protocol ThreeMicCaptureProvider: Sendable {
     func isWhisperOwnerEnabled() -> Bool
 
     /// Registers a hook that immediately frees the active take's raw 48 kHz
-    /// three-microphone buffer on "Delete all" or "Forget my voice".
+    /// three-microphone buffer on "Delete all" or "Delete my voice".
     func registerRawAudioDiscard(
         for session: DictationSessionID,
         _ discard: @escaping @Sendable () -> Void

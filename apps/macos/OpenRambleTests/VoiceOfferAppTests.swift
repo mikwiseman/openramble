@@ -153,7 +153,7 @@ final class VoiceOfferAppTests: XCTestCase {
             enVoice.message,
             "Someone else was talking. Teach Ramble your voice, and it writes only you."
         )
-        XCTAssertEqual(enVoice.actionTitle, "Teach it my voice…")
+        XCTAssertEqual(enVoice.actionTitle, "Add my voice…")
         XCTAssertEqual(enVoice.dismissTitle, "Not now")
 
         let ruVoice = VoiceOffer(kind: .voice, language: .russian)
@@ -161,37 +161,37 @@ final class VoiceOfferAppTests: XCTestCase {
             ruVoice.message,
             "Рядом говорил кто-то ещё. Научите Ramble своему голосу, и он запишет только вас."
         )
-        XCTAssertEqual(ruVoice.actionTitle, L10n.mac("Teach it my voice…", language: .russian))
+        XCTAssertEqual(ruVoice.actionTitle, L10n.mac("Add my voice…", language: .russian))
         XCTAssertEqual(ruVoice.dismissTitle, L10n.tr("Not now", language: .russian))
 
         let enWhisper = VoiceOffer(kind: .whisper, language: .english)
         XCTAssertEqual(
             enWhisper.message,
-            "Ramble doesn’t know your whisper yet. Your recording is in History."
+            "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble."
         )
-        XCTAssertEqual(enWhisper.actionTitle, "Now whisper it…")
+        XCTAssertEqual(enWhisper.actionTitle, "Add my whisper…")
         XCTAssertEqual(enWhisper.dismissTitle, "Not now")
 
         let ruWhisper = VoiceOffer(kind: .whisper, language: .russian)
         XCTAssertEqual(
             ruWhisper.message,
-            L10n.tr("Ramble doesn’t know your whisper yet. Your recording is in History.", language: .russian)
+            L10n.tr("Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.", language: .russian)
         )
-        XCTAssertEqual(ruWhisper.actionTitle, L10n.mac("Now whisper it…", language: .russian))
+        XCTAssertEqual(ruWhisper.actionTitle, L10n.mac("Add my whisper…", language: .russian))
 
         // The lesson begins with what Ramble doesn't know yet.
-        XCTAssertEqual(VoiceOffer(kind: .firstWhisper, language: .english).actionTitle, "Teach it my voice…")
+        XCTAssertEqual(VoiceOffer(kind: .firstWhisper, language: .english).actionTitle, "Add my voice…")
         XCTAssertEqual(
-            VoiceOffer(kind: .firstWhisper, knowsVoice: true, language: .english).actionTitle, "Now whisper it…"
+            VoiceOffer(kind: .firstWhisper, knowsVoice: true, language: .english).actionTitle, "Add my whisper…"
         )
 
         // A download says how much it is before anybody presses.
         let english = VoiceOffer(kind: .betterEnglish, megabytes: 994, language: .english)
-        XCTAssertEqual(english.message, "Whispering? Ramble can make fewer mistakes in English. One download, 994 MB.")
+        XCTAssertEqual(english.message, "Whispering in English? A better speech model makes fewer mistakes. One download, 994 MB.")
         XCTAssertEqual(english.actionTitle, "Get it")
         XCTAssertEqual(english.dismissTitle, "Not now")
         let russian = VoiceOffer(kind: .betterRussian, megabytes: 270, language: .english)
-        XCTAssertEqual(russian.message, "Whispering? Ramble can make fewer mistakes in Russian. One download, 270 MB.")
+        XCTAssertEqual(russian.message, "Whispering in Russian? A better speech model makes fewer mistakes. One download, 270 MB.")
         XCTAssertEqual(russian.actionTitle, "Get it")
         for language in AppLanguage.allCases where language != .english {
             for model in [english, russian] {
@@ -373,7 +373,7 @@ final class VoiceOfferAppTests: XCTestCase {
         XCTAssertEqual(state.voiceOfferState.voice.shownCount, 1)
         XCTAssertEqual(state.voiceOfferState.voice.lastShownAt, baseTime)
 
-        // Clicking "Teach it my voice…" opens `.teachVoice` for the spoken lesson.
+        // Clicking "Add my voice…" opens `.teachVoice` for the spoken lesson.
         overlay.shownTake.triggerVoiceOfferAction()
         XCTAssertNil(state.pendingVoiceLockExtraMark)
         XCTAssertEqual(requests.value.last, .page(.teachVoice))

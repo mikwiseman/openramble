@@ -36,9 +36,9 @@ struct VoiceOffer: Equatable, Sendable {
         if kind.model != nil { return L10n.mac("Get it", language: language) }
         // The lesson begins with the voice and asks for the whisper behind it.
         if kind == .voice || kind == .firstWhisper && !knowsVoice {
-            return L10n.mac("Teach it my voice…", language: language)
+            return L10n.mac("Add my voice…", language: language)
         }
-        return L10n.mac("Now whisper it…", language: language)
+        return L10n.mac("Add my whisper…", language: language)
     }
 
     /// Read once by VoiceOver when the offer appears.

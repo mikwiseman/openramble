@@ -170,7 +170,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
         }
         XCTAssertTrue(may())
         XCTAssertTrue(may(voice: true, onlyMe: true))
-        XCTAssertFalse(may(voice: true), "with Everyone here a known whisper changes nothing")
+        XCTAssertFalse(may(voice: true), "with Everyone a known whisper changes nothing")
         XCTAssertFalse(may(voice: true, whisper: true, onlyMe: true))
         XCTAssertFalse(may(english: false))
         XCTAssertFalse(may(tells: false))

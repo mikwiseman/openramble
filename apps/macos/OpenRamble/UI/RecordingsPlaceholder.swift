@@ -82,13 +82,13 @@ struct RecordingsPlaceholder: Equatable {
         let othersMissing = recording.systemAudio.wasRequested && !recording.systemAudio.everDeliveredAudio
         switch (microphoneMissing, othersMissing) {
         case (true, true):
-            return L10n.tr("Neither your microphone nor the other side of this call was captured.")
+            return L10n.tr("Neither you nor the others in this call were recorded.")
         case (true, false):
             return recording.systemAudio.wasRequested
-                ? L10n.tr("The other side of this call was recorded. Your microphone was not captured.")
-                : L10n.tr("Your microphone was not captured.")
+                ? L10n.tr("The others in this call were recorded. Your microphone wasn’t.")
+                : L10n.tr("Your microphone wasn’t recorded.")
         case (false, true):
-            return L10n.tr("Only your microphone was recorded. The other side of this call was not captured.")
+            return L10n.tr("Only your microphone was recorded. The others in this call weren’t.")
         case (false, false):
             return nil
         }
@@ -103,7 +103,7 @@ struct RecordingsPlaceholder: Equatable {
 
     static var importTranscribing: RecordingsPlaceholder { RecordingsPlaceholder(
         title: L10n.tr("Transcribing"),
-        detail: L10n.tr("The words appear here as they are read.")
+        detail: L10n.tr("The words appear here as Ramble writes them.")
     ) }
 
     static var importWaiting: RecordingsPlaceholder { RecordingsPlaceholder(

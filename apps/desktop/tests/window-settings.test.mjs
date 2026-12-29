@@ -66,7 +66,7 @@ test("a local second model has a switch and no download", { skip }, async () => 
 
 test("a local voice cleaner has one switch that starts off", { skip }, async () => {
   const page = await settings("model=ready&cleaner=1");
-  await says(page, row("cleansOtherVoices"), "Clean other voices");
+  await says(page, row("cleansOtherVoices"), "Leave out other voices");
   assert.equal(await page.isChecked(does("cleansOtherVoices")), false);
   await page.click(does("cleansOtherVoices"));
   await page.waitForSelector(`${does("cleansOtherVoices")}:checked`);
@@ -121,7 +121,7 @@ test("a setting that was looked for is in the middle, lit, and has the keyboard"
   assert.equal(await focused(page), "version");
   assert.equal(await readTab(page), "group-general");
   // It is open already, and scrolls to the next one.
-  await look("cover the text");
+  await look("hide the text");
   await page.waitForSelector(`${row("cover")}.is-found`);
   assert.equal(await focused(page), "cover");
   await page.waitForTimeout(600);
@@ -168,14 +168,14 @@ test("a microphone that is off is allowed from here, and is there when one comes
 
 test("only me needs a voice, which is taught first", { skip }, async () => {
   const page = await settings("model=ready");
-  assert.equal(await page.textContent(does("whoIsHeard")), "Everyone here");
+  assert.equal(await page.textContent(does("whoIsHeard")), "Everyone");
   await choose(page, "whoIsHeard", "Only me");
   await isOn(page, "voice");
 
   const known = await settings("model=ready&voicelock=on");
   assert.equal(await known.textContent(does("whoIsHeard")), "Only me");
-  await choose(known, "whoIsHeard", "Everyone here");
-  await says(known, does("whoIsHeard"), "Everyone here");
+  await choose(known, "whoIsHeard", "Everyone");
+  await says(known, does("whoIsHeard"), "Everyone");
   await choose(known, "whoIsHeard", "Only me");
   await says(known, does("whoIsHeard"), "Only me");
   await emit(known, "take-phase", "listening");
@@ -187,19 +187,19 @@ test("only me needs a voice, which is taught first", { skip }, async () => {
 test("the voice can be forgotten, after a question", { skip }, async () => {
   const page = await settings("model=ready&voicelock=on");
   await says(page, row("voice"), "Ramble knows it");
-  await choose(page, "voice", "Forget my voice");
+  await choose(page, "voice", "Delete my voice…");
   await page.waitForSelector(".asks");
   await page.keyboard.press("Escape");
   assert.equal(await asked(page, "reset_voice_lock"), 0);
   assert.equal(await focused(page), "voice");
-  await choose(page, "voice", "Forget my voice");
+  await choose(page, "voice", "Delete my voice…");
   await page.click(does("yes"));
-  await says(page, does("voice"), "Teach");
-  assert.equal(await page.textContent(does("whoIsHeard")), "Everyone here");
+  await says(page, does("voice"), "Add my voice");
+  assert.equal(await page.textContent(does("whoIsHeard")), "Everyone");
 
   // A voice that cannot be read is said, and can be deleted too.
   const damaged = await settings("model=ready&voicelock=unreadable");
-  await says(damaged, row("voice"), "cannot read your voice profile");
+  await says(damaged, row("voice"), "can’t read your saved voice");
   await damaged.click(does("voice-more"));
   await damaged.click(does("forget-voice"));
   await damaged.click(does("yes"));
@@ -212,8 +212,8 @@ test("what tells voices apart is fetched here, and a failure is said", { skip },
   const page = await settings("model=ready&voicelock=missing");
   await says(page, row("voice"), "7 MB");
   await page.click(does("voice"));
-  await says(page, row("voice"), "Getting what tells voices apart");
-  await says(page, does("voice"), "Teach");
+  await says(page, row("voice"), "Downloading what Ramble needs to tell voices apart");
+  await says(page, does("voice"), "Add my voice");
   const full = await settings("model=ready&voicelock=missing&broken=1");
   await full.click(does("voice"));
   await says(full, row("voice"), "not enough space");
@@ -226,7 +226,7 @@ test("the listening window comes in three sizes, and the small ones say when the
   assert.equal(await page.$(`${row("windowSize")} small`), null);
   await choose(page, "windowSize", "Tiny");
   await says(page, does("windowSize"), "Tiny");
-  await says(page, row("windowSize"), "It still grows when something needs you");
+  await says(page, row("windowSize"), "It gets bigger when you need to do something");
   assert.deepEqual(await page.evaluate(() => window.__preview.with.set_window_size), { size: "tiny" });
 });
 

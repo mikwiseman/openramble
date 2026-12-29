@@ -449,7 +449,7 @@ final class WindowMomentsTests: XCTestCase {
 
             let spoken = VoiceStage.whisperContinuationAnnouncement
             XCTAssertTrue(spoken.contains(continuation))
-            XCTAssertTrue(spoken.contains(L10n.tr("Your voice is saved. You can add your whisper later in Settings.", language: language)))
+            XCTAssertTrue(spoken.contains(L10n.tr("Your voice is saved. You can add your whisper later in Settings, too.", language: language)))
         }
     }
 
@@ -558,7 +558,7 @@ final class WindowMomentsTests: XCTestCase {
             XCTAssertFalse(sentence.localizedCaseInsensitiveContains("hears only you"), sentence)
         }
         XCTAssertEqual(taught, welcomeDone)
-        XCTAssertTrue(taught.contains("filter out other speakers"), taught)
+        XCTAssertTrue(taught.contains("leaves out most of what others say"), taught)
         XCTAssertEqual(hiddenHint, "Words stay hidden while “Only me” is on.")
 
         for language in AppLanguage.allCases where language != .english {

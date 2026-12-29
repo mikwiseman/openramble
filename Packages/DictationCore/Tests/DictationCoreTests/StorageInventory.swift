@@ -14,14 +14,14 @@ public enum StorageInventory {
     }
 
     public enum DeletionControl: String, Sendable, Equatable, Hashable {
-        case forgetMyVoice = "Forget my voice"
-        case forgetLips = "Forget (lips)"
+        case forgetMyVoice = "Delete my voice"
+        case forgetLips = "Delete (lips)"
         case deleteAll = "Delete all"
         case deletePersonalModel = "Delete what it learned…"
-        case removeExtraModels = "Remove Extra models"
+        case removeExtraModels = "Remove Extra downloads"
         case removeModel = "Remove model"
-        case forgetKnownVoice = "Forget <name> (Voices Ramble knows)"
-        case problemLogOff = "Keep a problem log off"
+        case forgetKnownVoice = "Delete the voice of <name> (People I named in recordings)"
+        case problemLogOff = "Keep notes about problems off"
         case removeDevice = "Remove <device>"
         case deleteRecording = "Delete recording"
         case dictionaryUI = "Dictionary"
@@ -170,7 +170,7 @@ public enum StorageInventory {
             FileEntry(
                 name: "last-voice-lesson.json",
                 match: .exact("last-voice-lesson.json"),
-                what: "Counts and dates from the last Learn my voice lesson",
+                what: "Counts and dates from the last lesson of Learn from my dictations",
                 deletedBy: [.forgetMyVoice, .deletePersonalModel],
                 mode: 0o600,
                 backup: .excluded
@@ -559,7 +559,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "detectCalls", match: .exact("detectCalls"), what: "Offer to record calls switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "spotlightIndexingEnabled", match: .exact("spotlightIndexingEnabled"), what: "Local Spotlight indexing switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "voiceLockEnabled", match: .exact("voiceLockEnabled"), what: "Only my voice switch", deletedBy: [.preferences]),
-            DefaultsEntry(name: "usesPersonalModel", match: .exact("usesPersonalModel"), what: "Learn my voice switch", deletedBy: [.preferences]),
+            DefaultsEntry(name: "usesPersonalModel", match: .exact("usesPersonalModel"), what: "Use what Ramble learned switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "seenVoiceUpgradeModelID", match: .exact("seenVoiceUpgradeModelID"), what: "Last dismissed model upgrade notice ID", deletedBy: [.preferences]),
             DefaultsEntry(name: "quieterSound", match: .exact("quieterSound"), what: "Turn sound down while I talk switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "checksWordsTwice", match: .exact("checksWordsTwice"), what: "Second-ear word check switch", deletedBy: [.preferences]),

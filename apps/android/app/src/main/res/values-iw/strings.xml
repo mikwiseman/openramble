@@ -117,7 +117,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">חדרים רועשים</string>
-    <string name="guide_noisy_body">שיחה עם אחרים? כדאי להשאיר את Voice Lock כבוי. להכתבה לבד, אפשר ללמד אותו את הקול שלך עם 12 שניות של דיבור.</string>
+    <string name="guide_noisy_body">אחרים מדברים סביבך? מפעילים את ״רק אני״ ומוסיפים את הקול שלך: קוראים בקול במשך 12 שניות. לשיחה עם אחרים, משאירים את זה כבוי.</string>
     <string name="guide_on_phone_title">הכול קורה בטלפון הזה</string>
     <string name="guide_on_phone_body">Ramble הופך דיבור לטקסט בטלפון הזה. אחרי ההורדה החד-פעמית הוא עובד גם במצב טיסה.</string>
     <string name="guide_keyboard_title">מקלדת קולית בכל אפליקציה</string>
@@ -133,7 +133,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">המשך</string>
     <string name="first_run_step">שלב %1$d מתוך %2$d</string>
-    <string name="first_run_motto">לחשוב בקול בחדר רועש.</string>
+    <string name="first_run_motto">לדבר במקום להקליד.</string>
     <string name="first_run_subtitle">פועל בטלפון הזה. אין צורך בחיבור.</string>
     <string name="first_run_privacy">השמע שלך נשאר בטלפון הזה.</string>
     <string name="first_run_get_started">מתחילים</string>
@@ -193,40 +193,40 @@
     <string name="notification_channel_recording">הקשבה</string>
     <string name="notification_recording_title">מקשיב</string>
     <string name="notification_recording_text">שום דבר לא עוזב את הטלפון הזה.</string>
-    <string name="notification_recording_text_voice_lock">‏Voice Lock פעיל. שום דבר לא עוזב את הטלפון הזה.</string>
+    <string name="notification_recording_text_voice_lock">״רק אני״ פועל. שום דבר לא יוצא מהטלפון הזה.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock השמיט קול אחר.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">מתמקד בקול שלך. לשיחה עם אחרים, יש לכבות אותו.</string>
+    <string name="notice_voice_lock_ignored">‏Ramble סינן קול אחר.</string>
+    <string name="settings_voice_lock">רק אני</string>
+    <string name="settings_voice_lock_note">מסנן את רוב מה שאחרים אומרים. לשיחה עם אחרים, מכבים את זה.</string>
     <string name="settings_voice_lock_learning">לומד את הקול שלך: %1$d מתוך 12 שניות.</string>
-    <string name="settings_voice_lock_once">מלמדים את Ramble את הקול שלך פעם אחת. Voice Lock מזהה אותו בכל מיקרופון.</string>
+    <string name="settings_voice_lock_once">מוסיפים את הקול שלך פעם אחת. זה עובד עם כל מיקרופון.</string>
     <string name="settings_voice_lock_known">מכיר את הקול שלך</string>
-    <string name="settings_voice_lock_unreadable">Ramble לא מצליח לקרוא את פרופיל הקול שלך. יש ללמד אותו שוב את הקול שלך.</string>
-    <string name="settings_voice_lock_reset">מחיקת פרופיל הקול</string>
-    <string name="settings_voice_lock_reset_title">למחוק את פרופיל הקול שלך?</string>
-    <string name="settings_voice_lock_reset_body">עד ללימוד מחדש, Voice Lock יהיה כבוי.</string>
+    <string name="settings_voice_lock_unreadable">‏Ramble לא מצליח לקרוא את הקול השמור שלך. יש להוסיף אותו שוב.</string>
+    <string name="settings_voice_lock_reset">מחיקת הקול שלי</string>
+    <string name="settings_voice_lock_reset_title">למחוק את הקול שלך מ-Ramble?</string>
+    <string name="settings_voice_lock_reset_body">אחרי זה Ramble יכתוב שוב את מה שכולם אומרים, עד שהקול שלך יתווסף מחדש.</string>
     <string name="settings_block_screenshots">חסימת צילומי מסך</string>
     <string name="settings_block_screenshots_note">גם מסתיר את Ramble מתצוגת האפליקציות האחרונות.</string>
     <string name="notice_discarded">נמחק</string>
     <string name="stage_headline">מקישים ומדברים.</string>
     <string name="stage_tap_to_finish">הקשה לסיום</string>
-    <string name="stage_everyone">כל מי שכאן</string>
+    <string name="stage_everyone">כולם</string>
     <string name="stage_only_me">רק אני</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">רק אני</string>
     <string name="stage_copied_seconds">הועתק · %1$d שנ׳</string>
     <string name="stage_done_seconds">בוצע · %1$d שנ׳</string>
-    <string name="stage_voice_lock_partial">Voice Lock השמיט קול אחר.</string>
+    <string name="stage_voice_lock_partial">‏Ramble סינן קול אחר.</string>
     <string name="history_title">היסטוריה</string>
-    <string name="history_cover_note">הטקסט מכוסה. הקשה על הכתבה פותחת אותה לקריאה, והקשה על העין מציגה הכול.</string>
+    <string name="history_cover_note">הטקסט מוסתר. הקשה על הכתבה פותחת אותה לקריאה, והקשה על העין מציגה הכול.</string>
     <string name="history_show_text">הצגת הטקסט</string>
-    <string name="history_cover_text">כיסוי הטקסט</string>
-    <string name="history_covered_label">הכתבה מכוסה</string>
+    <string name="history_cover_text">הסתרת הטקסט</string>
+    <string name="history_covered_label">הכתבה מוסתרת</string>
     <string name="history_another_voice">קול אחר</string>
     <string name="history_until_closed">נשאר כאן רק עד לסגירת Ramble.</string>
     <string name="settings_show_words">הצגת מילים בזמן הדיבור</string>
     <string name="settings_show_words_note">המילים של ההכתבה הזו, תוך כדי דיבור.</string>
-    <string name="settings_cover_history">כיסוי טקסט בהיסטוריה</string>
-    <string name="settings_cover_history_note">הטקסט נשאר מכוסה עד שמבקשים לראות אותו.</string>
+    <string name="settings_cover_history">הסתרת הטקסט בהיסטוריה</string>
+    <string name="settings_cover_history_note">הטקסט נשאר מוסתר עד שמבקשים לראות אותו.</string>
     <string name="settings_keep_dictations">שמירת הכתבות</string>
     <string name="keep_forever">לתמיד</string>
     <string name="keep_30d">30 ימים</string>
@@ -235,12 +235,12 @@
     <string name="keep_never">אף פעם</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">מלמדים את Ramble להכיר את הקול שלך.</string>
+    <string name="teach_title">הוספת הקול שלך.</string>
     <string name="teach_body">במקום שקט, יש לקרוא בקול עד שיוקלטו 12 שניות של דיבור.</string>
     <string name="teach_start">התחלה</string>
     <string name="teach_read_aloud">לקרוא בקול</string>
     <string name="teach_skip">לא כעת</string>
-    <string name="teach_done">Voice Lock פעיל.</string>
+    <string name="teach_done">״רק אני״ פועל.</string>
     <string name="teach_line_1">מכונות קפה, משרדים פתוחים ורכבות לא מפריעים לי בכלל.</string>
     <string name="teach_line_2">דיברתי, Ramble הקליד, והרעש בחדר נשאר בחוץ.</string>
     <string name="teach_line_3">זה הקול שלי ביום רגיל, בקצב רגיל.</string>
@@ -251,12 +251,12 @@
     <string name="teach_silence">לא שומעים אותך. כדאי לבדוק את המיקרופון.</string>
     <string name="teach_mic_denied">המיקרופון כבוי עבור Ramble.</string>
     <string name="teach_mic_missing">Ramble לא מוצא מיקרופון.</string>
-    <string name="settings_voice_lock_teach">לימוד</string>
-    <string name="settings_voice_lock_teach_again">לימוד מחדש</string>
-    <string name="settings_voice_lock_getting_ready">מכין את Voice Lock…</string>
+    <string name="settings_voice_lock_teach">הוספת הקול שלי</string>
+    <string name="settings_voice_lock_teach_again">לקרוא שוב את השורות</string>
+    <string name="settings_voice_lock_getting_ready">מכין את ״רק אני״…</string>
     <string name="teach_counter">%1$d מתוך 12 שנ׳</string>
     <string name="teach_phone_mic">מיקרופון הטלפון</string>
-    <string name="teach_privacy">פרופיל הקול שלך הוא בערך 1 ק״ב. הוא נשמר רק בטלפון הזה ואפשר למחוק אותו בהגדרות.</string>
+    <string name="teach_privacy">מה ש-Ramble לומד על הקול שלך נשאר בטלפון הזה. אפשר למחוק את זה בהגדרות.</string>
     <string name="action_download">הורדה</string>
     <string name="first_run_almost_ready">כמעט מוכן</string>
     <string name="first_run_see_all">לראות כל מה ש-Ramble יודע לעשות</string>
@@ -285,7 +285,7 @@
     <string name="stats_title">המספרים שלך</string>
     <string name="take_parts">חלקים: %1$d</string>
     <string name="shape_note">הטקסט המקורי לא משתנה.</string>
-    <string name="shape_title">עיצוב</string>
+    <string name="shape_title">שכתוב</string>
     <string name="shape_original">מקור</string>
     <string name="shape_bullets">רשימה</string>
     <string name="shape_email">אימייל</string>

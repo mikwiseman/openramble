@@ -71,7 +71,7 @@ final class HistoryAudioSafetyTests: XCTestCase {
         let notices = await overlay.notices
         XCTAssertEqual(notices.count, 1, "Expected one merged notice: \(notices)")
         XCTAssertEqual(notices.first?.kind, .warning)
-        XCTAssertEqual(notices.first?.message, "Nothing left to insert after cleanup. Couldn't save the audio.")
+        XCTAssertEqual(notices.first?.message, "There were no words left to type. Couldn't save the audio.")
     }
 
     func testUnwritableAudioWithFailedInsertionMergesIntoOneNotice() async throws {

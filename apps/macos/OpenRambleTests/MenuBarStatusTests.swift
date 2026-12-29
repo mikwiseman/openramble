@@ -36,7 +36,7 @@ final class MenuBarStatusTests: XCTestCase {
         )
         XCTAssertEqual(
             MenuBarStatus.recordingLine(isPaused: false, duration: 724, isDegraded: true, microphoneMissing: true),
-            "Recording · 12:04 · nothing arriving"
+            "Recording · 12:04 · no sound coming in"
         )
     }
 
