@@ -1048,14 +1048,9 @@ public final class AppState {
     private var restoredTake: TakeSaveNotice?
     /// Each of these blocks is the only copy of its words. Newest first on screen.
     private var unsavedHolds: [(waiting: WaitingWords, file: RecordingDisposition?)] = []
-    /// Words put off that no History has. The menu keeps a row for them until they are
-    /// pasted, copied or deleted.
-    private(set) var wordsKeptOnlyHere: String? {
-        didSet {
-            if wordsKeptOnlyHere == nil { wordsKeptOnlyHereFromDeletedTake = false }
-        }
-    }
-    @ObservationIgnored private var wordsKeptOnlyHereFromDeletedTake = false
+    /// Words put off that no History has, the last put off first. The menu's row offers them
+    /// one after the other until they are pasted, copied or deleted.
+    private(set) var wordsKeptOnlyHere: [(words: String, fromDeletedTake: Bool)] = []
     /// Everything was deleted while the words of this take were on their way.
     @ObservationIgnored private(set) var isRunningTakeDeleted = false
     /// Correlates a running `openramble listen` request with the session it started.
@@ -4987,6 +4982,7 @@ public final class AppState {
     public var canClearHistory: Bool {
         historyClearFailed || !history.isEmpty || !pendingRecoveryDrafts.isEmpty
             || lastTakeText != nil || !unseenWaitingWords.takes.isEmpty || waitingWords != nil || !unsavedHolds.isEmpty
+            || !wordsKeptOnlyHere.isEmpty
             || justDeleted != nil || isRecoveryOperationActive
             || recoveredRecordingCount > 0 || controller?.hasStoppedTakes == true
             || historyStore?.holdsMoreThanItsList == true
@@ -5160,6 +5156,11 @@ public final class AppState {
         pastingEntryID = nil
         dictationState = .idle
         showUnseenWaitingWords()
+        // Without the menu's icon the shortcut is the only way to the other words put off.
+        if landed, !presence.showsMenuBarIcon, waitingWords == nil, let kept = wordsKeptOnlyHere.first {
+            recoveredText = kept.words
+            recoveredFromDeletedTake = kept.fromDeletedTake
+        }
         // Every other ending says what happened, and the press goes
         // with it, as it does after a dictation.
         if landed, let press, hotkeyMonitor.isKeyDown {
@@ -5175,7 +5176,7 @@ public final class AppState {
         controller?.releaseDeliveredWords()
         lastDictation = nil
         recoveredText = nil
-        wordsKeptOnlyHere = nil
+        wordsKeptOnlyHere = []
         earlierTakes = []
     }
 
@@ -5267,7 +5268,7 @@ public final class AppState {
         }
         do {
             try copyText(text)
-            if text == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+            wordsKeptOnlyHere.removeAll { $0.words == text }
             if recoveredFromDeletedTake, text == recoveredText { recoveredText = nil }
             notify(DictationNotice(kind: .info, message: L10n.tr("Copied to this Mac only.")))
         } catch {
@@ -5301,7 +5302,7 @@ public final class AppState {
         // While words wait, the take before them is still in the last slot, or the
         // one after them, and then the shortcut doesn't paste the ones that wait.
         if recoveredText != nil { add(newerTakeLanded ? recoveredText : lastDictation?.insertedText) }
-        add(wordsKeptOnlyHere)
+        wordsKeptOnlyHere.forEach { add($0.words) }
         earlierTakes.forEach { add($0.insertedText) }
         return takes
     }
@@ -5311,7 +5312,7 @@ public final class AppState {
     var menuTake: Int? {
         let takes = menuTakes.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         let waiting = waitingWords?.cause == .otherVoice && heldMenuTake == nil ? nil : waitingWords?.words
-        return [waiting, wordsKeptOnlyHere].lazy.compactMap { words in
+        return [waiting, wordsKeptOnlyHere.first?.words].lazy.compactMap { words in
             words.flatMap { takes.firstIndex(of: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
         }.first
     }
@@ -5383,7 +5384,7 @@ public final class AppState {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the dictation."), reason: .clipboard))
             return
         }
-        if waiting.words == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+        wordsKeptOnlyHere.removeAll { $0.words == waiting.words }
         if unseenWaitingWords.hasUnsaved {
             waitingWords = nil
             showUnseenWaitingWords()
@@ -5418,7 +5419,7 @@ public final class AppState {
             ? (waitingWords?.fromDeletedTake
                 ?? (recoveredText == words
                     ? recoveredFromDeletedTake
-                    : (wordsKeptOnlyHere == words && wordsKeptOnlyHereFromDeletedTake)))
+                    : wordsKeptOnlyHere.contains { $0.words == words && $0.fromDeletedTake }))
             : isRunningTakeDeleted
         if recoveredText != words || (keptNowhereElse == nil && pastingEntryID != recoveredEntryID) {
             recoveredText = words
@@ -5454,7 +5455,7 @@ public final class AppState {
             do {
                 try copyText(words)
                 waiting.isCopied = true
-                if words == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+                wordsKeptOnlyHere.removeAll { $0.words == words }
             } catch {
                 // The block still offers the words.
             }
@@ -5576,8 +5577,8 @@ public final class AppState {
         guard !waiting.isCopied else { return }
         let saved = waiting.hasHistoryCopy
         if !saved {
-            wordsKeptOnlyHere = waiting.words
-            wordsKeptOnlyHereFromDeletedTake = waiting.fromDeletedTake
+            wordsKeptOnlyHere.removeAll { $0.words == waiting.words }
+            wordsKeptOnlyHere.insert((waiting.words, waiting.fromDeletedTake), at: 0)
             guard !unseenWaitingWords.hasUnsaved else { return }
             // Without the menu's icon only the shortcut is left. It pastes them then, not the newer take.
             if !presence.showsMenuBarIcon, recoveredText == waiting.words { restoredTake = nil }
@@ -5685,7 +5686,7 @@ public final class AppState {
         let neverLanded = isLastTake && (recoveredText != nil || selection != nil)
         let waitingFile = unsaved ? unsavedHolds.last?.file : (neverLanded ? recoveredFile : nil)
         let fromDeletedTake = (isLastTake && (waitingWords?.fromDeletedTake == true || recoveredFromDeletedTake))
-            || (original == wordsKeptOnlyHere && wordsKeptOnlyHereFromDeletedTake)
+            || wordsKeptOnlyHere.contains { $0.words == original && $0.fromDeletedTake }
         if unsaved {
             pastingEntryID = nil
         } else {
@@ -5736,7 +5737,7 @@ public final class AppState {
                 }
                 guard generation == recoveryGeneration else { return }
                 landed = true
-                if original == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+                wordsKeptOnlyHere.removeAll { $0.words == original }
                 if let waitingFile {
                     self.controller?.retryLanded(waitingFile)
                     if self.recoveredFile === waitingFile { self.recoveredFile = nil }

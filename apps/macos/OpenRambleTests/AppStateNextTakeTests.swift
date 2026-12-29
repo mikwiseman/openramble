@@ -553,6 +553,40 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertNil(state.waitingWords)
     }
 
+    func testWithoutHistoryTheMenuKeepsBothTakesPutOff() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        let state = try await twoTakesThatCannotLand()
+        state.keepWaitingWordsForLater()
+        state.keepWaitingWordsForLater()
+        XCTAssertNil(state.waitingWords)
+        XCTAssertEqual(menuRows(state), ["Second take"])
+        state.copyTake(at: try XCTUnwrap(menuIndices(state).first))
+        XCTAssertEqual(harness.copied, ["Second take"])
+
+        XCTAssertEqual(menuRows(state), ["Ping test"], "putting off the second must not lose the first")
+        await harness.inserter.setError(nil)
+        state.pasteTake(at: try XCTUnwrap(menuIndices(state).first))
+        try await until("the first words") {
+            await harness.inserter.insertedTexts == ["Ping test"] && state.dictationState == .idle
+        }
+        XCTAssertEqual(menuRows(state), [])
+    }
+
+    func testWithoutHistoryTheShortcutPastesBothTakesPutOffWhereTheMenuIsHidden() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        harness.defaults.set(AppPresence.dock.rawValue, forKey: "presence")
+        let state = try await twoTakesThatCannotLand()
+        state.keepWaitingWordsForLater()
+        state.keepWaitingWordsForLater()
+        await harness.inserter.setError(nil)
+        state.pasteLastTake()
+        try await until("the second words") { state.dictationState == .idle }
+        state.pasteLastTake()
+        try await until("the first words") { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Second take", "Ping test"])
+    }
+
     func testWithoutHistoryPastingTheFirstTakeRevealsTheSecond() async throws {
         harness.defaults.set("never", forKey: "historyRetention")
         let state = try await twoTakesThatCannotLand(.pasteNotRead)
