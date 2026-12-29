@@ -77,12 +77,14 @@ final class ListHeightsTests: XCTestCase {
             defer { window.close() }
             try await Task.sleep(for: .milliseconds(900))
             let table = try XCTUnwrap(self.table(in: window.contentView))
-            let sight = try XCTUnwrap(table.enclosingScrollView?.contentView), top = sight.bounds.minY, rows = table.numberOfRows
+            let list = try XCTUnwrap(table.enclosingScrollView), rows = table.numberOfRows
+            XCTAssertEqual(list.contentView.bounds.minY, -list.contentInsets.top, accuracy: 1, what)
             comes(state)
             for _ in 0..<40 where table.numberOfRows == rows { try await Task.sleep(for: .milliseconds(50)) }
             try await Task.sleep(for: .milliseconds(500))
             XCTAssertGreaterThan(table.numberOfRows, rows, what)
-            XCTAssertEqual(sight.bounds.minY, top, accuracy: 1, what)
+            // A recording has no heading over it, so there is more air over the list than before.
+            XCTAssertEqual(list.contentView.bounds.minY, -list.contentInsets.top, accuracy: 1, what)
             XCTAssertEqual(table.rows(in: table.visibleRect).location, 0, what)
         }
     }
