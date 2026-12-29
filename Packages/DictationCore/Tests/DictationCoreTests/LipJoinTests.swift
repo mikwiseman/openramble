@@ -233,7 +233,11 @@ final class LipJoinTests: XCTestCase {
             var vocabSize: Int { 12 }
             func reset() { nodes = [] }
             func said(_ sentence: [Int]) -> [Double] {
-                (0..<vocabSize).map { -Double((sentence.reduce(3) { ($0 * 31 + $1) % 1_009 } + $0 * 17) % 23) / 5 - ($0 == 2 ? 1 : 0) }
+                let start = sentence.reduce(3) { ($0 * 31 + $1) % 1_009 }
+                return (0..<vocabSize).map { token -> Double in
+                    let far = Double((start + token * 17) % 23) / 5
+                    return token == 2 ? -far - 1 : -far
+                }
             }
             func step(parentNode: Int, token: Int) -> (node: Int, logProbs: [Double]) {
                 alone += 1

@@ -216,7 +216,7 @@ private struct FaceCard<Foot: View>: View {
             HStack(spacing: 8) {
                 Text(title).written(WindowType.lead).accessibilityHidden(true)
                 Spacer(minLength: 0)
-                Toggle(title, isOn: Binding(get: { isOn }, set: turn))
+                Toggle(title, isOn: Binding(get: { isOn }, set: { turn($0) }))
                     .toggleStyle(BlockSwitchStyle())
                     .accessibilityHint(line)
             }

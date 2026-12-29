@@ -8,7 +8,7 @@ struct MicrophoneLevelSlider: View {
     let microphones: Microphones
     let level: MicrophoneLevel
 
-    static func title(language: AppLanguage? = nil) -> String {
+    nonisolated static func title(language: AppLanguage? = nil) -> String {
         L10n.mac("Microphone level", language: language)
     }
 
