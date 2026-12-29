@@ -941,9 +941,6 @@ public final class AppState {
     /// The whispers that were put in and are too short to teach, as one. Only in memory, until
     /// the next one makes it long enough.
     @ObservationIgnored var shortWhispers: WhisperToLearn?
-    /// The voice of the last whisper, for somebody who taught none. Only in memory.
-    @ObservationIgnored var lastWhisper = LastWhisper()
-    @ObservationIgnored var timesWhisperForgotten = 0
     /// When an empty take last may have been a whisper that was never taught.
     @ObservationIgnored var mayHaveWhisperedAt: Date?
     /// The same for dictations with words.
@@ -2972,9 +2969,6 @@ public final class AppState {
             threeMicProvider.setDirectionStore(threeMicDirectionStore)
             threeMicProvider.setVoiceLockMarksProvider { [weak self] samples16k, deviceUID in
                 await self?.voiceLockMarksForThreeMic(samples16k: samples16k, deviceUID: deviceUID)
-            }
-            threeMicProvider.setWhisperListener { [weak self] samples in
-                Task { @MainActor in await self?.rememberWhisper(samples) }
             }
             tellMicrophonesOfTheVoice()
         }
@@ -5103,7 +5097,6 @@ public final class AppState {
         threeMicDirectionStore?.invalidateInMemory()
         whisperOwnerPlaceStore?.invalidateInMemory()
         threeMicProvider?.discardActiveRawAudio()
-        forgetLastWhisper()
         controller?.discardWhisperOwnerAudio()
         let forgotLips = forgetLearnedLips(notifyOnFailure: false)
         defer { forgetRunningTake() }
@@ -9889,7 +9882,6 @@ public final class AppState {
         threeMicDirectionStore?.invalidateInMemory()
         whisperOwnerPlaceStore?.invalidateInMemory()
         threeMicProvider?.discardActiveRawAudio()
-        forgetLastWhisper()
         controller?.discardWhisperOwnerAudio()
 
         let isDone = delete(

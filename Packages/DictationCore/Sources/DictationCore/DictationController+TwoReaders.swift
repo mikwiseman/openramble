@@ -65,7 +65,6 @@ extension DictationController {
     /// `isProven`: the voice alone has shown that it is the person's whisper.
     /// `isUntaught`: Ramble doesn't know the person's voice. The microphones were aimed at them
     /// all the same, so the second one reads their whisper there, and nobody asks whose it is.
-    /// Beside others it follows the voice of their last whisper, once there is one (`LastWhisper`).
     ///
     /// Without `expectsEnglish` the last dictation was in another language. A whisper of which
     /// the first one heard next to nothing is read all the same, but only what the second one
@@ -93,7 +92,7 @@ extension DictationController {
         case .today: .notAsked
         case .nobody, .second: mayRead && (isEnglish || isUntaught && firstWords == 0) ? nil : .notAsked
         }
-        let follow = mayRead && !signs.isAlone ? source.followingEnglish : nil
+        let follow = mayRead && !signs.isAlone && !isUntaught ? source.followingEnglish : nil
         if look == nil, let unasked, route != .blank || follow == nil { return unasked }
         if !isGuess { begins() }
         look?.isAsked()
@@ -148,15 +147,12 @@ extension DictationController {
             guard let follow, firstWords == 0 || LipTeam.words(locked) != LipTeam.words(english), took <= left,
                   let own = await scope.inTime(upTo: left, { await follow(english, samples) }) else { return nil }
             let isPossible = EnglishEyesRule.says(own, seconds: Double(samples.count) / 16_000)
-            // Without a taught voice the first one wrote down whoever it heard and has no say.
-            let chosen = switch LipTeam.heardBesideOthers(
-                locked: isUntaught ? "" : locked, english: english, following: isPossible ? own : ""
-            ) {
+            let chosen = switch LipTeam.heardBesideOthers(locked: locked, english: english, following: isPossible ? own : "") {
             case .english: says(english)
             case .following: says(own)
             case .locked, .lips: nil as TwiceRead?
             }
-            return chosen ?? (isUntaught ? withoutLips(second) : unasked ?? .first)
+            return chosen ?? unasked ?? .first
         }
         if unasked == nil,
            let other = await anotherTongue(in: samples, of: recognized, by: source, scope: scope, until: asked + limit) {
