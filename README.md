@@ -41,7 +41,7 @@ Hold the same key and whisper. There is nothing to switch on.
 
 - **In English** Ramble offers a better model after your first whisper, once: 995 MB, on a Mac with Apple silicon and 16 GB of memory. It is Cohere Transcribe 2.0, which we taught whispered speech. Your text then comes a moment later.
 - **While others talk,** turn on **Only me**. A MacBook with Apple silicon then aims its microphones at you.
-- **Read my lips** on Home lets your lips help, too, when you whisper softly in English and look at the camera. Lips without any sound aren't enough yet. No picture is saved.
+- **Read my lips** on Home is an experiment, only for English, and off until you turn it on. No picture is saved.
 
 Whispers got better only in English so far. We tested them beside other people with recordings and computed rooms, not in a real office, and haven't published a number yet.
 
@@ -86,17 +86,17 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 | Optional Russian model (Mac with Apple silicon and 16 GB of memory) | 867 MB | MIT | Hugging Face (`mikwiseman/openramble-second-ear-russian`), GitHub Releases fallback |
 | Another Russian model, an experiment in early versions (Mac with Apple silicon and 16 GB of memory) | 886 MB | CC BY 4.0 | Hugging Face (`mikwiseman/openramble-second-ear-russian-thewhisper`), GitHub Releases fallback |
 | Optional Hebrew model (Mac) | 741 MB | CC BY 4.0 | Hugging Face (`vladkens/parakeet-tdt-0.6b-v3-he-gguf`) |
-| Optional lip reader FLARE (Mac with Apple silicon and 16 GB of memory) | 430 MB | MIT | Hugging Face (`mikwiseman/openramble-lip-reader`), GitHub Releases fallback |
+| Lip reader FLARE, an experiment (MacBook with Apple silicon and 16 GB of memory) | 430 MB | MIT | Hugging Face (`mikwiseman/openramble-lip-reader`), GitHub Releases fallback |
 
 ### Not in this version
 
-The source code also includes a sound cleaner and "Learn my voice", which are not published in 0.76. The app hides and does not offer them.
+The source code also includes a sound cleaner and "Learn my voice", which are not published yet. The app hides and does not offer them.
 
 ### Camera and microphone
 
-**Microphone.** Ramble listens only while you hold the dictation key (or use hands-free mode), record a meeting or screen, teach Voice Lock or your whisper, or play "Reed aloud". With **Only me** on, a MacBook with Apple silicon listens with its three built-in microphones; their channels are combined in memory during dictation and discarded at the end, and quiet solo built-in dictations can update a numeric microphone-direction profile (`three-mic-direction.orr1`, about 51 KB, zero audio or voiceprint) to guide the array from the first frame.
+**Microphone.** Ramble listens only while you hold the dictation key (or use hands-free mode), record a meeting or screen, teach Voice Lock or your whisper, or play "Reed aloud". A MacBook with Apple silicon aims its three built-in microphones at you while you dictate; the three channels are combined in memory and discarded at the end. An older way of joining them is off by default, and with it quiet solo built-in dictations can update a numeric microphone-direction profile (`three-mic-direction.orr1`, about 51 KB, zero audio or voiceprint) to guide the array from the first frame.
 
-**Camera (Mac).** Off by default. Ramble uses it for two things, each only after you turn it on: the camera bubble in a screen recording, which is saved in Recordings, and **Read my lips**, while you hold the key. Of your lips no picture is kept.
+**Camera (Mac).** Off by default. Ramble uses the camera for two things. The camera bubble of a screen recording is saved with it in Recordings. **Read my lips** opens the camera while you dictate, and keeps no picture.
 
 ### What stays on your Mac
 
