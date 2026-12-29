@@ -122,7 +122,7 @@ enum ReadingCopy {
         case .nothing: isWhisper ? VoiceStage.Advice.whisperTooFar.text : WelcomeTrialRules.noWords
         case .otherWords: L10n.mac("Ramble heard something else. Read it again, word for word.")
         case .tooQuiet: VoiceStage.Advice.tooQuiet.text
-        case .tooNoisy: L10n.mac("It’s too loud here. Once more, closer to the Mac.")
+        case .tooNoisy: L10n.mac("It’s too loud here. Try again, closer to the Mac.")
         case .anotherVoice: VoiceStage.Advice.anotherVoice.text
         case .notAWhisper: VoiceStage.Advice.notAWhisper.text
         case .whisperTooFar: VoiceStage.Advice.whisperTooFar.text
@@ -135,7 +135,7 @@ enum ReadingCopy {
 
     static func lead(_ end: ReadingLesson.End, knowsVoice: Bool) -> String {
         switch end {
-        case .done: L10n.mac("You can whisper now, also while others talk.")
+        case .done: L10n.mac("You can whisper now, even while others talk.")
         case .notSaved: VoiceStage.Advice.notSaved.text
         case .notHeard, .left:
             knowsVoice

@@ -477,7 +477,7 @@
 "Whisper in other languages" = "Flüstern in anderen Sprachen";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Genaueres Englisch“ versteht dann auch Flüstern auf Italienisch, Deutsch, Französisch und Spanisch. Füge zuerst dein Flüstern hinzu";
 "Dictate without a sound" = "Ohne Ton diktieren";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Beweg deine Lippen auf Englisch, ohne Ton. Ramble rät die Wörter, und du klickst, wenn sie stimmen. Braucht „Von den Lippen ablesen“";
+"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Beweg deine Lippen auf Englisch, ohne Ton. Ramble rät die Wörter, und du klickst, wenn sie stimmen. Braucht „Lippen lesen“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Das andere optionale russische Modell ist TheWhisper large-v3-turbo © TheStage AI, lizenziert unter CC BY 4.0, entstanden aus Whisper © OpenAI (MIT). Wir haben es verkleinert.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Der optionale Lippenleser ist FLARE © Jing-Xuan Zhang und andere, lizenziert unter MIT. Wir haben ihn verkleinert.";
 "Leave out other people’s whispers" = "Flüstern von anderen weglassen";
@@ -592,9 +592,9 @@
 "First whisper three short lines in English, so that Ramble knows your whisper." = "Flüstere zuerst drei kurze Zeilen auf Englisch, damit Ramble dein Flüstern kennt.";
 "In your usual voice." = "Mit deiner normalen Stimme.";
 "As quietly as you would beside a colleague." = "So leise wie neben einem Kollegen.";
-"It’s too loud here. Once more, closer to the Mac." = "Hier ist es zu laut. Noch einmal, näher am Mac.";
+"It’s too loud here. Try again, closer to the Mac." = "Hier ist es zu laut. Noch einmal, näher am Mac.";
 "Ramble knows you now." = "Ramble kennt dich jetzt.";
-"You can whisper now, also while others talk." = "Du kannst jetzt flüstern, auch während andere reden.";
+"You can whisper now, even while others talk." = "Du kannst jetzt flüstern, auch während andere reden.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nichts hat sich geändert. Versuch es noch einmal, näher am Mac und an einem ruhigeren Ort.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble konnte das nicht von deinen Lippen ablesen. Versuch es noch einmal, etwas deutlicher.";
 "Nothing to write yet. Hold the key while you speak." = "Noch nichts zu schreiben. Halte die Taste, solange du sprichst.";
@@ -605,7 +605,7 @@
 "Without a sound it works only sometimes." = "Ohne Ton klappt es nur manchmal.";
 "“%@” is on." = "„%@“ ist an.";
 "“%@” is off." = "„%@“ ist aus.";
-"You can also say “%@”." = "Du kannst auch „%@“ sagen.";
+"You can also say “%@”." = "Per Stimme: „%@“.";
 "Ramble, only me" = "Ramble, nur ich";
 "Ramble, everyone" = "Ramble, hör allen zu";
 "Ramble, read my lips" = "Ramble, lies meine Lippen";

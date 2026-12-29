@@ -592,9 +592,9 @@
 "First whisper three short lines in English, so that Ramble knows your whisper." = "Kuiskaa ensin kolme lyhyttä riviä englanniksi, jotta Ramble tuntee kuiskauksesi.";
 "In your usual voice." = "Tavallisella äänelläsi.";
 "As quietly as you would beside a colleague." = "Yhtä hiljaa kuin työkaverin vieressä.";
-"It’s too loud here. Once more, closer to the Mac." = "Täällä on liian meluisaa. Vielä kerran, lähempänä Macia.";
+"It’s too loud here. Try again, closer to the Mac." = "Täällä on liian meluisaa. Vielä kerran, lähempänä Macia.";
 "Ramble knows you now." = "Ramble tuntee sinut nyt.";
-"You can whisper now, also while others talk." = "Nyt voit kuiskata myös silloin, kun muut puhuvat.";
+"You can whisper now, even while others talk." = "Nyt voit kuiskata myös silloin, kun muut puhuvat.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Mikään ei muuttunut. Yritä uudelleen lähempänä Macia, hiljaisemmassa paikassa.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble ei saanut siitä selvää huuliltasi. Yritä uudelleen, hieman selvemmin.";
 "Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";

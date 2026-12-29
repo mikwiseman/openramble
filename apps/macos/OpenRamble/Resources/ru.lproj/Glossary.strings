@@ -592,9 +592,9 @@
 "First whisper three short lines in English, so that Ramble knows your whisper." = "Сначала прочитайте шёпотом три короткие строки по-английски, чтобы Ramble узнавал ваш шёпот.";
 "In your usual voice." = "Обычным голосом.";
 "As quietly as you would beside a colleague." = "Так тихо, будто рядом сидит коллега.";
-"It’s too loud here. Once more, closer to the Mac." = "Здесь слишком шумно. Ещё раз, ближе к Mac.";
+"It’s too loud here. Try again, closer to the Mac." = "Здесь слишком шумно. Ещё раз, ближе к Mac.";
 "Ramble knows you now." = "Теперь Ramble вас знает.";
-"You can whisper now, also while others talk." = "Теперь можно говорить шёпотом, даже когда рядом разговаривают.";
+"You can whisper now, even while others talk." = "Теперь можно говорить шёпотом, даже когда рядом разговаривают.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Ничего не изменилось. Попробуйте ещё раз, ближе к Mac и в более тихом месте.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble не смог прочитать это по губам. Попробуйте ещё раз, чуть отчётливее.";
 "Nothing to write yet. Hold the key while you speak." = "Пока нечего записать. Держите клавишу, пока говорите.";
@@ -605,10 +605,10 @@
 "Without a sound it works only sometimes." = "Без звука получается лишь иногда.";
 "“%@” is on." = "«%@» включено.";
 "“%@” is off." = "«%@» выключено.";
-"You can also say “%@”." = "Можно сказать и голосом: «%@».";
+"You can also say “%@”." = "Голосом: «%@».";
 "Ramble, only me" = "Ramble, только я";
 "Ramble, everyone" = "Ramble, слушай всех";
 "Ramble, read my lips" = "Ramble, читай по губам";
 "Ramble, lips off" = "Ramble, выключи губы";
-"Leaves out most of what others say." = "Не записывает большую часть того, что говорят другие.";
+"Leaves out most of what others say." = "Убирает большую часть чужих слов.";
 "Meanwhile this Mac plays two people talking, as a test." = "А этот Mac для проверки включит разговор двух людей.";

@@ -126,6 +126,22 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(HomeFaces.picture(in: 784, hasCard: false, hasMore: true), 124)
     }
 
+    /// In Russian and German the two cards ended under the days in the smallest window.
+    func testThePicturesLeaveTheWordsTheirRoom() throws {
+        let sheet: CGFloat = 596
+        XCTAssertEqual(HomeFaces.picture(in: sheet, hasCard: false, above: 108, words: 70), 88, "English")
+        let russian = try XCTUnwrap(HomeFaces.picture(in: sheet, hasCard: false, above: 149, words: 66))
+        XCTAssertLessThan(russian, 88)
+        let around = HomeFaces.top + HomeFaces.inside.top + HomeFaces.underPicture + HomeFaces.inside.bottom + HomeLayout.end
+        XCTAssertTrue(HomeLayout.hasRoom(for: 149 + around + russian + 66, in: sheet))
+        XCTAssertNil(HomeFaces.picture(in: sheet, hasCard: false, above: 149, words: 110), "the words are what helps")
+        XCTAssertEqual(HomeFaces.picture(in: 784, hasCard: false, above: 149, words: 110), 124, "there is room for all")
+        for help in [LipsHelp.camera, .failed("No internet."), .download(megabytes: 430), .onlyMe] {
+            XCTAssertTrue(help.needsTheClick)
+        }
+        for help in [LipsHelp.nothing, .fetching(OneDownload()), .tooBusy, .ready] { XCTAssertFalse(help.needsTheClick) }
+    }
+
     /// In a low window the question about the camera ended behind the numbers.
     func testTheDaysWaitWhereAQuestionNeedsTheirPlace() {
         XCTAssertTrue(HomeLayout.hasRoom(for: 440, in: 784))
