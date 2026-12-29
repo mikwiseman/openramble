@@ -575,7 +575,6 @@
 "Whisper this" = "לחשו את זה";
 "Whisper this in English" = "לחשו את זה באנגלית";
 "Lips alone aren’t enough yet. Whisper a little louder." = "שפתיים לבד עדיין לא מספיקות. לחשו קצת יותר חזק.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "באנגלית, עם קול או בלי. הסתכלו למצלמה. ה-Mac הזה משמיע שני אנשים מדברים.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble לא הצליח לקרוא את זה מהשפתיים שלך. פעם נוספת, קצת יותר ברור.";
 "Teach it my lips" = "ללמד את Ramble את השפתיים שלי";
 "Hold %@ and read aloud." = "מחזיקים את %@ וקוראים בקול.";
@@ -597,3 +596,5 @@
 "English whispers come out best with “%@”." = "לחישות באנגלית נכתבות הכי טוב עם ״%@״.";
 "Aim the microphones at me" = "לכוון את המיקרופונים אליי";
 "Your MacBook hears more of you and less of the room" = "ה-MacBook שומע יותר אתכם ופחות את החדר";
+"Without a sound it works only sometimes." = "בלי קול זה מצליח רק לפעמים.";
+"This Mac plays two people talking." = "ה-Mac הזה משמיע שני אנשים מדברים.";

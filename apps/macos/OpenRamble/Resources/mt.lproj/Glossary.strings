@@ -575,7 +575,6 @@
 "Whisper this" = "Fesfes dan";
 "Whisper this in English" = "Fesfes dan bl-Ingliż";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Ix-xufftejn waħidhom għadhom mhumiex biżżejjed. Fesfes ftit ogħla.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Bl-Ingliż, bil-ħoss jew mingħajru. Ħares lejn il-kamera. Dan il-Mac idoqq żewġ persuni jitkellmu.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble ma setax jaqra dan minn xufftejk. Darb’oħra, ftit iktar ċar.";
 "Teach it my lips" = "Għallem lil Ramble xufftejja";
 "Hold %@ and read aloud." = "Żomm %@ u aqra b’leħen għoli.";
@@ -597,3 +596,5 @@
 "English whispers come out best with “%@”." = "It-tfesfis bl-Ingliż joħroġ l-aħjar b’“%@”.";
 "Aim the microphones at me" = "Immira l-mikrofoni lejja";
 "Your MacBook hears more of you and less of the room" = "Il-MacBook jisma’ aktar lilek u inqas lill-kamra";
+"Without a sound it works only sometimes." = "Mingħajr ħoss jaħdem biss xi drabi.";
+"This Mac plays two people talking." = "Dan il-Mac idoqq żewġ persuni jitkellmu.";

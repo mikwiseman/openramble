@@ -575,7 +575,6 @@
 "Whisper this" = "Sussurre isto";
 "Whisper this in English" = "Sussurre isto em inglês";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Só os lábios ainda não bastam. Sussurre um pouco mais alto.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Em inglês, com ou sem som. Olhe para a câmera. Este Mac reproduz duas pessoas falando.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "O Ramble não conseguiu ler isso nos seus lábios. Mais uma vez, um pouco mais claro.";
 "Teach it my lips" = "Ensinar meus lábios";
 "Hold %@ and read aloud." = "Segure %@ e leia em voz alta.";
@@ -596,4 +595,6 @@
 "Ramble didn’t catch any words. Once more, a little louder." = "O Ramble não captou nenhuma palavra. Mais uma vez, um pouco mais alto.";
 "English whispers come out best with “%@”." = "Sussurros em inglês saem melhor com «%@».";
 "Aim the microphones at me" = "Apontar os microfones para mim";
-"Your MacBook hears more of you and less of the room" = "O MacBook ouve-o mais a si e menos à sala";
+"Your MacBook hears more of you and less of the room" = "O MacBook ouve mais você e menos a sala";
+"Without a sound it works only sometimes." = "Sem som, só funciona às vezes.";
+"This Mac plays two people talking." = "Este Mac reproduz duas pessoas falando.";

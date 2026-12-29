@@ -575,7 +575,6 @@
 "Whisper this" = "Fluister dit";
 "Whisper this in English" = "Fluister dit in het Engels";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Alleen lippen is nog niet genoeg. Fluister iets harder.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "In het Engels, met of zonder geluid. Kijk in de camera. Deze Mac speelt twee pratende mensen af.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble kon dat niet van je lippen lezen. Nog een keer, iets duidelijker.";
 "Teach it my lips" = "Leer Ramble mijn lippen";
 "Hold %@ and read aloud." = "Houd %@ ingedrukt en lees hardop.";
@@ -597,3 +596,5 @@
 "English whispers come out best with “%@”." = "Engels gefluister lukt het best met ‘%@’.";
 "Aim the microphones at me" = "Microfoons op mij richten";
 "Your MacBook hears more of you and less of the room" = "Je MacBook hoort meer van jou en minder van de kamer";
+"Without a sound it works only sometimes." = "Zonder geluid lukt het maar soms.";
+"This Mac plays two people talking." = "Deze Mac speelt twee pratende mensen af.";

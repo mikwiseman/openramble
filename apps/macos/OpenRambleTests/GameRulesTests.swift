@@ -124,7 +124,7 @@ final class GameRulesTests: XCTestCase {
             XCTAssertNil(GameRules.doorLabel(language: language), language.rawValue)
         }
         XCTAssertEqual(GameRules.doorLabel(language: .english), "A reading game")
-        XCTAssertEqual(GameRules.doorLabel(language: .russian), "Игра: читать вслух")
+        XCTAssertEqual(GameRules.doorLabel(language: .russian), "Игра вслух")
     }
 
     // MARK: - The eight scenes
@@ -931,7 +931,7 @@ final class GamePageWiringTests: XCTestCase {
         try await wait("German voice menu rows") { GameDoorMenuProbe.rows != nil }
         let germanRows = try XCTUnwrap(GameDoorMenuProbe.rows)
         XCTAssertFalse(germanRows.contains("A reading game"))
-        XCTAssertFalse(germanRows.contains("Игра: читать вслух"))
+        XCTAssertFalse(germanRows.contains("Игра вслух"))
 
         // Switching back to English restores Door 2, then forgetting the voice removes the known-voice menu.
         L10n.shared.language = .english

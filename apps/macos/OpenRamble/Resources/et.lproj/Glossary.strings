@@ -575,7 +575,6 @@
 "Whisper this" = "Sosistage seda";
 "Whisper this in English" = "Sosistage seda inglise keeles";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Ainult huultest veel ei piisa. Sosistage veidi valjemini.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Inglise keeles, häälega või ilma. Vaadake kaamerasse. See Mac mängib kahe inimese juttu.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble ei suutnud seda teie huultelt lugeda. Veel kord, veidi selgemalt.";
 "Teach it my lips" = "Õpeta Ramble'ile minu huuli";
 "Hold %@ and read aloud." = "Hoidke klahvi %@ all ja lugege valjusti.";
@@ -596,4 +595,6 @@
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble ei kuulnud ühtegi sõna. Veel kord, veidi valjemini.";
 "English whispers come out best with “%@”." = "Ingliskeelne sosin õnnestub kõige paremini valikuga „%@“.";
 "Aim the microphones at me" = "Suuna mikrofonid minu poole";
-"Your MacBook hears more of you and less of the room" = "MacBook kuuleb sind rohkem ja ruumi vähem";
+"Your MacBook hears more of you and less of the room" = "MacBook kuuleb teid rohkem ja ruumi vähem";
+"Without a sound it works only sometimes." = "Ilma hääleta õnnestub see ainult vahel.";
+"This Mac plays two people talking." = "See Mac mängib kahe inimese juttu.";

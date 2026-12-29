@@ -179,7 +179,7 @@ struct HomeFacesView: View {
     private func lips(_ picture: CGFloat?, _ help: LipsHelp) -> some View {
         FaceCard(
             title: ReadsMyLipsCopy.title,
-            line: ReadsMyLipsCopy.how(),
+            line: ReadsMyLipsCopy.how(isSoundless: state.isTrying(.onlyLips)),
             picture: .mouth, tall: picture,
             isOn: state.readsMyLips || window.asksAboutLips, isAlive: state.readsMyLips && help.letsThemBeRead
         ) { isOn in

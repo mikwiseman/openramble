@@ -575,7 +575,6 @@
 "Whisper this" = "Zašepetajte to";
 "Whisper this in English" = "Zašepetajte to v angleščini";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Samo ustnice še niso dovolj. Šepetajte malo glasneje.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "V angleščini, z zvokom ali brez. Glejte v kamero. Ta Mac predvaja pogovor dveh ljudi.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble tega ni mogel prebrati z vaših ustnic. Še enkrat, malo razločneje.";
 "Teach it my lips" = "Nauči Ramble mojih ustnic";
 "Hold %@ and read aloud." = "Držite %@ in berite na glas.";
@@ -597,3 +596,5 @@
 "English whispers come out best with “%@”." = "Angleški šepet najbolje uspe z možnostjo »%@«.";
 "Aim the microphones at me" = "Usmeri mikrofone vame";
 "Your MacBook hears more of you and less of the room" = "MacBook bolj sliši vas in manj prostor";
+"Without a sound it works only sometimes." = "Brez zvoka uspe le včasih.";
+"This Mac plays two people talking." = "Ta Mac predvaja pogovor dveh ljudi.";

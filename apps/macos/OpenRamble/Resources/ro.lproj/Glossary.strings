@@ -575,7 +575,6 @@
 "Whisper this" = "Șoptiți asta";
 "Whisper this in English" = "Șoptiți asta în engleză";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Doar buzele nu ajung încă. Șoptiți puțin mai tare.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "În engleză, cu sau fără sunet. Priviți spre cameră. Acest Mac redă doi oameni care vorbesc.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble nu a putut citi asta de pe buzele dvs. Încă o dată, puțin mai clar.";
 "Teach it my lips" = "Învățați-l buzele mele";
 "Hold %@ and read aloud." = "Țineți apăsat %@ și citiți cu voce tare.";
@@ -596,4 +595,6 @@
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble nu a prins niciun cuvânt. Încă o dată, puțin mai tare.";
 "English whispers come out best with “%@”." = "Șoaptele în engleză ies cel mai bine cu „%@”.";
 "Aim the microphones at me" = "Îndreaptă microfoanele spre mine";
-"Your MacBook hears more of you and less of the room" = "MacBook te aude mai mult pe tine și mai puțin camera";
+"Your MacBook hears more of you and less of the room" = "MacBook vă aude mai bine pe dvs. și mai puțin încăperea";
+"Without a sound it works only sometimes." = "Fără sunet, merge doar uneori.";
+"This Mac plays two people talking." = "Acest Mac redă doi oameni care vorbesc.";

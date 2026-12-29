@@ -480,7 +480,6 @@ final class LipReadingAppTests: XCTestCase {
         return inserted.last
     }
 
-    /// Whoever tries new things early has it with "Read my lips", and nobody else.
     /// The film of a line comes out of the dictation's own camera, and only while lines are read.
     func testALessonOfTheLipsSeesWhatTheDictationSees() async throws {
         let state = try await configureReadyApp(
@@ -502,15 +501,15 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(state.lipReadingSource()).camera is LipLessonCamera)
     }
 
-    func testDictatingWithoutASoundIsOnlyForWhoTriesItEarly() async throws {
+    /// Whoever tries new things early can switch it on for "Read my lips", and nobody else.
+    func testDictatingWithoutASoundIsOnlyForWhoSwitchedItOn() async throws {
         let state = harness.makeState()
         await state.refreshModelState()
         XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
         state.early = Self.aiming
-        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), true)
-        state.early.choices[Experiment.onlyLips.id] = false
         XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
         state.early.choices[Experiment.onlyLips.id] = true
+        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), true)
         state.early.isOn = false
         XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
     }

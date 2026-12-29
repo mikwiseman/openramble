@@ -125,6 +125,15 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertFalse(WaitingWords(words: words, cause: .notPasted).leavesByItself)
     }
 
+    /// Only what the lips said alone is a guess that the person has to read.
+    func testOnlyWordsFromTheLipsAloneAreAGuess() {
+        for reason in DraftHoldReason.allCases {
+            XCTAssertEqual(WaitingWords(words: words, cause: .otherVoice, holdReason: reason).isGuess, reason == .onlyLips)
+        }
+        XCTAssertFalse(WaitingWords(words: words, cause: .otherVoice).isGuess)
+        XCTAssertFalse(WaitingWords(words: words, cause: .notPasted).isGuess)
+    }
+
     /// The moment typing works again, the key pastes again.
     func testTypingThatWorksAgainMakesTheKeyPaste() {
         let waiting = WaitingWords(words: words, cause: .typingWorksAgain)

@@ -742,15 +742,20 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// The two offers and the other card with a button, whole in both languages.
+    /// The offers, the words that wait for a click and the other card with a button, whole
+    /// in both languages.
     func testTheCardsAfterATake() throws {
         for language in [AppLanguage.english, .russian] {
             L10n.shared.language = language
-            for name in ["voice", "whisper", "loud"] {
+            let said = language == .russian ? "Встретимся у входа в семь." : "Let’s meet at the door at seven."
+            for name in ["voice", "whisper", "russian", "lips", "unsure", "loud"] {
                 let model = OverlayModel(announcer: FakeAnnouncer())
                 switch name {
                 case "voice": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .voice)))
                 case "whisper": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .whisper)))
+                case "russian": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .betterRussian, megabytes: 867)))
+                case "lips": model.setWaiting(WaitingWords(words: said, cause: .otherVoice, holdReason: .onlyLips))
+                case "unsure": model.setWaiting(WaitingWords(words: said, cause: .otherVoice, holdReason: .unverifiedWhisper))
                 default: model.showNotice(DictationNotice(
                     kind: .info, message: L10n.tr("Too loud to be sure. Your recording is in History."),
                     wordsDidNotLand: false, readAgainSession: DictationSessionID()

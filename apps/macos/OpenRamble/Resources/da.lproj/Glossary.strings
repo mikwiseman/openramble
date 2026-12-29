@@ -575,7 +575,6 @@
 "Whisper this" = "Hvisk dette";
 "Whisper this in English" = "Hvisk dette på engelsk";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Læberne alene er ikke nok endnu. Hvisk lidt højere.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "På engelsk, med eller uden lyd. Kig på kameraet. Denne Mac afspiller to personer, der taler.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble kunne ikke aflæse det på dine læber. En gang til, lidt tydeligere.";
 "Teach it my lips" = "Lær Ramble mine læber";
 "Hold %@ and read aloud." = "Hold %@ nede, og læs højt.";
@@ -597,3 +596,5 @@
 "English whispers come out best with “%@”." = "Engelsk hvisken bliver bedst med »%@«.";
 "Aim the microphones at me" = "Ret mikrofonerne mod mig";
 "Your MacBook hears more of you and less of the room" = "MacBook hører mere af dig og mindre af rummet";
+"Without a sound it works only sometimes." = "Uden lyd virker det kun nogle gange.";
+"This Mac plays two people talking." = "Denne Mac afspiller to personer, der taler.";

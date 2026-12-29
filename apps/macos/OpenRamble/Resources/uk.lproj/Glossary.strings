@@ -575,7 +575,6 @@
 "Whisper this" = "Прошепочіть";
 "Whisper this in English" = "Прошепочіть англійською";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Самих губ поки замало. Шепочіть трохи гучніше.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Англійською, зі звуком або без. Дивіться в камеру. Цей Mac відтворює розмову двох людей.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble не зміг прочитати це по губах. Ще раз, трохи виразніше.";
 "Teach it my lips" = "Навчити Ramble моїх губ";
 "Hold %@ and read aloud." = "Утримуйте %@ і читайте вголос.";
@@ -597,3 +596,5 @@
 "English whispers come out best with “%@”." = "Шепіт англійською найкраще виходить із «%@».";
 "Aim the microphones at me" = "Спрямовувати мікрофони на мене";
 "Your MacBook hears more of you and less of the room" = "MacBook чує вас голосніше, а кімнату тихіше";
+"Without a sound it works only sometimes." = "Без звуку виходить лише іноді.";
+"This Mac plays two people talking." = "Цей Mac відтворює розмову двох людей.";

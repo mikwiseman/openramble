@@ -632,6 +632,37 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertEqual(state.rambleStats.totalTakes, counted)
     }
 
+    /// Words that wait are covered until somebody wants them seen, each time anew. A guess
+    /// from the lips stands open, because only who said it can tell whether it's right.
+    func testWordsThatWaitAreCoveredAndAGuessIsNot() async throws {
+        let model = OverlayModel(announcer: FakeAnnouncer())
+        func waits(_ words: String, _ reason: DraftHoldReason) {
+            model.setWaiting(WaitingWords(words: words, cause: .otherVoice, holdReason: reason))
+        }
+        func press(_ name: String) throws {
+            let button = try XCTUnwrap(found().last { $0.role == kAXButtonRole && $0.name == name }, name)
+            XCTAssertEqual(AXUIElementPerformAction(button.element, kAXPressAction as CFString), .success, name)
+        }
+        waits("Meet me at seven.", .unverifiedWhisper)
+        show(OverlayView(model: model))
+        try await wait("the button that shows them") { self.found().contains { $0.name == L10n.tr("Show") } }
+        XCTAssertFalse(axStrings().contains("Meet me at seven."))
+        try press(L10n.tr("Show"))
+        try await wait("the words") { self.axStrings().contains("Meet me at seven.") }
+
+        model.setWaiting(nil)
+        try await wait("the block is gone") { !self.found().contains { $0.name == L10n.tr("Cover") } }
+        waits("The key is under the mat.", .unverifiedWhisper)
+        try await wait("the next words wait") { self.found().contains { $0.name == L10n.tr("Show") } }
+        XCTAssertFalse(axStrings().contains("The key is under the mat."), "nobody asked to see these")
+
+        model.setWaiting(nil)
+        waits("I left it by the door.", .onlyLips)
+        try await wait("the guess") { self.axStrings().contains("I left it by the door.") }
+        try press(L10n.tr("Cover"))
+        try await wait("covered") { !self.axStrings().contains("I left it by the door.") }
+    }
+
     /// The next table talks while the key is held. What the lips changed is told
     /// as it was, and a sentence they had no part in says so, too.
     func testTheLipsAreTriedBesideTheNextTable() async throws {

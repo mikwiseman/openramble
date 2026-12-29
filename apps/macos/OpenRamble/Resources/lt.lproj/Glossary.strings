@@ -575,7 +575,6 @@
 "Whisper this" = "Sušnabždėkite tai";
 "Whisper this in English" = "Sušnabždėkite tai angliškai";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Vien lūpų dar nepakanka. Šnabždėkite truputį garsiau.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Angliškai, su garsu arba be jo. Žiūrėkite į kamerą. Šis „Mac“ leidžia dviejų žmonių pokalbį.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "„Ramble“ nepavyko to perskaityti iš jūsų lūpų. Dar kartą, šiek tiek aiškiau.";
 "Teach it my lips" = "Išmokyti Ramble mano lūpų";
 "Hold %@ and read aloud." = "Laikykite klavišą %@ ir skaitykite garsiai.";
@@ -597,3 +596,5 @@
 "English whispers come out best with “%@”." = "Angliškas šnabždesys geriausiai pavyksta su „%@“.";
 "Aim the microphones at me" = "Nukreipti mikrofonus į mane";
 "Your MacBook hears more of you and less of the room" = "„MacBook“ geriau girdi jus ir mažiau kambarį";
+"Without a sound it works only sometimes." = "Be garso pavyksta tik kartais.";
+"This Mac plays two people talking." = "Šis „Mac“ leidžia dviejų žmonių pokalbį.";
