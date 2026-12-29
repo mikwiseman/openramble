@@ -88,6 +88,31 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertFalse(LoudEmptyTake.ownerLikelySpoke(in: .init(mark: [1], lock: withInf)))
     }
 
+    /// The Russian helper writes Russian whispers better, and nothing else.
+    func testTheWordsOfABlankRussianWhisperComeFromTheHelper() async {
+        func words(_ own: String, _ helped: String?) async -> (String, asked: Bool) {
+            var asked = false
+            let text = await LoudEmptyTake.whisper(own) { asked = true; return helped }
+            return (text, asked)
+        }
+        let own = "Встретимся завтра у старой аптеки."
+        for (own, helped, expected, asks) in [
+            (own, "Встретимся завтра у старой библиотеки.", "Встретимся завтра у старой библиотеки.", true),
+            (own, nil, own, true), (own, "", own, true), (own, "…", own, true),
+            // Too little of it, or not Russian.
+            (own, "Встретимся завтра.", own, true),
+            (own, "Meet me tomorrow at the pharmacy.", own, true),
+            // What it doesn't know stays, and so does every other language.
+            ("Открой Safari и найди аптеку.", "Открой сафари и найди аптеку.", "Открой Safari и найди аптеку.", false),
+            ("Meet me at nine.", "Мит ми эт найн.", "Meet me at nine.", false),
+            ("Зустрінемося завтра біля аптеки.", "Встретимся завтра у аптеки.", "Зустрінемося завтра біля аптеки.", false),
+        ] as [(String, String?, String, Bool)] {
+            let (text, asked) = await words(own, helped)
+            XCTAssertEqual(text, expected)
+            XCTAssertEqual(asked, asks, own)
+        }
+    }
+
     func testShouldShowCardRequiresEveryCondition() {
         let likely = Self.uniformVoice(short: 0.15, long: 0.18)
         let unlikely = Self.uniformVoice(short: 0.05, long: 0.08)

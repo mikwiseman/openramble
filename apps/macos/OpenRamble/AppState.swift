@@ -3391,8 +3391,12 @@ public final class AppState {
                         samples: quietTake.raised(samples), speakerConditioning: nil, marks: true, shouldYield: { false }
                     )
                     guard !Task.isCancelled else { return nil }
-                    if let own, EmptyTakeFallback.hasSpokenContent(own.text) { return own.text }
-                    return await self?.readAloneWithHelper(samples)
+                    guard let own, EmptyTakeFallback.hasSpokenContent(own.text) else {
+                        return await self?.readAloneWithHelper(samples)
+                    }
+                    return await LoudEmptyTake.whisper(own.text) {
+                        await self?.readAloneWithHelper(samples, in: [.russian], for: AppState.whisperHelperPatience)
+                    }
                 }
             }
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
@@ -4700,15 +4704,23 @@ public final class AppState {
         }
     }
 
+    /// How long the words of a waiting whisper may take with the helper. Voice 5.1 has some
+    /// already, and they have to be there in time (`DictationController.whisperPatience`).
+    static let whisperHelperPatience: Duration = .milliseconds(1_500)
+
     /// The same for a take that has just ended: a whisper that Voice Lock left blank.
-    private func readAloneWithHelper(_ samples: [Float]) async -> String? {
+    private func readAloneWithHelper(
+        _ samples: [Float], in languages: Set<SecondEar.Language> = Set(SecondEar.Language.allCases),
+        for patience: Duration? = nil
+    ) async -> String? {
         let secondEars = self.secondEars
         return await LoudEmptyTake.readWithHelpers(
             order: LoudEmptyTake.helperOrder(
-                entryLanguage: nil, lastConfirmed: secondEars.last, installed: secondEars.readyLanguages
+                entryLanguage: nil, lastConfirmed: secondEars.last,
+                installed: secondEars.readyLanguages.intersection(languages)
             ),
             leavesYoOut: writingHabits.leavesYoOut,
-            deadline: helperRetryDeadline ?? LoudEmptyTake.helperRetryDeadline(forSamples: samples.count),
+            deadline: patience ?? helperRetryDeadline ?? LoudEmptyTake.helperRetryDeadline(forSamples: samples.count),
             sound: samples.indices
         ) { language in
             await secondEars.readWithoutLock(samples, language: language)
