@@ -302,7 +302,7 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     /// A field can become shorter than the place that was read out.
     private var shown: Int? { place.flatMap { field.values.indices.contains($0) && !answer.isEmpty ? $0 : nil } }
     /// The bar in ink, which a screen reader reads: that one, or the one that the sentence speaks of.
-    private var read: Int { shown ?? field.resting ?? last }
+    private var read: Int { shown ?? field.inInk }
     /// What was said there, if it is still here.
     private var target: UUID? {
         field.values.indices.contains(read) ? field.opens(read).flatMap(leadsTo) : nil
@@ -366,7 +366,7 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     }
 
     private var bars: some View {
-        NumbersBars(values: field.values, below: field.below, resting: field.resting, place: $place)
+        NumbersBars(values: field.values, below: field.below, inInk: field.inInk, place: $place)
         .contentShape(.rect)
         .onTapGesture(perform: openRead)
         .focusable(interactions: .activate)
@@ -467,7 +467,7 @@ private struct NumbersBars: View {
     let values: [Int]
     /// A part of each of them, under the line on which they stand.
     let below: [Int]?
-    let resting: Int?
+    let inInk: Int
     @Binding var place: Int?
 
     /// The widest a bar gets, its share of the room it has, the lowest that is seen, and what the
@@ -481,7 +481,7 @@ private struct NumbersBars: View {
             // How tall one word is, over the line and under it.
             let unit = max(0, room.size.height - Self.label - 1) / (up + down)
             let width = min(Self.widest, max(2, room.size.width / CGFloat(max(1, values.count)) * Self.share))
-            let chosen = place ?? resting ?? values.indices.last
+            let chosen = place ?? inInk
             VStack(spacing: 0) {
                 HStack(alignment: .bottom, spacing: 0) {
                     ForEach(values.indices, id: \.self) { index in

@@ -78,6 +78,9 @@ struct NumbersField {
     var marks = Marks()
     /// The one the sentence speaks of.
     var resting: Int?
+    /// The one in ink while nobody points at another: that one, or the newest that is more than
+    /// nothing. On a morning before the first word there is no bar of today.
+    var inInk: Int { resting ?? values.lastIndex { $0 > 0 } ?? values.count - 1 }
     /// What one of them says under the pointer.
     var reading: (Int) -> String = { _ in "" }
     var opens: (Int) -> NumbersPlace? = { _ in nil }
