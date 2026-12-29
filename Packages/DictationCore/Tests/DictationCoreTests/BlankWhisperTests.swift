@@ -225,6 +225,109 @@ final class BlankWhisperTests: XCTestCase {
         }
     }
 
+    /// The same where nobody switched the three microphones on, or there is only one: the network is asked about the
+    /// one sound there is, and only once something would wait for a click.
+    @MainActor
+    func testOneMicrophoneIsEnoughToAskNobody() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0), asked = MeasurementBox<[[Float]]>()
+        func says(_ signs: [Double]?) -> (DictationController) -> Void {
+            {
+                $0.signsOfOneMicrophone = { samples in
+                    asked.set((asked.get() ?? []) + [samples])
+                    return signs.flatMap { AimSigns($0) }
+                }
+            }
+        }
+        // That nobody spoke to this Mac one microphone can't know, so it isn't believed.
+        let written = try await take(whisper, prepare: says([0, 0.1, 0, 0, 0.9, 0]))
+        XCTAssertEqual(written.pasted.map { $0.lowercased().hasPrefix("meet me at") }, [true])
+        XCTAssertTrue(written.notices.isEmpty)
+        XCTAssertEqual(asked.get(), [whisper])
+        // A colleague who talks softly, a network that isn't there.
+        for signs in [[0.05, 0.04, 0.91, 0, 0, 0], nil] as [[Double]?] {
+            let waits = try await take(whisper, prepare: says(signs))
+            XCTAssertEqual(waits.pasted, [])
+            XCTAssertEqual(waits.finished.map(\.holdReason), [.unverifiedWhisper])
+        }
+        // Where three microphones were aimed, their signs count.
+        asked.set([])
+        let aimed = try await take(whisper, aim: AimSigns([0, 0, 0.9, 0, 0.1, 0]), prepare: says([0, 1, 0, 0, 0, 0]))
+        XCTAssertEqual(aimed.pasted, [])
+        // Nobody asks about somebody who talks: their words are never offered.
+        let voice = try await take(Self.sound(breath: 0.01, voice: 0.05), prepare: says([0, 1, 0, 0, 0, 0]))
+        XCTAssertEqual([voice.pasted, voice.finished.map(\.text)], [[], [""]])
+        XCTAssertEqual(asked.get(), [])
+    }
+
+    /// The softest whispers the network misses in one microphone. The English model still hears a sentence there, and
+    /// for a room without anybody it writes words that it doesn't believe itself.
+    @MainActor
+    func testASentenceThatIsSurelyOneGoesInAsWell() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0), asked = MeasurementBox<Int>()
+        func hears(_ words: [String], sure: Double, network: [Double]? = [0, 0, 0, 0, 1, -40]) -> (DictationController) -> Void {
+            {
+                $0.signsOfOneMicrophone = { _ in network.flatMap { AimSigns($0) } }
+                $0.certainEnglish = { samples in
+                    XCTAssertEqual(samples, whisper)
+                    asked.set((asked.get() ?? 0) + 1)
+                    return words.enumerated().map {
+                        TwoReaders.Word(text: $1, certainty: $0 == 0 ? 0.1 : sure, start: Double($0), end: Double($0) + 1)
+                    }
+                }
+            }
+        }
+        let sentence = ["Meet", "me", "at", "nine"]
+        for network in [[0, 0, 0, 0, 1, -40], nil] as [[Double]?] {
+            let written = try await take(whisper, prepare: hears(sentence, sure: 0.8, network: network))
+            XCTAssertEqual(written.pasted.count, 1)
+            XCTAssertTrue(written.notices.isEmpty)
+        }
+        let room = try await take(whisper, prepare: hears(["It's", "a", "little", "bit"], sure: 0.5))
+        XCTAssertEqual(room.pasted, [])
+        XCTAssertEqual(room.finished.map(\.holdReason), [.unverifiedWhisper])
+        let short = try await take(whisper, prepare: hears(["Thank", "you."], sure: 1))
+        XCTAssertEqual(short.pasted, [], "two words are heard in any noise")
+        // In another language it is sure of nothing, and the network heard the whisper.
+        let heard = try await take(whisper, prepare: hears(sentence, sure: 0, network: [0, 1, 0, 0, 0, 0]))
+        XCTAssertEqual(heard.pasted.count, 1)
+        XCTAssertEqual(asked.get(), 5)
+        // Three microphones that heard no whisper know better, and nobody else is asked.
+        let aimed = try await take(whisper, aim: AimSigns([0, 0, 0, 0, 1, -40]), prepare: hears(sentence, sure: 1))
+        XCTAssertEqual(aimed.pasted, [])
+        XCTAssertEqual(asked.get(), 5)
+    }
+
+    /// The English model is as sure of what a colleague says aloud. Where the loud part of a take has a voice in it, only
+    /// the network is asked: it never took a voice for a whisper.
+    @MainActor
+    func testTheEnglishModelIsNotAskedWhereThereMayBeAVoice() async throws {
+        let half = Self.sound(breath: 0.01, voice: 0.02).prefix(12_000) + Self.sound(breath: 0.01, voice: 0).dropFirst(12_000)
+        XCTAssertTrue(BlankWhisper.isOne(Array(half)), "by its pitch alone it is a whisper")
+        for (network, pasted) in [([0, 0, 0, 0.98, 0.02, 0], 0), ([0, 1, 0, 0, 0, 0], 1)] as [([Double], Int)] {
+            let take = try await take(Array(half)) {
+                $0.signsOfOneMicrophone = { _ in AimSigns(network) }
+                $0.certainEnglish = { _ in
+                    ["Meet", "me", "at", "nine"].map { TwoReaders.Word(text: $0, certainty: 1, start: 0, end: 1) }
+                }
+            }
+            XCTAssertEqual(take.pasted.count, pasted)
+        }
+    }
+
+    /// A whisper is little like the voice in the lesson, but a colleague's is even less. Theirs still waits.
+    @MainActor
+    func testOneMicrophoneLeavesSomebodyElsesWhisperWaiting() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0)
+        for (likeness, pasted) in [(0.02, 0), (0.09, 0), (0.1, 1), (0.4, 1), (nil, 1)] as [(Float?, Int)] {
+            let take = try await take(whisper) {
+                $0.signsOfOneMicrophone = { _ in AimSigns([0, 1, 0, 0, 0, 0]) }
+                $0.voiceMarksForLostWords = { _ in LeadingEarSource.Voice(mark: [1], lock: [], spokenWholeSimilarity: likeness) }
+            }
+            XCTAssertEqual(take.pasted.count, pasted, "\(likeness ?? -1)")
+            XCTAssertEqual(take.finished.map(\.holdReason), [pasted == 1 ? nil : .unverifiedWhisper])
+        }
+    }
+
     /// A line that is read from the screen brings its sound (`OneReading`), and Voice Lock doesn't
     /// make anybody click for it: it is there to teach the Lock.
     @MainActor

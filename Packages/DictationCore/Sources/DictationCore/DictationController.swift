@@ -702,8 +702,10 @@ public final class DictationController {
     public var onLipsReport: (@MainActor (LipsReport) -> Void)?
     /// Whether a take in which nobody was heard may be read from the lips alone (`OnlyLips`).
     public var readsLipsWithoutASound: (@MainActor () -> Bool)?
-    /// What the small network says of a take that only one microphone heard.
+    /// What the small network says of a take that only one microphone heard, whether or not it aims the three.
     public var signsOfOneMicrophone: (@Sendable (_ samples: [Float]) async -> AimSigns?)?
+    /// What the English model hears in a whisper that would wait for a click, with how certain it is of each word.
+    public var certainEnglish: (@Sendable (_ samples: [Float]) async -> [TwoReaders.Word]?)?
     /// How far the input of the microphone that just opened is turned up, in dB. The
     /// system may be slow to answer, so it is asked early, and no take waits for it.
     public var inputLevel: (@MainActor () async -> Double?)?
@@ -913,7 +915,7 @@ public final class DictationController {
     /// Who fills the gaps that `findsLostWords` finds. Only tests change it.
     var lostWordsFilling = LostWords.Filling.russianHelperBetweenLanguages
     /// Optional Voice Lock marks lookup for `LostWords` when no helper or
-    /// cleaner already supplies them. Unused while `findsLostWords` is `false`.
+    /// cleaner already supplies them. `isOneWhisper` asks it as well.
     public var voiceMarksForLostWords: LeadingEarSource.Listener?
     /// Language confirmed on the previous take (Russian or English), used by
     /// `LostWords` to spot missing opening words after a change of language.
@@ -2152,6 +2154,27 @@ public final class DictationController {
         return words
     }
 
+    /// Whether a whisper that Voice Lock left blank goes in without a question: somebody whispered, and nobody talks.
+    /// Three microphones know that by themselves. Who has "Aim the microphones at me" off, or a Mac with one, has no
+    /// answer yet. There the English model is asked, which has just read it: it writes words for an empty room, too, but
+    /// it doubts them. Of a colleague's words it is as sure as of the person's, so it isn't asked where there may be a
+    /// voice. Otherwise, for other languages, and without that model, the network listens to the one microphone: it takes
+    /// no voice for a whisper, but misses the softest whispers. Neither knows whose whisper it is, so one that is nothing
+    /// like the person still waits.
+    /// All of them are asked only here, where the words would wait for a click.
+    private func isOneWhisper(
+        _ samples: [Float], signs: VoiceLockWhisperSigns, in recording: CapturedRecording
+    ) async -> Bool {
+        if let aim = recording.aimSigns { return BlankWhisper.isTheOnlyOne(signs, aim: aim) }
+        guard recording.pieceSigns.isEmpty, BlankWhisper.isOne(signs),
+              await !BlankWhisper.isSomebodyElses(voiceMarksForLostWords?(samples)) else { return false }
+        if let certainEnglish, !BlankWhisper.mayHoldAVoice(signs), samples.count <= SecondEarSource.longestTake {
+            let words = try? await withTranscriptionDeadline(Self.whisperPatience) { await certainEnglish(samples) }
+            if let words = words ?? nil, TwoReaders.isSureOfEnglish(words) { return true }
+        }
+        return BlankWhisper.isTheOnlyOne(signs, aim: await signsOfOneMicrophone?(samples)?.ofOneMicrophone)
+    }
+
     private func readBlankWhisper(
         _ samples: [Float], besidePeople: Bool, target: TargetApplication?, session: DictationSessionID
     ) async -> TextPipeline.Run? {
@@ -2541,7 +2564,8 @@ public final class DictationController {
                     if await wasReadFromTheLips(besides: run.output.text, besideAVoice: isBesideAVoice) { return }
                     // The person wants their words, also where Ramble isn't sure of them. One click takes them back.
                     // Where it was compared with their whisper and is unlike it, somebody else whispered.
-                    if transformBeforeInsert == nil, !isDoubted, BlankWhisper.isTheOnlyOne(signs, aim: recording.aimSigns),
+                    if transformBeforeInsert == nil, !isDoubted,
+                       await isOneWhisper(heard, signs: signs, in: recording),
                        await !Self.isSomebodyElsesWhisper(
                            heard, by: helper?.whisperVoice ?? whisperVoice, in: currentTake ?? TakeScope(), refused: .none
                        ), canGoOn(session) {

@@ -698,11 +698,12 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         onWhisper(Array(samples.prefix(Int(LastWhisper.longest) * 16_000)))
     }
 
-    /// What the network says of a take that one microphone heard, for the lips. Nil where it is
-    /// switched off or isn't loaded.
+    /// What the network says of a take that one microphone heard, for the lips and for a whisper that would wait
+    /// for a click. It aims nothing there and opens no microphone, so it needs no switch. The take is over: where
+    /// the network isn't open yet, it is opened now. Nil without its file, and for a very long take.
     public func signs(ofOneMicrophone samples: [Float]) -> AimSigns? {
-        guard aimCheck() else { return nil }
-        return keepers.loaded?.aim([samples, samples, samples])?.signs
+        guard samples.count <= OreKeeper.longest else { return nil }
+        return keepers.load()?.aim([samples, samples, samples])?.signs
     }
 
     /// Who wants to hear the beginning of every whisper that teaches whose it is (`LastWhisper`).

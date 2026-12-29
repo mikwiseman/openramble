@@ -4,8 +4,9 @@ import Foundation
 ///
 /// Voice Lock compares voices, and a whisper is little like the voice in the lesson. Where
 /// nobody taught it, Ramble hears nothing in a quiet room with one person in it. What is said
-/// there without the Lock goes in where it is the only whisper in the take (`isTheOnlyOne`).
-/// Otherwise it waits for a click, and the click is the person's word that it is theirs.
+/// there without the Lock goes in where it is the only whisper in the take (`isTheOnlyOne`), and
+/// with one microphone also where the English model is sure of a sentence. Otherwise it waits
+/// for a click, and the click is the person's word that it is theirs.
 /// Whoever talks beside them has a pitch, and what a colleague says is never offered.
 public enum BlankWhisper {
     /// So many seconds of a take are looked at, as many as for the offer of a lesson.
@@ -31,6 +32,27 @@ public enum BlankWhisper {
     /// Beside people who talk most of those words are theirs, so there it waits for a click.
     static func isTheOnlyOne(_ signs: VoiceLockWhisperSigns, aim: AimSigns?) -> Bool {
         aim?.soundsWhispered == true && (isOne(signs) || isTheHumOfTheRoom(signs) && !isACrowd(signs, aim: aim))
+    }
+
+    /// So much more of a pitch than the quiet part of a take its loud part has where somebody talks in it. A whisper has
+    /// hardly more, also beside softer colleagues.
+    static let leastPitchOfAVoiceOverTheRoom = 0.3
+
+    /// Whether there may be a voice in a take that has no pitch as a whole. The English model hears its words as well as
+    /// whispered ones, so how sure it is says nothing there.
+    static func mayHoldAVoice(_ signs: VoiceLockWhisperSigns) -> Bool {
+        signs.pitchOverRoom.map { $0 >= leastPitchOfAVoiceOverTheRoom } ?? false
+    }
+
+    /// So little like the voice in the lesson is a colleague's whisper. The person's own is more like it, though far too
+    /// little for Voice Lock.
+    static let leastLikeness: Float = 0.1
+
+    /// Whether somebody else whispered, as far as a lesson with the ordinary voice can tell. Where the whisper was taught
+    /// as well, it is asked instead (`WhisperMode`).
+    static func isSomebodyElses(_ voice: LeadingEarSource.Voice?) -> Bool {
+        guard let voice, voice.whisperSteps.isEmpty, let likeness = voice.spokenWholeSimilarity else { return false }
+        return likeness < leastLikeness
     }
 
     /// Whether the pitch that looks like the room's own is that of people. Four or eight who talk at once leave no more

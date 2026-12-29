@@ -127,6 +127,26 @@ final class OreKeeperTests: XCTestCase {
         XCTAssertEqual(off.joinMode(), .live)
     }
 
+    /// Whether somebody whispers it says without the switch, too, and opens its file for that: the take is over.
+    func testItSaysWhatOneMicrophoneHeardWithoutTheSwitch() throws {
+        let opened = OSAllocatedUnfairLock(initialState: 0)
+        let keepers = OreKeeperLoader(open: {
+            opened.withLock { $0 += 1 }
+            return OreKeeper.openBundled()
+        })
+        let off = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { false }, keepers: keepers)
+        let hum = microphones()[0]
+        XCTAssertNil(off.signs(ofOneMicrophone: [Float](repeating: 0.01, count: OreKeeper.longest + 1)))
+        XCTAssertEqual(opened.withLock { $0 }, 0, "nobody opens it for a take that is too long")
+        let signs = off.signs(ofOneMicrophone: hum)
+        XCTAssertEqual(opened.withLock { $0 }, 1)
+        XCTAssertFalse(off.aims(), "and it aims nothing all the same")
+        try XCTSkipIf(keepers.loaded == nil, "the weights are not in this copy")
+        XCTAssertNotNil(signs)
+        XCTAssertNotNil(off.signs(ofOneMicrophone: hum))
+        XCTAssertEqual(opened.withLock { $0 }, 1)
+    }
+
     /// Only what was aimed and whispered can lead the next whisper, and its first seconds are enough.
     func testOnlyAnAimedWhisperIsHandedOn() throws {
         let keepers = OreKeeperLoader(), handed = OSAllocatedUnfairLock(initialState: [Int]())

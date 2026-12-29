@@ -3501,6 +3501,10 @@ public final class AppState {
                     await Task.detached(priority: .userInitiated) { threeMicProvider.signs(ofOneMicrophone: samples) }.value
                 }
             }
+            controller.certainEnglish = { [weak self] samples in
+                guard let certain = await self?.secondEars.sureEnglish else { return nil }
+                return await certain(samples)
+            }
             controller.encoderHints = { [weak self] in self?.eyesTakeSource() }
             controller.voiceCleaner = { [weak self] in self?.voiceCleanerSource() }
             controller.otherVoiceWaits = { [weak self] in self?.otherVoiceWaits == true }
