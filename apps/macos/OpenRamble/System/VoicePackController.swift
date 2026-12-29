@@ -1,6 +1,5 @@
 import DictationCore
 import Foundation
-import IOKit
 import LocalASR
 import Observation
 
@@ -129,12 +128,7 @@ final class VoicePackController {
 
     /// The lips only take part in a whisper that the MacBook's own three microphones heard,
     /// aimed at the person, which no Intel Mac does.
-    @ObservationIgnored var isMacBook: Bool = {
-        guard EarlyAccess.isOffered else { return false }
-        let battery = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
-        defer { if battery != 0 { IOObjectRelease(battery) } }
-        return battery != 0
-    }()
+    @ObservationIgnored var isMacBook = EarlyAccess.isOffered && ThisMac.isMacBook
 
     /// Whether any extra model is on this Mac or can be downloaded. Where none
     /// is, no sentence in the app speaks of them.

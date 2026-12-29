@@ -290,6 +290,7 @@ private struct DictionaryField: View {
         field
             .textFieldStyle(.plain)
             .written(WindowType.text)
+            .modifier(PaleHint(isEmpty: text.isEmpty))
             .focused(focus, equals: place)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)

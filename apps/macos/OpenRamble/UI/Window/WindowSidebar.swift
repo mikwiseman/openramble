@@ -116,6 +116,7 @@ struct SearchWell<Focus: Hashable>: View {
             )
             .textFieldStyle(.plain)
             .written(WindowType.row)
+            .modifier(PaleHint(isEmpty: text.isEmpty))
             .focused(focus, equals: focusedValue)
             .onSubmit { onSubmit?() }
             .onKeyPress(.downArrow) { onDownArrow?() ?? .ignored }
