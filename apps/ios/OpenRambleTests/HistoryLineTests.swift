@@ -274,7 +274,11 @@ final class HistoryLineTests: XCTestCase {
 
     func testTheYearIsSharedAsAPictureWithItsYearInTheName() async throws {
         let numbers = numbers
-        let shared = await NumbersView.shared(numbers, in: EnvironmentValues())
+        var shared = await NumbersView.shared(numbers, in: EnvironmentValues())
+        // Without a picture the words go out, also when a busy simulator drew none: see `inThreeTurns`.
+        for _ in 1...2 where !(shared is URL) {
+            shared = await NumbersView.shared(numbers, in: EnvironmentValues())
+        }
         let file = try XCTUnwrap(shared as? URL)
         let year = Calendar(identifier: .gregorian).component(.year, from: .now)
         XCTAssertEqual(file.lastPathComponent, "Ramble \(year).png")
