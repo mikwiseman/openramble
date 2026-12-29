@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kas kalba su Ramble";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "Kai įjungta „%@“, didžioji dalis to, ką sako kiti, neužrašoma. Išsaugotame garse jų balsai vis tiek gali girdėtis.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "Kai įjungta „%@“, didžioji dalis to, ką sako kiti, neužrašoma, bet svetimas šnabždesys gali patekti į tekstą. Išsaugotame garse jų balsai vis tiek gali girdėtis.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kai perskaitysite eilutes, įsijungs „%@“. Nustatymuose galite pasirinkti „%@“ arba ištrinti savo balsą. Jūsų balsas lieka šiame Mac.";
 "My voice" = "Mano balsas";
 "Where the dictation window appears" = "Kur atsiranda diktavimo langas";

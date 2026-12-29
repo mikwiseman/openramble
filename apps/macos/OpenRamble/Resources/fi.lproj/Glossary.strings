@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kuka puhuu Ramblelle";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "”%@” jättää pois suurimman osan muiden puheesta. Heidän äänensä voivat silti kuulua tallenteessa.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "”%@” jättää pois suurimman osan muiden puheesta, mutta jonkun toisen kuiskaus voi päätyä tekstiin. Heidän äänensä voivat silti kuulua tallenteessa.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kun olet lukenut rivit, ”%@” menee päälle. Asetuksissa voit valita ”%@” tai poistaa äänesi. Äänesi pysyy tällä Macilla.";
 "My voice" = "Oma ääni";
 "Where the dictation window appears" = "Missä saneluikkuna näkyy";

@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kdo se sliši";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "»%@« izpusti večino tega, kar govorijo drugi. V shranjenem posnetku so njihovi glasovi lahko še vedno slišni.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "»%@« izpusti večino tega, kar govorijo drugi, vendar lahko tuj šepet zaide v besedilo. V shranjenem posnetku so njihovi glasovi lahko še vedno slišni.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Ko preberete vrstice, se vklopi »%@«. V Nastavitvah lahko preklopite na »%@« ali izbrišete svoj glas. Ta ostane v tem Macu.";
 "My voice" = "Moj glas";
 "Where the dictation window appears" = "Kje se prikaže okno za narekovanje";

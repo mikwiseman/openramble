@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Hvem Ramble lytter til";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "»%@« udelader det meste af det, andre siger. Deres stemmer kan stadig være på den gemte lyd.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "»%@« udelader det meste af det, andre siger, men en andens hvisken kan komme med i teksten. Deres stemmer kan stadig være på den gemte lyd.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Når du har læst linjerne, slås »%@« til. I Indstillinger kan du skifte til »%@« eller slette din stemme. Den bliver på denne Mac.";
 "My voice" = "Min stemme";
 "Where the dictation window appears" = "Hvor dikteringsvinduet vises";

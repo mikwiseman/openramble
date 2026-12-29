@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kas runā ar Ramble";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "Kad ieslēgts „%@”, lielākā daļa no tā, ko saka citi, netiek pierakstīta. Saglabātajā skaņā viņu balsis joprojām var būt dzirdamas.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "Kad ieslēgts „%@”, lielākā daļa no tā, ko saka citi, netiek pierakstīta, bet cita cilvēka čuksti var nokļūt tekstā. Saglabātajā skaņā viņu balsis joprojām var būt dzirdamas.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kad rindiņas būs nolasītas, ieslēgsies „%@”. Iestatījumos varat izvēlēties „%@” vai dzēst savu balsi. Jūsu balss paliek šajā Mac.";
 "My voice" = "Mana balss";
 "Where the dictation window appears" = "Kur parādās diktēšanas logs";

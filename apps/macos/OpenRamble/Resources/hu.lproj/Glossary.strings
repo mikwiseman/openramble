@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Ki diktálhat";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "A „%@” kihagyja mások szavainak nagy részét. A mentett hangfelvételen ettől még hallatszhat a hangjuk.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "A „%@” kihagyja mások szavainak nagy részét, de valaki más suttogása bekerülhet a szövegbe. A mentett hangfelvételen ettől még hallatszhat a hangjuk.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Ha felolvasta a sorokat, bekapcsol a „%@”. A Beállításokban átválthat erre: „%@”, vagy törölheti a hangját. A hangja ezen a Macen marad.";
 "My voice" = "A hangom";
 "Where the dictation window appears" = "Hol jelenjen meg a diktálóablak";

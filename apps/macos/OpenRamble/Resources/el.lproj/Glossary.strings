@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Ποιος υπαγορεύει";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "Το «%@» αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι. Οι φωνές τους μπορεί να ακούγονται στον αποθηκευμένο ήχο.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "Το «%@» αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι, αλλά ο ψίθυρος κάποιου άλλου μπορεί να μπει στο κείμενο. Οι φωνές τους μπορεί να ακούγονται στον αποθηκευμένο ήχο.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Μόλις διαβάσετε τις γραμμές, ενεργοποιείται το «%@». Στις Ρυθμίσεις μπορείτε να επιλέξετε «%@» ή να διαγράψετε τη φωνή σας. Η φωνή σας μένει σε αυτό το Mac.";
 "My voice" = "Η φωνή μου";
 "Where the dictation window appears" = "Πού εμφανίζεται το παράθυρο υπαγόρευσης";
