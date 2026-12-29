@@ -73,7 +73,9 @@ def takes(folder,minutes,mark):
     return L
 def ask(program,job):
     start=time.time(); p=subprocess.Popen([program,'--lips'],stdin=subprocess.PIPE,stdout=subprocess.PIPE); p.stdin.write(json.dumps(job).encode()); p.stdin.close(); last=None
-    for line in p.stdout: last=json.loads(line)
+    for line in p.stdout:
+        last=json.loads(line)
+        if 'working' in last: print('\r%3.0f%% after %.0f s '%(100*last['working']['share'],time.time()-start),end='',file=sys.stderr,flush=True)
     p.wait(); return last,time.time()-start
 if __name__=='__main__':
     program,folder=os.path.abspath(sys.argv[1]),os.path.abspath(sys.argv[2]); os.makedirs(folder); mark=reader(folder+'/lips.gguf')

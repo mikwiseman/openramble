@@ -42,8 +42,11 @@ of 8. The way that stayed: 4.8 million numbers, rate 3e-4, 8 times through, 14 s
   a guard and no proof.
 - Every picture as it is and in four versions changed a little (24.7), or only as it is (24.8): the same. So a lesson needs nothing but
   what the eyes gave once, while the person dictated, and no picture has to be kept.
-- The eyes can learn too, if they get the pictures: 25.5 to 22.3 on the 13 choosing people, all 13 better (all 400 million numbers, 6e-5, 8 times
-  through). That would mean keeping pictures of a face, so Ramble doesn't.
+- Teaching all 400 million numbers, the eyes too, needs the pictures and brings little more: 28.3 to 24.2 after 5 minutes (10 of 10 better), 24.7 to
+  19.3 after 15 (5 of 5). The small part has 24.7 and 19.6. So Ramble takes the small one and keeps no picture. The eyes alone brought 0.4.
+
+A lesson of 5 minutes with its exam took 25 seconds on a Mac with M5 Max, 3.3 GB of memory, in PyTorch and with made-up numbers. `pace.py` times
+the finished program.
 
 ## Not known
 
