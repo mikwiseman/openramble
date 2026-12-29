@@ -3316,8 +3316,11 @@ public final class AppState {
             controller.secondEar = { [weak self] in self?.secondEarSource() }
             controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
             controller.onLips = { [weak self] inTime in
-                engineLog.notice("lips in time=\(inTime ? "yes" : "no", privacy: .public)")
                 self?.lipsWereLate = !inTime
+            }
+            controller.onLipsReport = { [weak self] report in
+                engineLog.notice("\(report.line, privacy: .public)")
+                self?.diagnostics.record(report)
             }
             controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
             controller.inputLevel = { [weak self] in await AppState.inputLevel(of: self?.preferredInputDeviceID) }

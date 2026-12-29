@@ -201,6 +201,9 @@ private struct LipTake {
     private(set) var released: ContinuousClock.Instant?
     /// What the lips say, where it was begun before the first recognizer had answered.
     private(set) var reading: Task<LipReading?, Never>?
+    /// What became of them. Nil while they may still be asked.
+    var outcome: LipsReport.Outcome?
+    var sight: LipsReport.Sight { handle.sight }
 
     init(
         session: DictationSessionID, source: LipReadingSource, sound: LipLiveSound, by coordinator: LipTakeCoordinator
@@ -609,6 +612,8 @@ public final class DictationController {
     public var onSecondEar: (@MainActor (SecondEarReport) -> Void)?
     /// Whether the lips of a whisper had their say, or the Mac had no time for them.
     public var onLips: (@MainActor (_ inTime: Bool) -> Void)?
+    /// Once for every take with the camera, when the camera and the reader are done with it.
+    public var onLipsReport: (@MainActor (LipsReport) -> Void)?
     /// How far the input of the microphone that just opened is turned up, in dB. The
     /// system may be slow to answer, so it is asked early, and no take waits for it.
     public var inputLevel: (@MainActor () async -> Double?)?
@@ -1753,13 +1758,13 @@ public final class DictationController {
             stopRequestedAt = monotonicNow()
             stopSLORequestedAt = .now
             releasedAt = event
-            if let take = currentTake { limitOptionalWork(take, from: event, cleaner: voiceCleanerTake) }
+            if let take = currentTake { limitOptionalWork(take, from: event, hasCleaner: voiceCleanerTake != nil) }
         }
     }
 
     /// Work started alongside the first reader must stop even if that reader is still busy.
-    private func limitOptionalWork(_ take: TakeScope, from release: ContinuousClock.Instant, cleaner: CleanerTake?) {
-        let end = release + (cleaner != nil
+    private func limitOptionalWork(_ take: TakeScope, from release: ContinuousClock.Instant, hasCleaner: Bool) {
+        let end = release + (hasCleaner
             ? VoiceCleanerSource.postKeyUpLimit - VoiceCleanerSource.timeToInsert
             : max(Self.whisperPatience, Self.fromTheKey(secondEar?()?.limit(SecondEarSource.longestTake) ?? .zero)))
         take.cap(at: end)
@@ -1771,7 +1776,7 @@ public final class DictationController {
             try? await clock.sleep(until: end, tolerance: nil)
             guard let take, take.isAlive, take.end == end else { return }
             take.endOptionalWaits()
-            self?.endLips(for: take.id)
+            self?.endLips(for: take.id, unasked: .tooLate)
         }
         take.addCancelHandler { timer.cancel() }
     }
@@ -1781,7 +1786,7 @@ public final class DictationController {
     private func leaveTheCleanersEnd(of take: TakeScope, releasedAt: ContinuousClock.Instant) {
         guard nextTakes.first?.stopped == nil else { return }
         take.withdrawRelease()
-        limitOptionalWork(take, from: releasedAt, cleaner: nil)
+        limitOptionalWork(take, from: releasedAt, hasCleaner: false)
     }
 
     /// The longest a person waits after the key for a helper that may take `own`.
@@ -3086,6 +3091,7 @@ public final class DictationController {
             return true
         }
         guard await isWorthReading() else { return }
+        note(LipsReport.reason(recording.aimSigns, hasEnglishModel: readers?.sureEnglish != nil), aboutLipsOf: session)
         let looksAhead = lookAhead(at: recording, by: readers, in: scope, releasedAt: releasedAt)
 
         // An English take is written by the second recognizer, which begins as
@@ -3852,8 +3858,13 @@ public final class DictationController {
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
             var look = primaryIntact ? lookAtLips(of: samples, for: session) : nil
-            let lipsAreLate = ReadyLatch<Bool>()
+            let lipsAreLate = ReadyLatch<Bool>(), lipsWereAsked = ReadyLatch<Bool>()
             look?.cameTooLate = { lipsAreLate.resolve(true) }
+            look?.isAsked = { lipsWereAsked.resolve(true) }
+            let isGuess = signs.isWhisper && source.sureEnglish != nil
+                && TwoReaders.isGuess(recognized.text, expectsEnglish: scope.expectsEnglish)
+            // Nobody looked ahead, because nobody expected English.
+            if isGuess, cleaner(for: session) != nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
             let voiceSays = whisperOwnerOutcome(
                 whisperOwnerState, acceptedFromCamera: false, isVoiceLockActive: true,
                 cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false, draftHold: nil, scope: scope
@@ -3874,7 +3885,15 @@ public final class DictationController {
                 return
             }
             isReadTwice = read != .notAsked
-            if lipsAreLate.currentValue == true { onLips?(false) }
+            if isGuess, !isReadTwice { limitOptionalWork(scope, from: releasedAt, hasCleaner: cleaner(for: session) != nil) }
+            if look != nil {
+                note(LipsReport.outcome(
+                    of: read, wereAsked: lipsWereAsked.currentValue == true, areLate: lipsAreLate.currentValue == true,
+                    isAnotherLanguage: isGuess || !TwoReaders.isUnclear(recognized.text)
+                        && source.language(of: recognized.text) != .english
+                ), aboutLipsOf: session)
+            }
+            if lipsAreLate.currentValue == true, isReadTwice || !isGuess { onLips?(false) }
             switch read {
             case .notAsked, .first: break
             case .nobody: heardNobody = true
@@ -4013,7 +4032,10 @@ public final class DictationController {
         // followed their voice, or a mouth that is only known, waits for a click, unless the
         // judge knows the whisper and its sound has words: in 9 of 19 such whispers more than half
         // of the words were wrong, and it also follows a colleague while the person is silent.
-        let onlySecondHeard = isReadTwice && recoveredText != nil && !EmptyTakeFallback.hasSpokenContent(recognized.text)
+        // The same after a dictation in another language, where English was only a guess.
+        let onlySecondHeard = isReadTwice && recoveredText != nil
+            && (!EmptyTakeFallback.hasSpokenContent(recognized.text)
+                || TwoReaders.isGuess(recognized.text, expectsEnglish: scope.expectsEnglish))
         // The network says "a whisper", not whose. A colleague's beside a silent person waits, too.
         func isSomebodyElses() async -> Bool {
             guard recording.aimSigns?.isWhisper == true, !byMouth, !suppressedByVoiceLock, !isEmpty(effectiveText),
@@ -5281,6 +5303,7 @@ public final class DictationController {
                 finalOutput = run.output
                 effectiveWords = byLips.words
                 acceptedFromCamera = true
+                note(.hadASay, aboutLipsOf: session)
             }
             endLips(for: session)
             // Asked beforehand: Swift 6.1 allows no local property in the right half of ||.
@@ -6471,8 +6494,8 @@ public final class DictationController {
             lipSound: camera?.sound, eyesTake: eyesTake
         )
         (nextTakes[index].stream, nextTakes[index].live, nextTakes[index].early, nextTakes[index].cleaner) = heard
-        if let stopped = take.stopped, let cleaner = heard.cleaner {
-            limitOptionalWork(take.take, from: stopped.released, cleaner: cleaner)
+        if let stopped = take.stopped, heard.cleaner != nil {
+            limitOptionalWork(take.take, from: stopped.released, hasCleaner: true)
         }
         nextTakes[index].lips = camera.map {
             LipTake(session: take.session, source: $0.source, sound: $0.sound, by: coordinator(of: $0.source))
@@ -6506,7 +6529,7 @@ public final class DictationController {
     private func stopNextTake(at index: Int, releasedAt: ContinuousClock.Instant = .now) {
         guard nextTakes[index].isOpen else { return }
         nextTakes[index].stopped = (monotonicNow(), now(), releasedAt)
-        limitOptionalWork(nextTakes[index].take, from: releasedAt, cleaner: nextTakes[index].cleaner)
+        limitOptionalWork(nextTakes[index].take, from: releasedAt, hasCleaner: nextTakes[index].cleaner != nil)
         nextTakes[index].stream?.keyUp()
         if !nextTakes[index].turn.hasCome { nextTakes[index].early?.cancel() }
         // The person waits for these words now, so the take before stops waiting
@@ -6776,10 +6799,19 @@ public final class DictationController {
         return readsLips
     }
 
-    private func endLips(for session: DictationSessionID? = nil) {
-        guard session == nil || lips?.session == session else { return }
-        lips?.end()
-        lips = nil
+    /// What is known first stands, unless they had a say after all.
+    private func note(_ outcome: LipsReport.Outcome?, aboutLipsOf session: DictationSessionID) {
+        guard let outcome, lips?.session == session, lips?.outcome == nil || outcome == .hadASay else { return }
+        lips?.outcome = outcome
+    }
+
+    /// `unasked` is why they had no say, where nobody knows better.
+    private func endLips(for session: DictationSessionID? = nil, unasked: LipsReport.Outcome = .notAsked) {
+        guard let lips, session == nil || lips.session == session else { return }
+        let report = LipsReport(lips.sight, lips.outcome ?? unasked)
+        lips.end()
+        self.lips = nil
+        onLipsReport?(report)
     }
 
     private func remainingBudget(
