@@ -414,7 +414,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
             },
             secondEar: ear,
             draftHold: DraftHoldSource(ownLoudnessDBFS: -20.0, recordedLikeness: { _ in 0.18 }, spokenLikeness: { _ in 0.18 }),
-            whisperOwner: WhisperOwnerSource(judge: judge),
+            // Not about the deadline, which a slow machine misses when this is its first take.
+            whisperOwner: WhisperOwnerSource(judge: judge, timeout: .seconds(10)),
             ownLoudness: -20.0,
             inputLevel: -6.0
         )

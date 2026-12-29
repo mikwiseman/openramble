@@ -865,11 +865,11 @@ final class ThreeMicCaptureTests: XCTestCase {
         let recording = try await capture.freezeRecording()
 
         let samples = try XCTUnwrap(recording.samples), left = recording.consumedSampleCount
-        XCTAssertEqual(Double(samples.count), 41 * 16_000, accuracy: 100)
+        XCTAssertEqual(samples.count, 41 * 16_000, "to the last moment that the channels have")
         XCTAssertEqual(pieces.value.map(\.count), [left], "one piece, and it is what was counted")
         XCTAssertGreaterThan(left, 20 * 16_000)
         XCTAssertEqual(pieces.value.first, Array(samples.prefix(left)), "the take holds what was read")
-        for second in [0.5, 10, 19.5, 21.5, 30, 40.5] {
+        for second in [0.5, 10, 19.5, 21.5, 30, 40.99] {
             XCTAssertEqual(samples[Int(second * 16_000)], 0.6, accuracy: 1e-3, "at \(second) s")
         }
         XCTAssertEqual(samples[Int(20.6 * 16_000)], 0, accuracy: 1e-3)

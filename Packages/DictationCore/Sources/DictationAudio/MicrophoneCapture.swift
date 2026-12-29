@@ -2731,10 +2731,13 @@ private final class RecordingThreeMicState: PieceJoining, @unchecked Sendable {
     /// and between them what the first microphone heard. `nil` where nothing was joined.
     func longTake(_ heard: [Float]) -> (joined: [Float], signs: [(range: Range<Int>, signs: AimSigns)])? {
         guard session.joinsPieces else { return nil }
-        let sound = piece(heard, from: 0, stays: true)
+        // Turning 48 kHz into 16 kHz holds the last moments back, the channels have them.
+        let end = lock.withLock { isWhole ? max(heard.count, raw.end) : heard.count }
+        var sound = piece(heard + [Float](repeating: 0, count: end - heard.count), from: 0, stays: true)
         let pieces = lock.withLock { aimed.pieces }
         giveUp()
-        guard !pieces.isEmpty else { return nil }
+        guard let last = pieces.last else { return nil }
+        if last.range.upperBound < end { sound.removeLast(end - heard.count) }
         return (sound, pieces.compactMap { piece in piece.signs.map { (piece.range, $0) } })
     }
 
@@ -6292,7 +6295,7 @@ public actor MicrophoneCapture: AudioCapturing {
                 quietEnroller?.discard()
                 quietEnroller = result.quietEnroller
             } else if hasLeft || heard.count > AimedPieces.longest, let result = threeMic.longTake(heard) {
-                frozen = FrozenPCM(samples: result.joined, totalSamples: heard.count, firstFrameAt: frozen.firstFrameAt)
+                frozen = FrozenPCM(samples: result.joined, totalSamples: result.joined.count, firstFrameAt: frozen.firstFrameAt)
                 (isJoined, isOneMicrophone, pieceSigns) = (true, false, result.signs)
             }
         }
