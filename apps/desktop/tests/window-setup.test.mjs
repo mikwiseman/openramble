@@ -140,7 +140,7 @@ test("a voice that was just taught hears itself in a café, and the sound goes w
 test("where nothing would be written without the voice, the café says so", { skip }, async () => {
   const page = await inLesson("voicelock=off&cafe=nothing");
   await teach(page);
-  await says(page, ".cafe-over", "Without your voice it would write nothing.");
+  await says(page, ".cafe-over", "If Ramble didn’t know your voice, it would write nothing.");
   assert.equal(await page.$(".cafe-without"), null);
 });
 
@@ -183,7 +183,7 @@ test("a voice that cannot be read or saved is said, and can be taught again", { 
 test("the small model that tells voices apart is asked for once, and its failure is said", { skip }, async () => {
   const page = await inLesson("voicelock=missing");
   await stage(page, "needsModel");
-  assert.match(await page.textContent(".lesson-model"), /one more small download/);
+  assert.match(await page.textContent(".lesson-model"), /one small download/);
   await page.click(does("get-model"));
   await page.waitForSelector('.lesson:not([data-stage="needsModel"])');
   await stage(page, "ready");

@@ -85,7 +85,7 @@ struct CallDetectionBannerView: View {
 
             Button(L10n.tr("Record"), action: onRecord)
                 .buttonStyle(RecordButtonStyle())
-                .help(L10n.tr("Record this call locally on your Mac"))
+                .help(L10n.tr("Record this call, only on this Mac"))
                 .accessibilityLabel(L10n.tr("Record"))
 
             Button(action: onDismiss) {

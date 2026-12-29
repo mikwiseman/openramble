@@ -119,7 +119,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Шумные места</string>
-    <string name="guide_noisy_body">Говорите вместе? Оставьте Voice Lock выключенным. Если диктуете одни, запишите 12 секунд речи, чтобы Ramble узнал ваш голос.</string>
+    <string name="guide_noisy_body">Рядом говорят другие? Включите «Только я» и добавьте свой голос: почитайте вслух 12 секунд. Если говорите вместе, не включайте.</string>
     <string name="guide_on_phone_title">Всё происходит на этом телефоне</string>
     <string name="guide_on_phone_body">Ramble превращает речь в текст прямо на этом телефоне. После разовой загрузки он работает даже в авиарежиме.</string>
     <string name="guide_keyboard_title">Голосовая клавиатура в любом приложении</string>
@@ -135,7 +135,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Продолжить</string>
     <string name="first_run_step">Шаг %1$d из %2$d</string>
-    <string name="first_run_motto">Думайте вслух даже в шумной комнате.</string>
+    <string name="first_run_motto">Говорите вместо того, чтобы печатать.</string>
     <string name="first_run_subtitle">Работает на этом телефоне. Подключение не нужно.</string>
     <string name="first_run_privacy">Аудио остаётся на этом телефоне.</string>
     <string name="first_run_get_started">Начать</string>
@@ -198,29 +198,29 @@
     <string name="notification_channel_recording">Слушаю</string>
     <string name="notification_recording_title">Слушаю</string>
     <string name="notification_recording_text">Ничего не покидает этот телефон.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock включён. Ничего не покидает этот телефон.</string>
+    <string name="notification_recording_text_voice_lock">«Только я» включено. С этого телефона ничего не уходит.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock отсеял чужой голос.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Выделяет ваш голос. Говорите вместе? Выключите Voice Lock.</string>
+    <string name="notice_voice_lock_ignored">Ramble не стал записывать чужой голос.</string>
+    <string name="settings_voice_lock">Только я</string>
+    <string name="settings_voice_lock_note">Не записывает большую часть того, что говорят другие. Если говорите вместе, выключите.</string>
     <string name="settings_voice_lock_learning">Изучаю ваш голос: %1$d из 12 секунд.</string>
-    <string name="settings_voice_lock_once">Обучите Ramble своему голосу один раз. Voice Lock узнаёт его на любом микрофоне.</string>
+    <string name="settings_voice_lock_once">Добавьте свой голос один раз. Он подойдёт к любому микрофону.</string>
     <string name="settings_voice_lock_known">Знает ваш голос</string>
-    <string name="settings_voice_lock_unreadable">Ramble не может прочитать ваш голосовой профиль. Научите его своему голосу ещё раз.</string>
-    <string name="settings_voice_lock_reset">Удалить голосовой профиль</string>
-    <string name="settings_voice_lock_reset_title">Удалить ваш голосовой профиль?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock будет выключен, пока вы снова не научите Ramble узнавать ваш голос.</string>
+    <string name="settings_voice_lock_unreadable">Ramble не может прочитать ваш сохранённый голос. Добавьте его ещё раз.</string>
+    <string name="settings_voice_lock_reset">Удалить мой голос</string>
+    <string name="settings_voice_lock_reset_title">Удалить ваш голос из Ramble?</string>
+    <string name="settings_voice_lock_reset_body">После этого Ramble снова будет записывать слова всех вокруг, пока вы не добавите свой голос ещё раз.</string>
     <string name="settings_block_screenshots">Запретить скриншоты</string>
     <string name="settings_block_screenshots_note">Также скрывает Ramble в списке недавних приложений.</string>
     <string name="notice_discarded">Удалено</string>
     <string name="stage_headline">Нажмите и говорите.</string>
     <string name="stage_tap_to_finish">Нажмите, чтобы закончить</string>
-    <string name="stage_everyone">Все рядом</string>
+    <string name="stage_everyone">Все</string>
     <string name="stage_only_me">Только я</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Только я</string>
     <string name="stage_copied_seconds">Скопировано · %1$d с</string>
     <string name="stage_done_seconds">Готово · %1$d с</string>
-    <string name="stage_voice_lock_partial">Voice Lock отсеял чужой голос.</string>
+    <string name="stage_voice_lock_partial">Ramble не стал записывать чужой голос.</string>
     <string name="history_title">История</string>
     <string name="history_cover_note">Текст скрыт. Нажмите на диктовку, чтобы прочитать её, или на глаз, чтобы показать все.</string>
     <string name="history_show_text">Показать текст</string>
@@ -240,12 +240,12 @@
     <string name="keep_never">Никогда</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Научите Ramble вашему голосу.</string>
+    <string name="teach_title">Добавьте свой голос.</string>
     <string name="teach_body">В тихом месте читайте вслух, пока не запишется 12 секунд речи.</string>
     <string name="teach_start">Начать</string>
     <string name="teach_read_aloud">Прочитайте вслух</string>
     <string name="teach_skip">Позже</string>
-    <string name="teach_done">Voice Lock включён.</string>
+    <string name="teach_done">«Только я» включено.</string>
     <string name="teach_line_1">Кофемашины, опенспейсы и поезда мне совсем не мешают.</string>
     <string name="teach_line_2">Я говорю, Ramble печатает, а шум вокруг остаётся за кадром.</string>
     <string name="teach_line_3">Это мой обычный голос в обычный день, в обычном темпе.</string>
@@ -256,12 +256,12 @@
     <string name="teach_silence">Ramble вас не слышит. Проверьте микрофон.</string>
     <string name="teach_mic_denied">Доступ к микрофону для Ramble выключен.</string>
     <string name="teach_mic_missing">Ramble не находит микрофон.</string>
-    <string name="settings_voice_lock_teach">Обучить</string>
-    <string name="settings_voice_lock_teach_again">Обучить заново</string>
-    <string name="settings_voice_lock_getting_ready">Подготовка Voice Lock…</string>
+    <string name="settings_voice_lock_teach">Добавить мой голос</string>
+    <string name="settings_voice_lock_teach_again">Прочитать строки заново</string>
+    <string name="settings_voice_lock_getting_ready">Подготовка «Только я»…</string>
     <string name="teach_counter">%1$d из 12 с</string>
     <string name="teach_phone_mic">Микрофон телефона</string>
-    <string name="teach_privacy">Ваш голосовой профиль занимает около 1 КБ. Он хранится только на этом телефоне, и его можно удалить в Настройках.</string>
+    <string name="teach_privacy">Всё, что Ramble узнаёт о вашем голосе, остаётся на этом телефоне. Удалить это можно в Настройках.</string>
     <string name="action_download">Загрузить</string>
     <string name="first_run_almost_ready">Почти готово</string>
     <string name="first_run_see_all">Посмотреть всё, что умеет Ramble</string>
@@ -290,7 +290,7 @@
     <string name="stats_title">Ваша статистика</string>
     <string name="take_parts">Части: %1$d</string>
     <string name="shape_note">Исходный текст не меняется.</string>
-    <string name="shape_title">Оформить</string>
+    <string name="shape_title">Переделать</string>
     <string name="shape_original">Оригинал</string>
     <string name="shape_bullets">Список</string>
     <string name="shape_email">Письмо</string>
@@ -298,7 +298,7 @@
     <string name="shape_post">Пост</string>
     <string name="settings_style">Стиль письма</string>
     <string name="tone_auto">Авто</string>
-    <string name="tone_casual">Чат</string>
+    <string name="tone_casual">Как в чате</string>
     <string name="tone_literal">Дословно</string>
     <string name="tone_code">Код</string>
     <string name="stats_speed">Слов в минуту</string>
@@ -311,7 +311,7 @@
     <string name="state_paused">Пауза</string>
     <string name="voice_note_title">Голосовая заметка</string>
     <string name="shape_action_items">Задачи</string>
-    <string name="tone_prose">Текст</string>
+    <string name="tone_prose">Обычный</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s слово</item>
         <item quantity="few">%1$s слова</item>

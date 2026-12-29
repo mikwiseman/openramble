@@ -93,7 +93,7 @@ extension ModelManifest {
         return try decode(from: LocalFile.read(url))
     }
 
-    /// The optional teacher of "Learn my voice". It writes nothing the person
+    /// The optional teacher of "Learn from my dictations". It writes nothing the person
     /// reads: it only says what was said in the dictations a lesson uses.
     public static func bundledLessonTeacher() throws -> ModelManifest {
         guard let url = Bundle.module.url(forResource: "lesson-teacher-manifest", withExtension: "json") else {

@@ -72,6 +72,28 @@ final class AppStateRecordingTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: published.path), "moved out of .incomplete")
     }
 
+    /// "Already on? Repair" starts Ramble again. It must not take a running
+    /// recording with it.
+    func testAccessibilityIsNotRepairedDuringARecording() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        harness.permissions.accessibilityGranted = false
+        let state = harness.makeState()
+        state.requestAccessibility()
+        state.startRecording()
+        try await waitUntil { state.meetingState == .recording }
+
+        state.repairAccessibility()
+        XCTAssertEqual(state.accessibilityState, .waitingForSettings)
+        XCTAssertEqual(state.lastNotice?.message, "A recording is already running.")
+
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle }
+        state.repairAccessibility()
+        try await waitUntil { harness.accessibilityManager.relaunchCount == 1 }
+        XCTAssertEqual(harness.accessibilityManager.resetCount, 1)
+    }
+
     func testWithoutMicrophonePermissionNothingStartsAndThePersonIsAsked() async throws {
         let harness = try makeHarness()
         defer { harness.tearDown() }

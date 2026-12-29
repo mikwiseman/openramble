@@ -457,7 +457,7 @@ final class LipReadingAppTests: XCTestCase {
         await harness.capture.setDuration(duration)
         await harness.capture.setBufferedSamples(samples ?? makeLoudSpeech(seconds: duration))
         let state = harness.makeState()
-        if switchOn { state.early = Self.aiming }
+        if switchOn { (state.early, state.lipsMaySeeForTests) = (Self.aiming, true) }
         await state.refreshModelState()
         return state
     }
@@ -478,6 +478,126 @@ final class LipReadingAppTests: XCTestCase {
         let inserted = await harness.inserter.insertedTexts
         XCTAssertEqual(inserted.count, before + 1)
         return inserted.last
+    }
+
+    /// The film of a line comes out of the dictation's own camera, and only while lines are read.
+    func testALessonOfTheLipsSeesWhatTheDictationSees() async throws {
+        let state = try await configureReadyApp(
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock(), switchOn: true
+        )
+        XCTAssertFalse(state.mayTeachLips, "nobody is offered one yet")
+        XCTAssertFalse(try XCTUnwrap(state.lipReadingSource()).camera is LipLessonCamera)
+        let lesson = try LipLesson(
+            turn: 0, reader: "/reader", lips: XCTUnwrap(state.personalLips),
+            surroundings: .init(look: { _ in nil }, rest: {}, start: { _ in throw CocoaError(.fileNoSuchFile) })
+        )
+        state.lipLesson = lesson
+        XCTAssertTrue(state.needsTheMac, "a lesson of the voice stands still meanwhile")
+        XCTAssertTrue(try XCTUnwrap(state.lipReadingSource()).camera is LipLessonCamera)
+        state.leaveLipLesson()
+        XCTAssertNil(state.lipLesson)
+        XCTAssertFalse(state.needsTheMac)
+        XCTAssertEqual(lesson.stage, .over(.left))
+        XCTAssertFalse(try XCTUnwrap(state.lipReadingSource()).camera is LipLessonCamera)
+    }
+
+    private func readingLesson() throws -> ReadingLesson {
+        ReadingLesson(try XCTUnwrap(OneReading(known: nil)), knowsMouth: false, surroundings: .init(
+            voice: { _ in nil }, microphone: { nil }, measured: { voice, _ in voice }, keepVoice: { _, _ in true },
+            keepWhisper: { _ in true }, lips: { _, _ in nil }, meetMouth: {}
+        ))
+    }
+
+    /// One of the six lines only shows whose mouth it is, so the take doesn't wait for its reader.
+    func testALineThatIsReadHasTheCameraAndNotTheReader() async throws {
+        let state = try await configureReadyApp(
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock(), switchOn: true
+        )
+        // Whether the MacBook aims doesn't matter for it.
+        state.early.choices[Experiment.aimAtMe.id] = false
+        XCTAssertNil(state.lipReadingSource())
+        state.readingLesson = try readingLesson()
+        harness.screenCameraPermission = .denied
+        state.refreshScreenRecordingPermissions()
+        XCTAssertTrue(state.isReadingLines)
+        XCTAssertNil(state.lipReadingSource())
+        harness.screenCameraPermission = .granted
+        state.refreshScreenRecordingPermissions()
+        let source = try XCTUnwrap(state.lipReadingSource())
+        XCTAssertTrue(source.camera is LipLessonCamera)
+        XCTAssertTrue(source.joiner is UnavailableLipPieceJoiner)
+        state.leaveReading()
+        XCTAssertNil(state.readingLesson)
+        XCTAssertNil(state.lipReadingSource())
+    }
+
+    /// With the switch alone it would light up in every dictation, and nobody would read those lips.
+    func testTheCameraOpensOnlyForAVoiceThatRambleFollowsOrForLinesThatAreRead() async throws {
+        let camera = FakeLipCamera(mode: .normal(delay: 0, duration: 2.0)), clock = ManualClock()
+        let state = try await configureReadyApp(text: "the bat sat", camera: camera, joiner: FakeJoiner { _ in nil }, clock: clock)
+        state.lipsMaySeeForTests = nil
+        let voice = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        func isShut(_ why: String, line: UInt = #line) {
+            XCTAssertNil(state.lipReadingSource(), why, line: line)
+            XCTAssertNil(state.eyesTakeSource(), why, line: line)
+        }
+        XCTAssertTrue(state.isLipReadingSwitchActive)
+        isShut("nobody taught a voice")
+        _ = try await dictate(state, clock: clock)
+        XCTAssertEqual(camera.starts, 0)
+
+        harness.screenCameraPermission = .granted
+        state.refreshScreenRecordingPermissions()
+        state.readingLesson = try readingLesson()
+        XCTAssertNotNil(state.lipReadingSource(), "lines are read")
+        state.leaveReading()
+        isShut("the page was left")
+
+        state.voiceLockProfiles = voice
+        state.voiceLockEnabled = true
+        XCTAssertNotNil(state.lipReadingSource())
+        state.voiceLockEnabled = false
+        isShut("everybody is written")
+        state.voiceLockEnabled = true
+        state.voiceLockProfiles = [:]
+        isShut("the voice was deleted")
+    }
+
+    /// What was said into the page of the six lines is judged there, and nothing else is.
+    func testALineThatIsReadReachesItsLesson() async throws {
+        let clock = ManualClock()
+        let state = try await configureReadyApp(
+            text: "all of this was said by somebody else at the next table",
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: clock
+        )
+        let lesson = try readingLesson()
+        state.readingLesson = lesson
+        _ = try await dictate(state, clock: clock)
+        XCTAssertNil(lesson.reading.last, "it was said into another app")
+
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        state.practise(try XCTUnwrap(state.currentDictationSession), isForThePad: true)
+        clock.advance(by: 2)
+        harness.monitor.onRelease?()
+        try await waitUntil { lesson.reading.last != nil }
+        XCTAssertEqual(lesson.reading.last, .again(.otherWords))
+    }
+
+    /// Whoever tries new things early can switch it on for "Read my lips", and nobody else.
+    func testDictatingWithoutASoundIsOnlyForWhoSwitchedItOn() async throws {
+        let state = harness.makeState()
+        await state.refreshModelState()
+        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
+        state.early = Self.aiming
+        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
+        state.early.choices[Experiment.onlyLips.id] = true
+        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), true)
+        state.early.isOn = false
+        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
     }
 
     // MARK: - The camera's permission
@@ -592,13 +712,18 @@ final class LipReadingAppTests: XCTestCase {
         state.early.choices[Experiment.aimAtMe.id] = false
         XCTAssertNil(state.lipReadingSource(), "nor while the MacBook doesn't aim")
         state.early = EarlyAccess(choices: [Experiment.aimAtMe.id: true])
-        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, EarlyAccess.isOffered ? file.path : nil)
+        XCTAssertNil(state.lipReadingSource(), "nor beside a voice that nobody taught")
         XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()), "the lips need a taught voice")
         XCTAssertTrue(state.lipsNeedVoiceLock)
         XCTAssertTrue(state.writeOnlyMe(true), "the press beside it leads into the lesson")
         state.voiceLockEnabled = true
         XCTAssertTrue(state.lipsNeedVoiceLock, "switched on, but nobody's voice is known")
         XCTAssertNil(state.eyesTakeSource())
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, EarlyAccess.isOffered ? file.path : nil)
 
         try FileManager.default.removeItem(at: file)
         XCTAssertNil(state.lipReadingSource())
@@ -799,7 +924,7 @@ final class LipReadingAppTests: XCTestCase {
         realHarness.recognizer = LocalTranscriber(engine: OreAdapter(threadCount: 1, gpuEnabled: false))
         realHarness.makeLipCameraOverride = { FakeLipCamera() }
         let realState = realHarness.makeState()
-        realState.early = Self.aiming
+        (realState.early, realState.lipsMaySeeForTests) = (Self.aiming, true)
 
         let source = try XCTUnwrap(realState.lipReadingSource())
         XCTAssertFalse(source.joiner is UnavailableLipPieceJoiner)
@@ -810,15 +935,22 @@ final class LipReadingAppTests: XCTestCase {
         realState.stopLipCameraForTermination()
     }
 
-    func testSourceSeesVoiceLockThatIsTurnedOnAfterTheKeyDown() async throws {
+    /// The lips rest while Ramble writes everybody: the camera would look at one mouth for
+    /// the words of a whole room.
+    func testSourceSeesVoiceLockThatIsTurnedAfterTheKeyDown() async throws {
         let state = try await configureReadyApp(
             camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock()
         )
+        state.lipsMaySeeForTests = nil
         state.voiceLockProfiles = ["mic": VoiceLockProfile(
             embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
             enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
         )]
+        XCTAssertNil(state.lipReadingSource(), "with “Everyone” the camera stays shut")
+        state.voiceLockEnabled = true
         let source = try XCTUnwrap(state.lipReadingSource())
+        XCTAssertTrue(source.isVoiceLockOn())
+        state.voiceLockEnabled = false
         XCTAssertFalse(source.isVoiceLockOn())
         state.voiceLockEnabled = true
         XCTAssertTrue(source.isVoiceLockOn())

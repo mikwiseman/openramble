@@ -112,7 +112,7 @@ struct KeysRow: View {
     }
 }
 
-/// Choices in the "Mouse and clicker" menu, shared with Settings search.
+/// Choices in the "Dictate with the mouse or a remote" menu, shared with Settings search.
 enum ClickerChoice: CaseIterable, Sendable {
     case mouseSideButtons
     case bluetoothClicker
@@ -122,7 +122,7 @@ enum ClickerChoice: CaseIterable, Sendable {
     func title(language: AppLanguage? = nil) -> String {
         switch self {
         case .mouseSideButtons: L10n.tr("Mouse side buttons", language: language)
-        case .bluetoothClicker: L10n.tr("Bluetooth clicker", language: language)
+        case .bluetoothClicker: L10n.tr("Presentation remote", language: language)
         case .both: L10n.mac("Both", language: language)
         case .off: L10n.tr("Off", language: language)
         }
@@ -163,7 +163,7 @@ struct ClickerRow: View {
             lines.append(L10n.tr("Hold Back or Forward to dictate. While this is on, they no longer go back and forward."))
         }
         if triggers.isBluetoothClickerEnabled {
-            lines.append(L10n.mac("Page Up on the clicker starts a dictation with your hands free. Press it again to finish."))
+            lines.append(L10n.mac("Press Page Up on the remote to start dictating. Press it again to finish."))
         }
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }

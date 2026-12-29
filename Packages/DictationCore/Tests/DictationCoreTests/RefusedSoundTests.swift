@@ -294,7 +294,7 @@ final class RefusedSoundTests: XCTestCase {
             XCTAssertTrue(pasted.isEmpty, "refused words leaked into paste for '\(phrase)': \(pasted)")
             XCTAssertEqual(archived, [""], "empty refused take must stay empty in History")
             XCTAssertEqual(notices.count, 1)
-            XCTAssertEqual(notices.first?.message, "Too loud to be sure. Your recording is in History.")
+            XCTAssertEqual(notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
             XCTAssertNotNil(notices.first?.readAgainSession)
             XCTAssertNil(notices.first?.recoverableText)
         }
@@ -783,7 +783,7 @@ final class RefusedSoundTests: XCTestCase {
         XCTAssertTrue(pasted.isEmpty)
         XCTAssertEqual(archived, [""])
         XCTAssertEqual(notices.count, 1)
-        XCTAssertEqual(notices.first?.message, "Too loud to be sure. Your recording is in History.")
+        XCTAssertEqual(notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
         XCTAssertNotNil(notices.first?.readAgainSession)
 
         // LoudEmptyTake.readWithHelpers asks RefusedSound before invoking any untimed helper.

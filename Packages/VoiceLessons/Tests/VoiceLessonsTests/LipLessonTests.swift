@@ -48,6 +48,11 @@ import Testing
             #expect(piece.pictures.lowerBound <= times[6 * index].lowerBound && piece.pictures.upperBound >= times[6 * index + 5].upperBound)
             #expect(index == 0 || piece.pictures.lowerBound >= pieces[index - 1].pictures.upperBound)
         }
+        // However long the pause is, no picture belongs to two sentences: one of them could teach and the other test.
+        for pause in 8...13 {
+            let pieces = LipLessonChooser.pieces(take: 0, said: said, times: self.times(30, each: 6, pause: pause), pictures: 400)
+            #expect(pieces.count == 5 && zip(pieces, pieces.dropFirst()).allSatisfy { $0.pictures.upperBound <= $1.pictures.lowerBound }, "\(pause)")
+        }
         // One word more or less than there are times: the text was changed.
         #expect(LipLessonChooser.pieces(take: 0, said: said + " no", times: times, pictures: 400).isEmpty)
         #expect(LipLessonChooser.pieces(take: 0, said: "", times: [], pictures: 400).isEmpty)
@@ -91,10 +96,24 @@ import Testing
     @Test("A part stays only if it is better than nothing and than the one before")
     func stays() {
         func result(_ plain: Double, _ before: Double, _ after: Double) -> Bool {
-            LipLessonResult(taught: 4, tested: 1, plain: plain, before: before, after: after).stays
+            LipLessonResult(taught: 4, tested: 1, plain: plain, before: before, after: after, otherPlain: 3.4, otherAfter: 3.4).stays
         }
         #expect(result(0.8, 0.8, 0.7) && result(0.8, 0.7, 0.7) && !result(0.8, 0.8, 0.8) && !result(0.8, 0.6, 0.7) && !result(0.8, 0.9, 0.85))
         #expect(!result(0.8, 0.8, .nan) && !result(.infinity, .infinity, 0.7))
+    }
+
+    @Test("What was learned from the words alone doesn't stay")
+    func lipsAndNotWords() {
+        func stays(_ plain: Double, _ after: Double, others otherPlain: Double, _ otherAfter: Double) -> Bool {
+            LipLessonResult(taught: 4, tested: 1, plain: plain, before: plain, after: after, otherPlain: otherPlain, otherAfter: otherAfter).stays
+        }
+        // Measured: one real person, 2.5 minutes.
+        #expect(stays(0.435, 0.397, others: 3.399, 3.379))
+        // A photo in front of the camera: every lip says the same, so the words get likelier with any.
+        #expect(!stays(3.408, 3.323, others: 3.41, 3.325) && !stays(3.408, 2.8, others: 3.41, 2.81))
+        // Lips that can be read, but the lesson brought more to the wrong ones.
+        #expect(!stays(0.8, 0.78, others: 2, 1.6) && stays(0.8, 0.7, others: 2, 1.9))
+        #expect(!stays(0.8, 0.7, others: .nan, 1.9) && !stays(0.8, 0.7, others: 2, .nan))
     }
 
     @Test("Job and answers go through JSON as they are")

@@ -36,6 +36,8 @@ private actor QueueCapture: AudioCapturing {
         return true
     }
     func freezeSlowly(_ time: Duration) { slowFreeze = time }
+    private var failsNextFreeze = false
+    func failNextFreeze() { failsNextFreeze = true }
     func setLength(_ seconds: TimeInterval, ofTake number: Int) { lengths[number] = seconds }
     func hear(_ event: LiveSegmentEvent) {
         if case let .commit(samples) = event { cut += samples.count }
@@ -64,6 +66,10 @@ private actor QueueCapture: AudioCapturing {
         if slowFreeze > .zero { try await Task.sleep(for: slowFreeze) }
         guard owner == session else { throw AudioCaptureError.notRecording }
         owner = nil
+        if failsNextFreeze {
+            failsNextFreeze = false
+            throw AudioCaptureError.writeFailed("damaged")
+        }
         closed.append(session)
         let number = opened.firstIndex(of: session)! + 1
         let seconds = lengths[number] ?? 2
@@ -307,6 +313,57 @@ final class NextTakeTests: XCTestCase {
         XCTAssertNil(controller.pendingRecovery)
     }
 
+    /// "Ramble, only me." and at once the sentence itself.
+    func testATakeThatWasForRambleLetsTheNextOneGoOn() async throws {
+        let controller = makeController(["Ramble, only me.", "Second."])
+        var done = 0
+        controller.isForRamble = { text, _ in
+            guard let what = SpokenSwitch.asked(in: text) else { return nil }
+            return ForRamble(
+                what: what, isByThePerson: { _ in true }, carryOut: { true }, whenOver: { done += 1 }, whenNotSure: {}
+            )
+        }
+        try await sayTheFirst(controller)
+        press(controller, in: "Chat")
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        await recognizer.letWrite(1)
+        // Nothing has to be pasted, so nobody waits for the key.
+        try await until("the first to be done") { done == 1 }
+        XCTAssertEqual(controller.state, .listening)
+        release(controller)
+        await recognizer.letWrite(2)
+        try await until("the second words") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["Second. > Chat"])
+        XCTAssertEqual(notices, [])
+        XCTAssertEqual(done, 1)
+    }
+
+    /// "Only me" is turned on while the first take still goes into its window. The second is said
+    /// already, and what was read ahead of it was read for everybody, so it is read again.
+    func testWhatWasReadAheadOfAFinishedTakeGoesToo() async throws {
+        for turns in [false, true] {
+            let controller = makeController()
+            inserter.holdOn(true)
+            try await sayTheFirst(controller)
+            press(controller, in: "Chat")
+            try await until("the second microphone") { await capture.opened.count == 2 }
+            await capture.hear(.startSpeculative(samples: Array(repeating: 2, count: 32_000), baseOffset: 0))
+            await recognizer.letWrite(1)
+            await recognizer.letWrite(2)
+            try await until("the second, read ahead") { await recognizer.asked.contains(2) }
+            release(controller)
+            try await until("the microphone to close") { await capture.closed.count == 2 }
+            try await until("the first words") { inserter.pasted.count == 1 }
+            XCTAssertEqual(controller.state, .inserting)
+            if turns { controller.audienceChanged() }
+            inserter.holdOn(false)
+            try await until("the second words") { controller.state == .idle }
+            XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Chat"])
+            let asked = await recognizer.asked
+            XCTAssertEqual(asked.count { $0 == 2 }, turns ? 2 : 1)
+        }
+    }
+
     /// The first one has the microphone until its last word is in memory.
     func testTheNextTakeOpensTheMicrophoneTheMomentTheLastOneLetsGo() async throws {
         let controller = makeController()
@@ -460,6 +517,30 @@ final class NextTakeTests: XCTestCase {
         try await until("all words") { controller.state == .idle }
         XCTAssertEqual(handedOver, 1)
         XCTAssertEqual(inserter.pasted.count, 2)
+    }
+
+    /// The words of the second take so far are its own: Escape can save them, and
+    /// whoever follows the running take gets them once its turn comes.
+    func testTheWordsOfTheNextTakeSoFarAreNotLost() async throws {
+        let controller = makeController()
+        var previews: [String] = []
+        controller.onLivePreviewChange = { if let text = $0 { previews.append(text) } }
+        try await sayTheFirst(controller)
+        press(controller, in: "Chat")
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        await capture.hear(.commit(Array(repeating: 2, count: 32_000)))
+        XCTAssertNil(controller.waitingTakeDraft)
+
+        await recognizer.letWrite(2)
+        await recognizer.letWrite(1)
+        try await until("the words of the second") { controller.waitingTakeDraft != nil }
+        XCTAssertEqual(controller.waitingTakeDraft?.partialTranscript, "Second.")
+        XCTAssertEqual(controller.waitingTakeDraft?.targetBundleIdentifier, "Chat")
+        XCTAssertEqual(previews, [], "the first one is still the running take")
+        release(controller)
+        try await until("all words") { controller.state == .idle }
+        XCTAssertEqual(previews, ["Second."])
+        XCTAssertNil(controller.waitingTakeDraft)
     }
 
     // MARK: - Taking the second one back
@@ -882,6 +963,60 @@ final class NextTakeTests: XCTestCase {
         XCTAssertTrue(notices[0].message.hasPrefix("It is gone."))
         let owner = await capture.owner
         XCTAssertNil(owner)
+    }
+
+    /// What the second one heard is damaged. Its microphone is free all the same, so the third
+    /// isn't spoken into nothing.
+    func testADamagedTakeLetsGoOfTheMicrophoneToo() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        press(controller)
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        await capture.failNextFreeze()
+        let second = await capture.opened[1]
+        controller.preserveActiveRecording(session: second, reason: "It is gone.")
+        press(controller)
+        try await until("the third microphone, before the first is written") { await capture.opened.count == 3 }
+        release(controller)
+        inserter.setHeld(false)
+        for number in 1...3 { await recognizer.letWrite(number) }
+        try await until("the end") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["First. > Letter", "Third. > Letter"])
+    }
+
+    /// The second take loses its microphone, or its file can't be written any
+    /// more. The third is heard all the same, and the loss is said in its turn.
+    func testATakeThatWasCutOffLetsGoOfTheMicrophoneAtOnce() async throws {
+        for isFileLost in [false, true] {
+            let controller = makeController()
+            try await sayTheFirst(controller)
+            press(controller, in: "Chat")
+            try await until("the second microphone") { await capture.opened.count == 2 }
+            let second = await capture.opened[1]
+            if isFileLost {
+                controller.interrupt(session: second, reason: "It is gone.")
+            } else {
+                controller.preserveActiveRecording(session: second, reason: "It is gone.")
+            }
+            try await until("the second microphone to close") { await capture.owner == nil }
+            let (closed, contained) = await (capture.closed, capture.contained)
+            XCTAssertEqual(isFileLost ? contained : Array(closed.dropFirst()), [second])
+            release(controller)
+
+            press(controller, in: "Notes")
+            try await until("the third microphone") { await capture.opened.count == 3 }
+            release(controller)
+            try await until("the third microphone to close") { await capture.owner == nil }
+            XCTAssertEqual(controller.state, .transcribing, "the first one is still written")
+            XCTAssertEqual(notices, [])
+
+            await recognizer.letWrite(3)
+            await recognizer.letWrite(1)
+            try await until("the end") { controller.state == .idle }
+            XCTAssertEqual(inserter.pasted, ["First. > Letter", "Third. > Notes"])
+            XCTAssertEqual(notices.map(\.reason), [isFileLost ? .captureInterrupted : .recordingInterrupted])
+            XCTAssertTrue(notices.allSatisfy { $0.message.hasPrefix("It is gone.") })
+        }
     }
 
     /// The bounded memory of the microphone is full: the take ends as if the

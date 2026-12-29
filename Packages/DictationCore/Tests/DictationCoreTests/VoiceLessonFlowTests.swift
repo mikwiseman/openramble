@@ -59,7 +59,7 @@ final class VoiceLessonFlowTests: XCTestCase {
         XCTAssertFalse(flow.isWhisperStep)
         XCTAssertFalse(flow.hasLearnedWhisper)
 
-        // User explicitly chooses "Now whisper it" after seeing the café proof.
+        // User explicitly chooses "Add my whisper" after seeing the café proof.
         flow.continueToWhisper()
         XCTAssertEqual(flow.step, .whisper(afterSpoken: true))
         XCTAssertTrue(flow.isWhisperContinuation)

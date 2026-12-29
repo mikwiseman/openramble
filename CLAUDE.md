@@ -29,7 +29,7 @@ receive text in the active application.
 The shipping app has exactly three network areas:
 
 1. Explicit model downloads through `LocalASR/ModelDownloading.swift`, including
-   the optional teacher of "Learn my voice" and optional Mac Extra models
+   the optional teacher of "Learn from my dictations" and optional Mac Extra models
    orchestrated by `LocalASR/VoicePackStore.swift` (sound cleaner, English and
    Russian helpers, and camera lip reading files, with HTTP `Range` resume;
    `ModelDownloadPolicy` permits loopback only in tests).
@@ -119,7 +119,7 @@ the public privacy description in `README.md` if this boundary ever changes.
   `OreThreeMicJoiner.swift`, and `CameraCheck.swift`; and optional `CohereEar`
   in `CohereSecondEar.swift`). The one program beside `LocalASR` that imports a
   recognition engine is the lesson helper.
-- `Packages/VoiceLessons` decides everything about "Learn my voice" and does
+- `Packages/VoiceLessons` decides everything about "Learn from my dictations" and does
   none of it: which dictations teach and which only test, when a lesson may
   run, what counts as a mistake, whether a taught version stays, and the words
   between the app and the helper (`LessonJob`, `LessonMessage`), and the same for

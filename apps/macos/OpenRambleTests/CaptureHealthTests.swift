@@ -67,8 +67,8 @@ final class CaptureHealthTests: XCTestCase {
         XCTAssertEqual(state.title, "Only your microphone is being recorded")
         XCTAssertEqual(state.role, .attention)
         XCTAssertTrue(state.marksRecordingDegraded)
-        XCTAssertEqual(state.announcement, "The other side is not being captured.")
-        XCTAssertTrue(state.detail?.contains("relaunch") ?? false, "a grant to a running process needs a relaunch")
+        XCTAssertEqual(state.announcement, "The others in the call aren’t being recorded.")
+        XCTAssertTrue(state.detail?.contains("open Ramble again") ?? false, "a grant to a running process needs a relaunch")
     }
 
     func testTheProbeOrAVoiceHeardMeansCapturingAndSilenceHasToAge() {
@@ -82,7 +82,7 @@ final class CaptureHealthTests: XCTestCase {
     func testAMinuteOfSilenceAfterSoundIsWorthSaying() {
         let state = make(elapsed: 600, health: health(audibleSecondsAgo: 125))
         XCTAssertEqual(state, .wentSilent(secondsSinceSound: 125))
-        XCTAssertEqual(state.title, "The other side went quiet 2 min ago")
+        XCTAssertEqual(state.title, "The others went quiet 2 min ago")
         XCTAssertEqual(state.role, .attention)
         XCTAssertTrue(state.marksRecordingDegraded)
     }
@@ -123,10 +123,10 @@ final class CaptureHealthTests: XCTestCase {
         )
         let unheard = MicrophoneHealth.make(startFailure: nil, elapsed: 3.5, health: silent, now: now)
         XCTAssertEqual(unheard, .unheard(elapsed: 3.5))
-        XCTAssertEqual(unheard.title, "Your microphone isn't being captured")
+        XCTAssertEqual(unheard.title, "Your microphone isn’t being recorded")
         XCTAssertTrue(unheard.marksRecordingDegraded)
-        XCTAssertEqual(unheard.announcement, "Your microphone is not being captured.")
-        XCTAssertTrue(unheard.detail?.contains("exclusive") ?? false)
+        XCTAssertEqual(unheard.announcement, "Your microphone isn’t being recorded.")
+        XCTAssertTrue(unheard.detail?.contains("another app is using it") ?? false)
     }
 
     func testAHeardMicrophoneIsCapturingAndSilenceHasToAge() {

@@ -24,7 +24,7 @@ final class GameRulesTests: XCTestCase {
         "counting": "Ramble is still writing.",
         "credits": "Music: Josh Woodward, CC BY 4.0, shortened.",
         "done": "Done",
-        "door": "Out-read a goose",
+        "door": "A reading game",
         "endAll": "The goose respects you now.",
         "endGoose": "The goose won this time.",
         "endSome": "You read to the end.",
@@ -123,8 +123,8 @@ final class GameRulesTests: XCTestCase {
             )
             XCTAssertNil(GameRules.doorLabel(language: language), language.rawValue)
         }
-        XCTAssertEqual(GameRules.doorLabel(language: .english), "Out-read a goose")
-        XCTAssertEqual(GameRules.doorLabel(language: .russian), "Перечитать гуся")
+        XCTAssertEqual(GameRules.doorLabel(language: .english), "A reading game")
+        XCTAssertEqual(GameRules.doorLabel(language: .russian), "Игра вслух")
     }
 
     // MARK: - The eight scenes
@@ -856,12 +856,12 @@ final class GamePageWiringTests: XCTestCase {
         _ = show(RambleWindow(state: state, window: model))
         let choice = HearsChoice.onlyMe.title()
         try await wait("The voice is known and Only me is available") {
-            self.button(choice) != nil && self.button("Out-read a goose") != nil
+            self.button(choice) != nil && self.button("A reading game") != nil
         }
         XCTAssertFalse(state.voiceLockEnabled)
         try pressButton(choice)
         try await wait("Only me activates Voice Lock") { state.isVoiceLockActive }
-        try pressButton("Out-read a goose")
+        try pressButton("A reading game")
         try await wait("The game is still available with Voice Lock") { model.page == .game }
         XCTAssertTrue(state.isVoiceLockActive)
     }
@@ -880,16 +880,16 @@ final class GamePageWiringTests: XCTestCase {
         model.go(to: .teachVoice)
         let host = show(RambleWindow(state: state, window: model))
         try await wait("VoicePage Done button") { self.button(L10n.tr("Done")) != nil }
-        XCTAssertNil(button("Out-read a goose"), "hidden without a known voice")
+        XCTAssertNil(button("A reading game"), "hidden without a known voice")
 
         // A learned voice can belong to somebody who still dictates with a group.
         installReadyVoice(on: state)
         state.voiceLockEnabled = false
-        try await wait("VoicePage door appears") { self.button("Out-read a goose") != nil }
+        try await wait("VoicePage door appears") { self.button("A reading game") != nil }
         XCTAssertFalse(state.isVoiceLockActive)
-        try pressButton("Out-read a goose")
+        try pressButton("A reading game")
         try await wait("VoicePage door opens game") { model.page == .game }
-        XCTAssertFalse(state.voiceLockEnabled, "starting a game must preserve Everyone here")
+        XCTAssertFalse(state.voiceLockEnabled, "starting a game must preserve Everyone")
 
         // Door 2: Settings -> Your voice menu holds Teach again, door, Forget my voice.
         // Clicking the door row opens .game without toggling Voice Lock.
@@ -908,12 +908,12 @@ final class GamePageWiringTests: XCTestCase {
         GameDoorMenuProbe.rows = nil
         GameDoorMenuProbe.captured = nil
         let voiceMenu = try XCTUnwrap(menuButton(Setting.voice.title))
-        XCTAssertEqual(AXUIElementPerformAction(voiceMenu.element, kAXPressAction as CFString), .success)
+        try open(voiceMenu)
         try await wait("Settings voice menu rows") { GameDoorMenuProbe.rows != nil }
         let eligibleRows = try XCTUnwrap(GameDoorMenuProbe.rows)
-        let teachIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Teach again…")))
-        let doorIndex = try XCTUnwrap(eligibleRows.firstIndex(of: "Out-read a goose"))
-        let forgetIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Forget my voice…")))
+        let teachIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Read the lines again…")))
+        let doorIndex = try XCTUnwrap(eligibleRows.firstIndex(of: "A reading game"))
+        let forgetIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Delete my voice…")))
         XCTAssertLessThan(teachIndex, doorIndex)
         XCTAssertLessThan(doorIndex, forgetIndex)
         let capturedMenu = try XCTUnwrap(GameDoorMenuProbe.captured)
@@ -927,18 +927,18 @@ final class GamePageWiringTests: XCTestCase {
         GameDoorMenuProbe.rows = nil
         GameDoorMenuProbe.captured = nil
         let germanVoiceMenu = try XCTUnwrap(menuButton(Setting.voice.title))
-        XCTAssertEqual(AXUIElementPerformAction(germanVoiceMenu.element, kAXPressAction as CFString), .success)
+        try open(germanVoiceMenu)
         try await wait("German voice menu rows") { GameDoorMenuProbe.rows != nil }
         let germanRows = try XCTUnwrap(GameDoorMenuProbe.rows)
-        XCTAssertFalse(germanRows.contains("Out-read a goose"))
-        XCTAssertFalse(germanRows.contains("Перечитать гуся"))
+        XCTAssertFalse(germanRows.contains("A reading game"))
+        XCTAssertFalse(germanRows.contains("Игра вслух"))
 
         // Switching back to English restores Door 2, then forgetting the voice removes the known-voice menu.
         L10n.shared.language = .english
         try await wait("English settings voice menu button") { self.menuButton(Setting.voice.title) != nil }
         state.resetVoiceLockProfile()
         try await wait("Teach pill replaces voice menu after forgetting") {
-            self.button(L10n.tr("Teach")) != nil && self.menuButton(Setting.voice.title) == nil
+            self.button(L10n.tr("Add my voice")) != nil && self.menuButton(Setting.voice.title) == nil
         }
     }
 
@@ -1008,6 +1008,18 @@ final class GamePageWiringTests: XCTestCase {
 
     private func menuButton(_ name: String) -> Found? {
         found().first { $0.role == kAXMenuButtonRole && $0.name == name }
+    }
+
+    /// macOS 27 offers "press" for a menu in a button style of our own, macOS 26 only "show menu".
+    /// There a press says that it worked, and no menu opens.
+    private func open(_ menu: Found, file: StaticString = #filePath, line: UInt = #line) throws {
+        var names: CFArray?
+        AXUIElementCopyActionNames(menu.element, &names)
+        let offered = names as? [String] ?? []
+        let action = try XCTUnwrap(
+            [kAXPressAction, kAXShowMenuAction].first(where: offered.contains), "nothing opens \(menu.name)", file: file, line: line
+        )
+        XCTAssertEqual(AXUIElementPerformAction(menu.element, action as CFString), .success, menu.name, file: file, line: line)
     }
 
     private func staticText(containing snippet: String) -> Found? {

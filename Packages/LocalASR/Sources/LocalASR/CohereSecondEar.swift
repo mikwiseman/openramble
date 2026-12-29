@@ -271,7 +271,12 @@ public final class CohereSecondEar: @unchecked Sendable {
             isWhole?(SecondEarFileStamp(of: file).map { $0 != refused } ?? false)
             // The library keeps the weights where the graphics processor finds
             // them for three minutes after its last work.
-            guard let reader, usedAt.map({ $0.duration(to: .now) > .seconds(150) }) ?? true else { return }
+            guard let reader else { return }
+            guard usedAt.map({ $0.duration(to: .now) > .seconds(150) }) ?? true else {
+                // The system drops the pages of an open file sooner, when memory is short:
+                // a whisper 14 s after the last one waited for all of it from the disk.
+                return reader.readAhead()
+            }
             took(reader.warmUp())
         }
     }
@@ -829,6 +834,8 @@ protocol CohereReader: AnyObject {
     func setAddonEnabled(_ enabled: Bool)
     /// Releases temporary CPU/GPU scratch while keeping the model mapped.
     func trim()
+    /// The file is brought back from the disk where the system dropped it. Quick where it didn't.
+    func readAhead()
     /// From here on it takes a quicker way, where it has one.
     func hurry()
     /// Has the graphics processor touch everything a reading needs.
@@ -873,6 +880,7 @@ extension CohereReader {
     func loadAddon(from _: URL?) -> Bool { false }
     func setAddonEnabled(_: Bool) {}
     func trim() {}
+    func readAhead() {}
     func hurry() {}
 }
 

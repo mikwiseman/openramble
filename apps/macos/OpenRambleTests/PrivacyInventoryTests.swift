@@ -12,7 +12,7 @@ import XCTest
 /// 2. Walks the entire Application Support folder and `UserDefaults` suite and
 ///    fails for any file or key lacking an entry in `StorageInventory.macCatalog`
 ///    (name, what it is, which button deletes it, mode, backup exclusion).
-/// 3. Exercises every deletion button ("Forget my voice", lips "Forget",
+/// 3. Exercises every deletion button ("Delete my voice", lips "Forget",
 ///    "Delete all") and verifies its exact scope. What a deletion that failed
 ///    may do later is in `KeptAfterADeletionTests`.
 @MainActor
@@ -88,6 +88,15 @@ final class PrivacyInventoryTests: XCTestCase {
         try Data("gguf".utf8).write(to: personalVer.appending(path: "voice.gguf", directoryHint: .notDirectory))
         try Data("{}".utf8).write(to: personalVer.appending(path: ".checked.json", directoryHint: .notDirectory))
         try Data("wip".utf8).write(to: personalUnfinished.appending(path: "voice.gguf", directoryHint: .notDirectory))
+
+        // A lesson of the lips that Ramble was quit in the middle of, and what an earlier one had learned.
+        let lipLesson = try LipLessonDesk(in: PersonalLips(inModels: models).root)
+        let personalLips = models.appending(path: "PersonalLips", directoryHint: .isDirectory)
+        try lipLesson.lay(
+            EyeNumbers(reader: 1, width: 1, words: [], numbers: [1]), said: "a line", onlyTests: false, at: sampleDate
+        )
+        try PersonalFilePrivacy.writeOutOfBackup(Data("{}".utf8), to: personalLips.appending(path: "lips.json"))
+        try PersonalFilePrivacy.writeOutOfBackup(Data("gguf".utf8), to: personalLips.appending(path: "abcdef123456/lips.gguf"))
 
         // 2b. Seed History and Voiceprints BEFORE launch so AppState loads them into memory too.
         let spoken = basis(0)
@@ -238,7 +247,7 @@ final class PrivacyInventoryTests: XCTestCase {
         try fm.removeItem(at: rogueFile)
         harness.defaults.removeObject(forKey: "rogueUndecidedKey")
 
-        // 7. "Forget my voice" removes profile + loudness, cleaner sample, usual voices,
+        // 7. "Delete my voice" removes profile + loudness, cleaner sample, usual voices,
         //    lesson numbers, and offer counts. Voices named in recordings stay, however
         //    alike they sound, and so do LipSums, History, Personal model, stats, and dictionary.
         XCTAssertTrue(state.resetVoiceLockProfile())
@@ -252,8 +261,10 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: directionURL.path))
         XCTAssertFalse(fm.fileExists(atPath: placeURL.path))
         XCTAssertEqual(state.voiceprints.map(\.name), ["Colleague", "Sister"])
-        XCTAssertTrue(fm.fileExists(atPath: lipSums.path), "Forget my voice leaves LipSums to the lips Forget button")
-        XCTAssertTrue(fm.fileExists(atPath: personalRoot.path), "Forget my voice leaves the personal model to its own delete button")
+        XCTAssertTrue(fm.fileExists(atPath: lipSums.path), "Delete my voice leaves LipSums to the lips’ own Delete button")
+        XCTAssertTrue(fm.fileExists(atPath: personalLips.appending(path: "lips.json").path))
+        XCTAssertFalse(fm.fileExists(atPath: personalLips.appending(path: LipLessonDesk.name).path), "gone since the start")
+        XCTAssertTrue(fm.fileExists(atPath: personalRoot.path), "Delete my voice leaves the personal model to its own delete button")
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: "ramble-stats.json").path))
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: WhispersAndLipsStore.fileName).path))
 
@@ -261,6 +272,7 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertTrue(state.forgetLearnedLips())
         XCTAssertNil(state.problem(of: .forgetLips))
         XCTAssertFalse(fm.fileExists(atPath: lipSums.path))
+        XCTAssertFalse(fm.fileExists(atPath: personalLips.path))
         XCTAssertTrue(fm.fileExists(atPath: manualMouthE1.path))
 
         // 9. "Delete all" removes dictations, drafts, LipSums, offer counts, three-mic direction prior, and game's next story,

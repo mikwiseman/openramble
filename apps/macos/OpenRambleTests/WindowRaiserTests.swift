@@ -206,6 +206,29 @@ final class WindowRaiserTests: XCTestCase {
         XCTAssertFalse(WindowRaiser.matches(windowIdentifier: nil, sceneID: "ramble"))
     }
 
+    // MARK: - A second copy
+
+    func testOnlyOneCopyOfRambleWorks() {
+        let installed = URL(fileURLWithPath: "/Applications/OpenRamble.app", isDirectory: true)
+        let onTheImage = URL(fileURLWithPath: "/Volumes/OpenRamble/OpenRamble.app", isDirectory: true)
+        let neverMoved = URL(fileURLWithPath: "/private/var/folders/x/AppTranslocation/1234/d/OpenRamble.app")
+        let elsewhere = URL(fileURLWithPath: "/Users/someone/Downloads/OpenRamble.app")
+
+        // The first day: opened from the image, then from Applications.
+        for passing in [onTheImage, neverMoved, nil] {
+            XCTAssertEqual(OneCopy.step(own: installed, running: passing), .replaceIt)
+        }
+        XCTAssertEqual(OneCopy.step(own: onTheImage, running: installed), .showIt)
+        XCTAssertEqual(OneCopy.step(own: installed, running: elsewhere), .showIt)
+        XCTAssertEqual(OneCopy.step(own: onTheImage, running: neverMoved), .showIt)
+        // An update or a relaunch starts the same program while the old one may
+        // still be ending. Stepping back would leave nobody.
+        for place in [installed, onTheImage, neverMoved] {
+            let again = URL(fileURLWithPath: place.path, isDirectory: false)
+            XCTAssertEqual(OneCopy.step(own: place, running: again), .goOn)
+        }
+    }
+
     // MARK: - Dock right-click menu
 
     func testDockMenuPolicyMatchesRecordingStates() {

@@ -115,7 +115,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Шумни помещения</string>
-    <string name="guide_noisy_body">Говорите заедно с други? Оставете Voice Lock изключен. Когато диктувате без други хора, научете го да разпознава гласа ви с 12 секунди реч.</string>
+    <string name="guide_noisy_body">Говорят ли други хора около вас? Включете „Само аз“ и добавете гласа си: четете на глас 12 секунди. За разговор с други го оставете изключено.</string>
     <string name="guide_on_phone_title">Всичко става на този телефон</string>
     <string name="guide_on_phone_body">Ramble превръща речта в текст на този телефон. След еднократното изтегляне работи и в самолетен режим.</string>
     <string name="guide_keyboard_title">Гласова клавиатура във всяко приложение</string>
@@ -131,7 +131,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Продължи</string>
     <string name="first_run_step">Стъпка %1$d от %2$d</string>
-    <string name="first_run_motto">Мислете на глас в шумна стая.</string>
+    <string name="first_run_motto">Говорете, вместо да пишете.</string>
     <string name="first_run_subtitle">Работи на този телефон. Не е нужен интернет.</string>
     <string name="first_run_privacy">Записите ви остават на този телефон.</string>
     <string name="first_run_get_started">Да започнем</string>
@@ -191,31 +191,31 @@
     <string name="notification_channel_recording">Слушам</string>
     <string name="notification_recording_title">Слушам</string>
     <string name="notification_recording_text">Нищо не напуска този телефон.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock е включен. Нищо не напуска този телефон.</string>
+    <string name="notification_recording_text_voice_lock">„Само аз“ е включено. Нищо не напуска този телефон.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock пропусна друг глас.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Съсредоточава се върху вашия глас. Изключете Voice Lock, когато говорите заедно с други.</string>
+    <string name="notice_voice_lock_ignored">Ramble пропусна друг глас.</string>
+    <string name="settings_voice_lock">Само аз</string>
+    <string name="settings_voice_lock_note">Пропуска повечето от това, което казват другите. За разговор с други го изключете.</string>
     <string name="settings_voice_lock_learning">Изучаване на гласа ви: %1$d от 12 секунди.</string>
-    <string name="settings_voice_lock_once">Научете Ramble на гласа си веднъж. Voice Lock го познава на всеки микрофон.</string>
+    <string name="settings_voice_lock_once">Добавете гласа си веднъж. Работи с всеки микрофон.</string>
     <string name="settings_voice_lock_known">Познава гласа ви</string>
-    <string name="settings_voice_lock_unreadable">Ramble не може да прочете гласовия ви профил. Научете го отново на гласа си.</string>
-    <string name="settings_voice_lock_reset">Изтрий гласовия профил</string>
-    <string name="settings_voice_lock_reset_title">Да се изтрие ли гласовият ви профил?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock се изключва, докато не обучите Ramble отново.</string>
+    <string name="settings_voice_lock_unreadable">Ramble не може да прочете запазения ви глас. Моля, добавете го отново.</string>
+    <string name="settings_voice_lock_reset">Изтрий гласа ми</string>
+    <string name="settings_voice_lock_reset_title">Да се изтрие ли гласът ви от Ramble?</string>
+    <string name="settings_voice_lock_reset_body">Ramble отново ще пише какво казват всички, докато не добавите пак гласа си.</string>
     <string name="settings_block_screenshots">Блокирай екранните снимки</string>
     <string name="settings_block_screenshots_note">Скрива Ramble и от прегледа на скорошните приложения.</string>
     <string name="notice_discarded">Отхвърлено</string>
     <string name="stage_headline">Докоснете и говорете.</string>
     <string name="stage_tap_to_finish">Докоснете за край</string>
-    <string name="stage_everyone">Всички тук</string>
+    <string name="stage_everyone">Всички</string>
     <string name="stage_only_me">Само аз</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Само аз</string>
     <string name="stage_copied_seconds">Копирано · %1$d с</string>
     <string name="stage_done_seconds">Готово · %1$d с</string>
-    <string name="stage_voice_lock_partial">Voice Lock пропусна друг глас.</string>
+    <string name="stage_voice_lock_partial">Ramble пропусна друг глас.</string>
     <string name="history_title">История</string>
-    <string name="history_cover_note">Текстът е скрит. Докоснете диктовка, за да я прочетете, или окото, за да покажете всички.</string>
+    <string name="history_cover_note">Текстът е скрит. Докоснете диктовка, за да я прочетете, или окото, за да се покаже всичко.</string>
     <string name="history_show_text">Покажи текста</string>
     <string name="history_cover_text">Скрий текста</string>
     <string name="history_covered_label">Скрита диктовка</string>
@@ -233,12 +233,12 @@
     <string name="keep_never">Никога</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Научете Ramble да разпознава гласа ви.</string>
+    <string name="teach_title">Добавете гласа си.</string>
     <string name="teach_body">На тихо място четете на глас, докато запишете 12 секунди реч.</string>
     <string name="teach_start">Започни</string>
     <string name="teach_read_aloud">Прочетете това на глас</string>
     <string name="teach_skip">По-късно</string>
-    <string name="teach_done">Voice Lock е включен.</string>
+    <string name="teach_done">„Само аз“ е включено.</string>
     <string name="teach_line_1">Кафемашините, отворените офиси и влаковете изобщо не ми пречат.</string>
     <string name="teach_line_2">Аз говоря, Ramble пише, а шумът в стаята остава навън.</string>
     <string name="teach_line_3">Това е гласът ми в обикновен ден, с обикновено темпо.</string>
@@ -249,12 +249,12 @@
     <string name="teach_silence">Ramble не ви чува. Проверете микрофона.</string>
     <string name="teach_mic_denied">Микрофонът е изключен за Ramble.</string>
     <string name="teach_mic_missing">Ramble не намира микрофон.</string>
-    <string name="settings_voice_lock_teach">Обучи</string>
-    <string name="settings_voice_lock_teach_again">Обучи отново</string>
-    <string name="settings_voice_lock_getting_ready">Подготовка на Voice Lock…</string>
+    <string name="settings_voice_lock_teach">Добави гласа ми</string>
+    <string name="settings_voice_lock_teach_again">Прочети редовете отново</string>
+    <string name="settings_voice_lock_getting_ready">„Само аз“ се подготвя…</string>
     <string name="teach_counter">%1$d от 12 сек</string>
     <string name="teach_phone_mic">Микрофон на телефона</string>
-    <string name="teach_privacy">Гласовият ви профил е около 1 КБ. Остава на този телефон и можете да го изтриете в Настройки.</string>
+    <string name="teach_privacy">Наученото от Ramble за гласа ви остава на този телефон. Можете да го изтриете в Настройки.</string>
     <string name="action_download">Изтегли</string>
     <string name="first_run_almost_ready">Почти готово</string>
     <string name="first_run_see_all">Вижте всичко, което Ramble може</string>
@@ -283,7 +283,7 @@
     <string name="stats_title">Вашата статистика</string>
     <string name="take_parts">Части: %1$d</string>
     <string name="shape_note">Оригиналният текст не се променя.</string>
-    <string name="shape_title">Оформи</string>
+    <string name="shape_title">Преработи</string>
     <string name="shape_original">Оригинал</string>
     <string name="shape_bullets">Списък</string>
     <string name="shape_email">Имейл</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Публикация</string>
     <string name="settings_style">Стил на писане</string>
     <string name="tone_auto">Авто</string>
-    <string name="tone_casual">Разговорно</string>
+    <string name="tone_casual">Чат</string>
     <string name="tone_literal">Дословно</string>
     <string name="tone_code">Код</string>
     <string name="stats_speed">Думи в минута</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">На пауза</string>
     <string name="voice_note_title">Гласова бележка</string>
     <string name="shape_action_items">Задачи</string>
-    <string name="tone_prose">Проза</string>
+    <string name="tone_prose">Обикновен</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s дума</item>
         <item quantity="other">%1$s думи</item>

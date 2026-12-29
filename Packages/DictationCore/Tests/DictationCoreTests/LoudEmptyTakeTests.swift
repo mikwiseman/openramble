@@ -88,6 +88,43 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertFalse(LoudEmptyTake.ownerLikelySpoke(in: .init(mark: [1], lock: withInf)))
     }
 
+    /// Each helper writes whispers of its own language better, and nothing else.
+    func testTheWordsOfABlankWhisperComeFromTheHelperOfItsLanguage() async {
+        func words(_ own: String, _ helped: String?) async -> (String?, asked: SecondEar.Language?) {
+            var asked: SecondEar.Language?
+            let text = await LoudEmptyTake.whisper(own, isEnglish: { $0.contains("Meet") }) { asked = $0; return helped }
+            return (text, asked)
+        }
+        let own = "Встретимся завтра у старой аптеки.", english = "Meet me at the old pharmacy."
+        for (own, helped, expected, asks) in [
+            (own, "Встретимся завтра у старой библиотеки.", "Встретимся завтра у старой библиотеки.", .russian),
+            (own, nil, own, .russian), (own, "", own, .russian), (own, "…", own, .russian),
+            // Too little of it, or not Russian.
+            (own, "Встретимся завтра.", own, .russian),
+            (own, "Meet me tomorrow at the pharmacy.", own, .russian),
+            (english, "Meet me at the old library.", "Meet me at the old library.", .english),
+            (english, nil, english, .english), (english, "Meet me.", english, .english),
+            (english, "Мит ми эт зе олд фармаси.", english, .english),
+            // What it doesn't know stays, and so does every other language.
+            ("Открой Safari и найди аптеку.", "Открой сафари и найди аптеку.", "Открой Safari и найди аптеку.", nil),
+            ("Triff mich an der alten Apotheke.", "Trip me at the old pharmacy.", "Triff mich an der alten Apotheke.", nil),
+            ("Зустрінемося завтра біля аптеки.", "Встретимся завтра у аптеки.", "Зустрінемося завтра біля аптеки.", nil),
+        ] as [(String, String?, String, SecondEar.Language?)] {
+            let (text, asked) = await words(own, helped)
+            XCTAssertEqual(text, expected)
+            XCTAssertEqual(asked, asks, own)
+        }
+        // Where others are in the sound, only the Russian helper's words are the person's.
+        for (own, helped, expected) in [
+            (own, "Встретимся завтра у старой библиотеки.", "Встретимся завтра у старой библиотеки."),
+            (own, nil, nil), (own, "Встретимся завтра.", nil), (english, "Meet me at the old library.", nil),
+            ("Открой Safari и найди аптеку.", "Открой сафари и найди аптеку.", nil),
+        ] as [(String, String?, String?)] {
+            let text = await LoudEmptyTake.whisper(own, besidePeople: true, isEnglish: { $0.contains("Meet") }) { _ in helped }
+            XCTAssertEqual(text, expected)
+        }
+    }
+
     func testShouldShowCardRequiresEveryCondition() {
         let likely = Self.uniformVoice(short: 0.15, long: 0.18)
         let unlikely = Self.uniformVoice(short: 0.05, long: 0.08)
@@ -379,7 +416,7 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertEqual(result.notices.count, 1)
         let notice = try XCTUnwrap(result.notices.first)
         XCTAssertEqual(notice.kind, .info)
-        XCTAssertEqual(notice.message, "Too loud to be sure. Your recording is in History.")
+        XCTAssertEqual(notice.message, "Too noisy to be sure what you said. The recording is in Ramble.")
         XCTAssertEqual(notice.wordsDidNotLand, false, "no attention sound")
         XCTAssertNotNil(notice.readAgainSession)
         XCTAssertEqual(result.attentionPlays, 0, "quiet card plays no sound")
@@ -416,7 +453,7 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertTrue(result.archived.isEmpty)
         XCTAssertEqual(result.notices.count, 1)
         XCTAssertNil(result.notices.first?.readAgainSession)
-        XCTAssertNotEqual(result.notices.first?.message, "Too loud to be sure. Your recording is in History.")
+        XCTAssertNotEqual(result.notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
     }
 
     func testLoudEmptyTakeShowsNoCardWhenHistoryIsOff() async throws {
@@ -435,7 +472,7 @@ final class LoudEmptyTakeTests: XCTestCase {
         let result = try await runWordlessLockedTake(duration: 0.2) { voice }
 
         XCTAssertNil(result.notices.first?.readAgainSession)
-        XCTAssertNotEqual(result.notices.first?.message, "Too loud to be sure. Your recording is in History.")
+        XCTAssertNotEqual(result.notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
     }
 
     func testSlowMixVoiceTimesOutQuietly() async throws {
@@ -497,7 +534,7 @@ final class LoudEmptyTakeTests: XCTestCase {
 
         XCTAssertEqual(result.archived, [""])
         XCTAssertEqual(result.notices.count, 1)
-        XCTAssertEqual(result.notices.first?.message, "Too loud to be sure. Your recording is in History.")
+        XCTAssertEqual(result.notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
         XCTAssertEqual(result.notices.first?.wordsDidNotLand, false)
         XCTAssertNotNil(result.notices.first?.readAgainSession)
         XCTAssertEqual(result.attentionPlays, 0)

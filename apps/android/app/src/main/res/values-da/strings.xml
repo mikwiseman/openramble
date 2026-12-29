@@ -115,7 +115,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Støjende rum</string>
-    <string name="guide_noisy_body">Taler I sammen? Lad Voice Lock være slået fra. Når du dikterer alene, kan du lære den din stemme med 12 sekunders tale.</string>
+    <string name="guide_noisy_body">Taler andre omkring dig? Slå »Kun mig« til, og tilføj din stemme: Læs højt i 12 sekunder. Lad det være slået fra, når du taler sammen med andre.</string>
     <string name="guide_on_phone_title">Alt sker på denne telefon</string>
     <string name="guide_on_phone_body">Ramble gør tale til tekst på denne telefon. Når talemodellen er hentet, virker det også i flytilstand.</string>
     <string name="guide_keyboard_title">Stemmetastatur i alle apps</string>
@@ -131,7 +131,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Fortsæt</string>
     <string name="first_run_step">Trin %1$d af %2$d</string>
-    <string name="first_run_motto">Tænk højt i et støjende rum.</string>
+    <string name="first_run_motto">Tal i stedet for at skrive.</string>
     <string name="first_run_subtitle">Kører på denne telefon. Ingen forbindelse nødvendig.</string>
     <string name="first_run_privacy">Dine optagelser bliver på denne telefon.</string>
     <string name="first_run_get_started">Kom i gang</string>
@@ -157,7 +157,7 @@
     <string name="words_remove">Fjern %1$s</string>
 
     <string name="devices_title">Dine enheder</string>
-    <string name="devices_note">Ordbogen og dine tal er ens på dem alle, over dit eget netværk og uden internet.</string>
+    <string name="devices_note">Ordbogen og dit ordtal er ens på dem alle, over dit eget netværk og uden internet.</string>
     <string name="devices_add">Tilføj en enhed</string>
     <string name="devices_looking">Åbn Ramble på den anden enhed, og vælg også »%1$s« i indstillingerne. Begge skal være på samme netværk.</string>
     <string name="devices_connect">Forbind</string>
@@ -191,29 +191,29 @@
     <string name="notification_channel_recording">Lytter</string>
     <string name="notification_recording_title">Lytter</string>
     <string name="notification_recording_text">Intet forlader denne telefon.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock er til. Intet forlader denne telefon.</string>
+    <string name="notification_recording_text_voice_lock">»Kun mig« er slået til. Intet forlader denne telefon.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock udelod en anden stemme.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Fokuserer på din stemme. Slå den fra, når I taler sammen.</string>
+    <string name="notice_voice_lock_ignored">Ramble udelod en anden stemme.</string>
+    <string name="settings_voice_lock">Kun mig</string>
+    <string name="settings_voice_lock_note">Udelader det meste af det, andre siger. Slå det fra, når du taler sammen med andre.</string>
     <string name="settings_voice_lock_learning">Lærer din stemme at kende: %1$d af 12 sekunder.</string>
-    <string name="settings_voice_lock_once">Lær Ramble din stemme én gang. Voice Lock kender den på alle mikrofoner.</string>
+    <string name="settings_voice_lock_once">Tilføj din stemme én gang. Det virker med alle mikrofoner.</string>
     <string name="settings_voice_lock_known">Kender din stemme</string>
-    <string name="settings_voice_lock_unreadable">Ramble kan ikke læse din stemmeprofil. Lær Ramble din stemme igen.</string>
-    <string name="settings_voice_lock_reset">Slet stemmeprofil</string>
-    <string name="settings_voice_lock_reset_title">Vil du slette din stemmeprofil?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock slås fra, indtil du lærer Ramble din stemme igen.</string>
+    <string name="settings_voice_lock_unreadable">Ramble kan ikke læse din gemte stemme. Tilføj den igen.</string>
+    <string name="settings_voice_lock_reset">Slet min stemme</string>
+    <string name="settings_voice_lock_reset_title">Vil du slette din stemme fra Ramble?</string>
+    <string name="settings_voice_lock_reset_body">Så skriver Ramble igen, hvad alle siger, indtil du tilføjer din stemme på ny.</string>
     <string name="settings_block_screenshots">Bloker skærmbilleder</string>
     <string name="settings_block_screenshots_note">Skjuler også Ramble fra oversigten over seneste apps.</string>
     <string name="notice_discarded">Kasseret</string>
     <string name="stage_headline">Tryk og tal.</string>
     <string name="stage_tap_to_finish">Tryk for at afslutte</string>
-    <string name="stage_everyone">Alle her</string>
+    <string name="stage_everyone">Alle</string>
     <string name="stage_only_me">Kun mig</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Kun mig</string>
     <string name="stage_copied_seconds">Kopieret · %1$d s</string>
     <string name="stage_done_seconds">Færdig · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock udelod en anden stemme.</string>
+    <string name="stage_voice_lock_partial">Ramble udelod en anden stemme.</string>
     <string name="history_title">Historik</string>
     <string name="history_cover_note">Teksten er skjult. Tryk på en diktering for at læse den, eller på øjet for at vise alle.</string>
     <string name="history_show_text">Vis tekst</string>
@@ -224,7 +224,7 @@
     <string name="settings_show_words">Vis ord, mens jeg taler</string>
     <string name="settings_show_words_note">Ordene i denne diktering, mens du siger dem.</string>
     <string name="settings_cover_history">Skjul tekst i Historik</string>
-    <string name="settings_cover_history_note">Teksten forbliver skjult, indtil du beder om den.</string>
+    <string name="settings_cover_history_note">Teksten er skjult, indtil du beder om den.</string>
     <string name="settings_keep_dictations">Behold dikteringer</string>
     <string name="keep_forever">Altid</string>
     <string name="keep_30d">30 dage</string>
@@ -233,12 +233,12 @@
     <string name="keep_never">Aldrig</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Lær Ramble din stemme.</string>
+    <string name="teach_title">Tilføj din stemme.</string>
     <string name="teach_body">Læs højt et roligt sted, indtil du har optaget 12 sekunders tale.</string>
     <string name="teach_start">Start</string>
     <string name="teach_read_aloud">Læs dette højt</string>
     <string name="teach_skip">Senere</string>
-    <string name="teach_done">Voice Lock er slået til.</string>
+    <string name="teach_done">»Kun mig« er slået til.</string>
     <string name="teach_line_1">Kaffemaskiner, åbne kontorer og tog er helt fint for mig.</string>
     <string name="teach_line_2">Jeg taler, Ramble skriver, og rummet bliver udenfor.</string>
     <string name="teach_line_3">Det her er min stemme på en helt almindelig dag, i et almindeligt tempo.</string>
@@ -249,12 +249,12 @@
     <string name="teach_silence">Ramble kan ikke høre dig. Tjek mikrofonen.</string>
     <string name="teach_mic_denied">Mikrofonen er slået fra for Ramble.</string>
     <string name="teach_mic_missing">Ramble kan ikke finde en mikrofon.</string>
-    <string name="settings_voice_lock_teach">Oplær</string>
-    <string name="settings_voice_lock_teach_again">Oplær igen</string>
-    <string name="settings_voice_lock_getting_ready">Gør Voice Lock klar…</string>
+    <string name="settings_voice_lock_teach">Tilføj min stemme</string>
+    <string name="settings_voice_lock_teach_again">Læs linjerne igen</string>
+    <string name="settings_voice_lock_getting_ready">Gør »Kun mig« klar…</string>
     <string name="teach_counter">%1$d af 12 s</string>
     <string name="teach_phone_mic">Telefonmikrofon</string>
-    <string name="teach_privacy">Din stemmeprofil fylder omkring 1 KB. Den bliver på denne telefon, og du kan slette den i Indstillinger.</string>
+    <string name="teach_privacy">Det, Ramble lærer om din stemme, bliver på denne telefon. Du kan slette det i Indstillinger.</string>
     <string name="action_download">Hent</string>
     <string name="first_run_almost_ready">Næsten klar</string>
     <string name="first_run_see_all">Se alt, hvad Ramble kan</string>
@@ -283,7 +283,7 @@
     <string name="stats_title">Dine tal</string>
     <string name="take_parts">Dele: %1$d</string>
     <string name="shape_note">Din oprindelige tekst ændres ikke.</string>
-    <string name="shape_title">Omform</string>
+    <string name="shape_title">Omskriv</string>
     <string name="shape_original">Original</string>
     <string name="shape_bullets">Liste</string>
     <string name="shape_email">E-mail</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Opslag</string>
     <string name="settings_style">Skrivestil</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Uformelt</string>
+    <string name="tone_casual">Chat</string>
     <string name="tone_literal">Ordret</string>
     <string name="tone_code">Kode</string>
     <string name="stats_speed">Ord pr. minut</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">På pause</string>
     <string name="voice_note_title">Stemmenote</string>
     <string name="shape_action_items">Opgaver</string>
-    <string name="tone_prose">Prosa</string>
+    <string name="tone_prose">Standard</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s ord</item>
         <item quantity="other">%1$s ord</item>

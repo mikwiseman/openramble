@@ -8,6 +8,7 @@ import Foundation
 import LocalASR
 import RambleDevices
 import SwiftUI
+import VoiceLessons
 import os
 
 /// Field diagnostics for the engine — numbers and reasons only, never words.
@@ -241,11 +242,15 @@ public struct AppEnvironment {
     public var keyboardLanguages: @MainActor () -> KeyboardLanguages
     /// Where keyboard switches are announced: the distributed center.
     public var keyboardNotifications: NotificationCenter
-    /// Whether this build includes the "Read my lips" camera path.
-    /// Enabled on macOS; the switch itself (`lipReadingEnabled`) stays OFF by
-    /// default so nothing runs, reads files, checks camera TCC, or allocates
-    /// memory until the person turns it on.
-    public static let defaultLipReadingBuildEnabled = true
+    /// Whether this version includes the "Read my lips" camera path. The lips are asked
+    /// only about a whisper that three microphones aimed at, so they rest with those. No
+    /// page, menu or sentence turns them on then, nothing opens their camera, and the stored
+    /// switch (`lipReadingEnabled`) stays as it is.
+    ///
+    /// Where the version has it, the switch still stays OFF by default so nothing runs,
+    /// reads files, checks camera TCC, or allocates memory until the person turns it on.
+    static func readsLips(whileAtRest atRest: Set<String>) -> Bool { !atRest.contains(Experiment.aimAtMe.id) }
+    public static let defaultLipReadingBuildEnabled = readsLips(whileAtRest: Experiment.atRest)
     public var lipReadingBuildEnabled: Bool
     /// Optional lazy lip-camera factory (nil creates one `LipCameraCapture`
     /// only when the hidden switch is turned on).
@@ -267,11 +272,13 @@ public struct AppEnvironment {
     public var lipReadingDeadline: Duration
     /// Language verifier for English utterances >= 4 words.
     public var lipReadingLanguageDetector: @Sendable (String) -> Bool
-    /// What "Learn my voice" needs of this Mac. `nil` where the app has no
+    /// What "Learn from my dictations" needs of this Mac. `nil` where the app has no
     /// helper to learn with, and in a test that is about something else.
     var lessons: LessonCenter.Surroundings?
-    /// Optional hidden three-microphone spatial beamformer bridge (OFF by default).
+    /// The bridge to the MacBook's three microphones. Nil while they rest.
     var threeMicProvider: OreThreeMicProvider?
+    /// What this version leaves at rest. A test may have all of it.
+    var atRest = Experiment.atRest
     #if arch(arm64) && RAMBLE_THREE_MIC_TRIAL
     var testMicrophones: ThreeMicTrial?
     #endif
@@ -461,6 +468,22 @@ public struct AppEnvironment {
         self.lipReadingLanguageDetector = lipReadingLanguageDetector ?? { SecondEars.isEnglish($0) }
     }
 
+    /// What opens the MacBook's three microphones, or nil while they rest: then a take, spoken
+    /// or whispered, goes the ordinary way with nothing of it beside it.
+    static func threeMicrophones(
+        isEnabled: @escaping @Sendable () -> Bool, atRest: Set<String> = Experiment.atRest
+    ) -> OreThreeMicProvider? {
+        guard !atRest.contains(Experiment.aimAtMe.id) else { return nil }
+        return OreThreeMicProvider(
+            isEnabled: isEnabled,
+            joinMode: { ThreeMicSettings.joinMode(in: .standard) },
+            isWhisperOwnerEnabled: { EarlyAccess(in: .standard, atRest: atRest).tries(.whisperOwner) },
+            aimsAtMe: { EarlyAccess(in: .standard, atRest: atRest).tries(.aimAtMe) },
+            whispersLately: UserDefaults.standard.bool(forKey: AppState.whispersLatelyKey),
+            onHabit: { UserDefaults.standard.set($0, forKey: AppState.whispersLatelyKey) }
+        )
+    }
+
     /// Real edges are what a working application is built from.
     public static func system() -> AppEnvironment {
         let transcriber = LocalTranscriber()
@@ -476,12 +499,7 @@ public struct AppEnvironment {
         #else
         let tryThree: @Sendable () -> Bool = { ThreeMicSettings.isEnabled(in: .standard) }
         #endif
-        let threeMicProvider = OreThreeMicProvider(
-            isEnabled: tryThree,
-            joinMode: { ThreeMicSettings.joinMode(in: .standard) },
-            isWhisperOwnerEnabled: { EarlyAccess(in: .standard).tries(.whisperOwner) },
-            aimsAtMe: { EarlyAccess(in: .standard).tries(.aimAtMe) }
-        )
+        let threeMicProvider = threeMicrophones(isEnabled: tryThree)
         var environment = AppEnvironment(
             defaults: .standard,
             paths: .standard(),
@@ -609,6 +627,9 @@ public final class AppState {
     /// E-core throttling while a take is active (key-down through paste). Held
     /// only outside `.idle` so idle energy stays untouched.
     @ObservationIgnored private var dictationActivity: NSObjectProtocol?
+    /// Keeps the display on while the screen is recorded: macOS ends the film
+    /// with the picture, and the sound with it.
+    @ObservationIgnored private(set) var filmActivity: NSObjectProtocol?
     /// The activity alone leaves the engine's decode on efficiency cores after
     /// the pause that is a take; the foreground role, held for the same span,
     /// does not. See `TakeTaskRole`.
@@ -851,7 +872,7 @@ public final class AppState {
     /// Unified optional helper downloads behind "Only my voice" and "Read my lips".
     let voicePack = VoicePackController()
     let takeVoice = TakeVoice()
-    /// "Learn my voice". `nil` on an Intel Mac and in a build without the helper.
+    /// "Learn from my dictations". `nil` on an Intel Mac and in a build without the helper.
     var lessons: LessonCenter?
     /// The window plays something. A lesson stands still for it.
     @ObservationIgnored var isPlayingBack = false {
@@ -877,6 +898,8 @@ public final class AppState {
     public private(set) var availableUpgradeName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
     public private(set) var isVoiceUpgradeOfferPresented = false { didSet { ask(upgradeRequest) } }
     var requestedPlace: WindowRequest? { didSet { ask(requestedPlace) } }
+    /// The same for a sentence that was said to Ramble, while the next one is spoken.
+    @ObservationIgnored var placeOnceSilent: WindowRequest?
     public private(set) var onboardingLaunchRequest: OnboardingLaunchRequest? { didSet { ask(welcomeRequest) } }
     /// Recording currently being diarized on-device, if any.
     public private(set) var diarizingRecordingID: UUID?
@@ -892,6 +915,7 @@ public final class AppState {
             }
             tellMicrophonesOfTheVoice()
             if oldValue != voiceLockProfiles, readsMyLips, learnsYourLipsEnabled { lipLearningConsentChanged() }
+            switchesMayDiffer()
         }
     }
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
@@ -911,11 +935,12 @@ public final class AppState {
     /// `VoicePage` can offer "Read it again" once the whisper lesson finishes.
     var whisperOfferReadAgainSession: DictationSessionID?
     var pendingWhisperReadAgainSession: DictationSessionID?
-    /// The numbers of a whisper that waits for a click, until the next take, and whether the
-    /// small window offers to learn it from them right now.
+    /// The numbers of a whisper that waits for a click, until the click or the next take.
     @ObservationIgnored var whisperToLearn: WhisperToLearn?
     @ObservationIgnored var whisperToLearnTask: Task<Void, Never>?
-    @ObservationIgnored var offersWhisperOfTake = false
+    /// The whispers that were put in and are too short to teach, as one. Only in memory, until
+    /// the next one makes it long enough.
+    @ObservationIgnored var shortWhispers: WhisperToLearn?
     /// When an empty take last may have been a whisper that was never taught.
     @ObservationIgnored var mayHaveWhisperedAt: Date?
     /// The same for dictations with words.
@@ -987,6 +1012,7 @@ public final class AppState {
         if onlyMe && (!diarizationModelState.isReady || !knowsVoice) {
             return true
         }
+        if !onlyMe, voiceLockEnabled { voiceOfferState.recordTurnedOff(at: voiceOfferClock()) }
         voiceLockEnabled = onlyMe
         return false
     }
@@ -1076,7 +1102,7 @@ public final class AppState {
     var voiceOfferPresenter: (any VoiceOfferPresenting)? {
         overlay as? any VoiceOfferPresenting
     }
-    /// Wordless takes filed in History by session, so the "Read it again" card
+    /// Wordless takes filed in History by session, so the "Transcribe again" card
     /// finds the exact row even if another take arrived meanwhile.
     @ObservationIgnored var wordlessEntriesBySession: [DictationSessionID: HistoryEntry.ID] = [:]
     /// The key is down over waiting words and has not yet said whether it is
@@ -1253,6 +1279,15 @@ public final class AppState {
                 diagnostics.record(.recordingActive)
             case .paused: diagnostics.record(.recordingPaused)
             case .stopping: diagnostics.record(.recordingStopping)
+            }
+            if meetingState == .recording, screenRecordingCapture != nil {
+                filmActivity = ProcessInfo.processInfo.beginActivity(
+                    options: [.userInitiated, .idleDisplaySleepDisabled],
+                    reason: "Recording the screen"
+                )
+            } else if let activity = filmActivity {
+                ProcessInfo.processInfo.endActivity(activity)
+                filmActivity = nil
             }
             if meetingState == .recording { announcer.playCue() }
             if meetingState == .paused { announcer.announce(L10n.tr("Recording paused"), urgent: false) }
@@ -1689,16 +1724,27 @@ public final class AppState {
         didSet {
             guard oldValue != voiceLockEnabled else { return }
             noteAudienceChanged()
+            controller?.audienceChanged()
             defaults.set(voiceLockEnabled, forKey: Keys.voiceLockEnabled)
             if readsMyLips && learnsYourLipsEnabled { lipLearningConsentChanged() }
             if voiceLockEnabled {
                 warmVoiceLockModelIfNeeded()
+                // The lips come back with it.
+                if readsMyLips { askForLipsCamera() }
             } else {
                 gameRunner?.leave()
                 invalidateVoiceLockEnrollment()
+                // The lips rest with it, also in the middle of a sentence.
+                if readsMyLips {
+                    cancelLipCameraCapture()
+                    restLipJoiner()
+                }
             }
             tellMicrophonesOfTheVoice()
             voicePack.updatePlan()
+            // Turned from Settings or the menu, too, while somebody speaks hands-free.
+            switchesMayDiffer()
+            showSwitchMarks()
         }
     }
 
@@ -1864,8 +1910,11 @@ public final class AppState {
             }
             lipLearningConsentChanged()
             switchOnWhatTheLipsNeed()
+            tellMicrophonesOfTheVoice()
             voicePack.updatePlan()
             askForLipsCamera()
+            switchesMayDiffer()
+            showSwitchMarks()
         }
     }
 
@@ -1879,6 +1928,11 @@ public final class AppState {
     var lastLips: LipsReport?
     /// A test has no model that could read lips.
     var lipsAreReadyForTests: Bool?
+    /// Nor a voice that it follows in every dictation (`lipsMaySee`).
+    var lipsMaySeeForTests: Bool?
+    /// Which switches stand in the listening window (`lookAtSwitchesSoon`).
+    @ObservationIgnored var switchesInTheWindow: [MainSwitch]?
+    @ObservationIgnored var lookAtSwitches: Task<Void, Never>?
 
     /// Whether the mouth in front of the camera has proven to be the person's, so that it
     /// may say words nobody heard (`KnownMouth`). This yes or no is all that is kept of it.
@@ -2353,7 +2407,7 @@ public final class AppState {
     @ObservationIgnored var voiceLockTeachingTask: Task<Void, Never>? {
         didSet { if voiceLockTeachingTask == nil { readingVoiceHistory = false } }
     }
-    @ObservationIgnored var voiceLockTeachingSource: MicrophoneAudioSource?
+    @ObservationIgnored var voiceLockTeachingSource: LessonMicrophone?
     @ObservationIgnored var voiceLockResetGeneration: UInt64 = 0
     let speakerDiarizer = CoreMLSpeakerDiarizer()
     /// Turns sound into a voice in place of the speaker model. Only tests set it.
@@ -2430,6 +2484,10 @@ public final class AppState {
     @ObservationIgnored var lipTakeCoordinatorStorage: LipTakeCoordinator?
     @ObservationIgnored var lipLearnerStorage: (path: String, learner: any LipMapAdapting)?
     @ObservationIgnored var lipLearnCoordinatorStorage: LearnLipsCoordinator?
+    /// "Let Ramble learn my lips", from its first line until the page has told how it ended.
+    var lipLesson: LipLesson?
+    /// The six lines after which Ramble knows the person, until their page is left.
+    var readingLesson: ReadingLesson?
     @ObservationIgnored var lipSyncScorerStorage: (path: String, scorer: OreLipSyncScorer)?
     @ObservationIgnored var cameraOffsetTrackerStorage: (path: String, tracker: any CameraOffsetTracking)?
     @ObservationIgnored var lipLearningPrepTask: Task<Void, Never>?
@@ -2731,7 +2789,7 @@ public final class AppState {
             driver: environment.mediaTransportDriver,
             isEnabled: storedAutoPause
         )
-        early = EarlyAccess.atLaunch(in: environment.defaults)
+        early = EarlyAccess.atLaunch(in: environment.defaults, atRest: environment.atRest)
         quieterSound = environment.defaults.object(forKey: RoadmapKeys.quieterSound) as? Bool
             ?? SettingsDefaults.quieterSound
         checksWordsTwice = environment.defaults.object(forKey: RoadmapKeys.checksWordsTwice) as? Bool
@@ -3117,6 +3175,11 @@ public final class AppState {
                 LocalFile.hardenPrivateDirectoryContents(at: lipSumsDir)
                 _ = OreCameraOffsetTracker.pruneIfExpired(in: lipSumsDir, now: lipLearningDateProvider())
             }
+            // The lines of a lesson that Ramble was quit in the middle of.
+            if let lips = personalLips, lips.isThere {
+                LipLessonDesk.sweep(lips.root)
+                LocalFile.hardenPrivateTree(at: lips.root)
+            }
             refreshLipLearningSummaryFromDiskIfNeeded()
 
             publishRemainingDownload(main: modelState, speaker: diarizationModelState)
@@ -3181,6 +3244,7 @@ public final class AppState {
             let recovered = meetingStore.recoverIncomplete()
             reloadRecordings()
             startImporter(store: meetingStore)
+            takeUpInterruptedRecordings(in: meetingStore)
             refreshSystemAudioPermission()
             if !recovered.isEmpty {
                 notify(DictationNotice(
@@ -3343,6 +3407,8 @@ public final class AppState {
                 self?.quieterSoundController.dictationEnded()
             }
             controller.secondEar = { [weak self] in self?.secondEarSource() }
+            controller.knowsVoice = { [weak self] in self?.isVoiceLockActive ?? true }
+            controller.isForRamble = { [weak self] in self?.whatWasAsked(in: $0, of: $1) }
             controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
             controller.onLips = { [weak self] inTime in
                 self?.lipsWereLate = !inTime
@@ -3386,16 +3452,24 @@ public final class AppState {
                 }
             }
             if let transcriber {
-                controller.readWithoutVoiceLock = { [weak self] samples in
+                controller.readWithoutVoiceLock = { [weak self] samples, besidePeople in
                     let own = try? await transcriber.transcribeTimed(
                         samples: quietTake.raised(samples), speakerConditioning: nil, marks: true, shouldYield: { false }
                     )
                     guard !Task.isCancelled else { return nil }
-                    if let own, EmptyTakeFallback.hasSpokenContent(own.text) { return own.text }
-                    return await self?.readAloneWithHelper(samples)
+                    guard let own, EmptyTakeFallback.hasSpokenContent(own.text) else {
+                        return besidePeople ? nil : await self?.readAloneWithHelper(samples)
+                    }
+                    return await LoudEmptyTake.whisper(
+                        own.text, besidePeople: besidePeople, isEnglish: SecondEars.isEnglish
+                    ) {
+                        await self?.readAloneWithHelper(samples, in: [$0], for: AppState.whisperHelperPatience)
+                    }
                 }
             }
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
+            controller.isReadFromTheScreen = { [weak self] in self?.isReadingLines == true && self?.isPractice($0) == true }
+            controller.readsLipsWithoutASound = { [weak self] in self?.isTrying(.onlyLips) == true }
             controller.encoderHints = { [weak self] in self?.eyesTakeSource() }
             controller.voiceCleaner = { [weak self] in self?.voiceCleanerSource() }
             controller.otherVoiceWaits = { [weak self] in self?.otherVoiceWaits == true }
@@ -3440,7 +3514,9 @@ public final class AppState {
                 }
                 self?.currentDictationSession = state == .idle ? nil : self?.controller?.currentSessionID
                 self?.dictationState = state
+                self?.showSwitchMarks()
                 self?.flushNoticeAfterSession(state)
+                self?.goWhereItWasAsked()
                 // A take that ended without saying anything leaves nothing
                 // for the next one to say.
                 if state == .preparing {
@@ -3498,7 +3574,7 @@ public final class AppState {
                 } catch {
                     if state == .preparing {
                         self?.notify(DictationNotice(kind: .warning,
-                            message: L10n.tr("Couldn't pause background CLI transcription for dictation.")))
+                            message: L10n.tr("Couldn’t pause the transcription that runs in the Terminal.")))
                     }
                 }
                 // A session that has started owns the engine until it ends;
@@ -3555,7 +3631,7 @@ public final class AppState {
                         omittedFromHistory: self.historyRetention == .never,
                         editFailure: notice.message,
                         heldSession: notice.isOtherVoice ? self.controller?.currentSessionID : nil,
-                        holdReason: notice.holdReason
+                        holdReason: notice.holdReason, isCovered: self.coverHistoryText
                     )
                     if !self.queueIfNeeded(waiting) { self.waitingWords = waiting }
                 } else if let text = notice.recoverableText {
@@ -3694,10 +3770,14 @@ public final class AppState {
 
                 // One that is only tried teaches as well as any other, but not the one beside
                 // the two people whom the Mac plays for the lips.
-                if let whisper = finished.heldWhisper, !self.isPadAsking {
+                if let whisper = finished.heldWhisper, !self.isPadAsking, !self.isReadingLines {
                     self.keepWhisperToLearn(whisper, of: finished.session, on: microphone)
                 }
-                if self.isPractice(finished.session) { return true }
+                if self.isPractice(finished.session) {
+                    self.lipLesson?.heard(finished, isTheirs: !lockCouldNotCompare)
+                    self.readingLesson?.heard(finished)
+                    return true
+                }
 
                 // Nothing heard while the lock was on counts as left out too:
                 // a second look may find words, and they may be somebody else's.
@@ -3906,7 +3986,7 @@ public final class AppState {
             notify(
                 DictationNotice(
                     kind: .failure,
-                    message: L10n.tr("Couldn't prepare the app's working folders: %@", String(describing: error.localizedDescription)),
+                    message: L10n.tr("Couldn’t create the folders Ramble needs: %@", String(describing: error.localizedDescription)),
                     reason: .storage
                 )
             )
@@ -4020,7 +4100,7 @@ public final class AppState {
             notices.append(
                 DictationNotice(
                     kind: .warning,
-                    message: L10n.tr("Couldn’t delete audio staged by the retired agent transcription feature. Restart Ramble to retry cleanup.")
+                    message: L10n.tr("Couldn’t delete some old audio files. Restart Ramble to try again.")
                 )
             )
         }
@@ -4068,7 +4148,7 @@ public final class AppState {
             notify(
                 DictationNotice(
                     kind: .failure,
-                    message: L10n.tr("Couldn't prepare recording recovery: %@", String(describing: error.localizedDescription)),
+                    message: L10n.tr("Couldn’t bring back unfinished dictations: %@", String(describing: error.localizedDescription)),
                     reason: .storage
                 )
             )
@@ -4104,7 +4184,7 @@ public final class AppState {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported."),
+                        message: L10n.tr("Ramble couldn’t read its saved audio, so it stopped bringing back unfinished dictations. Nothing was deleted. To see the files, choose “Recovery is off: show files…” in the menu."),
                         reason: .storage
                     )
                 )
@@ -4118,9 +4198,9 @@ public final class AppState {
                 DictationNotice(
                     kind: .info,
                     message: result.newlyImportedCount == 1
-                        ? L10n.mac("An unfinished dictation is in your list again, with its sound.")
+                        ? L10n.mac("An unfinished dictation is back in Ramble, with its sound.")
                         : L10n.mac(
-                            "Unfinished dictations in your list again, with their sound: %@",
+                            "Unfinished dictations are back in Ramble, with their sound: %@",
                             String(describing: result.newlyImportedCount)
                         )
                 )
@@ -4131,7 +4211,7 @@ public final class AppState {
             DictationNotice(
                 kind: .warning,
                 message: L10n.tr(
-                    "Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings."
+                    "Unfinished dictations are safe. For seven days you’ll find them in the menu under Recovered Recordings."
                 )
             )
         )
@@ -4208,7 +4288,7 @@ public final class AppState {
             notify(
                 DictationNotice(
                     kind: .failure,
-                    message: L10n.tr("Couldn't reveal recovered recordings: %@", String(describing: error.localizedDescription)),
+                    message: L10n.tr("Couldn’t show the recovered recordings: %@", String(describing: error.localizedDescription)),
                     reason: .fileOperation
                 )
             )
@@ -4270,7 +4350,7 @@ public final class AppState {
         } catch {
             historyErasePending = true
             // Report to the panel without adding a journal entry while off.
-            let notice = DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage)
+            let notice = DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete your dictations."), reason: .storage)
             Task { await overlay.presentNotice(notice) }
         }
     }
@@ -4632,7 +4712,7 @@ public final class AppState {
                         self.notify(DictationNotice(
                             kind: .info,
                             message: heard
-                                ? L10n.tr("Nothing left after cleanup, so the text was kept.")
+                                ? L10n.tr("There were no words left, so the old text was kept.")
                                 : L10n.tr("Nothing new was recognized, so the text was kept.")
                         ))
                         return
@@ -4700,15 +4780,23 @@ public final class AppState {
         }
     }
 
+    /// How long the words of a waiting whisper may take with the helper. Voice 5.1 has some
+    /// already, and they have to be there in time (`DictationController.whisperPatience`).
+    static let whisperHelperPatience: Duration = .milliseconds(1_500)
+
     /// The same for a take that has just ended: a whisper that Voice Lock left blank.
-    private func readAloneWithHelper(_ samples: [Float]) async -> String? {
+    private func readAloneWithHelper(
+        _ samples: [Float], in languages: Set<SecondEar.Language> = Set(SecondEar.Language.allCases),
+        for patience: Duration? = nil
+    ) async -> String? {
         let secondEars = self.secondEars
         return await LoudEmptyTake.readWithHelpers(
             order: LoudEmptyTake.helperOrder(
-                entryLanguage: nil, lastConfirmed: secondEars.last, installed: secondEars.readyLanguages
+                entryLanguage: nil, lastConfirmed: secondEars.last,
+                installed: secondEars.readyLanguages.intersection(languages)
             ),
             leavesYoOut: writingHabits.leavesYoOut,
-            deadline: helperRetryDeadline ?? LoudEmptyTake.helperRetryDeadline(forSamples: samples.count),
+            deadline: patience ?? helperRetryDeadline ?? LoudEmptyTake.helperRetryDeadline(forSamples: samples.count),
             sound: samples.indices
         ) { language in
             await secondEars.readWithoutLock(samples, language: language)
@@ -4996,6 +5084,7 @@ public final class AppState {
 
     public func clearHistory() {
         forgetWhisperToLearn()
+        shortWhispers = nil
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         cancelRetranscription()
@@ -5054,7 +5143,7 @@ public final class AppState {
         lessons?.wereDeleted(Set(gone))
         history = remaining
         if historyRemovalFailed {
-            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete your dictations."), reason: .storage))
         }
         reloadPendingRecoveryDrafts()
         rollingChainsByHistoryID = [:]
@@ -5126,11 +5215,11 @@ public final class AppState {
         }
         return switch scope {
         case .forgetMyVoice:
-            L10n.mac("Couldn’t forget your voice completely. Ramble will try again next time it starts.")
+            L10n.mac("Couldn’t delete your voice completely. Ramble will try again next time it starts.")
         case .forgetLips:
-            L10n.mac("Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts.")
+            L10n.mac("Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts.")
         case .deleteAllHistory:
-            L10n.tr("Couldn’t delete the history.")
+            L10n.tr("Couldn’t delete your dictations.")
         case .deletePersonalModel:
             L10n.mac("Couldn’t delete everything Ramble learned. Ramble will try again next time it starts.")
         }
@@ -5441,8 +5530,10 @@ public final class AppState {
             omittedFromHistory: omitted,
             heldSession: isHeld ? controller?.currentSessionID : nil,
             holdReason: holdReason,
-            fromDeletedTake: fromDeletedTake
+            fromDeletedTake: fromDeletedTake,
+            isCovered: coverHistoryText
         )
+        waiting.teachesWhisper = holdReason == .unverifiedWhisper && learnsWhispersPutIn
         if waiting.isUnsavedHold {
             recoveredEntryID = nil
             unsavedHolds.append((waiting, recoveredFile))
@@ -5473,7 +5564,8 @@ public final class AppState {
     private func showWaiting(_ waiting: WaitingWords) {
         heldForClick = waiting.cause == .otherVoice && waiting.action != .retry ? waiting : nil
         waitingWords = waiting
-        if waiting.leavesByItself { scheduleCopiedDismissal(after: copiedDismissDelay) }
+        // Words that stand open are read before they are answered.
+        if waiting.leavesByItself { scheduleCopiedDismissal(after: copiedDismissDelay * (waiting.standsOpen ? 2 : 1)) }
     }
 
     /// Once the microphone is free, offer the oldest words that have no other home.
@@ -5702,9 +5794,9 @@ public final class AppState {
                 // Deletion already ended this operation. A new one may own the UI.
                 if generation == self.recoveryGeneration {
                     self.finishPaste(landed: landed)
-                    // Whoever puts a waiting whisper in has said that it is theirs.
+                    // Whoever puts a waiting whisper in has said that it is theirs, and so taught it.
                     if landed, isWhisper, self.dictationState == .idle, self.waitingWords == nil,
-                       !self.offerToLearnTheWhisper(of: whisperSession) {
+                       !self.learnTheWhisperPutIn(of: whisperSession) {
                         self.waitingPresenter?.showOutcome(.pasted(into: target?.localizedName))
                     }
                 }
@@ -5980,6 +6072,7 @@ public final class AppState {
         gameRunner?.interrupt()
         stopVoiceLockTeaching()
         cancelLipCameraCapture()
+        MicrophoneCapture.letThreeMicrophonesGo()
     }
 
     private func forgetKeyGestures() {
@@ -6005,6 +6098,7 @@ public final class AppState {
         gameRunner?.interrupt()
         stopVoiceLockTeaching()
         cancelLipCameraCapture()
+        MicrophoneCapture.letThreeMicrophonesGo()
         diagnostics.record(.systemSleeping)
         switch dictationState {
         case .listening:
@@ -6013,7 +6107,7 @@ public final class AppState {
             // The microphone may have heard words before it said that it is
             // open, so this is a stop and no cancel. A lock may have released
             // the key already: that stop collects them.
-            if controller?.takeBeingSaid != nil { stopRecordingForSleep() }
+            if controller?.takeBeingSaid != nil || controller?.isNextTakeOpen == true { stopRecordingForSleep() }
         case .transcribing, .inserting:
             // The next take may be open already, with nobody left to end it.
             if controller?.isNextTakeOpen == true { stopRecordingForSleep() }
@@ -6120,7 +6214,10 @@ public final class AppState {
         Task.detached(priority: .utility) { [weak self, transcriber] in
             let idle = await transcriber.idleDuration
             await MainActor.run { self?.takePaging?.engineIdle = idle }
-            guard LocalTranscriber.shouldWarmUnderVoice(afterIdle: idle), let idle else { return }
+            guard LocalTranscriber.shouldWarmUnderVoice(afterIdle: idle), let idle else {
+                // 14 s after the last take a Mac short of memory had dropped the file again.
+                return transcriber.readAheadImmediately()
+            }
             let started = ContinuousClock.now
             do {
                 try await transcriber.warmUpInference()
@@ -6453,7 +6550,12 @@ public final class AppState {
         else { return }
         // The take that is taken back is the one said last, and what is kept of
         // the running one stays while it goes on.
-        if !isTakeWaiting { recordCanceledRambleDraftIfNeeded() }
+        if !isTakeWaiting {
+            recordCanceledRambleDraftIfNeeded()
+        } else if mayWriteHistory, let draft = controller?.waitingTakeDraft {
+            try? crashRecoveryDraftStore?.saveCheckpoint(draft)
+            reloadPendingRecoveryDrafts()
+        }
         controller?.cancel()
         notify(
             DictationNotice(
@@ -6493,6 +6595,7 @@ public final class AppState {
         noticeActionPresenter?.onLouderMicrophone = { [weak self] in
             Task { await self?.turnUpMicrophone() }
         }
+        (overlay as? any SwitchMarksPresenting)?.onSwitchMark = { [weak self] in self?.turnFromTheWindow($0) }
         voiceOfferPresenter?.onVoiceOfferAction = { [weak self] kind in
             self?.openVoiceOffer(kind)
         }
@@ -7325,7 +7428,7 @@ public final class AppState {
                 } catch {
                     self.notify(DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("The recording ended but couldn't be filed: %@", String(describing: error.localizedDescription)),
+                        message: L10n.tr("The recording ended, but it couldn’t be saved: %@", String(describing: error.localizedDescription)),
                         reason: .recordingFiling
                     ))
                 }
@@ -7393,7 +7496,7 @@ public final class AppState {
                 } catch {
                     self.notify(DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("The recording ended but couldn't be filed: %@", String(describing: error.localizedDescription)),
+                        message: L10n.tr("The recording ended, but it couldn’t be saved: %@", String(describing: error.localizedDescription)),
                         reason: .recordingFiling
                     ))
                 }
@@ -7459,7 +7562,13 @@ public final class AppState {
             do {
                 try await capture.resume()
                 if self?.liveRecording?.captureKind == .screen, let screen = self?.screenRecordingCapture {
-                    try await screen.resume()
+                    do {
+                        try await screen.resume()
+                    } catch {
+                        // The page goes on saying "Paused", so nothing may listen.
+                        try? await capture.pause()
+                        throw error
+                    }
                 }
                 await MainActor.run {
                     guard let self, self.meetingState == .paused, self.liveRecording?.id == id else { return }
@@ -7650,13 +7759,32 @@ public final class AppState {
             case .empty:
                 message = L10n.tr("“%@” has no sound in it.", name)
             case .cannotStore:
-                message = L10n.mac("Couldn't add “%@” to history.", name)
+                message = L10n.mac("Couldn’t add “%@” to Ramble.", name)
             }
             self?.notify(DictationNotice(kind: .failure, message: message, reason: .recordingImport))
         }
         self.importer = importer
         // Whatever a quit interrupted. It waits here until its model is ready.
         importer.resume(recordings)
+    }
+
+    /// A quit can come before the last words of a recording are written. One
+    /// voice is read from its sound again, and the recording stays marked until
+    /// that is done, so another quit costs nothing. The rest says that its
+    /// transcript did not finish. Only at launch: nothing recorded in this run
+    /// is being transcribed yet.
+    private func takeUpInterruptedRecordings(in store: MeetingStore) {
+        for var recording in recordings where !recording.isImported {
+            guard recording.transcriptionState == .live || recording.transcriptionState == .waitingForModel
+            else { continue }
+            recording.transcriptionState = .partial
+            if canTranscribeAgain(recording) {
+                importer?.again(recording)
+            } else {
+                try? store.write(recording)
+            }
+        }
+        reloadRecordings()
     }
 
     /// Whether the words of a recording are being written now, or will be when
@@ -7879,7 +8007,7 @@ public final class AppState {
         do {
             try copyText(markdown)
         } catch {
-            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy for AI agent."), reason: .clipboard))
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t copy it for an AI app."), reason: .clipboard))
         }
     }
 
@@ -8541,14 +8669,14 @@ public final class AppState {
             microphoneStartFailure = Self.describe(reason)
             let isMeeting = liveRecording?.isMeeting == true || liveCaptureHealth != .notRequested
             let message = isMeeting
-                ? L10n.tr("Your microphone isn't being captured (%@). The other side is still being recorded.", String(describing: Self.describe(reason)))
+                ? L10n.tr("Your microphone isn’t being recorded (%@). The others in the call still are.", String(describing: Self.describe(reason)))
                 : L10n.tr("The microphone stopped (%@).", String(describing: Self.describe(reason)))
             notify(DictationNotice(kind: .warning, message: message))
         case let .systemAudio(reason):
             systemAudioStartFailure = Self.describe(reason)
             notify(DictationNotice(
                 kind: .warning,
-                message: L10n.tr("The other side isn't being recorded (%@). Only your microphone is.", String(describing: Self.describe(reason)))
+                message: L10n.tr("The others in the call aren’t being recorded (%@). Only your microphone is.", String(describing: Self.describe(reason)))
             ))
         case .notIdle, .notRecording, .cannotCreateDirectory:
             notify(DictationNotice(kind: .failure, message: L10n.tr("Recording failed: %@", String(describing: failure)), reason: .recordingFailed))
@@ -8574,7 +8702,7 @@ public final class AppState {
         case let .microphone(reason):
             return L10n.tr("Couldn't start the microphone: %@.", String(describing: describe(reason)))
         case let .systemAudio(reason):
-            return L10n.tr("Couldn't record the other side: %@.", String(describing: describe(reason)))
+            return L10n.tr("Couldn’t record the others in the call: %@.", String(describing: describe(reason)))
         case let .cannotCreateDirectory(message), let .writeFailed(message):
             return L10n.tr("Couldn't start recording: %@", String(describing: message))
         case .notIdle:
@@ -8825,13 +8953,13 @@ public final class AppState {
             endNextTakeWithoutItsKey()
             if dictationState == .preparing || dictationState == .listening {
                 controller?.preserveActiveRecording(
-                    reason: L10n.tr("Accessibility access was revoked. Dictation stopped; open System Settings.")
+                    reason: L10n.tr("Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings.")
                 )
             } else {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Accessibility access was revoked. Open System Settings."),
+                        message: L10n.tr("Accessibility was turned off for Ramble. Turn it on in System Settings."),
                         reason: .accessibilityRevoked
                     )
                 )
@@ -8840,13 +8968,13 @@ public final class AppState {
             endNextTakeWithoutItsKey()
             if dictationState == .preparing || dictationState == .listening {
                 controller?.preserveActiveRecording(
-                    reason: L10n.tr("Microphone access was revoked. Dictation stopped; open System Settings.")
+                    reason: L10n.tr("The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings.")
                 )
             } else {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Microphone access was revoked. The app may need a relaunch."),
+                        message: L10n.tr("The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again."),
                         reason: .microphoneRevoked
                     )
                 )
@@ -8935,6 +9063,11 @@ public final class AppState {
     /// again. There is no automatic reset upon startup or request.
     public func repairAccessibility() {
         guard !accessibilityGranted, accessibilityState != .repairing else { return }
+        // The repair starts Ramble again, and that would end the recording.
+        guard meetingState == .idle else {
+            notify(DictationNotice(kind: .warning, message: L10n.tr("A recording is already running.")))
+            return
+        }
         accessibilityState = .repairing
         Task {
             do {
@@ -9403,7 +9536,7 @@ public final class AppState {
             await speakerDiarizer.unload()
         }
         publishRemainingDownload(main: mainLatest, speaker: finalSpeaker)
-        // "Your voice" may have been switched while this download ran.
+        // "Use what Ramble learned" may have been switched while this download ran.
         await refreshModelState()
     }
 
@@ -9583,7 +9716,7 @@ public final class AppState {
             if recordingWaitingForVoices != nil, !diarizationModelState.isReady {
                 recordingWaitingForVoices = nil
                 if ![.notInstalled, .failed(.cancelled)].contains(diarizationModelState) {
-                    notify(DictationNotice(kind: .failure, message: L10n.mac("The download for telling voices apart failed")))
+                    notify(DictationNotice(kind: .failure, message: L10n.mac("The download to tell voices apart failed")))
                 }
             }
             if voiceLockEnabled {
@@ -9653,7 +9786,7 @@ public final class AppState {
             } catch {
                 self?.notify(DictationNotice(
                     kind: .failure,
-                    message: L10n.tr("Couldn't identify speakers: %@", error.localizedDescription)
+                    message: L10n.tr("Couldn’t find out who said what: %@", error.localizedDescription)
                 ))
             }
         }
@@ -9729,10 +9862,14 @@ public final class AppState {
         voiceOfferPresenter?.dismissVoiceOffer()
         pendingVoiceLockExtraMark = nil
         forgetWhisperToLearn()
+        shortWhispers = nil
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         stopVoiceLockTeaching()
         forgetLesson()
+        // The lips count only beside a voice that Ramble knows. Left on, they would be back
+        // with the next one, and nobody turned the camera on for that.
+        if readsMyLips { turnOffLips() }
         voiceLockEnabled = false
         invalidateVoiceLockEnrollment()
         // It proved itself by saying what this voice said.
@@ -9815,7 +9952,7 @@ public final class AppState {
     }
 
     /// Runs the café mix and distinguishes short/silent speech from a voice-filter
-    /// or engine failure. Conditions from the saved profile even when "Everyone here"
+    /// or engine failure. Conditions from the saved profile even when "Everyone"
     /// is active so the demo works without changing the user's listening mode.
     func cafeOutcome(around lesson: [Float]) async -> CafeOutcome {
         let language = L10n.shared.language
@@ -10242,13 +10379,18 @@ public final class AppState {
             let inputLevel = await Self.inputLevel(of: input)
             // Stopped meanwhile: the microphone must not open any more.
             guard !Task.isCancelled else { return }
-            let source = MicrophoneAudioSource(preferredInputDeviceID: input)
+            let source = LessonMicrophone(preferredInputDeviceID: input)
+            self.voiceLockTeachingSource = source
+            defer {
+                source.stop()
+                if self.voiceLockTeachingSource === source {
+                    self.voiceLockTeachingSource = nil
+                }
+            }
             do {
-                try source.start(
-                    onBlock: { block in ring.append(block.samples) },
-                    onFailure: { _ in }
-                )
+                try await source.start { block in ring.append(block.samples) }
             } catch {
+                guard !Task.isCancelled else { return }
                 self.voiceLockTeachingState = .listening(
                     enrolledSeconds: enrolled,
                     requiredSeconds: required,
@@ -10258,13 +10400,7 @@ public final class AppState {
                 )
                 return
             }
-            self.voiceLockTeachingSource = source
-            defer {
-                source.stop()
-                if self.voiceLockTeachingSource === source {
-                    self.voiceLockTeachingSource = nil
-                }
-            }
+            guard !Task.isCancelled else { return }
 
             var lastVoicedAt = Date()
             var piece = VoiceLockLessonPiece()
@@ -10505,15 +10641,35 @@ public final class AppState {
         let readyProfiles = voiceLockProfiles.values.filter {
             $0.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
         }
-        let hasVoice = voiceLockEnabled && diarizationModelState.isReady
+        // A lesson hears one microphone as it is, also where the voice is known (`ReadingLesson`).
+        let hasVoice = voiceLockEnabled && !isReadingLines && diarizationModelState.isReady
             && diarizationModelDirectory != nil && !readyProfiles.isEmpty
         threeMicProvider?.knowsVoice = hasVoice
-        threeMicProvider?.prepareToAim()
+        let readLips = threeMicProvider?.readsLips == true
+        threeMicProvider?.readsLips = isLipReadingSwitchActive && lipsMaySee && !isReadingLines
+        // Switched off within the minute after a whisper: the ordinary microphone comes back now.
+        if !isTrying(.aimAtMe) || readLips && threeMicProvider?.wantsThreeMicrophones() == false {
+            MicrophoneCapture.stopWantingThreeMicrophones()
+        }
+        threeMicProvider?.prepareToAim { [weak provider = threeMicProvider] in
+            guard let provider, provider.aims(), provider.wantsThreeMicrophones() else { return }
+            MicrophoneCapture.getThreeMicrophonesReady()
+        }
         let wantsWhisperOwner = isTrying(.whisperOwner)
         threeMicProvider?.knowsWhisper = hasVoice
             && wantsWhisperOwner
             && readyProfiles.contains { $0.hasWhisperedMark }
             && whisperOwnerLoader.engineIfAvailable() != nil
+    }
+
+    /// Whether the last dictations were whispered (`WhisperHabit`): only whispers are aimed.
+    nonisolated static let whispersLatelyKey = "whispersLately"
+
+    /// Ramble has just asked for a whisper, so already the first one is aimed.
+    func expectWhisper() {
+        guard let threeMicProvider, threeMicProvider.aims() else { return }
+        threeMicProvider.expectWhisper()
+        MicrophoneCapture.getThreeMicrophonesReady(forTheNext: true)
     }
 
     /// Per-take source for the hidden three-microphone whisper owner judge.
@@ -11251,7 +11407,7 @@ public final class AppState {
             notify(
                 DictationNotice(
                     kind: .warning,
-                    message: L10n.tr("Could not update the login item: %@", String(describing: error.localizedDescription))
+                    message: L10n.tr("Couldn’t change “Start at login”: %@", String(describing: error.localizedDescription))
                 )
             )
         }
@@ -11415,8 +11571,8 @@ public final class AppState {
                 DictationNotice(
                     kind: .info,
                     message: proposals.count == 1
-                        ? L10n.tr("Learned 1 replacement from your edit.")
-                        : L10n.tr("Learned %@ replacements from your edit.", String(describing: proposals.count))
+                        ? L10n.tr("Ramble learned one word from your correction.")
+                        : L10n.tr("Ramble learned %@ words from your correction.", String(describing: proposals.count))
                 )
             )
         }
@@ -11484,7 +11640,7 @@ public final class AppState {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Voice snippets weren't saved: %@", String(describing: error.localizedDescription)),
+                        message: L10n.tr("Your dictionary phrases weren’t saved: %@", String(describing: error.localizedDescription)),
                         reason: .dictionary
                     )
                 )

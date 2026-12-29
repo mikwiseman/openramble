@@ -26,6 +26,10 @@ public struct LipsReport: Sendable, Equatable {
         case notOpen = "reader-not-open"
         /// The reader had the pictures and found no word in them.
         case noAnswer = "no-answer"
+        /// Nobody was heard, and what the lips said without a sound waits for a click (`OnlyLips`).
+        case onlyLips = "only-lips"
+        /// Nobody was heard, and the lips alone weren't clear enough for a guess.
+        case notSure = "not-sure"
         /// They were asked, and the words were chosen without them.
         case noSay = "asked-no-say"
         case hadASay = "had-a-say"
@@ -83,6 +87,8 @@ public struct LipsReport: Sendable, Equatable {
         /// The person moved too much.
         case moved
         case tooLong
+        /// Without a sound, and the lips weren't clear enough.
+        case unclear
         case notEnglish
         /// "More accurate English" isn't here.
         case noEnglishModel
@@ -95,7 +101,8 @@ public struct LipsReport: Sendable, Equatable {
     /// Nil where they had a say, or where nobody can tell the person what to change.
     public var obstacle: Obstacle? {
         switch outcome {
-        case .hadASay: nil
+        case .hadASay, .onlyLips: nil
+        case .notSure: .unclear
         case .nobodySpoke: .noSound
         case .spokenAloud: .aloud
         case .noEnglishModel: .noEnglishModel

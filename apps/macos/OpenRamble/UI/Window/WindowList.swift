@@ -270,7 +270,7 @@ struct WindowList: View {
         }
         .modifier(KeepsTheList(state: state, window: window, list: list))
         .modifier(WatchesClicks(row: { list.hovered }, clicked: clicked))
-        .accessibilityLabel(L10n.mac("Everything you have said"))
+        .accessibilityLabel(L10n.mac("Your dictations and recordings"))
     }
 
     private func choose(_ ids: Set<UUID>) {

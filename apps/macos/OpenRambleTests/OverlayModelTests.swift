@@ -502,14 +502,14 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertEqual(announcer.cues, 1)
     }
 
-    /// The natural retry after "Nothing left to insert" starts while that
+    /// The natural retry after "There were no words left to type" starts while that
     /// notice is still on screen. It is a new take all the same: the
     /// microphone opens with a tone, and the same notice ending it is news.
     func testATakeStartedUnderTheLastNoticeIsANewTake() {
         let model = OverlayModel(announcer: announcer, noticeDuration: .seconds(4), titleDelay: .seconds(4))
         let takenBack = DictationNotice(
             kind: .info,
-            message: "Nothing left to insert after cleanup.",
+            message: "There were no words left to type.",
             wordsDidNotLand: false
         )
         for _ in 0..<2 {
@@ -753,7 +753,7 @@ final class OverlayModelWaitingTests: XCTestCase {
 
     func testRefusedHistoryOptOutDoesNotLeaveWritingOverAFailedPaste() {
         model.show(.transcribing, elapsed: 4)
-        model.showNotice(DictationNotice(kind: .failure, message: "Couldn’t delete the history.", reason: .storage))
+        model.showNotice(DictationNotice(kind: .failure, message: "Couldn’t delete your dictations.", reason: .storage))
         model.hide() // Insertion begins. The notice defers dismissal.
         model.setWaiting(waiting)
 

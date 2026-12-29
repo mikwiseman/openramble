@@ -36,7 +36,7 @@ enum WhisperOwnerClearestReading: Sendable {
 
 extension DictationController {
     /// Frees any retained raw 48 kHz three-microphone audio and stops any running
-    /// whisper owner judge immediately (called on "Delete all" and "Forget my voice").
+    /// whisper owner judge immediately (called on "Delete all" and "Delete my voice").
     public func discardWhisperOwnerAudio() {
         for raw in activeWhisperOwnerRaw.values { raw.discard() }
         activeWhisperOwnerRaw.removeAll()

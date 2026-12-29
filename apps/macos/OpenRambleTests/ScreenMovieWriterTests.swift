@@ -97,6 +97,22 @@ final class ScreenMovieWriterTests: XCTestCase {
         XCTAssertEqual(Double(frames), Double(blocks * 1_600), accuracy: 4_096, "every block of sound")
     }
 
+    /// A microphone that doesn't start, or a full disk, ends the film before its
+    /// first picture. macOS must not be asked to end what never began.
+    func testAFilmThatGotNothingEndsWithoutACrash() async throws {
+        let stopped = try ScreenMovieWriter(url: directory.appending(path: "stopped.mp4"), width: 320, height: 180)
+        do {
+            try await stopped.finish()
+            XCTFail("a film without a picture is no film")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, L10n.tr("The recording has no frames"))
+        }
+
+        let cancelled = try ScreenMovieWriter(url: directory.appending(path: "cancelled.mp4"), width: 320, height: 180)
+        cancelled.cancel()
+        XCTAssertNil(cancelled.writerError)
+    }
+
     private func brightness(of image: CGImage) throws -> UInt8 {
         // The context owns its memory; a pointer to an array would be gone.
         let context = try XCTUnwrap(CGContext(

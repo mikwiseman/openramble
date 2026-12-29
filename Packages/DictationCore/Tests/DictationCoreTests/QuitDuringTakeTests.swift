@@ -474,7 +474,7 @@ extension QuitDuringTakeTests {
         controller.stop()
         try await until { controller.state == .idle }
         XCTAssertEqual(notice?.reason, .recordingFinishTimedOut)
-        XCTAssertFalse(try XCTUnwrap(notice).message.contains("audio is saved"))
+        XCTAssertFalse(try XCTUnwrap(notice).message.contains("recording is saved"))
         XCTAssertTrue(controller.hasStoppedTakes)
         controller.deleteTakesLeftForRecovery()
         await gate.open()

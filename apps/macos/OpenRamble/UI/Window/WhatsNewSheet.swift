@@ -160,7 +160,7 @@ struct WhatsNewSheet: View {
                     .written(WindowType.title)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(L10n.mac("Every demo runs locally on this Mac."))
+                Text(L10n.mac("Everything here runs on this Mac."))
                     .written(WindowType.lead, Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

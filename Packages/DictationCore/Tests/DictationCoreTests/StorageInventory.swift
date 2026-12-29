@@ -14,14 +14,14 @@ public enum StorageInventory {
     }
 
     public enum DeletionControl: String, Sendable, Equatable, Hashable {
-        case forgetMyVoice = "Forget my voice"
-        case forgetLips = "Forget (lips)"
+        case forgetMyVoice = "Delete my voice"
+        case forgetLips = "Delete (lips)"
         case deleteAll = "Delete all"
         case deletePersonalModel = "Delete what it learned…"
-        case removeExtraModels = "Remove Extra models"
+        case removeExtraModels = "Remove Extra downloads"
         case removeModel = "Remove model"
-        case forgetKnownVoice = "Forget <name> (Voices Ramble knows)"
-        case problemLogOff = "Keep a problem log off"
+        case forgetKnownVoice = "Delete the voice of <name> (People I named in recordings)"
+        case problemLogOff = "Keep notes about problems off"
         case removeDevice = "Remove <device>"
         case deleteRecording = "Delete recording"
         case dictionaryUI = "Dictionary"
@@ -170,7 +170,7 @@ public enum StorageInventory {
             FileEntry(
                 name: "last-voice-lesson.json",
                 match: .exact("last-voice-lesson.json"),
-                what: "Counts and dates from the last Learn my voice lesson",
+                what: "Counts and dates from the last lesson of Learn from my dictations",
                 deletedBy: [.forgetMyVoice, .deletePersonalModel],
                 mode: 0o600,
                 backup: .excluded
@@ -205,6 +205,56 @@ public enum StorageInventory {
                 name: "LipSums/*",
                 match: .regex(#"^LipSums/(?:cam-[0-9a-f]{16}-normal\.(?:ormsum|eyes|eyes\.e1)|own-[0-9a-f]{12}\.(?:eyes|eyes\.e1)|camera_offsets\.orso)$"#),
                 what: "Lip adaptation sums, personal mouth model, compiled .e1 cache, or camera-mic clock offsets",
+                deletedBy: [.forgetLips, .deleteAll],
+                mode: 0o600,
+                backup: .excluded
+            ),
+
+            // A lesson of the lips: the lines while they are read, and what was learned
+            FileEntry(
+                name: "Models/PersonalLips",
+                match: .exact("Models/PersonalLips"),
+                what: "Private directory for what Ramble learned about the person's lips",
+                deletedBy: [.forgetLips, .deleteAll],
+                mode: 0o700,
+                backup: .excluded
+            ),
+            FileEntry(
+                name: "Models/PersonalLips/(reading|unfinished)",
+                match: .regex(#"^Models/PersonalLips/(?:reading|unfinished)$"#),
+                what: "Private folder for the lines of a lesson that is running, or for what its helper hasn't finished",
+                deletedBy: [.forgetLips, .deleteAll, .automatic],
+                mode: 0o700,
+                backup: .excluded
+            ),
+            FileEntry(
+                name: "Models/PersonalLips/(reading/*.eyes|unfinished/lips.gguf)",
+                match: .regex(#"^Models/PersonalLips/(?:reading/[0-9]+\.eyes|unfinished/lips\.gguf)$"#),
+                what: "The lip reader's numbers for one line that was read, or a part that isn't finished",
+                deletedBy: [.forgetLips, .deleteAll, .automatic],
+                mode: 0o600,
+                backup: .excluded
+            ),
+            FileEntry(
+                name: "Models/PersonalLips/lips.json",
+                match: .exact("Models/PersonalLips/lips.json"),
+                what: "Pointer naming the part in use, its hash and size",
+                deletedBy: [.forgetLips, .deleteAll],
+                mode: 0o600,
+                backup: .excluded
+            ),
+            FileEntry(
+                name: "Models/PersonalLips/<12hex>",
+                match: .regex(#"^Models/PersonalLips/[0-9a-f]{12}$"#),
+                what: "Versioned private folder for one learned part",
+                deletedBy: [.forgetLips, .deleteAll],
+                mode: 0o700,
+                backup: .excluded
+            ),
+            FileEntry(
+                name: "Models/PersonalLips/<12hex>/lips.gguf",
+                match: .regex(#"^Models/PersonalLips/[0-9a-f]{12}/lips\.gguf$"#),
+                what: "What the lip reader learned about the person's lips",
                 deletedBy: [.forgetLips, .deleteAll],
                 mode: 0o600,
                 backup: .excluded
@@ -491,7 +541,7 @@ public enum StorageInventory {
             ),
             FileEntry(
                 name: "Models/<managed-model>/*",
-                match: .regex(#"^Models/(?!Personal(?:/|$)|SecondEar(?:/|$)|VoiceCleaner(?:/|$)|Eyes(?:/|$)|LipReader(?:/|$))[^/]+(?:/.*)?$"#),
+                match: .regex(#"^Models/(?!Personal(?:Lips)?(?:/|$)|SecondEar(?:/|$)|VoiceCleaner(?:/|$)|Eyes(?:/|$)|LipReader(?:/|$))[^/]+(?:/.*)?$"#),
                 what: "Downloaded speech, speaker, Hebrew, teacher, or Extra model files",
                 deletedBy: [.removeModel, .removeExtraModels, .deletePersonalModel],
                 mode: nil,
@@ -559,7 +609,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "detectCalls", match: .exact("detectCalls"), what: "Offer to record calls switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "spotlightIndexingEnabled", match: .exact("spotlightIndexingEnabled"), what: "Local Spotlight indexing switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "voiceLockEnabled", match: .exact("voiceLockEnabled"), what: "Only my voice switch", deletedBy: [.preferences]),
-            DefaultsEntry(name: "usesPersonalModel", match: .exact("usesPersonalModel"), what: "Learn my voice switch", deletedBy: [.preferences]),
+            DefaultsEntry(name: "usesPersonalModel", match: .exact("usesPersonalModel"), what: "Use what Ramble learned switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "seenVoiceUpgradeModelID", match: .exact("seenVoiceUpgradeModelID"), what: "Last dismissed model upgrade notice ID", deletedBy: [.preferences]),
             DefaultsEntry(name: "quieterSound", match: .exact("quieterSound"), what: "Turn sound down while I talk switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "checksWordsTwice", match: .exact("checksWordsTwice"), what: "Second-ear word check switch", deletedBy: [.preferences]),
@@ -573,6 +623,10 @@ public enum StorageInventory {
             DefaultsEntry(name: "momentFlagShortcut", match: .exact("momentFlagShortcut"), what: "Flag moment shortcut", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingEnabled", match: .exact("lipReadingEnabled"), what: "Read my lips switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "knowsYourMouth", match: .exact("knowsYourMouth"), what: "Whether the mouth in front of the camera proved to be the person's, yes or no", deletedBy: [.forgetLips, .deleteAll, .forgetMyVoice]),
+            DefaultsEntry(name: "passedOverWhisperReading", match: .exact("passedOverWhisperReading"), what: "Whether the whispered lines were left, yes or no", deletedBy: [.preferences]),
+            DefaultsEntry(name: "teachesLips", match: .exact("teachesLips"), what: "Hidden switch that shows Let Ramble learn my lips", deletedBy: [.preferences]),
+            DefaultsEntry(name: "lipLessons", match: .exact("lipLessons"), what: "How many lessons of the lips were kept, a number", deletedBy: [.preferences]),
+            DefaultsEntry(name: "whispersLately", match: .exact("whispersLately"), what: "Whether the last dictations were whispered, for the three microphones", deletedBy: [.preferences]),
             DefaultsEntry(name: "learnsYourLipsEnabled", match: .exact("learnsYourLipsEnabled"), what: "Learn my lips switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "markAnchoredVoiceLockEnabled", match: .exact("markAnchoredVoiceLockEnabled"), what: "Hidden mark-anchored Voice Lock switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingModelPath", match: .exact("lipReadingModelPath"), what: "Developer lip model path override", deletedBy: [.preferences]),

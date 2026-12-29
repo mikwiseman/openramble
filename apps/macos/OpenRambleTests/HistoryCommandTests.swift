@@ -159,8 +159,8 @@ final class HistoryCommandTests: XCTestCase {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
         L10n.shared.language = .english
-        XCTAssertEqual(FlagHint.text(.controlCommandM), "Mark this moment (⌃⌘M)")
-        XCTAssertEqual(FlagHint.text(nil), "Mark this moment")
+        XCTAssertEqual(FlagHint.text(.controlCommandM), "Bookmark this moment (⌃⌘M)")
+        XCTAssertEqual(FlagHint.text(nil), "Bookmark this moment")
         L10n.shared.language = .hebrew
         XCTAssertTrue(FlagHint.text(.controlCommandM).hasSuffix("(\u{2066}⌃⌘M\u{2069})"))
     }

@@ -66,7 +66,8 @@ struct LipFilm: Sendable {
     /// - Parameters:
     ///   - start: where the sound starts, on the clock of the pictures.
     ///   - seconds: how long it lasts.
-    func crops(ofSoundFrom start: Double, lasting seconds: Double) -> Result<LipCropSequence, LipsReport.Outcome> {
+    ///   - enough: how much of that the mouth has to be seen for.
+    func crops(ofSoundFrom start: Double, lasting seconds: Double, enough: Double = isEnough) -> Result<LipCropSequence, LipsReport.Outcome> {
         if let problem { return .failure(problem) }
         let first = snapshot.cuts.lazy.filter { $0.faceSeen && $0.hasReaderCrops }.map(\.timestampSeconds).min()
         guard let first, let crops = LipCropAligner.align(
@@ -74,7 +75,19 @@ struct LipFilm: Sendable {
         ) else { return .failure(.noFace) }
         let before = Int(((start - crops.firstFrameTimestamp) * LipCropSequence.targetFPS).rounded())
         let seen = crops.faceSeen.dropFirst(max(0, before)).count { $0 }
-        return Double(seen) >= Self.isEnough * seconds * LipCropSequence.targetFPS ? .success(crops) : .failure(.noFace)
+        return Double(seen) >= enough * seconds * LipCropSequence.targetFPS ? .success(crops) : .failure(.noFace)
+    }
+
+    /// The longest time of that sound without the mouth: before the camera was awake, or while the person looked away.
+    static func gap(in crops: LipCropSequence, from start: Double, lasting seconds: Double) -> Double {
+        let before = Int(((start - crops.firstFrameTimestamp) * LipCropSequence.targetFPS).rounded())
+        var longest = 0, now = 0
+        for index in 0..<max(0, Int(seconds * LipCropSequence.targetFPS)) {
+            let picture = index + before
+            now = crops.faceSeen.indices.contains(picture) && crops.faceSeen[picture] ? 0 : now + 1
+            longest = max(longest, now)
+        }
+        return Double(longest) / LipCropSequence.targetFPS
     }
 
     /// One face, followed from picture to picture.

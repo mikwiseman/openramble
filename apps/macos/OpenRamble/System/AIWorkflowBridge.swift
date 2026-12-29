@@ -45,7 +45,7 @@ enum AIWorkflowBridge {
         var errorDescription: String? {
             switch self {
             case .missingBundledPlugin:
-                return L10n.tr("This copy of Ramble does not include the AI plugin bundle.")
+                return L10n.tr("This copy of Ramble comes without the plugin for AI apps.")
             case let .scriptFailed(detail):
                 return detail
             }
@@ -249,7 +249,7 @@ enum AIWorkflowBridge {
         let errText = String(data: stderr.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
         guard process.terminationStatus == 0 else {
             let detail = errText.trimmingCharacters(in: .whitespacesAndNewlines)
-            throw Failure.scriptFailed(detail.isEmpty ? L10n.tr("Could not update AI workflow settings.") : detail)
+            throw Failure.scriptFailed(detail.isEmpty ? L10n.tr("Couldn’t change the settings for AI apps.") : detail)
         }
         return outText
     }

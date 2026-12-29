@@ -58,7 +58,7 @@ public final class OreThreeMicPrior: @unchecked Sendable {
 ///   `LocalFile.writeOutOfBackup(_:to:)`.
 /// - Never creates an empty file before the first verified quiet solo take enrolls.
 /// - `invalidateInMemory` / `clear` bump a generation counter so an in-flight
-///   background enroll can never write back after "Forget my voice" or "Delete all".
+///   background enroll can never write back after "Delete my voice" or "Delete all".
 public final class OreThreeMicDirectionStore: @unchecked Sendable {
     public static let fileName = ThreeMicSettings.directionPriorFileName
 
@@ -629,6 +629,9 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     private var directionStore: OreThreeMicDirectionStore?
     private var voiceIsKnown = false
     private var whisperIsKnown = false
+    private var lipsAreRead = false
+    private var habit: WhisperHabit
+    private let onHabit: @Sendable (Bool) -> Void
     private var activeRawDiscard: (session: DictationSessionID, discard: @Sendable () -> Void)?
     private let liveMarkRouter = ThreeMicLiveMarkRouter()
 
@@ -638,8 +641,12 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         directionStore: OreThreeMicDirectionStore? = nil,
         isWhisperOwnerEnabled: @escaping @Sendable () -> Bool = { false },
         aimsAtMe: @escaping @Sendable () -> Bool = { false },
-        keepers: OreKeeperLoader = OreKeeperLoader()
+        keepers: OreKeeperLoader = OreKeeperLoader(),
+        whispersLately: Bool = false,
+        onHabit: @escaping @Sendable (Bool) -> Void = { _ in }
     ) {
+        habit = WhisperHabit(isWhispering: whispersLately)
+        self.onHabit = onHabit
         enabledCheck = isEnabled
         aimCheck = aimsAtMe
         self.keepers = keepers
@@ -673,17 +680,56 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         set { lock.withLock { whisperIsKnown = newValue } }
     }
 
+    /// The camera reads lips in the next dictation. They are asked only about a whisper that the
+    /// three heard, so nobody waits for a habit: already the first one counts.
+    public var readsLips: Bool {
+        get { lock.withLock { lipsAreRead } }
+        set { lock.withLock { lipsAreRead = newValue } }
+    }
+
     public func isEnabled() -> Bool { aims() || (enabledCheck() && knowsVoice) }
 
     /// Whether the small network aims the next take. It hears by itself who speaks to
     /// the laptop, so it needs no taught voice.
     public func aims() -> Bool { aimCheck() && keepers.loaded != nil }
 
+    /// The network aims whispers. Nobody else needs it, and everybody else would pay for it with
+    /// a later start.
+    public func wantsThreeMicrophones() -> Bool { !aims() || lock.withLock { lipsAreRead || habit.isWhispering } }
+
+    /// So much of a take tells whether it is whispered, and more would only cost power.
+    static let telling = 10 * 16_000
+
+    public func heard(_ samples: [Float], signs: [AimSigns]) {
+        guard aimCheck(), WhisperHabit.learns(from: Double(samples.count) / 16_000),
+              let keeper = keepers.loaded else { return }
+        if !signs.isEmpty { return change { $0.heard(signs) } }
+        let one = Array(samples.prefix(Self.telling))
+        guard let signs = keeper.aim([one, one, one])?.signs else { return }
+        change { $0.heard([signs], fromOneMicrophone: true) }
+    }
+
+    /// Ramble has just asked the person to whisper.
+    public func expectWhisper() { change { $0.expect() } }
+
+    private func change(_ note: (inout WhisperHabit) -> Void) {
+        let new = lock.withLock { () -> Bool? in
+            let old = habit.isWhispering
+            note(&habit)
+            return habit.isWhispering == old ? nil : habit.isWhispering
+        }
+        if let new { onHabit(new) }
+    }
+
     /// Has the network ready before the first take that wants it.
-    public func prepareToAim() {
-        guard aimCheck(), keepers.loaded == nil else { return }
+    public func prepareToAim(then isReady: @escaping @Sendable () -> Void = {}) {
+        guard aimCheck() else { return }
+        guard keepers.loaded == nil else { return isReady() }
         let keepers = keepers
-        Task.detached(priority: .utility) { keepers.load() }
+        Task.detached(priority: .utility) {
+            keepers.load()
+            isReady()
+        }
     }
 
     public func isWhisperOwnerEnabled() -> Bool { whisperOwnerCheck() && knowsWhisper }
@@ -702,7 +748,7 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     }
 
     /// Immediately frees any raw 48 kHz three-microphone audio held by an active capture
-    /// (called on "Delete all" and "Forget my voice").
+    /// (called on "Delete all" and "Delete my voice").
     public func discardActiveRawAudio() {
         let work: (@Sendable () -> Void)? = lock.withLock {
             defer { activeRawDiscard = nil }

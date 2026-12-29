@@ -293,7 +293,7 @@ final class AppStateIdleTests: XCTestCase {
         ] {
             let lesson = Task { _ = try? await Task.sleep(for: .seconds(60)) }
             state.voiceLockTeachingTask = lesson
-            state.voiceLockTeachingSource = MicrophoneAudioSource()
+            state.voiceLockTeachingSource = LessonMicrophone(preferredInputDeviceID: nil)
             state.voiceLockTeachingState = .listening(
                 enrolledSeconds: 3.5, requiredSeconds: 12, level: 0, promptIndex: 1, feedback: nil
             )
@@ -446,8 +446,12 @@ final class AppStateIdleTests: XCTestCase {
             state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
         }
         XCTAssertEqual(state.history.first?.isUnfinished, true)
-        XCTAssertEqual(state.lastNotice?.kind, .failure)
-        XCTAssertEqual(state.lastNotice?.message.contains("audio device was disconnected"), true)
+        // On a busy Mac the sound is saved after this was said, and a second notice says where it is.
+        try await waitFor("the reason is said") {
+            await self.overlay.notices.contains {
+                $0.kind == .failure && $0.message.contains("audio device was disconnected")
+            }
+        }
         let recording = await capture.isRecording
         XCTAssertFalse(recording)
     }
@@ -525,11 +529,12 @@ final class AppStateIdleTests: XCTestCase {
             state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
         }
         XCTAssertEqual(state.history.first?.isUnfinished, true)
-        XCTAssertEqual(state.lastNotice?.kind, .failure)
-        XCTAssertTrue(
-            state.lastNotice?.message.contains("No audio is arriving") ?? false,
-            "got \(String(describing: state.lastNotice?.message))"
-        )
+        // On a busy Mac the sound is saved after this was said, and a second notice says where it is.
+        try await waitFor("the reason is said") {
+            await self.overlay.notices.contains {
+                $0.kind == .failure && $0.message.contains("No audio is arriving")
+            }
+        }
     }
 
     /// Another audio engine in the process changed its route: History

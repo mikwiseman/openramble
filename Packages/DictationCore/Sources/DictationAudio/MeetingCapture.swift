@@ -255,6 +255,13 @@ public actor MeetingCapture {
 
     public func resume() throws {
         guard state == .paused else { throw Failure.notRecording }
+        // The pause writes the last block, and that may have been the one
+        // that failed. Nothing said from here on would be kept.
+        switch pipeline.stoppedBy {
+        case .diskFull?: throw Failure.diskFull
+        case let .write(message)?: throw Failure.writeFailed(message)
+        case nil: break
+        }
         if let pausedAt, let startedAt {
             pauses.append(MeetingInterval(
                 start: pausedAt.timeIntervalSince(startedAt),
@@ -573,7 +580,7 @@ public actor MeetingCapture {
     }
 
     private func pipelineFailed(_ failure: MeetingPipeline.Failure) {
-        guard state == .recording else { return }
+        guard state == .recording || state == .paused else { return }
         switch failure {
         case .diskFull:
             endReason = .diskFull
@@ -624,7 +631,7 @@ final class MeetingPipeline: @unchecked Sendable {
     private var aligner: DualChannelAligner
     private var anchorNanoseconds: UInt64 = 0
     private var anchorFrame = 0
-    private var failed = false
+    private var failure: Failure?
     private var gaps: [MeetingGap] = []
     private var downSince: [MeetingChannel: (frame: Int, reason: MeetingGap.Reason)] = [:]
     private var nextDiskCheckFrame = MeetingDiskPolicy.checkEveryFrames
@@ -706,6 +713,9 @@ final class MeetingPipeline: @unchecked Sendable {
 
     func freeBytes() -> Int64? { freeBytesQuery() }
 
+    /// Why nothing is written any more, if something went wrong.
+    var stoppedBy: Failure? { queue.sync { failure } }
+
     func open() throws {
         try writer.open()
     }
@@ -738,14 +748,14 @@ final class MeetingPipeline: @unchecked Sendable {
     /// sources have been told to stop.
     func settle() {
         queue.sync {
-            if let emission = aligner.flush() { write(emission) }
+            if failure == nil, let emission = aligner.flush() { write(emission) }
             flushSegments()
         }
     }
 
     func ingest(_ channel: MeetingChannel, _ block: MeetingAudioBlock) {
         queue.async { [self] in
-            guard !failed else { return }
+            guard failure == nil else { return }
             let peak = block.samples.reduce(0) { max($0, abs($1)) }
             // The silent clock used for a video-only take is a timeline
             // source, not a microphone buffer. Do not report synthetic
@@ -782,7 +792,7 @@ final class MeetingPipeline: @unchecked Sendable {
         queue.sync {
             // A writer that already failed is not written to again: the
             // flush would only re-raise the same failure.
-            if !failed, let emission = aligner.flush() { write(emission) }
+            if failure == nil, let emission = aligner.flush() { write(emission) }
             flushSegments()
             for (channel, down) in downSince {
                 gaps.append(MeetingGap(
@@ -812,8 +822,7 @@ final class MeetingPipeline: @unchecked Sendable {
         do {
             try writer.append(microphone: emission.microphone, system: emission.system)
         } catch {
-            failed = true
-            onDiskOrWriteFailure?(.write(String(describing: error)))
+            stop(for: .write(String(describing: error)))
             return
         }
         audioSink?.receive(
@@ -842,10 +851,14 @@ final class MeetingPipeline: @unchecked Sendable {
         if writer.frameCount >= nextDiskCheckFrame {
             nextDiskCheckFrame = writer.frameCount + MeetingDiskPolicy.checkEveryFrames
             if let free = freeBytesQuery(), MeetingDiskPolicy.mustStop(freeBytes: free) {
-                failed = true
-                onDiskOrWriteFailure?(.diskFull)
+                stop(for: .diskFull)
             }
         }
+    }
+
+    private func stop(for failure: Failure) {
+        self.failure = failure
+        onDiskOrWriteFailure?(failure)
     }
 
     private func flushSegments() {

@@ -94,13 +94,34 @@ struct FilesTests {
         try Data([1]).write(to: personal.candidate)
         personal.discard()
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted() == [String(sum.prefix(12)), "voice.json"].sorted())
-        // The same once more is no fault.
+        // The same once more is no fault, and the file under a running engine is still the same one.
+        let place = try #require(FileManager.default.attributesOfItem(atPath: weightsURL.path)[.systemFileNumber] as? Int)
         try personal.open()
         try model.write(to: personal.candidate)
         try personal.keep(base: "abc")
-        #expect(FileManager.default.fileExists(atPath: weightsURL.path))
+        #expect(try FileManager.default.attributesOfItem(atPath: weightsURL.path)[.systemFileNumber] as? Int == place)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted() == [String(sum.prefix(12)), "voice.json"].sorted())
         // The lips have files of their own name, and a folder of their own.
         #expect(PersonalFolder.lips("/a/PersonalLips").candidate.path == "/a/PersonalLips/unfinished/lips.gguf")
         #expect(PersonalFolder.voice("/a/Personal").candidate.path == "/a/Personal/unfinished/voice.gguf")
+    }
+
+    /// Weights that no note names are nobody's, and nobody would delete them.
+    @Test func aVersionWithoutItsNoteGoesAgain() throws {
+        let root = try folder().appendingPathComponent("Personal"), personal = PersonalFolder(root: root), note = root.appendingPathComponent("voice.json")
+        try personal.open()
+        try (Data("GGUF".utf8) + bytes(UInt32(3)) + bytes(UInt64(0)) + bytes(UInt64(0)) + Data(repeating: 0, count: 104)).write(to: personal.candidate)
+        // Where the note belongs stands something else.
+        try FileManager.default.createDirectory(at: note, withIntermediateDirectories: false)
+        #expect(throws: LessonError.broken("personal-keep")) { try personal.keep(base: "abc") }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path) == ["voice.json"])
+    }
+
+    @Test func nothingIsKeptInAFolderThatIsGone() throws {
+        let root = try folder().appendingPathComponent("Personal"), personal = PersonalFolder(root: root)
+        try personal.open()
+        try FileManager.default.removeItem(at: root)
+        #expect(throws: LessonError.self) { try personal.keep(base: "abc") }
+        #expect(!FileManager.default.fileExists(atPath: root.path))
     }
 }

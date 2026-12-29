@@ -157,6 +157,46 @@ All 14 wrong ones are films in which the person was found in 1 picture of 10 or 
 one in nearly all of them. The old rule read none of the 12,272. The places of the faces are real,
 from MediaPipe's finder and not from Apple's, and the pairs are computed.
 
+## Without a sound
+
+An experiment, only for who tries new things early: somebody moves their lips and makes no sound at all. No ear can bear
+the lips out then, so their sentence is only a guess that waits for a click (`OnlyLips`). It is
+shown where the reader is sure of it: the mean logarithm of the chances of its pieces is at least
+-.32, the sentence has three words or more, and the face was there for 80 of 100 pictures.
+
+Practice only, 21 films of people at a webcam, sound off, pieces of 3 s that begin and end in the
+middle of a sentence, held against what the English model heard:
+
+| | Pieces | Surer than -.17 | -.25 | -.32 | -.5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Somebody talks | 103 | 13 | 31 | 49 | 76 |
+| wrong words of 100 in those shown | | 13.5 | 22.2 | 28.5 | 37.9 |
+| Nobody talks | 14 | 0 | 0 | 0 | 0 |
+| One picture that stands still | 35 | 0 | 0 | 0 | 0 |
+
+So the reader knows a mouth that says nothing. On 107 whispered film sentences the surer half had
+17.6 wrong words of 100 and the surest quarter 8.5. Not tried: chewing, laughing, a sentence in
+another language, and whether people move their lips less when they make no sound. The line for a
+release was set before anybody recorded such sentences: at least 8 of 16 are shown, with at most
+20 wrong words of 100, and nothing is shown for a mouth that says nothing.
+
+**Whispers that no ear hears.** 101 of the practice whispers (29 people) with the hum of a room over them, read by Voice 5.1 with
+Voice Lock:
+
+| Whisper under the room | Voice 5.1 writes nothing in | the surer half of the lips' words, wrong of 100 |
+| --- | ---: | ---: |
+| 9 dB | 12 of 31 | 16.7 |
+| 12 dB | 87 of 101 | 18.6 |
+| 15 dB | 97 of 101 | 18.5 |
+
+All 196 empty takes together: the lips alone get 42 of 100 words wrong; what is surer than -.32 holds 52 of 100 words (35 to 67) with
+18.4 wrong (14.2 to 23.6). These whispers had chosen the line, so it's no new proof of it. The English model writes nothing there by
+itself, and 94 to 99 wrong when it is told to speak.
+
+Tried and dropped: the English model as the judge, by how much likelier it finds the lips' sentence in the sound than sentences of
+other people. After 11 people it seemed to take half of the wrong words away. With all 29, chosen on one half of them and counted on
+the other, the shown sentences got worse, 25.0 wrong of 100 against 17.6 without it.
+
 ## What it doesn't show
 
 - The rooms are computed and the whispers acted for films. A real room and a real camera are still to come.

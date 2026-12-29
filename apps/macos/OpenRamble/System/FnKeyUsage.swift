@@ -62,9 +62,9 @@ enum HotkeyAdvice {
         guard fnUsage.isTakenBySystem else { return external }
 
         if let action = fnUsage.systemAction {
-            return L10n.tr("Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@", String(describing: action), String(describing: external))
+            return L10n.tr("Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@", String(describing: action), String(describing: external))
         }
 
-        return L10n.tr("Make sure pressing 🌐 is not assigned to anything in the system: System Settings → Keyboard → “Press 🌐 key”. Otherwise dictation will fire together with the system action. %@", String(describing: external))
+        return L10n.tr("Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@", String(describing: external))
     }
 }

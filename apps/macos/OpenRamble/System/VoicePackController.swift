@@ -1,6 +1,5 @@
 import DictationCore
 import Foundation
-import IOKit
 import LocalASR
 import Observation
 
@@ -46,7 +45,7 @@ final class VoicePackController {
         russian = item
     }
 
-    private func item(for language: SecondEar.Language) -> VoiceBundleItem {
+    func item(for language: SecondEar.Language) -> VoiceBundleItem {
         language == .russian ? russian : VoiceBundleItem(language)
     }
 
@@ -124,17 +123,15 @@ final class VoicePackController {
     /// can be repaired anywhere.
     private var offered: VoicePackSnapshot {
         let isHere = (snapshot.states[.lipReader] ?? .notInstalled) != .notInstalled
-        return isHere || isMacBook ? snapshot : snapshot.withoutOffering(.lipReader)
+        return isHere || isMacBook && offersLipReader ? snapshot : snapshot.withoutOffering(.lipReader)
     }
 
     /// The lips only take part in a whisper that the MacBook's own three microphones heard,
     /// aimed at the person, which no Intel Mac does.
-    @ObservationIgnored var isMacBook: Bool = {
-        guard EarlyAccess.isOffered else { return false }
-        let battery = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
-        defer { if battery != 0 { IOObjectRelease(battery) } }
-        return battery != 0
-    }()
+    @ObservationIgnored var isMacBook = EarlyAccess.isOffered && ThisMac.isMacBook
+
+    /// False in a version in which the lips rest.
+    @ObservationIgnored var offersLipReader = true
 
     /// Whether any extra model is on this Mac or can be downloaded. Where none
     /// is, no sentence in the app speaks of them.
@@ -200,7 +197,10 @@ final class VoicePackController {
     func refresh() async {
         updatePlan()
         guard let store else { return }
-        snapshot = await store.refresh()
+        let seen = await store.refresh()
+        // Another store may have been opened meanwhile, and this one is over.
+        guard store === self.store else { return }
+        snapshot = seen
         // What lies there at the first look is news for the rest of the app, but
         // the engine found it by itself when it loaded.
         let isFirstLook = !hasLooked

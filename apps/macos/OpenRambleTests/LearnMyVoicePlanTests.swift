@@ -3,7 +3,7 @@ import LocalASR
 import VoiceLessons
 import XCTest
 
-/// The row "Learn my voice" in every state: what it says is true now, and it
+/// The row "Learn from my dictations" in every state: what it says is true now, and it
 /// offers one thing at most.
 final class LearnMyVoicePlanTests: XCTestCase {
     private let idea = "Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac."

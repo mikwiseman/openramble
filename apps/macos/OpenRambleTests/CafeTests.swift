@@ -34,9 +34,9 @@ final class CafeTests: XCTestCase {
             CafeVisit(withVoice: "Hello, my name is Ramble.", without: without, sound: []).other
         }
         XCTAssertNil(other("hello my name is Ramble"), "a comma is not worth showing")
-        XCTAssertEqual(other(" . ")?.title, "Without your voice it would write nothing.")
+        XCTAssertEqual(other(" . ")?.title, "If Ramble didn’t know your voice, it would write nothing.")
         XCTAssertEqual(other(" . ")?.text, "")
-        XCTAssertEqual(other("Once upon a time. Hello.")?.title, "Without your voice it would write this:")
+        XCTAssertEqual(other("Once upon a time. Hello.")?.title, "If Ramble didn’t know your voice, it would write this:")
         XCTAssertEqual(other("Once upon a time. Hello.")?.text, "Once upon a time. Hello.")
     }
 
@@ -97,7 +97,7 @@ final class CafeTests: XCTestCase {
 
         let speech = MadeUpVoice.samples(seconds: 5, seed: 7)
         let ordinaryDictationVoice = await state.prepareSpeakerConditioningForCurrentTake(samples: speech)
-        XCTAssertNil(ordinaryDictationVoice, "ordinary dictation still respects Everyone here")
+        XCTAssertNil(ordinaryDictationVoice, "ordinary dictation still respects Everyone")
 
         let demo = WhatsNewCafeDemo()
         await demo.mix(speech, with: state)
@@ -105,9 +105,9 @@ final class CafeTests: XCTestCase {
             XCTAssertEqual(visit.withVoice, "Own words.")
             XCTAssertEqual(visit.other?.text, "Stranger and own words.")
         } else {
-            XCTFail("expected café result with Everyone here, got \(demo.phase)")
+            XCTFail("expected café result with Everyone, got \(demo.phase)")
         }
-        XCTAssertFalse(state.voiceLockEnabled, "café demo must not flip Everyone here")
+        XCTAssertFalse(state.voiceLockEnabled, "café demo must not flip Everyone")
 
         // A voice-filter failure on a full clip must not be reported as too short.
         state.personInSound = { _ in nil }

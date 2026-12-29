@@ -182,7 +182,7 @@ final class FullDiskTakeTests: XCTestCase {
         let givenUp = await given.all()
         XCTAssertEqual(givenUp, [], "the only recording was deleted while the words reached nobody")
         let said = await overlay.notices.map(\.message)
-        XCTAssertEqual(said, ["Nothing left to insert after cleanup."])
+        XCTAssertEqual(said, ["There were no words left to type."])
     }
 
     func testSoundGoesWhenCleanupLeftNothingAndHistoryKeptWhatWasHeard() async throws {
@@ -277,7 +277,7 @@ final class FullDiskTakeTests: XCTestCase {
         let said = await overlay.notices.map(\.message)
         XCTAssertEqual(said.count, 1)
         XCTAssertTrue(
-            said.first?.hasSuffix(" Your audio is saved. The next time Ramble opens, you find it in your list.") == true,
+            said.first?.hasSuffix(" Your recording is saved. You’ll find it in Ramble the next time you open it.") == true,
             "\(said)"
         )
         let givenUp = await given.all()

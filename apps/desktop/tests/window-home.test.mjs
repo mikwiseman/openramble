@@ -33,7 +33,7 @@ const field = (page) => page.$eval(does("days"), (one) => one.getAttribute("aria
 test("the first page says how it works in one sentence, and its words are settings", { skip }, async () => {
   const page = await open("model=ready&voicelock=on");
   await says(page, ".sentence", "Hold right Ctrl and speak. USB-C Microphone hears only you.");
-  await says(page, ".home-under", "Your words land at the cursor, in any app.");
+  await says(page, ".home-under", "Ramble types where your cursor is, in any app.");
   assert.equal(await page.getAttribute(does("key"), "aria-label"), "Dictation key: right Ctrl");
   assert.equal(await page.$(".home-need"), null);
 });
@@ -68,7 +68,7 @@ test("the drawn key goes down with the real one, and the words appear while they
   await key(page, "keyup");
   await isDown(page, false);
   await emit(page, "take-phase", "idle");
-  await says(page, ".home-under", "Your words land at the cursor");
+  await says(page, ".home-under", "Ramble types where your cursor is");
   assert.equal(await page.textContent(".home-said"), "", "and nothing of them stays on the page");
 });
 
@@ -147,7 +147,7 @@ test("a chosen microphone that is gone is said", { skip }, async () => {
 test("only a voice that was taught can be heard alone", { skip }, async () => {
   const page = await open("model=ready");
   await page.click(does("who"));
-  assert.deepEqual(await choices(page), ["Only me", "Everyone here", "Teach it my voice…"]);
+  assert.deepEqual(await choices(page), ["Only me", "Everyone", "Add my voice…"]);
   await page.click(does("who-only"));
   await isOn(page, "voice");
   assert.equal(await asked(page, "set_voice_lock_enabled"), 0);
@@ -213,7 +213,7 @@ test("a damaged model says so and offers the download", { skip }, async () => {
 
 test("a newer model can wait", { skip }, async () => {
   const page = await open("model=previous");
-  await says(page, ".home-need", "Newer speech model");
+  await says(page, ".home-need", "New speech model");
   await page.click(does("not-now"));
   await page.waitForSelector(".home-need", { state: "detached" });
   await page.reload();
@@ -271,7 +271,7 @@ test("where no key can be watched the page says how to get one", { skip }, async
 
 test("a desktop that can do less is not promised more", { skip }, async () => {
   const page = await open("model=ready&notices=notice.toggleOnly,notice.clipboardOnly");
-  await says(page, ".home-under", "Press once to start dictating and again to stop.");
+  await says(page, ".home-under", "press the dictation key once to start and again to stop");
   await says(page, ".home-under", "press Ctrl+V to paste");
   assert.doesNotMatch(await page.textContent(".home-under"), /Your words land/);
 });
@@ -280,7 +280,7 @@ test("files that cannot be opened are said once", { skip }, async () => {
   const page = await open("model=ready&notices=notice.filesClosed,notice.historyDamaged,notice.numbersDamaged");
   await says(page, ".home-need", "Ramble can’t open some of its files right now.");
   await page.click(does("need"));
-  await says(page, ".home-need", "The History file was damaged. Ramble brought back what it could.");
+  await says(page, ".home-need", "The file with your dictations was damaged. Ramble brought back what it could.");
   await page.click(does("need"));
   await says(page, ".home-need", "The file with your numbers was damaged.");
   await page.click(does("need"));
@@ -301,7 +301,7 @@ test("words that did not land wait here until they are copied or put away", { sk
 
   const unkept = await open("model=ready&block=waitingUnkept");
   await emit(unkept, "take-phase", "waiting");
-  await says(unkept, ".home-need", "Couldn’t save this dictation to History.");
+  await says(unkept, ".home-need", "Couldn’t save this dictation.");
   assert.equal(await unkept.$(does("not-now")), null, "nothing else has them, so they cannot be put away");
 });
 
@@ -331,13 +331,13 @@ test("copying waiting words from Home uses the waiting-word command and keeps th
 test("somebody who is not heard alone any more learns why", { skip }, async () => {
   const page = await open("model=ready&voicelock=gone");
   await says(page, ".sentence", "hears everyone.");
-  await says(page, ".home-need", "Voice Lock needs");
+  await says(page, ".home-need", "“Only me” needs");
   await page.click(does("need"));
   await page.waitForSelector(".home-need", { state: "detached" });
   await says(page, ".sentence", "hears only you.");
 
   const unreadable = await open("model=ready&voicelock=unreadable");
-  await says(unreadable, ".home-need", "Ramble cannot read your voice profile.");
+  await says(unreadable, ".home-need", "Ramble can’t read your saved voice.");
   await unreadable.click(does("need"));
   await isOn(unreadable, "voice");
 });
@@ -346,13 +346,13 @@ test("somebody who is not heard alone any more learns why", { skip }, async () =
 
 test("before the first dictation there is bare ground and a sentence", { skip }, async () => {
   const page = await open("model=ready&numbers=none");
-  await says(page, ".home-first", "Say something, and your first reed grows here.");
+  await says(page, ".home-first", "Dictate something, and your numbers appear here.");
   assert.equal(await page.$(does("numbers")), null);
 });
 
 test("the numbers say what was saved, and the keys read out the days", { skip }, async () => {
   const page = await open("model=ready");
-  await says(page, does("numbers"), "saved over typing · 5 days in a row");
+  await says(page, does("numbers"), "saved, compared with typing · 5 days in a row");
   await page.focus(does("days"));
   await page.keyboard.press("End");
   const today = await field(page);
@@ -366,7 +366,7 @@ test("the numbers say what was saved, and the keys read out the days", { skip },
   await page.keyboard.press("Home");
   assert.equal(await page.getAttribute(does("days"), "aria-valuenow"), "0");
   await page.keyboard.press("Tab");
-  await says(page, does("numbers"), "saved over typing");
+  await says(page, does("numbers"), "saved, compared with typing");
 });
 
 test("the hand reads the days out too, and a click opens what was said on one", { skip }, async () => {

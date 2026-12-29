@@ -101,7 +101,7 @@ final class AppStateSystemAudioTests: XCTestCase {
         XCTAssertEqual(state.liveCaptureHealth, .verifying)
         try await waitUntil({ state.liveCaptureHealth.marksRecordingDegraded }, timeout: .seconds(6))
         if case .unheard = state.liveCaptureHealth {} else { XCTFail("expected unheard, got \(state.liveCaptureHealth)") }
-        XCTAssertEqual(harness.announcer.messages, ["The other side is not being captured."])
+        XCTAssertEqual(harness.announcer.messages, ["The others in the call aren’t being recorded."])
         XCTAssertTrue(harness.announcer.announcements.first?.urgent ?? false)
 
         state.stopRecording()
@@ -130,7 +130,7 @@ final class AppStateSystemAudioTests: XCTestCase {
             if case .capturing = state.liveCaptureHealth { return true }
             return false
         }, timeout: .seconds(3))
-        XCTAssertEqual(harness.announcer.messages, ["The other side is being captured."])
+        XCTAssertEqual(harness.announcer.messages, ["The others in the call are being recorded."])
         XCTAssertFalse(state.liveCaptureHealth.marksRecordingDegraded)
 
         state.stopRecording()

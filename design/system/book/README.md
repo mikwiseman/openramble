@@ -52,11 +52,14 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 
 ## Words
 
-- Say it as you would to a friend: short, plain, present. "Your words land at the cursor, in any app." "Pause music while I talk." "The words did not land."
+- Say it as you would to a friend: short, plain, present. "Ramble types where your cursor is, in any app." "Pause music while I talk." "The text wasn’t pasted."
 - Settings speak as the person: "Keep my dictations", "Show words while I talk". Everything else speaks to them.
 - A button says what it does, in one or two words: Copy, Continue, Delete all. Never OK, Submit, Yes.
 - Sentence case. No exclamation marks, no dashes for effect, no emoji, no jokes in what went wrong.
 - Always these words: **dictation** (key held, words written), **recording** (kept with its sound), **dictionary**, **speech model**, **my voice**. Not take, clip, transcript, vocabulary, engine, profile.
+- One thing has one name, on every screen and platform: **Only me** and **Everyone** (whose words are written; once "Voice Lock"), **Read my lips**, **Add my voice** and **Add my whisper** (not teach), **Dictation key**, **dictation window**, **Hide** and **hidden** (not cover), **Rewrite** and **Original** (not shape), **Bookmark** (not mark, flag or moment), **Delete** for what is gone for good (forget is only for devices), **in Ramble** (not in the list, not in History). An old name stays a word that the search in Settings finds.
+- No words of our own that a new person can’t know. The reeds and the red sun are what we call them here; on the screen they are lines and a red dot.
+- Say only what the tests show: "leaves out most of what others say", never "writes only you".
 - When something is wrong, say what happened, then what helps, and give the button. Never a code, never a question of guilt.
 - One sentence is one text for the translators, with places in it for what changes: never glue pieces together. There are 26 languages, and German is often a third longer.
 
@@ -68,11 +71,11 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 
 ## The first minutes
 
-- Five short steps: hello, the microphone, the cursor, the first sentence, and the same in a whisper. Everything else is found where it lives: Voice Lock and the lips on Home, the rest in Settings.
+- Five short steps: hello, the microphone, the cursor, the first sentence, and the same in a whisper. Everything else is found where it lives: "Only me" and the lips on Home, the rest in Settings.
 - They are played, not read. A scene asks for one thing, and the field at the foot answers. No page lists features, and none only explains.
 - One line says what to do. When a try brought no words, the same line says why and what helps. The next press stands in one place through all of it, with Skip beside it, in front of the reeds and never behind them.
 - macOS is asked for a permission in the scene that needs it. What waits for the speech model comes later, and nobody watches a download.
-- Words that nobody wanted go with the wind: they lift, fly off the way the line is read, and the others move together (`WindWords`). It is how Voice Lock and the lips are shown, everywhere.
+- Words that nobody wanted go with the wind: they lift, fly off the way the line is read, and the others move together (`WindWords`). It is how "Only me" and the lips are shown, everywhere.
 - Nobody is drawn there: no faces, no animals, no guests. The sun and the wind of a voice are only ever real.
 - Whispering is no mode and has no switch. It is only shown.
 - **Show me around** plays it again and changes nothing.

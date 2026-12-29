@@ -659,6 +659,9 @@ public protocol LipPieceJoining: Sendable {
     /// Whether the local lip-reader model and acoustic scorer are ready.
     var isReady: Bool { get async }
 
+    /// A dictation begins with the camera. Returns at once.
+    func wake() async
+
     /// The take is worth looking at: its pictures come from here on. `gridStart`
     /// is where its picture clock starts (`LipPictureGrid`).
     func beginTake(session: DictationSessionID, gridStart: Double) async
@@ -683,6 +686,7 @@ public protocol LipPieceJoining: Sendable {
 }
 
 extension LipPieceJoining {
+    public func wake() async {}
     public func beginTake(session: DictationSessionID, gridStart: Double) async {}
     public func feedCut(_ cut: LipCutFrame, session: DictationSessionID) async {}
     public func cancelTake(session: DictationSessionID) async {}

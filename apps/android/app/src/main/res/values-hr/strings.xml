@@ -117,7 +117,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Bučne prostorije</string>
-    <string name="guide_noisy_body">Govorite s drugima? Ostavite Voice Lock isključen. Kad diktirate bez drugih, neka nauči vaš glas iz 12 sekundi govora.</string>
+    <string name="guide_noisy_body">Govore li drugi oko vas? Uključite „Samo ja” i dodajte svoj glas: čitajte naglas 12 sekundi. Za razgovor s drugima ostavite to isključeno.</string>
     <string name="guide_on_phone_title">Sve se događa na ovom telefonu</string>
     <string name="guide_on_phone_body">Ramble pretvara govor u tekst na ovom telefonu. Nakon jednokratnog preuzimanja radi i u zrakoplovnom načinu.</string>
     <string name="guide_keyboard_title">Glasovna tipkovnica u svakoj aplikaciji</string>
@@ -133,7 +133,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Nastavi</string>
     <string name="first_run_step">Korak %1$d od %2$d</string>
-    <string name="first_run_motto">Razmišljajte naglas u bučnoj prostoriji.</string>
+    <string name="first_run_motto">Govorite umjesto da tipkate.</string>
     <string name="first_run_subtitle">Radi na ovom telefonu. Veza nije potrebna.</string>
     <string name="first_run_privacy">Snimke ostaju na ovom telefonu.</string>
     <string name="first_run_get_started">Započni</string>
@@ -159,7 +159,7 @@
     <string name="words_remove">Ukloni %1$s</string>
 
     <string name="devices_title">Vaši uređaji</string>
-    <string name="devices_note">Rječnik i vaše brojke isti su na svim uređajima, preko vaše mreže i bez interneta.</string>
+    <string name="devices_note">Rječnik i vaš broj riječi isti su na svim uređajima, preko vaše mreže i bez interneta.</string>
     <string name="devices_add">Dodaj uređaj</string>
     <string name="devices_looking">Na drugom uređaju otvorite Ramble i u postavkama također odaberite „%1$s”. Oba moraju biti na istoj mreži.</string>
     <string name="devices_connect">Poveži</string>
@@ -193,31 +193,31 @@
     <string name="notification_channel_recording">Slušam</string>
     <string name="notification_recording_title">Slušam</string>
     <string name="notification_recording_text">Ništa ne napušta ovaj telefon.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock je uključen. Ništa ne napušta ovaj telefon.</string>
+    <string name="notification_recording_text_voice_lock">„Samo ja” je uključeno. Ništa ne napušta ovaj telefon.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock je izostavio drugi glas.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Izdvaja vaš glas. Isključite kad govorite s drugima.</string>
+    <string name="notice_voice_lock_ignored">Ramble je izostavio drugi glas.</string>
+    <string name="settings_voice_lock">Samo ja</string>
+    <string name="settings_voice_lock_note">Izostavlja većinu onoga što drugi govore. Za razgovor s drugima to isključite.</string>
     <string name="settings_voice_lock_learning">Uči vaš glas: %1$d od 12 sekundi.</string>
-    <string name="settings_voice_lock_once">Naučite Ramble svoj glas samo jednom. Voice Lock ga prepoznaje na svakom mikrofonu.</string>
+    <string name="settings_voice_lock_once">Dodajte svoj glas jednom. Vrijedi za svaki mikrofon.</string>
     <string name="settings_voice_lock_known">Poznaje vaš glas</string>
-    <string name="settings_voice_lock_unreadable">Ramble ne može pročitati vaš glasovni profil. Ponovno ga naučite svoj glas.</string>
-    <string name="settings_voice_lock_reset">Obriši glasovni profil</string>
-    <string name="settings_voice_lock_reset_title">Obrisati vaš glasovni profil?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock bit će isključen dok Ramble ponovno ne nauči vaš glas.</string>
+    <string name="settings_voice_lock_unreadable">Ramble ne može pročitati vaš spremljeni glas. Dodajte ga ponovno.</string>
+    <string name="settings_voice_lock_reset">Obriši moj glas</string>
+    <string name="settings_voice_lock_reset_title">Obrisati vaš glas iz Ramblea?</string>
+    <string name="settings_voice_lock_reset_body">Ramble će opet zapisivati što svi govore, dok ponovno ne dodate svoj glas.</string>
     <string name="settings_block_screenshots">Blokiraj snimke zaslona</string>
     <string name="settings_block_screenshots_note">Skriva Ramble i na popisu nedavnih aplikacija.</string>
     <string name="notice_discarded">Odbačeno</string>
     <string name="stage_headline">Dodirnite i govorite.</string>
     <string name="stage_tap_to_finish">Dodirnite za kraj</string>
-    <string name="stage_everyone">Svi ovdje</string>
+    <string name="stage_everyone">Svi</string>
     <string name="stage_only_me">Samo ja</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Samo ja</string>
     <string name="stage_copied_seconds">Kopirano · %1$d s</string>
     <string name="stage_done_seconds">Gotovo · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock je izostavio drugi glas.</string>
+    <string name="stage_voice_lock_partial">Ramble je izostavio drugi glas.</string>
     <string name="history_title">Povijest</string>
-    <string name="history_cover_note">Tekst je skriven. Dodirnite diktat za čitanje ili oko za prikaz svih.</string>
+    <string name="history_cover_note">Tekst je skriven. Dodirnite diktat da biste ga pročitali ili oko da se sve prikaže.</string>
     <string name="history_show_text">Prikaži tekst</string>
     <string name="history_cover_text">Sakrij tekst</string>
     <string name="history_covered_label">Skriveni diktat</string>
@@ -235,12 +235,12 @@
     <string name="keep_never">Nikad</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Naučite Ramble prepoznati vaš glas.</string>
+    <string name="teach_title">Dodajte svoj glas.</string>
     <string name="teach_body">Na tihom mjestu čitajte naglas dok ne snimite 12 sekundi govora.</string>
     <string name="teach_start">Počni</string>
     <string name="teach_read_aloud">Pročitajte naglas</string>
     <string name="teach_skip">Kasnije</string>
-    <string name="teach_done">Voice Lock je uključen.</string>
+    <string name="teach_done">„Samo ja” je uključeno.</string>
     <string name="teach_line_1">Aparati za kavu, otvoreni uredi i vlakovi meni sasvim odgovaraju.</string>
     <string name="teach_line_2">Ja govorim, Ramble piše, a buka sobe ostaje po strani.</string>
     <string name="teach_line_3">Ovo je moj glas u običan dan, u običnom tempu.</string>
@@ -251,12 +251,12 @@
     <string name="teach_silence">Ramble vas ne čuje. Provjerite mikrofon.</string>
     <string name="teach_mic_denied">Mikrofon je isključen za Ramble.</string>
     <string name="teach_mic_missing">Ramble ne može pronaći mikrofon.</string>
-    <string name="settings_voice_lock_teach">Nauči</string>
-    <string name="settings_voice_lock_teach_again">Nauči ponovno</string>
-    <string name="settings_voice_lock_getting_ready">Priprema Voice Locka…</string>
+    <string name="settings_voice_lock_teach">Dodaj moj glas</string>
+    <string name="settings_voice_lock_teach_again">Pročitaj retke ponovno</string>
+    <string name="settings_voice_lock_getting_ready">Priprema se „Samo ja”…</string>
     <string name="teach_counter">%1$d od 12 s</string>
     <string name="teach_phone_mic">Mikrofon telefona</string>
-    <string name="teach_privacy">Vaš glasovni profil ima oko 1 KB. Ostaje na ovom telefonu i možete ga obrisati u Postavkama.</string>
+    <string name="teach_privacy">Ono što Ramble nauči o vašem glasu ostaje na ovom telefonu. Možete to obrisati u Postavkama.</string>
     <string name="action_download">Preuzmi</string>
     <string name="first_run_almost_ready">Skoro spremno</string>
     <string name="first_run_see_all">Pogledajte sve što Ramble može</string>
@@ -285,7 +285,7 @@
     <string name="stats_title">Vaše brojke</string>
     <string name="take_parts">Dijelovi: %1$d</string>
     <string name="shape_note">Izvorni tekst se ne mijenja.</string>
-    <string name="shape_title">Oblikuj</string>
+    <string name="shape_title">Preoblikuj</string>
     <string name="shape_original">Izvornik</string>
     <string name="shape_bullets">Natuknice</string>
     <string name="shape_email">E-mail</string>
@@ -293,7 +293,7 @@
     <string name="shape_post">Objava</string>
     <string name="settings_style">Stil pisanja</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Opušteno</string>
+    <string name="tone_casual">Čet</string>
     <string name="tone_literal">Doslovno</string>
     <string name="tone_code">Kod</string>
     <string name="stats_speed">Riječi u minuti</string>
@@ -306,7 +306,7 @@
     <string name="state_paused">Pauzirano</string>
     <string name="voice_note_title">Glasovna bilješka</string>
     <string name="shape_action_items">Zadaci</string>
-    <string name="tone_prose">Proza</string>
+    <string name="tone_prose">Obično</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s riječ</item>
         <item quantity="few">%1$s riječi</item>

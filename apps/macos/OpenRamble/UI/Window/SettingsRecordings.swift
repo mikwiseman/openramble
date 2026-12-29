@@ -17,7 +17,7 @@ struct KnownVoicesRow: View {
             } else {
                 ChangeWord(value: VoiceNames.value(voices.map(\.name)), name: Setting.knownVoices.title) {
                     ForEach(voices) { voice in
-                        Button(L10n.mac("Forget %@", voice.name)) { forget(voice) }
+                        Button(L10n.mac("Delete the voice of %@", voice.name)) { forget(voice) }
                     }
                 }
             }

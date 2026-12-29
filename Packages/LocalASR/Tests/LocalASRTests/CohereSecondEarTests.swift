@@ -82,6 +82,8 @@ final class CohereSecondEarTests: XCTestCase {
         try model.write(to: url)
         let log = Log(), ear = ear(log)
         for _ in 0..<3 { _ = await prepare(ear) }
+        _ = await prepare(ear)
+        XCTAssertGreaterThanOrEqual(log.timesReadAhead, 2, "but the system may have dropped its pages")
         _ = await ear.read(clip)
         XCTAssertEqual(log.events, ["open", "warm", "read"])
         ear.rest()
@@ -887,6 +889,10 @@ private final class Log: @unchecked Sendable {
         set { lock.withLock { known = newValue } }
     }
     func add(_ event: String) { lock.withLock { all.append(event) } }
+    /// How often the open file was brought back into memory. It is no event of its own.
+    var timesReadAhead: Int { lock.withLock { ahead } }
+    func readAhead() { lock.withLock { ahead += 1 } }
+    private var ahead = 0
 }
 
 private final class StandIn: CohereReader {
@@ -958,6 +964,8 @@ private final class StandIn: CohereReader {
         log.add("judge")
         return next == .text ? (.text(""), sentences.map { .init(chances: [-0.1], written: $0) }) : (.broken, nil)
     }
+
+    func readAhead() { log.readAhead() }
 
     func warmUp() -> CohereReading {
         log.add("warm")
