@@ -245,18 +245,22 @@ struct SidebarGround: View {
 }
 
 /// What the first run stands on, which has the whole window and no list. A window is no control, so
-/// this is no glass: it is the Mac's own material under a window, the desk shines softly through it,
-/// and the buttons on it can be glass. It turns solid by itself for whoever asked for that. It stays
-/// awake behind other windows: macOS asks for its permissions in front of this one.
+/// this is no glass: it is the Mac's own material under a window, the desk shines through it, and the
+/// buttons on it can be glass. It is solid for whoever asked for that, and stays awake behind other
+/// windows: macOS asks for its permissions in front of this one.
 struct StageGround: View {
-    /// Over a black desk in the light, and over a white one in the dark, grey words keep 4.5:1.
-    static let paper = 0.6
+    /// Over a black desk in the light, and over a white one in the dark, `secondary` keeps 4.5:1.
+    /// `caption` doesn't, so no small words stand in it here.
+    static let paper = 0.35
 
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var isOpaque
+
+    private var isSolid: Bool { isOpaque || contrast == .increased }
 
     var body: some View {
         SystemGround(material: .underWindowBackground, state: .active)
-            .overlay { Bauspiel.Palette.ground.opacity(contrast == .increased ? 1 : Self.paper) }
+            .overlay { Bauspiel.Palette.ground.opacity(isSolid ? 1 : Self.paper) }
             .accessibilityHidden(true)
     }
 }
