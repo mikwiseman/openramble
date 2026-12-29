@@ -39,6 +39,11 @@ enum MainSwitch: CaseIterable, Identifiable, Sendable {
         L10n.mac("You can also say “%@”.", saying(turnsOn: turnsOn, language: language), language: language)
     }
 
+    /// The way back, for whoever has just turned it on.
+    func howToTurnOff(language: AppLanguage? = nil) -> String {
+        L10n.mac("To turn it off, say “%@”.", saying(turnsOn: false, language: language), language: language)
+    }
+
     /// Every sentence that the app proposes in `language`, without Ramble's name.
     static func sayings(language: AppLanguage? = nil) -> [SpokenSwitch: [String]] {
         var all: [SpokenSwitch: [String]] = [:]
@@ -139,7 +144,7 @@ extension AppState {
     // MARK: In the menu
 
     /// The tick is the answer. Only the first time that somebody turns one on there, they hear
-    /// that they can say it, too.
+    /// how to turn it off without the menu.
     func turnFromTheMenu(_ one: MainSwitch, on: Bool) -> WindowRequest? {
         let wasOnlyMe = isOn(.onlyMe)
         if let first = turnFromAfar(one, on: on) { return first }
@@ -148,7 +153,7 @@ extension AppState {
             tell(SwitchMark(one: one, isOn: true), hint: also)
         } else if isOn(one), !defaults.bool(forKey: key) {
             defaults.set(true, forKey: key)
-            tell(SwitchMark(one: one, isOn: true), hint: one.alsoSay(turnsOn: true))
+            tell(SwitchMark(one: one, isOn: true), hint: one.howToTurnOff())
         }
         return nil
     }
@@ -176,6 +181,25 @@ extension AppState {
         guard let marks = overlay as? any SwitchMarksPresenting else { return }
         guard dictationState == .listening, !isPractice(currentDictationSession) else { return marks.showSwitches([]) }
         marks.showSwitches(switchMarks)
+        introduceAMark(in: marks)
+    }
+
+    /// So many dictations a mark says what it is. Then the person knows it, or points at it.
+    static let introductions = 3
+
+    static func introducedKey(_ one: MainSwitch) -> String { "introducedMark.\(one)" }
+
+    /// Beside "Listening" stands a sign without a word, and nobody has seen it before. One in
+    /// each dictation, so that there is time to read.
+    private func introduceAMark(in marks: any SwitchMarksPresenting) {
+        let new = switchMarks.first {
+            $0.isOn && defaults.integer(forKey: Self.introducedKey($0.one)) < Self.introductions
+        }
+        guard let key = new.map({ Self.introducedKey($0.one) }), let one = new?.one else { return }
+        marks.introduce(one) { [weak self] in
+            guard let self else { return }
+            defaults.set(defaults.integer(forKey: key) + 1, forKey: key)
+        }
     }
 
     /// A click on a mark. The take that runs is written the new way already, and the camera

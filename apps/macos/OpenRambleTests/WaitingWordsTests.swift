@@ -125,13 +125,16 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertFalse(WaitingWords(words: words, cause: .notPasted).leavesByItself)
     }
 
-    /// Only what the lips said alone is a guess that the person has to read.
-    func testOnlyWordsFromTheLipsAloneAreAGuess() {
+    /// Whether it was them only the words can say, so nobody has to ask for them first.
+    func testWordsThatAskWhoseTheyAreStandOpen() {
         for reason in DraftHoldReason.allCases {
-            XCTAssertEqual(WaitingWords(words: words, cause: .otherVoice, holdReason: reason).isGuess, reason == .onlyLips)
+            var waiting = WaitingWords(words: words, cause: .otherVoice, holdReason: reason)
+            XCTAssertTrue(waiting.standsOpen, "\(reason)")
+            waiting.isCovered = true
+            XCTAssertFalse(waiting.standsOpen, "the person hides the text of their dictations")
         }
-        XCTAssertFalse(WaitingWords(words: words, cause: .otherVoice).isGuess)
-        XCTAssertFalse(WaitingWords(words: words, cause: .notPasted).isGuess)
+        XCTAssertFalse(WaitingWords(words: words, cause: .notPasted).standsOpen, "they know what they said")
+        XCTAssertFalse(WaitingWords(words: words, cause: .otherVoice, editFailure: "It failed.").standsOpen)
     }
 
     /// The moment typing works again, the key pastes again.

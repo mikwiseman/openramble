@@ -215,10 +215,13 @@ enum VoiceStage: Equatable {
 
     /// The loudness that moves the reeds. The level of the teaching is the
     /// average of the samples, made 5.2 times larger.
-    static func loudness(of teaching: AppState.VoiceLockTeachingState) -> Double {
+    /// A whisper is as far under a voice as `whisperIsUnder`, and bends them as well.
+    static func loudness(of teaching: AppState.VoiceLockTeachingState, isWhisper: Bool = false) -> Double {
         guard case let .listening(_, _, level, _, _) = teaching, level > 0 else { return 0 }
-        return ReedField.loudness(decibels: 20 * log10(Double(level) / 5.2))
+        return ReedField.loudness(decibels: 20 * log10(Double(level) / 5.2) + (isWhisper ? whisperIsUnder : 0))
     }
+
+    private static let whisperIsUnder = 16.0
 }
 
 /// What Ramble writes of the lines that were just read, in a café with a

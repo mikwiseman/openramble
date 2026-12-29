@@ -17,43 +17,78 @@ struct SwitchMarks: View {
 
     let switches: [SwitchMark]
     let pointed: MainSwitch?
+    /// It says its name and comes a little closer.
+    let introduced: MainSwitch?
     let place: @MainActor (MainSwitch, CGRect) -> Void
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         HStack(spacing: 4) {
             ForEach(switches, id: \.one) { mark in
-                SwitchGlyph(mark: mark, ink: mark.isOn ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-                    .opacity(mark.isOn || pointed == mark.one ? 1 : 0.6)
-                    .frame(width: Self.size.width, height: Self.size.height)
-                    .background(mark.isOn ? Bauspiel.Palette.ink : .clear, in: .capsule)
-                    .overlay {
-                        Capsule().strokeBorder(
-                            pointed == mark.one ? Bauspiel.Palette.ink : Bauspiel.Palette.divider,
-                            lineWidth: mark.isOn ? 0 : 1
-                        )
-                    }
+                SwitchSign(mark: mark, isPointed: pointed == mark.one)
+                    .scaleEffect(introduced == mark.one ? 1.12 : 1)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place(mark.one, $0) }
             }
         }
         .animation(still ? nil : Bauspiel.Motion.quick, value: switches)
         .animation(still ? nil : Bauspiel.Motion.quick, value: pointed)
+        .animation(still ? nil : Bauspiel.Motion.move, value: introduced)
         .accessibilityHidden(true)
     }
 }
 
-/// "Listening", or the name of the mark under the pointer in its place. The place is as wide as
-/// the widest of them all the time, so that no mark moves away from who comes to it.
+/// One of them, as it stands beside "Listening" and wherever else somebody meets it.
+struct SwitchSign: View {
+    let mark: SwitchMark
+    var isPointed = false
+
+    var body: some View {
+        SwitchGlyph(mark: mark, ink: mark.isOn ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
+            .opacity(mark.isOn || isPointed ? 1 : 0.6)
+            .frame(width: SwitchMarks.size.width, height: SwitchMarks.size.height)
+            .background(mark.isOn ? Bauspiel.Palette.ink : .clear, in: .capsule)
+            .overlay {
+                Capsule().strokeBorder(
+                    isPointed ? Bauspiel.Palette.ink : Bauspiel.Palette.divider, lineWidth: mark.isOn ? 0 : 1
+                )
+            }
+    }
+}
+
+/// What a lesson brought, at the end of its page: the sign that stands beside "Listening" from
+/// now on, that it is on, and the way back.
+struct SwitchIsOn: View {
+    let one: MainSwitch
+
+    var body: some View {
+        let mark = SwitchMark(one: one, isOn: true)
+        HStack(spacing: 14) {
+            SwitchSign(mark: mark)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(mark.sentence).written(WindowType.text)
+                Text(one.howToTurnOff()).written(WindowType.small, Bauspiel.Palette.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Listening", or in its place the name of the mark under the pointer or of a new one. The
+/// place is as wide as the widest of them all the time, so that no mark moves away from who
+/// comes to it.
 struct SwitchNames: View {
     let title: String
     let switches: [SwitchMark]
-    let pointed: MainSwitch?
+    let named: MainSwitch?
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         OnePlace {
-            word(title, isShown: !switches.contains { $0.one == pointed })
-            ForEach(switches, id: \.one) { word($0.one.title(), isShown: pointed == $0.one) }
+            word(title, isShown: !switches.contains { $0.one == named })
+            ForEach(switches, id: \.one) { word($0.one.title(), isShown: named == $0.one) }
         }
+        .animation(still ? nil : Bauspiel.Motion.quick, value: named)
     }
 
     private func word(_ words: String, isShown: Bool) -> some View {

@@ -3596,7 +3596,7 @@ public final class AppState {
                         omittedFromHistory: self.historyRetention == .never,
                         editFailure: notice.message,
                         heldSession: notice.isOtherVoice ? self.controller?.currentSessionID : nil,
-                        holdReason: notice.holdReason
+                        holdReason: notice.holdReason, isCovered: self.coverHistoryText
                     )
                     if !self.queueIfNeeded(waiting) { self.waitingWords = waiting }
                 } else if let text = notice.recoverableText {
@@ -5495,7 +5495,8 @@ public final class AppState {
             omittedFromHistory: omitted,
             heldSession: isHeld ? controller?.currentSessionID : nil,
             holdReason: holdReason,
-            fromDeletedTake: fromDeletedTake
+            fromDeletedTake: fromDeletedTake,
+            isCovered: coverHistoryText
         )
         if waiting.isUnsavedHold {
             recoveredEntryID = nil
@@ -5527,7 +5528,8 @@ public final class AppState {
     private func showWaiting(_ waiting: WaitingWords) {
         heldForClick = waiting.cause == .otherVoice && waiting.action != .retry ? waiting : nil
         waitingWords = waiting
-        if waiting.leavesByItself { scheduleCopiedDismissal(after: copiedDismissDelay) }
+        // Words that stand open are read before they are answered.
+        if waiting.leavesByItself { scheduleCopiedDismissal(after: copiedDismissDelay * (waiting.standsOpen ? 2 : 1)) }
     }
 
     /// Once the microphone is free, offer the oldest words that have no other home.

@@ -611,3 +611,4 @@
 "Ramble, lips off" = "Ramble, izklopi ustnice";
 "Leaves out most of what others say." = "Izpusti večino tega, kar govorijo drugi.";
 "Meanwhile this Mac plays two people talking, as a test." = "Ta Mac medtem za preizkus predvaja pogovor dveh ljudi.";
+"To turn it off, say “%@”." = "Za izklop recite »%@«.";

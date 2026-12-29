@@ -270,7 +270,7 @@ extension AppState {
             whisperOfferReadAgainSession = nil
         case .onlyMe:
             _ = turn(.onlyMe, on: true)
-            tell(SwitchMark(one: .onlyMe, isOn: isOn(.onlyMe)), hint: MainSwitch.onlyMe.alsoSay(turnsOn: true))
+            tell(SwitchMark(one: .onlyMe, isOn: isOn(.onlyMe)), hint: MainSwitch.onlyMe.howToTurnOff())
             return
         case .betterEnglish, .betterRussian:
             if let language = kind.model { switchOnModel(for: language) }

@@ -210,7 +210,7 @@ struct AroundPage: View {
             guests: [], playing: [], peeks: [:],
             // The sun is the recording light, here as everywhere.
             isLive: isListening,
-            wind: { [state, ear, localTrial] in ear.isOpen ? ear.loudness : localTrial.loudness(orOf: state) },
+            wind: { [state, ear, localTrial] in ear.isOpen ? ear.wind : localTrial.wind(orOf: state) },
             loud: { _ in 0 },
             gust: { [gust] in gust.level }
         )
@@ -378,6 +378,7 @@ private struct AroundWords: View {
             let end = state.readingEnd
             title(ReadingCopy.title(end))
             lead(ReadingCopy.lead(end, knowsVoice: state.knowsVoice))
+            if end == .done, state.isOn(.onlyMe) { SwitchIsOn(one: .onlyMe).padding(.top, 14) }
             // A download goes on, or macOS has to allow the camera, or it can be tried now.
             if end == .done {
                 LipsFoot(state: state, window: window, help: state.lipsHelp) {
@@ -701,7 +702,7 @@ final class AroundEar {
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var work: [Task<Void, Never>] = []
 
-    var loudness: Double { capture?.loudness ?? 0 }
+    var wind: Double { capture?.wind ?? 0 }
 
     func open(for state: AppState) {
         guard !isOpen, !isHeard else { return }

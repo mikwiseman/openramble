@@ -633,19 +633,25 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertEqual(state.rambleStats.totalTakes, counted)
     }
 
-    /// Words that wait are covered until somebody wants them seen, each time anew. A guess
-    /// from the lips stands open, because only who said it can tell whether it's right.
-    func testWordsThatWaitAreCoveredAndAGuessIsNot() async throws {
+    /// "Was that you?" is answered by the words, so these stand open with one button less.
+    /// Whoever hides the text of their dictations opens them, each time anew.
+    func testWordsThatWaitStandOpenUnlessTheTextIsHidden() async throws {
         let model = OverlayModel(announcer: FakeAnnouncer())
-        func waits(_ words: String, _ reason: DraftHoldReason) {
-            model.setWaiting(WaitingWords(words: words, cause: .otherVoice, holdReason: reason))
+        func waits(_ words: String, _ reason: DraftHoldReason, isCovered: Bool = false) {
+            model.setWaiting(WaitingWords(words: words, cause: .otherVoice, holdReason: reason, isCovered: isCovered))
         }
         func press(_ name: String) throws {
             let button = try XCTUnwrap(found().last { $0.role == kAXButtonRole && $0.name == name }, name)
             XCTAssertEqual(AXUIElementPerformAction(button.element, kAXPressAction as CFString), .success, name)
         }
-        waits("Meet me at seven.", .unverifiedWhisper)
+        waits("I left it by the door.", .unverifiedWhisper)
         show(OverlayView(model: model))
+        try await wait("the words") { self.axStrings().contains("I left it by the door.") }
+        XCTAssertFalse(found().contains { [L10n.tr("Show"), L10n.tr("Hide")].contains($0.name) })
+        XCTAssertTrue(found().contains { $0.name == L10n.tr("Paste") })
+
+        model.setWaiting(nil)
+        waits("Meet me at seven.", .unverifiedWhisper, isCovered: true)
         try await wait("the button that shows them") { self.found().contains { $0.name == L10n.tr("Show") } }
         XCTAssertFalse(axStrings().contains("Meet me at seven."))
         try press(L10n.tr("Show"))
@@ -653,15 +659,9 @@ final class ScreenReaderTests: XCTestCase {
 
         model.setWaiting(nil)
         try await wait("the block is gone") { !self.found().contains { $0.name == L10n.tr("Hide") } }
-        waits("The key is under the mat.", .unverifiedWhisper)
+        waits("The key is under the mat.", .onlyLips, isCovered: true)
         try await wait("the next words wait") { self.found().contains { $0.name == L10n.tr("Show") } }
         XCTAssertFalse(axStrings().contains("The key is under the mat."), "nobody asked to see these")
-
-        model.setWaiting(nil)
-        waits("I left it by the door.", .onlyLips)
-        try await wait("the guess") { self.axStrings().contains("I left it by the door.") }
-        try press(L10n.tr("Hide"))
-        try await wait("covered") { !self.axStrings().contains("I left it by the door.") }
     }
 
     /// The next table talks while the key is held. What the lips changed is told

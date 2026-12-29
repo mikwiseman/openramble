@@ -262,6 +262,9 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(VoiceStage.loudness(of: listening(level: 0)), 0)
         // -30 dBFS, a voice at an arm's length.
         XCTAssertEqual(VoiceStage.loudness(of: listening(level: 0.1644)), 20.0 / 35, accuracy: 0.01)
+        // A whisper of -50 dBFS says nothing by that scale, and is seen all the same.
+        XCTAssertEqual(VoiceStage.loudness(of: listening(level: 0.0164)), 0, accuracy: 0.01)
+        XCTAssertGreaterThan(VoiceStage.loudness(of: listening(level: 0.0164), isWhisper: true), 0.4)
     }
 
     func testWordsTurnToInkAtThePaceOfTheVoice() {

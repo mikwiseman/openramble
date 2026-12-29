@@ -136,6 +136,18 @@ final class WindowPicturesTests: XCTestCase {
                 }
             }
         }
+        // The longest words in the smallest window: what is on and the way on have to be seen.
+        for language in [AppLanguage.german, .russian, .hebrew] {
+            L10n.shared.language = language
+            let stage = try await show(world, Look(size: Look.smallest, isDark: language == .russian))
+            stage.change { $0.go(to: .home) }
+            try await stage.settle(for: false)
+            try await see("voice-cafe-\(language.rawValue)", on: stage) {
+                $0.go(to: .teachVoice)
+                world.state.voiceLockTeachingState = .completed
+                world.state.cafeVisit = CafeVisit(withVoice: own, without: everybody, sound: [])
+            }
+        }
     }
 
     /// No bitmap, no click, no selected row. The runner checks AppKit's diagnostic too.
@@ -841,15 +853,20 @@ final class WindowPicturesTests: XCTestCase {
         let on = MainSwitch.allCases.map { SwitchMark(one: $0, isOn: true) }
         for language in [AppLanguage.english, .russian, .german, .hebrew] {
             L10n.shared.language = language
-            for name in ["off", "on", "one", "pointed", "said", "told"] {
+            for name in ["off", "on", "one", "pointed", "named", "said", "told"] {
                 let model = OverlayModel(announcer: FakeAnnouncer())
                 switch name {
                 case "said": model.showOutcome(.switched(off[0], hint: nil))
-                case "told": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.alsoSay(turnsOn: true)))
+                case "told": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.howToTurnOff()))
                 default:
                     model.show(.listening, elapsed: 3)
                     model.showSwitches(name == "off" ? off : name == "one" ? [on[0]] : on)
                     if name == "pointed" { model.pointedSwitch = .lips }
+                    if name == "named" {
+                        model.introductionTimes = (.zero, .seconds(60))
+                        model.introduce(.onlyMe) {}
+                        try await wait("the name") { model.introducedSwitch != nil }
+                    }
                 }
                 for isDark in [false, true] {
                     let card = NSHostingView(rootView: OverlayView(model: model).padding(24)

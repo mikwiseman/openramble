@@ -611,3 +611,4 @@
 "Ramble, lips off" = "Ramble, huulet pois";
 "Leaves out most of what others say." = "Jättää pois suurimman osan muiden puheesta.";
 "Meanwhile this Mac plays two people talking, as a test." = "Testiksi tämä Mac toistaa samalla kahden ihmisen puhetta.";
+"To turn it off, say “%@”." = "Laita se pois päältä sanomalla ”%@”.";

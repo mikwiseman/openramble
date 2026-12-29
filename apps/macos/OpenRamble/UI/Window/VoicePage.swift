@@ -47,7 +47,7 @@ struct VoicePage: View {
             PageWithFoot(foot: foot(in: place.size.height)) {
                 PageScroll(spacing: 0) { page }
             } bottom: {
-                VoiceField(state: state, isListening: stage.isListening)
+                VoiceField(state: state, isListening: stage.isListening, isWhisper: step == .extra(.whispered))
             }
         }
         .background { VoiceWatch(state: state, hear: hear) }
@@ -91,11 +91,15 @@ struct VoicePage: View {
     /// The field gives way in a low window, so the line, its buttons and what stands
     /// under them always have room.
     private func foot(in sheet: CGFloat) -> CGFloat {
+        let sheet = sheet - (saysItIsOn ? 76 : 0)
         guard visit == nil else { return min(380, max(72, sheet - 530)) }
         return VoiceStage.field(
             in: sheet, showsLowMicrophone: showsMicrophone && microphones.isLow, showsLevel: showsLevel
         )
     }
+
+    /// What the reading was for, said once it is done.
+    private var saysItIsOn: Bool { stage == .taught && state.isOn(.onlyMe) }
 
     private var showsLevel: Bool {
         showsMicrophone && step == .extra(.whispered) && microphones.level?.canBeSet == true
@@ -113,6 +117,7 @@ struct VoicePage: View {
             LineToRead(line: step.line(at: stage.line), words: stage.isListening ? readWords : nil)
                 .padding(.top, 20)
         }
+        if saysItIsOn { SwitchIsOn(one: .onlyMe).padding(.top, 24) }
         if stage == .needsModel {
             VoiceModelBlock(state: state, leave: leave).padding(.top, 24)
         } else {
@@ -132,11 +137,12 @@ struct VoicePage: View {
                 VoicePackQuietRow(controller: state.voicePack)
                     .padding(.top, 18)
             }
-            let learnsLips = state.showsLearnMyLipsSetting || state.showsForgetLearnedLipsSetting
-            if state.showsReadsMyLipsSetting || learnsLips {
+            // Whoever came here to have their lips read sees how far that is. Nobody else is
+            // offered it now: it has its card on Home.
+            if state.showsReadsMyLipsSetting, state.readsMyLips {
                 VStack(spacing: 0) {
-                    if state.showsReadsMyLipsSetting { ReadsMyLipsRow(state: state, window: window) }
-                    if learnsLips { LearnMyLipsRow(state: state) }
+                    ReadsMyLipsRow(state: state, window: window)
+                    if state.showsLearnMyLipsSetting { LearnMyLipsRow(state: state) }
                 }
                 .frame(maxWidth: 620)
                 .padding(.top, 14)
@@ -230,29 +236,31 @@ struct VoicePage: View {
 
     @ViewBuilder
     private var taughtButtons: some View {
-        if !state.isVoiceLockActive, state.knowsVoice {
+        let isOff = !state.isVoiceLockActive && state.knowsVoice
+        if isOff {
             Button(HearsChoice.onlyMe.title()) { _ = state.writeOnlyMe(true) }
-                .buttonStyle(.pill)
+                .buttonStyle(.pill(step == .spoken ? .ink : .soft))
         }
         switch step {
         case .spoken:
-            Button(
-                origin == nil ? L10n.mac("Read it again") : L10n.mac("Read it aloud instead"), action: again
-            )
-            .buttonStyle(.pill(visit == nil ? .soft : .quiet))
+            // The one way on comes first, then what is still missing, and then what can be played with.
+            Button(L10n.tr("Done"), action: leave)
+                .buttonStyle(.pill(isOff ? .soft : .ink))
+                .keyboardShortcut(window.key(.defaultAction))
+            if state.knowsVoice, !state.hasWhisperedVoiceMark {
+                extraStepButton(for: .whispered)
+            }
             if let visit {
                 Button(player.isPlaying ? L10n.tr("Pause") : L10n.tr("Play")) { player.toggle(visit.sound) }
                     .buttonStyle(.pill)
             }
+            Button(
+                origin == nil ? L10n.mac("Read it again") : L10n.mac("Read it aloud instead"), action: again
+            )
+            .buttonStyle(.pill(.quiet))
             if let door = gameDoor, let openGame {
-                Button(action: openGame) { Text(verbatim: door) }.buttonStyle(.pill)
+                Button(action: openGame) { Text(verbatim: door) }.buttonStyle(.pill(.quiet))
             }
-            if state.knowsVoice {
-                extraStepButton(for: .whispered)
-            }
-            Button(L10n.tr("Done"), action: leave)
-                .buttonStyle(.pill(.ink))
-                .keyboardShortcut(window.key(.defaultAction))
         case let .extra(mode):
             let offersReadAgain = mode == .whispered && state.canReadAgainAfterWhisperLesson
             if offersReadAgain {
@@ -651,6 +659,7 @@ extension VoicePackController {
 private struct VoiceField: View {
     var state: AppState
     let isListening: Bool
+    let isWhisper: Bool
     @State private var hasListened = false
     @State private var voice = ReedMotion(size: .stage)
     @Environment(\.accessibilityReduceMotion) private var still
@@ -659,8 +668,8 @@ private struct VoiceField: View {
         let isVoice = isListening || hasListened
         ZStack {
             if isVoice {
-                ReedsView(motion: voice, phase: isListening ? .listening : .paused) { [state] in
-                    VoiceStage.loudness(of: state.voiceLockTeachingState)
+                ReedsView(motion: voice, phase: isListening ? .listening : .paused) { [state, isWhisper] in
+                    VoiceStage.loudness(of: state.voiceLockTeachingState, isWhisper: isWhisper)
                 }
                 .transition(.opacity)
             } else {

@@ -689,7 +689,7 @@ struct WelcomeTryItView: View {
         ZStack {
             if active {
                 ReedsView(motion: reeds, phase: reedPhase) { [state, localTrial] in
-                    localTrial.loudness(orOf: state)
+                    localTrial.wind(orOf: state)
                 }
                 .transition(.opacity)
             } else {
@@ -804,11 +804,11 @@ final class WelcomeLocalTrial {
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    var loudness: Double { capture?.loudness ?? 0 }
+    var wind: Double { capture?.wind ?? 0 }
 
     /// Of whichever microphone is open: this one, or the one of a dictation.
-    func loudness(orOf state: AppState) -> Double {
-        phase == .listening ? loudness : state.shownTake?.loudness ?? 0
+    func wind(orOf state: AppState) -> Double {
+        phase == .listening ? wind : state.shownTake?.loudness ?? 0
     }
 
     func start(with state: AppState, onResult: @escaping @MainActor (String) -> Void) {

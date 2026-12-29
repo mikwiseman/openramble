@@ -611,3 +611,4 @@
 "Ramble, lips off" = "Ramble, szájról olvasás ki";
 "Leaves out most of what others say." = "Kihagyja mások szavainak nagy részét.";
 "Meanwhile this Mac plays two people talking, as a test." = "Közben ez a Mac próbaképpen két ember beszélgetését játssza le.";
+"To turn it off, say “%@”." = "Kikapcsoláshoz mondja ezt: „%@”.";

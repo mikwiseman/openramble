@@ -80,6 +80,8 @@ struct WaitingWords: Equatable {
     /// Belongs to a stopped take that Delete all already cleared: wait in memory
     /// only, never auto-copy, and drop every reference once delivered.
     var fromDeletedTake = false
+    /// The person hides the text of their dictations, in this window too.
+    var isCovered = false
 
     var hasHistoryCopy: Bool { !omittedFromHistory && !isKeptNowhereElse }
 
@@ -92,9 +94,10 @@ struct WaitingWords: Equatable {
     /// neither stays in the way. Words that are nowhere else do.
     var leavesByItself: Bool { isCopied || (cause == .otherVoice && editFailure == nil && !isUnsavedHold) }
 
-    /// Read from the lips alone. Only who said it can tell whether it's right, so these
-    /// words stand open from the start and the others wait behind "Show".
-    var isGuess: Bool { cause == .otherVoice && holdReason == .onlyLips }
+    /// "Was that you?" Only the words can answer that, so they stand open from the start and one
+    /// click is enough. Where the paste failed the person knows what they said, and those words
+    /// wait behind "Show".
+    var standsOpen: Bool { cause == .otherVoice && editFailure == nil && !isCovered }
 
     /// Whether a tap of the dictation key acts on them. Copied words have nothing
     /// left to press, and somebody else's must not be typed by the tap that

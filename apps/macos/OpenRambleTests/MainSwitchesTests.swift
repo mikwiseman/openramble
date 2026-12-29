@@ -142,11 +142,11 @@ final class MainSwitchesTests: XCTestCase {
 
     // MARK: In the menu
 
-    func testTheMenuSaysOnceThatItCanBeSaid() async throws {
+    func testTheMenuSaysOnceHowToTurnItOff() async throws {
         let state = try await makeState()
         XCTAssertNil(state.turnFromTheMenu(.onlyMe, on: true))
         let told = SwitchMark(one: .onlyMe, isOn: true)
-        XCTAssertEqual(overlay.shownTake.outcome, .switched(told, hint: MainSwitch.onlyMe.alsoSay(turnsOn: true)))
+        XCTAssertEqual(overlay.shownTake.outcome, .switched(told, hint: MainSwitch.onlyMe.howToTurnOff()))
         await overlay.dismiss()
         overlay.shownTake.show(.preparing, elapsed: 0)
         overlay.shownTake.hide()
@@ -191,6 +191,69 @@ final class MainSwitchesTests: XCTestCase {
         harness.monitor.onRelease?()
         try await waitUntil { state.dictationState == .idle }
         XCTAssertEqual(overlay.shownTake.switches, [])
+    }
+
+    /// A sign without a word says its name in the first three takes, and no more.
+    func testAMarkSaysItsNameInTheFirstTakes() async throws {
+        let state = try await makeState()
+        let voice = try XCTUnwrap(SpeakerConditioning(ownerEmbedding: Self.voice))
+        state.personInSound = { _ in voice }
+        await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 5, seed: 7))
+        XCTAssertNil(state.turn(.onlyMe, on: true))
+        let model = overlay.shownTake
+        model.introductionTimes = (.zero, .seconds(60))
+        for take in 1...AppState.introductions + 1 {
+            harness.monitor.onPress?()
+            try await waitUntil { state.dictationState == .listening && !model.content.switches.isEmpty }
+            if take <= AppState.introductions {
+                try await waitUntil { model.introducedSwitch == .onlyMe }
+                XCTAssertEqual(model.namedSwitch, .onlyMe)
+            } else {
+                try await Task.sleep(for: .milliseconds(100))
+                XCTAssertNil(model.introducedSwitch, "they know it by now")
+            }
+            XCTAssertEqual(
+                harness.defaults.integer(forKey: AppState.introducedKey(.onlyMe)), min(take, AppState.introductions)
+            )
+            harness.monitor.onRelease?()
+            try await waitUntil { state.dictationState == .idle }
+            XCTAssertNil(model.introducedSwitch, "it goes with the microphone")
+        }
+    }
+
+    /// The name alone would say that it is on, and the pointer knows better what is asked for.
+    func testAMarkThatIsOffDoesNotSayItsName() async throws {
+        let model = overlay.shownTake, on = MainSwitch.allCases.map { SwitchMark(one: $0, isOn: true) }
+        model.introductionTimes = (.zero, .seconds(60))
+        let shown = MutableCount()
+        await overlay.present(.listening, elapsed: 0)
+        overlay.showSwitches([SwitchMark(one: .onlyMe, isOn: false)])
+        overlay.introduce(.onlyMe) { shown.value += 1 }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(model.introducedSwitch)
+        XCTAssertEqual(shown.value, 0)
+
+        overlay.showSwitches([])
+        overlay.showSwitches(on)
+        overlay.introduce(.onlyMe) { shown.value += 1 }
+        try await waitUntil { model.introducedSwitch == .onlyMe }
+        overlay.introduce(.lips) { shown.value += 1 }
+        XCTAssertEqual(model.namedSwitch, .onlyMe, "one in each take")
+        model.pointedSwitch = .lips
+        XCTAssertEqual(model.namedSwitch, .lips)
+        model.pointedSwitch = nil
+
+        overlay.showSwitches([SwitchMark(one: .onlyMe, isOn: false), on[1]])
+        XCTAssertNil(model.namedSwitch)
+        overlay.showSwitches(on)
+        XCTAssertNil(model.namedSwitch)
+        XCTAssertEqual(shown.value, 1)
+
+        overlay.showSwitches([])
+        model.introductionTimes = (.zero, .milliseconds(10))
+        overlay.showSwitches(on)
+        overlay.introduce(.lips) { shown.value += 1 }
+        try await waitUntil { shown.value == 2 && model.introducedSwitch == nil }
     }
 
     /// The window lets every click through to the app below, except right on a mark.
@@ -252,8 +315,8 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(on.message, "“Only me” is on.")
         let off = TakeOutcome.switched(SwitchMark(one: .lips, isOn: false), hint: nil)
         XCTAssertEqual(off.title, "“Read my lips” is off.")
-        let told = TakeOutcome.switched(SwitchMark(one: .onlyMe, isOn: true), hint: MainSwitch.onlyMe.alsoSay(turnsOn: true))
-        XCTAssertEqual(told.message, "“Only me” is on. You can also say “Ramble, only me”.")
+        let told = TakeOutcome.switched(SwitchMark(one: .onlyMe, isOn: true), hint: MainSwitch.onlyMe.howToTurnOff())
+        XCTAssertEqual(told.message, "“Only me” is on. To turn it off, say “Ramble, everyone”.")
         XCTAssertGreaterThan(told.duration, on.duration, "there is more to read")
     }
 
@@ -271,7 +334,7 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertNil(state.requestedPlace, "the person stays where they are")
         XCTAssertEqual(
             overlay.shownTake.outcome,
-            .switched(SwitchMark(one: .onlyMe, isOn: true), hint: MainSwitch.onlyMe.alsoSay(turnsOn: true))
+            .switched(SwitchMark(one: .onlyMe, isOn: true), hint: MainSwitch.onlyMe.howToTurnOff())
         )
     }
 
@@ -363,4 +426,9 @@ final class MainSwitchesTests: XCTestCase {
         }
         XCTFail("timed out", file: file, line: line)
     }
+}
+
+@MainActor
+private final class MutableCount {
+    var value = 0
 }
