@@ -87,12 +87,10 @@ final class WindowModel {
 
     /// The first thing of that day in the list. What was deleted still counts,
     /// so a day can have words and nothing to open.
-    func openFirst(of day: Date, in state: AppState) {
+    func first(of day: Date, in state: AppState) -> UUID? {
         let said = state.history.map { HomeDay.Said(id: $0.id, date: $0.date) }
             + state.recordings.map { HomeDay.Said(id: $0.id, date: $0.startedAt) }
-        guard let id = HomeDay.first(on: day, of: said) else { return }
-        scope = .all
-        open(id)
+        return HomeDay.first(on: day, of: said)
     }
 
     func openNumbers(_ view: NumbersView) {

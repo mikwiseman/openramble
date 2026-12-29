@@ -51,7 +51,7 @@ struct NumbersPage: View {
                 }
             } else if let answer = answer(to: view) {
                 NumbersAnswerView(
-                    answer: answer, name: view.title, second: second(view), open: open
+                    answer: answer, name: view.title, second: second(view), leadsTo: whatWasSaid, open: open
                 ) {
                     word(answer.value, in: view)
                 } extra: {
@@ -204,14 +204,16 @@ struct NumbersPage: View {
     // MARK: - From a bar to what was said
 
     /// What was deleted still counts, so a bar can have nothing to open.
-    private func open(_ place: NumbersPlace) {
+    private func whatWasSaid(at place: NumbersPlace) -> UUID? {
         switch place {
-        case let .day(date): window.openFirst(of: date, in: state)
-        case let .entry(id):
-            guard state.history.contains(where: { $0.id == id }) else { return }
-            window.scope = .all
-            window.open(id)
+        case let .day(date): window.first(of: date, in: state)
+        case let .entry(id): state.history.contains { $0.id == id } ? id : nil
         }
+    }
+
+    private func open(_ id: UUID) {
+        window.scope = .all
+        window.open(id)
     }
 }
 
@@ -284,7 +286,8 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     /// The question, for a screen reader.
     let name: String
     let second: String?
-    let open: (NumbersPlace) -> Void
+    let leadsTo: (NumbersPlace) -> UUID?
+    let open: (UUID) -> Void
     @ViewBuilder let value: () -> Value
     @ViewBuilder let extra: () -> Extra
     /// The bar under the pointer, or the one the arrow keys reached.
@@ -297,6 +300,12 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     private var last: Int { field.values.count - 1 }
     /// A field can become shorter than the place that was read out.
     private var shown: Int? { place.flatMap { field.values.indices.contains($0) && !answer.isEmpty ? $0 : nil } }
+    /// The bar in ink, which a screen reader reads: that one, or the one that the sentence speaks of.
+    private var read: Int { shown ?? field.resting ?? last }
+    /// What was said there, if it is still here.
+    private var target: UUID? {
+        field.values.indices.contains(read) ? field.opens(read).flatMap(leadsTo) : nil
+    }
     private var reading: String? { shown.map(field.reading).flatMap { $0.isEmpty ? nil : $0 } }
 
     var body: some View {
@@ -358,19 +367,19 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     private var bars: some View {
         NumbersBars(values: field.values, below: field.below, resting: field.resting, place: $place)
         .contentShape(.rect)
-        .onTapGesture(perform: openShown)
+        .onTapGesture(perform: openRead)
         .focusable(interactions: .activate)
         .focused($isFocused)
         .modifier(FocusRing(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous), isShown: isFocused))
         .onMoveCommand(perform: move)
         .onKeyPress(keys: [.space, .return], phases: .down) { _ in
-            openShown()
+            openRead()
             return .handled
         }
         .onChange(of: isFocused) { _, isFocused in if !isFocused { place = nil } }
         .accessibilityElement()
         .accessibilityLabel(name)
-        .accessibilityValue(field.reading(shown ?? field.resting ?? last))
+        .accessibilityValue(field.reading(read))
         .accessibilityAdjustableAction { step in
             switch step {
             case .increment: go(1)
@@ -378,12 +387,12 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
             @unknown default: break
             }
         }
-        .accessibilityAction { openShown() }
+        // Offered only at a bar that leads somewhere.
+        .accessibilityActions { if target != nil { Button(L10n.tr("Show"), action: openRead) } }
     }
 
-    private func openShown() {
-        guard let shown, let place = field.opens(shown) else { return }
-        open(place)
+    private func openRead() {
+        if let target { open(target) }
     }
 
     private func move(_ way: MoveCommandDirection) {
@@ -392,7 +401,7 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
         go(way == forward ? 1 : -1)
     }
 
-    private func go(_ step: Int) { place = min(last, max(0, (shown ?? field.resting ?? last) + step)) }
+    private func go(_ step: Int) { place = min(last, max(0, read + step)) }
 }
 
 /// The first mark begins where the bars do, the last ends with them, and the middle one stands under
