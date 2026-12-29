@@ -77,12 +77,6 @@ final class WindowPicturesTests: XCTestCase {
         let world = try await makeWorld(.ordinary)
         for look in looks {
             let stage = try await show(world, look)
-            if !look.isNarrow {
-                // The line of a voice comes a moment after its row.
-                for said in [WindowWorld.Said.calm, .dinner, .shop] {
-                    try await wait("the line of \(said)") { VoiceWinds.shared.known(said.id) != nil }
-                }
-            }
             try await see("home", on: stage)
             try await see("dictation", on: stage) { $0.open(WindowWorld.Said.calm.id) }
             try await see("dictation-short", on: stage) { $0.open(WindowWorld.Said.dinner.id) }

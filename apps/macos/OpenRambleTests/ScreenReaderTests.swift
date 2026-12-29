@@ -418,6 +418,11 @@ final class ScreenReaderTests: XCTestCase {
     /// the reeds, where nobody saw it and no click reached it.
     func testTheWayOutAnswersUnderEveryRowInEveryWindow() async throws {
         let own = [NSSize(width: 1_180, height: 760), NSSize(width: 1_200, height: 800), NSSize(width: 620, height: 560)]
+        // First, because a window that closes with everything ready ends the first run.
+        let (state, skipped) = try await clickTheWayOut(L10n.tr("Skip"), languages: ["en", "ru"], size: own[2])
+        try await wait("Skip in the smallest window") { skipped.page == .home }
+        XCTAssertTrue(state.hasCompletedOnboarding)
+        window?.close()
         for languages in [["en"], ["en", "ru"]] {
             for size in own {
                 let (_, model) = try await clickTheWayOut(L10n.mac("Try it"), languages: languages, size: size)
@@ -425,9 +430,6 @@ final class ScreenReaderTests: XCTestCase {
                 window?.close()
             }
         }
-        let (state, model) = try await clickTheWayOut(L10n.tr("Skip"), languages: ["en", "ru"], size: own[2])
-        try await wait("Skip in the smallest window") { model.page == .home }
-        XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
     /// The walk around Ramble has its buttons in one place, in front of the
@@ -795,6 +797,7 @@ final class ScreenReaderTests: XCTestCase {
     private func clickTheWayOut(
         _ name: String, languages: [String] = [], size: NSSize = NSSize(width: 1_200, height: 800)
     ) async throws -> (AppState, WindowModel) {
+        harness.defaults.set(false, forKey: AppState.onboardingCompletedKey)
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
         try harness.installModelMarker()
