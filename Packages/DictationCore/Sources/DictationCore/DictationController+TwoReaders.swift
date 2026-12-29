@@ -77,25 +77,34 @@ extension DictationController {
         // Three dots are no word.
         let firstWords = TwoReaders.wordCount(recognized.text)
         let isEnglish = source.language(of: recognized.text) == .english
-        guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
-              signs.isWhisper || !isUntaught && signs.isNobody(firstWords: firstWords) else { return .notAsked }
+        guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake else { return .notAsked }
+        // Nobody noticed a whisper. The person may have spoken all the same.
+        let mayBeLost = mayRead && !isUntaught && SeenSpeaking.isPossible(signs, firstWords: firstWords)
+            && look?.mouth.isThePersons() == true
+        guard signs.isWhisper || mayBeLost || !isUntaught && signs.isNobody(firstWords: firstWords) else { return .notAsked }
         let isGuess = TwoReaders.isGuess(recognized.text, expectsEnglish: expectsEnglish)
         guard isGuess ? signs.isWhisper : isEnglish || TwoReaders.isUnclear(recognized.text) else { return .notAsked }
-        let look = mayRead && signs.isWhisper && source.lipListeners != nil ? look : nil
+        let look = mayRead && (signs.isWhisper || mayBeLost) && source.lipListeners != nil ? look : nil
+        // Whoever has words already waits less for their lips, and not at all where they can't be in time.
+        let patience = (look?.left() ?? whisperPatience) - (firstWords == 0 ? .zero : SeenSpeaking.sooner)
+        if mayBeLost {
+            guard let look, look.isInTime(patience), let near = await source.lipListeners?.likeness(samples).flatMap(LipListeners.middle),
+                  near < SeenSpeaking.surelyTheirs else { return .notAsked }
+        }
         let route = isUntaught ? .second : TwoReaders.route(signs, firstWords: firstWords)
         if route == .nobody { return isGuess ? .notAsked : .nobody }
         // Only the lips, or the second one while it follows the person's voice, can tell their
         // words from a neighbour's where the first one wrote nothing. After a gap in the sound
         // nobody reads it again, but a refusal stands.
         let unasked: TwiceRead? = switch route {
-        case .blank: isGuess ? .notAsked : .blank
+        case .blank: isGuess || mayBeLost ? .notAsked : .blank
         case .today: .notAsked
         case .nobody, .second: mayRead && (isEnglish || isUntaught && firstWords == 0) ? nil : .notAsked
         }
         let follow = mayRead && !signs.isAlone && !isUntaught ? source.followingEnglish : nil
         if look == nil, let unasked, route != .blank || follow == nil { return unasked }
-        if !isGuess { begins() }
-        look?.isAsked()
+        if !isGuess, !mayBeLost { begins() }
+        if !mayBeLost { look?.isAsked() }
         let asked = ContinuousClock.now, limit = source.limit(samples.count), limitEnds = scope.clock.now + limit
         let toChoose = LipPatience.toChoose(for: Double(samples.count) / 16_000)
         let camera = ReadyLatch<Bool>()
@@ -161,6 +170,10 @@ extension DictationController {
         }
         let hearing = Task(priority: .userInitiated) { await sure(samples) }
         defer { hearing.cancel() }
+        if mayBeLost {
+            guard let said = await scope.inTime(upTo: patience, { await looking?.value }) ?? nil,
+                  SeenSpeaking.isLost(recognized.text, lips: said.sentence) else { return .notAsked }
+        }
         var second = await scope.inTime(upTo: scope.clock.now.duration(to: limitEnds)) { await hearing.value }
         var hadTime = scope.clock.now < limitEnds
         if second == nil, !hadTime, !isGuess, let left = look?.left(), camera.currentValue != false {
@@ -171,6 +184,7 @@ extension DictationController {
         }
         // Who had no time for it now isn't asked the same a second time.
         guard let second else {
+            if mayBeLost { return .notAsked }
             if !hadTime { look?.cameTooLate() }
             if let unasked { return unasked }
             return hadTime ? .notAsked : .first
@@ -206,11 +220,11 @@ extension DictationController {
                 await listeners.sentence(
                     first: recognized.text, second: second.map(\.text).joined(separator: " "),
                     times: [TwoReaders.words(of: recognized), second],
-                    isAlone: isAlone, isProven: isProven, look: seen, in: samples
+                    isAlone: isAlone, isProven: isProven, isLost: mayBeLost, look: seen, in: samples
                 )
             }
             // Where nobody would have waited, they weren't too late.
-            if decided?.lips == nil, !(isAlone && isProven && earsAgree),
+            if decided?.lips == nil, !mayBeLost, !(isAlone && isProven && earsAgree),
                areAsked.currentValue == true, camera.currentValue != false, look.isWanted,
                began.duration(to: scope.clock.now) >= (lipsEnd == nil ? wait : wait - toChoose) {
                 look.cameTooLate()
@@ -219,6 +233,10 @@ extension DictationController {
             if let said = decided ?? heard.currentValue, let words = keeping(said.text) {
                 let waited = asked.duration(to: .now)
                 var lips = said.lips
+                if mayBeLost {
+                    begins()
+                    lips?.without = recognized.text
+                }
                 if lips != nil, firstWords > 0, source.language(of: recognized.text) != .english {
                     // Nobody would have asked the second one.
                     lips?.without = recognized.text
@@ -228,6 +246,7 @@ extension DictationController {
                 return .text(words, waited: waited, byMouth: said.byMouth, lips: lips)
             }
         }
+        if mayBeLost { return .notAsked }
         if look == nil, let answer = await withTheVoice(second) { return answer }
         return withoutLips(second)
     }

@@ -20,7 +20,9 @@ public struct AimSigns: Sendable, Equatable {
     var whisper: Double { whisperBeside + whisperAlone }
     /// Everything that is done for a whisper begins here: the second reading, the lips, the
     /// question whose whisper it is.
-    var isWhisper: Bool { whisper >= (isOfOneMicrophone ? WhisperHabit.fromOneMicrophone : Self.whisperFrom) }
+    var isWhisper: Bool {
+        isOfOneMicrophone ? whisper >= WhisperHabit.fromOneMicrophone && nobody < 0.5 : whisper >= Self.whisperFrom
+    }
     static let whisperFrom = 0.5
     /// Nobody else speaks in the room.
     var isAlone: Bool { max(whisperAlone, voiceAlone) >= 0.5 }
@@ -28,9 +30,8 @@ public struct AimSigns: Sendable, Equatable {
     /// The network got the sound of one microphone three times over (`ofOneMicrophone`).
     private(set) var isOfOneMicrophone = false
     /// The same for a take that only one microphone heard. How somebody spoke the network hears
-    /// there, too. Where they are it can't, so that nobody spoke to this Mac it may not say.
-    var ofOneMicrophone: AimSigns? {
-        guard nobody < 0.5 else { return nil }
+    /// there, too. Where they are it can't, so that nobody spoke to this Mac it isn't believed.
+    var ofOneMicrophone: AimSigns {
         var signs = self
         signs.isOfOneMicrophone = true
         return signs
@@ -47,12 +48,12 @@ public struct AimSigns: Sendable, Equatable {
     /// Nobody spoke to this Mac. What was heard is somebody else's, or noise. Where Voice
     /// Lock heard none of the person's words either (`firstWords` is 0), the two agree.
     public func isNobody(firstWords: Int) -> Bool {
-        nobody >= Self.surelyNobody || (nobody >= 0.5 && (firstWords == 0 || kept <= Self.mostKeptOfNobody))
+        isSurelyNobody || (!isOfOneMicrophone && nobody >= 0.5 && (firstWords == 0 || kept <= Self.mostKeptOfNobody))
     }
 
     /// The same for a person whose voice Ramble doesn't know. Nobody tells it then that the
     /// words are theirs, so only what is certain counts, however much of the sound is left.
-    var isSurelyNobody: Bool { nobody >= Self.surelyNobody }
+    var isSurelyNobody: Bool { !isOfOneMicrophone && nobody >= Self.surelyNobody }
 
     /// The same of a take that was aimed piece by piece (`AimedPieces`). One piece in which
     /// the person spoke is enough against it, and so is a moment that no piece holds.
