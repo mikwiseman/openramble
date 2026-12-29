@@ -171,8 +171,10 @@ extension DictationController {
             begins()
         }
         if let looking, var look, let listeners = source.lipListeners {
-            look.sawNobody = { camera.currentValue == false }
-            let isAlone = signs.isAlone
+            let isAlone = signs.isAlone, heard = ReadyLatch<LipListeners.Said>(), areAsked = ReadyLatch<Bool>()
+            // Without a face it is as without a camera: beside others the reading that follows the
+            // person's voice still has its time (`withTheVoice`).
+            look.sawNobody = { camera.currentValue == false && (isAlone || heard.currentValue != nil) }
             let ordinary = max(.zero, limit - asked.duration(to: .now))
             let ears = LipTeam.words(recognized.text)
             let earsAgree = !ears.isEmpty && ears == LipTeam.words(second.map(\.text).joined(separator: " "))
@@ -180,7 +182,6 @@ extension DictationController {
                 ordinary: ordinary, left: look.left(), isAlone: isAlone, isProven: isProven, earsAgree: earsAgree
             )
             let lipsEnd = wait > ordinary ? scope.clock.now + wait - LipPatience.toChoose : nil
-            let heard = ReadyLatch<LipListeners.Said>(), areAsked = ReadyLatch<Bool>()
             let seen = LipLook(mouth: look.mouth, read: { [look] in
                 areAsked.resolve(true)
                 let reading = if let lipsEnd {
