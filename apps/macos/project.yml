@@ -49,8 +49,8 @@ settings:
     OPENRAMBLE_DIAGNOSTICS_CONDITION: ""
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.73.0"
-    CURRENT_PROJECT_VERSION: "154"
+    MARKETING_VERSION: "0.75.2"
+    CURRENT_PROJECT_VERSION: "156"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # The sandbox is turned off intentionally: dictation must insert text into other people's
@@ -202,8 +202,9 @@ targets:
           a meeting appear in the transcript. The recording stays on this Mac
           and is never sent anywhere.
         NSCameraUsageDescription: >-
-          Ramble uses the camera only when you turn on the camera bubble
-          for a screen recording. The video stays on this Mac.
+          Ramble uses the camera only when you turn it on: for the camera bubble
+          in a screen recording, or for “Also read my lips”. The pictures stay on
+          this Mac.
         NSScreenCaptureUsageDescription: >-
           Ramble records the display you choose when you start a screen
           recording. The video stays on this Mac.

@@ -35,6 +35,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
     }
 
     public let modelPath: LipReadingPolicy.LocalModelPath
+    private let personal: PersonalLips?
     private let fallbackDictPieces: [String]?
     private let fallbackCutter: SentencePieceCutter?
     private let queue = DispatchQueue(label: "is.waiwai.dictation.lip-reader", qos: .userInitiated)
@@ -58,10 +59,12 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
 
     public init(
         modelPath: LipReadingPolicy.LocalModelPath,
+        personal: PersonalLips? = nil,
         fallbackDictPieces: [String]? = nil,
         fallbackCutter: SentencePieceCutter? = nil
     ) {
         self.modelPath = modelPath
+        self.personal = personal
         self.fallbackDictPieces = fallbackDictPieces
         self.fallbackCutter = fallbackCutter
         let source = DispatchSource.makeMemoryPressureSource(eventMask: .all, queue: queue)
@@ -104,6 +107,15 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         await withCheckedContinuation { continuation in
             queue.async { [self] in
                 continuation.resume(returning: open != nil)
+            }
+        }
+    }
+
+    /// Whether the last take was read with what a lesson taught about this person's lips.
+    public func isPersonal() async -> Bool {
+        await withCheckedContinuation { continuation in
+            queue.async { [self] in
+                continuation.resume(returning: open?.isPersonal == true)
             }
         }
     }
@@ -159,6 +171,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
                         return
                     }
                     state.clearDecodeCache()
+                    state.wear(personal?.part())
                     state.streamingGeneration = nil
                     state.activeStop = stop
                     let status = ore_lips_begin(state.session)
@@ -316,6 +329,30 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         }
     }
 
+    /// Several sentences of the search at once. What is known already isn't computed again.
+    public func steps(_ asked: [(parentNode: Int, token: Int)]) -> [(node: Int, logProbs: [Double])] {
+        queue.sync { [self] in
+            guard let state = open,
+                  state.activeStop?.isAsked != true,
+                  ore_lips_frames(state.session) > 0
+            else {
+                return asked.map { _ in (-1, []) }
+            }
+            var missing: [NewNode] = []
+            var isNew = Set<[Int]>()
+            let keys = asked.map { parentNode, token -> [Int]? in
+                guard let parent = parentNode < 0 ? [] : state.nodeToKey[parentNode] else { return nil }
+                let key = parent + [token]
+                if state.decoderTree[key] == nil, isNew.insert(key).inserted {
+                    missing.append(NewNode(parent: parentNode, token: token, key: key))
+                }
+                return key
+            }
+            _ = addNodesOnQueue(state: state, missing)
+            return keys.map { $0.flatMap { state.decoderTree[$0] } ?? (-1, []) }
+        }
+    }
+
     public func piece(_ id: Int) -> String {
         queue.sync { [self] in
             guard let state = open, id >= 0, id < state.dictPieces.count else { return "" }
@@ -344,14 +381,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
             if let cached = state.wordMemo[memoKey] {
                 return cached
             }
-            let ids: [Int]
-            if let cachedIDs = state.wordIDsCache[word] {
-                ids = cachedIDs
-            } else {
-                let encoded = cutter.encodeDictIDs(word, dict: state.dictLookup, unkID: Self.dictUnkToken)
-                state.wordIDsCache[word] = encoded
-                ids = encoded
-            }
+            let ids = Self.pieces(of: word, state: state, cutter: cutter)
 
             var total = 0.0
             var cur = prefix
@@ -377,6 +407,49 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
             let result = (max(total, Self.wordFloor), cur)
             state.wordMemo[memoKey] = result
             return result
+        }
+    }
+
+    private static func pieces(of word: String, state: Open, cutter: SentencePieceCutter) -> [Int] {
+        if let known = state.wordIDsCache[word] { return known }
+        let encoded = cutter.encodeDictIDs(word, dict: state.dictLookup, unkID: dictUnkToken)
+        state.wordIDsCache[word] = encoded
+        return encoded
+    }
+
+    /// Every place in these sentences that `word(after:word:)` and `end(after:)` will
+    /// ask for, computed together.
+    public func expect(_ sentences: [[String]]) {
+        queue.sync { [self] in
+            guard let state = open,
+                  state.activeStop?.isAsked != true,
+                  ore_lips_frames(state.session) > 0,
+                  let cutter = state.cutter,
+                  !state.dictLookup.isEmpty
+            else { return }
+            let most = Int(ORE_LIPS_MAX_NEXT)
+            var fresh: [NewNode] = []
+            var places: [[Int]: Int] = [:]
+            for sentence in sentences {
+                var key: [Int] = [], parent = -1
+                for token in [Self.decoderStartToken] + sentence.flatMap({ Self.pieces(of: $0, state: state, cutter: cutter) }) {
+                    guard token >= 0, token < state.vocabSize else { break }
+                    key.append(token)
+                    if let known = state.decoderTree[key]?.node ?? places[key] {
+                        parent = known
+                        continue
+                    }
+                    if fresh.count == most {
+                        guard addNodesOnQueue(state: state, fresh) else { return }
+                        (fresh, places) = ([], [:])
+                    }
+                    let node = Int(ore_lips_next_node(state.session)) + fresh.count
+                    fresh.append(NewNode(parent: parent, token: token, key: key))
+                    places[key] = node
+                    parent = node
+                }
+            }
+            _ = addNodesOnQueue(state: state, fresh)
         }
     }
 
@@ -507,16 +580,29 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         return curEntry
     }
 
+    private struct NewNode {
+        /// A node there is, or one that stands before this one in the same call.
+        let parent: Int
+        let token: Int
+        let key: [Int]
+    }
+
     private func stepNodeOnQueue(
         state: Open,
         parentNode: Int,
         token: Int,
         key: [Int]
     ) -> (node: Int, logProbs: [Double])? {
-        let v = state.vocabSize
-        guard v > 0, token >= 0, token < v else { return nil }
+        guard addNodesOnQueue(state: state, [NewNode(parent: parentNode, token: token, key: key)]) else { return nil }
+        return state.decoderTree[key]
+    }
+
+    /// Computes these places of the decoder in one go. All of them or none.
+    private func addNodesOnQueue(state: Open, _ fresh: [NewNode]) -> Bool {
+        let vocab = state.vocabSize
+        guard vocab > 0, !fresh.isEmpty, fresh.allSatisfy({ $0.token >= 0 && $0.token < vocab }) else { return false }
         if let stop = state.activeStop {
-            if stop.isAsked { return nil }
+            if stop.isAsked { return false }
             installAbort(on: state.session, stop: stop)
         }
         defer {
@@ -524,22 +610,18 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
                 ore_lips_set_abort(state.session, nil, nil)
             }
         }
-        var logpFloat = Array<Float>(repeating: 0, count: v)
-        var outNode: Int32 = -1
-        let status = logpFloat.withUnsafeMutableBufferPointer { ptr in
-            ore_lips_next(state.session, Int32(parentNode), Int32(token), ptr.baseAddress, &outNode)
+        let parents = fresh.map { Int32($0.parent) }, tokens = fresh.map { Int32($0.token) }
+        var chances = [Float](repeating: 0, count: vocab * fresh.count)
+        var nodes = [Int32](repeating: -1, count: fresh.count)
+        let status = ore_lips_next_many(state.session, Int32(fresh.count), parents, tokens, &chances, &nodes)
+        if status == ORE_ERR_MEMORY { open = nil }
+        guard status == ORE_OK else { return false }
+        for (row, new) in fresh.enumerated() {
+            let node = Int(nodes[row])
+            state.decoderTree[new.key] = (node, chances[row * vocab ..< (row + 1) * vocab].map(Double.init))
+            state.nodeToKey[node] = new.key
         }
-        if status == ORE_ERR_MEMORY {
-            open = nil
-            return nil
-        }
-        guard status == ORE_OK, outNode >= 0 else { return nil }
-        let nodeID = Int(outNode)
-        let logProbs = logpFloat.map { Double($0) }
-        let entry = (node: nodeID, logProbs: logProbs)
-        state.decoderTree[key] = entry
-        state.nodeToKey[nodeID] = key
-        return entry
+        return true
     }
 
     private func opened() -> Open? {
@@ -611,6 +693,10 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
 
         var streamingGeneration: UInt64?
         var activeStop: Stop?
+
+        // What learned this person's lips: the part that was asked for last, and what the engine made of it.
+        private var personal: PersonalLips.Part?
+        private var learned: OpaquePointer?
 
         // Per-model word -> Fairseq token IDs cache (valid for model lifetime).
         var wordIDsCache: [String: [Int]] = [:]
@@ -695,8 +781,29 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         }
 
         deinit {
+            takeOff()
             ore_lips_close(session)
             ore_lips_model_close(model)
+        }
+
+        /// Reads with this part from now on, or as everybody does if there is none. One that is
+        /// broken or belongs to another reader is refused, once, until another takes its place.
+        func wear(_ part: PersonalLips.Part?) {
+            guard part != personal else { return }
+            takeOff()
+            personal = part
+            guard let part, part.isWhole(), let learned = ore_lips_learned_open(model, part.file.path, nil) else { return }
+            self.learned = learned
+            if ore_lips_wear(session, learned) != ORE_OK { takeOff() }
+        }
+
+        var isPersonal: Bool { learned != nil }
+
+        private func takeOff() {
+            guard let learned else { return }
+            ore_lips_wear(session, nil)
+            ore_lips_learned_close(learned)
+            self.learned = nil
         }
 
         func clearDecodeCache() {

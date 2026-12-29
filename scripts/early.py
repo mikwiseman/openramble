@@ -4,6 +4,7 @@
     early.py                    build, check and publish the commit that is checked out here
     early.py --try              everything but publishing
     early.py --from-nothing     first forget what was compiled for the versions before
+    early.py --rest-elsewhere   another Mac runs the tests that come afterwards
     early.py back early-153.1   put an older version out again, or v0.72.0
     early.py take-out 153.2     stop offering one
 
@@ -50,6 +51,8 @@ SPARKLE = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
 IMAGE = ROOT / "artifacts/dmg"
 ARCHIVE = ROOT / "artifacts/build/OpenRamble.xcarchive"
 SIGN_UPDATE = ROOT / "artifacts/early/packages/artifacts/sparkle/Sparkle/bin/sign_update"
+LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework"
+              "/Support/lsregister")
 HOME = Path.home() / ".openramble/early"
 FOLDER = HOME / "folder"
 # Two weights that git ignores; scripts/ci/proof.py has their names.
@@ -189,6 +192,13 @@ def hdiutil(*words: str) -> None:
             time.sleep(pause)
 
 
+def forget(app: Path) -> None:
+    """macOS remembers every app it saw, with the image it lay in. At the next login it can open that
+    image by itself and start the old app instead of the installed one."""
+    with suppress(OSError):  # No such program outside macOS.
+        subprocess.run([LSREGISTER, "-u", str(app.resolve())], capture_output=True)
+
+
 @contextmanager
 def app_in(image: Path):
     """The app inside a DMG."""
@@ -199,6 +209,7 @@ def app_in(image: Path):
         try:
             yield Path(folder) / "OpenRamble.app"
         finally:
+            forget(Path(folder) / "OpenRamble.app")
             try:
                 hdiutil("detach", folder)
             except Stop as trouble:  # Nobody writes into it, and no version should wait for that.
@@ -339,11 +350,14 @@ def take_out(number: str) -> None:
     wait_until(number, offered=False)
 
 
+THE_REST = "packages", "mac-core", "mac-app"
+
+
 def test_the_rest(number: str, sha: str) -> None:
     """Everything else, once it is out. Red takes it out again."""
     print("→ It is out. The rest of the tests run now", flush=True)
     try:
-        left = [part for part in ("packages", "mac-core", "mac-app")
+        left = [part for part in THE_REST
                 if said("python3", "scripts/ci/proof.py", "state", part, sha) != "green"]
         if left and subprocess.run(["./scripts/check.sh", *left], cwd=ROOT, env={**os.environ, **SETTINGS}).returncode:
             raise Stop("a test is red")
@@ -464,10 +478,12 @@ def check_finished(steps: Steps, image: Path, feed: str) -> str:
         signature = signed(image)
         with app_in(version_people_have(feed)) as old, app_in(image) as new:
             accepts(old, new, image, signature)
+    forget(ARCHIVE / "Products/Applications/OpenRamble.app")
+    forget(ROOT / "artifacts/early/derived/Build/Products/Release/OpenRamble.app")
     return signature
 
 
-def forward(trying: bool, say: str) -> None:
+def forward(trying: bool, say: str, rest_elsewhere: bool = False) -> None:
     sha, feed = ready()
     project = (ROOT / "apps/macos/project.yml").read_text()
     version = project_value("MARKETING_VERSION", project)
@@ -508,7 +524,12 @@ def forward(trying: bool, say: str) -> None:
         # Three times as large as the image, and nobody who updates waits for them.
         if not trying:
             add_symbols(number, next(Path(folder).glob("*.zip")))
-    if not trying:
+    if rest_elsewhere and not trying:
+        print("→ It is out. The rest of the tests is for another Mac:"
+              f"\n  ./scripts/check.sh {' '.join(THE_REST)}   on {sha}"
+              "\nIf one is red there, it leaves the feed with:"
+              f"\n  ./scripts/early.py take-out {number}")
+    elif not trying:
         test_the_rest(number, sha)
         print("Everything else is green too.")
 
@@ -571,11 +592,12 @@ def main(words: list[str]) -> int:
         parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
         parser.add_argument("--try", dest="trying", action="store_true", help="build and check, publish nothing")
         parser.add_argument("--from-nothing", action="store_true", help="compile everything again")
+        parser.add_argument("--rest-elsewhere", action="store_true", help="leave the tests that come afterwards to another Mac")
         parser.add_argument("--say", default="", help="what is new in this one, before the notes of the version")
         asked = parser.parse_args(words)
         one_at_a_time()
         go_on_in_the_folder(words, asked.from_nothing)
-        forward(asked.trying, asked.say)
+        forward(asked.trying, asked.say, asked.rest_elsewhere)
     return 0
 
 

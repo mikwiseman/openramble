@@ -238,7 +238,7 @@ final class GameRunner: GameRunning {
         let set = whisperSets[whisperSet]
         let previous = whisperView?.lines.first { $0.delivery == .whispered }?.understood?.filter { $0 }.count
         guard let pair = WhisperPair(set: set, previousMatches: previous), isMicrophoneFree() else { return }
-        if !isOnFront { leave() }
+        if !isOnFront { end() }
         runID &+= 1
         round = .whisper
         oneLine = pair
@@ -262,7 +262,7 @@ final class GameRunner: GameRunning {
             guard !stories.isEmpty else { return }
             let targetStory = isNextSet ? (story + 1) % stories.count : story
             if isNextSet {
-                leave()
+                end()
                 story = targetStory
             }
             runID &+= 1
@@ -272,7 +272,7 @@ final class GameRunner: GameRunning {
             guard !whisperSets.isEmpty else { return }
             let targetSet = isNextSet ? (whisperSet + 1) % whisperSets.count : whisperSet
             if isNextSet {
-                leave()
+                end()
                 round = .whisper
                 whisperSet = targetSet
             }
@@ -285,7 +285,7 @@ final class GameRunner: GameRunning {
             guard !twoSets.isEmpty else { return }
             let targetSet = isNextSet ? (twoSet + 1) % twoSets.count : twoSet
             if isNextSet {
-                leave()
+                end()
                 round = .twoLanguages
                 twoSet = targetSet
             }
@@ -366,13 +366,19 @@ final class GameRunner: GameRunning {
     }
 
     func leave() {
+        end()
+        onLeave?()
+    }
+
+    /// This run is over. Another one may follow it on the same page, and then
+    /// the game isn't left.
+    private func end() {
         output.stop()
         runID &+= 1
         stopMicrophone()
         writeTask?.cancel()
         writeTask = nil
         clearRunState()
-        onLeave?()
         story = Self.savedStoryIndex(in: defaults, key: storyKey, count: stories.count)
     }
 

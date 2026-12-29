@@ -401,7 +401,7 @@ struct GamePage: View {
     }
 
     /// What Ramble wrote over the goose, and under it what it would have
-    /// written without knowing the voice, matching `InTheCafe` in `VoicePage`.
+    /// written without knowing the voice.
     private func gooseBlock(_ goose: GameScreen.Goose) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: say(goose.withLabel))

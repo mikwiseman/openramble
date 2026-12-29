@@ -780,6 +780,7 @@
 "Also read my lips" = "Aqra xufftejja wkoll";
 "Camera pictures stay in memory on this Mac and are never saved." = "L-istampi tal-kamera jibqgħu fil-memorja fuq dan il-Mac u qatt ma jiġu ssejvjati.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble iħares lejn il-ħalq quddiem il-Mac, ikun ta’ min ikun.";
+"Your last whisper was written without your lips. This Mac was too busy." = "L-aħħar tpespisa tiegħek inkitbet mingħajr xufftejk. Dan il-Mac kien okkupat wisq.";
 "Extra models" = "Mudelli addizzjonali";
 "Missing: %@" = "Mudelli neqsin: %@";
 "sound cleaner" = "tindif tal-ħoss";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Il-vuċi tiegħek ġiet salvata. Tista’ żżid it-tpespis tiegħek aktar tard fl-Issettjar.";
 "Your whisper isn’t taught yet." = "It-tpespis tiegħek għadu mhux mgħallem.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble għadu ma jagħrafx it-tpespis tiegħek. Ir-reġistrazzjoni tiegħek tinsab fl-Istorja.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble jista' jitgħallem it-tpespis tiegħek minn din ir-reġistrazzjoni. Kollox jibqa' fuq dan il-Mac.";
+"Learn it from this one" = "Tgħallmu minn din";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Qed tpespes? Ramble jagħmel inqas żbalji meta jkun jaf it-tpespis tiegħek.";
 
 /* DraftHoldRule */

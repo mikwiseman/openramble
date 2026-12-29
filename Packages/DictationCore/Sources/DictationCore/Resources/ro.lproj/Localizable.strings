@@ -780,6 +780,7 @@
 "Also read my lips" = "Citiți și pe buzele mele";
 "Camera pictures stay in memory on this Mac and are never saved." = "Imaginile camerei rămân în memorie pe acest Mac și nu sunt salvate niciodată.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble urmărește gura din fața Macului, oricui i-ar aparține.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Ultima dvs. șoaptă a fost scrisă fără buzele dvs. Acest Mac era prea ocupat.";
 "Extra models" = "Modele suplimentare";
 "Missing: %@" = "Lipsă: %@";
 "sound cleaner" = "curățarea sunetului";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Vocea dvs. este salvată. Puteți adăuga șoapta mai târziu din Configurări.";
 "Your whisper isn’t taught yet." = "Șoapta dvs. nu este încă învățată.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble nu vă cunoaște încă șoapta. Înregistrarea dvs. este în Istoric.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble vă poate învăța șoapta din această înregistrare. Totul rămâne pe acest Mac.";
+"Learn it from this one" = "Învaț-o din aceasta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Șoptiți? Ramble greșește mai rar după ce vă cunoaște șoapta.";
 
 /* DraftHoldRule */

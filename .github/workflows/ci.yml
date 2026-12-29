@@ -801,7 +801,7 @@ jobs:
         run: ./scripts/check-long-functions.py
 
       - name: Check what decides which tests run
-        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_mac_tests scripts.tests.test_early scripts.tests.test_rust_licenses
+        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_early scripts.tests.test_private_copy scripts.tests.test_swap_in scripts.tests.test_mac_tests scripts.tests.test_rust_licenses
 
   # The Intel half of the universal app, built and run where it will run.
   #

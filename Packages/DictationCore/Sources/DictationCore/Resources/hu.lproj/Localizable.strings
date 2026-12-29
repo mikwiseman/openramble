@@ -780,6 +780,7 @@
 "Also read my lips" = "Szájról olvasás is";
 "Camera pictures stay in memory on this Mac and are never saved." = "A kamera képei ezen a Macen a memóriában maradnak, és soha nem kerülnek mentésre.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "A Ramble a Mac előtti szájat figyeli, bárkié is legyen.";
+"Your last whisper was written without your lips. This Mac was too busy." = "A legutóbbi suttogása az ajkai nélkül lett leírva. Ez a Mac túl elfoglalt volt.";
 "Extra models" = "Kiegészítő modellek";
 "Missing: %@" = "Hiányzik: %@";
 "sound cleaner" = "hangtisztítás";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "A hangja el van mentve. A suttogását később a Beállításokban adhatja hozzá.";
 "Your whisper isn’t taught yet." = "A suttogása még nincs betanítva.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "A Ramble még nem ismeri a suttogását. A felvétele az Előzményekben van.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "A Ramble ebből a felvételből megtanulhatja a suttogását. Minden ezen a Macen marad.";
+"Learn it from this one" = "Tanulja meg ebből";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Suttog? A Ramble kevesebbet hibázik, ha már ismeri a suttogását.";
 
 /* DraftHoldRule */

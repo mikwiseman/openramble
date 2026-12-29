@@ -780,6 +780,7 @@
 "Also read my lips" = "Skaityti ir iš lūpų";
 "Camera pictures stay in memory on this Mac and are never saved." = "Kameros vaizdai lieka atmintyje šiame Mac ir niekada neišsaugomi.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble stebi burną priešais Mac, kad ir kieno ji būtų.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Paskutinis jūsų šnabždesys užrašytas be lūpų. Šis „Mac“ buvo per daug užimtas.";
 "Extra models" = "Papildomi modeliai";
 "Missing: %@" = "Trūksta: %@";
 "sound cleaner" = "garso valymas";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Jūsų balsas išsaugotas. Šnabždesį galėsite pridėti vėliau Nustatymuose.";
 "Your whisper isn’t taught yet." = "Jūsų šnabždesys dar neišmokytas.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble dar nepažįsta jūsų šnabždesio. Jūsų įrašas yra Istorijoje.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble gali išmokti jūsų šnabždesį iš šio įrašo. Viskas lieka šiame Mac.";
+"Learn it from this one" = "Išmokti iš šio įrašo";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šnabždate? Ramble rečiau klysta, kai pažįsta jūsų šnabždesį.";
 
 /* DraftHoldRule */

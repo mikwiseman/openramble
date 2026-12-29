@@ -18,8 +18,9 @@ struct HomePage: View {
         let isTaking = state.dictationState != .idle
         GeometryReader { place in
             let sheet = place.size.height
+            let news = state.whatsNewOffer
             let showsWhatsNew = WhatsNew.cardVisible(
-                isOffered: state.showsWhatsNewCard,
+                isOffered: news != nil,
                 isTaking: isTaking,
                 isRecording: state.meetingState != .idle,
                 needsHelp: need != nil
@@ -30,8 +31,8 @@ struct HomePage: View {
                     VStack(alignment: .leading, spacing: 0) {
                         HomeSentence(state: state, window: window, microphones: microphones)
                         UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
-                        if showsWhatsNew {
-                            WhatsNewCard(state: state, window: window)
+                        if showsWhatsNew, let news {
+                            WhatsNewCard(state: state, window: window, offer: news)
                                 .padding(.top, 24)
                                 .transition(.opacity)
                         }
@@ -77,9 +78,7 @@ struct HomePage: View {
         .animation(still ? nil : Bauspiel.Motion.move, value: need)
         .animation(still ? nil : Bauspiel.Motion.move, value: state.showsWhatsNewCard)
         .background { NeedWatch(state: state, need: $need) }
-        .onAppear { microphones.start(for: state) }
-        .onDisappear { microphones.stop() }
-        .onChange(of: state.inputDeviceUID) { microphones.ask() }
+        .watches(microphones, of: state)
     }
 }
 
@@ -94,26 +93,41 @@ private struct UnderSentence: View {
     let isTaking: Bool
     /// A dictation heard nothing, and why that may be.
     @State private var silence: String?
+    /// The microphone stood low, and a click helps.
+    @State private var isTooQuiet = false
     @State private var hasWords = false
 
     var body: some View {
         let showsWords = isTaking && hasWords
         ZStack(alignment: .topLeading) {
-            UnderLine(words: whileTaking, problem: microphones.missing ?? silence)
-                .opacity(showsWords ? 0 : 1)
-                .accessibilityHidden(showsWords)
+            VStack(alignment: .leading, spacing: 14) {
+                UnderLine(words: whileTaking, problem: microphones.missing ?? silence)
+                if isTooQuiet {
+                    Button(MicrophoneLevel.turnUpTitle) { microphones.turnUp() }.buttonStyle(.pill)
+                }
+            }
+            .opacity(showsWords ? 0 : 1)
+            .accessibilityHidden(showsWords)
             if isTaking, let take = state.shownTake {
                 WordsAsTheyCome(state: state, take: take, hasWords: $hasWords)
             }
         }
         .onChange(of: state.lastNotice) { _, notice in
-            silence = notice?.reason == .silentInput ? notice?.message : nil
+            isTooQuiet = notice?.offersLouderMicrophone == true
+            silence = isTooQuiet || notice?.reason == .silentInput ? notice?.message : nil
         }
+        // Turned up, here or in the Mac's settings: there is nothing to say any more.
+        .onChange(of: microphones.isLow) { _, isLow in if !isLow, isTooQuiet { forget() } }
         // Words arrived: the microphone hears again. Another silent dictation
         // says nothing new, so it may not take the line away.
-        .onChange(of: state.rambleStats.totalWords) { silence = nil }
-        .onChange(of: state.inputDeviceUID) { silence = nil }
+        .onChange(of: state.rambleStats.totalWords) { forget() }
+        .onChange(of: state.inputDeviceUID) { forget() }
         .onChange(of: isTaking) { hasWords = false }
+    }
+
+    private func forget() {
+        silence = nil
+        isTooQuiet = false
     }
 
     private var whileTaking: String? {

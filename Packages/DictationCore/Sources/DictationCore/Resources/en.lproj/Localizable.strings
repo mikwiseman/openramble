@@ -780,6 +780,7 @@
 "Also read my lips" = "Also read my lips";
 "Camera pictures stay in memory on this Mac and are never saved." = "Camera pictures stay in memory on this Mac and are never saved.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble watches the mouth in front of the Mac, whoever it belongs to.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Your last whisper was written without your lips. This Mac was too busy.";
 "Extra models" = "Extra models";
 "Missing: %@" = "Missing: %@";
 "sound cleaner" = "sound cleaner";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Your voice is saved. You can add your whisper later in Settings.";
 "Your whisper isn’t taught yet." = "Your whisper isn’t taught yet.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble doesn’t know your whisper yet. Your recording is in History.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble can learn your whisper from this one. It stays on this Mac.";
+"Learn it from this one" = "Learn it from this one";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Whispering? Ramble makes fewer mistakes once it knows your whisper.";
 
 /* DraftHoldRule */

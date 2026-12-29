@@ -32,6 +32,23 @@ final class AppPathsTests: XCTestCase {
         XCTAssertTrue(try paths.models().path.hasPrefix(support.path))
     }
 
+    func testAskingWhetherToShowLipsCannotMigrateOrCreateSupport() throws {
+        let legacy = root.appending(path: ["Wai", "Dictation"].joined(), directoryHint: .isDirectory)
+        let support = root.appending(path: "OpenRamble", directoryHint: .isDirectory)
+        let fm = FileManager.default
+        let name = "LipReader/lips.gguf"
+        XCTAssertNil(paths.installedModel(at: name))
+        XCTAssertFalse(fm.fileExists(atPath: support.path))
+        let file = legacy.appending(path: "Models/" + name)
+        try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data([1]).write(to: file)
+        XCTAssertNil(paths.installedModel(at: name))
+        XCTAssertTrue(fm.fileExists(atPath: file.path))
+        XCTAssertFalse(fm.fileExists(atPath: support.path))
+        _ = try paths.support()
+        XCTAssertEqual(paths.installedModel(at: name), support.appending(path: "Models/" + name).path)
+    }
+
     func testScenario002() throws {
         // Active recording, recovery audio and model do not overlap.
         let directories = [
@@ -65,6 +82,34 @@ final class AppPathsTests: XCTestCase {
         let named = try XCTUnwrap(ProcessInfo.processInfo.environment["OPENRAMBLE_SUPPORT_ROOT"])
         XCTAssertTrue(AppPaths.standard().diagnosticEvents.path.hasPrefix(named))
         XCTAssertFalse(named.hasPrefix(URL.libraryDirectory.path))
+    }
+
+    /// A private copy never reads or writes what belongs to the installed Ramble.
+    func testAPrivateCopyKeepsEverythingInAFolderOfItsOwn() throws {
+        let installed = AppPaths(root: AppPaths.root(in: root, ownFolder: nil))
+        XCTAssertEqual(try installed.support().path, try paths.support().path)
+        XCTAssertEqual(AppPaths.root(in: root, ownFolder: ""), root)
+
+        let copy = try AppPaths(root: AppPaths.root(in: root, ownFolder: "Ramble Lips")).support()
+        XCTAssertEqual(copy.path, root.appending(path: "Ramble Lips/OpenRamble").path)
+        XCTAssertFalse(copy.path.hasPrefix(try installed.support().path))
+    }
+
+    /// `openramble listen` starts a take in the installed one only.
+    func testAPrivateCopyHasWordsOfItsOwnForTheCommandLine() {
+        let notice = LocalNotice.listenRequest
+        XCTAssertEqual(Notification.Name.said(notice, by: nil).rawValue, notice)
+        XCTAssertNotEqual(Notification.Name.said(notice, by: "Ramble Lips").rawValue, notice)
+    }
+
+    /// The command and the plugin work for the installed one: nobody may take them over from there.
+    func testAPrivateCopyDoesNotOfferTheCommandOrThePlugin() {
+        for setting in Setting.allCases {
+            let isOffered = setting.isShown(showsForgetLips: true, hasAudioProcesses: true, ownFolder: "Ramble Lips")
+            XCTAssertEqual(isOffered, setting != .aiApps && setting != .commandLine, "\(setting)")
+            XCTAssertTrue(setting.isShown(showsForgetLips: true, hasAudioProcesses: true, ownFolder: nil))
+        }
+        XCTAssertEqual(Setting.matching(L10n.tr("Integrations")), [.aiApps, .commandLine], "the installed one has them")
     }
 
     func testLegacySupportDirectoryIsMigrated() throws {

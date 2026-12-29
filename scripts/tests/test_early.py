@@ -1,5 +1,6 @@
 """The feed with two channels, and the numbers of early versions."""
 import importlib.util
+import io
 import json
 import os
 import plistlib
@@ -193,6 +194,15 @@ class AnImage(unittest.TestCase):
                 self.assertTrue(app.exists())
         return asked
 
+    def test_macos_forgets_the_app_before_the_image_closes(self):
+        # Otherwise it opens the image by itself later, and starts that app instead of the installed one.
+        def forget(app):
+            self.assertTrue(app.exists())
+            self.forgotten = app
+        with mock.patch.object(early, "forget", forget):
+            self.opened({})
+        self.assertEqual(self.forgotten, self.place / "OpenRamble.app")
+
     def test_a_busy_one_is_asked_again(self):
         self.assertEqual(self.opened({"attach": 1, "detach": 3}), ["attach"] * 2 + ["detach"] * 4)
         self.assertFalse(self.place.exists())
@@ -339,7 +349,7 @@ class TheWay(unittest.TestCase):
 
     def run_it(self, *words):
         with mock.patch.dict(os.environ, {f"GIT_{who}_{what}": "t@example.org" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}), \
-             mock.patch("sys.stdout"):
+             mock.patch("sys.stdout", new_callable=io.StringIO) as self.told:
             return early.main(list(words))
 
     def test_it_goes_out_and_the_rest_is_tested_afterwards(self):
@@ -384,6 +394,11 @@ class TheWay(unittest.TestCase):
         self.assertEqual(built, ["build-ffi.sh", "build-cohere-ear.sh", "build-dmg.sh"])
         self.assertIn("with it: 1", self.ran())
 
+    def test_macos_forgets_what_was_built_here(self):
+        with mock.patch.object(early, "forget") as forget:
+            self.run_it("--try")
+        self.assertEqual({call.args[0].relative_to(self.root).parts[1] for call in forget.mock_calls}, {"build", "early"})
+
     def test_trying_publishes_nothing(self):
         self.run_it("--try")
         self.assertEqual(self.offered(), [("153", None)])
@@ -411,6 +426,18 @@ class TheWay(unittest.TestCase):
         self.red("check.sh")
         with self.assertRaisesRegex(early.Stop, "153.1 is no longer offered"):
             self.run_it()
+        self.assertEqual(self.offered(), [("153", None)])
+
+    def test_the_rest_can_be_tested_on_another_mac(self):
+        self.run_it("--rest-elsewhere")
+        self.assertEqual(self.offered(), [("153", None), ("153.1", "early")])
+        self.assertFalse([line for line in self.ran() if line.startswith("check.sh")])
+        # Whoever tests it there has to know which commit, and what to do when it is red.
+        self.assertIn(f"./scripts/check.sh packages mac-core mac-app   on {self.git('rev-parse', 'feature')}", self.told.getvalue())
+        self.assertIn("./scripts/early.py take-out 153.1", self.told.getvalue())
+        self.assertNotIn("green too", self.told.getvalue())
+        # Red there: this takes it back here.
+        self.run_it("take-out", "153.1")
         self.assertEqual(self.offered(), [("153", None)])
 
     def test_a_red_one_ends_the_others_with_all_they_started(self):

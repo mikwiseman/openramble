@@ -117,6 +117,9 @@ extension AppState {
 
             var lastVoicedAt = Date()
             var piece = VoiceLockLessonPiece()
+            // After the first refusal the lesson takes the best whisper there is, so that
+            // nobody stays at nothing.
+            var again = false
 
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(60))
@@ -150,7 +153,7 @@ extension AppState {
                 let (stats, signs) = await Task.detached(priority: .userInitiated) {
                     (
                         VoiceLockGate.analyzeAudio(samples: chunk),
-                        mode == .whispered ? VoiceLockGate.whisperSigns(samples: chunk) : nil
+                        mode == .whispered ? VoiceLockGate.lessonSigns(samples: chunk) : nil
                     )
                 }.value
                 guard !Task.isCancelled else { break }
@@ -163,7 +166,7 @@ extension AppState {
                 }
 
                 if let rejection = gate.diagnoseExtraMarkCandidate(
-                    mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile
+                    mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile, again: again
                 ) {
                     switch rejection {
                     case .tooShort:
@@ -174,6 +177,7 @@ extension AppState {
                     case .anotherVoice: feedback = .anotherVoice
                     case .notAWhisper: feedback = .notAWhisper
                     }
+                    again = true
                     piece.beginAnew()
                     hearAgain()
                     continue
@@ -192,7 +196,8 @@ extension AppState {
                     pending: pending,
                     embedding: embedding,
                     stats: stats.readAloud(seconds: Double(chunk.count) / 16_000),
-                    signs: signs
+                    signs: signs,
+                    again: again
                 ) {
                 case let .success(result):
                     pending = result.pending
@@ -214,6 +219,7 @@ extension AppState {
                         return
                     }
                 case let .failure(reason):
+                    again = true
                     hearAgain()
                     switch reason {
                     case .tooShort: break
@@ -241,7 +247,7 @@ extension AppState {
 
     /// Writes only this microphone's profile, preserving every other microphone.
     @discardableResult
-    private func saveExtraVoiceMark(_ profile: VoiceLockProfile) -> Bool {
+    func saveExtraVoiceMark(_ profile: VoiceLockProfile) -> Bool {
         let key = VoiceLockProfileStore.deviceKey(for: profile.enrolledDeviceUID)
         do {
             try voiceLockStore?.save(profile)

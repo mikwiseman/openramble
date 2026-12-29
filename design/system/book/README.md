@@ -20,7 +20,7 @@ Everything a person can do is one of five things, and each looks like only one o
 | Go somewhere | A row | `SideList` |
 | Look at it another way | A text tab | `TextTabs` |
 
-There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, steppers, chips, toolbars, accordions, or links in the middle of a text. What seems to need one is an underlined word with a menu, or is not needed.
+There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, steppers, chips, toolbars, accordions, or links in the middle of a text. What seems to need one is an underlined word with a menu, or is not needed. The one slider is the level of the microphone (Mac): it is the Mac's own control, and stands where a person whispers.
 
 ## Where things stand
 
@@ -66,6 +66,15 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 - Nothing moves at rest: no pulse, no shimmer, no loop. Only where a page waits for a voice a light breeze goes through the reeds.
 - With Reduce Motion everything is where it ends up, or fades. The reeds stand still, and the sun says how loud it is.
 
+## The first minutes
+
+- They are played, not read. A scene asks for one thing, and the field at the foot answers. No page lists features, and none only explains.
+- One line says what to do, and one says what it was. The next press stands in one place through all of it, with Skip beside it, in front of the reeds and never behind them.
+- macOS is asked for a permission in the scene that needs it. What waits for the speech model comes later, and nobody watches a download.
+- Words that nobody wanted go with the wind: they lift, fly off the way the line is read, and the others move together (`WindWords`). It is how Voice Lock and a change of mind are shown, everywhere.
+- Drawn guests may talk. The sun and the wind of a voice are only ever real, so wind that nobody spoke has no sun.
+- **Show me around** plays it again and changes nothing.
+
 ## Signs
 
 - Two cuts from one hand: **Reed Line** for controls, **Reed Solid** for play, pause, a state, and everything at 16. See `Signs`.
@@ -82,7 +91,7 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 
 ## Never
 
-- A second window, a wizard, a tour, a tooltip that teaches, a banner, a "New" badge, a dot that wants to be clicked.
+- A second window, a wizard, a tour of arrows and bubbles, a tooltip that teaches, a banner, a "New" badge, a dot that wants to be clicked.
 - A dashboard: tiles of numbers, axes, rings, percentages of a goal.
 - Glass under words, glass on glass, gradients behind text, blurred decoration.
 - Something that looks as if it can be pressed and cannot.

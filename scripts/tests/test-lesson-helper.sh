@@ -59,6 +59,7 @@ stub xcodebuild <<'EOF_STUB'
 work="" packages="" action="$1"
 schemes="${STUB_SCHEMES:-LessonHelper-Package ramble-lessons}"
 if [[ "$action" == "-list" ]]; then
+  [[ " $* " != *" -derivedDataPath "* ]] || { echo "xcodebuild: error: -derivedDataPath needs a scheme" >&2; exit 64; }
   printf 'Information about workspace "LessonHelper":\n    Schemes:\n'
   printf '        %s\n' $schemes
   exit 0

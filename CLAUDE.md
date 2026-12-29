@@ -122,12 +122,15 @@ the public privacy description in `README.md` if this boundary ever changes.
 - `Packages/VoiceLessons` decides everything about "Learn my voice" and does
   none of it: which dictations teach and which only test, when a lesson may
   run, what counts as a mistake, whether a taught version stays, and the words
-  between the app and the helper (`LessonJob`, `LessonMessage`). Pure, no
+  between the app and the helper (`LessonJob`, `LessonMessage`), and the same for
+  a lesson of the lips (`LipLessonJob`, `EyeNumbers`, `LipLessonChooser`), which
+  the app doesn't offer yet; see `docs/lip-lessons.md`. Pure, no
   dependencies, tested on Linux too.
 - `Packages/LessonHelper` is `ramble-lessons`, which gives the lesson: MLX
   Swift, Swift 6.3, Apple silicon only, and a process of its own, so that a
   fault or its 4 GB of memory never touch a dictation. It takes its job on
-  standard input and answers on standard output. The app does not depend on it
+  standard input and answers on standard output; `--lips` takes a `LipLessonJob`
+  and gives a part for the lip reader. The app does not depend on it
   and offers lessons only if it finds it in `Contents/MacOS`.
   `./scripts/build-lesson-helper.sh` builds it, `scripts/build-dmg.sh` puts it
   into the image, and on Linux

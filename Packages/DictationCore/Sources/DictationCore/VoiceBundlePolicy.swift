@@ -17,6 +17,8 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
     case otherRussianHelper
     /// Camera lip-reading hints, adaptation form, and sync weights (~12 MB).
     case lips
+    /// What "Also read my lips" reads a whisper with: FLARE (`lips.gguf`, ~430 MB).
+    case lipReader
 
     public var id: Self { self }
 
@@ -25,7 +27,7 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
         switch self {
         case .englishHelper: .english
         case .russianHelper, .otherRussianHelper: .russian
-        case .cleaner, .lips: nil
+        case .cleaner, .lips, .lipReader: nil
         }
     }
 
@@ -37,9 +39,10 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
         }
     }
 
-    /// Whether this item needs Apple silicon with at least 16 GB of memory.
+    /// Whether this item needs Apple silicon with at least 16 GB of memory. The
+    /// lip reader only takes part beside the English model.
     public var requiresLanguageHelperHardware: Bool {
-        language != nil
+        language != nil || self == .lipReader
     }
 
     /// Whether an Intel Mac is not offered this item. There the sound cleaner
@@ -47,11 +50,6 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
     /// for it and still be written without it.
     public var requiresAppleSilicon: Bool {
         self == .cleaner || requiresLanguageHelperHardware
-    }
-
-    /// Whether this item is only wanted when the person turns on the camera row.
-    public var requiresCameraChoice: Bool {
-        self == .lips
     }
 }
 
@@ -103,7 +101,7 @@ public struct VoiceBundlePlan: Sendable, Equatable {
             items.append(.cleaner)
         }
         if readsMyLips {
-            items.append(.lips)
+            items.append(.lipReader)
         }
         self.wanted = items
     }
@@ -121,15 +119,13 @@ public struct VoiceBundlePlan: Sendable, Equatable {
     private init(wanted: [VoiceBundleItem]) { self.wanted = wanted }
 
     /// Leaves out what this Mac doesn't have and nobody can download yet, so
-    /// that no row names a file without a way to get it. The camera's file
-    /// stays: it is wanted only where the person switched the camera on, and
-    /// then they should know what is missing.
+    /// that no row names a file without a way to get it, and none takes the
+    /// button for the others away. The row of the lips says by itself that
+    /// their reader is missing.
     public func obtainable(
         states: [VoiceBundleItem: VoiceBundleItemState], canDownload: [VoiceBundleItem: Bool]
     ) -> VoiceBundlePlan {
-        VoiceBundlePlan(wanted: wanted.filter {
-            $0.requiresCameraChoice || $0.isObtainable(states: states, canDownload: canDownload)
-        })
+        VoiceBundlePlan(wanted: wanted.filter { $0.isObtainable(states: states, canDownload: canDownload) })
     }
 }
 
@@ -204,6 +200,11 @@ public struct VoiceBundleSummary: Sendable, Equatable {
     public let missingBytes: Int64
     public let downloadableMissingItems: [VoiceBundleItem]
     public let removableItems: [VoiceBundleItem]
+    /// Whether some of the removable ones work. The others only take up room:
+    /// they are damaged, or left over from another version of Ramble.
+    public let someRemovableWorks: Bool
+    /// Whether all of the removable ones could be downloaded again.
+    public let removableComesBack: Bool
     public let removableBytes: Int64
     public let phase: Phase
 
@@ -272,7 +273,8 @@ public struct VoiceBundleSummary: Sendable, Equatable {
         isBatchVerifying: Bool = false,
         isBatchDeleting: Bool = false,
         removalFailure: String? = nil,
-        batchFailure: String? = nil
+        batchFailure: String? = nil,
+        leftovers: Set<VoiceBundleItem> = []
     ) -> VoiceBundleSummary {
         let wanted = plan.wanted
         let missing = wanted.filter { !(states[$0]?.isReady ?? false) }
@@ -282,8 +284,8 @@ public struct VoiceBundleSummary: Sendable, Equatable {
         let removable = VoiceBundleItem.allCases.filter { item in
             switch states[item] {
             case .ready(true): return true
-            case .repairRequired: return canDownload[item] == true
-            default: return false
+            case .repairRequired where canDownload[item] == true: return true
+            default: return leftovers.contains(item)
             }
         }
         let removableBytes = removable.reduce(Int64(0)) { $0 + max(0, byteCounts[$1] ?? 0) }
@@ -320,6 +322,8 @@ public struct VoiceBundleSummary: Sendable, Equatable {
             missingBytes: missingBytes,
             downloadableMissingItems: downloadableMissing,
             removableItems: removable,
+            someRemovableWorks: !removable.allSatisfy(leftovers.contains),
+            removableComesBack: removable.allSatisfy { canDownload[$0] == true },
             removableBytes: removableBytes,
             phase: phase
         )

@@ -19,8 +19,11 @@
 set -euo pipefail
 app="${1:?usage: open-in-an-empty-home.sh /path/OpenRamble.app [seconds]}"
 seconds="${2:-12}"
-program="$app/Contents/MacOS/$(basename "$app" .app)"
-[[ -x "$program" ]] || { echo "No program at $program" >&2; exit 64; }
+# A private copy (scripts/private-copy.py) has another name than its program, and a folder of its own.
+said_of() { plutil -extract "$1" raw -o - "$app/Contents/Info.plist" 2>/dev/null || true; }
+program="$app/Contents/MacOS/$(said_of CFBundleExecutable)"
+own=$(said_of RambleOwnFolder)
+[[ -f "$program" && -x "$program" ]] || { echo "No program at $program" >&2; exit 64; }
 
 home=$(cd "$(mktemp -d)" && pwd -P)
 opened=""
@@ -90,7 +93,7 @@ for ((second = 0; second < seconds; second++)); do
     exit 1
   fi
 done
-if [[ ! -d "$home/Library/Application Support/OpenRamble" ]]; then
+if [[ ! -d "$home/Library/Application Support/${own:+$own/}OpenRamble" ]]; then
   echo "The app runs, but it made no library in its new home. It did not really start:" >&2
   tail -20 "$home/said.txt" >&2
   exit 1

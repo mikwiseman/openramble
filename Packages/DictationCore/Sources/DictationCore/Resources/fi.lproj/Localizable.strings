@@ -780,6 +780,7 @@
 "Also read my lips" = "Lue myös huuliltani";
 "Camera pictures stay in memory on this Mac and are never saved." = "Kameran kuvat pysyvät tämän Macin muistissa, eikä niitä koskaan tallenneta.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble katsoo Macin edessä olevaa suuta, kenen tahansa se onkin.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Viimeisin kuiskauksesi kirjoitettiin ilman huuliasi. Tämä Mac oli liian kiireinen.";
 "Extra models" = "Lisämallit";
 "Missing: %@" = "Puuttuu: %@";
 "sound cleaner" = "äänen siistiminen";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Äänesi on tallennettu. Voit lisätä kuiskauksesi myöhemmin asetuksissa.";
 "Your whisper isn’t taught yet." = "Kuiskaustasi ei ole vielä opetettu.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ei vielä tunne kuiskaustasi. Tallenteesi on Historiassa.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble voi oppia kuiskauksesi tästä tallenteesta. Kaikki pysyy tällä Macilla.";
+"Learn it from this one" = "Opi tästä tallenteesta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Kuiskaatko? Ramble tekee vähemmän virheitä, kun se tuntee kuiskauksesi.";
 
 /* DraftHoldRule */

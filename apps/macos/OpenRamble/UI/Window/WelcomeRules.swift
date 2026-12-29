@@ -5,6 +5,9 @@ import LocalASR
 
 /// Which beat of first-start onboarding `WelcomePage` is showing.
 enum WelcomeStage: Equatable, Sendable {
+    /// The walk around Ramble, one thing at a time: `AroundPage`.
+    case around
+    /// Everything it needs, as a list.
     case setup
     case tryIt
 }
@@ -204,6 +207,18 @@ enum WelcomeExit: Equatable {
     }
 }
 
+/// What the pad asks for.
+enum WelcomeDare: Equatable, Sendable {
+    /// The first sentence.
+    case speak
+    /// A sentence that takes something back halfway.
+    case changeYourMind
+    /// A sentence that lets the goose sleep.
+    case whisper
+    /// A whisper beside the next table, with the camera on.
+    case lips
+}
+
 /// Pure rules for the live first-sentence Try-It beat inside onboarding.
 enum WelcomeTrialRules {
     enum Mode: Equatable, Sendable {
@@ -248,6 +263,76 @@ enum WelcomeTrialRules {
             return L10n.mac("Hold the key, say a sentence, and let go. Your words appear below.")
         case .voiceNote:
             return L10n.mac("Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime.")
+        }
+    }
+
+    /// The same on the walk, where the next scene waits: it says what there is
+    /// to know, and no more.
+    static func leadOnTheWalk(
+        _ dare: WelcomeDare,
+        mode: Mode,
+        hasSentence: Bool,
+        isFollowed: Bool,
+        isGooseAwake: Bool = false,
+        lips: LipsTold? = nil,
+        dictationState: DictationState,
+        isHandsFree: Bool,
+        hotkeyInSentence: String,
+        hotkeyShort: String
+    ) -> String {
+        if let live = HomeWords.whileTaking(dictationState, isHandsFree: isHandsFree, key: hotkeyInSentence) {
+            return live
+        }
+        switch dare {
+        case .whisper:
+            guard hasSentence else { return L10n.mac("Whispering needs no button of its own. You dictate as always.") }
+            return isGooseAwake
+                ? L10n.mac("That woke the goose. Once more, softer.")
+                : L10n.mac("The goose sleeps on. Whisper like this in any app.")
+        case .lips:
+            switch hasSentence ? lips : nil {
+            case .brought: return L10n.mac("The underlined words came from your lips.")
+            case .tookAway: return L10n.mac("Your lips sent some words away.")
+            case .nothing: return L10n.mac("Your lips changed nothing this time.")
+            case .notRead: return L10n.mac("Written without your lips. Face the screen, turn the sound up, and once more.")
+            case .notWhispered: return L10n.mac("Ramble heard a voice and no whisper. Once more, softer.")
+            case nil:
+                return L10n.mac(
+                    "Hold %@ and whisper. The next table talks along.", HomeWords.key(hotkeyShort, isFirst: false)
+                )
+            }
+        case .speak:
+            if hasSentence, mode == .dictation {
+                return L10n.mac("Your words land at the cursor, in any app. Press twice to talk with your hands free.")
+            }
+            return lead(
+                mode: mode, hasSentence: hasSentence, dictationState: dictationState, isHandsFree: isHandsFree,
+                hotkeyInSentence: hotkeyInSentence, hotkeyShort: hotkeyShort
+            )
+        case .changeYourMind:
+            guard hasSentence else { return L10n.mac("Say it just like this, in one go.") }
+            return isFollowed ? L10n.mac("Ramble keeps what you meant.") : L10n.mac("Almost. Once more, in one go.")
+        }
+    }
+
+    /// The sentence did what the scene is about, and gets its check mark.
+    static func isDone(_ dare: WelcomeDare?, isGooseAwake: Bool, lips: LipsTold?) -> Bool {
+        switch dare {
+        case .whisper: !isGooseAwake
+        case .lips: lips == .brought || lips == .tookAway || lips == .nothing
+        case .speak, .changeYourMind, nil: true
+        }
+    }
+
+    /// Lips are read in English alone, so that one is English in every language.
+    static let sampleForTheLips = "“Meet me by the river after seven.”"
+
+    static func samplePrompt(for dare: WelcomeDare, language: AppLanguage = L10n.shared.language) -> String {
+        switch dare {
+        case .speak: samplePrompt
+        case .whisper: L10n.mac("“Nobody else has to hear this.”", language: language)
+        case .lips: sampleForTheLips
+        case .changeYourMind: ChangedMind.line(in: language.rawValue)?.before ?? samplePrompt
         }
     }
 

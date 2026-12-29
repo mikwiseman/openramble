@@ -163,8 +163,9 @@ the dictation tests green, does the finished app dictate without a network and o
 empty home, and would the version that people have accept it as an update. The dictation
 tests run on GitHub's Linux machines from the push on, and on this Mac once it has compiled
 and only waits for Apple; the first green answer counts. All other tests
-run when it is out, and if one is red the version leaves the feed again. That does not help
-those who have it already:
+run when it is out, and if one is red the version leaves the feed again. With
+`--rest-elsewhere` they are left to another Mac, so that this one is free at once, and
+whoever sees red there runs `take-out` here. That does not help those who have it already:
 
 ```bash
 ./scripts/early.py back early-153.1   # the last good one again, as 153.3

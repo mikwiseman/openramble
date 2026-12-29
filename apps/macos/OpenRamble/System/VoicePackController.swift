@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import IOKit
 import LocalASR
 import Observation
 
@@ -25,11 +26,11 @@ final class VoicePackController {
     private(set) var problems: [VoiceBundleItem: String] = [:]
 
     /// The files that follow "Only me" and "Also read my lips", as one row.
-    private static let helpers: [VoiceBundleItem] = [.cleaner, .lips]
+    private static let helpers: [VoiceBundleItem] = [.cleaner, .lips, .lipReader]
 
     /// Of the helpers alone. A language's model has its own row and its own switch.
     var summary: VoiceBundleSummary {
-        let helpers = snapshot.only(Set(Self.helpers))
+        let helpers = offered.only(Set(Self.helpers))
         let wait = asked.first { !Set(Self.helpers).isDisjoint(with: $0) && $0 != fetched }
         return (wait.map(helpers.waiting) ?? helpers).summary(for: obtainable, formatError: ModelStatus.message(for:))
     }
@@ -73,13 +74,30 @@ final class VoicePackController {
 
     /// The plan without the files that nobody can get yet.
     private var obtainable: VoiceBundlePlan {
-        plan.obtainable(states: snapshot.states, canDownload: snapshot.canDownload)
+        plan.obtainable(states: offered.states, canDownload: offered.canDownload)
     }
 
     /// Whether a file is on this Mac or can be downloaded.
     func canHave(_ item: VoiceBundleItem) -> Bool {
-        item.isObtainable(states: snapshot.states, canDownload: snapshot.canDownload)
+        item.isObtainable(states: offered.states, canDownload: offered.canDownload)
     }
+
+    /// A lip reader that would never be asked is not offered. What is here already
+    /// can be repaired anywhere.
+    private var offered: VoicePackSnapshot {
+        let isHere = (snapshot.states[.lipReader] ?? .notInstalled) != .notInstalled
+        return isHere || isMacBook && offersLipReader() ? snapshot : snapshot.withoutOffering(.lipReader)
+    }
+
+    /// An experiment: only for who tries new things early.
+    @ObservationIgnored var offersLipReader: @MainActor () -> Bool = { true }
+
+    /// The lips only take part in a whisper that the MacBook's own three microphones heard.
+    @ObservationIgnored var isMacBook: Bool = {
+        let battery = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        defer { if battery != 0 { IOObjectRelease(battery) } }
+        return battery != 0
+    }()
 
     /// Whether any extra model is on this Mac or can be downloaded. Where none
     /// is, no sentence in the app speaks of them.
@@ -93,6 +111,8 @@ final class VoicePackController {
     @ObservationIgnored var mayFetchModels: @MainActor () -> Bool = { true }
     @ObservationIgnored var onExtraModelsRemoved: @MainActor () -> Void = {}
     @ObservationIgnored var onFilesChanged: @MainActor (_ lipsChanged: Bool) async -> Void = { _ in }
+    /// The lip reader was downloaded, or deleted.
+    @ObservationIgnored var onLipReader: @MainActor (_ isHere: Bool) -> Void = { _ in }
 
     @ObservationIgnored private var store: VoicePackStore?
     @ObservationIgnored private var hasLooked = false
@@ -239,7 +259,7 @@ final class VoicePackController {
         else { return }
         fetched = next
         isGivenUp = false
-        let beforeLips = readyFiles[.lips]
+        let beforeLips = readyFiles[.lips], beforeReader = readyFiles[.lipReader]
         fetching = Task { @MainActor [weak self] in
             let outcome = await store.install(next)
             guard let self else { return }
@@ -252,6 +272,7 @@ final class VoicePackController {
             self.fetched = nil
             for item in next where item.language != nil { self.problems[item] = Self.problem(of: outcome) }
             await self.syncReadyFiles(from: store)
+            if self.readyFiles[.lipReader] != beforeReader { self.onLipReader(self.readyFiles[.lipReader] != nil) }
             await self.onFilesChanged(self.readyFiles[.lips] != beforeLips)
             self.fetching = nil
             self.goOn()
@@ -268,7 +289,7 @@ final class VoicePackController {
 
     private func remove(_ items: [VoiceBundleItem], then: @escaping @MainActor () -> Void) {
         guard let store else { return }
-        let before = removing, beforeLips = readyFiles[.lips]
+        let before = removing, beforeLips = readyFiles[.lips], beforeReader = readyFiles[.lipReader]
         removals += 1
         let mine = removals
         leaving.formUnion(items)
@@ -279,6 +300,7 @@ final class VoicePackController {
             self.snapshot = left
             then()
             await self.syncReadyFiles(from: store)
+            if self.readyFiles[.lipReader] != beforeReader { self.onLipReader(self.readyFiles[.lipReader] != nil) }
             await self.onFilesChanged(self.readyFiles[.lips] != beforeLips)
             // Another one may have been removed after it, and still be going.
             guard self.removals == mine else { return }

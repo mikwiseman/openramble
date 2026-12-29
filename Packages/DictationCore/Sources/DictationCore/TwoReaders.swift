@@ -18,6 +18,12 @@ public struct AimSigns: Sendable, Equatable {
     }
 
     var whisper: Double { whisperBeside + whisperAlone }
+    /// Everything that is done for a whisper begins here: the second reading, the lips, the
+    /// question whose whisper it is.
+    var isWhisper: Bool { whisper >= Self.whisperFrom }
+    static let whisperFrom = 0.5
+    /// Nobody else speaks in the room.
+    var isAlone: Bool { max(whisperAlone, voiceAlone) >= 0.5 }
 
     /// So many decibels of the loud part are left at most where nobody spoke to this Mac.
     /// In a very quiet room the network says "nobody" about an ordinary voice, too, in 11 of
@@ -74,7 +80,7 @@ public enum TwoReaders {
     public static func route(_ signs: AimSigns, firstWords: Int) -> Route {
         if signs.isNobody(firstWords: firstWords) { return .nobody }
         if firstWords > 0 { return .second }
-        return max(signs.whisperAlone, signs.voiceAlone) < 0.5 ? .blank : .today
+        return signs.isAlone ? .today : .blank
     }
 
     /// Without marks that stand alone: three dots are no word.

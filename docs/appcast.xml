@@ -15,15 +15,26 @@
       <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.72.0/OpenRamble-0.72.0.dmg" length="64227565" type="application/octet-stream" sparkle:edSignature="9dLdOQGoNLMAkXUOityBZ9fw7JowYwD41nmyAG90AQ2C+HUmBVCJ5VtM7A/I5heg1AhX/1U8jsa75c1QMybIAQ==" />
     </item>
     <item>
-      <title>0.73.0</title>
-      <pubDate>Tue, 29 Dec 2026 03:06:05 +0300</pubDate>
-      <sparkle:version>153.2</sparkle:version>
-      <sparkle:shortVersionString>0.73.0</sparkle:shortVersionString>
+      <title>0.75.1</title>
+      <pubDate>Tue, 29 Dec 2026 12:57:44 +0300</pubDate>
+      <sparkle:version>155.2</sparkle:version>
+      <sparkle:shortVersionString>0.75.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <sparkle:channel>early</sparkle:channel>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description>&lt;h2&gt;Ramble 0.73.0&lt;/h2&gt;&lt;p&gt;An early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;. It is about whispering where other people talk. Every new thing is off until you switch it on, in Settings → General.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Whisper beside people.&lt;/strong&gt; The MacBook listens with all three of its microphones and aims them at the person in front of it. It helps most when you whisper and others talk. With &lt;strong&gt;Only me&lt;/strong&gt; on and &lt;strong&gt;More accurate English&lt;/strong&gt; installed, the English model then writes your English whispers. If it seems to have missed words, Ramble keeps its own.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Tell my whisper from others.&lt;/strong&gt; Ramble learns where you sit at the MacBook, and uses it to tell your whisper from the whisper of somebody beside you. Teach it your voice and your whisper first.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Another model for Russian.&lt;/strong&gt; &lt;strong&gt;More accurate Russian&lt;/strong&gt; then uses TheWhisper instead of GigaAM. It is a download of its own.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;What it can’t do yet.&lt;/strong&gt; With &lt;strong&gt;Whisper beside people&lt;/strong&gt; on, Ramble also hears somebody else better who whispers right at your Mac in your place: in an office it wrote 7 to 12 more of their 100 words than without it. People who talk aloud near you are left out as before.&lt;/li&gt;&lt;li&gt;Turn a switch off, and dictation is as it was before. Everything happens on your Mac, and no sound leaves it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The first two are for MacBooks with Apple silicon and their own microphones. With headphones or another microphone nothing changes. We tested them with recorded people in made-up rooms and are still learning how they do in real ones: &lt;strong&gt;What worked, what didn’t?&lt;/strong&gt; is at the end of the same page.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-153.2/OpenRamble-0.73.0.dmg" length="43410003" type="application/octet-stream" sparkle:edSignature="hPRfNay3zuy1E6JDF8yxLSs73d+fmYmQ2+oCrF16J8K45YLlOgeBakYAcuL+dPggk8px0DeX7cXIFqrOcGceCw==" />
+      <description>&lt;h2&gt;Ramble 0.75.1&lt;/h2&gt;&lt;p&gt;A small early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Ramble tells you when your microphone stands too low for a whisper,&lt;/strong&gt; and one click turns it up. The control is in Settings → Dictation, under the microphone. Ramble never moves it without your click.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;New since 0.75: one click teaches Ramble a whisper that waited for you, and &lt;strong&gt;Try it&lt;/strong&gt; in Settings → Dictation lets you try a whisper and your lips.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-155.2/OpenRamble-0.75.1.dmg" length="25488488" type="application/octet-stream" sparkle:edSignature="dFJZIYq6vU+d/75DEoPPxfSH6NG8AnpUcVt9fZpxOqQeAkkx1BenJmJsiHW3uq3J9woo/PqnB1RXhupIvycBBQ==" />
+    </item>
+    <item>
+      <title>0.75.0</title>
+      <pubDate>Tue, 29 Dec 2026 12:08:57 +0300</pubDate>
+      <sparkle:version>155.1</sparkle:version>
+      <sparkle:shortVersionString>0.75.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:channel>early</sparkle:channel>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <description>&lt;h2&gt;Ramble 0.75.0&lt;/h2&gt;&lt;p&gt;An early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;One click teaches Ramble your whisper.&lt;/strong&gt; Has a whisper of yours waited for your click? Put it in, then choose &lt;strong&gt;Learn it from this one&lt;/strong&gt;. From then on fewer of your whispers have to wait. The whisper has to be five seconds long or more. &lt;strong&gt;Remove whisper&lt;/strong&gt; in Settings → Dictation → My voice takes it back.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Try a whisper, and try your lips.&lt;/strong&gt; Home offers it once, and &lt;strong&gt;Try it&lt;/strong&gt; stands in Settings → Dictation. Hold your usual key, whisper, and let the goose sleep.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;A colleague’s whisper stays out more often.&lt;/strong&gt; A whisper that doesn’t sound like you waits for your click.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Long dictations keep their end.&lt;/strong&gt; In a loud room, the English text of a long dictation could stop after the first words.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Everything happens on your Mac, and no sound and no picture leaves it. &lt;strong&gt;What worked, what didn’t?&lt;/strong&gt; is at the end of the page in Settings → General.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-155.1/OpenRamble-0.75.0.dmg" length="25454145" type="application/octet-stream" sparkle:edSignature="OmNc6fKoFZALw00PwFgg6kQGKr9FZi18YC7cprOQwXqcatjkVKspVeA/uT7jjDfX2cWRcoJ82d5vb5cGP/iOCg==" />
     </item>
   </channel>
 </rss>

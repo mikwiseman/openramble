@@ -1113,6 +1113,8 @@ final class DictationControllerTests: XCTestCase {
         waiting.endTheQuietMoment()
         try await until("the second take") { controller.state == .listening }
 
+        // It is shown on its way beside the next take, a moment later on a busy machine.
+        try await until("the notice") { await !overlay.notices.isEmpty }
         let notices = await overlay.notices
         let notice = try XCTUnwrap(notices.last)
         XCTAssertTrue(notice.wordsDidNotLand)

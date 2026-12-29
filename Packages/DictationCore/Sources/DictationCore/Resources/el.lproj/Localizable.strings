@@ -780,6 +780,7 @@
 "Also read my lips" = "Ανάγνωση και από τα χείλη μου";
 "Camera pictures stay in memory on this Mac and are never saved." = "Οι εικόνες της κάμερας μένουν στη μνήμη του Mac και δεν αποθηκεύονται ποτέ.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Το Ramble κοιτάζει το στόμα μπροστά στο Mac, όποιου κι αν είναι.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Ο τελευταίος σας ψίθυρος γράφτηκε χωρίς τα χείλη σας. Αυτό το Mac ήταν πολύ απασχολημένο.";
 "Extra models" = "Επιπλέον μοντέλα";
 "Missing: %@" = "Μοντέλα που λείπουν: %@";
 "sound cleaner" = "καθαρισμός ήχου";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Η φωνή σας αποθηκεύτηκε. Μπορείτε να προσθέσετε τον ψίθυρό σας αργότερα στις Ρυθμίσεις.";
 "Your whisper isn’t taught yet." = "Ο ψίθυρός σας δεν έχει διδαχθεί ακόμη.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Το Ramble δεν γνωρίζει ακόμη τον ψίθυρό σας. Η εγγραφή σας βρίσκεται στο Ιστορικό.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Το Ramble μπορεί να μάθει τον ψίθυρό σας από αυτή την εγγραφή. Όλα μένουν σε αυτό το Mac.";
+"Learn it from this one" = "Μάθε τον από αυτήν";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Ψιθυρίζετε; Το Ramble κάνει λιγότερα λάθη μόλις γνωρίσει τον ψίθυρό σας.";
 
 /* DraftHoldRule */

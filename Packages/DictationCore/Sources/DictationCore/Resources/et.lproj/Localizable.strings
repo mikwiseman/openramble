@@ -780,6 +780,7 @@
 "Also read my lips" = "Loe ka huultelt";
 "Camera pictures stay in memory on this Mac and are never saved." = "Kaamerapildid jäävad selle Maci mällu ja neid ei salvestata kunagi.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble jälgib Maci ees olevat suud, kelle oma see ka poleks.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Teie viimane sosin kirjutati üles ilma huulteta. See Mac oli liiga hõivatud.";
 "Extra models" = "Lisamudelid";
 "Missing: %@" = "Puudu: %@";
 "sound cleaner" = "helipuhastus";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Teie hääl on salvestatud. Saate oma sosina hiljem seadetes lisada.";
 "Your whisper isn’t taught yet." = "Teie sosinat pole veel õpetatud.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ei tunne veel teie sosinat. Teie salvestis on Ajaloos.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble saab teie sosina sellest salvestisest ära õppida. Kõik jääb sellesse Maci.";
+"Learn it from this one" = "Õpi sellest salvestisest";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Sosistate? Ramble eksib vähem, kui ta tunneb teie sosinat.";
 
 /* DraftHoldRule */

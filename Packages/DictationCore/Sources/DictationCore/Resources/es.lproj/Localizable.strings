@@ -780,6 +780,7 @@
 "Also read my lips" = "Leer también mis labios";
 "Camera pictures stay in memory on this Mac and are never saved." = "Las imágenes de la cámara se quedan en memoria en este Mac y nunca se guardan.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble mira la boca que está frente al Mac, sea de quien sea.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Tu último susurro se escribió sin leer tus labios. Este Mac estaba demasiado ocupado.";
 "Extra models" = "Modelos adicionales";
 "Missing: %@" = "Modelos que faltan: %@";
 "sound cleaner" = "limpieza de sonido";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Tu voz está guardada. Puedes añadir tu susurro más tarde en Ajustes.";
 "Your whisper isn’t taught yet." = "Tu susurro aún no está entrenado.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble aún no conoce tu susurro. Tu grabación está en Historial.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble puede aprender tu susurro de esta grabación. Todo se queda en este Mac.";
+"Learn it from this one" = "Aprenderlo de esta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "¿Susurras? Ramble se equivoca menos cuando conoce tu susurro.";
 
 /* DraftHoldRule */

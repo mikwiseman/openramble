@@ -140,9 +140,13 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         showsReadsMyLips: Bool = true,
         showsLearnMyLips: Bool = true,
         showsForgetLips: Bool = false,
-        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported
+        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported,
+        ownFolder: String? = AppPaths.ownFolder
     ) -> Bool {
         switch self {
+        // The command, the plugin and the publishing belong to the installed Ramble.
+        // A private copy beside it would take them over (`scripts/private-copy.py`).
+        case .aiApps, .commandLine: ownFolder == nil
         case .readsMyLips: showsReadsMyLips
         case .learnMyLips: (showsReadsMyLips && showsLearnMyLips) || showsForgetLips
         case .quieterSound: hasAudioProcesses
@@ -157,7 +161,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .key:
             DictationHotkey.allCases.flatMap { [$0.title(language: language), $0.shortTitle(language: language)] }
         case .microphone:
-            MicrophoneChoice.menuTitles(language: language)
+            MicrophoneChoice.menuTitles(language: language) + [MicrophoneLevelSlider.title(language: language)]
         case .whoIsHeard:
             HearsChoice.menuTitles(language: language)
         case .voice:
@@ -291,7 +295,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .report:
             return [L10n.mac("Save a report", language: language)]
         case .howItWorks:
-            return [L10n.mac("Show me", language: language)]
+            return [L10n.mac("Show me around", language: language)]
         default:
             return []
         }

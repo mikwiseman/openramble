@@ -53,11 +53,17 @@ private func packedSound(at path: String) -> [Float]? {
 }
 #endif
 
-/// `Models/Personal`, where every version has a folder of its own. `PersonalModelFolder` in LocalASR reads what is written here.
+/// What learned from this person, where every version has a folder of its own: `Models/Personal` for a version of the speech
+/// model, `Models/PersonalLips` for a part of the lip reader. `PersonalModelFolder` in LocalASR reads what is written here.
 struct PersonalFolder {
     let root: URL
+    /// What the files here are called.
+    var name = "voice"
     private var unfinished: URL { root.appendingPathComponent("unfinished", isDirectory: true) }
-    var candidate: URL { unfinished.appendingPathComponent("voice.gguf") }
+    var candidate: URL { unfinished.appendingPathComponent(name + ".gguf") }
+
+    static func voice(_ path: String) -> PersonalFolder { PersonalFolder(root: URL(fileURLWithPath: path, isDirectory: true)) }
+    static func lips(_ path: String) -> PersonalFolder { PersonalFolder(root: URL(fileURLWithPath: path, isDirectory: true), name: "lips") }
 
     private struct Note: Encodable {
         let base, sha256: String
@@ -65,7 +71,7 @@ struct PersonalFolder {
     }
 
     /// Makes room for a new version. Only the person whose voice it is may read
-    /// here, and both `Models/Personal` and `unfinished` stay out of backups
+    /// here, and both this folder and `unfinished` stay out of backups
     /// from the first byte.
     func open() throws {
         discard()
@@ -88,8 +94,8 @@ struct PersonalFolder {
             if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
             try FileManager.default.moveItem(at: unfinished, to: folder)
             _ = try PersonalFilePrivacy.ensurePrivateDirectory(at: folder)
-            _ = try PersonalFilePrivacy.hardenPrivateFile(at: folder.appendingPathComponent("voice.gguf"))
-            let note = root.appendingPathComponent("voice.json")
+            _ = try PersonalFilePrivacy.hardenPrivateFile(at: folder.appendingPathComponent(candidate.lastPathComponent))
+            let note = root.appendingPathComponent(name + ".json")
             let data = try JSONEncoder().encode(Note(base: base, sha256: sum, byteCount: Int64(file.bytes.count)))
             try PersonalFilePrivacy.writeOutOfBackup(data, to: note)
         } catch { throw LessonError.broken("personal-keep") }

@@ -41,6 +41,10 @@ public enum UntaughtWhisperTake {
     /// pressed by mistake beside colleagues hardly ever comes twice.
     public static let againWithin: TimeInterval = 3_600
 
+    static func isAgain(at now: Date, lastTime: Date?) -> Bool {
+        lastTime.map { (0...againWithin).contains(now.timeIntervalSince($0)) } == true
+    }
+
     /// What is known of how loud the person was in their lesson.
     public enum Lesson: Sendable, Equatable {
         /// In dBFS, on the same microphone with its input turned up as it is now.
@@ -79,7 +83,7 @@ public enum UntaughtWhisperTake {
         public func offersLesson(at now: Date, lastTime: Date?) -> Bool {
             switch reason {
             case .clearWhisper: true
-            case .possibleWhisper: lastTime.map { (0...againWithin).contains(now.timeIntervalSince($0)) } == true
+            case .possibleWhisper: isAgain(at: now, lastTime: lastTime)
             default: false
             }
         }

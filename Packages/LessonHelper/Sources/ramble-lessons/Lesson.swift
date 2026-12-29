@@ -33,7 +33,7 @@ struct Lesson {
     let tell: (LessonMessage) -> Void
 
     func run() throws -> LessonOutcome {
-        let personal = PersonalFolder(root: URL(fileURLWithPath: job.personal, isDirectory: true))
+        let personal = PersonalFolder.voice(job.personal)
         let pack = try CompanyPack(folder: URL(fileURLWithPath: job.company, isDirectory: true))
         let ear = try Ear(URL(fileURLWithPath: job.model))
 

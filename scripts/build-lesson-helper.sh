@@ -72,8 +72,9 @@ fi
 mkdir -p "$WORK"
 
 # Xcode 26 makes a scheme for every product of a package, Xcode 27 only one, with the name of the package.
+# No -derivedDataPath here: xcodebuild takes it only together with a scheme, and refuses -list with it.
 SCHEME=ramble-lessons
-SCHEMES=$(cd Packages/LessonHelper && xcodebuild -list -derivedDataPath "$WORK" -clonedSourcePackagesDirPath "$PACKAGES" 2>/dev/null || true)
+SCHEMES=$(cd Packages/LessonHelper && xcodebuild -list -clonedSourcePackagesDirPath "$PACKAGES" 2>/dev/null || true)
 if [[ "$SCHEMES" == *Schemes:* ]] && ! grep -Eq '^[[:space:]]*ramble-lessons$' <<< "$SCHEMES"; then
   SCHEME=LessonHelper
 fi

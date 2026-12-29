@@ -780,6 +780,7 @@
 "Also read my lips" = "Aflæs også mine læber";
 "Camera pictures stay in memory on this Mac and are never saved." = "Billeder fra kameraet bliver i hukommelsen på denne Mac og gemmes aldrig.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble ser på munden foran Macen, uanset hvem den tilhører.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Din seneste hvisken blev skrevet uden dine læber. Denne Mac havde for travlt.";
 "Extra models" = "Ekstra modeller";
 "Missing: %@" = "Mangler: %@";
 "sound cleaner" = "lydrensning";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Din stemme er gemt. Du kan tilføje din hvisken senere i Indstillinger.";
 "Your whisper isn’t taught yet." = "Din hvisken er ikke indlært endnu.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble kender ikke din hvisken endnu. Din optagelse ligger i Historik.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble kan lære din hvisken af denne optagelse. Det bliver på denne Mac.";
+"Learn it from this one" = "Lær den af denne";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Hvisker du? Ramble laver færre fejl, når den kender din hvisken.";
 
 /* DraftHoldRule */

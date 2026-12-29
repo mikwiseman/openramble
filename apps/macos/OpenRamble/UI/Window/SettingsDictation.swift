@@ -79,6 +79,22 @@ struct MicrophoneRow: View {
     #endif
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            choice
+            if let level = microphones.level {
+                SettingRow(title: MicrophoneLevelSlider.title(), hint: microphones.isLow ? level.advice : nil) {
+                    if level.canBeSet {
+                        MicrophoneLevelSlider(microphones: microphones, level: level)
+                    } else if microphones.isLow {
+                        Button(L10n.tr("Open System Settings")) { microphones.turnUp() }.buttonStyle(.pill)
+                    }
+                }
+            }
+        }
+        .watches(microphones, of: state)
+    }
+
+    private var choice: some View {
         SettingRow(title: Setting.microphone.title, hint: microphones.missing) {
             // The microphone that is used, also when the Mac chooses it.
             ChangeWord(value: microphones.name ?? MicrophoneChoice.systemDefaultTitle(), name: Setting.microphone.title) {
@@ -105,9 +121,6 @@ struct MicrophoneRow: View {
                 #endif
             }
         }
-        .onAppear { microphones.start(for: state) }
-        .onDisappear { microphones.stop() }
-        .onChange(of: state.inputDeviceUID) { microphones.ask() }
     }
 }
 
@@ -221,10 +234,12 @@ struct VoiceRow: View {
                 // What was learned can be deleted in every state.
                 if hasVoice, !isKnownWord { MoreMenu(kind: .quiet) { forget } }
             }
-            if model == nil, state.isVoiceLockActive, state.voicePack.summary.showsQuietRow {
+            // With the lips on, their own row has the button for it.
+            if model == nil, state.isVoiceLockActive, state.lipReaderDownload == nil, state.voicePack.summary.showsQuietRow {
                 VoicePackQuietRow(controller: state.voicePack)
                     .padding(.bottom, 10)
             }
+            WhisperRow(state: state, window: window)
         }
         .saysAloud(state.problem(of: .forgetMyVoice))
         .confirmationDialog(
@@ -252,7 +267,7 @@ struct VoiceRow: View {
                 }
                 .buttonStyle(.pill)
             } else if showsMissingWhisperHint {
-                Button(L10n.mac("Now whisper it")) {
+                Button(L10n.mac("Teach my whisper")) {
                     openExtra(.whispered)
                 }
                 .buttonStyle(.pill)
@@ -421,22 +436,74 @@ struct VoiceRow: View {
     }
 }
 
+/// Nobody has to teach a whisper or to switch it on. It is said how it goes, and
+/// where it can be tried.
+struct WhisperRow: View {
+    var state: AppState
+    let window: WindowModel
+
+    var body: some View {
+        if state.aroundFacts.isReady {
+            SettingRow(
+                title: L10n.mac("Whisper"),
+                hint: L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false))
+            ) {
+                TryItButton(state: state, window: window, scene: .whisper)
+            }
+        }
+    }
+}
+
 // MARK: - While I talk, and after
+
+/// To the place where it can be tried, and back here afterwards.
+struct TryItButton: View {
+    var state: AppState
+    let window: WindowModel
+    let scene: AroundScene
+
+    var body: some View {
+        if state.aroundFacts.isReady {
+            Button(L10n.mac("Try it")) { window.carryOut(.tryIt(scene)) }
+                .buttonStyle(.pill)
+                .accessibilityHint(scene == .lips ? Setting.readsMyLips.title : L10n.mac("Whisper a sentence."))
+        }
+    }
+}
 
 struct ReadsMyLipsRow: View {
     var state: AppState
+    let window: WindowModel
     @State private var asksToForget = false
 
     var body: some View {
         let refusal = state.lipsCameraRefusal
         let problem = state.problem(of: .forgetLips)
-        SettingRow(title: Setting.readsMyLips.title, hint: problem ?? refusal?.title ?? state.missingLips ?? ReadsMyLipsCopy.hint) {
+        let forgetsSums = state.learnsYourLipsSummary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
+        let download = state.lipReaderDownload
+        SettingRow(
+            title: Setting.readsMyLips.title,
+            hint: problem ?? refusal?.title
+                ?? download?.hint.map { [$0, state.lipReaderAlsoNeeds].compactMap(\.self).joined(separator: "\n") }
+                ?? state.missingLips ?? ReadsMyLipsCopy.hint
+        ) {
+            if let progress = download?.progress {
+                RowProgress(name: Setting.readsMyLips.title, fraction: progress, label: download?.progressLabel)
+            }
+            if let action = download?.action {
+                Button(action.title) { state.voicePack.perform(action) }
+                    .buttonStyle(.pill)
+            }
             if let settings = refusal?.settingsTitle {
                 Button(settings) { state.openCameraSettings() }
                     .buttonStyle(.pill)
             }
-            if state.learnsYourLipsSummary.hasAnyStoredSums, !state.showsLearnMyLipsSetting {
-                Button(L10n.tr("Forget")) { asksToForget = true }
+            VoiceForTheLips(state: state) { window.go(to: .teachVoice) }
+            if state.readsMyLips, refusal == nil, download == nil, !state.lipsNeedVoiceLock {
+                TryItButton(state: state, window: window, scene: .lips)
+            }
+            if forgetsSums || state.knowsYourMouth {
+                Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                     .buttonStyle(.pill)
             }
             Toggle(Setting.readsMyLips.title, isOn: state.binding(\.readsMyLips))

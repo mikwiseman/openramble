@@ -12,7 +12,10 @@ import Observation
 /// it or open `WhatsNewSheet` — never on a timer.
 enum WhatsNew {
     static let key = "lastSeenReleaseMilestone"
-    static let currentMilestone = "0.72"
+    static let currentMilestone = "0.75"
+    /// The last one whose news are in the sheet. Whoever saw them has only the
+    /// whisper left to find.
+    static let sheetMilestone = "0.72"
 
     /// Hardware and language capabilities used to filter which release cards
     /// apply to this Mac.
@@ -175,6 +178,21 @@ enum WhatsNew {
         returning && !features.isEmpty && isOlder(lastSeen, than: current)
     }
 
+    /// What the card on Home leads to.
+    enum Offer: Equatable, Sendable {
+        /// The whisper on the walk around Ramble, and the lips after it.
+        case tryWhisper
+        case sheet
+    }
+
+    /// One press into the thing itself, where this Mac can do it. The sheet is only for
+    /// whoever hasn't seen it, and it stays in the Help menu.
+    static func offer(lastSeen: String?, canWhisper: Bool, features: [Feature]) -> Offer? {
+        guard isOlder(lastSeen) else { return nil }
+        if canWhisper { return .tryWhisper }
+        return isOlder(lastSeen, than: sheetMilestone) && !features.isEmpty ? .sheet : nil
+    }
+
     /// The calm Home card steps aside while dictating, recording, or when a
     /// critical recovery card needs attention.
     static func cardVisible(
@@ -212,6 +230,16 @@ extension AppState {
 
     var whatsNewFeatures: [WhatsNew.Feature] {
         WhatsNew.features(for: whatsNewContext)
+    }
+
+    /// What the card on Home offers now, and nil where there is none.
+    var whatsNewOffer: WhatsNew.Offer? {
+        guard showsWhatsNewCard else { return nil }
+        let facts = aroundFacts
+        return WhatsNew.offer(
+            lastSeen: defaults.string(forKey: WhatsNew.key), canWhisper: facts.isReady && facts.canWhisper,
+            features: whatsNewFeatures
+        )
     }
 
     /// Called once on launch from `isPastTheFirstRun()`.

@@ -961,6 +961,57 @@ transcribe.cpp's own programs. TheStage AI doesn't endorse OpenRamble.
   <https://huggingface.co/mikwiseman/openramble-second-ear-russian-thewhisper>
   or the GitHub release `models-d0e2ee60`.
 
+### Lip reader (FLARE)
+
+An experiment in early versions, for Apple silicon Macs with 16 GB of memory. It
+reads an English whisper from the camera (`OreLipsReader.swift`).
+
+- Original work: FLARE by Jing-Xuan Zhang, Genshun Wan, Jianqing Gao, Jia Pan,
+  Yumei Zhang and Lichen Zhang (Shaanxi Normal University, iFLYTEK Research, and
+  the Key Laboratory of Intelligent Computing and Service Technology for Folk
+  Song), <https://arxiv.org/abs/2610.19559>. Code:
+  <https://github.com/jxzhanggg/FLARE>, MIT License, Copyright (c) 2026
+  Jing-Xuan Zhang. Weights: <https://huggingface.co/Anony94/FLARE-checkpoints>,
+  marked MIT, revision `4274a85d71186eda7ac425e13e0de27596b3265a`.
+- Taught by its makers with about 4966 hours of video. About a third of them come
+  from two collections that their owners give out for non-commercial academic
+  research only: LRS2 (BBC) and AVYT-talking. The others are LRS3 and
+  AVSpeech (CC BY 4.0) and VoxCeleb2 (CC BY-SA 4.0), with noises from MUSAN
+  (CC BY 4.0). None of these videos is in the file.
+- Changed by us: the half-precision copy that Speechless
+  (<https://github.com/andytyler/speechless>) makes of the weights was rounded to
+  8 bits and put into one file for the engine. No weight was trained further.
+  The makers of FLARE don't endorse OpenRamble.
+- `lips.gguf` (`429905088` bytes, SHA-256
+  `5f5d13986d2175a6d869bb90d6fe9ac8bd08a7ddcbdb2fd598feb9f208aa61c2`):
+  downloaded only when somebody switches on "Also read my lips" and presses
+  Download, from <https://huggingface.co/mikwiseman/openramble-lip-reader> or
+  the GitHub release `models-5f5d1398`.
+
+```
+  MIT License
+
+  Copyright (c) 2026 Jing-Xuan Zhang
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+```
+
 ### Other files for the English model
 
 Other packings of the optional English model above, and add-ons for it.
@@ -1005,11 +1056,11 @@ counts, and SHA-256 checksums not confirmed):
 - Externally built personal mouth reader `LipSums/own-<12hex>.eyes`
   (`OwnEyes.swift`, named from the first 12 hex characters of the base
   `mouth.eyes` SHA-256): neither created, bundled, nor downloaded by Ramble.
-- Developer lip reader path (`OreLipsReader.swift`): accepts a local GGUF of
-  Fairseq's FLARE decoder with embedded `dict.wrd.txt` and SentencePiece
-  `spm.model`.
+- Developer lip reader path (`OreLipsReader.swift`): opens the "Lip reader
+  (FLARE)" above from a path a developer gives instead of the downloaded one.
 - Upstream base models, training datasets, copyright holders, and final
-  licenses for all files in this group: not confirmed.
+  licenses for `mouth.eyes`, `mouth-i8.orhint`, `mouth.ormine` and
+  `ore_sync.bin`: not confirmed.
 
 ### "Learn my voice" downloads (inactive in 0.72)
 

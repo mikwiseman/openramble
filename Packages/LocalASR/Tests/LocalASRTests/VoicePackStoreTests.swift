@@ -46,6 +46,7 @@ final class VoicePackStoreTests: XCTestCase {
     private func makeFixtures(
         dropCleanerAfterBytes: Int? = nil,
         corruptEnglishVoiceLockByteIndex: Int? = nil,
+        corruptLipReaderByteIndex: Int? = nil,
         delayLipsMs: Int = 0
     ) -> FixtureSet {
         func payload(seed: UInt8, size: Int) -> Data {
@@ -68,6 +69,7 @@ final class VoicePackStoreTests: XCTestCase {
         let lipsHintBytes = payload(seed: 6, size: 12 * 1024)
         let lipsMineBytes = payload(seed: 7, size: 8 * 1024)
         let lipsSyncBytes = payload(seed: 8, size: 4 * 1024)
+        let readerBytes = payload(seed: 9, size: 40 * 1024)
 
         let rev = String(repeating: "a", count: 40)
 
@@ -123,11 +125,22 @@ final class VoicePackStoreTests: XCTestCase {
             ]
         )
 
+        let readerManifest = ModelManifest(
+            modelID: "lip-reader-v1-test",
+            repository: "openramble/lip-reader-test",
+            revision: rev,
+            runtimeVersion: "ore-lips-v1",
+            quantization: "Q8_0",
+            license: "MIT",
+            files: [.init(path: "lips.gguf", byteCount: Int64(readerBytes.count), sha256: sha256(readerBytes))]
+        )
+
         let manifests: [VoiceBundleItem: ModelManifest] = [
             .cleaner: cleanerManifest,
             .englishHelper: englishManifest,
             .russianHelper: russianManifest,
             .lips: lipsManifest,
+            .lipReader: readerManifest,
         ]
 
         let routes: [String: LocalLoopbackHTTPServer.Route] = [
@@ -147,6 +160,9 @@ final class VoicePackStoreTests: XCTestCase {
             "/lips/mouth-i8.orhint": .init(data: lipsHintBytes, etag: "\"lips-hint-v1\"", delayPerChunkMilliseconds: delayLipsMs),
             "/lips/mouth.ormine": .init(data: lipsMineBytes, etag: "\"lips-mine-v1\"", delayPerChunkMilliseconds: delayLipsMs),
             "/lips/ore_sync.bin": .init(data: lipsSyncBytes, etag: "\"lips-sync-v1\"", delayPerChunkMilliseconds: delayLipsMs),
+            "/lipReader/lips.gguf": .init(
+                data: readerBytes, etag: "\"reader-v1\"", corruptByteIndex: corruptLipReaderByteIndex
+            ),
         ]
 
         let payloads: [String: Data] = [
@@ -158,6 +174,7 @@ final class VoicePackStoreTests: XCTestCase {
             "mouth-i8.orhint": lipsHintBytes,
             "mouth.ormine": lipsMineBytes,
             "ore_sync.bin": lipsSyncBytes,
+            "lips.gguf": readerBytes,
         ]
 
         return FixtureSet(manifests: manifests, routes: routes, payloads: payloads)
@@ -688,6 +705,101 @@ final class VoicePackStoreTests: XCTestCase {
         // Removing managed downloads leaves the user's manually placed file untouched.
         _ = await store.removeAllManaged()
         XCTAssertTrue(FileManager.default.fileExists(atPath: manualURL.path))
+    }
+
+    /// Loaded once, checked, and deleted again without a trace.
+    func testTheLipReaderComesWholeAndGoesWhole() async throws {
+        let fixtures = makeFixtures()
+        let server = try LocalLoopbackHTTPServer(routes: fixtures.routes)
+        defer { server.stop() }
+        let store = makeStore(server: server, manifests: fixtures.manifests)
+        let before = await store.refresh()
+        XCTAssertEqual(before.states[.lipReader], .notInstalled)
+        XCTAssertEqual(server.requestCount, 0, "nothing comes before somebody presses Download")
+
+        let outcome = await store.install([.lipReader])
+        XCTAssertEqual(outcome, .completed)
+        let ready = await store.readyPrimaryFile(for: .lipReader)
+        let file = try XCTUnwrap(ready)
+        XCTAssertEqual(file.lastPathComponent, "lips.gguf")
+        XCTAssertEqual(try Data(contentsOf: file), fixtures.payloads["lips.gguf"])
+        let after = await store.refresh()
+        XCTAssertEqual(after.states[.lipReader], .ready(isManagedDownload: true))
+
+        _ = await store.remove([.lipReader])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        let gone = await store.refresh()
+        XCTAssertEqual(gone.states[.lipReader], .notInstalled)
+    }
+
+    /// The next version may have no public address again. Its Ramble doesn't use what
+    /// the last one loaded, and still finds it and can delete it.
+    func testALipReaderOfAnotherVersionIsFoundAndCanBeDeleted() async throws {
+        let fixtures = makeFixtures()
+        let server = try LocalLoopbackHTTPServer(routes: fixtures.routes)
+        defer { server.stop() }
+        let store = makeStore(server: server, manifests: fixtures.manifests)
+        _ = await store.install([.lipReader])
+        let ready = await store.readyPrimaryFile(for: .lipReader)
+        let file = try XCTUnwrap(ready)
+        let working = await store.currentSnapshot()
+        XCTAssertEqual(working.leftovers, [])
+
+        let old = try XCTUnwrap(fixtures.manifests[.lipReader])
+        var manifests = fixtures.manifests
+        manifests[.lipReader] = ModelManifest(
+            modelID: old.modelID, repository: old.repository, revision: String(repeating: "0", count: 40),
+            runtimeVersion: old.runtimeVersion, quantization: old.quantization, license: old.license,
+            files: old.files, isPlaceholder: true
+        )
+        let next = makeStore(server: server, manifests: manifests)
+        let found = await next.refresh()
+        XCTAssertEqual(found.states[.lipReader], .notInstalled)
+        XCTAssertEqual(found.leftovers, [.lipReader])
+        let plan = VoiceBundlePlan(onlyMyVoice: false, readsMyLips: false)
+        XCTAssertEqual(found.summary(for: plan).removableItems, [.lipReader])
+        XCTAssertFalse(found.summary(for: plan).someRemovableWorks)
+
+        let gone = await next.remove([.lipReader])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(gone.leftovers, [])
+        XCTAssertEqual(gone.summary(for: plan).removableItems, [])
+    }
+
+    func testAWrongLipReaderIsNotKept() async throws {
+        let fixtures = makeFixtures(corruptLipReaderByteIndex: 100)
+        let server = try LocalLoopbackHTTPServer(routes: fixtures.routes)
+        defer { server.stop() }
+        let store = makeStore(server: server, manifests: fixtures.manifests)
+        let outcome = await store.install([.lipReader])
+        XCTAssertNotEqual(outcome, .completed)
+        let ready = await store.readyPrimaryFile(for: .lipReader)
+        XCTAssertNil(ready)
+    }
+
+    /// Whoever has the file already doesn't load 430 MB again, and Ramble doesn't delete what it didn't bring.
+    func testALipReaderPutThereByHandStaysAndIsNotLoadedAgain() async throws {
+        let fixtures = makeFixtures()
+        let server = try LocalLoopbackHTTPServer(routes: fixtures.routes)
+        defer { server.stop() }
+        let mine = modelsRoot.appending(path: VoicePackStore.lipReaderFile, directoryHint: .notDirectory)
+        try FileManager.default.createDirectory(at: mine.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: mine)
+        let store = makeStore(server: server, manifests: fixtures.manifests)
+        let empty = await store.refresh()
+        XCTAssertEqual(empty.states[.lipReader], .notInstalled, "an empty file reads no lips")
+
+        try Data("lips".utf8).write(to: mine)
+        let found = await store.refresh()
+        XCTAssertEqual(found.states[.lipReader], .ready(isManagedDownload: false))
+        let file = await store.readyPrimaryFile(for: .lipReader)
+        XCTAssertEqual(file?.path, mine.path)
+        let outcome = await store.install([.lipReader])
+        XCTAssertEqual(outcome, .nothingToInstall)
+        XCTAssertEqual(server.requestCount, 0)
+        _ = await store.remove([.lipReader])
+        _ = await store.removeAllManaged()
+        XCTAssertEqual(try Data(contentsOf: mine), Data("lips".utf8))
     }
 
     func testRemoveExtraModelsAlsoDeletesVoiceCleanerOwnerFile() async throws {
