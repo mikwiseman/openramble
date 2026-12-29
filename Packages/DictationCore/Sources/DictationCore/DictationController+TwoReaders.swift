@@ -7,10 +7,8 @@ enum TwiceRead: Sendable, Equatable {
     /// The first recognizer's words stand.
     case first
     /// `byMouth`: the camera saw the person say it, so nobody has to ask whose whisper it is.
-    /// `byVoice`: it is what was heard while following the person's voice, so it needs no word
-    /// of Voice Lock's. Whether a whisper is theirs at all is still asked (`WhisperOwnerRule`).
     /// `lips` is there where they were read, and nobody writes by it: it is only counted.
-    case text(String, waited: Duration, byMouth: Bool = false, byVoice: Bool = false, lips: LipsSaid? = nil)
+    case text(String, waited: Duration, byMouth: Bool = false, lips: LipsSaid? = nil)
     /// The network heard nobody speak to this Mac.
     case nobody
     /// Neither Voice Lock nor the reading that follows the person's voice heard any of their
@@ -21,7 +19,7 @@ enum TwiceRead: Sendable, Equatable {
     /// What is written then. Nil while the ways back from silence are still open.
     func words(orFirst first: String) -> String? {
         switch self {
-        case let .text(text, _, _, _, _): text
+        case let .text(text, _, _, _): text
         case .first: first
         case .nobody, .blank: ""
         case .notAsked: nil
@@ -95,11 +93,11 @@ extension DictationController {
                 in: text, of: recognized.words, length: Double(samples.count) / 16_000
             )
         }
-        func says(_ text: String?, byVoice: Bool = false) -> TwiceRead? {
+        func says(_ text: String?) -> TwiceRead? {
             guard let text, EmptyTakeFallback.hasSpokenContent(text),
                   EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000),
                   let kept = keeping(text) else { return nil }
-            return .text(kept, waited: asked.duration(to: .now), byVoice: byVoice)
+            return .text(kept, waited: asked.duration(to: .now))
         }
         /// What the two readings say on their own.
         func withoutLips(_ second: [TwoReaders.Word]) -> TwiceRead {
@@ -116,8 +114,8 @@ extension DictationController {
                   let own = await scope.inTime(upTo: left, { await follow(english, samples) }) else { return nil }
             let isPossible = EnglishEyesRule.says(own, seconds: Double(samples.count) / 16_000)
             let chosen = switch LipTeam.heardBesideOthers(locked: locked, english: english, following: isPossible ? own : "") {
-            case .english: says(english, byVoice: true)
-            case .following: says(own, byVoice: true)
+            case .english: says(english)
+            case .following: says(own)
             case .locked, .lips: nil as TwiceRead?
             }
             return chosen ?? unasked ?? .first
@@ -167,7 +165,7 @@ extension DictationController {
                 } else if lips != nil, lips?.without == nil {
                     lips?.without = withoutLips(second).words(orFirst: recognized.text)
                 }
-                return .text(words, waited: waited, byMouth: said.byMouth, byVoice: said.byVoice, lips: lips)
+                return .text(words, waited: waited, byMouth: said.byMouth, lips: lips)
             }
         }
         if look == nil, let answer = await withTheVoice(second) { return answer }

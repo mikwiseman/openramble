@@ -3838,7 +3838,7 @@ public final class DictationController {
             return true
         }
         // An English whisper aimed by the small network is read by the second one, too.
-        var isReadTwice = false, heardNobody = false, staysBlank = false, byMouth = false, byVoice = false
+        var isReadTwice = false, heardNobody = false, staysBlank = false, byMouth = false
         /// The sentence that the lips had a say in, and the one without them.
         var lipSentence: (with: String, without: String?)?
         /// What may show whose mouth it is, and whether the judge knew the voice.
@@ -3874,11 +3874,11 @@ public final class DictationController {
             case .notAsked, .first: break
             case .nobody: heardNobody = true
             case .blank: staysBlank = true
-            case let .text(text, waited, mouth, voice, lips):
+            case let .text(text, waited, mouth, lips):
                 // Whatever the lips had to say is said. Neither the next press of the key nor
                 // a camera switched off before the words go in takes it back: what was heard
                 // without them would need the same questions all over again.
-                (byMouth, byVoice) = (mouth, voice)
+                byMouth = mouth
                 if let look, let seen = lips?.evidence { aboutMouth = (look.mouth, seen, voiceSays == .pasteFromClearest) }
                 lipSentence = lips.map { (with: text, without: $0.without) }
                 if lips != nil { onLips?(true) }
@@ -4004,12 +4004,12 @@ public final class DictationController {
         // Snapshot the unified hold-for-review source once for this take so
         // OthersOnly and end-of-take review share one consistent decision path.
         let draftHold = draftHoldSource?(currentTake?.microphone ?? voiceReading?.microphone, voiceReading?.level)
-        // Voice Lock heard none of the person's words. What a known mouth says there waits for a
-        // click, unless the judge knows the whisper. What the English model heard while it followed
-        // the person's voice doesn't: in 147 takes in which 27 people were silent and others
-        // spoke or whispered, it would have written nothing that isn't written without it.
-        var othersOnlyDetected = isReadTwice && recoveredText != nil && !byMouth && !byVoice
-            && !EmptyTakeFallback.hasSpokenContent(recognized.text)
+        // Voice Lock heard none of the person's words. What the English model heard there while it
+        // followed their voice, or a mouth that is only known, waits for a click, unless the
+        // judge knows the whisper: in 9 of 19 such whispers more than half of the words were
+        // wrong, and it also follows a colleague while the person is silent.
+        let onlySecondHeard = isReadTwice && recoveredText != nil && !EmptyTakeFallback.hasSpokenContent(recognized.text)
+        var othersOnlyDetected = onlySecondHeard && !byMouth
         var whisperModeDetected = recovery != nil || recording.aimSigns?.isWhisper == true
         let allowedSamplesForHold: [Float]? = bufferedSamples.flatMap { samples in
             let allowed = lostWordsRefused.door.allowedAudio(in: samples)
@@ -4027,8 +4027,10 @@ public final class DictationController {
             guard let resolved = await resolveWhisperOwnerBeforeHold(
                 &whisperOwnerState, recording: recording, session: session, releasedAt: releasedAt,
                 scope: scope, bufferedSamples: bufferedSamples, allowedSamples: allowedSamplesForHold,
-                // Read twice, the text stands. The judge only says whose it is.
-                primaryIntact: primaryIntact && (!isReadTwice || ownText.isEmpty),
+                // Read twice, the text stands. The judge only says whose it is, unless Voice Lock
+                // heard nobody: the sound the judge knows as theirs says more then than a text
+                // that may be somebody else's.
+                primaryIntact: primaryIntact && (!isReadTwice || ownText.isEmpty || (onlySecondHeard && lipSentence == nil)),
                 isReadTwice: isReadTwice, effectiveText: ownText, effectiveWords: heardNobody ? [] : effectiveWords,
                 isVoiceLockActive: voiceLockActiveForHold,
                 cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false,
@@ -4107,9 +4109,10 @@ public final class DictationController {
                 }
                 writing?.cancel()
                 earlyReadings?.cancelUntimed()
-                if (draftHold != nil || whisperOutcomeAtHold != .today), !isEmpty(effectiveText) {
+                if (draftHold != nil || whisperOutcomeAtHold != .today || othersOnlyDetected), !isEmpty(effectiveText) {
                     // Unified DraftHoldRule / WhisperOwnerRule: never silently erase
                     // non-empty words; hold them as a reviewable local draft instead.
+                    // What waits for a click already goes on waiting.
                     othersOnlyDetected = true
                 } else {
                     suppressedByVoiceLock = true
