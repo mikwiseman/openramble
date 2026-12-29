@@ -89,14 +89,14 @@ final class HomeFacesTests: XCTestCase {
         let all = try XCTUnwrap(LipsQuestion(
             bytes: 1_424_000_000, asksForCamera: true, isOnlyMe: false, first: .voice, language: .english
         )).words
-        XCTAssertTrue(all.hasPrefix("Ramble also looks at your lips, to understand your whisper better when others talk. The camera is on only while you hold the key, and no picture is saved. One download, 1.42"), all)
+        XCTAssertTrue(all.hasPrefix("Ramble also looks at your lips, to understand your whisper better when others talk. The camera is on only while you dictate, and no picture is saved. One download, 1.42"), all)
         XCTAssertTrue(all.hasSuffix("First read a few lines aloud, so that Ramble knows you."), all)
         let known = try XCTUnwrap(LipsQuestion(
             bytes: 0, asksForCamera: true, isOnlyMe: false, first: .nothing, language: .english
         )).words
         XCTAssertEqual(
             known,
-            "Ramble also looks at your lips, to understand your whisper better when others talk. The camera is on only while you hold the key, "
+            "Ramble also looks at your lips, to understand your whisper better when others talk. The camera is on only while you dictate, "
                 + "and no picture is saved. This also turns on “Only me”."
         )
         for (first, end) in [

@@ -546,7 +546,7 @@
 "Turn it up" = "להגביר";
 "Too quiet to hear. Your microphone is at %@." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@.";
 "Hold %@ and speak, or whisper." = "מחזיקים את %@ ומדברים, או לוחשים.";
-"The camera is on only while you hold the key, and no picture is saved." = "המצלמה פועלת רק כל עוד המקש לחוץ, ושום תמונה לא נשמרת.";
+"The camera is on only while you dictate, and no picture is saved." = "המצלמה פועלת רק בזמן הכתבה, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
 "This also turns on “%@”." = "זה מפעיל גם את ״%@״.";
 "Whispering works. This download makes it better in English." = "אפשר כבר ללחוש. עם ההורדה הזאת זה יעבוד טוב יותר באנגלית.";

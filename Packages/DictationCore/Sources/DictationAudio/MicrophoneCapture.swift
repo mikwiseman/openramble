@@ -1365,28 +1365,6 @@ final class RecordingPCMBuffer: @unchecked Sendable {
 
 /// Disk health is independent from recognizer-ready PCM. A full or stalled
 /// disk is fatal only after the bounded memory copy is unavailable too.
-private final class RecordingDiskWriteGate: @unchecked Sendable {
-    static let shared = RecordingDiskWriteGate()
-
-    private let lock = NSLock()
-    private var isOccupied = false
-
-    func tryAcquire() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        guard !isOccupied else { return false }
-        isOccupied = true
-        return true
-    }
-
-    func release() {
-        lock.lock()
-        precondition(isOccupied)
-        isOccupied = false
-        lock.unlock()
-    }
-}
-
 final class RecordingDiskState: @unchecked Sendable {
     private let lock = NSLock()
     private let writer: WAVWriter
@@ -1403,17 +1381,15 @@ final class RecordingDiskState: @unchecked Sendable {
         self.onUnrecoverableFailure = onUnrecoverableFailure
     }
 
-    func append(_ samples: [Float]) {
-        lock.lock()
-        let canWrite = failure == nil
-        lock.unlock()
+    func append(_ samples: [Float]) async {
+        let canWrite = lock.withLock { failure == nil }
         guard canWrite else { return }
 
-        guard RecordingDiskWriteGate.shared.tryAcquire() else {
+        guard await RecordingGate.writing.enter() else {
             markFailed(.writeFailed("another audio disk write is still in progress"))
             return
         }
-        defer { RecordingDiskWriteGate.shared.release() }
+        defer { RecordingGate.writing.leave() }
 
         do {
             try writer.append(samples)
@@ -2392,13 +2368,13 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                 guard disposition?.isDeleted != true else {
                     throw CancellationError()
                 }
-                guard RecordingDiskWriteGate.shared.tryAcquire() else {
+                guard await RecordingGate.writing.enter() else {
                     throw AudioCaptureError.writeFailed(
                         "another audio disk write is still in progress"
                     )
                 }
                 guard let closeReservation = RecordingWriterCloseContainment.shared.reserve() else {
-                    RecordingDiskWriteGate.shared.release()
+                    RecordingGate.writing.leave()
                     throw AudioCaptureError.writeFailed(
                         "recording writer cleanup is still in progress"
                     )
@@ -2408,7 +2384,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                 // snapshot. If deletion won the lock, stop before touching disk.
                 guard disposition?.registerForRebuild([partialURL, finalURL]) != false else {
                     RecordingWriterCloseContainment.shared.release(closeReservation)
-                    RecordingDiskWriteGate.shared.release()
+                    RecordingGate.writing.leave()
                     throw CancellationError()
                 }
                 let writer = writerFactory(partialURL, sampleRate)
@@ -2441,7 +2417,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     // which launch recovery can repair.
                     try FileManager.default.moveItem(at: partialURL, to: finalURL)
                 } catch {
-                    RecordingDiskWriteGate.shared.release()
+                    RecordingGate.writing.leave()
                     // A full disk can refuse the header or the rename when all
                     // the sound is already down. A copy that holds more of the
                     // take than its own file stays, and automatic recovery
@@ -2459,20 +2435,21 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     managedWriter.scheduleAbandon()
                     throw error
                 }
-                RecordingDiskWriteGate.shared.release()
+                RecordingGate.writing.leave()
                 guard disposition?.isDeleted != true else {
                     managedWriter.scheduleAbandon(deleteURL: finalURL)
                     throw CancellationError()
                 }
 
-                guard RecordingDurabilityGate.shared.tryAcquire() else {
+                // Whoever wants this copy waits for it, and it can be read already.
+                guard RecordingGate.settling.tryEnter() else {
                     // The header and payload are already readable. Do not
                     // launch a second non-cancellable fsync behind a stalled
                     // one; close this descriptor and return the recovery copy.
                     managedWriter.scheduleAbandon()
                     return finalURL
                 }
-                defer { RecordingDurabilityGate.shared.release() }
+                defer { RecordingGate.settling.leave() }
                 do {
                     try managedWriter.synchronizeAndClose()
                     if disposition?.isDeleted == true {
@@ -3892,31 +3869,6 @@ private func abandonRecordingWriter(
     Task.detached(priority: .utility) { writer.abandonForRecovery() }
 }
 
-/// At most one non-cancellable kernel fsync may be outstanding process-wide.
-/// If storage wedges, later recordings close their already-readable WAVs
-/// instead of accumulating one stuck task and descriptor per dictation.
-private final class RecordingDurabilityGate: @unchecked Sendable {
-    static let shared = RecordingDurabilityGate()
-
-    private let lock = NSLock()
-    private var isOccupied = false
-
-    func tryAcquire() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        guard !isOccupied else { return false }
-        isOccupied = true
-        return true
-    }
-
-    func release() {
-        lock.lock()
-        precondition(isOccupied)
-        isOccupied = false
-        lock.unlock()
-    }
-}
-
 /// Run blocking file work off Swift's cooperative pool.
 ///
 /// `synchronizeAndClose` reaches `fsync(2)`, a non-cancellable kernel call that
@@ -3972,11 +3924,11 @@ func finalizeCapturedRecording(
             abandonRecordingWriter(writer, managedWriter: managedWriter)
             throw failure
         }
-        guard RecordingDiskWriteGate.shared.tryAcquire() else {
+        guard await RecordingGate.writing.enter() else {
             abandonRecordingWriter(writer, managedWriter: managedWriter)
             throw AudioCaptureError.writeFailed("another audio disk write is still in progress")
         }
-        defer { RecordingDiskWriteGate.shared.release() }
+        defer { RecordingGate.writing.leave() }
         do {
             // Left on this task deliberately. Moving it to the disk queue
             // deadlocked the capture tests: the seal runs while the disk write
@@ -3996,14 +3948,14 @@ func finalizeCapturedRecording(
     }
     let durable = Task.detached(priority: .utility) {
         let finishedURL = try await readable.value
-        guard RecordingDurabilityGate.shared.tryAcquire() else {
+        guard await RecordingGate.settling.enter() else {
             // The final header is already readable. Close promptly, retain the
             // recovery file, and report that physical durability was not
             // proven instead of starting an unbounded fsync backlog.
             abandonRecordingWriter(writer, managedWriter: managedWriter)
             throw AudioCaptureError.writeFailed("recording durability is busy")
         }
-        defer { RecordingDurabilityGate.shared.release() }
+        defer { RecordingGate.settling.leave() }
         // `fsync` waits on the disk; it does that on a thread of its own.
         try await onRecordingDisk {
             if let managedWriter {
@@ -5294,7 +5246,7 @@ public actor MicrophoneCapture: AudioCapturing {
                 let sink = FrameSink()
                 let enqueue = sink.start(
                     onOverflow: { disk.queueOverflowed() },
-                    consume: { disk.append($0) }
+                    consume: { await disk.append($0) }
                 )
                 let pipeline = RecordingDiskPipeline(
                     managedWriter: managedWriter,

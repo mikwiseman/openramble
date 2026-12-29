@@ -200,6 +200,8 @@ struct WindLine: Hashable, Sendable {
     var arrivals: String { words.filter { $0.fate == .comes }.map(\.text).joined(separator: ", ") }
     var before: String { words.filter { $0.fate != .comes }.map(\.text).joined(separator: " ") }
     var after: String { words.filter { $0.fate != .goes }.map(\.text).joined(separator: " ") }
+    /// By its own words, whatever the language of the window: English stays English in Hebrew.
+    var runsRightToLeft: Bool { (letsGo ? before : after).runsRightToLeft }
 
     private static func letters(_ word: String) -> String {
         String(word.lowercased().filter { $0.isLetter || $0.isNumber })

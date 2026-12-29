@@ -546,7 +546,7 @@
 "Turn it up" = "Zet hem hoger";
 "Too quiet to hear. Your microphone is at %@." = "Te zacht om te horen. Je microfoon staat op %@.";
 "Hold %@ and speak, or whisper." = "Houd %@ ingedrukt en praat, of fluister.";
-"The camera is on only while you hold the key, and no picture is saved." = "De camera staat alleen aan zolang je de toets ingedrukt houdt, en er wordt geen beeld bewaard.";
+"The camera is on only while you dictate, and no picture is saved." = "De camera staat alleen aan zolang je dicteert, en er wordt geen beeld bewaard.";
 "One download, %@." = "Eén download, %@.";
 "This also turns on “%@”." = "Dit zet ook “%@” aan.";
 "Whispering works. This download makes it better in English." = "Fluisteren werkt al. Met deze download gaat het in het Engels nog beter.";

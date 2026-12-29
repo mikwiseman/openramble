@@ -297,6 +297,7 @@ struct WelcomeTryItView: View {
         page
         .onAppear {
             if dare == .lips { state.isPadAsking = true }
+            if dare?.line != nil { state.readingPad = focusAnchor }
             if mode == .dictation {
                 padFocused = true
             }
@@ -863,7 +864,7 @@ private extension AppState {
 /// Checks whether the scratchpad's own editor owns first responder in the
 /// active key window, including offscreen windows hosted without activating NSApp.
 @MainActor
-private final class ScratchpadFocusAnchor {
+private final class ScratchpadFocusAnchor: ReadingPad {
     weak var view: NSView?
 
     var isEditorFocused: Bool {

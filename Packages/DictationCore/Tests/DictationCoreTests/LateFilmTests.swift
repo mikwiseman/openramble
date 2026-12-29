@@ -42,6 +42,18 @@ final class LateFilmTests: XCTestCase {
         XCTAssertEqual(text?.hasPrefix("please send"), true, text ?? "nothing")
     }
 
+    /// The reading that follows the voice brought nothing. The first one stands there then, and
+    /// the lips have only its end.
+    func testTheBeginningStaysAlsoWhereNothingFollowedTheVoice() async {
+        let all = "meet me at the station", other = "meet us at the station", part = "me at the station"
+        for own in [nil, ""] {
+            let late = await written(first: all, second: other, following: own, lips: part)
+            XCTAssertNotEqual(late, part, own ?? "no such reader")
+            let whole = await written(first: all, second: other, following: own, lips: part, gap: 0.1)
+            XCTAssertEqual(whole, part, "the camera saw all of it: \(own ?? "no such reader")")
+        }
+    }
+
     /// Alone in the room the rule without a camera decides then, and it has every word, too.
     func testAloneNothingIsCutEither() async {
         let text = await written(

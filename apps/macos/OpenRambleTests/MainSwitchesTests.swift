@@ -167,6 +167,32 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(written, [])
     }
 
+    /// Lips that rest come back with "Only me", and the camera with them. That is for the person
+    /// to say, not for a colleague.
+    func testOnlyMeThatBringsTheCameraBackNeedsTheirVoice() async throws {
+        harness.lipReadingBuildEnabled = true
+        harness.activeInputDeviceUIDOverride = { _ in "mic" }
+        let state = try await makeState()
+        XCTAssertNil(state.turn(.onlyMe, on: true))
+        state.readsMyLips = true
+        XCTAssertNil(state.turn(.onlyMe, on: false))
+        XCTAssertTrue(state.lipsRest)
+
+        try speaks(0.1, to: state)
+        try await say("Ramble, only me.", to: state)
+        XCTAssertFalse(state.isOn(.onlyMe))
+        XCTAssertNil(state.lipReadingSource())
+        let written = await harness.inserter.insertedTexts
+        XCTAssertEqual(written.count, 1, "it is dictation like any other")
+
+        try speaks(0.6, to: state)
+        try await say("Ramble, only me.", to: state)
+        XCTAssertTrue(state.isOn(.onlyMe))
+        XCTAssertTrue(state.isOn(.lips))
+        let still = await harness.inserter.insertedTexts
+        XCTAssertEqual(still.count, 1)
+    }
+
     /// What waits for a click, because it doesn't sound like them, turns nothing either.
     func testASentenceThatWaitsForAClickTurnsNothing() async throws {
         harness.defaults.set(true, forKey: "otherVoiceWaits")
@@ -279,6 +305,25 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertFalse(next.readsLips)
     }
 
+    /// The lesson learns how the microphone hears them. After a whisper it would get three of them.
+    func testALessonHearsOneMicrophone() async throws {
+        let state = try await makeState(), microphones = OreThreeMicProvider(isEnabled: { true })
+        state.threeMicProvider = microphones
+        state.voiceLockEnabled = true
+        XCTAssertTrue(microphones.isEnabled())
+        XCTAssertTrue(microphones.wantsThreeMicrophones())
+        state.readingLesson = try ReadingLesson(XCTUnwrap(OneReading(known: nil)), knowsMouth: false, surroundings: .init(
+            voice: { _ in nil }, microphone: { nil }, measured: { voice, _ in voice }, keepVoice: { _, _ in true },
+            keepWhisper: { _ in true }, lips: { _, _ in nil }, meetMouth: {}
+        ))
+        state.tellMicrophonesOfTheVoice()
+        XCTAssertFalse(microphones.isEnabled())
+        XCTAssertFalse(microphones.wantsThreeMicrophones())
+        state.leaveReading()
+        state.tellMicrophonesOfTheVoice()
+        XCTAssertTrue(microphones.isEnabled())
+    }
+
     /// The camera was turned on for a voice that Ramble knows. Without that voice it is off, and
     /// a new one doesn't bring it back.
     func testDeletingTheVoiceTurnsTheLipsOff() async throws {
@@ -292,6 +337,33 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertFalse(state.isOn(.lips))
         XCTAssertFalse(state.readsMyLips)
         XCTAssertNil(state.lipReadingSource())
+    }
+
+    /// Up to 0.76 the switch stayed on when the voice was deleted. Whoever teaches a voice later
+    /// has asked for no camera by that.
+    func testANewVoiceDoesNotOpenTheCameraByItself() async throws {
+        harness.lipReadingBuildEnabled = true
+        let voice = VoiceLockProfile(embedding: Self.voice, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic")
+        let left = try await makeState(knowsVoice: false)
+        left.readsMyLips = true
+        XCTAssertTrue(left.saveVoice(voice))
+        XCTAssertFalse(left.readsMyLips)
+        // A voice that is taught again is the same person, and what is on stays on.
+        left.readsMyLips = true
+        XCTAssertTrue(left.saveVoice(voice))
+        XCTAssertTrue(left.readsMyLips)
+    }
+
+    /// Who turns the lips on first and teaches the voice after it wants both.
+    func testLipsThatWereJustAskedForStayOnWithTheNewVoice() async throws {
+        harness.lipReadingBuildEnabled = true
+        let state = try await makeState(knowsVoice: false)
+        _ = state.turnOnLips()
+        XCTAssertTrue(state.readsMyLips)
+        XCTAssertTrue(state.saveVoice(VoiceLockProfile(
+            embedding: Self.voice, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic"
+        )))
+        XCTAssertTrue(state.readsMyLips)
     }
 
     // MARK: In the menu

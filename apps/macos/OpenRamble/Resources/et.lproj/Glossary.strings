@@ -546,7 +546,7 @@
 "Turn it up" = "Keera juurde";
 "Too quiet to hear. Your microphone is at %@." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@.";
 "Hold %@ and speak, or whisper." = "Hoidke klahvi %@ all ja rääkige või sosistage.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kaamera töötab ainult seni, kuni klahvi all hoiate, ja ühtki pilti ei salvestata.";
+"The camera is on only while you dictate, and no picture is saved." = "Kaamera töötab ainult dikteerimise ajal ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
 "This also turns on “%@”." = "See lülitab sisse ka valiku „%@“.";
 "Whispering works. This download makes it better in English." = "Sosistada saab juba praegu. Pärast seda allalaadimist läheb see inglise keeles veel paremini.";

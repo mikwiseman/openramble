@@ -546,7 +546,7 @@
 "Turn it up" = "Subirlo";
 "Too quiet to hear. Your microphone is at %@." = "Demasiado bajo para oírte. Tu micrófono está al %@.";
 "Hold %@ and speak, or whisper." = "Mantén pulsada %@ y habla o susurra.";
-"The camera is on only while you hold the key, and no picture is saved." = "La cámara solo está encendida mientras mantienes pulsada la tecla y no se guarda ninguna imagen.";
+"The camera is on only while you dictate, and no picture is saved." = "La cámara solo está encendida mientras dictas y no se guarda ninguna imagen.";
 "One download, %@." = "Una descarga, %@.";
 "This also turns on “%@”." = "Esto también activa «%@».";
 "Whispering works. This download makes it better in English." = "Ya puedes susurrar. Con esta descarga funciona aún mejor en inglés.";

@@ -185,6 +185,32 @@ final class OreKeeperTests: XCTestCase {
         XCTAssertFalse(provider.wantsThreeMicrophones())
     }
 
+    /// A lesson learns how one microphone hears them, whatever was whispered before it and
+    /// whether the network is there or not.
+    func testALessonHearsOneMicrophone() throws {
+        let joined = OreThreeMicProvider(isEnabled: { true })
+        joined.knowsVoice = true
+        XCTAssertTrue(joined.isEnabled())
+        joined.hearsOneMicrophone = true
+        XCTAssertFalse(joined.isEnabled())
+        XCTAssertFalse(joined.wantsThreeMicrophones())
+        joined.hearsOneMicrophone = false
+        XCTAssertTrue(joined.isEnabled())
+        XCTAssertTrue(joined.wantsThreeMicrophones())
+
+        let keepers = OreKeeperLoader()
+        try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
+        let aimed = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true }, keepers: keepers)
+        aimed.expectWhisper()
+        aimed.readsLips = true
+        XCTAssertTrue(aimed.wantsThreeMicrophones())
+        aimed.hearsOneMicrophone = true
+        XCTAssertFalse(aimed.isEnabled())
+        XCTAssertFalse(aimed.wantsThreeMicrophones())
+        aimed.hearsOneMicrophone = false
+        XCTAssertTrue(aimed.wantsThreeMicrophones(), "the whisper before it still counts")
+    }
+
     /// 48 kHz as the MacBook gives them: the aimed sound is exactly the take at 16 kHz.
     func testATakeOfTheMacBookIsAimedWholeAndUpToAPause() throws {
         let keepers = OreKeeperLoader()

@@ -148,7 +148,7 @@ struct LipsQuestion: Equatable {
         let size = bytes.formatted(.byteCount(style: .file).locale((language ?? L10n.shared.language).locale))
         words = [
             ReadsMyLipsCopy.whatFor(language: language),
-            L10n.mac("The camera is on only while you hold the key, and no picture is saved.", language: language),
+            L10n.mac("The camera is on only while you dictate, and no picture is saved.", language: language),
             bytes > 0 ? L10n.mac("One download, %@.", size, language: language) : nil,
             first.words(language),
             isOnlyMe || !first.knowsVoice ? nil : Self.alsoOnlyMe(language: language),

@@ -135,8 +135,10 @@ public struct LipListeners: Sendable {
         if isSettled {
             return vouches(second) ? possible(second, in: samples).map { said($0, byMouth: true, lips: lips) } : unchanged
         }
+        // Beside others, where the third reading brought nothing, the first one still stands there.
+        let heardAtAll = isAlone ? second : withoutLips?.text ?? first
         guard let chosen = await choose(first, second, own, seen, near, in: samples),
-              seen.gap < Self.aWord || !Self.isOnlyAPart(chosen, of: isAlone ? second : withoutLips?.text) else { return unchanged }
+              seen.gap < Self.aWord || !Self.isOnlyAPart(chosen, of: heardAtAll) else { return unchanged }
         return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen), lips: lips) }
     }
 

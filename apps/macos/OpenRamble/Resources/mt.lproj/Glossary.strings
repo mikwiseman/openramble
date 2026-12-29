@@ -546,7 +546,7 @@
 "Turn it up" = "Għollih";
 "Too quiet to hear. Your microphone is at %@." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@.";
 "Hold %@ and speak, or whisper." = "Żomm %@ u tkellem, jew pespes.";
-"The camera is on only while you hold the key, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li żżomm it-tasta, u l-ebda stampa ma tiġi ssejvjata.";
+"The camera is on only while you dictate, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li tiddetta, u l-ebda stampa ma tiġi ssejvjata.";
 "One download, %@." = "Tniżżila waħda, %@.";
 "This also turns on “%@”." = "Dan jixgħel ukoll “%@”.";
 "Whispering works. This download makes it better in English." = "Diġà tista’ tpespes. B’dan it-tniżżil jaħdem aħjar bl-Ingliż.";

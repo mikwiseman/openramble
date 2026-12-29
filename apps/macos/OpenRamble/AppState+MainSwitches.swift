@@ -87,9 +87,10 @@ extension AppState {
     /// they are off and the camera stays shut, and they come back with "Only me".
     var lipsRest: Bool { knowsVoice && !voiceLockEnabled }
 
-    /// The lips' camera opens for two things only: a dictation in which Ramble follows this one voice, and the
-    /// lines of a lesson that is read right now. The switch alone, without a voice that was taught, opens nothing.
-    var lipsMaySee: Bool { isReadingForLips || (lipsMaySeeForTests ?? isVoiceLockActive) }
+    /// The lips' camera opens for two things only: a dictation in which Ramble follows this one voice, and a
+    /// line that is read into the page of the lesson (`lipReadingSource`). The switch alone, without a voice that
+    /// was taught, opens nothing.
+    var lipsMaySee: Bool { lipsMaySeeForTests ?? isVoiceLockActive }
 
     /// Turns one of them.
     /// - Returns: Where the person has to go before it can be on, or nil where it is done.
@@ -131,8 +132,10 @@ extension AppState {
         return ForRamble(
             what: spoken,
             isByThePerson: { [weak self] samples in
-                if spoken.onlyProtects { return true }
-                return await self?.isSurelyThePerson(in: samples) ?? false
+                guard let self else { return false }
+                // With "Only me" the lips that rest come back, and with them the camera.
+                if spoken.onlyProtects, !(spoken == .onlyMe && lipsRest && readsMyLips) { return true }
+                return await isSurelyThePerson(in: samples)
             },
             carryOut: { [weak self] in
                 guard let self else { return false }

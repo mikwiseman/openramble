@@ -546,7 +546,7 @@
 "Turn it up" = "Feljebb";
 "Too quiet to hear. Your microphone is at %@." = "Túl halk, nem hallani. A mikrofon szintje %@.";
 "Hold %@ and speak, or whisper." = "Tartsa nyomva: %@, és beszéljen vagy suttogjon.";
-"The camera is on only while you hold the key, and no picture is saved." = "A kamera csak addig működik, amíg nyomva tartja a billentyűt, és egyetlen képet sem ment.";
+"The camera is on only while you dictate, and no picture is saved." = "A kamera csak addig működik, amíg diktál, és egyetlen képet sem ment.";
 "One download, %@." = "Egy letöltés, %@.";
 "This also turns on “%@”." = "Ezzel a „%@” is bekapcsol.";
 "Whispering works. This download makes it better in English." = "Már most is suttoghat. Ezzel a letöltéssel angolul még jobb lesz.";

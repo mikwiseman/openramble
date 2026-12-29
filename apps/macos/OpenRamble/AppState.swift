@@ -1924,6 +1924,9 @@ public final class AppState {
     var fetchedForLips: [VoiceBundleItem] = []
     /// Nobody had asked for the better English before.
     @ObservationIgnored var fetchesEnglishForLips = false
+    /// Since Ramble was opened. A switch that is only left on from before is no word for a voice
+    /// that is new (`saveVoice`).
+    @ObservationIgnored var lipsWereAskedFor = false
     /// What became of the lips in the last dictation with the camera (`lipsObstacle`).
     var lastLips: LipsReport?
     /// A test has no model that could read lips.
@@ -2488,6 +2491,8 @@ public final class AppState {
     var lipLesson: LipLesson?
     /// The six lines after which Ramble knows the person, until their page is left.
     var readingLesson: ReadingLesson?
+    /// Where those lines are read into. The camera opens for nothing else then.
+    @ObservationIgnored weak var readingPad: (any ReadingPad)?
     @ObservationIgnored var lipSyncScorerStorage: (path: String, scorer: OreLipSyncScorer)?
     @ObservationIgnored var cameraOffsetTrackerStorage: (path: String, tracker: any CameraOffsetTracking)?
     @ObservationIgnored var lipLearningPrepTask: Task<Void, Never>?
@@ -5908,12 +5913,13 @@ public final class AppState {
         }
         onMain(workspaceNotifications, NSWorkspace.willSleepNotification) { $0.handleSleep() }
         onMain(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
-        // Hands-free dictation can continue with just the displays asleep.
-        observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
-            $0.cancelLipCameraCapture()
+        // Hands-free dictation can continue with just the displays asleep, but without a camera
+        // (`cameraMayOpen`). Before the next press is heard, like everything here.
+        onMain(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
             $0.audience.displaysAreAsleep = true
+            $0.cancelLipCameraCapture()
         }
-        observe(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
+        onMain(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
             $0.audience.displaysAreAsleep = false
         }
         onMain(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
@@ -6064,6 +6070,10 @@ public final class AppState {
     private var sessionIsAvailable: Bool {
         !macIsAsleep && !screenIsLocked && !audience.anotherPersonIsLoggedIn
     }
+
+    /// Nobody sits in front of a Mac that shows nothing, and a press that waited in line may begin
+    /// a take there all the same.
+    var cameraMayOpen: Bool { sessionIsAvailable && !audience.displaysAreAsleep }
 
     private func handleSessionLock() {
         controller?.stopForSessionLock()
@@ -10534,6 +10544,9 @@ public final class AppState {
         do {
             if profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds) {
                 try voiceLockStore?.replaceAll(with: profile)
+                // Up to 0.76 the switch of the lips outlived the voice that was deleted. A new voice
+                // alone opens no camera: whoever wants it says so, or reads into it now.
+                if !knowsVoice, readsMyLips, !lipsWereAskedFor, !isReadingLines { turnOffLips() }
                 voiceLockProfiles = [key: profile]
                 clearVoiceCleanerOwner()
                 try? threeMicDirectionStore?.clear()
@@ -10645,10 +10658,12 @@ public final class AppState {
         let hasVoice = voiceLockEnabled && !isReadingLines && diarizationModelState.isReady
             && diarizationModelDirectory != nil && !readyProfiles.isEmpty
         threeMicProvider?.knowsVoice = hasVoice
+        threeMicProvider?.hearsOneMicrophone = isReadingLines
         let readLips = threeMicProvider?.readsLips == true
         threeMicProvider?.readsLips = isLipReadingSwitchActive && lipsMaySee && !isReadingLines
-        // Switched off within the minute after a whisper: the ordinary microphone comes back now.
-        if !isTrying(.aimAtMe) || readLips && threeMicProvider?.wantsThreeMicrophones() == false {
+        // Switched off within the minute after a whisper, or a lesson has begun: the ordinary
+        // microphone comes back now.
+        if !isTrying(.aimAtMe) || isReadingLines || readLips && threeMicProvider?.wantsThreeMicrophones() == false {
             MicrophoneCapture.stopWantingThreeMicrophones()
         }
         threeMicProvider?.prepareToAim { [weak provider = threeMicProvider] in

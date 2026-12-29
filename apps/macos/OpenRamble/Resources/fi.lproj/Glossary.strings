@@ -546,7 +546,7 @@
 "Turn it up" = "Nosta tasoa";
 "Too quiet to hear. Your microphone is at %@." = "Liian hiljaista kuulla. Mikrofonisi on tasolla %@.";
 "Hold %@ and speak, or whisper." = "Pidä %@ painettuna ja puhu tai kuiskaa.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kamera on päällä vain, kun pidät näppäintä painettuna, eikä yhtään kuvaa tallenneta.";
+"The camera is on only while you dictate, and no picture is saved." = "Kamera on päällä vain, kun sanelet, eikä yhtään kuvaa tallenneta.";
 "One download, %@." = "Yksi lataus, %@.";
 "This also turns on “%@”." = "Tämä laittaa päälle myös valinnan ”%@”.";
 "Whispering works. This download makes it better in English." = "Voit jo kuiskata. Tämän latauksen jälkeen se toimii englanniksi vielä paremmin.";

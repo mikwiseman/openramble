@@ -546,7 +546,7 @@
 "Turn it up" = "Zosilniť";
 "Too quiet to hear. Your microphone is at %@." = "Príliš potichu, nepočuť. Mikrofón je na %@.";
 "Hold %@ and speak, or whisper." = "Podržte %@ a hovorte alebo šepkajte.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kamera beží, len kým držíte kláves, a žiadny obrázok sa neukladá.";
+"The camera is on only while you dictate, and no picture is saved." = "Kamera beží, len kým diktujete, a žiadny obrázok sa neukladá.";
 "One download, %@." = "Jedno stiahnutie, %@.";
 "This also turns on “%@”." = "Zapne sa tým aj „%@“.";
 "Whispering works. This download makes it better in English." = "Šepkať môžete už teraz. Po tomto stiahnutí to bude v angličtine ešte lepšie.";

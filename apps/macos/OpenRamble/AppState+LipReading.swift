@@ -79,6 +79,7 @@ extension AppState {
     /// The person wants their lips read, and everything that this needs comes along.
     /// - Returns: Where they go first, as in `lipsNeedFirst`.
     func turnOnLips() -> WindowRequest? {
+        lipsWereAskedFor = true
         readsMyLips = true
         // Also where the switch was on already, and something beside it was off.
         switchOnWhatTheLipsNeed()
@@ -384,7 +385,7 @@ extension AppState {
     /// camera busy, voice model without `.orhint`, or missing `.eyes` file).
     /// Reuses the single `LipCameraCapture` instance — never builds a second camera path.
     func eyesTakeSource() -> EyesTakeSource? {
-        guard isLipReadingSwitchActive, let transcriber else { return nil }
+        guard isLipReadingSwitchActive, cameraMayOpen, let transcriber else { return nil }
         let config = eyesHintsConfiguration()
         guard EyesHintsPolicy.shouldOpenCamera(config) == .capture,
               let shippedPath = LipReadingPolicy.LocalModelPath(config.eyesModelPath) else {
@@ -533,9 +534,11 @@ extension AppState {
     func lipReadingSource() -> LipReadingSource? {
         // The lips take part only in a whisper that the MacBook aims at. While it doesn't,
         // the row says so, and then the camera stays shut, too.
-        // A line that is read from the screen only shows whose mouth it is (`ReadingLesson`).
-        let isRead = isReadingForLips
-        guard isLipReadingSwitchActive, isRead || !isReadingLines && lipsMaySee && isTrying(.aimAtMe) else { return nil }
+        // A line that is read from the screen only shows whose mouth it is (`ReadingLesson`). What
+        // is said into another app while its page is open is none.
+        let isRead = isReadingForLips && readingPad?.isEditorFocused == true
+        guard isLipReadingSwitchActive, cameraMayOpen,
+              isRead || !isReadingLines && lipsMaySee && isTrying(.aimAtMe) else { return nil }
         // Never run the legacy post-hoc lip reader when Eyes is active for the take.
         if EyesHintsPolicy.shouldOpenCamera(eyesHintsConfiguration()) == .capture { return nil }
         let config = lipReadingConfiguration()

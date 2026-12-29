@@ -546,7 +546,7 @@
 "Turn it up" = "Palielināt";
 "Too quiet to hear. Your microphone is at %@." = "Pārāk klusu, nevar dzirdēt. Mikrofona līmenis ir %@.";
 "Hold %@ and speak, or whisper." = "Turiet taustiņu %@ un runājiet vai čukstiet.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr turat taustiņu, un neviens attēls netiek saglabāts.";
+"The camera is on only while you dictate, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr diktējat, un neviens attēls netiek saglabāts.";
 "One download, %@." = "Viena lejupielāde, %@.";
 "This also turns on “%@”." = "Tas ieslēdz arī „%@”.";
 "Whispering works. This download makes it better in English." = "Čukstēt var jau tagad. Pēc šīs lejupielādes angliski būs vēl labāk.";

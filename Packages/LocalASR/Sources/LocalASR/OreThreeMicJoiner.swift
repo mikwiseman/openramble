@@ -630,6 +630,7 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     private var voiceIsKnown = false
     private var whisperIsKnown = false
     private var lipsAreRead = false
+    private var isOneEnough = false
     private var habit: WhisperHabit
     private let onHabit: @Sendable (Bool) -> Void
     private var activeRawDiscard: (session: DictationSessionID, discard: @Sendable () -> Void)?
@@ -687,7 +688,13 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         set { lock.withLock { lipsAreRead = newValue } }
     }
 
-    public func isEnabled() -> Bool { aims() || (enabledCheck() && knowsVoice) }
+    /// A lesson hears the microphone as it is, whatever was whispered before it.
+    public var hearsOneMicrophone: Bool {
+        get { lock.withLock { isOneEnough } }
+        set { lock.withLock { isOneEnough = newValue } }
+    }
+
+    public func isEnabled() -> Bool { !hearsOneMicrophone && (aims() || (enabledCheck() && knowsVoice)) }
 
     /// Whether the small network aims the next take. It hears by itself who speaks to
     /// the laptop, so it needs no taught voice.
@@ -695,7 +702,10 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
 
     /// The network aims whispers, and voices beside others. Nobody else needs it, and with
     /// everybody else other programs would hear the MacBook quietly for nothing.
-    public func wantsThreeMicrophones() -> Bool { !aims() || lock.withLock { lipsAreRead || habit.isWorthAiming } }
+    public func wantsThreeMicrophones() -> Bool {
+        let aims = aims()
+        return lock.withLock { !isOneEnough && (!aims || lipsAreRead || habit.isWorthAiming) }
+    }
 
     /// So much of a take tells whether it is whispered and who else speaks. More would only cost power.
     static let telling = 10 * 16_000
