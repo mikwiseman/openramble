@@ -201,7 +201,8 @@ final class MainSwitchesTests: XCTestCase {
         await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 5, seed: 7))
         XCTAssertNil(state.turn(.onlyMe, on: true))
         let model = overlay.shownTake
-        model.introductionTimes = (.zero, .seconds(60))
+        // The state is known a moment before the window is there.
+        model.introductionTimes = (.milliseconds(100), .seconds(60))
         for take in 1...AppState.introductions + 1 {
             harness.monitor.onPress?()
             try await waitUntil { state.dictationState == .listening && !model.content.switches.isEmpty }
