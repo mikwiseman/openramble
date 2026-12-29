@@ -411,4 +411,21 @@ final class WhisperModeTests: XCTestCase {
         XCTAssertFalse(WhisperMode.isUnlikeThePerson(steps(0.1, 0.1, isVoiced: false)))
         XCTAssertFalse(WhisperMode.isUnlikeThePerson([]))
     }
+
+    /// Behind the door the whispered mark counts as much as the spoken one. Spoken aloud it
+    /// isn't asked at all, and nothing that is kept on disk changes.
+    func testInAWhisperTheWhisperedMarkCountsAsMuchAsTheSpokenOne() {
+        func mark(_ slot: VoiceLockPrototypeSlot) -> VoiceLockPrototype {
+            VoiceLockPrototype(
+                slot: slot, embedding: [1, 0], voicedSeconds: 12, rmsDBFS: -30, immutable: false, updatedAt: .distantPast
+            )
+        }
+        let taught = [mark(.anchorClean), mark(.altStyle), mark(.whispered)]
+        XCTAssertEqual(taught.map(\.handicap), [0, 0, 0.15])
+        let whispered = WhisperMode.marks(taught, isActive: true)
+        XCTAssertEqual(whispered.map(\.slot), taught.map(\.slot))
+        XCTAssertEqual(whispered.map(\.handicap), [0, 0, 0])
+        XCTAssertEqual(WhisperMode.marks(taught, isActive: false), Array(taught[..<2]))
+        XCTAssertEqual(WhisperMode.marks([mark(.whispered)], isActive: false), [])
+    }
 }
