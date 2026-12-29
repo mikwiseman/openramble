@@ -136,6 +136,7 @@ struct SearchWell<Focus: Hashable>: View {
         .padding(.trailing, (WindowSize.row - SearchSign.size) / 2)
         .frame(height: WindowSize.row)
         .background(Bauspiel.Palette.well, in: shape)
+        .modifier(ContrastEdge(shape: shape))
         .modifier(FocusRing(shape: shape, isShown: focus.wrappedValue == focusedValue))
         .contentShape(.rect)
         .onTapGesture { focus.wrappedValue = focusedValue }

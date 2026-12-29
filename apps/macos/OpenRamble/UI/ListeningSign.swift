@@ -139,7 +139,6 @@ struct ListeningSign: View {
     /// How loud it is now, 0 to 1.
     let level: @MainActor () -> Double
     @State private var reeds = ReedMotion(size: .capsule, seed: 3)
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let outline = GlassShape.capsule.outline
@@ -149,11 +148,7 @@ struct ListeningSign: View {
         TakeLine(content: content, key: "", isKeyDown: false, motion: reeds, level: level)
             .fixedSize()
             .background(Bauspiel.Palette.well, in: outline)
-            .overlay {
-                if contrast == .increased {
-                    outline.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
-                }
-            }
+            .modifier(ContrastEdge(shape: outline))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.tr("Listening"))
     }

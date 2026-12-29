@@ -12,6 +12,13 @@ enum Floating {
         guard #available(macOS 26.0, *) else { return false }
         return !isOpaque && contrast != .increased
     }
+
+    /// Whether glass that answers the press also answers the pointer. Where it doesn't, a grey
+    /// block says that the pointer is there.
+    static let answersPointer: Bool = {
+        if #available(macOS 27.0, *) { return true }
+        return false
+    }()
 }
 
 extension EnvironmentValues {

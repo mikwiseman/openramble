@@ -93,6 +93,7 @@ struct NeedCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 16))
         .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
+        .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous)))
         .environment(\.pillsLieFlat, true)
         .accessibilityElement(children: .contain)
     }

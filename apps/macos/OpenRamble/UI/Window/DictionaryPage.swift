@@ -364,6 +364,7 @@ private struct DictionaryField: View {
             .padding(.vertical, 12)
             .frame(minHeight: WindowSize.field)
             .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
+            .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous)))
             .modifier(FocusRing(
                 shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous),
                 isShown: focus.wrappedValue == place

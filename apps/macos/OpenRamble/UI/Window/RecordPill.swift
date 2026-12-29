@@ -15,6 +15,10 @@ struct RecordPill: View {
 
     /// The list is glass, and Record lies on it as paper. Over the page it is glass itself.
     private var isOnGlass: Bool { spot == .list }
+    /// While it records it only holds buttons.
+    private var isButton: Bool { state.meetingState == .idle || state.meetingState == .starting }
+    /// Glass answers the pointer by itself, and paper is told to.
+    private var isLit: Bool { isHovered && isButton && (isOnGlass || !Floating.answersPointer) }
 
     var body: some View {
         FloatingGroup(spacing: DockSize.gap) { pill }
@@ -47,10 +51,9 @@ struct RecordPill: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // Glass answers the pointer by itself, and paper is told to.
-        .background { if isOnGlass, isHovered { Capsule(style: .circular).fill(Bauspiel.Palette.well) } }
-        .animation(Bauspiel.Motion.quick, value: isHovered)
-        .floats(paper: isOnGlass ? Self.paper : nil, isOnGlass: isOnGlass, answersPress: true)
+        .background { if isLit { Capsule(style: .circular).fill(Bauspiel.Palette.well) } }
+        .animation(Bauspiel.Motion.quick, value: isLit)
+        .floats(paper: isOnGlass ? Self.paper : nil, isOnGlass: isOnGlass, answersPress: isButton)
         .piece("Record", of: glass)
         .onHover { isHovered = $0 }
         .overlay(alignment: spot == .besideDock ? .topTrailing : .top) {
