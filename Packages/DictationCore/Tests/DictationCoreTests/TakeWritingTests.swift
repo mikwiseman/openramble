@@ -7,7 +7,8 @@ import XCTest
 final class TakeWritingTests: XCTestCase {
     private actor Capture: AudioCapturing {
         private let file = URL(fileURLWithPath: "/tmp/take-writing.wav")
-        private let samples = TakeWritingTests.recorded
+        private let samples: [Float]
+        init(_ samples: [Float]) { self.samples = samples }
         func startRecording() async throws -> URL { file }
         func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, 8) }
         func takeBufferedSamples() async -> [Float]? { samples }
@@ -69,6 +70,8 @@ final class TakeWritingTests: XCTestCase {
     }
 
     private nonisolated static let recorded = [Float](repeating: 0.5, count: 8 * 16_000)
+    /// The same with nobody in its second half.
+    private nonisolated static let endsQuiet = [Float](repeating: 0.5, count: 4 * 16_000) + [Float](repeating: 0.0005, count: 4 * 16_000)
     private let half = [Float](repeating: 0.25, count: 8 * 16_000)
     private let printer = "um we we should call the printer tomorrow and ask about the paper"
     private let clean = "We should call the printer tomorrow, and ask about the paper."
@@ -87,11 +90,12 @@ final class TakeWritingTests: XCTestCase {
     private func write(
         _ writes: String?, cleaner: Cleaner?, notes: Notes, patience: Duration = .seconds(5),
         first: String? = nil, last: String? = nil, wait: @escaping @Sendable () -> Bool = { true },
-        writesAfter isReady: @escaping @Sendable () -> Bool = { true }, tone: ToneProfile? = nil, whispered: Bool = false
+        writesAfter isReady: @escaping @Sendable () -> Bool = { true }, tone: ToneProfile? = nil, whispered: Bool = false,
+        sound: [Float] = TakeWritingTests.recorded
     ) async -> [String] {
         let inserter = FakeInserter(), first = Self.heard(first ?? printer), last = Self.heard(last ?? printer)
         let controller = DictationController(
-            capture: Capture(),
+            capture: Capture(sound),
             transcribe: { _ in last },
             transcribeSamples: { _ in
                 let asked = FirstListen.current
@@ -226,6 +230,31 @@ final class TakeWritingTests: XCTestCase {
             XCTAssertEqual(written == [clean], isWritten, "\(written)")
             XCTAssertEqual(notes.read, [0.25], "read once")
         }
+    }
+
+    /// In a ramble of 38 seconds beside louder colleagues Voice 5.1 stopped after 12 and
+    /// found the rest when it listened again. The English text had all of it, and what
+    /// the first words left out was cut out of it as a stranger's.
+    func testAFirstListenThatLeavesOutSpeechIsNotTheMeasure() async {
+        let half = "um we we should call the printer tomorrow"
+        for cleaner in [nil, Cleaner(mixed: nil, reading: nil)] {
+            let notes = Notes()
+            let written = await write(clean, cleaner: cleaner, notes: notes, patience: .milliseconds(200), first: half)
+            XCTAssertEqual(written, [clean])
+            XCTAssertEqual(notes.listensAgain, [true])
+            XCTAssertEqual(notes.read, [0.5], "read once")
+        }
+    }
+
+    /// Who only stops to think has nothing to wait for.
+    func testAQuietEndLeavesTheFirstListenAsItIs() async {
+        let notes = Notes(), short = "We should call the printer tomorrow."
+        let written = await write(
+            short, cleaner: nil, notes: notes, patience: .milliseconds(200),
+            first: "um we we should call the printer tomorrow", sound: Self.endsQuiet
+        )
+        XCTAssertEqual(written, [short])
+        XCTAssertEqual(notes.listensAgain, [false])
     }
 
     func testWithoutACleanerBothReadTheSameSound() async {
