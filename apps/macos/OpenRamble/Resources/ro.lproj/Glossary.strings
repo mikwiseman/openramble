@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Se descarcă cele necesare pentru a deosebi vocile";
 "Telling voices apart needs one more small download" = "Pentru a deosebi vocile mai trebuie o mică descărcare";
 "The download for telling voices apart failed" = "Descărcarea pentru deosebirea vocilor a eșuat";
-"They stay hidden while Voice Lock is on." = "Rămân ascunse cât timp Voice Lock este activat.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble vă cunoaște vocea. Într-un loc zgomotos, Ramble ajută acum la filtrarea celorlalți vorbitori.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Învățare: %@ min · versiunea dvs. este folosită";
 "Learned %@ min · not in use yet" = "Învățare: %@ min · nu este folosită încă";
 "Forget what Ramble learned about your lips?" = "Ștergeți ce a învățat Ramble despre buzele dvs.?";
-"The saved lip sums are removed from this Mac." = "Datele despre mișcarea buzelor se șterg de pe acest Mac.";
+"What it learned about your lips is deleted from this Mac." = "Datele despre mișcarea buzelor se șterg de pe acest Mac.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble folosește cuvântul doar unde se potrivește.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Permite scrierea";
 "What’s New in Ramble" = "Noutăți în Ramble";
 "See what’s new" = "Vezi noutățile";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Ascultă Voice Lock într-o cafenea, testează șoapta și încearcă comenzile vocale.";
 "Try what’s new in Ramble, right on this Mac." = "Încearcă noutățile din Ramble direct pe acest Mac.";
 "Every demo runs locally on this Mac." = "Fiecare demonstrație rulează local pe acest Mac.";
 "Find this anytime in the Help menu." = "Găsești asta oricând în meniul Ajutor.";
 "Try it now" = "Încearcă acum";
 "Hide demo" = "Ascunde demo";
-"Café Voice Lock" = "Voice Lock în cafenea";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Ascultă cum Ramble îți păstrează vocea și filtrează un străin care vorbește lângă tine.";
 "Read this line aloud, then press Stop to hear the café mix." = "Citește acest rând cu voce tare, apoi apasă Oprește pentru a auzi mixul de cafenea.";
 "Mixing with the café…" = "Se mixează cu cafeneaua…";
 "Speak for about 4 seconds so the café mix can run." = "Vorbește aproximativ 4 secunde ca să putem face mixul de cafenea.";
-"Open Voice Lock" = "Deschide Voice Lock";
 "Voice controls" = "Comenzi vocale";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Deschide o fereastră locală de comenzi pentru setări sau pentru a alege pe cine ascultă Ramble.";
+"Ask Ramble to open a setting or to hear only you." = "Cereți-i lui Ramble să deschidă o setare sau să vă asculte doar pe dvs.";
 "Voice note or meeting" = "Notă vocală sau întâlnire";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Apasă %@ pentru o notă vocală doar de la microfon. Folosește săgeata de lângă Înregistrează pentru o întâlnire cu sunetul acestui Mac.";
 "Meeting or call" = "Întâlnire sau apel";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Dictări: %@";
 "Counted since %@" = "Numărat din %@";
 "My lips have said nothing yet." = "Buzele mele nu au spus încă nimic.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble le citește când e zgomot sau când șoptesc și numără de acum înainte.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble le poate citi când e zgomot sau când șoptesc.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble le citește când șoptesc în engleză și numără de acum înainte.";
+"Ramble can read them when I whisper in English." = "Ramble le poate citi când șoptesc în engleză.";
 "%@ changed by my lips." = "%@ schimbate de buzele mele.";
 "What I said stands above the water. What my lips changed lies below it." = "Deasupra apei stă ce am spus. Sub ea, ce au schimbat buzele mele.";
 "Changed: %@" = "Schimbate: %@";
@@ -537,7 +533,7 @@
 "Next" = "Înainte";
 "Finish" = "Încheie";
 "Let Ramble type for you." = "Lăsați Ramble să scrie pentru dvs.";
-"It can read your lips too." = "Știe să citească și de pe buze.";
+"In English it can read your lips too." = "În engleză știe să citească și de pe buze.";
 "The words are on their way." = "Cuvintele sunt pe drum.";
 "Show me around" = "Arată-mi tot";
 "Also needed: “%@”, another %@ MB." = "Este nevoie și de „%@”, încă %@ MB.";

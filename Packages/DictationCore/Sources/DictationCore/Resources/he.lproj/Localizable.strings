@@ -850,7 +850,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "רועש מדי מכדי להיות בטוחים. ההקלטה שלך בהיסטוריה.";
 "Read it again" = "לזהות שוב";
-"Read again without the Lock" = "לזהות שוב בלי Voice Lock";
+"Transcribe anyway" = "לתמלל בכל זאת";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "אחר כך";
@@ -864,9 +864,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "לוחשים? באנגלית Ramble יכול לטעות פחות.";
 
 /* DraftHoldRule */
-"Held for review" = "מוחזק לבדיקה";
-"Your voice wasn't clear enough. Held for review." = "הקול שלך לא היה ברור מספיק. מוחזק לבדיקה.";
-"Short take wasn't confirmed as your voice. Held for review." = "ההקלטה הקצרה לא אומתה כקול שלך. מוחזק לבדיקה.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "הלחישה לא אומתה כקול שלך. מוחזק לבדיקה.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "המיקרופון הוחלף והקול לא אומת. מוחזק לבדיקה.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "ההקלטה השקטה לא אומתה כקול שלך. מוחזק לבדיקה.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble לא בטוח שזה היה הקול שלכם. לא הודבק.";

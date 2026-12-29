@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Λήψη του μοντέλου που ξεχωρίζει φωνές";
 "Telling voices apart needs one more small download" = "Για να ξεχωρίζουν οι φωνές χρειάζεται άλλη μία μικρή λήψη";
 "The download for telling voices apart failed" = "Η λήψη του μοντέλου που ξεχωρίζει φωνές απέτυχε";
-"They stay hidden while Voice Lock is on." = "Μένουν κρυφές όσο είναι ενεργό το Voice Lock.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Το Ramble ξέρει τη φωνή σας. Σε θορυβώδη χώρο, το Ramble βοηθά πλέον να φιλτράρονται άλλοι ομιλητές.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Εκμάθηση: %@ λεπ. · η έκδοσή σας είναι ενεργή";
 "Learned %@ min · not in use yet" = "Εκμάθηση: %@ λεπ. · δεν χρησιμοποιείται ακόμη";
 "Forget what Ramble learned about your lips?" = "Να διαγραφούν όσα έμαθε το Ramble για τα χείλη σας;";
-"The saved lip sums are removed from this Mac." = "Τα στοιχεία κίνησης των χειλιών διαγράφονται από το Mac.";
+"What it learned about your lips is deleted from this Mac." = "Τα στοιχεία κίνησης των χειλιών διαγράφονται από το Mac.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Το Ramble βάζει τη λέξη μόνο όπου ταιριάζει.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Να επιτρέπεται η πληκτρολόγηση";
 "What’s New in Ramble" = "Τι νέο υπάρχει στο Ramble";
 "See what’s new" = "Δείτε τα νέα";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Ακούστε το Voice Lock σε καφέ, δοκιμάστε ψίθυρο και φωνητικές εντολές.";
 "Try what’s new in Ramble, right on this Mac." = "Δοκιμάστε τις νέες λειτουργίες του Ramble απευθείας σε αυτό το Mac.";
 "Every demo runs locally on this Mac." = "Κάθε επίδειξη εκτελείται τοπικά σε αυτό το Mac.";
 "Find this anytime in the Help menu." = "Βρείτε το οποιαδήποτε στιγμή στο μενού Βοήθεια.";
 "Try it now" = "Δοκιμάστε τώρα";
 "Hide demo" = "Απόκρυψη επίδειξης";
-"Café Voice Lock" = "Voice Lock σε καφέ";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Ακούστε πώς το Ramble κρατά τη φωνή σας και φιλτράρει έναν άγνωστο που μιλά δίπλα σας.";
 "Read this line aloud, then press Stop to hear the café mix." = "Διαβάστε τη γραμμή δυνατά και πατήστε Διακοπή για να ακούσετε τη μίξη του καφέ.";
 "Mixing with the café…" = "Μίξη με τον ήχο καφέ…";
 "Speak for about 4 seconds so the café mix can run." = "Μιλήστε περίπου 4 δευτερόλεπτα ώστε να δημιουργηθεί η μίξη του καφέ.";
-"Open Voice Lock" = "Άνοιγμα Voice Lock";
 "Voice controls" = "Φωνητικός έλεγχος";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Ανοίξτε ένα τοπικό πλαίσιο εντολών για ρυθμίσεις ή αλλαγή του ποιον ακούει το Ramble.";
+"Ask Ramble to open a setting or to hear only you." = "Ζητήστε από το Ramble να ανοίξει μια ρύθμιση ή να ακούει μόνο εσάς.";
 "Voice note or meeting" = "Φωνητική σημείωση ή σύσκεψη";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Πατήστε %@ για φωνητική σημείωση μόνο από το μικρόφωνο. Χρησιμοποιήστε το βέλος δίπλα στην Εγγραφή για σύσκεψη με τον ήχο αυτού του Mac.";
 "Meeting or call" = "Σύσκεψη ή κλήση";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Υπαγορεύσεις: %@";
 "Counted since %@" = "Μέτρηση από %@";
 "My lips have said nothing yet." = "Τα χείλη μου δεν έχουν πει τίποτα ακόμη.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Το Ramble τα διαβάζει όταν έχει φασαρία ή όταν ψιθυρίζω, και μετρά από εδώ και πέρα.";
-"Ramble can read them when it is loud or when I whisper." = "Το Ramble μπορεί να τα διαβάζει όταν έχει φασαρία ή όταν ψιθυρίζω.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Το Ramble τα διαβάζει όταν ψιθυρίζω στα αγγλικά, και μετρά από εδώ και πέρα.";
+"Ramble can read them when I whisper in English." = "Το Ramble μπορεί να τα διαβάζει όταν ψιθυρίζω στα αγγλικά.";
 "%@ changed by my lips." = "%@ που άλλαξαν τα χείλη μου.";
 "What I said stands above the water. What my lips changed lies below it." = "Πάνω από το νερό είναι όσα είπα. Κάτω, όσα άλλαξαν τα χείλη μου.";
 "Changed: %@" = "Άλλαξαν: %@";
@@ -537,7 +533,7 @@
 "Next" = "Επόμενο";
 "Finish" = "Τέλος";
 "Let Ramble type for you." = "Αφήστε το Ramble να γράφει για εσάς.";
-"It can read your lips too." = "Διαβάζει και τα χείλη σας.";
+"In English it can read your lips too." = "Στα αγγλικά διαβάζει και τα χείλη σας.";
 "The words are on their way." = "Οι λέξεις είναι στον δρόμο.";
 "Show me around" = "Ξενάγησέ με";
 "Also needed: “%@”, another %@ MB." = "Χρειάζεται επίσης: «%@», άλλα %@ MB.";

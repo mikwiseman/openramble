@@ -642,7 +642,7 @@ struct VoiceCameraChoiceRow: View {
             Button(L10n.tr("Forget"), role: .destructive) { state.forgetLearnedLips() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.mac("The saved lip sums are removed from this Mac."))
+            Text(L10n.mac("What it learned about your lips is deleted from this Mac."))
         }
     }
 }

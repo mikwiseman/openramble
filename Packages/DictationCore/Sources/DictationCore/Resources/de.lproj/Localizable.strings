@@ -850,7 +850,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Zu laut, um sicher zu sein. Deine Aufnahme ist im Verlauf.";
 "Read it again" = "Erneut erkennen";
-"Read again without the Lock" = "Erneut ohne Voice Lock erkennen";
+"Transcribe anyway" = "Trotzdem transkribieren";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Später";
@@ -864,9 +864,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Du flüsterst? Auf Englisch kann Ramble weniger Fehler machen.";
 
 /* DraftHoldRule */
-"Held for review" = "Zur Prüfung zurückgehalten";
-"Your voice wasn't clear enough. Held for review." = "Deine Stimme war nicht deutlich genug. Zur Prüfung zurückgehalten.";
-"Short take wasn't confirmed as your voice. Held for review." = "Kurze Aufnahme wurde nicht als deine Stimme bestätigt. Zur Prüfung zurückgehalten.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Geflüsterte Aufnahme wurde nicht als deine Stimme bestätigt. Zur Prüfung zurückgehalten.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Das Mikrofon hat sich geändert und die Stimme wurde nicht bestätigt. Zur Prüfung zurückgehalten.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Leise Aufnahme wurde nicht als deine Stimme bestätigt. Zur Prüfung zurückgehalten.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble ist nicht sicher, ob du das warst. Nicht eingesetzt.";

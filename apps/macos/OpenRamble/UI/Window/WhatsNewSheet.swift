@@ -19,7 +19,7 @@ struct WhatsNewCard: View {
             case .tryWhisper:
                 words([
                     L10n.mac("Whisper, and Ramble writes it."),
-                    state.showsReadsMyLipsSetting ? L10n.mac("It can read your lips too.") : nil,
+                    state.showsReadsMyLipsSetting ? L10n.mac("In English it can read your lips too.") : nil,
                 ].compactMap(\.self).joined(separator: " "))
                 Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
                     .buttonStyle(.pill(.ink))
@@ -417,7 +417,7 @@ struct WhatsNewSheet: View {
                 FlowRow(spacing: 8, lineSpacing: 8) {
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
                         .buttonStyle(.pill(.ink))
-                    Button(L10n.mac("Open Voice Lock")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.tr("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.soft))
                 }
 
@@ -430,7 +430,7 @@ struct WhatsNewSheet: View {
                         .buttonStyle(.pill(.ink))
                     Button(L10n.tr("Settings…")) { close(then: .setting(.voice)) }
                         .buttonStyle(.pill(.soft))
-                    Button(L10n.mac("Open Voice Lock")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.tr("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.quiet))
                 }
 
@@ -464,7 +464,7 @@ struct WhatsNewSheet: View {
                     }
                     Button(L10n.tr("Try again")) { cafeDemo.start(with: state) }
                         .buttonStyle(.pill(.soft))
-                    Button(L10n.mac("Open Voice Lock")) { close(then: .page(.teachVoice)) }
+                    Button(L10n.tr("My voice")) { close(then: .page(.teachVoice)) }
                         .buttonStyle(.pill(.quiet))
                 }
             }

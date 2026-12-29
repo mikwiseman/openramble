@@ -522,7 +522,7 @@ struct ReadsMyLipsRow: View {
             Button(L10n.tr("Forget"), role: .destructive) { state.forgetLearnedLips() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.mac("The saved lip sums are removed from this Mac."))
+            Text(L10n.mac("What it learned about your lips is deleted from this Mac."))
         }
     }
 }
@@ -557,7 +557,7 @@ struct LearnMyLipsRow: View {
             Button(L10n.tr("Forget"), role: .destructive) { state.forgetLearnedLips() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.mac("The saved lip sums are removed from this Mac."))
+            Text(L10n.mac("What it learned about your lips is deleted from this Mac."))
         }
     }
 }
@@ -575,7 +575,7 @@ struct LiveWordsRow: View {
         guard state.showsLivePreview, let cover = state.livePreviewCover else { return nil }
         return switch cover {
         case .coveredText: L10n.tr("Words stay hidden while “%@” is on.", Setting.cover.title)
-        case .voiceLock: L10n.mac("They stay hidden while Voice Lock is on.")
+        case .voiceLock: L10n.tr("Words stay hidden while “%@” is on.", HearsChoice.onlyMe.title())
         }
     }
 }

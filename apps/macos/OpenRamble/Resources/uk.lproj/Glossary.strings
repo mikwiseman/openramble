@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Викачується модель для розрізнення голосів";
 "Telling voices apart needs one more small download" = "Щоб розрізняти голоси, треба викачати ще одну невелику модель";
 "The download for telling voices apart failed" = "Не вдалося викачати модель для розрізнення голосів";
-"They stay hidden while Voice Lock is on." = "Їх не видно, поки увімкнено Voice Lock.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble знає ваш голос. У шумній кімнаті Ramble тепер допомагає відфільтровувати інших мовців.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Навчання: %@ хв · використовується ваша версія";
 "Learned %@ min · not in use yet" = "Навчання: %@ хв · ще не використовується";
 "Forget what Ramble learned about your lips?" = "Забути, що Ramble дізнався про ваші губи?";
-"The saved lip sums are removed from this Mac." = "З цього Mac буде видалено дані про рухи ваших губ.";
+"What it learned about your lips is deleted from this Mac." = "З цього Mac буде видалено дані про рухи ваших губ.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble пише це слово лише там, де воно доречне.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Дозволити введення";
 "What’s New in Ramble" = "Що нового в Ramble";
 "See what’s new" = "Переглянути";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Почуйте Voice Lock у кафе, перевірте шепіт і спробуйте голосове керування.";
 "Try what’s new in Ramble, right on this Mac." = "Спробуйте нові можливості Ramble прямо на цьому Mac.";
 "Every demo runs locally on this Mac." = "Усі демонстрації працюють локально на цьому Mac.";
 "Find this anytime in the Help menu." = "Доступно будь-коли в меню «Довідка».";
 "Try it now" = "Спробувати";
 "Hide demo" = "Сховати";
-"Café Voice Lock" = "Voice Lock у кафе";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Почуйте, як Ramble зберігає ваш голос і відсікає незнайомця поруч.";
 "Read this line aloud, then press Stop to hear the café mix." = "Прочитайте рядок уголос і натисніть «Стоп», щоб почути запис у кафе.";
 "Mixing with the café…" = "Змішую зі звуком кафе…";
 "Speak for about 4 seconds so the café mix can run." = "Говоріть приблизно 4 секунди, щоб змішати запис із шумом кафе.";
-"Open Voice Lock" = "Відкрити Voice Lock";
 "Voice controls" = "Голосове керування";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Локальне вікно команд для переходу до налаштувань або зміни того, кого чує Ramble.";
+"Ask Ramble to open a setting or to hear only you." = "Попросіть Ramble відкрити налаштування або слухати лише вас.";
 "Voice note or meeting" = "Нотатка або зустріч";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Натисніть %@ для голосової нотатки лише з мікрофона. Для зустрічі зі звуком Mac відкрийте стрілку біля «Записати».";
 "Meeting or call" = "Зустріч або дзвінок";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Диктувань: %@";
 "Counted since %@" = "Рахуємо з %@";
 "My lips have said nothing yet." = "Мої губи поки мовчать.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble читає по них, коли навколо гамірно або коли говорять пошепки, і рахує відтепер.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble може читати по них, коли навколо гамірно або коли говорять пошепки.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble читає по них, коли говорять пошепки англійською, і рахує відтепер.";
+"Ramble can read them when I whisper in English." = "Ramble може читати по них, коли говорять пошепки англійською.";
 "%@ changed by my lips." = "%@ змінили мої губи.";
 "What I said stands above the water. What my lips changed lies below it." = "Над водою те, що сказано. Під водою те, що змінили губи.";
 "Changed: %@" = "Змінено: %@";
@@ -537,7 +533,7 @@
 "Next" = "Далі";
 "Finish" = "Завершити";
 "Let Ramble type for you." = "Нехай Ramble друкує за вас.";
-"It can read your lips too." = "Ще він читає по губах.";
+"In English it can read your lips too." = "Англійською він читає і по губах.";
 "The words are on their way." = "Слова вже в дорозі.";
 "Show me around" = "Показати, що до чого";
 "Also needed: “%@”, another %@ MB." = "Потрібно також: «%@», ще %@ МБ.";

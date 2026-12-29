@@ -179,7 +179,7 @@ struct DictationPage: View {
     }
 
     static func retryActionTitle(for entry: HistoryEntry) -> String {
-        retranscribesWithoutLock(entry) ? L10n.tr("Read again without the Lock") : L10n.tr("Transcribe again")
+        retranscribesWithoutLock(entry) ? L10n.tr("Transcribe anyway") : L10n.tr("Transcribe again")
     }
 
     private func load() {

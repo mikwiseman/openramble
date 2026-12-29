@@ -50,7 +50,7 @@ public enum LoudEmptyTake {
     }
 
     /// Order in which installed unlocked helpers should be asked when Voice 5.1
-    /// returned no words on an explicit "Read again without the Lock" retry.
+    /// returned no words on an explicit "Transcribe anyway" retry.
     public static func helperOrder(
         entryLanguage: String?,
         lastConfirmed: SecondEar.Language?,
@@ -115,7 +115,7 @@ public enum LoudEmptyTake {
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    /// Generous per-helper deadline for an explicit "Read again without the Lock"
+    /// Generous per-helper deadline for an explicit "Transcribe anyway"
     /// retry: 10 seconds plus 1 second per 2 seconds of 16 kHz audio.
     public static func helperRetryDeadline(forSamples sampleCount: Int) -> Duration {
         .seconds(10) + .seconds(Double(max(0, sampleCount)) / 32_000)

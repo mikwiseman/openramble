@@ -4655,7 +4655,7 @@ public final class AppState {
     }
 
     /// Reads `audio` with an installed second-ear helper without Voice Lock when
-    /// Voice 5.1 had no word on an explicit "Read again without the Lock" retry.
+    /// Voice 5.1 had no word on an explicit "Transcribe anyway" retry.
     private func readAgainWithHelper(
         audio: URL, entry: HistoryEntry, withoutVoiceLock: Bool
     ) async -> String? {

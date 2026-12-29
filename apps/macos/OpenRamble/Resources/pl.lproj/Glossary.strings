@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Pobieranie modelu, który rozróżnia głosy";
 "Telling voices apart needs one more small download" = "Rozróżnianie głosów wymaga jeszcze jednego małego pobrania";
 "The download for telling voices apart failed" = "Nie udało się pobrać modelu, który rozróżnia głosy";
-"They stay hidden while Voice Lock is on." = "Słowa są ukryte, gdy Voice Lock jest włączony.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble zna Twój głos. W głośnym pokoju Ramble pomaga teraz odfiltrować innych mówiących.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Nauka: %@ min · Twoja wersja jest w użyciu";
 "Learned %@ min · not in use yet" = "Nauka: %@ min · jeszcze nie w użyciu";
 "Forget what Ramble learned about your lips?" = "Zapomnieć, czego Ramble nauczył się o Twoich ustach?";
-"The saved lip sums are removed from this Mac." = "Dane o ruchu warg zostaną usunięte z tego Maca.";
+"What it learned about your lips is deleted from this Mac." = "Dane o ruchu warg zostaną usunięte z tego Maca.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble używa tego słowa tylko tam, gdzie pasuje.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Zezwól na pisanie";
 "What’s New in Ramble" = "Co nowego w Ramble";
 "See what’s new" = "Zobacz nowości";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Usłysz Voice Lock w kawiarni, przetestuj szept i wypróbuj polecenia głosowe.";
 "Try what’s new in Ramble, right on this Mac." = "Wypróbuj nowości w Ramble bezpośrednio na tym Macu.";
 "Every demo runs locally on this Mac." = "Każde demo działa lokalnie na tym Macu.";
 "Find this anytime in the Help menu." = "Zawsze dostępne w menu Pomoc.";
 "Try it now" = "Wypróbuj teraz";
 "Hide demo" = "Ukryj demo";
-"Café Voice Lock" = "Voice Lock w kawiarni";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Usłysz, jak Ramble zachowuje Twój głos i odfiltrowuje osobę mówiącą obok.";
 "Read this line aloud, then press Stop to hear the café mix." = "Przeczytaj tę linijkę na głos i kliknij Stop, aby usłyszeć miks z kawiarni.";
 "Mixing with the café…" = "Miksowanie z kawiarnią…";
 "Speak for about 4 seconds so the café mix can run." = "Mów przez około 4 sekundy, aby można było utworzyć miks z kawiarni.";
-"Open Voice Lock" = "Otwórz Voice Lock";
 "Voice controls" = "Sterowanie głosem";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Otwórz lokalny panel poleceń, aby przejść do ustawień lub zmienić, kogo słyszy Ramble.";
+"Ask Ramble to open a setting or to hear only you." = "Poproś Ramble o otwarcie ustawienia albo słuchanie tylko Ciebie.";
 "Voice note or meeting" = "Notatka głosowa lub spotkanie";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Naciśnij %@, aby nagrać notatkę tylko z mikrofonu. Użyj strzałki obok Nagraj dla spotkania z dźwiękiem tego Maca.";
 "Meeting or call" = "Spotkanie lub rozmowa";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Dyktowania: %@";
 "Counted since %@" = "Liczone od %@";
 "My lips have said nothing yet." = "Moje usta jeszcze nic nie powiedziały.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble czyta z nich, gdy jest głośno albo gdy szepczę, i liczy od teraz.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble może z nich czytać, gdy jest głośno albo gdy szepczę.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble czyta z nich, gdy szepczę po angielsku, i liczy od teraz.";
+"Ramble can read them when I whisper in English." = "Ramble może z nich czytać, gdy szepczę po angielsku.";
 "%@ changed by my lips." = "%@ zmieniły moje usta.";
 "What I said stands above the water. What my lips changed lies below it." = "Nad wodą jest to, co zostało powiedziane. Pod nią to, co zmieniły usta.";
 "Changed: %@" = "Zmienione: %@";
@@ -537,7 +533,7 @@
 "Next" = "Dalej";
 "Finish" = "Zakończ";
 "Let Ramble type for you." = "Niech Ramble pisze za Ciebie.";
-"It can read your lips too." = "Umie też czytać z ruchu warg.";
+"In English it can read your lips too." = "Po angielsku umie też czytać z ruchu warg.";
 "The words are on their way." = "Słowa są już w drodze.";
 "Show me around" = "Oprowadź mnie";
 "Also needed: “%@”, another %@ MB." = "Potrzebne jest też: „%@”, kolejne %@ MB.";

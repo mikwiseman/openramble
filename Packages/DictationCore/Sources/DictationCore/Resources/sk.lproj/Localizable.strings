@@ -850,7 +850,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Príliš hlučno na istotu. Vaša nahrávka je v Histórii.";
 "Read it again" = "Rozpoznať znova";
-"Read again without the Lock" = "Rozpoznať znova bez Voice Lock";
+"Transcribe anyway" = "Aj tak prepísať";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Neskôr";
@@ -864,9 +864,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Šepkáte? V angličtine môže Ramble robiť menej chýb.";
 
 /* DraftHoldRule */
-"Held for review" = "Podržané na kontrolu";
-"Your voice wasn't clear enough. Held for review." = "Váš hlas nebol dostatočne zreteľný. Podržané na kontrolu.";
-"Short take wasn't confirmed as your voice. Held for review." = "Krátky záznam nebol potvrdený ako váš hlas. Podržané na kontrolu.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Šepot nebol potvrdený ako váš hlas. Podržané na kontrolu.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Mikrofón sa zmenil a hlas nebol potvrdený. Podržané na kontrolu.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Tichý záznam nebol potvrdený ako váš hlas. Podržané na kontrolu.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble si nie je istý, že ste to boli vy. Nevložené.";

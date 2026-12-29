@@ -342,7 +342,7 @@ struct RowWords: Equatable {
             RecordingTime.moment(entry.date),
             Self.length(entry.durationSeconds).map { RecordingTime.spoken($0) },
             entry.isKept ? L10n.tr("Pinned") : nil,
-            entry.isHeldForReview ? L10n.tr("Held for review") : nil,
+            entry.isHeldForReview ? L10n.tr("Not pasted.") : nil,
             // The name of an app can be long, so it comes last.
             place,
         ])

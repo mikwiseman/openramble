@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Henter det, der adskiller stemmer";
 "Telling voices apart needs one more small download" = "Der mangler én lille overførsel for at kunne adskille stemmer";
 "The download for telling voices apart failed" = "Det, der adskiller stemmer, kunne ikke hentes";
-"They stay hidden while Voice Lock is on." = "Ordene er skjult, så længe Voice Lock er slået til.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble kender din stemme. I et støjende rum hjælper Ramble nu med at filtrere andre talere fra.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Oplæring: %@ min · din version er i brug";
 "Learned %@ min · not in use yet" = "Oplæring: %@ min · ikke i brug endnu";
 "Forget what Ramble learned about your lips?" = "Glem det, Ramble har lært om dine læber?";
-"The saved lip sums are removed from this Mac." = "Data om dine læbebevægelser slettes fra denne Mac.";
+"What it learned about your lips is deleted from this Mac." = "Data om dine læbebevægelser slettes fra denne Mac.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble bruger kun dette ord, hvor det passer.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Tillad skrivning";
 "What’s New in Ramble" = "Nyheder i Ramble";
 "See what’s new" = "Se nyheder";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Hør Voice Lock på en café, test en hvisken og prøv stemmestyring.";
 "Try what’s new in Ramble, right on this Mac." = "Prøv nyhederne i Ramble direkte på denne Mac.";
 "Every demo runs locally on this Mac." = "Hver demo kører lokalt på denne Mac.";
 "Find this anytime in the Help menu." = "Find dette når som helst i menuen Hjælp.";
 "Try it now" = "Prøv nu";
 "Hide demo" = "Skjul demo";
-"Café Voice Lock" = "Café Voice Lock";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hør hvordan Ramble beholder din stemme og filtrerer en fremmed ved siden af dig fra.";
 "Read this line aloud, then press Stop to hear the café mix." = "Læs denne linje højt, og tryk på Stop for at høre cafémixet.";
 "Mixing with the café…" = "Blander med caféen…";
 "Speak for about 4 seconds so the café mix can run." = "Tal i cirka 4 sekunder, så cafémixet kan laves.";
-"Open Voice Lock" = "Åbn Voice Lock";
 "Voice controls" = "Stemmestyring";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Åbn et lokalt kommandovindue for at gå til indstillinger eller vælge, hvem Ramble lytter til.";
+"Ask Ramble to open a setting or to hear only you." = "Bed Ramble om at åbne en indstilling eller kun lytte til dig.";
 "Voice note or meeting" = "Stemmenote eller møde";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Tryk på %@ for en stemmenote kun fra din mikrofon. Brug pilen ved Optag til et møde med denne Macs lyd.";
 "Meeting or call" = "Møde eller opkald";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Dikteringer: %@";
 "Counted since %@" = "Talt siden %@";
 "My lips have said nothing yet." = "Mine læber har ikke sagt noget endnu.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble læser dem, når der er larm, eller når jeg hvisker, og tæller fra nu af.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble kan læse dem, når der er larm, eller når jeg hvisker.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble læser dem, når jeg hvisker på engelsk, og tæller fra nu af.";
+"Ramble can read them when I whisper in English." = "Ramble kan læse dem, når jeg hvisker på engelsk.";
 "%@ changed by my lips." = "%@ ændret af mine læber.";
 "What I said stands above the water. What my lips changed lies below it." = "Over vandet står det, jeg sagde. Under det ligger det, mine læber ændrede.";
 "Changed: %@" = "Ændret: %@";
@@ -537,7 +533,7 @@
 "Next" = "Næste";
 "Finish" = "Afslut";
 "Let Ramble type for you." = "Lad Ramble skrive for dig.";
-"It can read your lips too." = "Den kan også læse på læberne.";
+"In English it can read your lips too." = "På engelsk kan den også læse på læberne.";
 "The words are on their way." = "Ordene er på vej.";
 "Show me around" = "Vis mig rundt";
 "Also needed: “%@”, another %@ MB." = "Du skal også bruge »%@«, yderligere %@ MB.";

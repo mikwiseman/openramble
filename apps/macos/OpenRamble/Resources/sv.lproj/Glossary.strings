@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Hämtar det som skiljer röster åt";
 "Telling voices apart needs one more small download" = "För att skilja röster åt behövs en liten hämtning till";
 "The download for telling voices apart failed" = "Kunde inte hämta det som skiljer röster åt";
-"They stay hidden while Voice Lock is on." = "Orden är dolda så länge Voice Lock är på.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble känner igen din röst. I ett bullrigt rum hjälper Ramble nu till att filtrera bort andra talare.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Inlärning: %@ min · din version används";
 "Learned %@ min · not in use yet" = "Inlärning: %@ min · används inte ännu";
 "Forget what Ramble learned about your lips?" = "Glömma vad Ramble lärt sig om dina läppar?";
-"The saved lip sums are removed from this Mac." = "Uppgifter om dina läpprörelser raderas från denna Mac.";
+"What it learned about your lips is deleted from this Mac." = "Uppgifter om dina läpprörelser raderas från denna Mac.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble använder bara det här ordet där det passar.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Tillåt skrivning";
 "What’s New in Ramble" = "Nyheter i Ramble";
 "See what’s new" = "Visa nyheter";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Hör Voice Lock på ett kafé, testa viskning och prova röstkommandon.";
 "Try what’s new in Ramble, right on this Mac." = "Prova nyheterna i Ramble direkt på den här Mac-datorn.";
 "Every demo runs locally on this Mac." = "Varje demo körs lokalt på den här Mac-datorn.";
 "Find this anytime in the Help menu." = "Hitta detta när som helst i menyn Hjälp.";
 "Try it now" = "Prova nu";
 "Hide demo" = "Dölj demo";
-"Café Voice Lock" = "Voice Lock på kafé";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hör hur Ramble behåller din röst och filtrerar bort någon som pratar bredvid dig.";
 "Read this line aloud, then press Stop to hear the café mix." = "Läs den här raden högt och klicka på Stoppa för att höra kafémixen.";
 "Mixing with the café…" = "Blandar med kaféet…";
 "Speak for about 4 seconds so the café mix can run." = "Prata i ungefär 4 sekunder så att kafémixen kan skapas.";
-"Open Voice Lock" = "Öppna Voice Lock";
 "Voice controls" = "Röststyrning";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Öppna en lokal kommandoruta för att gå till inställningar eller välja vem Ramble lyssnar på.";
+"Ask Ramble to open a setting or to hear only you." = "Be Ramble öppna en inställning eller bara lyssna på dig.";
 "Voice note or meeting" = "Röstanteckning eller möte";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Tryck %@ för en röstanteckning med bara mikrofonen. Använd pilen bredvid Spela in för ett möte med den här Mac-datorns ljud.";
 "Meeting or call" = "Möte eller samtal";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Dikteringar: %@";
 "Counted since %@" = "Räknat sedan %@";
 "My lips have said nothing yet." = "Mina läppar har inte sagt något än.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble läser dem när det är högljutt eller när jag viskar, och räknar från och med nu.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble kan läsa dem när det är högljutt eller när jag viskar.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble läser dem när jag viskar på engelska, och räknar från och med nu.";
+"Ramble can read them when I whisper in English." = "Ramble kan läsa dem när jag viskar på engelska.";
 "%@ changed by my lips." = "%@ ändrade av mina läppar.";
 "What I said stands above the water. What my lips changed lies below it." = "Ovanför vattnet står det jag sade. Under det ligger det som mina läppar ändrade.";
 "Changed: %@" = "Ändrade: %@";
@@ -537,7 +533,7 @@
 "Next" = "Nästa";
 "Finish" = "Avsluta";
 "Let Ramble type for you." = "Låt Ramble skriva åt dig.";
-"It can read your lips too." = "Den kan läsa på läpparna också.";
+"In English it can read your lips too." = "På engelska kan den läsa på läpparna också.";
 "The words are on their way." = "Orden är på väg.";
 "Show me around" = "Visa mig runt";
 "Also needed: “%@”, another %@ MB." = "Dessutom behövs ”%@”, ytterligare %@ MB.";

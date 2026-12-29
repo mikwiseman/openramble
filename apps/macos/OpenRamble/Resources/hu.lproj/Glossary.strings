@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "A hangokat megkülönböztető modell letöltése";
 "Telling voices apart needs one more small download" = "A hangok megkülönböztetéséhez még egy kis letöltés kell";
 "The download for telling voices apart failed" = "Nem sikerült letölteni a hangokat megkülönböztető modellt";
-"They stay hidden while Voice Lock is on." = "Rejtve maradnak, amíg a Voice Lock be van kapcsolva.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "A Ramble ismeri a hangját. Zajos szobában a Ramble mostantól segít kiszűrni más beszélőket.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Tanulás: %@ perc · saját verzió aktív";
 "Learned %@ min · not in use yet" = "Tanulás: %@ perc · még nem aktív";
 "Forget what Ramble learned about your lips?" = "Elfelejti, amit a Ramble az Ön ajkairól tanult?";
-"The saved lip sums are removed from this Mac." = "A szájmozgás adatai törlődnek erről a Macről.";
+"What it learned about your lips is deleted from this Mac." = "A szájmozgás adatai törlődnek erről a Macről.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "A Ramble csak ott használja ezt a szót, ahol illik.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Gépelés engedélyezése";
 "What’s New in Ramble" = "Újdonságok a Ramble-ben";
 "See what’s new" = "Újdonságok megnyitása";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Hallgassa meg a Voice Lockot egy kávézóban, tesztelje a suttogást és a hangvezérlést.";
 "Try what’s new in Ramble, right on this Mac." = "Próbálja ki a Ramble újdonságait közvetlenül ezen a Macen.";
 "Every demo runs locally on this Mac." = "Minden bemutató helyben fut ezen a Macen.";
 "Find this anytime in the Help menu." = "Bármikor megtalálja a Súgó menüben.";
 "Try it now" = "Kipróbálás most";
 "Hide demo" = "Bemutató elrejtése";
-"Café Voice Lock" = "Kávézói Voice Lock";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hallgassa meg, hogyan tartja meg a Ramble az Ön hangját és szűri ki a mellette beszélő idegent.";
 "Read this line aloud, then press Stop to hear the café mix." = "Olvassa fel ezt a sort hangosan, majd nyomja meg a Leállítás gombot a kávézói keveréshez.";
 "Mixing with the café…" = "Keverés a kávézóval…";
 "Speak for about 4 seconds so the café mix can run." = "Beszéljen körülbelül 4 másodpercig, hogy elkészülhessen a kávézói keverés.";
-"Open Voice Lock" = "Voice Lock megnyitása";
 "Voice controls" = "Hangvezérlés";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Nyisson meg egy helyi parancsablakot a beállításokhoz vagy a hallgatási mód váltásához.";
+"Ask Ramble to open a setting or to hear only you." = "Kérje meg a Ramble-t, hogy nyisson meg egy beállítást, vagy csak Önre figyeljen.";
 "Voice note or meeting" = "Hangjegyzet vagy megbeszélés";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Nyomja meg a %@ billentyűt egy csak mikrofonos hangjegyzethez. Megbeszéléshez a Mac hangjával használja a Felvétel melletti nyilat.";
 "Meeting or call" = "Megbeszélés vagy hívás";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Diktálások: %@";
 "Counted since %@" = "Számolás kezdete: %@";
 "My lips have said nothing yet." = "Az ajkaim még nem mondtak semmit.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "A Ramble olvas róluk, ha zaj van vagy ha suttogok, és mostantól számol.";
-"Ramble can read them when it is loud or when I whisper." = "A Ramble tud olvasni róluk, ha zaj van vagy ha suttogok.";
+"Ramble reads them when I whisper in English, and counts from now on." = "A Ramble olvas róluk, ha angolul suttogok, és mostantól számol.";
+"Ramble can read them when I whisper in English." = "A Ramble tud olvasni róluk, ha angolul suttogok.";
 "%@ changed by my lips." = "%@ az ajkaim miatt más.";
 "What I said stands above the water. What my lips changed lies below it." = "A víz fölött az áll, amit mondtam. Alatta az, amit az ajkaim megváltoztattak.";
 "Changed: %@" = "Megváltozott: %@";
@@ -537,7 +533,7 @@
 "Next" = "Tovább";
 "Finish" = "Befejezés";
 "Let Ramble type for you." = "Hadd gépeljen Ön helyett a Ramble.";
-"It can read your lips too." = "Szájról is tud olvasni.";
+"In English it can read your lips too." = "Angolul szájról is tud olvasni.";
 "The words are on their way." = "A szavak úton vannak.";
 "Show me around" = "Körbevezetés";
 "Also needed: “%@”, another %@ MB." = "Ez is kell hozzá: „%@”, további %@ MB.";

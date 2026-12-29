@@ -850,7 +850,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Liian meluisaa varmuuteen. Tallenteesi on Historiassa.";
 "Read it again" = "Tunnista uudelleen";
-"Read again without the Lock" = "Tunnista uudelleen ilman Voice Lockia";
+"Transcribe anyway" = "Muunna silti tekstiksi";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Myöhemmin";
@@ -864,9 +864,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Kuiskaatko? Englanniksi Ramble voi tehdä vähemmän virheitä.";
 
 /* DraftHoldRule */
-"Held for review" = "Pidätetty tarkistusta varten";
-"Your voice wasn't clear enough. Held for review." = "Äänesi ei ollut tarpeeksi selkeä. Pidätetty tarkistusta varten.";
-"Short take wasn't confirmed as your voice. Held for review." = "Lyhyttä otosta ei vahvistettu ääneksesi. Pidätetty tarkistusta varten.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Kuiskattua otosta ei vahvistettu ääneksesi. Pidätetty tarkistusta varten.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Mikrofoni vaihtui eikä ääntä vahvistettu. Pidätetty tarkistusta varten.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Hiljaista otosta ei vahvistettu ääneksesi. Pidätetty tarkistusta varten.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble ei ole varma, olitko se sinä. Ei sijoitettu.";

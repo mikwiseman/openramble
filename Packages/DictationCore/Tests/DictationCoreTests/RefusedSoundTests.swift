@@ -820,7 +820,7 @@ final class RefusedSoundTests: XCTestCase {
             ("locked empty entry with Lock kept on", false, true, true, true, false),
             ("locked entry even when Lock switch is now off", false, true, true, false, false),
             ("damaged-list empty entry with Lock switch on", false, false, true, true, false),
-            ("explicit Read again without the Lock", true, true, true, true, true),
+            ("explicit Transcribe anyway", true, true, true, true, true),
             ("unlocked entry with Lock off", false, false, true, false, true),
         ]
 

@@ -850,7 +850,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Too loud to be sure. Your recording is in History.";
 "Read it again" = "Read it again";
-"Read again without the Lock" = "Read again without the Lock";
+"Transcribe anyway" = "Transcribe anyway";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Later";
@@ -864,9 +864,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Whispering? Ramble can make fewer mistakes in English.";
 
 /* DraftHoldRule */
-"Held for review" = "Held for review";
-"Your voice wasn't clear enough. Held for review." = "Your voice wasn’t clear enough. Held for review.";
-"Short take wasn't confirmed as your voice. Held for review." = "Short take wasn’t confirmed as your voice. Held for review.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Whispered take wasn’t confirmed as your voice. Held for review.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Microphone changed and voice wasn’t confirmed. Held for review.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Quiet take wasn’t confirmed as your voice. Held for review.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble isn’t sure that was you. Not pasted.";

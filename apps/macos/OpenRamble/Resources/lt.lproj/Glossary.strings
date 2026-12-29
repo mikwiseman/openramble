@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Atsisiunčiamas balsų atskyrimo modelis";
 "Telling voices apart needs one more small download" = "Kad balsai būtų atskirti, reikia atsisiųsti dar vieną mažą modelį";
 "The download for telling voices apart failed" = "Nepavyko atsisiųsti balsų atskyrimo modelio";
-"They stay hidden while Voice Lock is on." = "Jie lieka paslėpti, kol Voice Lock įjungtas.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble pažįsta jūsų balsą. Triukšmingoje patalpoje Ramble dabar padeda atfiltruoti kitus kalbėtojus.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Mokymasis: %@ min · naudojama jūsų versija";
 "Learned %@ min · not in use yet" = "Mokymasis: %@ min · dar nenaudojama";
 "Forget what Ramble learned about your lips?" = "Pamiršti, ką Ramble išmoko apie jūsų lūpas?";
-"The saved lip sums are removed from this Mac." = "Iš šio „Mac“ bus pašalinti lūpų judesių duomenys.";
+"What it learned about your lips is deleted from this Mac." = "Iš šio „Mac“ bus pašalinti lūpų judesių duomenys.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble šį žodį naudoja tik ten, kur jis tinka.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Leisti rašyti";
 "What’s New in Ramble" = "Kas naujo „Ramble“";
 "See what’s new" = "Žiūrėti naujienas";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Išgirskite „Voice Lock“ kavinėje, patikrinkite šnabždesį ir išbandykite balso komandas.";
 "Try what’s new in Ramble, right on this Mac." = "Išbandykite „Ramble“ naujienas tiesiog šiame „Mac“.";
 "Every demo runs locally on this Mac." = "Kiekviena demonstracija veikia lokaliai šiame „Mac“.";
 "Find this anytime in the Help menu." = "Bet kada rasite meniu „Pagalba“.";
 "Try it now" = "Išbandyti dabar";
 "Hide demo" = "Slėpti pavyzdį";
-"Café Voice Lock" = "„Voice Lock“ kavinėje";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Išgirskite, kaip „Ramble“ išlaiko jūsų balsą ir atfiltruoja šalia kalbantį nepažįstamąjį.";
 "Read this line aloud, then press Stop to hear the café mix." = "Perskaitykite eilutę garsiai ir paspauskite Stabdyti, kad išgirstumėte kavinės miksą.";
 "Mixing with the café…" = "Maišoma su kavinės garsu…";
 "Speak for about 4 seconds so the café mix can run." = "Kalbėkite apie 4 sekundes, kad būtų galima sukurti kavinės miksą.";
-"Open Voice Lock" = "Atidaryti „Voice Lock“";
 "Voice controls" = "Balso komandos";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Atidarykite vietinį komandų langą nustatymams arba klausymosi režimui keisti.";
+"Ask Ramble to open a setting or to hear only you." = "Paprašykite Ramble atidaryti nustatymą arba klausytis tik jūsų.";
 "Voice note or meeting" = "Balso pastaba arba susitikimas";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Paspauskite %@ balso pastabai tik iš mikrofono. Naudokite rodyklę šalia Įrašyti susitikimui su šio „Mac“ garsu.";
 "Meeting or call" = "Susitikimas arba skambutis";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Diktavimai: %@";
 "Counted since %@" = "Skaičiuojama nuo %@";
 "My lips have said nothing yet." = "Mano lūpos dar nieko nepasakė.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble skaito iš jų, kai triukšminga arba kai šnabždu, ir skaičiuoja nuo dabar.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble gali skaityti iš jų, kai triukšminga arba kai šnabždu.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble skaito iš jų, kai šnabždu angliškai, ir skaičiuoja nuo dabar.";
+"Ramble can read them when I whisper in English." = "Ramble gali skaityti iš jų, kai šnabždu angliškai.";
 "%@ changed by my lips." = "%@ pakeitė mano lūpos.";
 "What I said stands above the water. What my lips changed lies below it." = "Virš vandens yra tai, kas pasakyta. Po juo – tai, ką pakeitė lūpos.";
 "Changed: %@" = "Pakeista: %@";
@@ -537,7 +533,7 @@
 "Next" = "Toliau";
 "Finish" = "Baigti";
 "Let Ramble type for you." = "Tegul Ramble rašo už jus.";
-"It can read your lips too." = "Jis moka skaityti ir iš lūpų.";
+"In English it can read your lips too." = "Angliškai jis moka skaityti ir iš lūpų.";
 "The words are on their way." = "Žodžiai jau pakeliui.";
 "Show me around" = "Aprodyti viską";
 "Also needed: “%@”, another %@ MB." = "Dar reikia: „%@“, papildomai %@ MB.";

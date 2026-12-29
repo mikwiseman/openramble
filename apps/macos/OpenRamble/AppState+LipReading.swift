@@ -195,7 +195,7 @@ extension AppState {
     var missingLips: String? {
         guard isLipReadingSwitchActive else { return nil }
         guard installedLipReader == nil else {
-            if lipsNeedVoiceLock { return ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")) }
+            if lipsNeedVoiceLock { return ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()) }
             if secondEars.englishJudge == nil { return ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper)) }
             if !isTrying(.aimAtMe) { return ReadsMyLipsCopy.missing(Experiment.aimAtMe.title(nil)) }
             return lipsWereLate ? ReadsMyLipsCopy.tooBusy() : nil

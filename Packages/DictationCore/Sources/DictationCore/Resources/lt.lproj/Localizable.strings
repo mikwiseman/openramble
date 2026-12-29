@@ -850,7 +850,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Per triukšminga, kad būtų aišku. Jūsų įrašas yra Istorijoje.";
 "Read it again" = "Atpažinti iš naujo";
-"Read again without the Lock" = "Atpažinti iš naujo be Voice Lock";
+"Transcribe anyway" = "Vis tiek transkribuoti";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Vėliau";
@@ -864,9 +864,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Šnabždate? Anglų kalba Ramble gali klysti rečiau.";
 
 /* DraftHoldRule */
-"Held for review" = "Atidėta peržiūrai";
-"Your voice wasn't clear enough. Held for review." = "Jūsų balsas nebuvo pakankamai aiškus. Atidėta peržiūrai.";
-"Short take wasn't confirmed as your voice. Held for review." = "Trumpas įrašas nepatvirtintas kaip jūsų balsas. Atidėta peržiūrai.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "Šnabždesys nepatvirtintas kaip jūsų balsas. Atidėta peržiūrai.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Pasikeitė mikrofonas ir balsas nepatvirtintas. Atidėta peržiūrai.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Tylus įrašas nepatvirtintas kaip jūsų balsas. Atidėta peržiūrai.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble nėra tikras, kad tai buvote jūs. Neįklijuota.";

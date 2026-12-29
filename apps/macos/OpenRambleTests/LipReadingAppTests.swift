@@ -592,7 +592,7 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertNil(state.lipReadingSource(), "nor while the MacBook doesn't aim")
         state.early = Self.aiming
         XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, file.path)
-        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")), "the lips need a taught voice")
+        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()), "the lips need a taught voice")
         XCTAssertTrue(state.lipsNeedVoiceLock)
         XCTAssertTrue(state.writeOnlyMe(true), "the press beside it leads into the lesson")
         state.voiceLockEnabled = true

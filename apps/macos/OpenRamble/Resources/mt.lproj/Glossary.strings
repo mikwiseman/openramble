@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Qed jitniżżel il-mudell li jiddistingwi l-vuċijiet";
 "Telling voices apart needs one more small download" = "Biex jiddistingwi l-vuċijiet jeħtieġ jitniżżel mudell żgħir ieħor";
 "The download for telling voices apart failed" = "Ma rnexxiex it-tniżżil biex jingħarfu l-vuċijiet";
-"They stay hidden while Voice Lock is on." = "Jibqa’ moħbi waqt li Voice Lock ikun mixgħul.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble jaf leħnek. F’kamra storbjuża, Ramble issa jgħin biex jiffiltra kelliema oħra.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Tagħlim: %@ min · il-verżjoni tiegħek qed tintuża";
 "Learned %@ min · not in use yet" = "Tagħlim: %@ min · għadha mhix tintuża";
 "Forget what Ramble learned about your lips?" = "Tinsa dak li Ramble tgħallem dwar xufftejk?";
-"The saved lip sums are removed from this Mac." = "Il-kejl tal-moviment ta’ xufftejk jitħassar mill-Mac.";
+"What it learned about your lips is deleted from this Mac." = "Il-kejl tal-moviment ta’ xufftejk jitħassar mill-Mac.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble juża din il-kelma biss fejn tgħodd.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Ippermetti l-kitba";
 "What’s New in Ramble" = "X’hemm ġdid f’Ramble";
 "See what’s new" = "Ara x’hemm ġdid";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Isma’ Voice Lock f’kafetterija, ittestja t-tpespis u pprova l-kmandi tal-vuċi.";
 "Try what’s new in Ramble, right on this Mac." = "Ipprova x’hemm ġdid f’Ramble, direttament fuq dan il-Mac.";
 "Every demo runs locally on this Mac." = "Kull dimostrazzjoni taħdem lokalment fuq dan il-Mac.";
 "Find this anytime in the Help menu." = "Sib dan f’kull ħin fil-menù Għajnuna.";
 "Try it now" = "Ipprova issa";
 "Hide demo" = "Aħbi d-demo";
-"Café Voice Lock" = "Voice Lock f’kafetterija";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Isma’ kif Ramble jżomm leħnek u jiffiltra barrani jitkellem ħdejk.";
 "Read this line aloud, then press Stop to hear the café mix." = "Aqra din il-linja b’leħen għoli, imbagħad agħfas Waqqaf biex tisma’ t-taħlita tal-kafetterija.";
 "Mixing with the café…" = "Qiegħed iħallat mal-kafetterija…";
 "Speak for about 4 seconds so the café mix can run." = "Tkellem għal madwar 4 sekondi biex tinħoloq it-taħlita tal-kafetterija.";
-"Open Voice Lock" = "Iftaħ Voice Lock";
 "Voice controls" = "Kmandi bil-vuċi";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Iftaħ tieqa lokali tal-kmandi għas-settings jew biex tbiddel lil min jisma’ Ramble.";
+"Ask Ramble to open a setting or to hear only you." = "Itlob lil Ramble jiftaħ setting jew jisma’ lilek biss.";
 "Voice note or meeting" = "Nota bil-vuċi jew laqgħa";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Agħfas %@ għal nota bil-vuċi mill-mikrofonu biss. Uża l-vleġġa ħdejn Irrekordja għal laqgħa bil-ħoss ta’ dan il-Mac.";
 "Meeting or call" = "Laqgħa jew telefonata";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Dettaturi: %@";
 "Counted since %@" = "Magħdud minn %@";
 "My lips have said nothing yet." = "Xufftejja għadhom ma qalu xejn.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble jaqrahom meta jkun hemm l-istorbju jew meta nsefsef, u jgħodd minn issa ’l quddiem.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble jista’ jaqrahom meta jkun hemm l-istorbju jew meta nsefsef.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble jaqrahom meta nfesfes bl-Ingliż, u jgħodd minn issa ’l quddiem.";
+"Ramble can read them when I whisper in English." = "Ramble jista’ jaqrahom meta nfesfes bl-Ingliż.";
 "%@ changed by my lips." = "%@ mibdula minn xufftejja.";
 "What I said stands above the water. What my lips changed lies below it." = "Fuq l-ilma hemm dak li għidt. Taħtu hemm dak li bidlu xufftejja.";
 "Changed: %@" = "Mibdula: %@";
@@ -537,7 +533,7 @@
 "Next" = "Li jmiss";
 "Finish" = "Lesti";
 "Let Ramble type for you." = "Ħalli lil Ramble jikteb għalik.";
-"It can read your lips too." = "Jaf jaqra x-xufftejn ukoll.";
+"In English it can read your lips too." = "Bl-Ingliż jaf jaqra x-xufftejn ukoll.";
 "The words are on their way." = "Il-kliem ġej fit-triq.";
 "Show me around" = "Urini kollox";
 "Also needed: “%@”, another %@ MB." = "Hemm bżonn ukoll: “%@”, %@ MB oħra.";

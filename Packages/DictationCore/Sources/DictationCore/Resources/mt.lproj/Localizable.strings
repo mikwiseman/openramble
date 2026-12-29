@@ -850,7 +850,7 @@
 /* LoudEmptyTake */
 "Too loud to be sure. Your recording is in History." = "Storbjuż wisq biex inkunu ċerti. Ir-reġistrazzjoni tiegħek tinsab fl-Istorja.";
 "Read it again" = "Erġa’ agħraf";
-"Read again without the Lock" = "Erġa’ agħraf mingħajr Voice Lock";
+"Transcribe anyway" = "Ittraskrivi xorta";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
 "Later" = "Aktar tard";
@@ -864,9 +864,4 @@
 "Whispering? Ramble can make fewer mistakes in English." = "Qed tpespes? Bl-Ingliż Ramble jista’ jagħmel inqas żbalji.";
 
 /* DraftHoldRule */
-"Held for review" = "Miżmum għar-reviżjoni";
-"Your voice wasn't clear enough. Held for review." = "Leħnek ma kienx ċar biżżejjed. Miżmum għar-reviżjoni.";
-"Short take wasn't confirmed as your voice. Held for review." = "Ir-reġistrazzjoni qasira ma ġietx ikkonfermata bħala leħnek. Miżmum għar-reviżjoni.";
-"Whispered take wasn't confirmed as your voice. Held for review." = "It-tpespis ma ġiex ikkonfermat bħala leħnek. Miżmum għar-reviżjoni.";
-"Microphone changed and voice wasn't confirmed. Held for review." = "Il-mikrofonu nbidel u l-leħen ma ġiex ikkonfermat. Miżmum għar-reviżjoni.";
-"Quiet take wasn't confirmed as your voice. Held for review." = "Ir-reġistrazzjoni kwieta ma ġietx ikkonfermata bħala leħnek. Miżmum għar-reviżjoni.";
+"Ramble isn’t sure that was you. Not pasted." = "Ramble mhux ċert li kont int. Mhux imwaħħal.";

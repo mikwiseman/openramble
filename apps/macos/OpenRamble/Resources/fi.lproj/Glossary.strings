@@ -314,7 +314,6 @@
 "Getting what tells voices apart" = "Ladataan äänten erottelua";
 "Telling voices apart needs one more small download" = "Äänten erottelu tarvitsee vielä yhden pienen latauksen";
 "The download for telling voices apart failed" = "Äänten erottelun lataus epäonnistui";
-"They stay hidden while Voice Lock is on." = "Sanat pysyvät piilossa, kun Voice Lock on päällä.";
 
 /* VoiceRules */
 "Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble tuntee äänesi. Meluisassa huoneessa Ramble auttaa nyt suodattamaan muut puhujat pois.";
@@ -393,7 +392,7 @@
 "Learned %@ min · your version is in use" = "Oppimiseen käytetty %@ min · oma versiosi on käytössä";
 "Learned %@ min · not in use yet" = "Oppimiseen käytetty %@ min · ei vielä käytössä";
 "Forget what Ramble learned about your lips?" = "Unohdetaanko, mitä Ramble oppi huulistasi?";
-"The saved lip sums are removed from this Mac." = "Huulten liiketiedot poistetaan tältä Macilta.";
+"What it learned about your lips is deleted from this Mac." = "Huulten liiketiedot poistetaan tältä Macilta.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble käyttää tätä sanaa vain silloin, kun se sopii.";
@@ -450,20 +449,17 @@
 "Allow typing" = "Salli kirjoittaminen";
 "What’s New in Ramble" = "Uutta Ramblessa";
 "See what’s new" = "Katso uutuudet";
-"Hear Voice Lock in a café, check a whisper, and try voice controls." = "Kuule Voice Lock kahvilassa, testaa kuiskausta ja kokeile äänikomentoja.";
 "Try what’s new in Ramble, right on this Mac." = "Kokeile Ramblen uutuuksia suoraan tällä Macilla.";
 "Every demo runs locally on this Mac." = "Jokainen kokeilu toimii paikallisesti tällä Macilla.";
 "Find this anytime in the Help menu." = "Löydät tämän milloin tahansa Ohje-valikosta.";
 "Try it now" = "Kokeile nyt";
 "Hide demo" = "Piilota kokeilu";
-"Café Voice Lock" = "Kahvilan Voice Lock";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Kuule, miten Ramble säilyttää äänesi ja suodattaa vieressä puhuvan pois.";
 "Read this line aloud, then press Stop to hear the café mix." = "Lue tämä rivi ääneen ja paina Lopeta kuullaksesi kahvilamiksauksen.";
 "Mixing with the café…" = "Sekoitetaan kahvilan ääniin…";
 "Speak for about 4 seconds so the café mix can run." = "Puhu noin 4 sekuntia, jotta kahvilamiksaus voidaan tehdä.";
-"Open Voice Lock" = "Avaa Voice Lock";
 "Voice controls" = "Äänikomennot";
-"Open a local command sheet to jump to settings or switch who Ramble hears." = "Avaa paikallinen komentoikkuna asetuksiin siirtymistä tai kuunteluvalintaa varten.";
+"Ask Ramble to open a setting or to hear only you." = "Pyydä Ramblea avaamaan asetus tai kuuntelemaan vain sinua.";
 "Voice note or meeting" = "Äänimuistiinpano tai kokous";
 "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Paina %@ äänimuistiinpanoon pelkällä mikrofonilla. Käytä Tallenna-painikkeen nuolta kokoukseen tämän Macin äänellä.";
 "Meeting or call" = "Kokous tai puhelu";
@@ -518,8 +514,8 @@
 "Dictations: %@" = "Saneluja: %@";
 "Counted since %@" = "Laskettu alkaen %@";
 "My lips have said nothing yet." = "Huuleni eivät ole vielä sanoneet mitään.";
-"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble lukee niitä, kun on meluisaa tai kun kuiskaan, ja laskee tästä lähtien.";
-"Ramble can read them when it is loud or when I whisper." = "Ramble osaa lukea niitä, kun on meluisaa tai kun kuiskaan.";
+"Ramble reads them when I whisper in English, and counts from now on." = "Ramble lukee niitä, kun kuiskaan englanniksi, ja laskee tästä lähtien.";
+"Ramble can read them when I whisper in English." = "Ramble osaa lukea niitä, kun kuiskaan englanniksi.";
 "%@ changed by my lips." = "%@ huulteni muuttamana.";
 "What I said stands above the water. What my lips changed lies below it." = "Veden yläpuolella on se, mitä sanoin. Sen alla on se, mitä huuleni muuttivat.";
 "Changed: %@" = "Muutettu: %@";
@@ -537,7 +533,7 @@
 "Next" = "Seuraava";
 "Finish" = "Lopeta";
 "Let Ramble type for you." = "Anna Ramblen kirjoittaa puolestasi.";
-"It can read your lips too." = "Se osaa myös lukea huulilta.";
+"In English it can read your lips too." = "Englanniksi se osaa lukea myös huulilta.";
 "The words are on their way." = "Sanat ovat matkalla.";
 "Show me around" = "Näytä paikat";
 "Also needed: “%@”, another %@ MB." = "Lisäksi tarvitaan ”%@”, vielä %@ Mt.";
