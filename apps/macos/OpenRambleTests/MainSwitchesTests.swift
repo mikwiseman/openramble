@@ -42,7 +42,8 @@ final class MainSwitchesTests: XCTestCase {
             let sayings = MainSwitch.sayings(language: language)
             for spoken in SpokenSwitch.allCases {
                 let sentence = MainSwitch(spoken).saying(turnsOn: spoken.isOn, language: language)
-                XCTAssertTrue(sentence.hasPrefix("Ramble"), "\(language) \(sentence)")
+                // Hebrew begins with a mark that says which way the line runs. Nobody speaks it.
+                XCTAssertTrue(sentence.trimmingPrefix("\u{200F}").hasPrefix("Ramble"), "\(language) \(sentence)")
                 XCTAssertEqual(SpokenSwitch.asked(in: sentence + ".", sayings: sayings), spoken, "\(language) \(sentence)")
                 let part = sayings[spoken]?.first ?? ""
                 XCTAssertNil(SpokenSwitch.asked(in: part, sayings: sayings), "\(language): without the name it is dictation")

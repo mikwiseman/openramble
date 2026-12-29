@@ -2484,9 +2484,12 @@ public final class DictationController {
                     return isTap ? nil : explainSilence?(nil, .other)
                 }
                 let usual = usualNotice(source, kept: kept)
-                guard kept, !isTap, !lockCouldNotCheck, usual?.readAgainSession == nil else { return usual }
+                // A microphone that stood low is the better answer to a voice that wasn't heard.
+                guard kept, !isTap, !lockCouldNotCheck,
+                      usual?.readAgainSession == nil || usual?.message == refusal else { return usual }
                 return explainSilence?(usual, isOnlyTheRoom && sawTheFace(in: session) || lipsWereUnclear(in: session) ? .onlyLips : .other) ?? usual
             }
+            let refusal = L10n.tr("Your voice wasn’t heard. The recording is in Ramble.")
             func usualNotice(
                 _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
                 kept: Bool
@@ -2510,12 +2513,14 @@ public final class DictationController {
                 if kept, leftOutByLock, !lockCouldNotCheck {
                     // With History off the app says it, with how long the recording stays.
                     if isTap || (voiceWasRefused && historyOff) { return nil }
-                    // Often it was somebody else, so this is said without a sound.
+                    // Often it was somebody else, so this is said without a sound. Now and then
+                    // Voice Lock doesn't know its own person, and one click reads it without the Lock.
                     if voiceWasRefused {
                         return DictationNotice(
                             kind: .info,
-                            message: L10n.tr("Your voice wasn’t heard. The recording is in Ramble."),
-                            wordsDidNotLand: false
+                            message: refusal,
+                            wordsDidNotLand: false,
+                            readAgainSession: session
                         )
                     }
                 }
