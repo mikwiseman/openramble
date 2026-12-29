@@ -70,13 +70,19 @@ struct HomePage: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
             } bottom: {
-                // It stays where it is while the person speaks, so the reeds of
-                // the days do not grow again after every dictation.
-                HomeFoot(state: state, window: window, field: field)
-                    .opacity(isTaking || !showsDays ? 0 : 1)
-                    .allowsHitTesting(!isTaking && showsDays)
-                    .accessibilityHidden(isTaking || !showsDays)
-                    .animation(still ? nil : Bauspiel.Motion.move, value: showsDays)
+                ZStack(alignment: .bottom) {
+                    if showsDays {
+                        // It stays where it is while the person speaks, so the reeds of
+                        // the days do not grow again after every dictation.
+                        HomeFoot(state: state, window: window, field: field)
+                            .opacity(isTaking ? 0 : 1)
+                            .allowsHitTesting(!isTaking)
+                            .accessibilityHidden(isTaking)
+                            .transition(.opacity)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .animation(still ? nil : Bauspiel.Motion.move, value: showsDays)
             }
             .overlay(alignment: .bottom) {
                 if isTaking {
