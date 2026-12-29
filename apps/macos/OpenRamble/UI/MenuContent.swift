@@ -122,14 +122,6 @@ struct MenuContent: View {
                         : L10n.tr("Records your microphone until you stop")
                 )
 
-        case .startScreenRecording:
-            Button(L10n.mac("Record the screen…")) {
-                state.prepareScreenRecording()
-                show(.page(.recordScreen))
-            }
-            .shortcutColumn(state.screenRecordingShortcut)
-            .accessibilityHint(L10n.tr("Opens screen recording choices"))
-
         case .copyLast:
             // Without the words themselves: a menu is open in front of others.
             Button(L10n.tr("Copy last dictation")) { state.copyLastDictation() }

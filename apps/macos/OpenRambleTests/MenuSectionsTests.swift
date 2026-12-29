@@ -13,9 +13,9 @@ import XCTest
 ///   until they do; every other one is in the window. "Copy last dictation"
 ///   went with them in 0.65 and is back since 0.72: Mik missed it.
 /// - Ghost Mode, Whisper Mode, pinning an app, the numbers and "Continue" were
-///   five more rows for a day. Mik: "a lot of unnecessary here". With one
-///   window Settings went too, being a page of it. At rest the menu is seven
-///   rows, and `testAtRestTheMenuIsSevenRows` holds it to that.
+///   five more rows for a day. With one window Settings went too, being a page
+///   of it, and so did "Record the screen…", which has its own key and stands
+///   beside Record in the window. `testAtRestTheMenuIsSixRows` holds it to that.
 final class MenuSectionsTests: XCTestCase {
     private func sections(
         state: DictationState = .idle,
@@ -41,11 +41,11 @@ final class MenuSectionsTests: XCTestCase {
         )
     }
 
-    private static let start: [MenuRow] = [.startRecording, .startScreenRecording, .copyLast]
+    private static let start: [MenuRow] = [.copyLast, .startRecording]
     private static let heard: [MenuRow] = [.microphonePicker, .turn(.onlyMe)]
     private static let places: [MenuRow] = [.openRamble, .quit]
 
-    func testAtRestTheMenuIsSevenRows() {
+    func testAtRestTheMenuIsSixRows() {
         XCTAssertEqual(sections(), [Self.start, Self.heard, Self.places])
         XCTAssertEqual(sections(takes: 9), [Self.start, Self.heard, Self.places], "words that landed are in the window")
     }
@@ -76,17 +76,6 @@ final class MenuSectionsTests: XCTestCase {
                 Self.places,
             ]
         )
-    }
-
-    /// Two actions, not a hidden mode: "Record" always records sound, and
-    /// "Record the screen…" is always one click away. A segmented Audio|Screen
-    /// choice in a window used to decide silently what the menu's row did.
-    func testScreenRecordingIsItsOwnAction() {
-        let idle = sections().flatMap(\.self)
-        XCTAssertTrue(idle.contains(.startRecording))
-        XCTAssertTrue(idle.contains(.startScreenRecording))
-        XCTAssertFalse(sections(recording: .recording).flatMap(\.self).contains(.startScreenRecording))
-        XCTAssertFalse(sections(state: .listening).flatMap(\.self).contains(.startScreenRecording))
     }
 
     func testARecordingTakesFocusAndCanBePausedFromTheMenu() {
@@ -217,7 +206,7 @@ final class MenuSectionsTests: XCTestCase {
         let allowed: Set<MenuRow> = [
             .statusLine, .stopAndInsert, .cancelDictation, .setupHints, .finishSetup,
             .take(0), .revealRecoveredRecordings,
-            .startRecording, .startScreenRecording, .copyLast, .microphonePicker, .turn(.onlyMe), .openRamble,
+            .startRecording, .copyLast, .microphonePicker, .turn(.onlyMe), .openRamble,
             .settings, .quit,
         ]
         XCTAssertTrue(everything.isSubset(of: allowed))

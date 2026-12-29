@@ -194,7 +194,6 @@ enum Bauspiel {
         static let iconBlock: CGFloat = 28
         static let icon: CGFloat = 16
         static let keyCap: CGFloat = 24
-        static let keyCapRim: CGFloat = 2
         static let keyCapPadding: CGFloat = 7
         static let switchWidth: CGFloat = 40
         static let switchHeight: CGFloat = 24
@@ -209,7 +208,7 @@ enum Bauspiel {
         static let progressGap: CGFloat = 4
         static let capsuleHeight: CGFloat = 44
         static let capsuleRadius: CGFloat = 22
-        static let capsuleMinWidth: CGFloat = 120
+        static let capsuleMinWidth: CGFloat = 176
         static let capsuleMaxWidth: CGFloat = 420
         static let capsuleSmallHeight: CGFloat = 32
         static let capsuleTinyHeight: CGFloat = 18

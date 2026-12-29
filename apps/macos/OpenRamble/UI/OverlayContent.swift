@@ -7,9 +7,8 @@ import Foundation
 /// window of its own at that moment. Therefore its contents are collected as a
 /// separate type and checked by the state table, not by looking at the screen.
 ///
-/// A take has one compact shape. The listening label and three bars
-/// appear together when the microphone opens. Short waits at either
-/// end of the take use only a mark, without a flash of text.
+/// A take has one compact shape, as wide while it gets ready and writes as while
+/// it listens. Short waits at either end use only a sign, without a flash of text.
 ///
 /// When the words cannot land the capsule grows into a panel to hold them, in
 /// full, with the reason and the one action that works now. See `WaitingWords`.
@@ -47,7 +46,7 @@ struct OverlayContent: Equatable {
         /// here, so no colour announces work that is over before it could be
         /// read.
         case closed
-        /// The speech model is still loading.
+        /// The microphone takes longer than usual to open, or the speech model to load.
         case loading
         /// Writing has outlasted the short wait.
         case working
@@ -85,7 +84,7 @@ struct OverlayContent: Equatable {
     var outcome: TakeOutcome?
     /// Live rolling transcript while speaking, when live preview is enabled.
     var livePreview: String?
-    /// Running elapsed timer (`MM:SS`, or `H:MM:SS` at 1h+), shown cleanly once
+    /// Running elapsed timer (`M:SS`, or `H:MM:SS` at 1h+), shown cleanly once
     /// a take runs past `elapsedTimerThreshold` (10 seconds) so long takes sail
     /// past 10:00 with zero cap.
     var elapsedTimer: String?
@@ -104,20 +103,13 @@ struct OverlayContent: Equatable {
     var voiceOffer: VoiceOffer? = nil
 
     /// Takes shorter than or equal to this show the sign and state alone;
-    /// takes longer than this show the running `MM:SS` timer.
+    /// takes longer than this show the running `M:SS` timer.
     static let elapsedTimerThreshold: TimeInterval = 10
 
     /// Formats the running elapsed timer for takes exceeding `elapsedTimerThreshold`.
     static func formattedElapsedTimer(_ elapsed: TimeInterval) -> String? {
         guard elapsed > elapsedTimerThreshold else { return nil }
-        let total = Int(elapsed.rounded(.down))
-        let hours = total / 3_600
-        let minutes = (total % 3_600) / 60
-        let secs = total % 60
-        if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, secs)
-        }
-        return String(format: "%02d:%02d", minutes, secs)
+        return RecordingTime.clock(elapsed)
     }
 
     /// VoiceOver never speaks while the microphone is open: whatever it says
@@ -163,6 +155,9 @@ struct OverlayContent: Equatable {
 
     /// More than a line: the capsule becomes a panel.
     var usesPanel: Bool { panelWidth != nil }
+
+    /// Somebody speaks, or just did, and nothing else has to be said.
+    var isTake: Bool { waiting == nil && voiceOffer == nil && outcome == nil && tone == nil }
 
     /// The one sign the capsule shows.
     var glyph: StateGlyph? {
@@ -322,9 +317,10 @@ struct OverlayContent: Equatable {
             )
 
         case .preparing:
+            // Said short, because the capsule is as wide as its longest word for the whole take.
             return OverlayContent(
-                title: hasLingered ? LabelCase.text(L10n.tr("Turning on the microphone")) : nil,
-                mark: .starting,
+                title: hasLingered ? LabelCase.text(L10n.tr("Getting ready")) : nil,
+                mark: hasLingered ? .loading : .starting,
                 accessibilityLabel: L10n.tr("Turning on the microphone"),
                 // Said while the microphone opens, so it would be dictated.
                 voice: nil

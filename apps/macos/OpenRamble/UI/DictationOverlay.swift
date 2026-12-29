@@ -149,8 +149,10 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     nonisolated(unsafe) private var resizeObserver: (any NSObjectProtocol)?
     nonisolated(unsafe) private var screenObserver: (any NSObjectProtocol)?
 
-    /// Watches the pointer while there are marks to click, and only then.
+    /// Watches the pointer while there is something to click, and only then.
     private let pointer = OverlayPointer()
+    /// The block has buttons and takes every click on it.
+    private var isCard = false
 
     var placement: DictationOverlayPlacement = .top {
         didSet {
@@ -297,15 +299,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     }
 
     private func createPanel(sharingType: NSWindow.SharingType, ignoresMouseEvents: Bool) {
-        let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 244, height: Bauspiel.Size.capsuleHeight),
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-        panel.isReleasedWhenClosed = false
-        panel.isFloatingPanel = true
-        panel.level = .statusBar
+        let panel = FloatingPanel.make()
         // Capturable on purpose, and this was once the other way round.
         //
         // The panel was excluded from screen capture to keep dictated text
@@ -323,13 +317,9 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         // while they wait or preview live, and for exactly that long it leaves captures.
         // See `applyWordsMode`.
         panel.sharingType = sharingType
-        panel.backgroundColor = .clear
-        panel.isOpaque = false
-        panel.hasShadow = true
         // The HUD is status feedback, not a control. It must never eat a click
         // intended for the application underneath it.
         panel.ignoresMouseEvents = ignoresMouseEvents
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.contentView = Self.makeContentView(model: model)
         // The window keeps the upper left corner in place when resizing. Width
         // changes when the compact status turns into the recording waveform.
@@ -375,6 +365,8 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         let hasVoiceOffer = model.voiceOffer != nil
         let showsWords = hasWaiting || !(model.livePreview ?? "").isEmpty
         let hasButtons = hasWaiting || hasNoticeAction || hasVoiceOffer
+        isCard = hasButtons
+        if isCard { pointer.start() }
         panel.ignoresMouseEvents = !hasButtons && model.pointedSwitch == nil
         let desired: NSWindow.SharingType = showsWords ? .none : .readOnly
         guard panel.sharingType != desired else { return }
@@ -415,7 +407,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     /// panel and clipped on both sides. With these three the hosting view
     /// states its content's size as constraints, and the window follows them.
     static func makeContentView(model: OverlayModel) -> NSView {
-        let hosting = NSHostingView(rootView: OverlayView(model: model).followingInterfaceLanguage())
+        let hosting = FloatingHost(rootView: OverlayStage(model: model).followingInterfaceLanguage())
         hosting.sizingOptions = [.minSize, .intrinsicContentSize, .maxSize]
         return hosting
     }
@@ -432,12 +424,20 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     /// the pointer when that is.
     func pointerMoved(to place: CGPoint) {
         guard let panel, panel.isVisible else { return }
-        // SwiftUI counts from the top of the block, AppKit from the foot of the screen.
-        let inBlock = CGPoint(x: place.x - panel.frame.minX, y: panel.frame.maxY - place.y)
+        // SwiftUI counts from the top of the window, AppKit from the foot of the screen.
+        let inWindow = CGPoint(x: place.x - panel.frame.minX, y: panel.frame.maxY - place.y)
+        let isThere = model.blockPlace.contains(inWindow)
+        // The window is larger than the card in it, and a click beside the card is for the app below.
+        if isCard {
+            let isBeside = panel.frame.contains(place) && !isThere
+            panel.ignoresMouseEvents = isBeside
+            if isBeside { model.pointerLeft() }
+            return
+        }
         let before = model.pointedSwitch
         // Off the block no switch is pointed at any more, and the clicks go to the app below again.
-        model.setPointed(panel.frame.contains(place))
-        let pointed = model.switchMark(at: inBlock)
+        model.setPointed(isThere)
+        let pointed = model.switchMark(at: inWindow)
         guard pointed != before else { return }
         if pointed != model.pointedSwitch { model.pointedSwitch = pointed }
         applyWordsMode()
@@ -462,14 +462,14 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
             ?? NSScreen.main
         guard let frame = screen?.visibleFrame else { return }
 
-        let size = panel.frame.size
-        panel.setFrameOrigin(
-            OverlayPlacementPolicy.origin(
-                placement: placement,
-                visibleFrame: frame,
-                panelSize: size
-            )
+        // The block goes where it belongs, and the margin round it goes beyond.
+        let margin = FloatingPanel.margin
+        let origin = OverlayPlacementPolicy.origin(
+            placement: placement,
+            visibleFrame: frame,
+            panelSize: panel.frame.insetBy(dx: margin, dy: margin).size
         )
+        panel.setFrameOrigin(CGPoint(x: origin.x - margin, y: origin.y - margin))
     }
 }
 
@@ -664,6 +664,7 @@ final class OverlayModel: ObservableObject {
     var onWaitingLater: (() -> Void)?
     var onWaitingDelete: ((WaitingWords) -> Void)?
     var onWaitingHoverChange: ((Bool) -> Void)?
+    private var isWaitingHovered = false
     var canTriggerNoticeAction: ((DictationSessionID) -> Bool)?
     var onNoticeAction: ((DictationSessionID) -> Void)?
     var onLouderMicrophone: (() -> Void)?
@@ -679,14 +680,22 @@ final class OverlayModel: ObservableObject {
     /// Who only passes on the way to another app gets no switches in the way.
     var rest = Duration.milliseconds(150)
     private var resting: Task<Void, Never>?
-    /// Where they are, from the top left of the panel.
+    /// Where they are, and where the whole block is, from the top left of the window.
     private var switchPlaces: [MainSwitch: CGRect] = [:]
+    var blockPlace = CGRect.zero
     var onSwitchMark: ((MainSwitch) -> Void)?
     /// The block started or stopped showing dictated words.
     var onWordsShownChange: (() -> Void)?
 
     func setWaitingHovered(_ hovered: Bool) {
+        isWaitingHovered = hovered
         onWaitingHoverChange?(hovered)
+    }
+
+    /// A window that takes no clicks any more does not hear that the pointer went away.
+    func pointerLeft() {
+        if isWaitingHovered { setWaitingHovered(false) }
+        setVoiceOfferHovered(false)
     }
 
     var content: OverlayContent {
@@ -1269,11 +1278,35 @@ final class OverlayModel: ObservableObject {
     }
 }
 
+/// Where the block stands in its window. The window keeps its size for a whole dictation: a window
+/// changes at once, and in one that stands still the block can grow and shrink as it likes.
+struct OverlayStage: View {
+    /// Enough for the widest line, the newest words and both switches.
+    static let room = CGSize(width: Bauspiel.Size.capsuleMaxWidth, height: 200)
+
+    @ObservedObject var model: OverlayModel
+
+    var body: some View {
+        let isTake = model.content.isTake
+        OverlayView(model: model)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.blockPlace = $0 }
+            .frame(
+                width: isTake ? Self.room.width : nil, height: isTake ? Self.room.height : nil,
+                alignment: model.growsUp ? .bottom : .top
+            )
+            .padding(FloatingPanel.margin)
+    }
+}
+
 struct OverlayView: View {
     @ObservedObject var model: OverlayModel
     /// What the person chose, or `nil` for the words' own way: see `WaitingWords.standsOpen`.
     @State private var choseToReveal: Bool?
     @State private var showsAllWaitingWords = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    /// The buttons of a card.
+    private static let button: CGFloat = 32
 
     var body: some View {
         shown
@@ -1301,91 +1334,78 @@ struct OverlayView: View {
         }
     }
 
-    /// The block, and while the pointer rests on it the two switches in one of their own beside
-    /// it. So the block itself neither moves nor changes.
-    @ViewBuilder
+    /// One piece of glass. One line is a capsule; what comes under it makes it a pane.
     private func block(_ content: OverlayContent) -> some View {
-        let shown = model.showsSwitches ? content.switches : []
-        VStack(spacing: 6) {
-            if model.growsUp, !shown.isEmpty { named(shown) }
-            onlyBlock(content)
-                .accessibilityValue(content.switches.map(\.sentence).joined(separator: " "))
-                .accessibilityActions {
-                    // Without a mouse nobody points there.
-                    ForEach(content.switches, id: \.one) { mark in
-                        Button(mark.one.title()) { model.onSwitchMark?(mark.one) }
-                    }
-                }
-            if !model.growsUp, !shown.isEmpty { named(shown) }
-        }
-    }
-
-    private func named(_ switches: [SwitchMark]) -> some View {
-        NamedSwitches(switches: switches, pointed: model.pointedSwitch) { model.place($0, at: $1) }
-            .glassBlock(.capsule)
-    }
-
-    /// Solid, so that nothing behind it can be read. One line is the capsule, as wide as what it
-    /// holds; more than a line is a panel.
-    @ViewBuilder
-    private func onlyBlock(_ content: OverlayContent) -> some View {
         let isInteractive = content.waiting != nil || content.noticeActionTitle != nil || content.voiceOffer != nil
-        let inner = Group {
-            if let waiting = content.waiting {
-                waitingWords(waiting, voiceOffer: content.voiceOffer)
-            } else if let offer = content.voiceOffer {
-                voiceOfferCard(offer)
-            } else if content.tone != nil || content.outcome != nil {
-                line(content)
-            } else {
-                take(content)
+        let width = content.panelWidth.map { CGFloat($0) }
+        return inside(content)
+            .frame(
+                minWidth: width ?? content.size.leastWidth, maxWidth: width ?? Bauspiel.Size.capsuleMaxWidth,
+                alignment: content.isTake ? .center : .leading
+            )
+            .fixedSize(horizontal: width == nil, vertical: true)
+            .glassBlock(content.usesPanel ? .panel : .capsule)
+            .animation(still ? nil : Bauspiel.Motion.move, value: outline(of: content))
+            .accessibilityElement(children: isInteractive ? .contain : .ignore)
+            .accessibilityLabel(model.accessibilityLabel)
+            .accessibilityValue(content.switches.map(\.sentence).joined(separator: " "))
+            .accessibilityActions {
+                // Without a mouse nobody points there.
+                ForEach(content.switches, id: \.one) { mark in
+                    Button(mark.one.title()) { model.onSwitchMark?(mark.one) }
+                }
             }
+            // The window changes its size at once between a take and a card, so nothing glides there.
+            .id(content.isTake)
+    }
+
+    /// What gives the block of a take another size. It glides there; everything else stands at once.
+    private func outline(of content: OverlayContent) -> [Bool] {
+        guard content.isTake else { return [] }
+        return [
+            model.showsSwitches, content.isPaused, content.showsKeyCap, content.elapsedTimer != nil,
+            content.livePreview != nil,
+        ]
+    }
+
+    @ViewBuilder
+    private func inside(_ content: OverlayContent) -> some View {
+        if let waiting = content.waiting {
+            waitingWords(waiting, voiceOffer: content.voiceOffer)
+        } else if let offer = content.voiceOffer {
+            voiceOfferCard(offer)
+        } else if !content.isTake {
+            line(content)
+        } else if content.size.saysWhatHappens {
+            takeInWords(content)
+        } else {
+            takeInReeds(content)
         }
-        Group {
-            if let width = content.panelWidth {
-                inner.frame(width: width, alignment: .leading)
-            } else {
-                inner
-                    .frame(minWidth: content.size.leastWidth, maxWidth: Bauspiel.Size.capsuleMaxWidth)
-                    .fixedSize()
-            }
-        }
-        .glassBlock(content.usesPanel ? .panel : .capsule)
-        .accessibilityElement(children: isInteractive ? .contain : .ignore)
-        .accessibilityLabel(model.accessibilityLabel)
     }
 
     // MARK: A take
 
-    /// The grass while Ramble listens, because there it shows the voice. While it writes three
-    /// calm dots, and in a pause the two bars that everybody knows.
-    @ViewBuilder
-    private func sign(_ content: OverlayContent) -> some View {
-        let field = content.size.reeds, saysIt = content.size.saysWhatHappens
-        let place = CGSize(width: saysIt ? WritingDots.size.width : field.width, height: field.size.height)
-        switch content.reeds {
-        case .listening:
-            ReedsView(
-                motion: model.reeds, phase: .listening,
-                ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink,
-                sides: field.sides, zoom: field.zoom
+    private func takeInWords(_ content: OverlayContent) -> some View {
+        let switches = model.showsSwitches ? content.switches : []
+        return VStack(spacing: 0) {
+            if model.growsUp { named(switches) }
+            TakeLine(
+                content: content, key: model.key.shortTitle, isKeyDown: model.isKeyDown, motion: model.reeds
             ) { [model] in model.loudness }
-                .frame(width: field.width, height: field.size.height)
-        case .writing:
-            WritingDots(dot: content.size == .tiny ? 4 : 6).frame(width: place.width, height: place.height)
-        case .paused:
-            PauseBars(height: content.size == .tiny ? 9 : 14).frame(width: place.width, height: place.height)
-        case .resting:
-            Color.clear.frame(width: place.width, height: place.height)
+            if let preview = content.livePreview, !preview.isEmpty {
+                NewestWords(words: preview, margin: 16)
+                    .padding(.bottom, 12)
+            }
+            if !model.growsUp { named(switches) }
         }
     }
 
     @ViewBuilder
-    private func take(_ content: OverlayContent) -> some View {
-        if content.size.saysWhatHappens {
-            takeInWords(content)
-        } else {
-            takeInReeds(content)
+    private func named(_ switches: [SwitchMark]) -> some View {
+        if !switches.isEmpty {
+            NamedSwitches(switches: switches, pointed: model.pointedSwitch) { model.place($0, at: $1) }
+                .padding(model.growsUp ? .top : .bottom, NamedSwitches.inset)
+                .transition(.opacity)
         }
     }
 
@@ -1397,15 +1417,15 @@ struct OverlayView: View {
             Group {
                 sign(content)
                 if content.showsKeyCap {
-                    KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown).padding(.trailing, 8)
+                    KeyHint(sentence: L10n.mac("%@ to finish"), key: model.key.shortTitle, isPressed: model.isKeyDown)
+                        .padding(.trailing, 12)
                 }
                 if let resumeKey = content.resumeKey {
-                    KeyCap(title: resumeKey).padding(.trailing, 8)
+                    KeyHint(sentence: L10n.mac("%@ to go on"), key: resumeKey).padding(.trailing, 12)
                 }
             }
             // As high as a line of the words, so that it stands on the first.
             .frame(minHeight: preview.isEmpty ? content.size.height : Bauspiel.Size.keyCap)
-            .accessibilityHidden(true)
             if !preview.isEmpty {
                 NewestWords(words: preview, margin: 12)
             }
@@ -1416,84 +1436,51 @@ struct OverlayView: View {
         .padding(.leading, preview.isEmpty ? 0 : DictationOverlaySize.small.reeds.sides - content.size.reeds.sides)
     }
 
-    private func takeInWords(_ content: OverlayContent) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                // A loud voice bends the reeds towards the words beside them.
-                sign(content).padding(.trailing, 4)
-                if let title = content.title {
-                    LabelText(title, role: Bauspiel.Typography.labelCompact)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let timer = content.elapsedTimer {
-                    Text(timer)
-                        .bauspiel(Bauspiel.Typography.timer)
-                        .foregroundStyle(content.title == nil ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                if content.showsKeyCap {
-                    KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown)
-                        .accessibilityHidden(true)
-                }
-                if let resumeKey = content.resumeKey {
-                    KeyCap(title: resumeKey).accessibilityHidden(true)
-                }
-            }
-            .padding(.horizontal, 16)
-            .frame(minHeight: Bauspiel.Size.capsuleHeight)
-
-            if let preview = content.livePreview, !preview.isEmpty {
-                Rectangle()
-                    .fill(Bauspiel.Palette.divider)
-                    .frame(height: 1)
-                    .padding(.horizontal, 16)
-                    .accessibilityHidden(true)
-
-                NewestWords(words: preview, margin: 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
+    /// The grass while Ramble listens, because there it shows the voice. While it writes three
+    /// calm dots, and in a pause the two bars that everybody knows.
+    private func sign(_ content: OverlayContent) -> some View {
+        let field = content.size.reeds, isTiny = content.size == .tiny
+        return ZStack {
+            switch content.reeds {
+            case .listening:
+                GrassSign(
+                    motion: model.reeds, field: field,
+                    ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink
+                ) { [model] in model.loudness }
+                    .transition(.opacity)
+            case .writing: WritingDots(dot: isTiny ? 4 : 6).transition(.opacity)
+            case .paused: PauseBars(height: isTiny ? 9 : 14).transition(.opacity)
+            case .resting: EmptyView()
             }
         }
+        .frame(width: field.width, height: field.size.height)
+        .animation(.easeOut(duration: Bauspiel.Motion.Seconds.crossFade), value: content.reeds)
+        .accessibilityHidden(true)
     }
 
     // MARK: A notice, or how waiting ended
 
-    /// The sign and its words: "no microphone", "kept". A notice that is a
-    /// sentence is set as one, in the system face, in a panel.
+    /// What happened, in one sentence. A few words alone are set larger, beside their sign.
     @ViewBuilder
     private func line(_ content: OverlayContent) -> some View {
         let words = content.title ?? content.outcome?.message ?? ""
         if case let .switched(mark, hint) = content.outcome {
             HStack(spacing: 12) {
-                SmallSwitch(isOn: mark.isOn)
+                SwitchFace(isOn: mark.isOn, size: SwitchFace.small)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(words)
-                        .bauspiel(Bauspiel.Typography.body)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                    if let hint {
-                        Text(hint)
-                            .bauspiel(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.secondary)
-                    }
+                    sentence(words)
+                    if let hint { aside(hint) }
                 }
-                .fixedSize(horizontal: hint == nil, vertical: true)
             }
-            .padding(.leading, 14)
+            .padding(.leading, 16)
             .padding(.trailing, 18)
             .padding(.vertical, hint == nil ? 0 : 12)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
         } else if let action = content.noticeActionTitle {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(words)
-                    .bauspiel(Bauspiel.Typography.body)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 12) {
+                sentence(words)
                 Button(action) { model.triggerNoticeAction() }
-                    .buttonStyle(SoftButtonStyle())
-                    .fixedSize()
+                    .buttonStyle(.pill(.ink, height: Self.button))
             }
             .padding(16)
         } else {
@@ -1512,18 +1499,28 @@ struct OverlayView: View {
                         .lineLimit(1)
                         .fixedSize()
                 } else {
-                    Text(words)
-                        .bauspiel(Bauspiel.Typography.body)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+                    sentence(words)
                 }
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 16)
+            .padding(.horizontal, 16)
             .padding(.vertical, content.titleIsLabel ? 0 : 12)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
         }
+    }
+
+    private func sentence(_ words: String) -> some View {
+        Text(words)
+            .bauspiel(Bauspiel.Typography.body)
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Under a sentence, for who wants to know more.
+    private func aside(_ words: String) -> some View {
+        Text(words)
+            .bauspiel(Bauspiel.Typography.note)
+            .foregroundStyle(Bauspiel.Palette.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Quiet voice / whisper offer
@@ -1535,16 +1532,13 @@ struct OverlayView: View {
     }
 
     private func voiceOfferSection(_ offer: VoiceOffer) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(offer.message)
-                .bauspiel(Bauspiel.Typography.body)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            FlowRow(spacing: Bauspiel.Size.buttonGap, lineSpacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
+            sentence(offer.message)
+            FlowRow(spacing: 4, lineSpacing: 8) {
                 Button(offer.actionTitle) { model.triggerVoiceOfferAction() }
-                    .buttonStyle(SoftButtonStyle())
+                    .buttonStyle(.pill(.ink, height: Self.button))
                 Button(offer.dismissTitle) { model.dismissVoiceOfferAsNotNow() }
-                    .buttonStyle(QuietButtonStyle())
+                    .buttonStyle(.pill(.quiet, height: Self.button))
             }
         }
     }
@@ -1565,21 +1559,20 @@ struct OverlayView: View {
     /// Somebody tried the key out in Ramble's window. The words stand there
     /// already, so the block only says how to go on.
     private func lesson(_ waiting: WaitingWords) -> some View {
-        HStack(spacing: 8) {
-            SignView(sign: .done, size: 18)
-            Text(waiting.reason(key: model.key.shortTitle))
-                .bauspiel(Bauspiel.Typography.body)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 10) {
+            done
+            sentence(waiting.reason(key: model.key.shortTitle))
                 .frame(maxWidth: .infinity, alignment: .leading)
             closesCopied(waiting)
         }
         .padding(.leading, 16)
         .padding(.trailing, 8)
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
         .frame(minHeight: Bauspiel.Size.capsuleHeight)
         .onHover { model.setWaitingHovered($0) }
     }
+
+    private var done: some View { SignView(sign: .done, size: 18, ink: Bauspiel.Palette.ink) }
 
     private func closesCopied(_ waiting: WaitingWords) -> some View {
         Button {
@@ -1587,44 +1580,30 @@ struct OverlayView: View {
         } label: {
             ToolIcon(symbol: "xmark", size: Bauspiel.Size.icon)
         }
-        .buttonStyle(IconBlockButtonStyle())
+        .buttonStyle(.pill(.quiet, height: Self.button, round: true))
+        .help(L10n.tr("Dismiss"))
         .accessibilityLabel(L10n.tr("Dismiss"))
         .accessibilityHint(waiting.isKeptNowhereElse ? "" : L10n.mac("Keeps the words on your clipboard and in Ramble"))
     }
 
-    /// Copied, the key that pastes and a close button; dictated words stay hidden until Show.
+    /// The sentence names the key that pastes, so the card needs no button for it. The words stay
+    /// hidden until the eye is pressed.
     private func copiedWords(_ waiting: WaitingWords, voiceOffer: VoiceOffer?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                SignView(sign: .done, size: 18)
+            HStack(spacing: 4) {
+                done.padding(.trailing, 6)
                 VStack(alignment: .leading, spacing: 2) {
-                    LabelText(L10n.tr("Copied"), role: Bauspiel.Typography.heading)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .fixedSize()
-                    if let detail = waiting.copiedDetail {
-                        Text(detail)
-                            .bauspiel(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    sentence(L10n.tr("Copied. Press ⌘V to paste."))
+                    if let detail = waiting.copiedDetail { aside(detail) }
                 }
-                .layoutPriority(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
-
-                Spacer(minLength: 8)
-
                 coverButton(waiting)
-                    .buttonStyle(QuietButtonStyle())
-                    .fixedSize()
-
-                KeyCap(title: "⌘V")
-                    .accessibilityHidden(true)
-
                 closesCopied(waiting)
             }
             .padding(.leading, 16)
             .padding(.trailing, 8)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
 
             if reveals(waiting) || waiting.note != nil {
@@ -1634,15 +1613,10 @@ struct OverlayView: View {
             }
 
             if let voiceOffer {
-                Rectangle()
-                    .fill(Bauspiel.Palette.divider)
-                    .frame(height: 1)
-                    .padding(.horizontal, 16)
-                    .accessibilityHidden(true)
-
                 voiceOfferSection(voiceOffer)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
             }
         }
         .onHover { hovering in
@@ -1675,9 +1649,9 @@ struct OverlayView: View {
                         Button(L10n.tr("Show all")) {
                             showsAllWaitingWords = true
                         }
-                        .buttonStyle(QuietButtonStyle())
+                        .buttonStyle(.pill(.quiet, height: Self.button))
                         // Its word starts where the words above it start.
-                        .padding(.leading, -Bauspiel.Size.quietPadding)
+                        .padding(.leading, -16)
                     }
                 }
             }
@@ -1691,8 +1665,7 @@ struct OverlayView: View {
         }
     }
 
-    /// The reason, the text (hidden until Show is clicked where the person knows it), and the
-    /// action attached to the key.
+    /// The reason, the text where the person cannot know it, and the one thing to do, with its key.
     private func uncopiedWaitingWords(_ waiting: WaitingWords) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             reasonLine(waiting)
@@ -1701,19 +1674,9 @@ struct OverlayView: View {
                 waitingPreview(waiting)
             }
 
-            if let also = waiting.alsoDoes {
-                Text(also)
-                    .bauspiel(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            if let also = waiting.alsoDoes { aside(also) }
 
-            HStack(spacing: Bauspiel.Size.buttonGap) {
-                if !waiting.standsOpen {
-                    coverButton(waiting)
-                        .buttonStyle(SoftButtonStyle())
-                }
-
+            HStack(spacing: 4) {
                 Button {
                     guard model.waiting == waiting else { return }
                     model.onWaitingAction?()
@@ -1725,15 +1688,16 @@ struct OverlayView: View {
                         Text(waiting.actionVerb)
                     }
                 }
-                .buttonStyle(InkButtonStyle())
+                .buttonStyle(.pill(.ink, height: Self.button))
                 .accessibilityLabel(waiting.actionVerb)
                 if waiting.isUnsavedHold {
                     Button(L10n.tr("Delete"), role: .destructive) { model.onWaitingDelete?(waiting) }
-                        .buttonStyle(QuietButtonStyle())
+                        .buttonStyle(.pill(.quiet, height: Self.button))
                 } else if waiting.canKeepForLater {
                     laterButton
                 }
                 Spacer(minLength: 0)
+                if !waiting.standsOpen { coverButton(waiting) }
             }
         }
         .padding(16)
@@ -1744,28 +1708,33 @@ struct OverlayView: View {
 
     private func reveals(_ waiting: WaitingWords) -> Bool { choseToReveal ?? waiting.standsOpen }
 
+    /// Shows the words that were said, and hides them again.
     private func coverButton(_ waiting: WaitingWords) -> some View {
-        Button(reveals(waiting) ? L10n.tr("Hide") : L10n.tr("Show")) {
-            choseToReveal = !reveals(waiting)
+        let isShown = reveals(waiting)
+        let name = isShown ? L10n.tr("Hide") : L10n.tr("Show")
+        return Button {
+            choseToReveal = !isShown
             showsAllWaitingWords = false
+        } label: {
+            ToolIcon(symbol: isShown ? "eye.slash" : "eye", size: Bauspiel.Size.icon)
         }
+        .buttonStyle(.pill(.quiet, height: Self.button, round: true))
+        .help(name)
+        .accessibilityLabel(name)
     }
 
     private func reasonLine(_ waiting: WaitingWords) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             StateGlyphView(glyph: waiting.glyph, size: 16)
                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
-            Text(waiting.reason(key: model.key.shortTitle))
-                .bauspiel(Bauspiel.Typography.body)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            sentence(waiting.reason(key: model.key.shortTitle))
         }
         .accessibilityElement(children: .combine)
     }
 
     private var laterButton: some View {
         Button(L10n.tr("Not now")) { model.onWaitingLater?() }
-            .buttonStyle(QuietButtonStyle())
+            .buttonStyle(.pill(.quiet, height: Self.button))
             .accessibilityHint(L10n.mac("Keeps the words in Ramble"))
     }
 }

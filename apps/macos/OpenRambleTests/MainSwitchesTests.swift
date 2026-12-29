@@ -434,28 +434,41 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(overlay.shownTake.switches, [])
     }
 
-    /// The small window says "Listening" and the time. The switches come, with their names, when
-    /// the pointer rests on it, and it lets every click through except right on one of them.
+    /// The switches come, with their names, when the pointer rests on the block, which grows for
+    /// them. It lets every click through except right on one of them.
     func testTheSwitchesComeWithThePointerAndTakeAClick() async throws {
         let model = overlay.shownTake
         model.rest = .zero
         await overlay.present(.listening, elapsed: 0)
         overlay.showSwitches([SwitchMark(one: .onlyMe, isOn: false), SwitchMark(one: .lips, isOn: false)])
         let panel = try XCTUnwrap(overlay.activePanel)
-        panel.contentView?.layoutSubtreeIfNeeded()
+        func grows(to height: CGFloat) async throws {
+            try await waitUntil {
+                panel.contentView?.layoutSubtreeIfNeeded()
+                return abs(model.blockPlace.height - height) < 1
+            }
+        }
+        let line = Bauspiel.Size.capsuleHeight
+        try await grows(to: line)
+        let onTheLine = CGPoint(
+            x: panel.frame.minX + model.blockPlace.midX, y: panel.frame.maxY - model.blockPlace.minY - line / 2
+        )
+        let size = panel.frame.size
         XCTAssertFalse(model.showsSwitches)
         XCTAssertTrue(panel.ignoresMouseEvents)
-        let alone = panel.contentView?.fittingSize ?? .zero
+        overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.minY + 4))
+        try await Task.sleep(for: .milliseconds(20))
+        XCTAssertFalse(model.showsSwitches, "the window is larger than what is seen of it")
 
-        overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.midY))
+        overlay.pointerMoved(to: onTheLine)
         XCTAssertNil(model.pointedSwitch, "a click on \"Listening\" is for the app below")
         XCTAssertTrue(panel.ignoresMouseEvents)
         try await waitUntil {
             panel.contentView?.layoutSubtreeIfNeeded()
             return model.showsSwitches && self.place(of: .lips, in: panel) != nil
         }
-        let both = panel.contentView?.fittingSize ?? .zero
-        XCTAssertEqual(both.height, alone.height + Bauspiel.Size.capsuleHeight + 6, accuracy: 1, "a row of their own")
+        try await grows(to: line + 2 * NamedSwitches.row + 2 + NamedSwitches.inset)
+        XCTAssertEqual(panel.frame.size, size, "the glass grows, and its window stands still")
 
         for one in MainSwitch.allCases {
             let place = try XCTUnwrap(place(of: one, in: panel), "\(one)")
@@ -468,7 +481,7 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertNil(model.pointedSwitch)
         XCTAssertTrue(panel.ignoresMouseEvents)
 
-        overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.midY))
+        overlay.pointerMoved(to: onTheLine)
         overlay.showSwitches([])
         XCTAssertFalse(model.showsSwitches, "the microphone has closed")
         XCTAssertTrue(panel.ignoresMouseEvents)

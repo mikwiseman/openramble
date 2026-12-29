@@ -174,11 +174,11 @@ for the check.
     installed, an import asks which language the file is in, with the
     keyboard's language first, and a Hebrew file comes out in Hebrew while the
     keyboard is English. Without it, nothing is asked.
-22. The menu and the shortcuts. At rest the menu has seven rows: Record, Record
-    the screen…, the microphone, Only me, Read my lips where the Mac has it, Open Ramble, Settings… and
-    Quit. After a dictation that could not be pasted it also has "Paste last
+22. The menu and the shortcuts. At rest the menu has six rows: Copy last
+    dictation, Record, the microphone, Only me, Open Ramble and Quit, and Read my lips where the
+    Mac has it. After a dictation that could not be pasted it also has "Paste last
     dictation" with ⌃⌘V in the shortcut column: a click pastes it into the app
-    in front, and with Option held it reads "Copy last dictation". Open Ramble and Settings… show no shortcut, and ⌘, and ⌘Q work
+    in front, and with Option held it reads "Copy last dictation". Open Ramble shows no shortcut, and ⌘, and ⌘Q work
     with the window in front.
     In the window, without a click first: the arrows move the choice in the
     list, Space plays it, ⌘C copies it. After Return on a recording, a new name
@@ -195,8 +195,8 @@ for the check.
     opens on the screen recording choices, and Return starts. With Terminal's
     Secure Keyboard Entry on, confirm ⌃⌘R still starts and stops a recording.
     In Settings → Shortcuts, set Record the screen to the chord Record uses and
-    confirm it is refused by name; clear it and confirm the menu row shows no
-    shortcut. ⌘C there is refused too, and no dictation begins while the field
+    confirm it is refused by name; clear the one of Record and confirm its menu
+    row shows no shortcut. ⌘C there is refused too, and no dictation begins while the field
     waits. Right after a dictation, while its words are still being written,
     press the dictation key and Return: the words still arrive. With the screen
     choices open behind another window, ⌃⇧⌘R brings them back. With the
