@@ -55,10 +55,8 @@ final class WindowHomeTests: XCTestCase {
     /// Every translation has to keep the places, or a control is gone.
     func testNoLanguageLosesAControl() {
         for language in AppLanguage.allCases {
-            let hold = Sentence(L10n.mac("Hold %@ and speak.", language: language))
-            let hears = Sentence(L10n.mac("%@ hears %@.", language: language))
+            let hold = Sentence(L10n.mac("Hold %@ and speak, or whisper.", language: language))
             XCTAssertEqual(slots(hold), [0], language.rawValue)
-            XCTAssertEqual(slots(hears), [0, 1], language.rawValue)
         }
     }
 

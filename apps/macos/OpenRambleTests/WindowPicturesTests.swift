@@ -633,6 +633,41 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    /// The two cards on Home: switched off, asking, bringing what the lips need, and
+    /// with a camera that may not look.
+    func testTheTwoCardsOnHome() async throws {
+        let looks = [
+            (AppLanguage.english, Look(size: Look.wide, isDark: false)), (.english, Look(size: Look.wide, isDark: true)),
+            (.english, Look(size: Look.narrow, isDark: true)), (.english, Look(size: Look.smallest, isDark: false)),
+            (.russian, Look(size: Look.narrow, isDark: false)), (.german, Look(size: Look.narrow, isDark: false)),
+            (.hebrew, Look(size: Look.wide, isDark: true)),
+        ]
+        for (language, look) in looks {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let state = world.state
+            state.voicePack.isMacBook = true
+            state.early.isOn = true
+            await state.voicePack.refresh()
+            state.dismissWhatsNewCard()
+            let stage = try await show(world, look)
+            let name = "home-cards-\(language.rawValue)"
+            state.voiceLockEnabled = false
+            try await see("\(name)-off", on: stage) { $0.go(to: .home) }
+            #if arch(arm64)
+            XCTAssertTrue(state.showsReadsMyLipsSetting)
+            try await see("\(name)-asks", on: stage) { $0.asksAboutLips = true }
+            stage.change { $0.asksAboutLips = false }
+            XCTAssertFalse(state.turnOnLips())
+            try await wait("half of it is here") { state.voicePack.download(of: state.fetchedForLips).received > 0 }
+            try await see("\(name)-comes", on: stage)
+            world.harness.screenCameraPermission = .denied
+            state.refreshScreenRecordingPermissions()
+            try await see("\(name)-no-camera", on: stage)
+            #endif
+        }
+    }
+
     /// A microphone at 25%: its control in Settings, what Home says after a take in which
     /// nobody was heard, and the same beside the whisper lesson.
     func testALowMicrophone() async throws {

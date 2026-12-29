@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Podržte %@ a mluvte.";
-"%@ hears %@." = "%@ slyší %@.";
 "only you" = "jen vás";
 "everyone" = "všechny";
 "Teach it my voice…" = "Naučit Ramble můj hlas…";
-"This Mac cannot tell voices apart." = "Tento Mac neumí rozlišit hlasy.";
 
 /* RecordedPage */
 "Share" = "Sdílet";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Zesilte ho, nebo mluvte blíž.";
 "Turn it up" = "Zesílit";
 "Too quiet to hear. Your microphone is at %@." = "Moc potichu, není slyšet. Mikrofon je na %@.";
+"Hold %@ and speak, or whisper." = "Podržte %@ a mluvte, nebo šeptejte.";
+"Helps keep other voices out." = "Pomáhá nepustit dovnitř cizí hlasy.";
+"For whispers while others talk. In English." = "Pro šepot, když ostatní mluví. V angličtině.";
+"The camera is on only while you hold the key, and no picture is saved." = "Kamera běží, jen když držíte klávesu, a žádný obrázek se neukládá.";
+"One download, %@." = "Jedno stažení, %@.";
+"“%@” goes on, too." = "Zapne se i „%@“.";
+"First read a few lines aloud, so that Ramble knows you." = "Nejdřív přečtěte nahlas pár řádků, ať vás Ramble pozná.";
+"Works together with “%@”." = "Funguje společně s „%@“.";

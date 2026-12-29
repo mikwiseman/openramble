@@ -272,7 +272,7 @@ final class LearnLipsAppTests: XCTestCase {
            let lipsIdx = withCameraOn.firstIndex(of: .readsMyLips),
            let learnIdx = withCameraOn.firstIndex(of: .learnMyLips) {
             XCTAssertEqual(lipsIdx, voiceIdx + 1, "placed right under My voice")
-            XCTAssertEqual(learnIdx, lipsIdx + 1, "Learn my lips sits directly under Also read my lips")
+            XCTAssertEqual(learnIdx, lipsIdx + 1, "Learn my lips sits directly under Read my lips")
         } else {
             XCTFail("expected .voice, .readsMyLips, and .learnMyLips in dictation group")
         }

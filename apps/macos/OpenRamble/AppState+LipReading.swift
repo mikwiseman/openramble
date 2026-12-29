@@ -65,6 +65,71 @@ extension AppState {
         )
     }
 
+    // MARK: "Read my lips" with one click
+
+    /// What the lips are read with, in the order in which it comes: the reader, and the
+    /// better English, without which nobody asks them (`LipTeam`).
+    private var missingLipsModels: [VoiceBundleItem] {
+        var missing: [VoiceBundleItem] = []
+        if installedLipReader == nil, voicePack.canHave(.lipReader) { missing.append(.lipReader) }
+        if voicePack.readyFiles[.englishHelper] == nil, voicePack.canHave(.englishHelper) { missing.append(.englishHelper) }
+        return missing
+    }
+
+    /// What to say before the first click on Home does anything, or nil where nothing
+    /// new happens.
+    var lipsQuestion: LipsQuestion? {
+        LipsQuestion(
+            bytes: voicePack.download(of: missingLipsModels).total,
+            asksForCamera: LipsCamera(screenCameraPermission, isDictating: false) == .ask,
+            isOnlyMe: isVoiceLockActive, knowsVoice: knowsVoice
+        )
+    }
+
+    /// The person wants their lips read, and everything that this needs comes along.
+    /// - Returns: Whether Ramble has to learn their voice first.
+    func turnOnLips() -> Bool {
+        readsMyLips = true
+        // Also where the switch was on already, and something beside it was off.
+        switchOnWhatTheLipsNeed()
+        fetchLipsModels()
+        return !isVoiceLockActive && writeOnlyMe(true)
+    }
+
+    /// What is on its way only for the lips stops. What is here stays.
+    func turnOffLips() {
+        readsMyLips = false
+        if installedLipReader == nil, voicePack.isOnItsWay(.lipReader) { voicePack.cancelInstall() }
+        if fetchesEnglishForLips, voicePack.readyFiles[.englishHelper] == nil { voicePack.switchOff(.english) }
+        fetchesEnglishForLips = false
+        fetchedForLips = []
+    }
+
+    func fetchLipsModels() {
+        let missing = missingLipsModels
+        fetchedForLips = missing
+        if missing.contains(.lipReader) { voicePack.installMissing(only: [.lipReader]) }
+        if missing.contains(.englishHelper), !voicePack.isOnItsWay(.englishHelper) {
+            fetchesEnglishForLips = true
+            switchOnModel(for: .english)
+        }
+    }
+
+    /// What the card of the lips says under its name.
+    var lipsHelp: LipsHelp {
+        var facts = LipsHelp.Facts()
+        facts.isOn = isLipReadingSwitchActive
+        guard facts.isOn else { return .nothing }
+        facts.isCameraRefused = lacksLipsCamera
+        // Both files are one bar, also when the first of them is here already.
+        facts.download = voicePack.download(of: fetchedForLips.isEmpty ? missingLipsModels : fetchedForLips)
+        facts.needsOnlyMe = !isVoiceLockActive
+        facts.wasLate = lipsWereLate
+        facts.isReady = lipsAreReady
+        facts.missing = missingLips
+        return LipsHelp(facts)
+    }
+
     /// Local absolute developer path to the "Eyes" `.eyes` model file
     /// (`SPEC.md`). Optional when a sidecar `.eyes` file sits beside the active
     /// Voice 5.1 model inside `currentEngineDirectory`.
@@ -163,7 +228,7 @@ extension AppState {
         return defaults.bool(forKey: Self.markAnchoredVoiceLockEnabledKey)
     }
 
-    /// Whether Settings and the Voice page show the "Also read my lips" camera
+    /// Whether Settings and the Voice page show the "Read my lips" camera
     /// row: only where its file is here or can be downloaded. A switch that is
     /// on already always stays in sight, so that it can be turned off, and so does
     /// a known mouth, so that it can be forgotten.
@@ -175,7 +240,7 @@ extension AppState {
     }
 
     /// Whether Settings shows the separate "Learn my lips" row directly under
-    /// "Also read my lips": only while the camera row is on, and only where the
+    /// "Read my lips": only while the camera row is on, and only where the
     /// file is that lips are learned with. Without it the switch would do nothing.
     var showsLearnMyLipsSetting: Bool {
         lipReadingBuildEnabled && readsMyLips && resolvedLipLearningFormPath() != nil

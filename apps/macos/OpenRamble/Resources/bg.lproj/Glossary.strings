@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Задръжте %@ и говорете.";
-"%@ hears %@." = "%@ чува %@.";
 "only you" = "само вас";
 "everyone" = "всички";
 "Teach it my voice…" = "Научи Ramble на гласа ми…";
-"This Mac cannot tell voices apart." = "Този Mac не може да различава гласове.";
 
 /* RecordedPage */
 "Share" = "Сподели";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Микрофонът ви е на %@. Усилете го или говорете по-близо.";
 "Turn it up" = "Усили";
 "Too quiet to hear. Your microphone is at %@." = "Твърде тихо, не се чува. Микрофонът ви е на %@.";
+"Hold %@ and speak, or whisper." = "Задръжте %@ и говорете или шепнете.";
+"Helps keep other voices out." = "Помага чуждите гласове да останат навън.";
+"For whispers while others talk. In English." = "За шепот, докато други говорят. На английски.";
+"The camera is on only while you hold the key, and no picture is saved." = "Камерата работи само докато държите клавиша и не се запазва нито една снимка.";
+"One download, %@." = "Едно изтегляне, %@.";
+"“%@” goes on, too." = "Включва се и „%@“.";
+"First read a few lines aloud, so that Ramble knows you." = "Първо прочетете няколко реда на глас, за да ви познава Ramble.";
+"Works together with “%@”." = "Работи заедно с „%@“.";

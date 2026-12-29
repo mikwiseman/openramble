@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Hoidke klahvi %@ all ja rääkige.";
-"%@ hears %@." = "%@ kuuleb %@.";
 "only you" = "ainult teid";
 "everyone" = "kõiki";
 "Teach it my voice…" = "Õpeta Ramble'ile minu häält…";
-"This Mac cannot tell voices apart." = "See Mac ei oska hääli eristada.";
 
 /* RecordedPage */
 "Share" = "Jaga";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon on tasemel %@. Keerake juurde või tulge lähemale.";
 "Turn it up" = "Keera juurde";
 "Too quiet to hear. Your microphone is at %@." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@.";
+"Hold %@ and speak, or whisper." = "Hoidke klahvi %@ all ja rääkige või sosistage.";
+"Helps keep other voices out." = "Aitab teised hääled välja jätta.";
+"For whispers while others talk. In English." = "Sosistamiseks, kui teised räägivad. Inglise keeles.";
+"The camera is on only while you hold the key, and no picture is saved." = "Kaamera töötab ainult seni, kuni klahvi all hoiate, ja ühtki pilti ei salvestata.";
+"One download, %@." = "Üks allalaadimine, %@.";
+"“%@” goes on, too." = "Ka „%@“ lülitub sisse.";
+"First read a few lines aloud, so that Ramble knows you." = "Lugege esmalt mõni rida ette, et Ramble teid tunneks.";
+"Works together with “%@”." = "Töötab koos valikuga „%@“.";

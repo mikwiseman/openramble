@@ -327,7 +327,7 @@ final class SettingsFinderTests: XCTestCase {
         case .microphone: L10n.tr("Microphone", language: language)
         case .whoIsHeard: mac("Ramble hears")
         case .voice: mac("My voice")
-        case .readsMyLips: mac("Also read my lips")
+        case .readsMyLips: mac("Read my lips")
         case .learnMyLips: mac("Learn my lips")
         case .liveWords: mac("Show words while I talk")
         case .wordsPlace: mac("Where the words show")

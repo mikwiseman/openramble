@@ -24,7 +24,7 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 
 ## Where things stand
 
-- The window is `ground` with one `sheet` on it, `window-margin` from the edge, with corners of `sheet-round`. Nothing lies on the sheet but the one card on Home (`NeedCard`), and a menu while it is open. No cards in cards.
+- The window is `ground` with one `sheet` on it, `window-margin` from the edge, with corners of `sheet-round`. Nothing lies on the sheet but the cards on Home (`NeedCard`, and on the Mac the two switches with a picture), and a menu while it is open. No cards in cards.
 - Left: the search, three places (Home, Dictionary, Settings), everything that was said, and Record at the foot. Right: one page.
 - On a page the words are above and the voice is below. The sound, the reeds and the days always stand at the foot.
 - Words begin `page-side` from the edge of the sheet and `page-top` from its top, and are read no wider than `page-most`.
@@ -63,7 +63,7 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 ## What moves
 
 - The reeds move with the voice. A button goes down by one point. What comes, comes within a quarter of a second from 4 points below, and what goes is gone in a fifth. That is all.
-- Nothing moves at rest: no pulse, no shimmer, no loop. Only where a page waits for a voice a light breeze goes through the reeds.
+- Nothing moves at rest: no pulse, no shimmer, no loop. Only where a page waits for a voice a light breeze goes through the reeds. The two pictures on Home move for nine seconds when they come or their switch is pressed, and while the pointer is on them.
 - With Reduce Motion everything is where it ends up, or fades. The reeds stand still, and the sun says how loud it is.
 
 ## The first minutes
@@ -95,4 +95,5 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 - A dashboard: tiles of numbers, axes, rings, percentages of a goal.
 - Glass under words, glass on glass, gradients behind text, blurred decoration.
 - Something that looks as if it can be pressed and cannot.
-- A picture of a voice that nobody spoke.
+- A picture of a voice that nobody spoke. Only the two small ones on Home may show what their switch does: in ink, and without the sun.
+- Faces, animals and other cartoons. What has to be drawn is made of Ramble's own reeds.
