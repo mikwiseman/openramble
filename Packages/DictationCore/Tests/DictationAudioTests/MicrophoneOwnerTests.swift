@@ -326,6 +326,20 @@ final class MicrophoneOwnerTests: XCTestCase {
         XCTAssertEqual(mac.holes, 0)
     }
 
+    /// The headset comes while somebody speaks, and the key comes up right after it: macOS still moves what asks.
+    func testAHeadsetRightBeforeTheEndOfATake() throws {
+        let mac = Mac(), owner = owner()
+        getReady(owner, mac)
+        let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
+        mac.listen(true)
+        mac.headsetComes()
+        mac.listen(false)
+        seat.leave()
+        pause(0.015)
+        XCTAssertEqual(mac.closed, 0, "macOS is busy with it")
+        wait("given back") { mac.closed == 1 && mac.isOrdinary }
+    }
+
     /// A recording, a lesson, a dictation with no use for the three.
     func testAnotherReaderOfOursHasTheOrdinaryMicrophoneBeforeItOpens() throws {
         let mac = Mac(), owner = owner()
