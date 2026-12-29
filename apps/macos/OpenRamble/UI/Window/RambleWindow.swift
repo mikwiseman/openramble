@@ -35,10 +35,13 @@ struct RambleWindow: View {
             }
             .environment(\.dockRoom, record.withDock.room)
             .overlayPreferenceValue(PageHasDock.self, alignment: .bottomLeading) { hasDock in
-                if record.isThere {
-                    // Under a dock the page does this itself.
-                    if !hasDock, record.withoutDock.spot == .page { DockFade().transition(.opacity) }
-                    pill(at: hasDock ? record.withDock : record.withoutDock)
+                // Without a stack of its own the fade would lie in the middle of the page.
+                ZStack(alignment: .bottomLeading) {
+                    if record.isThere {
+                        // Under a dock the page does this itself.
+                        if !hasDock, record.withoutDock.spot == .page { DockFade().transition(.opacity) }
+                        pill(at: hasDock ? record.withDock : record.withoutDock)
+                    }
                 }
             }
             .environment(\.windowShape, shape)
