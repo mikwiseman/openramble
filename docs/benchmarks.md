@@ -1,6 +1,10 @@
 # Our tests
 
-We gave Ramble 0.76.0 and eleven other speech models the same recordings, two of Apple's among them, and counted the wrong words. **When somebody talks over you, Ramble still hears you:** it gets four times fewer words wrong than ten of the others. One, CocktailASR-1, does even better, and is 20 times as large. Ramble is ahead of every model in the test when somebody talks over you in Russian, when you mix two languages, and when you say nothing in a loud café. Others are better when you dictate in a loud café or in a quiet room. You find all of it here.
+We compared Ramble 0.76.0 with eleven other AI models that turn speech into text, two of Apple's among them. All of them got the same recordings, and we counted the mistakes.
+
+- **Ramble beats all of them** when you say nothing in a loud café, when you switch between two languages, and when somebody talks over you in Russian.
+- **One model beats Ramble** when somebody talks over you in English: CocktailASR-1 by Xiaomi, which is 20 times as large. The other ten get at least four times as many words wrong as Ramble.
+- **Others are better** when you dictate in a loud café and in a quiet room.
 
 [When others talk near you](#when-others-talk-near-you) · [Where Ramble is ahead](#where-ramble-is-ahead) · [Where it's level](#where-its-level) · [Where others are better](#where-others-are-better) · [Apple's models](#apples-speech-models) · [Speed](#speed) · [How we test](#how-we-test) · [Measure it yourself](#measure-it-yourself)
 
@@ -11,7 +15,7 @@ Here a model has to know whose words to write. Two of the twelve can follow one 
 - **Ramble.** You turn on **Only me** and read a few lines aloud, once. Its speech model is 0.9 GB large.
 - **CocktailASR-1,** by Xiaomi. It takes a sample of your voice, too, and is 17.8 GB large.
 
-The other ten have no way to do that. So they show what it is worth.
+The other ten have no way to do that.
 
 ### Somebody talks over you
 
@@ -19,7 +23,7 @@ A second person talks at the same time, as loud as you or louder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/talk-over-night.svg">
-  <img alt="Ramble gets 12 of 100 words wrong, CocktailASR-1 gets 6 wrong, the best of ten others gets 54 wrong." src="images/numbers/talk-over.svg" width="100%">
+  <img alt="Wrong words out of 100: Ramble 12, Xiaomi CocktailASR-1 6, OpenAI Whisper 54, Apple's speech model 78." src="images/numbers/talk-over.svg" width="100%">
 </picture>
 
 **CocktailASR-1 is better here:** it gets half as many words wrong as Ramble. Ramble gets four times fewer wrong than the best of the ten others, Whisper large-v3-turbo.
@@ -34,7 +38,7 @@ You say a sentence, stop for a few seconds and go on. Other people don't stop.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/pause-night.svg">
-  <img alt="Ramble gets 6 of 100 words wrong, CocktailASR-1 gets 7 wrong, the best of ten others gets 16 wrong." src="images/numbers/pause.svg" width="100%">
+  <img alt="Wrong words out of 100: Ramble 6, Xiaomi CocktailASR-1 7, GigaAM 16, OpenAI Whisper 18, Apple's speech model 33." src="images/numbers/pause.svg" width="100%">
 </picture>
 
 Ramble and CocktailASR-1 are level: 6.0 and 6.6 are so close that it could be chance. The best of the ten others, GigaAM Multilingual v2, gets 2.6 times as many words wrong. In Russian Ramble is level with GigaAM v4, 19.7 and 21.5.
@@ -45,7 +49,7 @@ You wait, and none of the other person's words is for your text. So the right te
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/silent-night.svg">
-  <img alt="Ramble writes 26 words a minute of the other person, CocktailASR-1 writes 32, the best of ten others writes 134." src="images/numbers/silent.svg" width="100%">
+  <img alt="Strangers' words in your text each minute: Ramble 26, Xiaomi CocktailASR-1 32, Apple's speech model 134, OpenAI Whisper 154." src="images/numbers/silent.svg" width="100%">
 </picture>
 
 Ramble and CocktailASR-1 are level again, and both let some of the words through. The ten others write down nearly everything they hear. The best of them here is Apple's DictationTranscriber, also in Russian: 68 words a minute, and 15 for Ramble.
@@ -56,16 +60,23 @@ Now four people talk behind you, and nobody close to you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/silent-cafe-night.svg">
-  <img alt="Ramble writes 4 words a minute of the café, CocktailASR-1 writes 112, the best of ten others writes 10." src="images/numbers/silent-cafe.svg" width="100%">
+  <img alt="Strangers' words in your text each minute: Ramble 4, Apple's speech model 10, OpenAI Whisper 104, Xiaomi CocktailASR-1 112." src="images/numbers/silent-cafe.svg" width="100%">
 </picture>
 
 **Ramble is ahead of all eleven here.** CocktailASR-1 writes down the café when you say nothing. The best of the ten others, Apple's DictationTranscriber, writes more than twice as many of their words as Ramble. In Russian it is level with Ramble, both at 4 words a minute. Without **Only me** Ramble writes about 40 here.
 
 ## Where Ramble is ahead
 
-### You mix two languages
+### You switch between two languages
 
-You begin in one language and go on in another. This works without **Only me** and without choosing a language.
+The language changes in the middle of a recording. This works without **Only me**, and you don't choose a language. English and Spanish:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/english-spanish-night.svg">
+  <img alt="Wrong words out of 100: Ramble 3, Alibaba Qwen3-ASR 13, Nvidia Parakeet 15, OpenAI Whisper 48." src="images/numbers/english-spanish.svg" width="100%">
+</picture>
+
+Ramble wins with the other languages, too:
 
 | Wrong words of 100 | Ramble | Best of the others |
 |:---|---:|:---|
@@ -83,7 +94,7 @@ These recordings, called LibriCSS, were made in a real meeting room. The voices 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/meeting-room-night.svg">
-  <img alt="Ramble gets 5 of 100 words wrong, the best of three others gets 8 wrong." src="images/numbers/meeting-room.svg" width="100%">
+  <img alt="Wrong words out of 100: Ramble 5, Cohere Transcribe 8, TheWhisper 12, OpenAI Whisper 23." src="images/numbers/meeting-room.svg" width="100%">
 </picture>
 
 A third fewer: 4.96 against 7.55. Ramble had a sample of each voice here, too. Three others read this test, without CocktailASR-1, and the best of them is Cohere Transcribe 2.
@@ -106,7 +117,7 @@ You speak, with four people talking behind you and the noise of a café. We adde
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/cafe-night.svg">
-  <img alt="Ramble gets 12 of 100 words wrong, the best of the others gets 8 wrong." src="images/numbers/cafe.svg" width="100%">
+  <img alt="Wrong words out of 100: Ramble 12, Cohere Transcribe 8, Xiaomi CocktailASR-1 12, OpenAI Whisper 18." src="images/numbers/cafe.svg" width="100%">
 </picture>
 
 Cohere Transcribe 2 is better in English. CocktailASR-1 is level with Ramble, both get 12 wrong. In Russian it's GigaAM Multilingual v2, with 13 words of 100 wrong against 29.
@@ -115,7 +126,7 @@ Cohere Transcribe 2 is better in English. CocktailASR-1 is level with Ramble, bo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/quiet-night.svg">
-  <img alt="Ramble gets 2.6 of 100 words wrong, the best of the others gets 2.0 wrong." src="images/numbers/quiet.svg" width="100%">
+  <img alt="Wrong words out of 100: Ramble 2.6, Cohere Transcribe 2.0, OpenAI Whisper 2.9, Xiaomi CocktailASR-1 3.4, Apple's speech model 3.9." src="images/numbers/quiet.svg" width="100%">
 </picture>
 
 Cohere Transcribe 2 is a little better in English. CocktailASR-1 gets 3.4 words of 100 wrong. In Russian, GigaAM Multilingual v2 gets 1.5 wrong. Ramble gets 5.1, or 6.6 with **Only me**.
@@ -163,7 +174,7 @@ How long until the text is there? Same speech model, same 200 recordings, on a M
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/engine-night.svg">
-  <img alt="Ramble 53 milliseconds, FluidAudio 60, transcribe.cpp 100, parakeet-mlx 162." src="images/numbers/engine.svg" width="100%">
+  <img alt="Milliseconds for ten seconds of speech: Ramble 53, FluidAudio 60, transcribe.cpp 100, parakeet-mlx 162." src="images/numbers/engine.svg" width="100%">
 </picture>
 
 FluidAudio is close behind, on another part of the same chip. Without a graphics chip the distance is larger. This is the time for eight seconds of speech, with four threads:
@@ -182,6 +193,7 @@ FluidAudio is close behind, on another part of the same chip. Without a graphics
 - **What we compare.** Speech models, not finished apps: [Apple's two](#apples-speech-models), and these open ones: Whisper large-v3 and large-v3-turbo, Parakeet TDT 0.6B v3, Parakeet Ultra, Cohere Transcribe 2, Qwen3-ASR, TheWhisper, GigaAM Multilingual v2, CocktailASR-1, and GigaAM v4 in Russian. In the meeting room and beside music it was Whisper large-v3-turbo, Cohere Transcribe 2, TheWhisper and, in Russian, GigaAM v4.
 - **CocktailASR-1** read six English tests: the four with others near you, the loud café and the quiet room. It got the same voice samples as Ramble. Both learned from other parts of the collection these voices come from, LibriSpeech, and that may help both. In an earlier, smaller test of ours with recordings of real meetings it made more mistakes than Ramble.
 - **GigaAM Multilingual v2** writes two texts, one with full stops and one without. In each test the better one counts, a rule we set before.
+- **What the pictures show.** The best of the others and the ones that people know. Where a company has two models, you see the one that does better in that test. The exact numbers of all models are in the tables linked below.
 - **What Ramble brings.** Version 0.76.0 on a Mac, with its own speech model, Voice 5.1, which comes with every app. The recorded meeting rooms, the loud music and VOiCES were read with the engine of 19 December. The extra English and Russian models were not part of these tests.
 - **What Ramble knows.** It heard about twelve seconds of each voice before, and so did CocktailASR-1. The other ten have no way to use that. So the tests show what knowing your voice is worth, not who has the better model.
 - **How many.** 500 recordings for each test, and 200 where Spanish, German, French or Greek is spoken, from open collections. None of them was used to teach Ramble. December 2026.

@@ -10,39 +10,44 @@
 <a id="noisy-rooms"></a>
 ## When somebody talks over you, Ramble still hears you
 
-We gave Ramble and eleven other speech models the same recordings, two of Apple's among them, and counted the wrong words. Here somebody talks over you:
+We compared Ramble with eleven other AI models that turn speech into text. All of them got the same recordings, and we counted the mistakes. Here somebody talks over you:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/talk-over-night.svg">
-  <img alt="Somebody talks over you. Ramble, a model of 0.9 GB, gets 12 of 100 words wrong. CocktailASR-1, 17.8 GB, gets 6 wrong. The best of ten others gets 54 wrong." src="docs/images/numbers/talk-over.svg" width="100%">
+  <img alt="Wrong words out of 100: Ramble 12, Xiaomi CocktailASR-1 6, OpenAI Whisper 54, Apple's speech model 78." src="docs/images/numbers/talk-over.svg" width="100%">
 </picture>
 
-**Two of the twelve can follow your voice.** For Ramble, turn on **Only me** and read a few lines aloud, once. It makes all the difference: without it, Ramble gets 75 words of 100 wrong here. CocktailASR-1, by Xiaomi, gets even fewer wrong. It is 20 times as large: 17.8 GB, and Ramble's model has 0.9 GB. The other ten can't know which of the two people is you.
+Xiaomi's model is better here. It can follow a voice, too, but it takes 17.8 GB on your disk. Ramble's takes 0.9 GB. For Ramble, you turn on **Only me** and read a few lines aloud, once.
 
-| Wrong words of 100 | Ramble | Cocktail<br>ASR-1 | Best of<br>the others |
-|:---|---:|---:|---:|
-| Somebody talks over you | 12 | **6** | 54 |
-| You stop to think, and others keep talking | **6** | 7 | 16 |
-| Two people talk at once in a meeting room | **5** | – | 8 |
-| You mix English and Spanish | **3** | – | 13 |
-| You mix English and Russian | **4** | – | 7 |
-| Somebody talks over you in Russian | **26** | – | 71 |
+### You say nothing in a loud café
 
-| Their words in your text, each minute | Ramble | Cocktail<br>ASR-1 | Best of<br>the others |
-|:---|---:|---:|---:|
-| You say nothing, and somebody near you talks | **26** | 32 | 134 |
-| The same, when both of you speak Russian | **15** | – | 68 |
-| You say nothing in a loud café | **4** | 112 | 10 |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/silent-cafe-night.svg">
+  <img alt="Strangers' words in your text each minute: Ramble 4, Apple's speech model 10, OpenAI Whisper 104, Xiaomi CocktailASR-1 112." src="docs/images/numbers/silent-cafe.svg" width="100%">
+</picture>
 
-A dash means that CocktailASR-1 wasn't in that test. It knows only English and Chinese. 6 and 7 wrong words, or 26 and 32 a minute, are so close that it could be chance.
+Ramble also beats the eight models that aren't shown here.
 
-**Where others are better, too:** when you dictate in a loud café, Cohere Transcribe gets 8 words of 100 wrong, and Ramble 12. In a quiet room it's 2.0 and 2.6. In Russian, the newest GigaAM gets 13 wrong in the café and Ramble 29, and in a quiet room it's 1.5 and 5.1. We're working on all of it.
+### You switch between English and Spanish
 
-**Apple's speech models,** which macOS offers to every app, can't be told whose voice to follow. When somebody talks over you, the better of the two gets 78 words of 100 wrong. In a quiet room it's 3.9. [Ramble and Apple side by side](docs/benchmarks.md#apples-speech-models)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/english-spanish-night.svg">
+  <img alt="Wrong words out of 100: Ramble 3, Alibaba Qwen3-ASR 13, Nvidia Parakeet 15, OpenAI Whisper 48." src="docs/images/numbers/english-spanish.svg" width="100%">
+</picture>
 
-<sub>Ramble 0.76.0, December 2026, 500 recordings for each test and 200 with Spanish, people speaking aloud. We mixed the voices ourselves; in the meeting room they came from loudspeakers, three of the others took part, and Ramble's engine was the one of 19 December. Ramble and CocktailASR-1 had heard a short sample of each voice before. With two languages Ramble had none, and we joined sentences of different people. We tested speech models, not apps.</sub>
+Ramble wins with Russian, German and French, too. You don't have to choose a language.
 
-[**All our tests, also the ones we lose**](docs/benchmarks.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
+### In Russian
+
+When somebody talks over you, Ramble gets 26 words of 100 wrong. It beats all ten others, and the best of them gets 71 wrong.
+
+### Where others are better
+
+When you dictate in a loud café, Cohere Transcribe gets 8 words of 100 wrong, and Ramble 12. In a quiet room it's 2.0 and 2.6. In Russian, GigaAM gets 13 wrong in the café and Ramble 29, and in a quiet room it's 1.5 and 5.1. We're working on all of it.
+
+[**See all our tests**](docs/benchmarks.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
+
+<sub>Ramble 0.76.0, December 2026, 500 recordings for each test and 200 with Spanish. People speak aloud, and we mixed the other voices in ourselves. Ramble and Xiaomi's model got a short sample of each voice, the others can't use one. The recordings in two languages are joined from different speakers, and neither Apple's nor Xiaomi's model was in that test. We compared the models, not whole apps: Apple's is the one that macOS offers to every app, not the microphone key. Where a company has two models, you see the better one.</sub>
 
 ## And it's fast
 
@@ -50,7 +55,7 @@ On a Mac with an M4 Pro, our [engine](engine/README.md) turns ten seconds of spe
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/engine-night.svg">
-  <img alt="Time for ten seconds of speech, with the same speech model. Ramble 53 milliseconds, FluidAudio 60, transcribe.cpp 100, parakeet-mlx 162." src="docs/images/numbers/engine.svg" width="100%">
+  <img alt="Milliseconds for ten seconds of speech: Ramble 53, FluidAudio 60, transcribe.cpp 100, parakeet-mlx 162." src="docs/images/numbers/engine.svg" width="100%">
 </picture>
 
 On Windows, without a graphics card, it needs half the time of transcribe.cpp. [How we measured](docs/benchmarks.md#speed)
