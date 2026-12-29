@@ -9,6 +9,16 @@ private actor WakingCapture: AudioCapturing {
     private var isAwake = false
     private var isRecording = false
     private var waiting: [CheckedContinuation<Bool, Never>] = []
+    private var isMacOSBusy = false
+    private var starts: [CheckedContinuation<Void, Never>] = []
+
+    /// macOS is still changing the microphones after the dictation before: up to 0.9 s.
+    func macOSIsBusy(_ busy: Bool) {
+        isMacOSBusy = busy
+        guard !busy else { return }
+        starts.forEach { $0.resume() }
+        starts = []
+    }
 
     /// Sound of these levels in dBFS, 10 ms each.
     func hear(_ levels: [Double]) {
@@ -22,6 +32,7 @@ private actor WakingCapture: AudioCapturing {
     }
 
     func startRecording() async throws -> URL {
+        if isMacOSBusy { await withCheckedContinuation { starts.append($0) } }
         wake = MicrophoneWake()
         isAwake = false
         isRecording = true
@@ -121,6 +132,32 @@ final class ListeningDotTests: XCTestCase {
         let inserted = await inserter.insertedTexts
         XCTAssertEqual(inserted.count, 1)
         XCTAssertEqual(controller.state, .idle)
+    }
+
+    /// Right after a dictation the next one can begin late. Nobody may take that for listening:
+    /// what is said before the sign is lost.
+    func testALateStartNeverLooksLikeListening() async {
+        await capture.macOSIsBusy(true)
+        await begin()
+        XCTAssertEqual(controller.state, .preparing)
+        var shown = await panel()
+        XCTAssertEqual(shown, [.preparing])
+
+        await capture.macOSIsBusy(false)
+        await settle()
+        await capture.hear(Self.asleep)
+        await settle()
+        shown = await panel()
+        XCTAssertEqual(shown, [.preparing], "the microphone is open and still hears nothing")
+        XCTAssertEqual(awakenings, 0)
+
+        await capture.hear(Self.room)
+        await settle()
+        shown = await panel()
+        XCTAssertEqual(shown, [.preparing, .listening])
+        XCTAssertEqual(awakenings, 1)
+        controller.cancel()
+        await settle()
     }
 
     func testAStopBeforeTheMicrophoneHearsEndsTheTakeAsAlways() async {

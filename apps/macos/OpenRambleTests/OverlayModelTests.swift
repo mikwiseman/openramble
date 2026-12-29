@@ -187,6 +187,19 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertEqual(announcer.cues, 1)
     }
 
+    /// Right after a dictation the microphone can come 0.9 s late. Until it hears, neither the red
+    /// sign nor the tone may ask anybody to speak.
+    func testNothingAsksToSpeakBeforeTheMicrophoneHears() {
+        for elapsed in [0, 0.5, 0.9] {
+            model.show(.preparing, elapsed: elapsed)
+            XCTAssertEqual(model.content.mark, .starting)
+            XCTAssertEqual(announcer.cues, 0)
+        }
+        model.show(.listening, elapsed: 0)
+        XCTAssertEqual(model.content.mark, .recording)
+        XCTAssertEqual(announcer.cues, 1)
+    }
+
     /// The counter ticks twice per second; the tone belongs to the take.
     func testScenario011() {
         model.show(.listening, elapsed: 0)
