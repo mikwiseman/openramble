@@ -76,6 +76,9 @@ The finished program with the real reader, 2.1 minutes of one person that teach,
 The old exam would have kept both, and the photo with the bigger gain. The first line also says why certainty is compared and not these numbers: 0.014
 less is a bigger step where the reader is nearly sure (58.6 to 59.4 of 100) than 0.051 less where it only guesses (2.7 to 2.9).
 
+The new question throws no good lesson away. Nine counting people on the shared reader: of the lessons with their own lips 8 made the right words
+likelier, and all 8 stay. Of the lessons with other sentences' lips none did, and none stays.
+
 Every lesson with more passes was no better, every lesson with more film was: people who choose, all numbers learning, 24 times through 5 minutes 22.1
 (8 times 22.3), 15 minutes 25.1 to 20.2, 11 of 11 better.
 
