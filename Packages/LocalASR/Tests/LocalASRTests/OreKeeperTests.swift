@@ -127,6 +127,25 @@ final class OreKeeperTests: XCTestCase {
         XCTAssertEqual(off.joinMode(), .live)
     }
 
+    /// Only what was aimed and whispered can lead the next whisper, and its first seconds are enough.
+    func testOnlyAnAimedWhisperIsHandedOn() throws {
+        let keepers = OreKeeperLoader(), handed = OSAllocatedUnfairLock(initialState: [Int]())
+        try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
+        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true }, keepers: keepers)
+        provider.setWhisperListener { samples in handed.withLock { $0.append(samples.count) } }
+        let whisper = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, 0])), voice = try XCTUnwrap(AimSigns([0, 0, 0, 1, 0, 0]))
+        let seconds = { [Float](repeating: 0, count: $0 * 16_000) }
+        provider.heard(seconds(4), signs: [voice])
+        provider.heard(seconds(4), signs: [])
+        provider.heard(seconds(40), signs: [voice, whisper])
+        // Beside louder colleagues nobody knows whose voice is left.
+        provider.heard(seconds(4), signs: [try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, -3]))])
+        XCTAssertEqual(handed.withLock { $0 }, [])
+        provider.heard(seconds(4), signs: [whisper])
+        provider.heard(seconds(40), signs: [whisper, voice])
+        XCTAssertEqual(handed.withLock { $0 }, [4 * 16_000, Int(LastWhisper.longest) * 16_000])
+    }
+
     /// Whoever speaks aloud in a quiet room keeps the ordinary microphone. That they whispered
     /// is known in the next start of the app, too.
     func testOnlyAWhisperBringsTheThreeMicrophones() throws {
