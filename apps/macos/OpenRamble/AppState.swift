@@ -3372,7 +3372,6 @@ public final class AppState {
                     )
                 }
             }
-            controller.onBlankTake = { [weak self] in self?.diagnostics.record(.takeLeftBlank, whisper: $0) }
             if let transcriber {
                 controller.readWithoutVoiceLock = { [weak self] samples in
                     let own = try? await transcriber.transcribeTimed(
