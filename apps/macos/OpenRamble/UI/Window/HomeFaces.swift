@@ -1,0 +1,314 @@
+import DictationCore
+import LocalASR
+import SwiftUI
+
+// The two things on Home that are the person's own choice: whose voice counts, and
+// the camera. Everything that they need comes with the switch.
+
+/// The one thing that the lips wait for, and what helps.
+enum LipsHelp: Equatable {
+    case nothing
+    case camera
+    case fetching(OneDownload)
+    case failed(String)
+    case download(megabytes: Int)
+    /// They count only beside a voice that Ramble knows and follows.
+    case onlyMe
+    /// The last whisper went in without them.
+    case tooBusy
+    case ready
+    /// Something else is missing, by its name.
+    case other(String)
+
+    struct Facts: Equatable {
+        var isOn = true
+        var isCameraRefused = false
+        var download = OneDownload()
+        var needsOnlyMe = false
+        var wasLate = false
+        var isReady = false
+        var missing: String?
+    }
+
+    init(_ facts: Facts) {
+        self = if !facts.isOn {
+            .nothing
+        } else if facts.isCameraRefused {
+            .camera
+        } else if facts.download.isOnItsWay {
+            .fetching(facts.download)
+        } else if let problem = facts.download.problem {
+            .failed(problem)
+        } else if facts.download.missing > 0 {
+            .download(megabytes: VoiceBundleSummary.megabytes(facts.download.missing))
+        } else if facts.needsOnlyMe {
+            .onlyMe
+        } else if facts.wasLate {
+            .tooBusy
+        } else if facts.isReady {
+            .ready
+        } else {
+            facts.missing.map(LipsHelp.other) ?? .nothing
+        }
+    }
+}
+
+/// Several files that somebody wanted with one click.
+struct OneDownload: Equatable {
+    var received: Int64 = 0
+    var total: Int64 = 0
+    /// What nobody has asked for yet.
+    var missing: Int64 = 0
+    var isOnItsWay = false
+    var isChecking = false
+    var problem: String?
+
+    var fraction: Double { total > 0 ? min(1, Double(received) / Double(total)) : 0 }
+}
+
+/// What the first click on "Read my lips" says before anything happens: the camera,
+/// how much comes, and what "Only me" has to do with it. Each only where it is so.
+struct LipsQuestion: Equatable {
+    let words: String
+
+    init?(bytes: Int64, asksForCamera: Bool, isOnlyMe: Bool, knowsVoice: Bool, language: AppLanguage? = nil) {
+        guard bytes > 0 || asksForCamera || !isOnlyMe else { return nil }
+        let size = bytes.formatted(.byteCount(style: .file).locale((language ?? L10n.shared.language).locale))
+        words = [
+            L10n.mac("The camera is on only while you hold the key, and no picture is saved.", language: language),
+            bytes > 0 ? L10n.mac("One download, %@.", size, language: language) : nil,
+            isOnlyMe ? nil : knowsVoice
+                ? L10n.mac("“%@” goes on, too.", HearsChoice.onlyMe.title(language: language), language: language)
+                : L10n.mac("First read a few lines aloud, so that Ramble knows you.", language: language),
+        ].compactMap(\.self).joined(separator: " ")
+    }
+}
+
+/// Which of the two stand on Home, and how tall their pictures are.
+enum HomeFaces {
+    static let gap: CGFloat = 12
+    static let widest: CGFloat = 340
+
+    /// In a low window the pictures give way to what needs the person: a card above
+    /// them, and what the lips ask or wait for.
+    static func picture(in sheet: CGFloat, hasCard: Bool, hasMore: Bool = false) -> CGFloat? {
+        switch sheet - (hasCard ? 190 : 0) - (hasMore ? 50 : 0) {
+        case 640...: 124
+        case 560...: 88
+        default: nil
+        }
+    }
+}
+
+struct HomeFacesView: View {
+    var state: AppState
+    let window: WindowModel
+    /// How tall the sheet is, and whether a card stands above these two.
+    let sheet: CGFloat
+    let hasCard: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        let hasOnlyMe = state.isDiarizationModelAvailable || state.voiceLockEnabled
+        let hasLips = state.showsReadsMyLipsSetting
+        let help = hasLips ? state.lipsHelp : .nothing
+        let picture = HomeFaces.picture(
+            in: sheet, hasCard: hasCard, hasMore: window.asksAboutLips || help != .nothing
+        )
+        VStack(alignment: .leading, spacing: HomeFaces.gap) {
+            HStack(alignment: .top, spacing: HomeFaces.gap) {
+                if hasOnlyMe { onlyMe(picture) }
+                if hasLips { lips(picture, help) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .disabled(state.dictationState != .idle)
+            if window.asksAboutLips, let question = state.lipsQuestion {
+                LipsAsk(words: question.words) {
+                    window.asksAboutLips = false
+                    turnOnLips()
+                } no: {
+                    window.asksAboutLips = false
+                }
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: 2 * HomeFaces.widest + HomeFaces.gap, alignment: .leading)
+        .padding(.top, hasOnlyMe || hasLips ? 26 : 0)
+        .animation(still ? nil : Bauspiel.Motion.move, value: window.asksAboutLips)
+        .animation(still ? nil : Bauspiel.Motion.move, value: picture)
+    }
+
+    private func onlyMe(_ picture: CGFloat?) -> some View {
+        FaceCard(
+            title: HearsChoice.onlyMe.title(),
+            line: L10n.mac("Helps keep other voices out."),
+            picture: .voices, tall: picture,
+            isOn: state.isVoiceLockActive, isAlive: state.isVoiceLockActive
+        ) { isOn in
+            // A voice that nobody has taught yet is taught first.
+            if state.writeOnlyMe(isOn) { window.go(to: .teachVoice) }
+        } foot: { EmptyView() }
+    }
+
+    private func lips(_ picture: CGFloat?, _ help: LipsHelp) -> some View {
+        FaceCard(
+            title: ReadsMyLipsCopy.title,
+            line: L10n.mac("For whispers while others talk. In English."),
+            picture: .mouth, tall: picture,
+            isOn: state.readsMyLips || window.asksAboutLips, isAlive: state.readsMyLips && help != .camera
+        ) { isOn in
+            if !isOn {
+                window.asksAboutLips = false
+                state.turnOffLips()
+            } else if state.lipsQuestion == nil {
+                turnOnLips()
+            } else {
+                window.asksAboutLips = true
+            }
+        } foot: {
+            LipsFoot(state: state, window: window, help: help, turnOn: turnOnLips)
+        }
+    }
+
+    private func turnOnLips() {
+        if state.turnOnLips() { window.go(to: .teachVoice) }
+    }
+}
+
+/// A picture, a name with its switch, and one line. The whole card is the switch.
+private struct FaceCard<Foot: View>: View {
+    let title: String
+    let line: String
+    let picture: ReedPicture
+    let tall: CGFloat?
+    let isOn: Bool
+    /// Whether the picture shows what the switch brings.
+    let isAlive: Bool
+    let turn: (Bool) -> Void
+    @ViewBuilder let foot: () -> Foot
+    @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let tall {
+                ReedPictureView(picture, isOn: isAlive, isHovered: isHovered)
+                    .frame(height: tall)
+                    .padding(.bottom, 12)
+            }
+            HStack(spacing: 8) {
+                Text(title).written(WindowType.lead).accessibilityHidden(true)
+                Spacer(minLength: 0)
+                Toggle(title, isOn: Binding(get: { isOn }, set: turn))
+                    .toggleStyle(BlockSwitchStyle())
+                    .accessibilityHint(line)
+            }
+            Text(line)
+                .written(WindowType.small, Bauspiel.Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
+                .accessibilityHidden(true)
+            foot()
+        }
+        .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 14))
+        .frame(maxWidth: HomeFaces.widest, maxHeight: .infinity, alignment: .topLeading)
+        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 24, style: .continuous))
+        .contentShape(.rect(cornerRadius: 24, style: .continuous))
+        .onTapGesture { if isEnabled { turn(!isOn) } }
+        .onHover { isHovered = $0 }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// What the lips wait for, with the button that helps.
+private struct LipsFoot: View {
+    var state: AppState
+    let window: WindowModel
+    let help: LipsHelp
+    let turnOn: () -> Void
+
+    var body: some View {
+        if help != .nothing {
+            VStack(alignment: .leading, spacing: 8) { parts }
+                .padding(.top, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .saysAloud(problem)
+        }
+    }
+
+    private var problem: String? {
+        if case let .failed(problem) = help { problem } else { nil }
+    }
+
+    @ViewBuilder
+    private var parts: some View {
+        switch help {
+        case .nothing: EmptyView()
+        case .camera:
+            words(state.lipsCameraRefusal?.title ?? "")
+            if let settings = state.lipsCameraRefusal?.settingsTitle {
+                Button(settings) { state.openCameraSettings() }.buttonStyle(.pill)
+            }
+        case let .fetching(download): progress(download)
+        case let .failed(problem):
+            words(problem)
+            Button(L10n.tr("Try again"), action: state.fetchLipsModels).buttonStyle(.pill)
+        case let .download(megabytes):
+            Button(L10n.mac("Download · %@ MB", String(megabytes)), action: state.fetchLipsModels).buttonStyle(.pill)
+        case .onlyMe:
+            words(L10n.mac("Works together with “%@”.", HearsChoice.onlyMe.title()))
+            Button(L10n.tr("Turn on"), action: turnOn).buttonStyle(.pill)
+        case .tooBusy: words(ReadsMyLipsCopy.tooBusy())
+        case .ready: TryItButton(state: state, window: window, scene: .lips)
+        case let .other(missing): words(missing)
+        }
+    }
+
+    private func words(_ text: String) -> some View {
+        Text(text).written(WindowType.small).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func progress(_ download: OneDownload) -> some View {
+        let label = download.isChecking
+            ? L10n.tr("Verifying download")
+            : L10n.tr(
+                "%@ of %@ MB", String(VoiceBundleSummary.megabytes(download.received)),
+                String(VoiceBundleSummary.megabytes(download.total))
+            )
+        return VStack(alignment: .leading, spacing: 4) {
+            ProgressView(value: download.fraction)
+                .progressViewStyle(.linear)
+                .tint(Bauspiel.Palette.ink)
+            Text(label).written(WindowType.small, Bauspiel.Palette.secondary).monospacedDigit()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(ReadsMyLipsCopy.title)
+        .accessibilityValue(label)
+    }
+}
+
+/// Said once, before the camera opens and anything is downloaded.
+private struct LipsAsk: View {
+    let words: String
+    let yes: () -> Void
+    let no: () -> Void
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Text(words)
+                .written(WindowType.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                Button(L10n.tr("Turn on"), action: yes).buttonStyle(.pill(.ink))
+                Button(L10n.tr("Not now"), action: no).buttonStyle(.pill(.quiet))
+            }
+            .fixedSize()
+        }
+        .padding(EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 16))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 24, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .onAppear { AccessibilityNotification.Announcement(words).post() }
+    }
+}

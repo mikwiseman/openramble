@@ -1,8 +1,15 @@
 Home is one large sentence that says what Ramble does, and its underlined words are the settings.
 
+On the Mac it is "Hold right ⌘ and speak, or whisper.", and only the key is a word to change. Everything else Ramble arranges by itself, but for two choices that are the person's own: **Only me** and **Read my lips**. Each is a card under the sentence.
+
+- The whole card is the switch. A picture of reeds shows what it does, one line says it.
+- One click brings everything that it needs. What costs something, a camera or a download, is said once before it happens, with **Turn on** and **Not now**.
+- When something is missing, the card says the one thing that helps, with its button.
+- In a low window the pictures give way, and the switches stay.
+
 - The sentence is always true: it names the key that works now, the microphone that hears now and whose voice is written now.
 - The words that can be changed are ink with a line under them. The rest is caption, so the eye goes to what matters.
-- A new daily choice may become a word here, but only if people change it every day. There is room for three. Everything else is a row in Settings.
+- A new daily choice may become a word here, but only if people change it every day. There is room for three, on the Mac for one. Everything else is a row in Settings.
 - The whole sentence is one text for the translators, with places for the words: never glue pieces together.
 
 ## In code
@@ -11,3 +18,4 @@ Home is one large sentence that says what Ramble does, and its underlined words 
 | --- | --- | --- |
 | Windows, Linux | `homePage` | `apps/desktop/ui/window/home.js` |
 | Mac | `HomeSentence`, `SentenceLine`, `SentenceWord` | `apps/macos/OpenRamble/UI/Window/SentenceView.swift` |
+| Mac, the two cards | `HomeFacesView`, `ReedPictureView` | `apps/macos/OpenRamble/UI/Window/HomeFaces.swift`, `HomePictures.swift` |

@@ -19,6 +19,7 @@ final class WindowModel {
                 }
             }
             if place.page != .recordScreen { visit = nil }
+            if place.page != .home { asksAboutLips = false }
         }
     }
     /// Set while the window is here only to ask what to record from the screen.
@@ -32,6 +33,8 @@ final class WindowModel {
     var around = AroundWalk()
     /// Text accumulated inside the Welcome live Try-It scratchpad.
     var welcomeTrialText = ""
+    /// Home says what "Read my lips" brings before it brings it.
+    var asksAboutLips = false
     /// The question that the page of numbers answers.
     var numbersView = NumbersView.days
     /// The setting to show when Settings opens, and the one it reads now.

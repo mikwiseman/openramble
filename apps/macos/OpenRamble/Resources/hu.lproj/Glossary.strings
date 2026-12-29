@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Tartsa nyomva: %@, és beszéljen.";
-"%@ hears %@." = "%@ %@ figyel.";
 "only you" = "csak Önre";
 "everyone" = "mindenkire";
 "Teach it my voice…" = "A hangom megtanítása…";
-"This Mac cannot tell voices apart." = "Ez a Mac nem tudja megkülönböztetni a hangokat.";
 
 /* RecordedPage */
 "Share" = "Megosztás";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "A mikrofon szintje %@. Állítsa feljebb, vagy jöjjön közelebb.";
 "Turn it up" = "Feljebb";
 "Too quiet to hear. Your microphone is at %@." = "Túl halk, nem hallani. A mikrofon szintje %@.";
+"Hold %@ and speak, or whisper." = "Tartsa nyomva: %@, és beszéljen vagy suttogjon.";
+"Helps keep other voices out." = "Segít kizárni a többi hangot.";
+"For whispers while others talk. In English." = "Suttogáshoz, miközben mások beszélnek. Angolul.";
+"The camera is on only while you hold the key, and no picture is saved." = "A kamera csak addig működik, amíg nyomva tartja a billentyűt, és egyetlen képet sem ment.";
+"One download, %@." = "Egy letöltés, %@.";
+"“%@” goes on, too." = "A „%@” is bekapcsol.";
+"First read a few lines aloud, so that Ramble knows you." = "Előbb olvasson fel néhány sort, hogy a Ramble megismerje.";
+"Works together with “%@”." = "A „%@” beállítással együtt működik.";

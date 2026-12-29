@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Țineți apăsat %@ și vorbiți.";
-"%@ hears %@." = "%@ aude %@.";
 "only you" = "doar vocea dvs";
 "everyone" = "toate vocile";
 "Teach it my voice…" = "Învățați-l vocea mea…";
-"This Mac cannot tell voices apart." = "Acest Mac nu poate deosebi vocile.";
 
 /* RecordedPage */
 "Share" = "Partajați";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Microfonul este la %@. Măriți nivelul sau veniți mai aproape.";
 "Turn it up" = "Mărește nivelul";
 "Too quiet to hear. Your microphone is at %@." = "Prea încet, nu se aude. Microfonul este la %@.";
+"Hold %@ and speak, or whisper." = "Țineți apăsat %@ și vorbiți sau șoptiți.";
+"Helps keep other voices out." = "Ajută la păstrarea altor voci în afara textului.";
+"For whispers while others talk. In English." = "Pentru șoapte în timp ce alții vorbesc. În engleză.";
+"The camera is on only while you hold the key, and no picture is saved." = "Camera este pornită doar cât țineți tasta apăsată și nicio imagine nu este salvată.";
+"One download, %@." = "O singură descărcare, %@.";
+"“%@” goes on, too." = "Se activează și „%@”.";
+"First read a few lines aloud, so that Ramble knows you." = "Citiți mai întâi câteva rânduri cu voce tare, ca Ramble să vă cunoască.";
+"Works together with “%@”." = "Funcționează împreună cu „%@”.";

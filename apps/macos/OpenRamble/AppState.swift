@@ -241,7 +241,7 @@ public struct AppEnvironment {
     public var keyboardLanguages: @MainActor () -> KeyboardLanguages
     /// Where keyboard switches are announced: the distributed center.
     public var keyboardNotifications: NotificationCenter
-    /// Whether this build includes the "Also read my lips" camera path.
+    /// Whether this build includes the "Read my lips" camera path.
     /// Enabled on macOS; the switch itself (`lipReadingEnabled`) stays OFF by
     /// default so nothing runs, reads files, checks camera TCC, or allocates
     /// memory until the person turns it on.
@@ -848,7 +848,7 @@ public final class AppState {
     }
     /// The recognizers that read a dictation once more, one for a language.
     let secondEars = SecondEars()
-    /// Unified optional helper downloads behind "Only my voice" and "Also read my lips".
+    /// Unified optional helper downloads behind "Only my voice" and "Read my lips".
     let voicePack = VoicePackController()
     let takeVoice = TakeVoice()
     /// "Learn my voice". `nil` on an Intel Mac and in a build without the helper.
@@ -1826,7 +1826,7 @@ public final class AppState {
         }
     }
 
-    /// "Also read my lips" camera choice, backed by `lipReadingEnabled`.
+    /// "Read my lips" camera choice, backed by `lipReadingEnabled`.
     /// Off by default; old stored values keep their meaning.
     public var readsMyLips: Bool {
         didSet {
@@ -1853,6 +1853,10 @@ public final class AppState {
 
     /// The last whisper went in without the lips, because the Mac had no time for them.
     var lipsWereLate = false
+    /// What one click on "Read my lips" brings, until the lips are turned off again.
+    var fetchedForLips: [VoiceBundleItem] = []
+    /// Nobody had asked for the better English before.
+    @ObservationIgnored var fetchesEnglishForLips = false
     /// A test has no model that could read lips.
     var lipsAreReadyForTests: Bool?
 

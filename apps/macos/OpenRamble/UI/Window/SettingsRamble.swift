@@ -346,7 +346,7 @@ struct SpeechModelRow: View {
                 }
             }
             ForEach(state.secondEars.shown, id: \.self) { LanguageModelRow(state: state, language: $0) }
-            // One row for the files behind "Only me" and "Also read my lips".
+            // One row for the files behind "Only me" and "Read my lips".
             if state.voicePack.summary.showsInModelsList {
                 VoicePackRow(controller: state.voicePack)
             }

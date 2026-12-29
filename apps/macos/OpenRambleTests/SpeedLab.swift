@@ -295,7 +295,7 @@ final class SpeedLab: XCTestCase {
         _ scenario: String, seconds: Int, countingPictures: Bool = true, _ act: ((TimeInterval) -> Void)? = nil
     ) async throws {
         guard let view = windows.last?.contentView else { return }
-        let screen = PictureClock(view: view, act: act)
+        let screen = ScreenClock(view: view, act: act)
         try await Task.sleep(for: .milliseconds(300))
         var busy: [Double] = [], longest = 0.0
         if countingPictures { screen.start() }
@@ -528,7 +528,7 @@ private final class MainThreadMeter {
 /// The display's own clock on the main thread: a picture it could not start in
 /// time is one a person sees as a stutter.
 @MainActor
-private final class PictureClock: NSObject {
+private final class ScreenClock: NSObject {
     private(set) var pictures = 0
     private(set) var late = 0
     private var link: CADisplayLink?

@@ -203,7 +203,7 @@ targets:
           and is never sent anywhere.
         NSCameraUsageDescription: >-
           Ramble uses the camera only when you turn it on: for the camera bubble
-          in a screen recording, or for “Also read my lips”. The pictures stay on
+          in a screen recording, or for “Read my lips”. The pictures stay on
           this Mac.
         NSScreenCaptureUsageDescription: >-
           Ramble records the display you choose when you start a screen

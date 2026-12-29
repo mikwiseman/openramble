@@ -260,6 +260,9 @@ enum HomeLayout {
         return min(most, max(120, ((sheet - words - numbers - gap) / share).rounded(.down)))
     }
 
+    /// Whether words as tall as these stand clear of the days where they are lowest.
+    static func hasRoom(for words: CGFloat, in sheet: CGFloat) -> Bool { words + foot(days: 120) <= sheet }
+
     /// The days and the numbers over them. Only the tallest reeds reach up to
     /// the numbers.
     static func foot(days: CGFloat) -> CGFloat { days * share + gap + numbers }

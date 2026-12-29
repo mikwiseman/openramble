@@ -17,7 +17,6 @@ struct WhatsNewCard: View {
         HStack(spacing: 14) {
             switch offer {
             case .tryWhisper:
-                FaceView(.hushes) { 0 }
                 words([
                     L10n.mac("Whisper, and Ramble writes it."),
                     state.aroundFacts.readsLips ? L10n.mac("It can read your lips too.") : nil,

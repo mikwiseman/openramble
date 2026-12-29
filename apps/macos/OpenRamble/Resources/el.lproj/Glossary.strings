@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Κρατήστε το %@ και μιλήστε.";
-"%@ hears %@." = "Το %@ ακούει %@.";
 "only you" = "μόνο εσάς";
 "everyone" = "όλους";
 "Teach it my voice…" = "Εκμάθηση της φωνής μου…";
-"This Mac cannot tell voices apart." = "Αυτό το Mac δεν μπορεί να ξεχωρίσει φωνές.";
 
 /* RecordedPage */
 "Share" = "Κοινή χρήση";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Το μικρόφωνο είναι στο %@. Ανεβάστε το ή ελάτε πιο κοντά.";
 "Turn it up" = "Ανέβασμα";
 "Too quiet to hear. Your microphone is at %@." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@.";
+"Hold %@ and speak, or whisper." = "Κρατήστε το %@ και μιλήστε ή ψιθυρίστε.";
+"Helps keep other voices out." = "Βοηθά να μένουν έξω οι άλλες φωνές.";
+"For whispers while others talk. In English." = "Για ψίθυρο ενώ μιλούν άλλοι. Στα αγγλικά.";
+"The camera is on only while you hold the key, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο κρατάτε το πλήκτρο και καμία εικόνα δεν αποθηκεύεται.";
+"One download, %@." = "Μία λήψη, %@.";
+"“%@” goes on, too." = "Ενεργοποιείται και το «%@».";
+"First read a few lines aloud, so that Ramble knows you." = "Πρώτα διαβάστε δυνατά μερικές γραμμές, για να σας γνωρίζει το Ramble.";
+"Works together with “%@”." = "Λειτουργεί μαζί με το «%@».";

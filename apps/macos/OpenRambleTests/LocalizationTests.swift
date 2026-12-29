@@ -117,7 +117,7 @@ final class LocalizationTests: XCTestCase {
     func testTheQuestionForTheCameraNamesTheLips() throws {
         for language in AppLanguage.allCases {
             let question = try XCTUnwrap(strings("InfoPlist", in: language)["NSCameraUsageDescription"], "\(language)")
-            XCTAssertTrue(question.contains(L10n.tr("Also read my lips", language: language)), "\(language): \(question)")
+            XCTAssertTrue(question.contains(L10n.tr("Read my lips", language: language)), "\(language): \(question)")
         }
         var app = URL(fileURLWithPath: #filePath)
         for _ in 0..<2 { app.deleteLastPathComponent() }
