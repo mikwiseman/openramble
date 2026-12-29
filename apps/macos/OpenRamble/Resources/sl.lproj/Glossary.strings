@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Držite %@ in govorite.";
-"%@ hears %@." = "%@ sliši %@.";
 "only you" = "samo vas";
 "everyone" = "vsakogar";
 "Teach it my voice…" = "Nauči Ramble mojega glasu …";
-"This Mac cannot tell voices apart." = "Ta Mac ne more ločevati glasov.";
 
 /* RecordedPage */
 "Share" = "Deli";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Povečajte raven ali pridite bližje.";
 "Turn it up" = "Povečaj raven";
 "Too quiet to hear. Your microphone is at %@." = "Pretiho, ni slišati. Mikrofon je na %@.";
+"Hold %@ and speak, or whisper." = "Držite %@ in govorite ali šepetajte.";
+"Helps keep other voices out." = "Pomaga, da drugi glasovi ostanejo zunaj.";
+"For whispers while others talk. In English." = "Za šepetanje, medtem ko drugi govorijo. V angleščini.";
+"The camera is on only while you hold the key, and no picture is saved." = "Kamera je vklopljena le, dokler držite tipko, in nobena slika se ne shrani.";
+"One download, %@." = "En prenos, %@.";
+"“%@” goes on, too." = "Vklopi se tudi »%@«.";
+"First read a few lines aloud, so that Ramble knows you." = "Najprej na glas preberite nekaj vrstic, da vas bo Ramble poznal.";
+"Works together with “%@”." = "Deluje skupaj z možnostjo »%@«.";

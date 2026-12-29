@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Laikykite klavišą %@ ir kalbėkite.";
-"%@ hears %@." = "%@ girdi %@.";
 "only you" = "tik jus";
 "everyone" = "visus";
 "Teach it my voice…" = "Išmokyti Ramble mano balso…";
-"This Mac cannot tell voices apart." = "Šis Mac negali atskirti balsų.";
 
 /* RecordedPage */
 "Share" = "Bendrinti";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofono lygis yra %@. Pagarsinkite arba prieikite arčiau.";
 "Turn it up" = "Pagarsinti";
 "Too quiet to hear. Your microphone is at %@." = "Per tylu, nesigirdi. Mikrofono lygis yra %@.";
+"Hold %@ and speak, or whisper." = "Laikykite klavišą %@ ir kalbėkite arba šnabždėkite.";
+"Helps keep other voices out." = "Padeda neįsileisti kitų balsų.";
+"For whispers while others talk. In English." = "Šnabždesiui, kai kiti kalba. Anglų kalba.";
+"The camera is on only while you hold the key, and no picture is saved." = "Kamera įjungta tik tol, kol laikote klavišą, ir joks vaizdas neišsaugomas.";
+"One download, %@." = "Vienas atsisiuntimas, %@.";
+"“%@” goes on, too." = "Įsijungia ir „%@“.";
+"First read a few lines aloud, so that Ramble knows you." = "Pirmiausia garsiai perskaitykite kelias eilutes, kad Ramble jus pažintų.";
+"Works together with “%@”." = "Veikia kartu su „%@“.";

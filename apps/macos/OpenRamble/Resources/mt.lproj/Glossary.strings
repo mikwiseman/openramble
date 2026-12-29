@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Żomm %@ u tkellem.";
-"%@ hears %@." = "%@ jisma’ %@.";
 "only you" = "lilek biss";
 "everyone" = "lil kulħadd";
 "Teach it my voice…" = "Għallem lil Ramble leħni…";
-"This Mac cannot tell voices apart." = "Dan il-Mac ma jistax jiddistingwi l-vuċijiet.";
 
 /* RecordedPage */
 "Share" = "Aqsam";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Il-mikrofonu tiegħek qiegħed fuq %@. Għollih, jew ersaq eqreb.";
 "Turn it up" = "Għollih";
 "Too quiet to hear. Your microphone is at %@." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@.";
+"Hold %@ and speak, or whisper." = "Żomm %@ u tkellem, jew pespes.";
+"Helps keep other voices out." = "Jgħin biex iżomm vuċijiet oħra barra.";
+"For whispers while others talk. In English." = "Għat-tpespis waqt li ħaddieħor jitkellem. Bl-Ingliż.";
+"The camera is on only while you hold the key, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li żżomm it-tasta, u l-ebda stampa ma tiġi ssejvjata.";
+"One download, %@." = "Tniżżila waħda, %@.";
+"“%@” goes on, too." = "Tinxtegħel ukoll “%@”.";
+"First read a few lines aloud, so that Ramble knows you." = "L-ewwel aqra ftit linji b’leħen għoli, biex Ramble isir jafek.";
+"Works together with “%@”." = "Jaħdem flimkien ma’ “%@”.";

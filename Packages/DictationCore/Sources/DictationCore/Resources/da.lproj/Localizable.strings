@@ -742,6 +742,9 @@
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble kan ikke kende din stemme fra andres lige nu. Se under »Min stemme« i Indstillinger.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Intet blev genkendt. Lydoptagelsen gemmes kun, indtil du slutter Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Intet blev genkendt. Lydoptagelsen ligger i Ramble.";
+"Too quiet to hear. The recording is in Ramble." = "For stille til at høre. Lydoptagelsen ligger i Ramble.";
+"Too quiet to hear. The recording stays only until you quit Ramble." = "For stille til at høre. Lydoptagelsen gemmes kun, indtil du slutter Ramble.";
+"Your voice wasn’t heard. The recording is in Ramble." = "Din stemme blev ikke hørt. Lydoptagelsen ligger i Ramble.";
 "General" = "Generelt";
 " Its sound is in your list, where you can transcribe it again." = " Lyden ligger på listen, hvor du kan transskribere den igen.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Din lyd er gemt. Næste gang Ramble åbnes, finder du den på listen.";
@@ -777,7 +780,7 @@
 "Whisper again" = "Hvisk igen";
 "Whisper again…" = "Hvisk igen…";
 "Whisper once more, closer to the microphone and in a quiet place." = "Hvisk en gang til, tættere på mikrofonen og et roligt sted.";
-"Also read my lips" = "Aflæs også mine læber";
+"Read my lips" = "Aflæs mine læber";
 "Camera pictures stay in memory on this Mac and are never saved." = "Billeder fra kameraet bliver i hukommelsen på denne Mac og gemmes aldrig.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble ser på munden foran Macen, uanset hvem den tilhører.";
 "Your last whisper was written without your lips. This Mac was too busy." = "Din seneste hvisken blev skrevet uden dine læber. Denne Mac havde for travlt.";

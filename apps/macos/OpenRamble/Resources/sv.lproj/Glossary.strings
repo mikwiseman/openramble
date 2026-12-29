@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Håll ned %@ och prata.";
-"%@ hears %@." = "%@ hör %@.";
 "only you" = "bara dig";
 "everyone" = "alla";
 "Teach it my voice…" = "Lär Ramble min röst…";
-"This Mac cannot tell voices apart." = "Den här Macen kan inte skilja röster åt.";
 
 /* RecordedPage */
 "Share" = "Dela";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Din mikrofon står på %@. Höj den eller kom närmare.";
 "Turn it up" = "Höj den";
 "Too quiet to hear. Your microphone is at %@." = "För tyst för att höra. Din mikrofon står på %@.";
+"Hold %@ and speak, or whisper." = "Håll ned %@ och prata, eller viska.";
+"Helps keep other voices out." = "Hjälper till att hålla andra röster utanför.";
+"For whispers while others talk. In English." = "För viskningar medan andra pratar. På engelska.";
+"The camera is on only while you hold the key, and no picture is saved." = "Kameran är bara på medan du håller ned tangenten, och ingen bild sparas.";
+"One download, %@." = "En hämtning, %@.";
+"“%@” goes on, too." = "”%@” slås också på.";
+"First read a few lines aloud, so that Ramble knows you." = "Läs först några rader högt, så att Ramble känner dig.";
+"Works together with “%@”." = "Fungerar tillsammans med ”%@”.";

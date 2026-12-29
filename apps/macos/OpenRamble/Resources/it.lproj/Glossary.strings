@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Tieni premuto %@ e parla.";
-"%@ hears %@." = "%@ sente %@.";
 "only you" = "solo te";
 "everyone" = "tutti";
 "Teach it my voice…" = "Insegnagli la mia voce…";
-"This Mac cannot tell voices apart." = "Questo Mac non può distinguere le voci.";
 
 /* RecordedPage */
 "Share" = "Condividi";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Il tuo microfono è al %@. Alzalo o avvicinati.";
 "Turn it up" = "Alzalo";
 "Too quiet to hear. Your microphone is at %@." = "Troppo piano per sentirti. Il tuo microfono è al %@.";
+"Hold %@ and speak, or whisper." = "Tieni premuto %@ e parla, o sussurra.";
+"Helps keep other voices out." = "Aiuta a lasciare fuori le altre voci.";
+"For whispers while others talk. In English." = "Per sussurrare mentre altri parlano. In inglese.";
+"The camera is on only while you hold the key, and no picture is saved." = "La fotocamera è accesa solo mentre tieni premuto il tasto e nessuna immagine viene salvata.";
+"One download, %@." = "Un solo download, %@.";
+"“%@” goes on, too." = "Si attiva anche “%@”.";
+"First read a few lines aloud, so that Ramble knows you." = "Prima leggi qualche riga ad alta voce, così Ramble ti conosce.";
+"Works together with “%@”." = "Funziona insieme a “%@”.";

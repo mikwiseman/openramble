@@ -110,6 +110,23 @@ final class ShortSpeechTests: XCTestCase {
         XCTAssertEqual(archived, 1)
     }
 
+    /// A word said very softly is under the level of speech, too. It is no silence, whether
+    /// the key was down for one second or for two.
+    func testAWordSaidVerySoftlyIsKeptAfterAShortHold() async throws {
+        var word = Self.sound(1000, peak: 0.0008)
+        for i in 5_000..<9_800 { word[i] *= 5 }
+        try await take(word, milliseconds: 1000)
+        XCTAssertEqual(archived, 1)
+        XCTAssertEqual(notices.map(\.message), ["Too quiet to hear. The recording is in Ramble."])
+        XCTAssertEqual(notices.map(\.kind), [.info])
+
+        // A key that clicks is no word.
+        var click = Self.sound(1000, peak: 0.0008)
+        for i in 5_000..<5_800 { click[i] *= 20 }
+        try await take(click, milliseconds: 1000)
+        XCTAssertEqual(archived, 0)
+    }
+
     /// The recording is short because the microphone opened late. Without a time
     /// from the keyboard the hold counts from the start of the take.
     func testTheHoldCountsFromTheKeyWhenTheMicrophoneOpensLate() async throws {

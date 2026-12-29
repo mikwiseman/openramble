@@ -9,6 +9,42 @@ final class LipsReportTests: XCTestCase {
         )
         XCTAssertEqual(LipsReport(.init(), .noSay).line, "lips camera=no face=no result=asked-no-say")
         XCTAssertEqual(LipsReport(.init(isOpen: true), .tooLate).line, "lips camera=open face=unknown result=too-late")
+        XCTAssertEqual(
+            LipsReport(.init(isOpen: true, face: 1, pictures: 15), .noSay).line,
+            "lips camera=open face=100% pictures=15/s result=asked-no-say"
+        )
+    }
+
+    /// Who asks the lips only learns that they said nothing. Why, the film knows.
+    func testLipsThatWereAskedAndGaveNothingSayWhy() {
+        func outcome(_ outcome: LipsReport.Outcome, _ problem: LipsReport.Outcome?) -> LipsReport.Outcome {
+            LipsReport(.init(isOpen: true, problem: problem), outcome).outcome
+        }
+        for problem in [LipsReport.Outcome.noPictures, .noFace, .severalFaces, .faceJumped, .tooLong, .notOpen] {
+            XCTAssertEqual(outcome(.noSay, problem), problem)
+            XCTAssertEqual(outcome(.tooLate, problem), problem)
+            XCTAssertEqual(outcome(.spokenAloud, problem), .spokenAloud)
+            XCTAssertEqual(outcome(.hadASay, problem), .hadASay)
+        }
+        XCTAssertEqual(outcome(.noSay, .noAnswer), .noAnswer)
+        XCTAssertEqual(outcome(.tooLate, .noAnswer), .tooLate)
+        XCTAssertEqual(outcome(.noSay, nil), .noSay)
+    }
+
+    func testThePageHearsWhatThePersonCanChange() {
+        func obstacle(_ outcome: LipsReport.Outcome, camera: Bool = true) -> LipsReport.Obstacle? {
+            LipsReport(isCameraOpen: camera, face: nil, outcome: outcome).obstacle
+        }
+        XCTAssertNil(obstacle(.hadASay))
+        XCTAssertNil(obstacle(.noSay), "they were read, and the ears had it already")
+        XCTAssertEqual(obstacle(.noSay, camera: false), .noCamera)
+        XCTAssertEqual(obstacle(.nobodySpoke), .noSound)
+        XCTAssertEqual(obstacle(.nobodySpoke, camera: false), .noSound, "the camera wouldn't have helped")
+        XCTAssertEqual(obstacle(.severalFaces), .severalFaces)
+        XCTAssertEqual(obstacle(.faceJumped), .moved)
+        XCTAssertEqual(obstacle(.tooLong), .tooLong)
+        let told = Set(LipsReport.Outcome.allCases.compactMap { obstacle($0) } + [.noReader])
+        XCTAssertEqual(told, Set(LipsReport.Obstacle.allCases), "each of them can come")
     }
 
     func testWhoCannotBeAskedIsKnownWhenTheKeyIsUp() throws {

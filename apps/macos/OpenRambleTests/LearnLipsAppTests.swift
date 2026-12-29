@@ -272,7 +272,7 @@ final class LearnLipsAppTests: XCTestCase {
            let lipsIdx = withCameraOn.firstIndex(of: .readsMyLips),
            let learnIdx = withCameraOn.firstIndex(of: .learnMyLips) {
             XCTAssertEqual(lipsIdx, voiceIdx + 1, "placed right under My voice")
-            XCTAssertEqual(learnIdx, lipsIdx + 1, "Learn my lips sits directly under Also read my lips")
+            XCTAssertEqual(learnIdx, lipsIdx + 1, "Learn my lips sits directly under Read my lips")
         } else {
             XCTFail("expected .voice, .readsMyLips, and .learnMyLips in dictation group")
         }
@@ -412,6 +412,34 @@ final class LearnLipsAppTests: XCTestCase {
 
         state.readsMyLips = false
         XCTAssertTrue(state.checksWordsTwice, "each has a switch of its own")
+    }
+
+    /// The older reader of the mouth went on with the camera while the lip reader was missing,
+    /// and everything looked as if the lips were read.
+    func testTheCameraStaysShutWhileTheLipReaderIsMissing() async throws {
+        let state = state(Reader(), shared: try putOwnReader().shared)
+        XCTAssertNotNil(state.eyesTakeSource(), "where nobody can have the lip reader")
+        XCTAssertNil(state.lipsObstacle)
+
+        state.voicePack.isMacBook = true
+        state.early.isOn = true
+        state.voicePack.open(VoicePackStore(
+            modelsRoot: try AppPaths(root: harness.root).models(),
+            manifests: [.lipReader: ModelManifest(
+                modelID: "lip-reader-test", repository: "example/lips", revision: String(repeating: "a", count: 40),
+                runtimeVersion: "test", quantization: "test", license: "MIT",
+                files: [.init(path: "lips.gguf", byteCount: 4, sha256: String(repeating: "1", count: 64))]
+            )],
+            downloader: OneFile(data: Data("lips".utf8), folder: harness.root), retryDelay: .zero, memory: 16 << 30
+        ))
+        await state.voicePack.refresh()
+        XCTAssertNil(state.eyesTakeSource())
+        XCTAssertNil(state.lipReadingSource())
+        XCTAssertEqual(state.missingLips, "Missing: lip reading. Dictation keeps working without it.")
+        XCTAssertEqual(state.lipsObstacle, .noReader)
+        XCTAssertEqual(state.lipReaderDownload?.action, .download(megabytes: 1), "and here is the way to it")
+        state.readsMyLips = false
+        XCTAssertNil(state.lipsObstacle)
     }
 
     /// The switch alone loads nothing. After the press the lips have what they need, and

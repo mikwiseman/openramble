@@ -65,6 +65,71 @@ extension AppState {
         )
     }
 
+    // MARK: "Read my lips" with one click
+
+    /// What the lips are read with, in the order in which it comes: the reader, and the
+    /// better English, without which nobody asks them (`LipTeam`).
+    private var missingLipsModels: [VoiceBundleItem] {
+        var missing: [VoiceBundleItem] = []
+        if installedLipReader == nil, voicePack.canHave(.lipReader) { missing.append(.lipReader) }
+        if voicePack.readyFiles[.englishHelper] == nil, voicePack.canHave(.englishHelper) { missing.append(.englishHelper) }
+        return missing
+    }
+
+    /// What to say before the first click on Home does anything, or nil where nothing
+    /// new happens.
+    var lipsQuestion: LipsQuestion? {
+        LipsQuestion(
+            bytes: voicePack.download(of: missingLipsModels).total,
+            asksForCamera: LipsCamera(screenCameraPermission, isDictating: false) == .ask,
+            isOnlyMe: isVoiceLockActive, knowsVoice: knowsVoice
+        )
+    }
+
+    /// The person wants their lips read, and everything that this needs comes along.
+    /// - Returns: Whether Ramble has to learn their voice first.
+    func turnOnLips() -> Bool {
+        readsMyLips = true
+        // Also where the switch was on already, and something beside it was off.
+        switchOnWhatTheLipsNeed()
+        fetchLipsModels()
+        return !isVoiceLockActive && writeOnlyMe(true)
+    }
+
+    /// What is on its way only for the lips stops. What is here stays.
+    func turnOffLips() {
+        readsMyLips = false
+        if installedLipReader == nil, voicePack.isOnItsWay(.lipReader) { voicePack.cancelInstall() }
+        if fetchesEnglishForLips, voicePack.readyFiles[.englishHelper] == nil { voicePack.switchOff(.english) }
+        fetchesEnglishForLips = false
+        fetchedForLips = []
+    }
+
+    func fetchLipsModels() {
+        let missing = missingLipsModels
+        fetchedForLips = missing
+        if missing.contains(.lipReader) { voicePack.installMissing(only: [.lipReader]) }
+        if missing.contains(.englishHelper), !voicePack.isOnItsWay(.englishHelper) {
+            fetchesEnglishForLips = true
+            switchOnModel(for: .english)
+        }
+    }
+
+    /// What the card of the lips says under its name.
+    var lipsHelp: LipsHelp {
+        var facts = LipsHelp.Facts()
+        facts.isOn = isLipReadingSwitchActive
+        guard facts.isOn else { return .nothing }
+        facts.isCameraRefused = lacksLipsCamera
+        // Both files are one bar, also when the first of them is here already.
+        facts.download = voicePack.download(of: fetchedForLips.isEmpty ? missingLipsModels : fetchedForLips)
+        facts.needsOnlyMe = !isVoiceLockActive
+        facts.wasLate = lipsWereLate
+        facts.isReady = lipsAreReady
+        facts.missing = missingLips
+        return LipsHelp(facts)
+    }
+
     /// Local absolute developer path to the "Eyes" `.eyes` model file
     /// (`SPEC.md`). Optional when a sidecar `.eyes` file sits beside the active
     /// Voice 5.1 model inside `currentEngineDirectory`.
@@ -136,12 +201,18 @@ extension AppState {
             return lipsWereLate ? ReadsMyLipsCopy.tooBusy() : nil
         }
         let lips = VoicePackRowPlan.itemName(.lipReader)
-        // The older reader of the mouth does without this one.
-        if voicePack.readyFiles[.lips] == nil, voicePack.snapshot.states[.lipReader]?.isReady != true {
-            return ReadsMyLipsCopy.missing(lips)
-        }
+        // Only where nobody can have it does the older reader of the mouth take its place.
+        if voicePack.canHave(.lipReader) || voicePack.readyFiles[.lips] == nil { return ReadsMyLipsCopy.missing(lips) }
         guard secondEars.lacksEnglishEyes else { return nil }
         return ReadsMyLipsCopy.missing("\(lips) (\(VoicePackRowPlan.itemName(.englishHelper)))")
+    }
+
+    /// Why the lips had no say in the last dictation, where the person can change that. It
+    /// stays until the next one, and without their reader there is none to wait for.
+    var lipsObstacle: LipsReport.Obstacle? {
+        guard isLipReadingSwitchActive else { return nil }
+        guard installedLipReader != nil else { return voicePack.canHave(.lipReader) ? .noReader : nil }
+        return lastLips?.obstacle
     }
 
     /// The lips have a say in the next whisper beside others: everything that they need
@@ -163,7 +234,7 @@ extension AppState {
         return defaults.bool(forKey: Self.markAnchoredVoiceLockEnabledKey)
     }
 
-    /// Whether Settings and the Voice page show the "Also read my lips" camera
+    /// Whether Settings and the Voice page show the "Read my lips" camera
     /// row: only where its file is here or can be downloaded. A switch that is
     /// on already always stays in sight, so that it can be turned off, and so does
     /// a known mouth, so that it can be forgotten.
@@ -175,7 +246,7 @@ extension AppState {
     }
 
     /// Whether Settings shows the separate "Learn my lips" row directly under
-    /// "Also read my lips": only while the camera row is on, and only where the
+    /// "Read my lips": only while the camera row is on, and only where the
     /// file is that lips are learned with. Without it the switch would do nothing.
     var showsLearnMyLipsSetting: Bool {
         lipReadingBuildEnabled && readsMyLips && resolvedLipLearningFormPath() != nil
@@ -278,9 +349,9 @@ extension AppState {
                 isPlatformSupported: true
             )
         }
-        // One camera, one reader: the one with words of its own is there because
-        // somebody put it there.
-        guard installedLipReader == nil else {
+        // One camera, one reader. Where the lip reader is still missing, the older one
+        // doesn't take its place: the camera would look as if the lips were read.
+        guard installedLipReader == nil, !voicePack.canHave(.lipReader) else {
             return EyesHintsPolicy.Configuration(isSwitchOn: false, isPlatformSupported: true)
         }
         guard !isScreenRecordingUsingCamera else {

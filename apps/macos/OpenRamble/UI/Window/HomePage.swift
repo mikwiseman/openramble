@@ -1,9 +1,9 @@
 import DictationCore
 import SwiftUI
 
-/// What Ramble does in one sentence, whose words are its settings, and the days
-/// below. While the person speaks the words come under the sentence, and the
-/// reeds and the red sun stand where the days were.
+/// What Ramble does in one sentence, the two things that are the person's own choice,
+/// and the days below. While the person speaks the words come under the sentence, and
+/// the reeds and the red sun stand where the days were.
 struct HomePage: View {
     var state: AppState
     let window: WindowModel
@@ -25,11 +25,16 @@ struct HomePage: View {
                 isRecording: state.meetingState != .idle,
                 needsHelp: need != nil
             )
-            let field = HomeLayout.days(in: sheet, hasCard: need != nil || showsWhatsNew, words: words?.height)
-            PageWithFoot(foot: HomeLayout.foot(days: field)) {
+            let hasCard = need != nil || showsWhatsNew
+            let field = HomeLayout.days(in: sheet, hasCard: true, words: words?.height)
+            // A question is read to its end, and its buttons are seen: in a low window
+            // the days wait for the answer.
+            let showsDays = !window.asksAboutLips || isTaking
+                || HomeLayout.hasRoom(for: words?.height ?? 0, in: sheet)
+            PageWithFoot(foot: showsDays ? HomeLayout.foot(days: field) : max(24, shape.lift)) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        HomeSentence(state: state, window: window, microphones: microphones)
+                        HomeSentence(state: state)
                         UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
                         if showsWhatsNew, let news {
                             WhatsNewCard(state: state, window: window, offer: news)
@@ -40,6 +45,12 @@ struct HomePage: View {
                             NeedCard(state: state, need: need)
                                 .padding(.top, 24)
                                 .transition(.opacity)
+                        }
+                        if !isTaking {
+                            HomeFacesView(
+                                state: state, window: window, sheet: sheet, hasCard: hasCard
+                            )
+                            .transition(.opacity)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,12 +70,19 @@ struct HomePage: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
             } bottom: {
-                // It stays where it is while the person speaks, so the reeds of
-                // the days do not grow again after every dictation.
-                HomeFoot(state: state, window: window, field: field)
-                    .opacity(isTaking ? 0 : 1)
-                    .allowsHitTesting(!isTaking)
-                    .accessibilityHidden(isTaking)
+                ZStack(alignment: .bottom) {
+                    if showsDays {
+                        // It stays where it is while the person speaks, so the reeds of
+                        // the days do not grow again after every dictation.
+                        HomeFoot(state: state, window: window, field: field)
+                            .opacity(isTaking ? 0 : 1)
+                            .allowsHitTesting(!isTaking)
+                            .accessibilityHidden(isTaking)
+                            .transition(.opacity)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .animation(still ? nil : Bauspiel.Motion.move, value: showsDays)
             }
             .overlay(alignment: .bottom) {
                 if isTaking {
@@ -84,9 +102,8 @@ struct HomePage: View {
 
 // MARK: - Under the sentence
 
-/// One line on what happens with the words. A microphone that is missing or
-/// silent is said here instead, and while the person speaks the words
-/// themselves come.
+/// Only what has to be said: how a dictation ends, and a microphone that is missing or
+/// silent. While the person speaks the words themselves come.
 private struct UnderSentence: View {
     var state: AppState
     let microphones: Microphones
@@ -101,7 +118,9 @@ private struct UnderSentence: View {
         let showsWords = isTaking && hasWords
         ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 14) {
-                UnderLine(words: whileTaking, problem: microphones.missing ?? silence)
+                if let line = microphones.missing ?? silence ?? whileTaking {
+                    UnderLine(words: line, isProblem: microphones.missing ?? silence != nil)
+                }
                 if isTooQuiet {
                     Button(MicrophoneLevel.turnUpTitle) { microphones.turnUp() }.buttonStyle(.pill)
                 }
@@ -136,17 +155,16 @@ private struct UnderSentence: View {
 }
 
 private struct UnderLine: View {
-    /// What to say instead of the line that is always there.
-    let words: String?
-    let problem: String?
+    let words: String
+    let isProblem: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            if problem != nil {
+            if isProblem {
                 SignView(sign: .need, size: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
             }
-            Text(problem ?? words ?? L10n.mac("Your words land at the cursor, in any app. Press twice to talk with your hands free."))
-                .written(WindowType.lead, problem == nil ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
+            Text(words)
+                .written(WindowType.lead, isProblem ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: 660, alignment: .leading)

@@ -742,6 +742,9 @@
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble ei juuri nyt erota ääntäsi muista. Katso asetuksista kohta ”Oma ääni”.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Mitään ei tunnistettu. Sanelu säilyy vain, kunnes lopetat Ramblen.";
 "Nothing was recognized. The recording is in Ramble." = "Mitään ei tunnistettu. Sanelu on tallessa Ramblessa.";
+"Too quiet to hear. The recording is in Ramble." = "Liian hiljaista kuulla. Sanelu on tallessa Ramblessa.";
+"Too quiet to hear. The recording stays only until you quit Ramble." = "Liian hiljaista kuulla. Sanelu säilyy vain, kunnes lopetat Ramblen.";
+"Your voice wasn’t heard. The recording is in Ramble." = "Ääntäsi ei kuulunut. Sanelu on tallessa Ramblessa.";
 "General" = "Yleiset";
 " Its sound is in your list, where you can transcribe it again." = " Sen ääni on luettelossasi, jossa voit muuntaa sen uudelleen tekstiksi.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Äänesi on tallennettu. Kun Ramble avataan seuraavan kerran, löydät sen luettelostasi.";
@@ -777,7 +780,7 @@
 "Whisper again" = "Kuiskaa uudelleen";
 "Whisper again…" = "Kuiskaa uudelleen…";
 "Whisper once more, closer to the microphone and in a quiet place." = "Kuiskaa vielä kerran, lähempänä mikrofonia ja hiljaisessa paikassa.";
-"Also read my lips" = "Lue myös huuliltani";
+"Read my lips" = "Lue huuliltani";
 "Camera pictures stay in memory on this Mac and are never saved." = "Kameran kuvat pysyvät tämän Macin muistissa, eikä niitä koskaan tallenneta.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble katsoo Macin edessä olevaa suuta, kenen tahansa se onkin.";
 "Your last whisper was written without your lips. This Mac was too busy." = "Viimeisin kuiskauksesi kirjoitettiin ilman huuliasi. Tämä Mac oli liian kiireinen.";

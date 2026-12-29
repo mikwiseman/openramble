@@ -64,6 +64,18 @@ final class DictationLogFileTests: XCTestCase {
         XCTAssertTrue(String(decoding: saved.data, as: UTF8.self).contains("dictationListening"))
     }
 
+    func testAWhisperLeavesItsNumbers() throws {
+        let log = DictationLogFile(directory: root, enabled: true)
+        let aim = AimSigns([0.1, 0.2, 0, 0.1, 0.6, -0.4])
+        log.record(.takeLeftBlank, whisper: WhisperNumbers(wasOffered: false, route: .nobody, aim: aim, signs: nil))
+        let saved = log.snapshot()
+        XCTAssertFalse(saved.incomplete)
+        let line = String(decoding: saved.data, as: UTF8.self)
+        for part in ["takeLeftBlank", "\"outcome\":\"blank\"", "\"route\":\"nobody\"", "\"nobodyPercent\":60"] {
+            XCTAssertTrue(line.contains(part), part)
+        }
+    }
+
     func testConcurrentWritersProduceCompleteEntries() async throws {
         let log = DictationLogFile(directory: root, enabled: true)
         await withTaskGroup(of: Void.self) { group in
@@ -344,12 +356,12 @@ final class DictationLogFileTests: XCTestCase {
 
     func testTheLipsAreNotedWithoutAWordOrAPicture() throws {
         let log = DictationLogFile(directory: root, enabled: true)
-        log.record(LipsReport(isCameraOpen: true, face: 0.824, outcome: .hadASay))
+        log.record(LipsReport(isCameraOpen: true, face: 0.824, pictures: 15, outcome: .hadASay))
         log.record(LipsReport(isCameraOpen: false, face: nil, outcome: .noSay))
         let lines = String(decoding: log.snapshot().data, as: UTF8.self).split(separator: "\n")
         XCTAssertEqual(lines.count, 2)
         XCTAssertTrue(lines[0].contains(#""event":"dictationLips""#))
-        XCTAssertTrue(lines[0].contains(#""lips":{"cameraOpen":true,"facePercent":82,"result":"had-a-say"}"#), String(lines[0]))
+        XCTAssertTrue(lines[0].contains(#""lips":{"cameraOpen":true,"facePercent":82,"picturesPerSecond":15,"result":"had-a-say"}"#), String(lines[0]))
         XCTAssertTrue(lines[1].contains(#""lips":{"cameraOpen":false,"result":"asked-no-say"}"#), String(lines[1]))
     }
 

@@ -16,6 +16,17 @@ enum TwiceRead: Sendable, Equatable {
     /// they could only be the other one's.
     case blank
 
+    /// The same without the words, for the journal.
+    var route: WhisperNumbers.Route {
+        switch self {
+        case .notAsked: .notAsked
+        case .first: .first
+        case .text: .second
+        case .nobody: .nobody
+        case .blank: .blank
+        }
+    }
+
     /// What is written then. Nil while the ways back from silence are still open.
     func words(orFirst first: String) -> String? {
         switch self {

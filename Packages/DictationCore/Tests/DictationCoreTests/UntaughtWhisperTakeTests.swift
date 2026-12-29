@@ -338,9 +338,9 @@ final class UntaughtWhisperTakeTests: XCTestCase {
     @MainActor
     func testTheNoticeOfTodayStandsWhereNothingIsOffered() async throws {
         for (way, notice) in [
-            ("refused", "Nothing was recognized. The recording is in Ramble."),
-            ("slow", "Nothing was recognized. The recording is in Ramble."),
-            ("not kept", "Nothing was recognized. The recording stays only until you quit Ramble."),
+            ("refused", "Too quiet to hear. The recording is in Ramble."),
+            ("slow", "Too quiet to hear. The recording is in Ramble."),
+            ("not kept", "Too quiet to hear. The recording stays only until you quit Ramble."),
         ] {
             let (controller, overlay, _) = try await emptyTake { controller in
                 controller.isUntaughtWhisper = { _, _, _ in
@@ -387,7 +387,7 @@ final class UntaughtWhisperTakeTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(5))
         }
         let said = await overlay.notices
-        XCTAssertEqual(said.map(\.message), [L10n.tr("Nothing was recognized. The recording is in Ramble.")])
+        XCTAssertEqual(said.map(\.message), [L10n.tr("Too quiet to hear. The recording is in Ramble.")])
         controller.isUntaughtWhisper = nil
         controller.stop()
         try await until { controller.state == .idle && !controller.isTakeWaiting }

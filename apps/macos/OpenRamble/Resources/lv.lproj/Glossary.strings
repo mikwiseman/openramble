@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Turiet taustiņu %@ un runājiet.";
-"%@ hears %@." = "%@ dzird %@.";
 "only you" = "tikai jūs";
 "everyone" = "visus";
 "Teach it my voice…" = "Iemācīt Ramble manu balsi…";
-"This Mac cannot tell voices apart." = "Šis Mac nevar atšķirt balsis.";
 
 /* RecordedPage */
 "Share" = "Kopīgot";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofona līmenis ir %@. Palieliniet to vai pienāciet tuvāk.";
 "Turn it up" = "Palielināt";
 "Too quiet to hear. Your microphone is at %@." = "Pārāk klusu, nevar dzirdēt. Mikrofona līmenis ir %@.";
+"Hold %@ and speak, or whisper." = "Turiet taustiņu %@ un runājiet vai čukstiet.";
+"Helps keep other voices out." = "Palīdz neielaist citas balsis.";
+"For whispers while others talk. In English." = "Čukstiem, kamēr citi runā. Angļu valodā.";
+"The camera is on only while you hold the key, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr turat taustiņu, un neviens attēls netiek saglabāts.";
+"One download, %@." = "Viena lejupielāde, %@.";
+"“%@” goes on, too." = "Ieslēdzas arī “%@”.";
+"First read a few lines aloud, so that Ramble knows you." = "Vispirms skaļi izlasiet dažas rindas, lai Ramble jūs pazītu.";
+"Works together with “%@”." = "Darbojas kopā ar “%@”.";

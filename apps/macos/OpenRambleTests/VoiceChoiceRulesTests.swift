@@ -113,7 +113,7 @@ final class VoiceChoiceRulesTests: XCTestCase {
     }
 
     func testReadsMyLipsAndLearnMyLipsCopyHavePlainSentencesAndNoDashes() {
-        XCTAssertEqual(ReadsMyLipsCopy.title, "Also read my lips")
+        XCTAssertEqual(ReadsMyLipsCopy.title, "Read my lips")
         XCTAssertEqual(
             ReadsMyLipsCopy.privacyNote,
             "Camera pictures stay in memory on this Mac and are never saved."

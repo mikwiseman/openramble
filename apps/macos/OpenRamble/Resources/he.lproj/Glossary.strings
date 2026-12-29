@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "מחזיקים את %@ ומדברים.";
-"%@ hears %@." = "%@ שומע %@.";
 "only you" = "רק אותך";
 "everyone" = "את כולם";
 "Teach it my voice…" = "ללמד את Ramble את הקול שלי…";
-"This Mac cannot tell voices apart." = "ה-Mac הזה לא יכול להבחין בין קולות.";
 
 /* RecordedPage */
 "Share" = "שיתוף";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "המיקרופון שלכם על %@. הגבירו אותו או התקרבו.";
 "Turn it up" = "להגביר";
 "Too quiet to hear. Your microphone is at %@." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@.";
+"Hold %@ and speak, or whisper." = "מחזיקים את %@ ומדברים, או לוחשים.";
+"Helps keep other voices out." = "עוזר להשאיר קולות אחרים בחוץ.";
+"For whispers while others talk. In English." = "ללחישות כשאחרים מדברים. באנגלית.";
+"The camera is on only while you hold the key, and no picture is saved." = "המצלמה פועלת רק כל עוד המקש לחוץ, ושום תמונה לא נשמרת.";
+"One download, %@." = "הורדה אחת, %@.";
+"“%@” goes on, too." = "גם ״%@״ נדלק.";
+"First read a few lines aloud, so that Ramble knows you." = "קודם קוראים כמה שורות בקול, כדי ש-Ramble יכיר אתכם.";
+"Works together with “%@”." = "עובד יחד עם ״%@״.";

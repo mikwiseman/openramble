@@ -1,35 +1,19 @@
 import DictationCore
 import SwiftUI
 
-/// "Hold [right ⌘] and speak. [MacBook Pro Microphone] hears [only you]."
+/// "Hold [right ⌘] and speak, or whisper."
 ///
-/// What Ramble does, said in two sentences, and the words in ink are the
-/// settings it does it with.
+/// What Ramble does, said in one sentence. Everything else it arranges by itself, but
+/// for the two switches below.
 struct HomeSentence: View {
     var state: AppState
-    let window: WindowModel
-    let microphones: Microphones
     @Environment(\.windowShape) private var shape
 
     var body: some View {
         let role = shape.isNarrow ? WindowType.sentenceNarrow : WindowType.sentence
-        let hold = Sentence(L10n.mac("Hold %@ and speak."))
-        let hears = Sentence(L10n.mac("%@ hears %@."))
-        let key = HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0))
-        let microphone = microphones.name ?? L10n.tr("Microphone")
-        let who = state.isVoiceLockActive ? L10n.mac("only you") : L10n.mac("everyone")
-
-        VStack(alignment: .leading, spacing: 0) {
-            SentenceLine(sentence: hold, role: role, spoken: hold.spoken([state.hotkey.title])) { _ in
-                KeyWord(state: state, name: key, role: role)
-            }
-            SentenceLine(sentence: hears, role: role, spoken: hears.spoken([microphone, who])) { slot in
-                if slot == 0 {
-                    MicrophoneWord(state: state, microphones: microphones, name: microphone, role: role)
-                } else {
-                    WhoWord(state: state, window: window, name: who, role: role)
-                }
-            }
+        let hold = Sentence(L10n.mac("Hold %@ and speak, or whisper."))
+        SentenceLine(sentence: hold, role: role, spoken: hold.spoken([state.hotkey.title])) { _ in
+            KeyWord(state: state, name: HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0)), role: role)
         }
     }
 }
@@ -151,66 +135,5 @@ struct SentenceWord<Items: View>: View {
                 .accessibilityValue(value)
             }
             .onHover { isHovered = $0 }
-    }
-}
-
-/// Which microphone is used. "System default" follows whatever the Mac uses.
-private struct MicrophoneWord: View {
-    var state: AppState
-    let microphones: Microphones
-    let name: String
-    let role: WindowType.Role
-
-    var body: some View {
-        SentenceWord(value: name, name: L10n.tr("Microphone"), role: role) {
-            Picker(L10n.tr("Microphone"), selection: state.binding(\.inputDeviceUID)) {
-                Text(L10n.tr("System default")).tag(String?.none)
-                ForEach(microphones.all) { device in
-                    Text(verbatim: device.name).tag(String?.some(device.uid))
-                }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        }
-        // The other one would be used from the next dictation on, and the
-        // sentence says what hears now.
-        .disabled(state.dictationState != .idle)
-        .help(L10n.tr("Which input to record through. The system default follows whatever your Mac is using."))
-    }
-}
-
-/// Whose words are written.
-private struct WhoWord: View {
-    var state: AppState
-    let window: WindowModel
-    let name: String
-    let role: WindowType.Role
-
-    var body: some View {
-        SentenceWord(value: name, name: Setting.whoIsHeard.title, role: role) {
-            Picker(Setting.whoIsHeard.title, selection: onlyMe) {
-                Text(L10n.mac("Only me")).tag(true)
-                Text(L10n.mac("Everyone here")).tag(false)
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-            .disabled(!canTellVoices && !state.voiceLockEnabled)
-            Divider()
-            Button(L10n.mac("Teach it my voice…")) { window.go(to: .teachVoice) }
-                .disabled(!canTellVoices)
-        }
-        .disabled(state.dictationState != .idle)
-        .help(canTellVoices ? "" : L10n.mac("This Mac cannot tell voices apart."))
-    }
-
-    private var canTellVoices: Bool { state.isDiarizationModelAvailable }
-
-    /// A voice nobody has taught yet needs the page for it, and so does the
-    /// small model that tells voices apart. The page downloads it.
-    private var onlyMe: Binding<Bool> {
-        Binding(
-            get: { state.isVoiceLockActive },
-            set: { if state.writeOnlyMe($0) { window.go(to: .teachVoice) } }
-        )
     }
 }

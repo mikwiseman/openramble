@@ -790,7 +790,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
     }
 
     @MainActor
-    func testControllerDeliversFinishedTakeAudioWhenVoiceLockSilentlyDropsWhisper() async throws {
+    func testControllerDeliversFinishedTakeAudioWhenVoiceLockDropsTheWords() async throws {
         let capture = FakeCapture()
         let samples = makeWhisperSpeech(seconds: 2.4, amplitude: 0.08, sampleRate: 16_000)
         await capture.setBufferedSamples(samples)
@@ -821,12 +821,13 @@ final class VoiceOfferPolicyTests: XCTestCase {
         controller.stop()
         for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
 
+        let said = L10n.tr("Your voice wasn’t heard. The recording is in Ramble.")
         let notices = await overlay.notices
-        XCTAssertTrue(notices.isEmpty)
+        XCTAssertEqual(notices.map(\.message), [said])
         XCTAssertEqual(delivered.count, 1)
         XCTAssertEqual(delivered.first?.stateAtCallback, .idle)
         XCTAssertEqual(delivered.first?.count, samples.count)
-        XCTAssertNil(delivered.first?.notice)
+        XCTAssertEqual(delivered.first?.notice?.message, said)
         XCTAssertTrue(VoiceOfferSignal.soundsWhispered(samples: samples))
     }
 

@@ -241,7 +241,7 @@ public struct AppEnvironment {
     public var keyboardLanguages: @MainActor () -> KeyboardLanguages
     /// Where keyboard switches are announced: the distributed center.
     public var keyboardNotifications: NotificationCenter
-    /// Whether this build includes the "Also read my lips" camera path.
+    /// Whether this build includes the "Read my lips" camera path.
     /// Enabled on macOS; the switch itself (`lipReadingEnabled`) stays OFF by
     /// default so nothing runs, reads files, checks camera TCC, or allocates
     /// memory until the person turns it on.
@@ -848,7 +848,7 @@ public final class AppState {
     }
     /// The recognizers that read a dictation once more, one for a language.
     let secondEars = SecondEars()
-    /// Unified optional helper downloads behind "Only my voice" and "Also read my lips".
+    /// Unified optional helper downloads behind "Only my voice" and "Read my lips".
     let voicePack = VoicePackController()
     let takeVoice = TakeVoice()
     /// "Learn my voice". `nil` on an Intel Mac and in a build without the helper.
@@ -1826,7 +1826,7 @@ public final class AppState {
         }
     }
 
-    /// "Also read my lips" camera choice, backed by `lipReadingEnabled`.
+    /// "Read my lips" camera choice, backed by `lipReadingEnabled`.
     /// Off by default; old stored values keep their meaning.
     public var readsMyLips: Bool {
         didSet {
@@ -1853,6 +1853,12 @@ public final class AppState {
 
     /// The last whisper went in without the lips, because the Mac had no time for them.
     var lipsWereLate = false
+    /// What one click on "Read my lips" brings, until the lips are turned off again.
+    var fetchedForLips: [VoiceBundleItem] = []
+    /// Nobody had asked for the better English before.
+    @ObservationIgnored var fetchesEnglishForLips = false
+    /// What became of the lips in the last dictation with the camera (`lipsObstacle`).
+    var lastLips: LipsReport?
     /// A test has no model that could read lips.
     var lipsAreReadyForTests: Bool?
 
@@ -3330,6 +3336,7 @@ public final class AppState {
             }
             controller.onLipsReport = { [weak self] report in
                 engineLog.notice("\(report.line, privacy: .public)")
+                self?.lastLips = report
                 self?.diagnostics.record(report)
             }
             controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
@@ -3363,6 +3370,17 @@ public final class AppState {
                         marks: true,
                         shouldYield: { false }
                     )
+                }
+            }
+            controller.onBlankTake = { [weak self] in self?.diagnostics.record(.takeLeftBlank, whisper: $0) }
+            if let transcriber {
+                controller.readWithoutVoiceLock = { [weak self] samples in
+                    let own = try? await transcriber.transcribeTimed(
+                        samples: quietTake.raised(samples), speakerConditioning: nil, marks: true, shouldYield: { false }
+                    )
+                    guard !Task.isCancelled else { return nil }
+                    if let own, EmptyTakeFallback.hasSpokenContent(own.text) { return own.text }
+                    return await self?.readAloneWithHelper(samples)
                 }
             }
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
@@ -3686,14 +3704,15 @@ public final class AppState {
                     guard self.archive(
                               session: finished.session, text: "", audio: audio,
                               appCategory: PromptModePolicy.category(for: target),
-                              voiceLockDeviceKey: voiceLockDeviceKey, untilQuit: true
+                              voiceLockDeviceKey: voiceLockDeviceKey, isVoiceRefused: finished.voiceWasRefused,
+                              untilQuit: true
                           )
                     else { return false }
                     if let sound = self.history.first.flatMap(self.historyAudioURL(for:)) {
                         try? AppPaths.excludeFromBackup(sound)
                     }
                     self.countUnrecognized()
-                    guard leftOutByLock else { return true }
+                    guard finished.voiceWasRefused else { return true }
                     let usual = DictationNotice(
                         kind: .info,
                         message: L10n.mac("Your voice wasn’t heard. The recording stays only until you quit Ramble."),
@@ -3755,6 +3774,7 @@ public final class AppState {
                           appName: target?.localizedName,
                           language: WrittenLanguage.code(of: text, keyboards: self.keyboardLanguages()),
                           voiceLockDeviceKey: voiceLockDeviceKey,
+                          isVoiceRefused: finished.voiceWasRefused,
                           words: finished.words,
                           isOtherVoice: finished.isOtherVoice,
                           holdReason: finished.holdReason
@@ -4280,6 +4300,7 @@ public final class AppState {
         appName: String? = nil,
         language: String? = nil,
         voiceLockDeviceKey: String? = nil,
+        isVoiceRefused: Bool = false,
         words: [WordTimestamp]? = nil,
         untilQuit: Bool = false,
         isOtherVoice: Bool = false,
@@ -4301,6 +4322,7 @@ public final class AppState {
                 language: language,
                 appName: appName,
                 voiceLockDeviceKey: voiceLockDeviceKey,
+                isVoiceRefused: isVoiceRefused,
                 words: (words?.isEmpty == false) ? words : nil,
                 isOtherVoice: isOtherVoice,
                 holdReason: holdReason,
@@ -4656,6 +4678,21 @@ public final class AppState {
             leavesYoOut: leavesYoOut,
             deadline: deadline,
             refused: refused,
+            sound: samples.indices
+        ) { language in
+            await secondEars.readWithoutLock(samples, language: language)
+        }
+    }
+
+    /// The same for a take that has just ended: a whisper that Voice Lock left blank.
+    private func readAloneWithHelper(_ samples: [Float]) async -> String? {
+        let secondEars = self.secondEars
+        return await LoudEmptyTake.readWithHelpers(
+            order: LoudEmptyTake.helperOrder(
+                entryLanguage: nil, lastConfirmed: secondEars.last, installed: secondEars.readyLanguages
+            ),
+            leavesYoOut: writingHabits.leavesYoOut,
+            deadline: helperRetryDeadline ?? LoudEmptyTake.helperRetryDeadline(forSamples: samples.count),
             sound: samples.indices
         ) { language in
             await secondEars.readWithoutLock(samples, language: language)

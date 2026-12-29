@@ -2,7 +2,7 @@ import DictationCore
 import Foundation
 
 /// Plain copy and visibility rules for the unified Voice page choice, the
-/// "Also read my lips" camera row, and the one quiet missing-files row.
+/// "Read my lips" camera row, and the one quiet missing-files row.
 ///
 /// Pure value types with no SwiftUI or `AppState` dependency so every rule is
 /// directly unit-testable.
@@ -10,7 +10,7 @@ enum ReadsMyLipsCopy {
     static var title: String { title(language: nil) }
 
     static func title(language: AppLanguage?) -> String {
-        L10n.mac("Also read my lips", language: language)
+        L10n.mac("Read my lips", language: language)
     }
 
     static var privacyNote: String { privacyNote(language: nil) }

@@ -296,11 +296,9 @@
 
 /* SentenceView */
 "Hold %@ and speak." = "Houd %@ ingedrukt en praat.";
-"%@ hears %@." = "%@ hoort %@.";
 "only you" = "alleen jou";
 "everyone" = "iedereen";
 "Teach it my voice…" = "Leer Ramble mijn stem…";
-"This Mac cannot tell voices apart." = "Deze Mac kan stemmen niet uit elkaar houden.";
 
 /* RecordedPage */
 "Share" = "Deel";
@@ -584,3 +582,11 @@
 "Your microphone is at %@. Turn it up, or come closer." = "Je microfoon staat op %@. Zet hem hoger of kom dichterbij.";
 "Turn it up" = "Zet hem hoger";
 "Too quiet to hear. Your microphone is at %@." = "Te zacht om te horen. Je microfoon staat op %@.";
+"Hold %@ and speak, or whisper." = "Houd %@ ingedrukt en praat, of fluister.";
+"Helps keep other voices out." = "Helpt andere stemmen buiten te houden.";
+"For whispers while others talk. In English." = "Om te fluisteren terwijl anderen praten. In het Engels.";
+"The camera is on only while you hold the key, and no picture is saved." = "De camera staat alleen aan zolang je de toets ingedrukt houdt, en er wordt geen beeld bewaard.";
+"One download, %@." = "Eén download, %@.";
+"“%@” goes on, too." = "‘%@’ gaat ook aan.";
+"First read a few lines aloud, so that Ramble knows you." = "Lees eerst een paar regels hardop, zodat Ramble je kent.";
+"Works together with “%@”." = "Werkt samen met ‘%@’.";
