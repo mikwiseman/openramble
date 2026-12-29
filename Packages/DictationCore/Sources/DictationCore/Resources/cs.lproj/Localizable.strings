@@ -735,8 +735,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Já mluvím, Ramble píše a okolní hluk zůstává venku.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Tohle je můj hlas v běžný den a běžným tempem.";
 "When someone else speaks, leave their words where they are." = "Když mluví někdo jiný, nech jeho slova být.";
-" (Settings → General → Show support folder)." = " (Nastavení → Obecné → Zobrazit složku podpory).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble teď váš hlas nerozezná od ostatních. Podívejte se v Nastavení na „Můj hlas“.";
+" (Settings → Advanced → Show support folder)." = " (Nastavení → Pokročilé → Zobrazit složku podpory).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Ramble teď váš hlas nerozezná od ostatních. Podívejte se v Nastavení na „Jen já“.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nic se nerozpoznalo. Nahrávka zůstane jen do ukončení Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nic se nerozpoznalo. Nahrávka je v Ramble.";
 "Too quiet to hear. The recording is in Ramble." = "Moc potichu, není slyšet. Nahrávka je v Ramble.";

@@ -735,8 +735,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Es runāju, Ramble raksta, un telpas troksnis paliek ārpusē.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Tā ir mana balss parastā dienā, parastā tempā.";
 "When someone else speaks, leave their words where they are." = "Kad runā kāds cits, atstāj viņa vārdus tur, kur tie ir.";
-" (Settings → General → Show support folder)." = " (Iestatījumi → Vispārīgi → Rādīt atbalsta mapi).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble tagad nevar atšķirt jūsu balsi no citām. Iestatījumos apskatiet „Mana balss”.";
+" (Settings → Advanced → Show support folder)." = " (Iestatījumi → Papildu → Rādīt atbalsta mapi).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Ramble tagad nevar atšķirt jūsu balsi no citām. Iestatījumos apskatiet „Tikai es”.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nekas netika atpazīts. Ieraksts paliks tikai līdz brīdim, kad iziesiet no Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nekas netika atpazīts. Ieraksts ir lietotnē Ramble.";
 "Too quiet to hear. The recording is in Ramble." = "Pārāk klusu, nevar dzirdēt. Ieraksts ir lietotnē Ramble.";

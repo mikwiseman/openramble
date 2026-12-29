@@ -735,8 +735,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Io parlo, Ramble scrive e la stanza resta fuori.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Questa è la mia voce in un giorno normale, a un ritmo normale.";
 "When someone else speaks, leave their words where they are." = "Quando parla qualcun altro, lascia le sue parole dove sono.";
-" (Settings → General → Show support folder)." = " (Impostazioni → Generali → Mostra cartella di supporto).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ora Ramble non distingue la tua voce dalle altre. Controlla “La mia voce” in Impostazioni.";
+" (Settings → Advanced → Show support folder)." = " (Impostazioni → Avanzate → Mostra cartella di supporto).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Ora Ramble non distingue la tua voce dalle altre. Controlla “Solo io” in Impostazioni.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nessuna parola riconosciuta. L'audio resta solo finché non esci da Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nessuna parola riconosciuta. L'audio è in Ramble.";
 "Too quiet to hear. The recording is in Ramble." = "Troppo piano per sentirti. L'audio è in Ramble.";

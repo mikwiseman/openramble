@@ -58,6 +58,8 @@
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Palieka žodžius iškarpinėje ir programoje Ramble";
 "Keeps the words in Ramble" = "Išsaugo žodžius programoje Ramble";
+"%@ to finish" = "Baigti: %@";
+"%@ to go on" = "Tęsti: %@";
 
 /* MenuBarStatus */
 "Ready · Only me · Hold %@" = "Paruošta · Tik aš · Laikykite klavišą %@";
@@ -141,6 +143,8 @@
 "This is already in the dictionary." = "Tai jau yra žodyne.";
 "Ramble writes “%@” for it now. Add changes that." = "Dabar Ramble vietoj to rašo „%@“. Paspaudus „Pridėti“, tai pasikeis.";
 "Deletes what you just said" = "Ištrina ką tik pasakytus žodžius";
+"What you can say" = "Ką galite pasakyti";
+"New lines, lists and taking something back" = "Naujos eilutės, sąrašai ir atšaukimas";
 "Starts a new line" = "Pradeda naują eilutę";
 "Starts a new paragraph" = "Pradeda naują pastraipą";
 "Adds a bullet point" = "Prideda sąrašo punktą";
@@ -209,6 +213,7 @@
 
 /* RecordPill */
 "What to record" = "Ką įrašyti";
+"Bookmark" = "Žymė";
 "Sound" = "Garsas";
 "With this Mac’s sound" = "Su šio Mac garsu";
 "The screen…" = "Ekranas…";
@@ -277,6 +282,15 @@
 "In terminals and %@" = "Terminaluose ir %@";
 "In terminals, %@ and %@" = "Terminaluose, %@ ir %@";
 "%@, and only the last %@" = "%@, tik paskutiniai %@";
+"Advanced" = "Išplėstiniai";
+"Calls, and the people you named" = "Skambučiai ir žmonės, kuriems davėte vardus";
+"Keys to record, paste and edit" = "Klavišai įrašyti, įklijuoti ir redaguoti";
+"What is kept, permissions and your devices" = "Kas saugoma, leidimai ir jūsų įrenginiai";
+"Sounds, how it looks, languages and updates" = "Garsai, išvaizda, kalbos ir naujiniai";
+"On the screen" = "Ekrane";
+"Languages" = "Kalbos";
+"Other apps" = "Kitos programos";
+"About Ramble" = "Apie Ramble";
 
 /* SaidRules */
 "%lld people" = "Balsų: %lld";
@@ -287,9 +301,11 @@
 
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Ką nors padiktuokite, ir čia atsiras jūsų skaičiai.";
+"Numbers" = "Skaičiai";
 
 /* SentenceView */
 "Hold %@ and speak." = "Laikykite klavišą %@ ir kalbėkite.";
+"Hold %@, talk, let go." = "Laikykite klavišą %@, kalbėkite, atleiskite.";
 "only you" = "tik jus";
 "everyone" = "visus";
 "Add my voice…" = "Pridėti mano balsą…";
@@ -307,6 +323,11 @@
 "Ramble knows it" = "Ramble jį pažįsta";
 "Read the lines again…" = "Perskaityti eilutes dar kartą…";
 "Delete my voice…" = "Ištrinti mano balsą…";
+"Learn again" = "Išmokti iš naujo";
+"Ramble knows your voice." = "Ramble pažįsta jūsų balsą.";
+"Ramble knows your voice and your whisper." = "Ramble pažįsta jūsų balsą ir šnabždesį.";
+"Your Mac uses this key too." = "Šį klavišą naudoja ir jūsų „Mac“.";
+"Your microphone is very quiet." = "Jūsų mikrofonas labai tylus.";
 "Downloading what Ramble needs to tell voices apart" = "Atsisiunčiama tai, ko Ramble reikia balsams atskirti";
 "To tell voices apart, Ramble needs one small download" = "Balsams atskirti Ramble reikia vieno nedidelio atsisiuntimo";
 "The download to tell voices apart failed" = "Nepavyko atsisiųsti to, ko reikia balsams atskirti";
@@ -319,6 +340,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "%@ greičiau nei rašant";
+"%@ saved" = "sutaupyta %@";
 "%@ in a row" = "%@ iš eilės";
 
 /* ChosenPage */
@@ -327,6 +349,7 @@
 /* WindowList */
 "Your dictations and recordings" = "Jūsų diktavimai ir įrašai";
 "Settings and dictionary" = "Nustatymai ir žodynas";
+"Try one word, or part of it." = "Pabandykite vieną žodį arba jo dalį.";
 
 /* LiveRules */
 "%@ and this Mac’s sound" = "%@ ir šio Mac garsas";
@@ -433,6 +456,7 @@
 /* Onboarding try-it and versioned What's New */
 "Try it" = "Išbandyti";
 "Back" = "Atgal";
+"Close" = "Uždaryti";
 "Clear" = "Išvalyti";
 "Speak your first sentence." = "Pasakykite pirmąjį sakinį.";
 "Hold the key, say a sentence, and let go. Your words appear below." = "Laikykite klavišą, pasakykite sakinį ir atleiskite. Žodžiai pasirodys žemiau.";
@@ -521,6 +545,8 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Prasidės vienas atsisiuntimas, %@ MB. Be paskyros.";
 "Say hello." = "Pasakykite „labas“.";
+"The key is to the right of the space bar. Let go when you are done." = "Klavišas yra tarpo klavišo dešinėje. Baigę atleiskite klavišą.";
+"Let go when you are done. Your words appear below." = "Baigę atleiskite klavišą. Žodžiai pasirodys žemiau.";
 "The grass bends when Ramble hears you." = "Žolė linksta, kai Ramble jus girdi.";
 "Ramble hears you." = "Ramble jus girdi.";
 "Red means the microphone is on." = "Raudona spalva rodo, kad mikrofonas įjungtas.";
@@ -533,6 +559,7 @@
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Laikykite klavišą %@ ir šnabždėkite.";
 "Whisper a sentence." = "Pašnabždėkite sakinį.";
+"Ramble notices that you whisper." = "Ramble pastebi, kad šnabždate.";
 "Hold the same key as always. Ramble notices that you whisper." = "Laikykite tą patį klavišą kaip visada. Ramble pastebi, kad šnabždate.";
 "“Nobody else has to hear this.”" = "„Niekam kitam to girdėti nereikia.“";
 "Whispering works in any app, too." = "Šnabždėti taip pat galite bet kurioje programoje.";
@@ -608,6 +635,7 @@
 "Ramble, read my lips" = "Ramble, skaityk iš lūpų";
 "Ramble, lips off" = "Ramble, be lūpų";
 "Leaves out most of what others say." = "Neužrašo didžiosios dalies to, ką sako kiti.";
+"Uses the camera to understand your whisper in English." = "Naudoja kamerą, kad suprastų jūsų šnabždesį angliškai.";
 "To turn it off, say “%@”." = "Kad išjungtumėte, pasakykite „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nėra tikras, kad tai buvote jūs. Spustelėkite „%@“ Ramble programoje.";
 "If you paste it, Ramble also learns your whisper." = "Jei įklijuosite, Ramble išmoks ir jūsų šnabždesį.";

@@ -58,6 +58,8 @@
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Залишає слова в буфері обміну та в Ramble";
 "Keeps the words in Ramble" = "Зберігає слова в Ramble";
+"%@ to finish" = "Завершити: %@";
+"%@ to go on" = "Продовжити: %@";
 
 /* MenuBarStatus */
 "Ready · Only me · Hold %@" = "Готово · Тільки я · Утримуйте %@";
@@ -141,6 +143,8 @@
 "This is already in the dictionary." = "Це вже є в словнику.";
 "Ramble writes “%@” for it now. Add changes that." = "Зараз Ramble пише «%@». Кнопка «Додати» це змінить.";
 "Deletes what you just said" = "Видаляє щойно сказане";
+"What you can say" = "Що можна сказати";
+"New lines, lists and taking something back" = "Нові рядки, списки та скасування сказаного";
 "Starts a new line" = "Починає новий рядок";
 "Starts a new paragraph" = "Починає новий абзац";
 "Adds a bullet point" = "Додає пункт списку";
@@ -209,6 +213,7 @@
 
 /* RecordPill */
 "What to record" = "Що записати";
+"Bookmark" = "Закладка";
 "Sound" = "Звук";
 "With this Mac’s sound" = "Зі звуком цього Mac";
 "The screen…" = "Екран…";
@@ -277,6 +282,15 @@
 "In terminals and %@" = "У терміналах і програмі %@";
 "In terminals, %@ and %@" = "У терміналах та програмах %@ і %@";
 "%@, and only the last %@" = "%@, і лише останні %@";
+"Advanced" = "Додатково";
+"Calls, and the people you named" = "Дзвінки та люди, яких ви підписали";
+"Keys to record, paste and edit" = "Клавіші для запису, вставлення та редагування";
+"What is kept, permissions and your devices" = "Що зберігається, дозволи та ваші пристрої";
+"Sounds, how it looks, languages and updates" = "Звуки, вигляд, мови та оновлення";
+"On the screen" = "На екрані";
+"Languages" = "Мови";
+"Other apps" = "Інші програми";
+"About Ramble" = "Про Ramble";
 
 /* SaidRules */
 "%lld people" = "Людей: %lld";
@@ -287,9 +301,11 @@
 
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Продиктуйте щось, і тут з’явиться ваша статистика.";
+"Numbers" = "Статистика";
 
 /* SentenceView */
 "Hold %@ and speak." = "Утримуйте %@ і говоріть.";
+"Hold %@, talk, let go." = "Утримуйте %@, говоріть, відпустіть.";
 "only you" = "лише вас";
 "everyone" = "усіх";
 "Add my voice…" = "Додати мій голос…";
@@ -307,6 +323,11 @@
 "Ramble knows it" = "Ramble його знає";
 "Read the lines again…" = "Прочитати текст знову…";
 "Delete my voice…" = "Видалити мій голос…";
+"Learn again" = "Вивчити знову";
+"Ramble knows your voice." = "Ramble знає ваш голос.";
+"Ramble knows your voice and your whisper." = "Ramble знає ваш голос і шепіт.";
+"Your Mac uses this key too." = "Ваш Mac теж використовує цю клавішу.";
+"Your microphone is very quiet." = "Ваш мікрофон дуже тихий.";
 "Downloading what Ramble needs to tell voices apart" = "Викачується файл для розрізнення голосів";
 "To tell voices apart, Ramble needs one small download" = "Щоб розрізняти голоси, треба викачати невеликий файл";
 "The download to tell voices apart failed" = "Не вдалося викачати файл для розрізнення голосів";
@@ -319,6 +340,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "На %@ швидше, ніж друкувати";
+"%@ saved" = "зекономлено %@";
 "%@ in a row" = "%@ поспіль";
 
 /* ChosenPage */
@@ -327,6 +349,7 @@
 /* WindowList */
 "Your dictations and recordings" = "Ваші диктування й записи";
 "Settings and dictionary" = "Параметри й словник";
+"Try one word, or part of it." = "Спробуйте одне слово або його частину.";
 
 /* LiveRules */
 "%@ and this Mac’s sound" = "%@ і звук цього Mac";
@@ -433,6 +456,7 @@
 /* Onboarding try-it and versioned What's New */
 "Try it" = "Спробувати";
 "Back" = "Назад";
+"Close" = "Закрити";
 "Clear" = "Очистити";
 "Speak your first sentence." = "Скажіть своє перше речення.";
 "Hold the key, say a sentence, and let go. Your words appear below." = "Утримуйте клавішу, скажіть речення й відпустіть. Слова з’являться нижче.";
@@ -521,6 +545,8 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Почнеться одне викачування, %@ МБ. Без облікового запису.";
 "Say hello." = "Скажіть «привіт».";
+"The key is to the right of the space bar. Let go when you are done." = "Клавіша праворуч від пробілу. Коли закінчите, відпустіть.";
+"Let go when you are done. Your words appear below." = "Коли закінчите, відпустіть. Слова з’являться нижче.";
 "The grass bends when Ramble hears you." = "Трава гнеться, коли Ramble вас чує.";
 "Ramble hears you." = "Ramble вас чує.";
 "Red means the microphone is on." = "Червоний колір означає, що мікрофон увімкнено.";
@@ -533,6 +559,7 @@
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Утримуйте %@ і шепочіть.";
 "Whisper a sentence." = "Прошепочіть речення.";
+"Ramble notices that you whisper." = "Ramble помітить, що ви шепочете.";
 "Hold the same key as always. Ramble notices that you whisper." = "Утримуйте ту саму клавішу, що й завжди. Ramble помітить, що ви шепочете.";
 "“Nobody else has to hear this.”" = "«Більше нікому не треба це чути.»";
 "Whispering works in any app, too." = "Шепотіти теж можна в будь-якій програмі.";
@@ -608,6 +635,7 @@
 "Ramble, read my lips" = "Ramble, читай по губах";
 "Ramble, lips off" = "Ramble, вимкни читання по губах";
 "Leaves out most of what others say." = "Відсіює більшість того, що кажуть інші.";
+"Uses the camera to understand your whisper in English." = "Використовує камеру, щоб розуміти ваш шепіт англійською.";
 "To turn it off, say “%@”." = "Щоб вимкнути, скажіть «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не впевнений, що це були ви. Натисніть «%@» у Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Якщо вставити, Ramble запам’ятає і ваш шепіт.";

@@ -735,8 +735,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Ja govorim, Ramble piše, a buka sobe ostaje po strani.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Ovo je moj glas u običan dan, u običnom tempu.";
 "When someone else speaks, leave their words where they are." = "Kad govori netko drugi, ostavi njegove riječi tamo gdje jesu.";
-" (Settings → General → Show support folder)." = " (Postavke → Općenito → Prikaži mapu podrške).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble sada ne može razlikovati vaš glas od drugih. Pogledajte „Moj glas” u Postavkama.";
+" (Settings → Advanced → Show support folder)." = " (Postavke → Napredno → Prikaži mapu podrške).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Ramble sada ne može razlikovati vaš glas od drugih. Pogledajte „Samo ja” u Postavkama.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Ništa nije prepoznato. Snimka će nestati kad zatvorite Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Ništa nije prepoznato. Snimka je u Rambleu.";
 "Too quiet to hear. The recording is in Ramble." = "Pretiho, ne čuje se. Snimka je u Rambleu.";

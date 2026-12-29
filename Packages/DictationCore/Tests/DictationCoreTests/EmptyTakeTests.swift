@@ -260,7 +260,7 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertEqual(notice?.kind, .warning)
             XCTAssertEqual(
                 notice?.message,
-                "Ramble can’t tell your voice from others now. Look at “My voice” in Settings."
+                "Ramble can’t tell your voice from others now. Look at “Only me” in Settings."
                     + (keeps ? "" : " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings.")
             )
         }

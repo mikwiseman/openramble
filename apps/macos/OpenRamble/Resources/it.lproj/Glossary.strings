@@ -58,6 +58,8 @@
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Tiene le parole negli Appunti e in Ramble";
 "Keeps the words in Ramble" = "Tiene le parole in Ramble";
+"%@ to finish" = "%@ per finire";
+"%@ to go on" = "%@ per continuare";
 
 /* MenuBarStatus */
 "Ready · Only me · Hold %@" = "Pronto · Solo io · Tieni premuto %@";
@@ -141,6 +143,8 @@
 "This is already in the dictionary." = "È già nel dizionario.";
 "Ramble writes “%@” for it now. Add changes that." = "Ora Ramble scrive “%@”. Con “Aggiungi” lo cambi.";
 "Deletes what you just said" = "Cancella quello che hai appena detto";
+"What you can say" = "Cosa puoi dire";
+"New lines, lists and taking something back" = "Nuove righe, elenchi e ripensamenti";
 "Starts a new line" = "Va a capo";
 "Starts a new paragraph" = "Inizia un nuovo paragrafo";
 "Adds a bullet point" = "Aggiunge un punto elenco";
@@ -209,6 +213,7 @@
 
 /* RecordPill */
 "What to record" = "Cosa registrare";
+"Bookmark" = "Segnalibro";
 "Sound" = "Audio";
 "With this Mac’s sound" = "Con l'audio di questo Mac";
 "The screen…" = "Lo schermo…";
@@ -277,6 +282,15 @@
 "In terminals and %@" = "Nei terminali e in %@";
 "In terminals, %@ and %@" = "Nei terminali, in %@ e in %@";
 "%@, and only the last %@" = "%@, e solo le ultime %@";
+"Advanced" = "Avanzate";
+"Calls, and the people you named" = "Chiamate e le persone a cui hai dato un nome";
+"Keys to record, paste and edit" = "Tasti per registrare, incollare e modificare";
+"What is kept, permissions and your devices" = "Cosa viene conservato, permessi e i tuoi dispositivi";
+"Sounds, how it looks, languages and updates" = "Suoni, aspetto, lingue e aggiornamenti";
+"On the screen" = "Sullo schermo";
+"Languages" = "Lingue";
+"Other apps" = "Altre app";
+"About Ramble" = "Informazioni su Ramble";
 
 /* SaidRules */
 "%lld people" = "Voci: %lld";
@@ -287,9 +301,11 @@
 
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Detta qualcosa e qui appariranno i tuoi numeri.";
+"Numbers" = "Numeri";
 
 /* SentenceView */
 "Hold %@ and speak." = "Tieni premuto %@ e parla.";
+"Hold %@, talk, let go." = "Tieni premuto %@, parla, rilascia.";
 "only you" = "solo te";
 "everyone" = "tutti";
 "Add my voice…" = "Aggiungi la mia voce…";
@@ -307,6 +323,11 @@
 "Ramble knows it" = "Ramble la conosce";
 "Read the lines again…" = "Leggi di nuovo le frasi…";
 "Delete my voice…" = "Elimina la mia voce…";
+"Learn again" = "Impara di nuovo";
+"Ramble knows your voice." = "Ramble conosce la tua voce.";
+"Ramble knows your voice and your whisper." = "Ramble conosce la tua voce e il tuo sussurro.";
+"Your Mac uses this key too." = "Anche il tuo Mac usa questo tasto.";
+"Your microphone is very quiet." = "Il volume del tuo microfono è molto basso.";
 "Downloading what Ramble needs to tell voices apart" = "Download di ciò che serve per distinguere le voci";
 "To tell voices apart, Ramble needs one small download" = "Per distinguere le voci, a Ramble serve un piccolo download";
 "The download to tell voices apart failed" = "Download per distinguere le voci non riuscito";
@@ -319,6 +340,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "%@ in meno rispetto alla tastiera";
+"%@ saved" = "%@ risparmiati";
 "%@ in a row" = "%@ di fila";
 
 /* ChosenPage */
@@ -327,6 +349,7 @@
 /* WindowList */
 "Your dictations and recordings" = "Le tue dettature e registrazioni";
 "Settings and dictionary" = "Impostazioni e dizionario";
+"Try one word, or part of it." = "Prova con una parola, o con una parte.";
 
 /* LiveRules */
 "%@ and this Mac’s sound" = "%@ e l'audio di questo Mac";
@@ -433,6 +456,7 @@
 /* Onboarding try-it and versioned What's New */
 "Try it" = "Prova";
 "Back" = "Indietro";
+"Close" = "Chiudi";
 "Clear" = "Cancella";
 "Speak your first sentence." = "Pronuncia la tua prima frase.";
 "Hold the key, say a sentence, and let go. Your words appear below." = "Tieni premuto il tasto, di’ una frase e rilascia. Le parole appariranno qui sotto.";
@@ -521,6 +545,8 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Parte un solo download, %@ MB. Nessun account.";
 "Say hello." = "Di’ ciao.";
+"The key is to the right of the space bar. Let go when you are done." = "Il tasto è a destra della barra spaziatrice. Rilascia quando hai finito.";
+"Let go when you are done. Your words appear below." = "Rilascia quando hai finito. Le parole appariranno qui sotto.";
 "The grass bends when Ramble hears you." = "L’erba si piega quando Ramble ti sente.";
 "Ramble hears you." = "Ramble ti sente.";
 "Red means the microphone is on." = "Il rosso indica che il microfono è attivo.";
@@ -533,6 +559,7 @@
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Tieni premuto %@ e sussurra.";
 "Whisper a sentence." = "Sussurra una frase.";
+"Ramble notices that you whisper." = "Ramble si accorge che stai sussurrando.";
 "Hold the same key as always. Ramble notices that you whisper." = "Tieni premuto lo stesso tasto di sempre. Ramble si accorge che stai sussurrando.";
 "“Nobody else has to hear this.”" = "“Nessun altro deve sentirlo.”";
 "Whispering works in any app, too." = "Puoi anche sussurrare, in qualsiasi app.";
@@ -608,6 +635,7 @@
 "Ramble, read my lips" = "Ramble, leggi le mie labbra";
 "Ramble, lips off" = "Ramble, basta labbra";
 "Leaves out most of what others say." = "Esclude la maggior parte di quello che dicono gli altri.";
+"Uses the camera to understand your whisper in English." = "Usa la fotocamera per capirti quando sussurri in inglese.";
 "To turn it off, say “%@”." = "Per disattivarlo, di’ “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble non è sicuro che fossi tu. Fai clic su “%@” in Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Se lo incolli, Ramble impara anche il tuo sussurro.";

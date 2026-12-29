@@ -58,6 +58,8 @@
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Оставя думите в клипборда и в Ramble";
 "Keeps the words in Ramble" = "Запазва думите в Ramble";
+"%@ to finish" = "%@ за край";
+"%@ to go on" = "%@ за продължаване";
 
 /* MenuBarStatus */
 "Ready · Only me · Hold %@" = "Готово · Само аз · Задръжте %@";
@@ -141,6 +143,8 @@
 "This is already in the dictionary." = "Това вече е в речника.";
 "Ramble writes “%@” for it now. Add changes that." = "Сега Ramble пише „%@“. Бутонът „Добави“ ще го промени.";
 "Deletes what you just said" = "Изтрива току-що казаното";
+"What you can say" = "Какво можете да кажете";
+"New lines, lists and taking something back" = "Нови редове, списъци и връщане назад";
 "Starts a new line" = "Започва нов ред";
 "Starts a new paragraph" = "Започва нов абзац";
 "Adds a bullet point" = "Добавя точка от списък";
@@ -209,6 +213,7 @@
 
 /* RecordPill */
 "What to record" = "Какво да се запише";
+"Bookmark" = "Отметка";
 "Sound" = "Звук";
 "With this Mac’s sound" = "Със звука на този Mac";
 "The screen…" = "Екранът…";
@@ -277,6 +282,15 @@
 "In terminals and %@" = "В терминали и %@";
 "In terminals, %@ and %@" = "В терминали, %@ и %@";
 "%@, and only the last %@" = "%@, и само последните %@";
+"Advanced" = "Разширени";
+"Calls, and the people you named" = "Разговори и хората, на които сте дали име";
+"Keys to record, paste and edit" = "Клавиши за запис, поставяне и редактиране";
+"What is kept, permissions and your devices" = "Какво се пази, разрешения и вашите устройства";
+"Sounds, how it looks, languages and updates" = "Звуци, изглед, езици и актуализации";
+"On the screen" = "На екрана";
+"Languages" = "Езици";
+"Other apps" = "Други приложения";
+"About Ramble" = "За Ramble";
 
 /* SaidRules */
 "%lld people" = "Хора: %lld";
@@ -287,9 +301,11 @@
 
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Издиктувайте нещо и статистиката ви ще се появи тук.";
+"Numbers" = "Статистика";
 
 /* SentenceView */
 "Hold %@ and speak." = "Задръжте %@ и говорете.";
+"Hold %@, talk, let go." = "Задръжте %@, говорете, пуснете.";
 "only you" = "само вас";
 "everyone" = "всички";
 "Add my voice…" = "Добави гласа ми…";
@@ -307,6 +323,11 @@
 "Ramble knows it" = "Ramble го познава";
 "Read the lines again…" = "Прочети редовете отново…";
 "Delete my voice…" = "Изтрий гласа ми…";
+"Learn again" = "Научи отново";
+"Ramble knows your voice." = "Ramble познава гласа ви.";
+"Ramble knows your voice and your whisper." = "Ramble познава гласа и шепота ви.";
+"Your Mac uses this key too." = "Вашият Mac също използва този клавиш.";
+"Your microphone is very quiet." = "Микрофонът ви е много тих.";
 "Downloading what Ramble needs to tell voices apart" = "Изтегля се нужното за различаване на гласовете";
 "To tell voices apart, Ramble needs one small download" = "За да различава гласовете, Ramble се нуждае от едно малко изтегляне";
 "The download to tell voices apart failed" = "Изтеглянето за различаване на гласовете не успя";
@@ -319,6 +340,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "С %@ по-бързо от писането";
+"%@ saved" = "спестени %@";
 "%@ in a row" = "%@ поред";
 
 /* ChosenPage */
@@ -327,6 +349,7 @@
 /* WindowList */
 "Your dictations and recordings" = "Вашите диктовки и записи";
 "Settings and dictionary" = "Настройки и речник";
+"Try one word, or part of it." = "Опитайте с една дума или с част от нея.";
 
 /* LiveRules */
 "%@ and this Mac’s sound" = "%@ и звукът на този Mac";
@@ -433,6 +456,7 @@
 /* Onboarding try-it and versioned What's New */
 "Try it" = "Опитай";
 "Back" = "Назад";
+"Close" = "Затвори";
 "Clear" = "Изчисти";
 "Speak your first sentence." = "Кажете първото си изречение.";
 "Hold the key, say a sentence, and let go. Your words appear below." = "Задръжте клавиша, кажете изречение и пуснете. Думите ви ще се появят отдолу.";
@@ -521,6 +545,8 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Започва едно изтегляне, %@ МБ. Без акаунт.";
 "Say hello." = "Кажете „здравей“.";
+"The key is to the right of the space bar. Let go when you are done." = "Клавишът е вдясно от интервала. Когато свършите, пуснете клавиша.";
+"Let go when you are done. Your words appear below." = "Когато свършите, пуснете клавиша. Думите ви ще се появят отдолу.";
 "The grass bends when Ramble hears you." = "Тревата се навежда, когато Ramble ви чува.";
 "Ramble hears you." = "Ramble ви чува.";
 "Red means the microphone is on." = "Червеният цвят показва, че микрофонът е включен.";
@@ -533,6 +559,7 @@
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Задръжте %@ и шепнете.";
 "Whisper a sentence." = "Прошепнете едно изречение.";
+"Ramble notices that you whisper." = "Ramble сам забелязва, че шепнете.";
 "Hold the same key as always. Ramble notices that you whisper." = "Задръжте същия клавиш както винаги. Ramble сам забелязва, че шепнете.";
 "“Nobody else has to hear this.”" = "„Никой друг не трябва да чува това.“";
 "Whispering works in any app, too." = "И шепотът работи във всяко приложение.";
@@ -608,6 +635,7 @@
 "Ramble, read my lips" = "Ramble, чети по устните";
 "Ramble, lips off" = "Ramble, изключи устните";
 "Leaves out most of what others say." = "Пропуска повечето от това, което казват другите.";
+"Uses the camera to understand your whisper in English." = "Използва камерата, за да разбира шепота ви на английски.";
 "To turn it off, say “%@”." = "За да го изключите, кажете „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не е сигурен, че бяхте вие. Щракнете върху „%@“ в Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Ако го поставите, Ramble ще научи и шепота ви.";

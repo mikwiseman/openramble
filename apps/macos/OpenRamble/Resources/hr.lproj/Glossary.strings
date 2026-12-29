@@ -58,6 +58,8 @@
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Čuva riječi u međuspremniku i u Rambleu";
 "Keeps the words in Ramble" = "Čuva riječi u Rambleu";
+"%@ to finish" = "%@ za kraj";
+"%@ to go on" = "%@ za nastavak";
 
 /* MenuBarStatus */
 "Ready · Only me · Hold %@" = "Spremno · Samo ja · Držite %@";
@@ -141,6 +143,8 @@
 "This is already in the dictionary." = "To je već u rječniku.";
 "Ramble writes “%@” for it now. Add changes that." = "Ramble sada piše „%@”. Gumb „Dodaj” to mijenja.";
 "Deletes what you just said" = "Briše ono što ste upravo rekli";
+"What you can say" = "Što možete reći";
+"New lines, lists and taking something back" = "Novi redovi, popisi i poništavanje";
 "Starts a new line" = "Započinje novi redak";
 "Starts a new paragraph" = "Započinje novi odlomak";
 "Adds a bullet point" = "Dodaje natuknicu";
@@ -209,6 +213,7 @@
 
 /* RecordPill */
 "What to record" = "Što snimiti";
+"Bookmark" = "Oznaka";
 "Sound" = "Zvuk";
 "With this Mac’s sound" = "Sa zvukom ovog Maca";
 "The screen…" = "Zaslon…";
@@ -277,6 +282,15 @@
 "In terminals and %@" = "U terminalima i aplikaciji %@";
 "In terminals, %@ and %@" = "U terminalima i aplikacijama %@ i %@";
 "%@, and only the last %@" = "%@, i samo zadnjih %@";
+"Advanced" = "Napredno";
+"Calls, and the people you named" = "Pozivi i osobe kojima ste dali ime";
+"Keys to record, paste and edit" = "Tipke za snimanje, lijepljenje i uređivanje";
+"What is kept, permissions and your devices" = "Što se čuva, dozvole i vaši uređaji";
+"Sounds, how it looks, languages and updates" = "Zvukovi, izgled, jezici i ažuriranja";
+"On the screen" = "Na zaslonu";
+"Languages" = "Jezici";
+"Other apps" = "Druge aplikacije";
+"About Ramble" = "O aplikaciji Ramble";
 
 /* SaidRules */
 "%lld people" = "Ljudi: %lld";
@@ -287,9 +301,11 @@
 
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Izdiktirajte nešto i ovdje će se pojaviti vaše brojke.";
+"Numbers" = "Brojke";
 
 /* SentenceView */
 "Hold %@ and speak." = "Držite %@ i govorite.";
+"Hold %@, talk, let go." = "Držite %@, govorite, pustite.";
 "only you" = "samo vas";
 "everyone" = "svakoga";
 "Add my voice…" = "Dodaj moj glas…";
@@ -307,6 +323,11 @@
 "Ramble knows it" = "Ramble ga poznaje";
 "Read the lines again…" = "Pročitaj retke ponovno…";
 "Delete my voice…" = "Obriši moj glas…";
+"Learn again" = "Nauči ponovno";
+"Ramble knows your voice." = "Ramble poznaje vaš glas.";
+"Ramble knows your voice and your whisper." = "Ramble poznaje vaš glas i šapat.";
+"Your Mac uses this key too." = "I vaš Mac koristi ovu tipku.";
+"Your microphone is very quiet." = "Vaš je mikrofon vrlo tih.";
 "Downloading what Ramble needs to tell voices apart" = "Preuzima se ono što Ramble treba za razlikovanje glasova";
 "To tell voices apart, Ramble needs one small download" = "Za razlikovanje glasova Ramble treba jedno malo preuzimanje";
 "The download to tell voices apart failed" = "Preuzimanje za razlikovanje glasova nije uspjelo";
@@ -319,6 +340,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "%@ brže od tipkanja";
+"%@ saved" = "ušteđeno %@";
 "%@ in a row" = "%@ zaredom";
 
 /* ChosenPage */
@@ -327,6 +349,7 @@
 /* WindowList */
 "Your dictations and recordings" = "Vaši diktati i snimke";
 "Settings and dictionary" = "Postavke i rječnik";
+"Try one word, or part of it." = "Pokušajte s jednom riječi ili njezinim dijelom.";
 
 /* LiveRules */
 "%@ and this Mac’s sound" = "%@ i zvuk ovog Maca";
@@ -433,6 +456,7 @@
 /* Onboarding try-it and versioned What's New */
 "Try it" = "Isprobaj";
 "Back" = "Natrag";
+"Close" = "Zatvori";
 "Clear" = "Očisti";
 "Speak your first sentence." = "Izgovorite svoju prvu rečenicu.";
 "Hold the key, say a sentence, and let go. Your words appear below." = "Držite tipku, izgovorite rečenicu i pustite. Vaše će se riječi pojaviti ispod.";
@@ -521,6 +545,8 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Pokreće se jedno preuzimanje, %@ MB. Bez računa.";
 "Say hello." = "Recite bok.";
+"The key is to the right of the space bar. Let go when you are done." = "Tipka je desno od razmaknice. Kad završite, pustite tipku.";
+"Let go when you are done. Your words appear below." = "Kad završite, pustite tipku. Vaše će se riječi pojaviti ispod.";
 "The grass bends when Ramble hears you." = "Trava se savija kad vas Ramble čuje.";
 "Ramble hears you." = "Ramble vas čuje.";
 "Red means the microphone is on." = "Crvena boja znači da je mikrofon uključen.";
@@ -533,6 +559,7 @@
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Držite %@ i šapćite.";
 "Whisper a sentence." = "Šapnite rečenicu.";
+"Ramble notices that you whisper." = "Ramble sam primijeti da šapćete.";
 "Hold the same key as always. Ramble notices that you whisper." = "Držite istu tipku kao i uvijek. Ramble sam primijeti da šapćete.";
 "“Nobody else has to hear this.”" = "„Nitko drugi ovo ne mora čuti.“";
 "Whispering works in any app, too." = "I šaptanje radi u svakoj aplikaciji.";
@@ -608,6 +635,7 @@
 "Ramble, read my lips" = "Ramble, čitaj s usana";
 "Ramble, lips off" = "Ramble, isključi usne";
 "Leaves out most of what others say." = "Izostavlja većinu onoga što drugi govore.";
+"Uses the camera to understand your whisper in English." = "Koristi kameru kako bi razumio vaš šapat na engleskom.";
 "To turn it off, say “%@”." = "Za isključivanje recite „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nije siguran da ste to bili vi. Umjesto toga kliknite „%@” u Rambleu.";
 "If you paste it, Ramble also learns your whisper." = "Ako to zalijepite, Ramble će naučiti i vaš šapat.";

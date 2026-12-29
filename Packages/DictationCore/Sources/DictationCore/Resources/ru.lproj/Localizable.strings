@@ -735,8 +735,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Я говорю, Ramble печатает, а шум вокруг остаётся за кадром.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Это мой обычный голос в обычный день, в обычном темпе.";
 "When someone else speaks, leave their words where they are." = "Когда говорит кто-то другой, оставь его слова там, где они есть.";
-" (Settings → General → Show support folder)." = " (Настройки → Основные → Открыть папку поддержки).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Сейчас Ramble не отличает ваш голос от других. Загляните в «Мой голос» в настройках.";
+" (Settings → Advanced → Show support folder)." = " (Настройки → Дополнительно → Открыть папку поддержки).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Сейчас Ramble не отличает ваш голос от других. Загляните в «Только я» в настройках.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Ничего не распознано. Запись хранится, только пока открыт Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Ничего не распознано. Запись есть в Ramble.";
 "Too quiet to hear. The recording is in Ramble." = "Слишком тихо, не слышно. Запись есть в Ramble.";
