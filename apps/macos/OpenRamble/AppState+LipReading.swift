@@ -144,6 +144,18 @@ extension AppState {
         return ReadsMyLipsCopy.missing("\(lips) (\(VoicePackRowPlan.itemName(.englishHelper)))")
     }
 
+    /// The lips have a say in the next whisper beside others: everything that they need
+    /// is here and switched on.
+    var lipsAreReady: Bool {
+        if let lipsAreReadyForTests { return lipsAreReadyForTests }
+        return isLipReadingSwitchActive && installedLipReader != nil && !lipsNeedVoiceLock
+            && secondEars.englishJudge != nil && isTrying(.aimAtMe)
+            && LipsCamera(screenCameraPermission, isDictating: false) == .ready
+    }
+
+    /// Somebody can whisper a sentence now and see what the lips did in it.
+    var mayTryLips: Bool { modelState.isReady && microphoneGranted && accessibilityGranted && lipsAreReady }
+
     /// Whether the hidden camera-free mark-anchored Voice Lock switch is active.
     /// Stays off by default until the TS2 honest count passes.
     var isMarkAnchoredVoiceLockSwitchActive: Bool {

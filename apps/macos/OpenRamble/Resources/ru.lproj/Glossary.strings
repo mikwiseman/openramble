@@ -565,3 +565,19 @@
 "Play it again any time: Help menu, “%@”." = "Повторить можно в любой момент: меню «Справка», «%@».";
 "Show me around" = "Показать, что к чему";
 "Also needed: “%@”, another %@ MB." = "Нужно ещё: «%@», это ещё %@ МБ.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Держите %@ и шепчите.";
+"Whisper a sentence." = "Прошепчите фразу.";
+"Whispering needs no button of its own. You dictate as always." = "Для шёпота нет отдельной кнопки. Диктуйте как обычно.";
+"“Nobody else has to hear this.”" = "«Больше никому не нужно это слышать.»";
+"The goose sleeps on. Whisper like this in any app." = "Гусь спит дальше. Так же можно шептать в любом приложении.";
+"That woke the goose. Once more, softer." = "Гусь проснулся. Ещё раз, потише.";
+"Hold %@ and whisper. The next table talks along." = "Держите %@ и шепчите. Соседний стол будет болтать.";
+"The underlined words came from your lips." = "Подчёркнутые слова прочитаны по губам.";
+"Your lips sent some words away." = "Губы подсказали, какие слова лишние.";
+"Your lips changed nothing this time." = "В этот раз губы ничего не изменили.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Записано без губ. Повернитесь к экрану, сделайте звук громче и ещё раз.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble услышал голос, а не шёпот. Ещё раз, потише.";
+"Teach my whisper" = "Научить моему шёпоту";
+"Whisper, and Ramble writes it." = "Шепчите, а Ramble запишет.";

@@ -565,3 +565,19 @@
 "Play it again any time: Help menu, “%@”." = "Újra bármikor: Súgó menü, „%@”.";
 "Show me around" = "Körbevezetés";
 "Also needed: “%@”, another %@ MB." = "Ez is kell hozzá: „%@”, további %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Tartsa nyomva: %@, és suttogjon.";
+"Whisper a sentence." = "Suttogjon el egy mondatot.";
+"Whispering needs no button of its own. You dictate as always." = "A suttogáshoz nem kell külön gomb. Diktáljon úgy, mint máskor.";
+"“Nobody else has to hear this.”" = "„Ezt senki másnak nem kell hallania.”";
+"The goose sleeps on. Whisper like this in any app." = "A lúd tovább alszik. Így bármelyik alkalmazásban suttoghat.";
+"That woke the goose. Once more, softer." = "Erre felébredt a lúd. Még egyszer, halkabban.";
+"Hold %@ and whisper. The next table talks along." = "Tartsa nyomva: %@, és suttogjon. A szomszéd asztal közben beszélget.";
+"The underlined words came from your lips." = "Az aláhúzott szavak az ajkáról származnak.";
+"Your lips sent some words away." = "Az ajkai elküldtek néhány szót.";
+"Your lips changed nothing this time." = "Ezúttal az ajkai semmin sem változtattak.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Az ajkai nélkül íródott. Nézzen a képernyőre, hangosítsa fel a hangot, és még egyszer.";
+"Ramble heard a voice and no whisper. Once more, softer." = "A Ramble hangot hallott, nem suttogást. Még egyszer, halkabban.";
+"Teach my whisper" = "A suttogásom megtanítása";
+"Whisper, and Ramble writes it." = "Suttogjon, és a Ramble leírja.";

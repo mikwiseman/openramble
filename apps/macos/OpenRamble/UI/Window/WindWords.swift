@@ -7,16 +7,19 @@ struct WindWords: View {
     let line: WindLine
     let isBlown: Bool
     var role = WindowType.words
+    /// A line under the words that stand there only in the end.
+    var marksNew = false
 
     @State private var hasFlown: Bool
     @State private var isClosed: Bool
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.layoutDirection) private var direction
 
-    init(line: WindLine, isBlown: Bool, role: WindowType.Role = WindowType.words) {
+    init(line: WindLine, isBlown: Bool, role: WindowType.Role = WindowType.words, marksNew: Bool = false) {
         self.line = line
         self.isBlown = isBlown
         self.role = role
+        self.marksNew = marksNew
         // Whoever comes later finds the line as it is, and not the wind.
         _hasFlown = State(initialValue: isBlown)
         _isClosed = State(initialValue: isBlown)
@@ -43,6 +46,7 @@ struct WindWords: View {
             ForEach(parts) { part in
                 Text(verbatim: part.word.text)
                     .written(role, part.word.fate == .goes ? Bauspiel.Palette.caption : Bauspiel.Palette.ink)
+                    .underline(marksNew && part.word.fate == .comes)
                     .lineLimit(1)
                     .frame(minHeight: role.lineHeight)
                     .modifier(TakenByTheWind(
@@ -55,6 +59,8 @@ struct WindWords: View {
         .task(id: isBlown) { await blow() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: isBlown ? line.after : line.before))
+        // Who can't see the line under them hears them once more.
+        .accessibilityValue(Text(verbatim: marksNew && isBlown ? line.arrivals : ""))
     }
 
     private func blow() async {

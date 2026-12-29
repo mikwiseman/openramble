@@ -229,6 +229,39 @@ final class WindowFirstRunTests: XCTestCase {
         XCTAssertEqual(window.page, .home)
     }
 
+    /// One press leads to the whisper itself, where this Mac can do it. What was
+    /// new before stands in the sheet, and whoever saw that isn't asked again.
+    func testTheCardLeadsToTheWhisperAndOnlyOnce() async throws {
+        let sheet: [WhatsNew.Feature] = [.voiceNoteVsMeeting]
+        XCTAssertEqual(WhatsNew.offer(lastSeen: "0.72", canWhisper: true, features: sheet), .tryWhisper)
+        XCTAssertNil(WhatsNew.offer(lastSeen: "0.72", canWhisper: false, features: sheet))
+        XCTAssertEqual(WhatsNew.offer(lastSeen: "0.71", canWhisper: false, features: sheet), .sheet)
+        XCTAssertNil(WhatsNew.offer(lastSeen: "0.71", canWhisper: false, features: []))
+        XCTAssertNil(WhatsNew.offer(lastSeen: WhatsNew.currentMilestone, canWhisper: true, features: sheet))
+
+        harness.permissions.microphoneGranted = true
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        harness.defaults.set("0.72", forKey: WhatsNew.key)
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        XCTAssertTrue(state.isPastTheFirstRun())
+        state.refreshPermissions()
+        await state.refreshModelState()
+        XCTAssertEqual(state.whatsNewOffer, .tryWhisper)
+        let speaks = L10n.shared.language
+        L10n.shared.language = .german
+        XCTAssertNil(state.whatsNewOffer, "the goose doesn't sleep there yet")
+        L10n.shared.language = speaks
+
+        state.markWhatsNewSeen()
+        XCTAssertNil(state.whatsNewOffer)
+        let next = harness.makeState()
+        XCTAssertTrue(next.isPastTheFirstRun())
+        next.refreshPermissions()
+        await next.refreshModelState()
+        XCTAssertNil(next.whatsNewOffer)
+    }
+
     func testViewingWhatsNewSheetMarksMilestoneSeenAndSupportsCleanSheetHandoffToVoiceControls() {
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
         harness.defaults.set("0.69", forKey: WhatsNew.key)

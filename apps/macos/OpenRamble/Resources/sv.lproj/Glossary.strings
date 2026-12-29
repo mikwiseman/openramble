@@ -565,3 +565,19 @@
 "Play it again any time: Help menu, “%@”." = "Gör om det när du vill: menyn Hjälp, ”%@”.";
 "Show me around" = "Visa mig runt";
 "Also needed: “%@”, another %@ MB." = "Dessutom behövs ”%@”, ytterligare %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Håll ned %@ och viska.";
+"Whisper a sentence." = "Viska en mening.";
+"Whispering needs no button of its own. You dictate as always." = "Att viska kräver ingen egen knapp. Du dikterar som vanligt.";
+"“Nobody else has to hear this.”" = "”Ingen annan behöver höra det här.”";
+"The goose sleeps on. Whisper like this in any app." = "Gåsen sover vidare. Viska så här i alla appar.";
+"That woke the goose. Once more, softer." = "Det väckte gåsen. En gång till, tystare.";
+"Hold %@ and whisper. The next table talks along." = "Håll ned %@ och viska. Bordet bredvid pratar samtidigt.";
+"The underlined words came from your lips." = "De understrukna orden kom från dina läppar.";
+"Your lips sent some words away." = "Dina läppar skickade iväg några ord.";
+"Your lips changed nothing this time." = "Den här gången ändrade dina läppar ingenting.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Skrivet utan dina läppar. Titta mot skärmen, höj ljudet och försök igen.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble hörde en röst och ingen viskning. En gång till, tystare.";
+"Teach my whisper" = "Lär min viskning";
+"Whisper, and Ramble writes it." = "Viska, så skriver Ramble det.";

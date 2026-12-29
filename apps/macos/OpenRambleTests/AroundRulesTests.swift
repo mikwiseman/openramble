@@ -46,6 +46,39 @@ final class AroundRulesTests: XCTestCase {
         XCTAssertEqual(walk.scene, .lesson)
         (facts.knowsYourVoice, facts.heardTheCafe) = (true, true)
         walk.goOn(facts)
+        XCTAssertEqual(walk.scene, .lips, "and now they can be tried")
+        walk.goOn(facts)
+        XCTAssertEqual(walk.scene, .done)
+    }
+
+    // MARK: Only to try something
+
+    func testAWhisperIsTriedAndTheLipsAfterIt() {
+        var facts = ready
+        var walk = AroundWalk(trying: .whisper)
+        XCTAssertTrue(walk.isTrial)
+        XCTAssertEqual(walk.scene, .whisper)
+        XCTAssertTrue(walk.isLast(facts), "this Mac reads no lips")
+        facts.readsLips = true
+        XCTAssertFalse(walk.isLast(facts))
+        walk.goOn(facts)
+        XCTAssertEqual(walk.scene, .lips)
+        XCTAssertTrue(walk.isLast(facts))
+        walk.goOn(facts)
+        XCTAssertEqual(walk.scene, .done)
+        XCTAssertFalse(AroundWalk().isTrial)
+    }
+
+    func testOnlyTheLipsAreTried() {
+        var facts = ready
+        facts.readsLips = true
+        var walk = AroundWalk(trying: .lips)
+        walk.goOn(facts, toTheLesson: true)
+        XCTAssertEqual(walk.scene, .lesson)
+        facts.knowsYourVoice = true
+        walk.goOn(facts)
+        XCTAssertEqual(walk.scene, .lips, "and no café in between")
+        walk.goOn(facts)
         XCTAssertEqual(walk.scene, .done)
     }
 
@@ -151,6 +184,31 @@ final class AroundRulesTests: XCTestCase {
         hearing.hear(0.6, at: 0)
         hearing.hear(0.6, at: 60)
         XCTAssertFalse(hearing.isHeard, "the Mac was asleep in between")
+    }
+
+    func testAWhisperLetsTheGooseSleep() {
+        var hearing = AroundHearing(over: AroundHearing.wakes)
+        for step in 0..<100 { hearing.hear(0.3, at: Double(step) * 0.05) }
+        XCTAssertFalse(hearing.isHeard)
+        for step in 100..<110 { hearing.hear(0.7, at: Double(step) * 0.05) }
+        XCTAssertTrue(hearing.isHeard, "this was a voice")
+    }
+
+    // MARK: The lips
+
+    func testWhatTheLipsDidIsSaidAsItIs() {
+        let brought = WindLine(heard: "Meet me by the liver.", written: "Meet me by the river.")
+        XCTAssertTrue(brought.brings)
+        XCTAssertEqual(brought.arrivals, "river.")
+        XCTAssertEqual(LipsTold(isWhispered: true, sawLips: true, line: brought), .brought)
+        let sent = WindLine(heard: "Meet me two flat whites by the river.", written: "Meet me by the river.")
+        XCTAssertFalse(sent.brings)
+        XCTAssertEqual(LipsTold(isWhispered: true, sawLips: true, line: sent), .tookAway)
+        let same = WindLine(heard: "meet me by the river", written: "Meet me by the river.")
+        XCTAssertEqual(LipsTold(isWhispered: true, sawLips: true, line: same), .nothing)
+        XCTAssertEqual(LipsTold(isWhispered: true, sawLips: true, line: nil), .nothing)
+        XCTAssertEqual(LipsTold(isWhispered: true, sawLips: false, line: nil), .notRead)
+        XCTAssertEqual(LipsTold(isWhispered: false, sawLips: false, line: nil), .notWhispered)
     }
 
     // MARK: The wind

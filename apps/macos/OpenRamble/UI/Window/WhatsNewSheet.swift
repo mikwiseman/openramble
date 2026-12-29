@@ -5,13 +5,13 @@ import SwiftUI
 
 /// One calm Home card shown once per release milestone to updating users.
 /// Never auto-dismissed on a timer: persists `lastSeenReleaseMilestone` only
-/// when the person explicitly dismisses it or opens `WhatsNewSheet`.
+/// when the person explicitly dismisses it or goes where it leads.
 struct WhatsNewCard: View {
     var state: AppState
     let window: WindowModel
+    var offer = WhatsNew.Offer.sheet
 
     var body: some View {
-        let features = state.whatsNewFeatures
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
                 Text(L10n.mac("What’s new"))
@@ -26,14 +26,27 @@ struct WhatsNewCard: View {
                 .accessibilityLabel(L10n.tr("Dismiss"))
                 .help(L10n.tr("Dismiss"))
             }
-            Text(WhatsNew.cardSummary(for: features))
-                .written(WindowType.wordsLong)
-                .fixedSize(horizontal: false, vertical: true)
-            FlowRow(spacing: 8, lineSpacing: 8) {
-                Button(L10n.mac("See what’s new")) {
-                    window.carryOut(.whatsNew)
+            switch offer {
+            case .tryWhisper:
+                HStack(spacing: 14) {
+                    FaceView(.hushes) { 0 }
+                    words([
+                        L10n.mac("Whisper, and Ramble writes it."),
+                        state.aroundFacts.readsLips ? L10n.mac("It can read your lips too.") : nil,
+                    ].compactMap(\.self).joined(separator: " "))
                 }
-                .buttonStyle(.pill(.ink))
+            case .sheet:
+                words(WhatsNew.cardSummary(for: state.whatsNewFeatures))
+            }
+            FlowRow(spacing: 8, lineSpacing: 8) {
+                switch offer {
+                case .tryWhisper:
+                    Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
+                        .buttonStyle(.pill(.ink))
+                case .sheet:
+                    Button(L10n.mac("See what’s new")) { window.carryOut(.whatsNew) }
+                        .buttonStyle(.pill(.ink))
+                }
                 Button(L10n.tr("Not now"), action: state.dismissWhatsNewCard)
                     .buttonStyle(.pill(.quiet))
             }
@@ -44,6 +57,12 @@ struct WhatsNewCard: View {
         .frame(maxWidth: 620, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.mac("What’s New in Ramble"))
+    }
+
+    private func words(_ text: String) -> some View {
+        Text(text)
+            .written(WindowType.wordsLong)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

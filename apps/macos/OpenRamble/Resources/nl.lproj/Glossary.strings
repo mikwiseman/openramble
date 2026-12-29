@@ -565,3 +565,19 @@
 "Play it again any time: Help menu, “%@”." = "Nog eens, wanneer je wilt: menu Help, ‘%@’.";
 "Show me around" = "Leid me rond";
 "Also needed: “%@”, another %@ MB." = "Ook nodig: “%@”, nog eens %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Houd %@ ingedrukt en fluister.";
+"Whisper a sentence." = "Fluister een zin.";
+"Whispering needs no button of its own. You dictate as always." = "Fluisteren heeft geen eigen knop. Je dicteert zoals altijd.";
+"“Nobody else has to hear this.”" = "“Niemand anders hoeft dit te horen.”";
+"The goose sleeps on. Whisper like this in any app." = "De gans slaapt door. Zo fluister je in elke app.";
+"That woke the goose. Once more, softer." = "Daar werd de gans wakker van. Nog een keer, zachter.";
+"Hold %@ and whisper. The next table talks along." = "Houd %@ ingedrukt en fluister. De tafel naast je praat mee.";
+"The underlined words came from your lips." = "De onderstreepte woorden kwamen van je lippen.";
+"Your lips sent some words away." = "Je lippen stuurden een paar woorden weg.";
+"Your lips changed nothing this time." = "Deze keer veranderden je lippen niets.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Geschreven zonder je lippen. Kijk naar het scherm, zet het geluid harder en probeer het nog eens.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble hoorde een stem en geen gefluister. Nog een keer, zachter.";
+"Teach my whisper" = "Leer mijn gefluister";
+"Whisper, and Ramble writes it." = "Fluister, en Ramble schrijft het op.";

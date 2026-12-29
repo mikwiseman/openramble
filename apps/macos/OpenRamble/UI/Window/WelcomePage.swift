@@ -189,6 +189,8 @@ struct WelcomeTryItView: View {
     /// The title, the buttons and the field belong to the scene.
     var dare: WelcomeDare?
     var isCompact = false
+    /// Somebody whispered too loud.
+    var isGooseAwake = false
     /// The wind takes back what the person took back.
     var blow: () -> Void = {}
     var back: () -> Void = {}
@@ -230,17 +232,27 @@ struct WelcomeTryItView: View {
         state.coverHistoryText && hasSentence && revealedSentence != window.welcomeTrialText
     }
 
-    /// The pad shows what was taken back only for a sentence that did.
-    private var changedMind: WindLine? {
+    /// The pad shows what was taken back only for a sentence that did, and what
+    /// the lips changed only where they changed something.
+    private var windy: WindLine? {
+        guard hasSentence else { return nil }
+        if dare == .lips { return signs?.line.flatMap { $0.isCalm ? nil : $0 } }
         let heard = mode == .dictation ? self.heard : localTrial.heard
-        guard dare == .changeYourMind, hasSentence, !heard.isEmpty else { return nil }
+        guard dare == .changeYourMind, !heard.isEmpty else { return nil }
         return WindLine(heard: heard, written: window.welcomeTrialText)
+    }
+
+    /// What Ramble told of the sentence in this pad, and not of one that went
+    /// into another app since.
+    private var signs: AppState.PadSigns? {
+        guard let signs = state.padSigns, trialTake.session.map({ $0 == signs.session }) ?? true else { return nil }
+        return signs
     }
 
     /// What was inserted waits until it is known what was taken back, or the
     /// end of it would be seen first.
     private var showsEditor: Bool {
-        hasSentence && changedMind == nil && !(dare == .changeYourMind && isBusy)
+        hasSentence && windy == nil && !((dare == .changeYourMind || dare == .lips) && isBusy)
     }
 
     @ViewBuilder
@@ -286,11 +298,13 @@ struct WelcomeTryItView: View {
     var body: some View {
         page
         .onAppear {
+            if dare == .lips { state.isPadAsking = true }
             if mode == .dictation {
                 padFocused = true
             }
         }
         .onDisappear {
+            if dare == .lips { state.isPadAsking = false }
             localTrial.cancel()
             trialTake.reset()
             liveTail = LiveTail()
@@ -334,14 +348,14 @@ struct WelcomeTryItView: View {
             guard listening else { return }
             hasUsedVoice = true
             // A second try stands there alone.
-            if dare == .changeYourMind {
+            if let dare, dare != .speak {
                 window.welcomeTrialText = ""
                 heard = ""
             }
         }
-        .task(id: changedMind) {
+        .task(id: windy) {
             isTakenBack = false
-            guard let changedMind, !changedMind.isCalm else { return }
+            guard let windy, !windy.isCalm else { return }
             try? await Task.sleep(for: .seconds(0.9))
             guard !Task.isCancelled else { return }
             isTakenBack = true
@@ -381,7 +395,9 @@ struct WelcomeTryItView: View {
                 dare,
                 mode: mode,
                 hasSentence: hasSentence,
-                isFollowed: changedMind?.letsGo == true,
+                isFollowed: windy?.letsGo == true,
+                isGooseAwake: isGooseAwake,
+                lips: signs?.lips,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
@@ -397,8 +413,10 @@ struct WelcomeTryItView: View {
                 hotkeyShort: state.hotkey.shortTitle
             )
         }
+        let isDone = hasSentence && !isBusy
+            && WelcomeTrialRules.isDone(dare, isGooseAwake: isGooseAwake, lips: signs?.lips)
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            if hasSentence, !isBusy {
+            if isDone {
                 ToolIcon(symbol: "checkmark", size: 16)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .accessibilityHidden(true)
@@ -450,7 +468,7 @@ struct WelcomeTryItView: View {
                 ToolIcon(symbol: "checkmark", size: 14)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .accessibilityHidden(true)
-                Text(dare == .changeYourMind ? L10n.tr("Your words") : L10n.mac("Your first sentence"))
+                Text(dare == nil || dare == .speak ? L10n.mac("Your first sentence") : L10n.tr("Your words"))
                     .written(WindowType.smallStrong)
             } else {
                 Text(L10n.mac("Try saying"))
@@ -507,7 +525,7 @@ struct WelcomeTryItView: View {
                         .accessibilityLabel(L10n.mac("Your first sentence"))
                 }
                 .environment(\.layoutDirection, textDirection)
-            } else if hasSentence, changedMind == nil {
+            } else if hasSentence, windy == nil {
                 Text(verbatim: window.welcomeTrialText)
                     .written(WindowType.wordsLong)
                     .textSelection(.enabled)
@@ -521,9 +539,9 @@ struct WelcomeTryItView: View {
                     .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
             }
 
-            if let changedMind, !isCovered, !showsLiveWords {
-                WindWords(line: changedMind, isBlown: isTakenBack, role: WindowType.wordsLong)
-                    .id(changedMind)
+            if let windy, !isCovered, !showsLiveWords {
+                WindWords(line: windy, isBlown: isTakenBack, role: WindowType.wordsLong, marksNew: dare == .lips)
+                    .id(windy)
                     .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
                     .environment(\.layoutDirection, textDirection)
                     .allowsHitTesting(false)
@@ -661,10 +679,24 @@ struct WelcomeTryItView: View {
 struct HoldAndSpeak: View {
     var state: AppState
     let role: WindowType.Role
+    /// The same key, and a softer voice.
+    var isWhispered = false
+
+    /// All of it, for a screen reader.
+    static func spoken(in state: AppState, isWhispered: Bool = false) -> String {
+        guard WelcomeTrialRules.mode(accessibilityGranted: state.accessibilityGranted) == .dictation else {
+            return isWhispered ? L10n.mac("Whisper a sentence.") : L10n.mac("Speak your first sentence.")
+        }
+        return hold(isWhispered).spoken([state.hotkey.title])
+    }
+
+    private static func hold(_ isWhispered: Bool) -> Sentence {
+        Sentence(isWhispered ? L10n.mac("Hold %@ and whisper.") : L10n.mac("Hold %@ and speak."))
+    }
 
     var body: some View {
         if WelcomeTrialRules.mode(accessibilityGranted: state.accessibilityGranted) == .dictation {
-            let hold = Sentence(L10n.mac("Hold %@ and speak."))
+            let hold = Self.hold(isWhispered)
             let key = HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0))
             SentenceLine(
                 sentence: hold,
@@ -676,7 +708,7 @@ struct HoldAndSpeak: View {
             }
             .accessibilityAddTraits(.isHeader)
         } else {
-            Text(L10n.mac("Speak your first sentence."))
+            Text(Self.spoken(in: state, isWhispered: isWhispered))
                 .written(role)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)

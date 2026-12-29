@@ -565,3 +565,19 @@
 "Play it again any time: Help menu, “%@”." = "Ξανά όποτε θέλετε: μενού «Βοήθεια», «%@».";
 "Show me around" = "Ξενάγησέ με";
 "Also needed: “%@”, another %@ MB." = "Χρειάζεται επίσης: «%@», άλλα %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Κρατήστε το %@ και ψιθυρίστε.";
+"Whisper a sentence." = "Ψιθυρίστε μια πρόταση.";
+"Whispering needs no button of its own. You dictate as always." = "Ο ψίθυρος δεν έχει δικό του κουμπί. Υπαγορεύετε όπως πάντα.";
+"“Nobody else has to hear this.”" = "«Κανείς άλλος δεν χρειάζεται να το ακούσει.»";
+"The goose sleeps on. Whisper like this in any app." = "Η χήνα συνεχίζει να κοιμάται. Ψιθυρίστε έτσι σε κάθε εφαρμογή.";
+"That woke the goose. Once more, softer." = "Αυτό ξύπνησε τη χήνα. Άλλη μία φορά, πιο σιγά.";
+"Hold %@ and whisper. The next table talks along." = "Κρατήστε το %@ και ψιθυρίστε. Το διπλανό τραπέζι μιλάει κι αυτό.";
+"The underlined words came from your lips." = "Οι υπογραμμισμένες λέξεις διαβάστηκαν από τα χείλη σας.";
+"Your lips sent some words away." = "Τα χείλη σας έδιωξαν μερικές λέξεις.";
+"Your lips changed nothing this time." = "Αυτή τη φορά τα χείλη σας δεν άλλαξαν τίποτα.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Γράφτηκε χωρίς τα χείλη σας. Κοιτάξτε την οθόνη, δυναμώστε τον ήχο και ξανά.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Το Ramble άκουσε φωνή, όχι ψίθυρο. Άλλη μία φορά, πιο σιγά.";
+"Teach my whisper" = "Μάθε τον ψίθυρό μου";
+"Whisper, and Ramble writes it." = "Ψιθυρίστε, και το Ramble το γράφει.";

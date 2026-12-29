@@ -565,3 +565,19 @@
 "Play it again any time: Help menu, “%@”." = "Repítelo cuando quieras: menú Ayuda, «%@».";
 "Show me around" = "Enséñamelo todo";
 "Also needed: “%@”, another %@ MB." = "También hace falta «%@», otros %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Mantén pulsada %@ y susurra.";
+"Whisper a sentence." = "Susurra una frase.";
+"Whispering needs no button of its own. You dictate as always." = "Susurrar no necesita un botón propio. Dictas como siempre.";
+"“Nobody else has to hear this.”" = "«Nadie más tiene que oír esto.»";
+"The goose sleeps on. Whisper like this in any app." = "El ganso sigue durmiendo. Susurra así en cualquier app.";
+"That woke the goose. Once more, softer." = "Eso despertó al ganso. Otra vez, más bajito.";
+"Hold %@ and whisper. The next table talks along." = "Mantén pulsada %@ y susurra. La mesa de al lado también habla.";
+"The underlined words came from your lips." = "Las palabras subrayadas salieron de tus labios.";
+"Your lips sent some words away." = "Tus labios echaron algunas palabras.";
+"Your lips changed nothing this time." = "Esta vez tus labios no cambiaron nada.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Escrito sin tus labios. Mira a la pantalla, sube el sonido y otra vez.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble oyó una voz, no un susurro. Otra vez, más bajito.";
+"Teach my whisper" = "Enseñar mi susurro";
+"Whisper, and Ramble writes it." = "Susurra y Ramble lo escribe.";
