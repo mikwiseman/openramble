@@ -104,7 +104,9 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(lead(.whisper, false), L10n.mac("Ramble notices that you whisper."))
         let why = [LipsTold.without(nil)] + LipsReport.Obstacle.allCases.map { .without($0) }
         let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing] + why
-        XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count)
+        // Without a sound or too unclear: the same helps, so these two say the same.
+        XCTAssertEqual(lead(.lips, true, .without(.noSound)), lead(.lips, true, .without(.unclear)))
+        XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count - 1)
         XCTAssertEqual(lead(.lips, false), ReadsMyLipsCopy.howToTry())
         XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
 
