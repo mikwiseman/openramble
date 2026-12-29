@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS frågar första gången du spelar in.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ h";
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "%@ används redan för ”%@”.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Ingen förhandsvisning av kameran";
 "Cancel" = "Avbryt";
 "Check that your display and selected devices are available, then try again." = "Kontrollera att skärmen och de valda enheterna är tillgängliga och försök sedan igen.";
-"Checking every file against its checksum." = "Kontrollerar varje fil mot dess kontrollsumma.";
+"Making sure that everything arrived." = "Kontrollerar att allt har kommit fram.";
 "Command line" = "Kommandorad";
 "Connect a display, then try again." = "Anslut en skärm och försök igen.";
 "Continue" = "Fortsätt";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Ordlistan kunde inte exporteras: %@";
 "The dictionary file couldn't be read." = "Ordlistefilen kunde inte läsas.";
 "The dictionary wasn't saved: %@" = "Ordlistan sparades inte: %@";
-"The download didn't match its checksums: %@" = "Hämtningen stämde inte med kontrollsummorna: %@";
+"The download arrived damaged. Try again." = "Hämtningen kom fram skadad. Försök igen.";
 "The export was cancelled." = "Exporten avbröts.";
 "The file couldn't be opened." = "Filen kunde inte öppnas.";
 "The key you hold down while dictating" = "Tangenten du håller ned medan du dikterar";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Mikrofonen stannade (%@).";
 "The microphone stopped responding: %@" = "Mikrofonen slutade svara: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Mikrofonen du valde är inte ansluten. Dikteringen använder systemets förvalda mikrofon.";
-"The model didn't load. An explicit repair will redownload " = "Modellen kunde inte läsas in. En reparation hämtar modellen igen: ";
+"The speech model didn’t start. Download it again: %@ MB." = "Talmodellen startade inte. Hämta den igen: %@ MB.";
 "The model's file list is corrupted: %@" = "Modellens fillista är skadad: %@";
 "The other side is being captured." = "De andra spelas in.";
 "The other side is not being captured." = "De andra spelas inte in.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Inspelningen kunde inte sparas.";
 " The recording is kept on this Mac for a few days" = " Inspelningen sparas på den här Macen i några dagar";
 "Too short. Hold the key a little longer." = "För kort. Håll ned tangenten lite längre.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofonen spelade inte in något. Kontrollera att rätt ingång är vald och att ljudet inte är avstängt.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofonen spelade inte in något. Kontrollera att rätt mikrofon är vald och att den inte är avstängd.";
 "The speech model is still getting ready. This dictation was kept." = "Talmodellen förbereds fortfarande. Den här dikteringen finns kvar.";
 "Transcribing took too long and was stopped." = "Transkriberingen tog för lång tid och stoppades.";
 "Nothing was recognized, so nothing was inserted." = "Inget kändes igen, så inget infogades.";
@@ -493,7 +492,7 @@
 "Words" = "Ord";
 "Delete word “%@”" = "Radera ordet ”%@”";
 "Remove variant “%@”" = "Ta bort varianten ”%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Bara text – ersätter exakta träffar utan att styra taligenkänningen";
+"Changes only how it is written, not what Ramble hears" = "Ändrar bara hur det skrivs, inte vad Ramble hör";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Kunde inte öppna den valda filen.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Utkastet var tomt och togs bort.";
 "There is no recent dictation to continue." = "Det finns ingen nyligen gjord diktering att fortsätta med.";
 "Moment marked at %@." = "Ögonblicket markerat: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble återställde %@ ofullständig inspelning efter en avbruten session. Öppna Återställda inspelningar i menyn för att lyssna på eller radera ljudet. Det sparas i högst sju dagar.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble återställde %@ ofullständiga inspelningar efter en avbruten session. Öppna Återställda inspelningar i menyn för att lyssna på eller radera ljudet. Det sparas i högst sju dagar.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Avbrutna dikteringar är i säkerhet. Du hittar dem i sju dagar i menyn under Återställda inspelningar.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Översättningen sker på den här Macen. Hämta språken en gång i Systeminställningar → Allmänt → Språk och region.";
 "Translation needs macOS 15 or later." = "Översättning kräver macOS 15 eller senare.";
 "Download this language first in System Settings → General → Language & Region." = "Hämta först det här språket i Systeminställningar → Allmänt → Språk och region.";
@@ -858,7 +856,7 @@
 "Later" = "Senare";
 "Now the same, whispered. It takes about 12 seconds." = "Nu samma sak, viskande. Det tar ungefär 12 sekunder.";
 "Your voice is saved. You can add your whisper later in Settings." = "Din röst är sparad. Du kan lägga till din viskning senare i Inställningar.";
-"Your whisper isn’t taught yet." = "Din viskning är inte inlärd ännu.";
+"Whispers work better beside others once Ramble knows yours." = "Bredvid andra fungerar viskningar bättre när Ramble känner din.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble känner inte igen din viskning ännu. Din inspelning finns i Historik.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble kan lära sig din viskning från den här inspelningen. Allt stannar på den här Macen.";
 "Learn it from this one" = "Lär från den här";

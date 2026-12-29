@@ -316,7 +316,7 @@ OpenRamble's own engine (`engine/include/ore_ear.h`).
   SOFTWARE.
 ```
 
-### Two small files for whispers beside people (Mac, "Try new things early")
+### Two small files for whispers beside people (Mac)
 
 `aim-at-me.bin` aims a MacBook's three microphones at the person in front of it.
 `whisper-owner.bin` tells whose whisper it is. Both are inside the application,

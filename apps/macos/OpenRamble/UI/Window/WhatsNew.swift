@@ -13,9 +13,6 @@ import Observation
 enum WhatsNew {
     static let key = "lastSeenReleaseMilestone"
     static let currentMilestone = "0.75"
-    /// The last one whose news are in the sheet. Whoever saw them has only the
-    /// whisper left to find.
-    static let sheetMilestone = "0.72"
 
     /// Hardware and language capabilities used to filter which release cards
     /// apply to this Mac.
@@ -176,21 +173,6 @@ enum WhatsNew {
         returning && !features.isEmpty && isOlder(lastSeen, than: current)
     }
 
-    /// What the card on Home leads to.
-    enum Offer: Equatable, Sendable {
-        /// The whisper on the walk around Ramble.
-        case tryWhisper
-        case sheet
-    }
-
-    /// One press into the thing itself, where this Mac can do it. The sheet is only for
-    /// whoever hasn't seen it, and it stays in the Help menu.
-    static func offer(lastSeen: String?, isReady: Bool, features: [Feature]) -> Offer? {
-        guard isOlder(lastSeen) else { return nil }
-        if isReady { return .tryWhisper }
-        return isOlder(lastSeen, than: sheetMilestone) && !features.isEmpty ? .sheet : nil
-    }
-
     /// The calm Home card steps aside while dictating, recording, or when a
     /// critical recovery card needs attention.
     static func cardVisible(
@@ -200,11 +182,6 @@ enum WhatsNew {
         needsHelp: Bool
     ) -> Bool {
         isOffered && !isTaking && !isRecording && !needsHelp
-    }
-
-    static func cardSummary(for features: [Feature], language: AppLanguage = L10n.shared.language) -> String {
-        if let first = features.first(where: { $0.model != nil }) { return first.summary(language: language) }
-        return L10n.mac("Try what’s new in Ramble, right on this Mac.", language: language)
     }
 }
 
@@ -227,12 +204,11 @@ extension AppState {
         WhatsNew.features(for: whatsNewContext)
     }
 
-    /// What the card on Home offers now, and nil where there is none.
-    var whatsNewOffer: WhatsNew.Offer? {
-        guard showsWhatsNewCard else { return nil }
-        return WhatsNew.offer(
-            lastSeen: defaults.string(forKey: WhatsNew.key), isReady: aroundFacts.isReady, features: whatsNewFeatures
-        )
+    /// Whether the card on Home leads to a whisper now. It comes once a whisper can be tried,
+    /// and nothing else stands in its place before: a card that turns into another one, or
+    /// goes while the speech model starts, is only noise. All that is new stays in the Help menu.
+    var offersWhatsNew: Bool {
+        showsWhatsNewCard && aroundFacts.isReady && (isEngineReady || hasEngineBeenReady)
     }
 
     /// Called once on launch from `isPastTheFirstRun()`.

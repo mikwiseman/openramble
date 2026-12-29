@@ -22,14 +22,16 @@ enum ReadsMyLipsCopy {
     // What the person does for them. Lips without any sound bring nothing yet, and nothing
     // here may sound as if they did: the day they work, these four sentences change.
 
-    /// On Home's card and in Settings.
+    /// On Home's card and in Settings. What it is comes first, then what to do.
     static func how(language: AppLanguage? = nil) -> String {
-        L10n.mac("Whisper softly in English and look at the camera.", language: language)
+        let what = L10n.mac("An experiment.", language: language)
+        let how = L10n.mac("Whisper softly in English and look at the camera.", language: language)
+        return "\(what) \(how)"
     }
 
     /// Before they are turned on.
     static func whatFor(language: AppLanguage? = nil) -> String {
-        L10n.mac("Your lips help Ramble hear your whisper while others talk.", language: language)
+        L10n.mac("Your lips can help Ramble hear your whisper while others talk.", language: language)
     }
 
     /// Where they are tried.
@@ -53,10 +55,6 @@ enum ReadsMyLipsCopy {
 
     static func missing(_ name: String) -> String {
         "\(L10n.mac("Missing: %@", name)). \(L10n.tr("Dictation keeps working without it."))"
-    }
-
-    static func alsoNeeds(_ name: String, megabytes: Int, language: AppLanguage? = nil) -> String {
-        L10n.mac("Also needed: “%@”, another %@ MB.", name, String(megabytes), language: language)
     }
 }
 

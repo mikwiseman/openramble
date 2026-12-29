@@ -124,14 +124,13 @@ final class VoicePackController {
     /// can be repaired anywhere.
     private var offered: VoicePackSnapshot {
         let isHere = (snapshot.states[.lipReader] ?? .notInstalled) != .notInstalled
-        return isHere || isMacBook && offersLipReader() ? snapshot : snapshot.withoutOffering(.lipReader)
+        return isHere || isMacBook ? snapshot : snapshot.withoutOffering(.lipReader)
     }
 
-    /// An experiment: only for who tries new things early.
-    @ObservationIgnored var offersLipReader: @MainActor () -> Bool = { true }
-
-    /// The lips only take part in a whisper that the MacBook's own three microphones heard.
+    /// The lips only take part in a whisper that the MacBook's own three microphones heard,
+    /// aimed at the person, which no Intel Mac does.
     @ObservationIgnored var isMacBook: Bool = {
+        guard EarlyAccess.isOffered else { return false }
         let battery = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         defer { if battery != 0 { IOObjectRelease(battery) } }
         return battery != 0

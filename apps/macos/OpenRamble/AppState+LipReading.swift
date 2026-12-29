@@ -55,16 +55,6 @@ extension AppState {
         return VoicePackRowPlan(summary)
     }
 
-    /// The lips only take part beside the better English. Whoever has to download that, too,
-    /// learns it before the first download and not after it.
-    var lipReaderAlsoNeeds: String? {
-        guard case .download = lipReaderDownload?.action, voicePack.readyFiles[.englishHelper] == nil,
-              voicePack.canHave(.englishHelper) else { return nil }
-        return ReadsMyLipsCopy.alsoNeeds(
-            SecondEarWords.title(for: [.english]), megabytes: voicePack.megabytes(for: .english)
-        )
-    }
-
     // MARK: "Read my lips" with one click
 
     /// What the lips are read with, in the order in which it comes: the reader, and the
@@ -154,12 +144,11 @@ extension AppState {
 
     /// The lip reader only takes part in a whisper that is read twice, at which the MacBook
     /// aims and which the better English hears, too (`LipTeam`). So its switch turns these on,
-    /// in rows where each can be turned off again. Whose voice counts stays the person's choice,
-    /// and so does "Try new things early", which would bring early versions, too.
+    /// in rows where each can be turned off again. Whose voice counts stays the person's choice.
     func switchOnWhatTheLipsNeed() {
         guard isLipReadingSwitchActive, installedLipReader != nil else { return }
         checksWordsTwice = true
-        if early.isOn, !isTrying(.aimAtMe) { early.choices[Experiment.aimAtMe.id] = true }
+        if early.choices[Experiment.aimAtMe.id] == false { early.choices[Experiment.aimAtMe.id] = true }
     }
 
     /// The lips' own camera never asks macOS, so that no question comes up while

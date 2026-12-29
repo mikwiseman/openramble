@@ -97,6 +97,22 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertFalse(off.tries(bold))
     }
 
+    /// The microphones ask the saved settings, everything else asks the app: both have to
+    /// say the same, or whispers stay unaimed while everything looks switched on.
+    func testWhisperingBesideOthersIsForEverybody() {
+        let defaults = harness.defaults
+        XCTAssertFalse(EarlyAccess(in: defaults).isOn)
+        XCTAssertTrue(EarlyAccess().tries(.aimAtMe, isOffered: true))
+        XCTAssertEqual(EarlyAccess(in: defaults).tries(.aimAtMe), EarlyAccess.isOffered)
+        XCTAssertFalse(EarlyAccess().tries(.aimAtMe, isOffered: false), "nobody has timed it on an Intel Mac")
+        for early in [Experiment.whisperOwner, .otherRussian, .otherWhispers] {
+            XCTAssertFalse(EarlyAccess().tries(early, isOffered: true), early.id)
+        }
+
+        EarlyAccess(choices: [Experiment.aimAtMe.id: false]).save(in: defaults)
+        XCTAssertFalse(EarlyAccess(in: defaults).tries(.aimAtMe, isOffered: true), "a person's own no stays")
+    }
+
     func testEachExperimentHasItsOwnSwitch() {
         var early = EarlyAccess(isOn: true)
         XCTAssertTrue(early.tries(calm), "it starts on")
@@ -248,5 +264,14 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertEqual(height([calm, bold]), empty)
         state.early.choices = ["calm": false, "bold": true]
         XCTAssertGreaterThan(height([calm, bold]), empty + off)
+
+        // Off again, there is only what everybody has and this person turned off.
+        state.early.isOn = false
+        XCTAssertEqual(height([calm, bold]), off)
+        var proven = calm
+        proven.isForEverybody = true
+        XCTAssertGreaterThan(height([proven, bold]), off * 1.5)
+        state.early.choices = [:]
+        XCTAssertEqual(height([proven, bold]), off)
     }
 }

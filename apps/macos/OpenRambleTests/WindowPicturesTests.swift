@@ -618,7 +618,6 @@ final class WindowPicturesTests: XCTestCase {
             let world = try await makeWorld(.ordinary)
             let state = world.state
             state.voicePack.isMacBook = true
-            state.early.isOn = true
             await state.voicePack.refresh()
             state.dismissWhatsNewCard()
             let stage = try await show(world, look)
@@ -662,7 +661,7 @@ final class WindowPicturesTests: XCTestCase {
             stage.change { $0.go(to: .home) }
             try await stage.settle(for: false)
             world.state.takeLevel = level
-            let notice = try XCTUnwrap(world.state.explainSilence(nil, isDeadSilent: false))
+            let notice = try XCTUnwrap(world.state.explainSilence(nil, .other))
             world.state.notify(notice)
             try await see("\(name)-home", on: stage)
         }

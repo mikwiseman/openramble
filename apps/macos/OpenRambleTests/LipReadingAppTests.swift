@@ -589,9 +589,10 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertNil(state.lipReadingSource(), "off until somebody switches it on")
 
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        state.early.choices[Experiment.aimAtMe.id] = false
         XCTAssertNil(state.lipReadingSource(), "nor while the MacBook doesn't aim")
-        state.early = Self.aiming
-        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, file.path)
+        state.early = EarlyAccess()
+        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, EarlyAccess.isOffered ? file.path : nil)
         XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()), "the lips need a taught voice")
         XCTAssertTrue(state.lipsNeedVoiceLock)
         XCTAssertTrue(state.writeOnlyMe(true), "the press beside it leads into the lesson")
@@ -610,7 +611,7 @@ final class LipReadingAppTests: XCTestCase {
         let joiner = FakeJoiner { LipPieceJoinResult(joinedText: $0.todayText.replacingOccurrences(of: "bat", with: "cat")) }
         let state = try await configureReadyApp(text: "the bat sat", camera: camera, joiner: joiner, clock: clock)
         let without = EarlyAccess(isOn: true, choices: [Experiment.aimAtMe.id: false])
-        for early in [without, EarlyAccess(isOn: false, choices: Self.aiming.choices)] {
+        for early in [without, EarlyAccess(isOn: false, choices: without.choices)] {
             state.early = early
             XCTAssertNil(state.lipReadingSource())
             let pasted = try await dictate(state, clock: clock)
@@ -618,7 +619,7 @@ final class LipReadingAppTests: XCTestCase {
             XCTAssertEqual(camera.starts, 0)
             XCTAssertEqual(joiner.calls, 0)
         }
-        state.early.isOn = true
+        state.early = Self.aiming
         let withLips = try await dictate(state, clock: clock)
         XCTAssertEqual(withLips, "The cat sat")
         XCTAssertEqual(camera.starts, 1)

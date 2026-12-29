@@ -326,9 +326,10 @@ final class LoudEmptyTakeTests: XCTestCase {
         kept: Bool = true,
         historyOff: Bool = false,
         filterSuppresses: Bool = false,
+        samples: [Float] = speech,
         mixVoice: @escaping @Sendable () async -> LeadingEarSource.Voice?
     ) async throws -> RunOutcome {
-        let capture = TimedCapture(duration: duration, samples: Self.speech)
+        let capture = TimedCapture(duration: duration, samples: samples)
         let inserter = FakeInserter()
         let overlay = FakeOverlay()
         let sounds = FakeSounds()
@@ -393,6 +394,19 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertEqual(result.archived, [""])
         XCTAssertEqual(result.notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
         XCTAssertNil(result.notices.first?.readAgainSession)
+    }
+
+    /// The two numbers of a room without a voice are made of noise and can say yes, too.
+    func testARoomWithoutAVoiceWasNotTooLoud() async throws {
+        let voice = Self.uniformVoice(short: 0.20, long: 0.25)
+        let room = BlankWhisperTests.sound(breath: 0, voice: 0, room: 0.05)
+        XCTAssertFalse(SilentTakePolicy.isQuiet(room))
+        for refusesWords in [false, true] {
+            let result = try await runWordlessLockedTake(filterSuppresses: refusesWords, samples: room) { voice }
+            XCTAssertEqual(result.archived, [""])
+            XCTAssertEqual(result.notices.map(\.message), ["Too quiet to hear. The recording is in Ramble."])
+            XCTAssertNil(result.notices.first?.readAgainSession)
+        }
     }
 
     func testLoudEmptyTakeShowsNoCardWhenHistoryRefuses() async throws {

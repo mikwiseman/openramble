@@ -57,6 +57,22 @@ final class HomeFacesTests: XCTestCase {
         }
     }
 
+    /// Settings named a missing file and had no button for it, while Home had one.
+    func testWhateverTheLipsWaitForIsSaidOrHasItsButton() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        L10n.shared.language = .english
+        let camera = ScreenRecordingSetupIssue.cameraPermission
+        XCTAssertEqual(LipsHelp.camera.words(refusal: camera), camera.title)
+        XCTAssertEqual(LipsHelp.failed("No internet").words(refusal: nil), "No internet")
+        XCTAssertEqual(LipsHelp.onlyMe.words(refusal: nil), "Works together with “Only me”.")
+        XCTAssertEqual(LipsHelp.tooBusy.words(refusal: nil), ReadsMyLipsCopy.tooBusy())
+        for speaksByItsButton in [LipsHelp.download(megabytes: 994), .fetching(OneDownload()), .ready, .nothing] {
+            XCTAssertNil(speaksByItsButton.words(refusal: nil), "\(speaksByItsButton)")
+        }
+        XCTAssertEqual(OneDownload(received: 4_000_000, total: 8_000_000).label, "4 of 8 MB")
+    }
+
     /// The camera and the download are said before the first of them, and nobody is
     /// asked twice about what they have.
     func testTheQuestionSaysOnlyWhatIsNew() throws {
@@ -64,14 +80,14 @@ final class HomeFacesTests: XCTestCase {
         let all = try XCTUnwrap(LipsQuestion(
             bytes: 1_424_000_000, asksForCamera: true, isOnlyMe: false, knowsVoice: false, language: .english
         )).words
-        XCTAssertTrue(all.hasPrefix("Your lips help Ramble hear your whisper while others talk. The camera is on only while you hold the key, and no picture is saved. One download, 1.42"), all)
+        XCTAssertTrue(all.hasPrefix("Your lips can help Ramble hear your whisper while others talk. The camera is on only while you hold the key, and no picture is saved. One download, 1.42"), all)
         XCTAssertTrue(all.hasSuffix("First read a few lines aloud, so that Ramble knows you."), all)
         let known = try XCTUnwrap(LipsQuestion(
             bytes: 0, asksForCamera: false, isOnlyMe: false, knowsVoice: true, language: .english
         )).words
         XCTAssertEqual(
             known,
-            "Your lips help Ramble hear your whisper while others talk. The camera is on only while you hold the key, "
+            "Your lips can help Ramble hear your whisper while others talk. The camera is on only while you hold the key, "
                 + "and no picture is saved. “Only me” goes on, too."
         )
     }
@@ -120,6 +136,52 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertTrue(state.isVoiceLockActive, "that is a switch of its own")
         XCTAssertNotNil(state.voicePack.readyFiles[.englishHelper], "what is here stays")
         XCTAssertEqual(state.lipsHelp, .nothing)
+    }
+
+    /// In the version for everybody, with "Try new things early" off: the MacBook aims, a
+    /// whisper is read twice, and the lips have a say in it.
+    func testWithoutEarlyVersionsAWhisperIsReadTwiceAndTheLipsAreReady() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root))
+        XCTAssertFalse(state.turnOnLips())
+        try await waitUntil { state.voicePack.readyFiles[.englishHelper] != nil && state.voicePack.asked.isEmpty }
+
+        // The English model as it lies on a Mac, here with a stand-in for the engine.
+        let folder = CohereSecondEar.folder(inModels: try AppPaths(root: harness.root).models())
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = CohereSecondEar.published[0], big = folder.appending(path: file.path)
+        XCTAssertTrue(FileManager.default.createFile(atPath: big.path, contents: nil))
+        let handle = try FileHandle(forWritingTo: big)
+        try handle.truncate(atOffset: UInt64(file.byteCount))
+        try handle.close()
+        let small = harness.root.appending(path: "english.gguf")
+        try OneFile.bytes.write(to: small)
+        try OneFile.bytes.write(to: small.deletingPathExtension().appendingPathExtension("orearlk"))
+        let entry = ModelManifest.File(
+            path: "english.gguf", byteCount: Int64(OneFile.bytes.count),
+            sha256: SHA256.hash(data: OneFile.bytes).map { String(format: "%02x", $0) }.joined()
+        )
+        state.secondEars.memory = 24 << 30
+        state.secondEars.makeEar = { _, _ in CohereSecondEar(file: small, published: [entry]) { _ in EnglishStandIn() } }
+        await state.secondEars.refresh()
+
+        XCTAssertFalse(state.early.isOn, "nobody has to find that switch")
+        XCTAssertTrue(state.lipsAreReady)
+        XCTAssertNil(state.missingLips)
+        let source = try XCTUnwrap(state.secondEarSource())
+        let sure = try XCTUnwrap(source.sureEnglish)
+        let words = await sure([Float](repeating: 0.01, count: 32_000))
+        XCTAssertEqual(words?.map(\.text), ["hello"])
+        XCTAssertNotNil(source.followingEnglish, "and once more, following the person's voice")
+        XCTAssertNotNil(source.lipListeners)
+        XCTAssertTrue(EarlyAccess(in: harness.defaults).tries(.aimAtMe), "the microphones ask the saved settings")
+
+        // Somebody turned it off once.
+        state.early.choices[Experiment.aimAtMe.id] = false
+        XCTAssertFalse(state.lipsAreReady)
+        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(Experiment.aimAtMe.title(nil)))
+        XCTAssertNil(state.secondEarSource()?.sureEnglish)
+        XCTAssertFalse(EarlyAccess(in: harness.defaults).tries(.aimAtMe))
+        XCTAssertFalse(harness.makeState().isTrying(.aimAtMe), "it stays off")
     }
 
     func testAVoiceThatNobodyTaughtIsTaughtFirst() async throws {
@@ -252,7 +314,6 @@ final class HomeFacesTests: XCTestCase {
             )
         }
         state.voicePack.isMacBook = true
-        state.early.isOn = true
         state.voicePack.open(VoicePackStore(
             modelsRoot: try AppPaths(root: harness.root).models(),
             manifests: [
@@ -268,6 +329,18 @@ final class HomeFacesTests: XCTestCase {
             )]
         }
         return state
+    }
+
+    /// Hears one word in everything.
+    private final class EnglishStandIn: CohereReader {
+        var hearsVoices: Bool { true }
+        func read(_: [Float], knowing _: String, until _: CohereSecondEar.Stop) -> CohereReading { .text("hello") }
+        func readWithCertainty(
+            _: [Float], until _: CohereSecondEar.Stop
+        ) -> (CohereReading, [TwoReaders.Word]) {
+            (.text("hello"), [TwoReaders.Word(text: "hello", certainty: 0.9, start: 0, end: 1)])
+        }
+        func warmUp() -> CohereReading { .text("") }
     }
 
     private struct OneFile: ModelDownloading {

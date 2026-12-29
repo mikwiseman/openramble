@@ -392,7 +392,6 @@ final class LearnLipsAppTests: XCTestCase {
         let state = harness.makeState()
         state.readsMyLips = true
         XCTAssertFalse(state.checksWordsTwice, "without the lip reader's file nothing else changes")
-        XCTAssertFalse(state.isTrying(.aimAtMe))
         state.readsMyLips = false
 
         let file = try AppPaths(root: harness.root).models().appending(path: AppState.lipReaderFile)
@@ -401,16 +400,15 @@ final class LearnLipsAppTests: XCTestCase {
         state.readsMyLips = true
         XCTAssertTrue(state.checksWordsTwice)
         XCTAssertFalse(state.early.isOn, "nobody gets early versions without being asked")
-        state.readsMyLips = false
-        state.early.isOn = true
-        XCTAssertTrue(state.isTrying(.aimAtMe), "whispering has no switch")
-        state.readsMyLips = true
+        XCTAssertEqual(state.isTrying(.aimAtMe), EarlyAccess.isOffered, "whispering has no switch")
         XCTAssertEqual(state.early.choices, [:])
         // Somebody turned it off by hand, and wants their lips read now.
         state.readsMyLips = false
         state.early.choices[Experiment.aimAtMe.id] = false
+        XCTAssertFalse(state.isTrying(.aimAtMe))
         state.readsMyLips = true
-        XCTAssertTrue(state.isTrying(.aimAtMe))
+        XCTAssertEqual(state.isTrying(.aimAtMe), EarlyAccess.isOffered)
+        XCTAssertFalse(state.early.isOn)
         XCTAssertFalse(state.isTrying(.whisperOwner), "it makes whispers wait in a chair that it doesn't know")
         XCTAssertFalse(state.voiceLockEnabled, "whose voice counts is the person's choice")
         XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()))
@@ -427,7 +425,6 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertNil(state.lipsObstacle)
 
         state.voicePack.isMacBook = true
-        state.early.isOn = true
         state.voicePack.open(VoicePackStore(
             modelsRoot: try AppPaths(root: harness.root).models(),
             manifests: [.lipReader: ModelManifest(
@@ -477,15 +474,14 @@ final class LearnLipsAppTests: XCTestCase {
             downloader: OneFile(data: reader, folder: harness.root), retryDelay: .zero, memory: 16 << 30
         ))
         await state.voicePack.refresh()
-        XCTAssertFalse(state.showsReadsMyLipsSetting, "only for who tries new things early")
-        state.early.isOn = true
-        XCTAssertTrue(state.showsReadsMyLipsSetting)
+        XCTAssertFalse(state.early.isOn)
+        XCTAssertTrue(state.showsReadsMyLipsSetting, "on a MacBook everybody can have it")
         XCTAssertNil(state.lipReaderDownload, "off until somebody switches it on")
-        XCTAssertNil(state.lipReaderAlsoNeeds)
+        XCTAssertEqual(state.lipsHelp, .nothing)
 
         state.readsMyLips = true
         XCTAssertEqual(state.lipReaderDownload?.action, .download(megabytes: 1))
-        XCTAssertEqual(state.lipReaderAlsoNeeds, "Also needed: “More accurate English”, another 994 MB.")
+        XCTAssertEqual(state.lipsHelp, .download(megabytes: 994), "the better English is in it, so nobody is asked twice")
         XCTAssertFalse(state.checksWordsTwice)
         XCTAssertNil(state.lipReadingConfiguration().developerModelPath)
 
@@ -498,7 +494,7 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertFalse(models.appending(path: "PersonalLips").path.hasPrefix(
             URL(filePath: path).deletingLastPathComponent().path
         ), "a lesson isn't deleted together with the reader")
-        XCTAssertNil(state.lipReaderAlsoNeeds, "the row names the English model by itself now")
+        XCTAssertEqual(state.lipsHelp, .download(megabytes: 994), "a row that only says what is missing leads nowhere")
 
         for _ in 0..<1000 where !state.voicePack.asked.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
         state.voicePack.removeInstalled()

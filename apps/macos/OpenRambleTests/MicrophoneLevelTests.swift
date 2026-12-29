@@ -73,27 +73,36 @@ final class MicrophoneLevelTests: XCTestCase {
     func testWhyNobodyWasHeard() throws {
         let state = harness.makeState()
         let usual = DictationNotice(kind: .info, message: "Nothing was recognized.", wordsDidNotLand: true)
-        XCTAssertNil(state.explainSilence(usual, isDeadSilent: false), "nobody asked the microphone")
+        XCTAssertNil(state.explainSilence(usual, .other), "nobody asked the microphone")
         state.takeLevel = Self.level(0.5)
-        XCTAssertNil(state.explainSilence(usual, isDeadSilent: false))
+        XCTAssertNil(state.explainSilence(usual, .other))
 
         state.takeLevel = Self.level(0.25)
-        let said = try XCTUnwrap(state.explainSilence(nil, isDeadSilent: false))
+        let said = try XCTUnwrap(state.explainSilence(nil, .other))
         XCTAssertEqual(said.message, "Too quiet to hear. Your microphone is at 25%.")
         XCTAssertTrue(said.offersLouderMicrophone)
         XCTAssertTrue(said.wordsDidNotLand)
         XCTAssertEqual(OverlayContent.make(state: .idle, notice: said, elapsed: 0).noticeActionTitle, "Turn it up")
 
         // A low one still hears the room. No sound at all has another reason, unless it is off.
-        XCTAssertNil(state.explainSilence(usual, isDeadSilent: true))
+        XCTAssertNil(state.explainSilence(usual, .deadSilent))
         state.takeLevel = Self.level(0)
-        XCTAssertNotNil(state.explainSilence(usual, isDeadSilent: true))
+        XCTAssertNotNil(state.explainSilence(usual, .deadSilent))
+
+        // Lips without a sound: the microphone is the reason only where it stands low.
+        state.takeLevel = Self.level(0.25)
+        XCTAssertEqual(state.explainSilence(usual, .onlyLips)?.offersLouderMicrophone, true)
+        state.takeLevel = Self.level(0.5)
+        let lips = try XCTUnwrap(state.explainSilence(usual, .onlyLips))
+        XCTAssertEqual(lips.message, "Lips alone aren’t enough yet. Whisper a little louder.")
+        XCTAssertTrue(lips.wordsDidNotLand)
+        XCTAssertFalse(lips.hasButton)
 
         // Without History the person still reads how long the sound stays.
         state.historyRetention = .never
         state.takeLevel = Self.level(0.25)
         XCTAssertEqual(
-            state.explainSilence(usual, isDeadSilent: false)?.message,
+            state.explainSilence(usual, .other)?.message,
             "Nothing was recognized. Your microphone is at 25%. Turn it up, or come closer."
         )
     }

@@ -32,6 +32,48 @@ extension ThreeMicTaggedCaptureInput {
     var coldStartPreRoll: ThreeMicColdStartPreRoll? { nil }
 }
 
+/// What closing needs from the engine that opened the three microphones. There
+/// is no way here to switch its voice processing off again, and that is the
+/// point of it: see `ThreeMicEngineHolder`.
+protocol ThreeMicEngine: AnyObject {
+    var isRunning: Bool { get }
+    func removeInputTap()
+    func stop()
+}
+
+extension AVAudioEngine: ThreeMicEngine {
+    func removeInputTap() { inputNode.removeTap(onBus: 0) }
+}
+
+/// Owns that engine, closes it once and lets go of it in the same moment.
+///
+/// Letting go is what brings the built-in microphone back to one channel: the
+/// engine disposes of its voice unit. `setVoiceProcessingEnabled(false)` must
+/// never be called on the way. It built a new ordinary input unit for the
+/// default devices on an engine that was about to go away, and macOS moved that
+/// unit to another device on two threads at once: the app died in the middle of
+/// inserting, half a second after a very short press.
+final class ThreeMicEngineHolder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var engine: (any ThreeMicEngine)?
+
+    init(_ engine: any ThreeMicEngine) { self.engine = engine }
+
+    var isRunning: Bool { lock.withLock { engine }?.isRunning ?? false }
+
+    func close() {
+        // The pool lets go of what the engine's own getters returned.
+        autoreleasepool {
+            let last = lock.withLock { () -> (any ThreeMicEngine)? in
+                defer { engine = nil }
+                return engine
+            }
+            last?.removeInputTap()
+            last?.stop()
+        }
+    }
+}
+
 final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendable {
     let format: AVAudioFormat
     let kind: MicrophoneKind = .builtIn
@@ -40,7 +82,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
 
     private let device: AudioDeviceID
     private let framesPerCycle: Int
-    private let vpEngine: AVAudioEngine
+    private let voiceEngine: ThreeMicEngineHolder
     private let ring: CaptureRing
     private let preRoll: ThreeMicColdStartPreRoll
     private let resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)?
@@ -116,6 +158,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         // Keep the mono reference from the very first activation-tap callback
         // so cold-start speech spoken during VP negotiation is never discarded.
         let engine = AVAudioEngine()
+        let voiceEngine = ThreeMicEngineHolder(engine)
         let inputNode = engine.inputNode
         let preRoll = ThreeMicColdStartPreRoll()
         do {
@@ -159,7 +202,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
             try engine.start()
         } catch {
             preRoll.discard()
-            Self.tearDownEngine(engine)
+            voiceEngine.close()
             return nil
         }
 
@@ -169,14 +212,14 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
               rawFormat.channelCount == UInt32(ThreeMicSettings.expectedChannelCount),
               ThreeMicSettings.supportedSampleRates.contains(Int(rawFormat.sampleRate.rounded())) else {
             preRoll.discard()
-            Self.tearDownEngine(engine)
+            voiceEngine.close()
             return nil
         }
 
         let framesPerCycle = Self.framesPerCycle(of: device)
         guard let ring = CaptureRing(format: rawFormat, framesPerCycle: framesPerCycle) else {
             preRoll.discard()
-            Self.tearDownEngine(engine)
+            voiceEngine.close()
             return nil
         }
 
@@ -186,7 +229,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         }
         guard status == noErr, let procID = made else {
             preRoll.discard()
-            Self.tearDownEngine(engine)
+            voiceEngine.close()
             return nil
         }
 
@@ -195,7 +238,8 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
             deviceUID: Self.deviceUID(of: device),
             format: rawFormat,
             framesPerCycle: framesPerCycle,
-            vpEngine: engine,
+            voiceEngine: voiceEngine,
+            engine: engine,
             ring: ring,
             preRoll: preRoll,
             resolvePreferredDevice: resolvePreferredDevice,
@@ -210,7 +254,8 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         deviceUID: String?,
         format: AVAudioFormat,
         framesPerCycle: Int,
-        vpEngine: AVAudioEngine,
+        voiceEngine: ThreeMicEngineHolder,
+        engine: AVAudioEngine,
         ring: CaptureRing,
         preRoll: ThreeMicColdStartPreRoll,
         resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)?,
@@ -221,13 +266,13 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         self.deviceUID = deviceUID
         self.format = format
         self.framesPerCycle = framesPerCycle
-        self.vpEngine = vpEngine
+        self.voiceEngine = voiceEngine
         self.ring = ring
         self.preRoll = preRoll
         self.resolvePreferredDevice = resolvePreferredDevice
         self.procID = procID
         self.watchDefaultInput = watchDefaultInput
-        startListening()
+        startListening(to: engine)
     }
 
     deinit {
@@ -319,7 +364,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         ),
     ]
 
-    private func startListening() {
+    private func startListening(to engine: AVAudioEngine) {
         let device = device
         let expected = format
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
@@ -363,11 +408,11 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
 
         let observer = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange,
-            object: vpEngine,
+            object: engine,
             queue: nil
         ) { [weak self] _ in
             guard let self, !self.lock.withLock({ self.stopped || self.destroyed }) else { return }
-            if CaptureInputs.lossReason(expected: self.format, device: device) != nil || !self.vpEngine.isRunning {
+            if CaptureInputs.lossReason(expected: self.format, device: device) != nil || !self.voiceEngine.isRunning {
                 self.slot.reportLost(.formatChanged)
             }
         }
@@ -381,7 +426,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
                 guard let self, !self.lock.withLock({ self.stopped || self.destroyed }) else { return }
                 let resolved = resolvePreferred?() ?? MicrophoneAudioSource.defaultInputDevice()
                 let usable = CaptureInputs.lossReason(expected: expectedFormat, device: expectedDevice) == nil
-                    && self.vpEngine.isRunning
+                    && self.voiceEngine.isRunning
                 let targetUsable = resolved.map { $0 != 0 && CaptureInputs.isAlive($0) } ?? false
                 switch ThreeMicRouteChangePolicy.evaluate(
                     currentDevice: expectedDevice,
@@ -458,16 +503,10 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         }
         AudioDeviceStop(device, procID)
         AudioDeviceDestroyIOProcID(device, procID)
-        Self.tearDownEngine(vpEngine)
+        voiceEngine.close()
     }
 
     // MARK: - Core Audio helpers
-
-    private static func tearDownEngine(_ engine: AVAudioEngine) {
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        try? engine.inputNode.setVoiceProcessingEnabled(false)
-    }
 
     private static func waitForRawThreeChannelFormat(
         on device: AudioDeviceID

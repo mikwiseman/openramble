@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "המילים נשמרות בזיכרון בלבד. יש להדביק או למחוק אותן לפני היציאה.";
 "Saved in Ramble." = "נשמר ב-Ramble.";
 "It is no longer in Ramble." = "זה כבר לא נמצא ב-Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "קודם Ramble צריך את מודל הדיבור שלו. הוא נמצא בהגדרות.";
 
 /* MenuContent */
 "Only my voice" = "רק הקול שלי";
@@ -223,7 +222,7 @@
 "Key to hold" = "המקש שמחזיקים";
 "Ramble hears" = "Ramble שומע";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "האפשרות ״%@״ עוזרת להשאיר את דברי האחרים מחוץ לטקסט. עדיין ייתכן שקולם יישמע בהקלטה שנשמרה.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "פרופיל הקול נשאר ב־Mac הזה. בסיום הקריאה בקול מופעלת האפשרות ״%@״. בהגדרות אפשר לבחור ״%@״ או למחוק את הפרופיל.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "פרופיל הקול נשאר ב־Mac הזה. בסיום הקריאה בקול מופעלת האפשרות ״%@״. בהגדרות אפשר לבחור ״%@״ או למחוק את הפרופיל.";
 "My voice" = "הקול שלי";
 "Where the words show" = "איפה המילים מופיעות";
 "Size of the listening window" = "גודל חלון ההכתבה";
@@ -448,8 +447,6 @@
 "Speak a test sentence" = "לומר משפט ניסיון";
 "Allow typing" = "לאפשר הקלדה";
 "What’s New in Ramble" = "מה חדש ב‑Ramble";
-"See what’s new" = "לראות מה חדש";
-"Try what’s new in Ramble, right on this Mac." = "נסו את החידושים ב‑Ramble, ישירות על ה‑Mac הזה.";
 "Every demo runs locally on this Mac." = "כל הדגמה רצה באופן מקומי ב‑Mac הזה.";
 "Find this anytime in the Help menu." = "זמין בכל עת בתפריט העזרה.";
 "Try it now" = "לנסות עכשיו";
@@ -533,10 +530,8 @@
 "Next" = "הלאה";
 "Finish" = "סיום";
 "Let Ramble type for you." = "תנו ל‑Ramble להקליד בשבילכם.";
-"In English it can read your lips too." = "באנגלית הוא יודע גם לקרוא שפתיים.";
 "The words are on their way." = "המילים בדרך.";
 "Show me around" = "סיור קצר";
-"Also needed: “%@”, another %@ MB." = "נדרש גם: ״%@״, עוד %@ מ״ב.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "מחזיקים את %@ ולוחשים.";
@@ -574,10 +569,12 @@
 "That was too quiet. Once more, closer to the Mac." = "זה היה שקט מדי. עוד פעם, קרוב יותר ל-Mac.";
 "That didn’t sound like you. Once more, a little louder." = "זה לא נשמע כמוכם. עוד פעם, קצת יותר חזק.";
 "Whisper softly in English and look at the camera." = "לחשו בשקט באנגלית והסתכלו למצלמה.";
-"Your lips help Ramble hear your whisper while others talk." = "השפתיים שלכם עוזרות ל-Ramble לשמוע את הלחישה שלכם כשאחרים מדברים.";
+"Your lips can help Ramble hear your whisper while others talk." = "השפתיים שלכם יכולות לעזור ל-Ramble לשמוע את הלחישה שלכם כשאחרים מדברים.";
+"An experiment." = "ניסוי.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "בשקט, אבל לא בלי קול. הסתכלו למצלמה. ה-Mac הזה משמיע שני אנשים מדברים.";
 "Whisper this" = "לחשו את זה";
 "Whisper this in English" = "לחשו את זה באנגלית";
 "Lips alone aren’t enough yet. Whisper a little louder." = "שפתיים לבד עדיין לא מספיקות. לחשו קצת יותר חזק.";
 "Nothing to write yet. Hold the key while you speak." = "עדיין אין מה לכתוב. החזיקו את המקש כל עוד אתם מדברים.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble לא קלט אף מילה. עוד פעם, קצת יותר חזק.";
+"English whispers come out best with “%@”." = "לחישות באנגלית נכתבות הכי טוב עם ״%@״.";
