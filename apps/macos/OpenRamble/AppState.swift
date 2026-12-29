@@ -3365,6 +3365,16 @@ public final class AppState {
                     )
                 }
             }
+            if let transcriber {
+                controller.readWithoutVoiceLock = { [weak self] samples in
+                    let own = try? await transcriber.transcribeTimed(
+                        samples: quietTake.raised(samples), speakerConditioning: nil, marks: true, shouldYield: { false }
+                    )
+                    guard !Task.isCancelled else { return nil }
+                    if let own, EmptyTakeFallback.hasSpokenContent(own.text) { return own.text }
+                    return await self?.readAloneWithHelper(samples)
+                }
+            }
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
             controller.encoderHints = { [weak self] in self?.eyesTakeSource() }
             controller.voiceCleaner = { [weak self] in self?.voiceCleanerSource() }
@@ -4656,6 +4666,21 @@ public final class AppState {
             leavesYoOut: leavesYoOut,
             deadline: deadline,
             refused: refused,
+            sound: samples.indices
+        ) { language in
+            await secondEars.readWithoutLock(samples, language: language)
+        }
+    }
+
+    /// The same for a take that has just ended: a whisper that Voice Lock left blank.
+    private func readAloneWithHelper(_ samples: [Float]) async -> String? {
+        let secondEars = self.secondEars
+        return await LoudEmptyTake.readWithHelpers(
+            order: LoudEmptyTake.helperOrder(
+                entryLanguage: nil, lastConfirmed: secondEars.last, installed: secondEars.readyLanguages
+            ),
+            leavesYoOut: writingHabits.leavesYoOut,
+            deadline: helperRetryDeadline ?? LoudEmptyTake.helperRetryDeadline(forSamples: samples.count),
             sound: samples.indices
         ) { language in
             await secondEars.readWithoutLock(samples, language: language)

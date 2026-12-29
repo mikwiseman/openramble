@@ -703,6 +703,9 @@ public final class DictationController {
     /// Offers the whisper lesson once such a take is over and nobody dictates. Where it
     /// returns `false`, nothing was shown, and the notice of today comes instead.
     public var offerWhisperLesson: (@MainActor (DictationSessionID) -> Bool)?
+    /// Reads a take without Voice Lock. Asked for a whisper that the Lock left blank
+    /// (`BlankWhisper`), whose words then wait for a click.
+    public var readWithoutVoiceLock: (@Sendable ([Float]) async -> String?)?
 
     /// Whether the running take was begun while the one before it was written.
     public private(set) var followedAnotherTake = false
@@ -1936,6 +1939,46 @@ public final class DictationController {
         return await question.value
     }
 
+    /// The words of a whisper that Voice Lock left blank, written as every dictation is, or
+    /// nothing. Whoever goes on dictating at once never waits for them.
+    private func wordsOfABlankWhisper(
+        _ samples: [Float], target: TargetApplication?, session: DictationSessionID
+    ) async -> String? {
+        guard let readWithoutVoiceLock, !samples.isEmpty, nextTakes.isEmpty, canGoOn(session) else { return nil }
+        let take = currentTake
+        let question = Task { () -> String? in
+            let read = try? await withTranscriptionDeadline(Self.whisperPatience) { () async -> String? in
+                guard await Task.detached(priority: .userInitiated, operation: { BlankWhisper.isOne(samples) }).value,
+                      !Task.isCancelled else { return nil }
+                return await readWithoutVoiceLock(samples)
+            }
+            return read ?? nil
+        }
+        let cancel = take?.addCancelHandler { question.cancel() }
+        defer { if let cancel { take?.removeCancelHandler(cancel) } }
+        guard let text = await question.value, EmptyTakeFallback.hasSpokenContent(text), canGoOn(session) else { return nil }
+        let written = await Self.processed(
+            ParagraphBreaks.mark(text, words: []), words: [], by: pipeline(target), scorer: nil, displaced: false
+        ).output.text
+        return EmptyTakeFallback.hasSpokenContent(written) && canGoOn(session) ? written : nil
+    }
+
+    private func canGoOn(_ session: DictationSessionID) -> Bool { shouldContinue(session) && !isRunningTakeDeleted }
+
+    /// Keeps the words of such a whisper for the person's click.
+    private func holdBlankWhisper(
+        _ text: String, _ samples: [Float], recording: CapturedRecording, target: TargetApplication?,
+        session: DictationSessionID
+    ) async {
+        guard let archive = await archiveTake(
+            text: text, recording: recording, words: [], target: target, wordsLeftOut: true, lockCouldNotCheck: false,
+            keepForRecoveryOnLoss: true, trackRetryFile: true, session: session,
+            isOtherVoice: true, holdReason: .unverifiedWhisper, blankWhisper: samples
+        ) else { return }
+        let notice = otherVoiceNotice(text: text, saved: archive != .notKept, reason: .unverifiedWhisper)
+        await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+    }
+
     private func reportLate(_ notice: DictationNotice, for session: DictationSessionID, file: RecordingDisposition) {
         guard state == .idle, currentSession == nil, nextTakes.isEmpty, panel?.session == session,
               file.state != .deleteRequested, deletedThrough.map({ session > $0 }) ?? true else { return }
@@ -2130,6 +2173,16 @@ public final class DictationController {
             )
             notice = explainSilence?(silence, empty || silent) ?? silence
         } else {
+            let isTap = isEmptyTap(recording)
+            if leftOutByLock, !lockCouldNotCheck, !isTap, interruption == nil, let heard,
+               let text = await wordsOfABlankWhisper(heard, target: target, session: session) {
+                return await holdBlankWhisper(text, heard, recording: recording, target: target, session: session)
+            }
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return
+            }
             // History needs the take's file, which may still be on its
             // way, and the person who was just told nothing was
             // recognized is about to try again, so the foreground waits
@@ -2145,7 +2198,6 @@ public final class DictationController {
                 guard let self else { throw CancellationError() }
                 return try await self.recoverySourceURL(for: recording)
             }
-            let isTap = isEmptyTap(recording)
             let historyOff = historyEndsWithApp?() == true
             let mixVoiceTask: Task<LeadingEarSource.Voice?, Never>?
             if leftOutByLock, !lockCouldNotCheck, !isTap, !historyOff, nextTakes.isEmpty,
@@ -5687,7 +5739,7 @@ public final class DictationController {
         text: String, recording: CapturedRecording, words: [ASRResult.Word],
         target: TargetApplication?, wordsLeftOut: Bool, lockCouldNotCheck: Bool,
         keepForRecoveryOnLoss: Bool, trackRetryFile: Bool, session: DictationSessionID,
-        isOtherVoice: Bool = false, holdReason: DraftHoldReason? = nil
+        isOtherVoice: Bool = false, holdReason: DraftHoldReason? = nil, blankWhisper: [Float]? = nil
     ) async -> ArchiveResult? {
         let microphone = currentTake?.microphone
         let wantsHistory = (onFinishedTake != nil || onTakeFinished != nil) && !isRunningTakeDeleted && historyEndsWithApp?() != true
@@ -5715,7 +5767,7 @@ public final class DictationController {
                 isOtherVoice: isOtherVoice,
                 holdReason: holdReason,
                 heldWhisper: holdReason == .unverifiedWhisper && !isRunningTakeDeleted
-                    && recording.aimSigns?.isWhisper == true ? recording.samples : nil
+                    ? blankWhisper ?? (recording.aimSigns?.isWhisper == true ? recording.samples : nil) : nil
             ))
         }
         let deletedBeforeCleanup = recording.disposition.state == .deleteRequested

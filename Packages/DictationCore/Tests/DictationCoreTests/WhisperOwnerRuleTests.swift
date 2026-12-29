@@ -933,6 +933,26 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(out.waiting, "Call him in march")
     }
 
+    /// The network can be wrong about a clear whisper. Whatever it said of a take that Voice Lock
+    /// left blank, a whisper's words wait for a click, and a voice's are never shown.
+    func testABlankWhisperWaitsForAClickWhateverTheNetworkSaid() async throws {
+        for signs in [[0.4, 0, 0, 0, 0.6, -0.5], [0, 0, 0, 0, 1, -30], [1, 0, 0, 0, 0, -0.5], [0, 1, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0]] {
+            for isWhisper in [true, false] {
+                let sound = BlankWhisperTests.sound(breath: 0.01, voice: isWhisper ? 0 : 0.05)
+                let out = try await runTake(
+                    samples: sound, signs: AimSigns(signs),
+                    transcribeSamples: { _ in
+                        ASRResult(text: "", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
+                    },
+                    secondEar: SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true }),
+                    configure: { $0.readWithoutVoiceLock = { _ in "call me at noon" } }
+                )
+                XCTAssertEqual(out.typed, [], "\(signs)")
+                XCTAssertEqual(out.waiting?.hasPrefix("Call me at"), isWhisper ? true : nil, "\(signs)")
+            }
+        }
+    }
+
     /// The key is up: the lips are read beside the first recognizer, not after it. Where they
     /// weren't needed after all, nobody asks the busy reader a second time.
     func testTheLipsBeginBeforeTheFirstWordsAreThere() async throws {
