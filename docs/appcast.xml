@@ -15,6 +15,17 @@
       <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.72.0/OpenRamble-0.72.0.dmg" length="64227565" type="application/octet-stream" sparkle:edSignature="9dLdOQGoNLMAkXUOityBZ9fw7JowYwD41nmyAG90AQ2C+HUmBVCJ5VtM7A/I5heg1AhX/1U8jsa75c1QMybIAQ==" />
     </item>
     <item>
+      <title>0.75.2</title>
+      <pubDate>Tue, 29 Dec 2026 13:45:07 +0300</pubDate>
+      <sparkle:version>155.3</sparkle:version>
+      <sparkle:shortVersionString>0.75.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:channel>early</sparkle:channel>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <description>&lt;h2&gt;Ramble 0.75.2&lt;/h2&gt;&lt;p&gt;A small early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;The whisper lesson no longer gets stuck at 0%.&lt;/strong&gt; If Ramble still hears your voice, just go on whispering, also beside a fan or quiet music.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;New since 0.75: Ramble tells you when your microphone stands too low for a whisper, and one click turns it up.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-155.3/OpenRamble-0.75.2.dmg" length="26537082" type="application/octet-stream" sparkle:edSignature="JlzbodAHtKSUSr/bOtM+uahjzSlSovx4FjA9k9EPCnD6lvPCrLaMiGvozfSK6rzYLO7svR/UeQKPh3cZyKDxAg==" />
+    </item>
+    <item>
       <title>0.75.1</title>
       <pubDate>Tue, 29 Dec 2026 12:57:44 +0300</pubDate>
       <sparkle:version>155.2</sparkle:version>
