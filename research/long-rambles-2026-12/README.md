@@ -56,6 +56,35 @@ words), the first version in 4 (77 words). In these takes every piece was surer 
 person speaks was every piece surer than 0.05. Now a long take is nobody's where every piece says so (`AimSigns.isNobody(_:of:firstWords:)`): read again, none of
 the 13 takes writes a word.
 
+## The count: 50 new people, read once
+
+The people, the rooms, the limits and the counting program stood fixed before any of them was read. 50 people from free films, 127 stretches as they were
+spoken in one piece (36 to 62 s and 18 to 29 s), the right words by Whisper large v3 turbo and Qwen3-ASR where the two agree. Voice Lock is taught with
+14 seconds from another part of the film. Before is 0.74, after is commit 2ed2c957. Wrong words of 100, every word, against Whisper's text:
+
+| | takes | 0.74 | aimed in pieces | fewer (over people, 95%) | people better, worse |
+|---|---:|---:|---:|---:|---:|
+| **over 30 s, colleagues louder** | 89 | 40.7 | **12.1** | 24.1 to 33.0 | 50, 0 |
+| over 30 s, colleagues softer | 89 | 25.1 | **6.0** | 13.5 to 25.4 | 44, 2 |
+| over 30 s, alone | 89 | 8.7 | **3.1** | 2.6 to 9.3 | 32, 6 |
+| colleagues for 15 s, then the person | 38 | 48.9 | **18.3** | 23.6 to 37.5 | 35, 3 |
+| 18 to 29 s, beside colleagues | 76 | 6.5 | 6.0 | 0.0 to 1.7 | 1, 0 |
+| 18 to 29 s, alone | 38 | 2.5 | 2.3 | 0.0 to 0.7 | 1, 0 |
+
+48 seconds in which the person says nothing beside louder colleagues, 100 takes: 0.74 wrote colleagues' words in 45 of them (753 words), now in none.
+
+**Passed.** Against Qwen's text, without filler words and with Whisper's own normalizer the gain is the same (28.1 to 29.2 fewer in the first row), and no
+limit against harm was touched. At the seams nothing doubles: of 100 words beside louder colleagues 24.7 were lost and 2.2 added, now 7.1 and 0.8.
+
+Of the 89 long takes beside louder colleagues 4 came out with at most 5 wrong of 100 in 0.74, now 42. Ten still have over 30. Part of the gain alone in the
+room is the repair of the second loss above, which 0.75 already has; the two were not counted apart. These 50 people are used up.
+
+## Joined with 0.76
+
+0.76 begins a take with one microphone and goes over to three about a second later. The channels then begin later than the take. Without care every
+piece would have been read a second off, and "nobody spoke" would never have been true again, because no piece held the first moment. Now the moments stay the
+take's (`RawChannels.begin(at:)`), the beginning stays as one microphone heard it, and the first piece answers for it, as in a short take.
+
 ## What stays as it was
 
 A take of up to half a minute from which nothing has left. The live words on the screen, which are the first microphone's. What follows a pause by
