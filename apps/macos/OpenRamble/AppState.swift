@@ -917,6 +917,9 @@ public final class AppState {
     /// The numbers of a whisper that waits for a click, until the click or the next take.
     @ObservationIgnored var whisperToLearn: WhisperToLearn?
     @ObservationIgnored var whisperToLearnTask: Task<Void, Never>?
+    /// The whispers that were put in and are too short to teach, as one. Only in memory, until
+    /// the next one makes it long enough.
+    @ObservationIgnored var shortWhispers: WhisperToLearn?
     /// When an empty take last may have been a whisper that was never taught.
     @ObservationIgnored var mayHaveWhisperedAt: Date?
     /// The same for dictations with words.
@@ -5022,6 +5025,7 @@ public final class AppState {
 
     public func clearHistory() {
         forgetWhisperToLearn()
+        shortWhispers = nil
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         cancelRetranscription()
@@ -9793,6 +9797,7 @@ public final class AppState {
         voiceOfferPresenter?.dismissVoiceOffer()
         pendingVoiceLockExtraMark = nil
         forgetWhisperToLearn()
+        shortWhispers = nil
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         stopVoiceLockTeaching()

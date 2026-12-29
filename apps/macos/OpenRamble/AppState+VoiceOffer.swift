@@ -164,7 +164,7 @@ extension AppState {
         let generation = voiceLockResetGeneration
         whisperToLearnTask = Task(priority: .utility) { @MainActor [weak self] in
             let stats = await Task.detached(priority: .utility) { WhisperFromTake.heard(in: samples) }.value
-            guard !Task.isCancelled, WhisperFromTake.isEnough(stats),
+            guard !Task.isCancelled, WhisperFromTake.isAPiece(stats),
                   let embedding = await voiceOf(samples), !Task.isCancelled,
                   let self, self.voiceLockResetGeneration == generation else { return }
             self.whisperToLearn = WhisperToLearn(
@@ -179,23 +179,31 @@ extension AppState {
         whisperToLearn = nil
     }
 
-    /// The voice with the whisper of that take, where it says enough and none is known yet.
-    private func voiceKnowing(_ whisper: WhisperToLearn) -> VoiceLockProfile? {
+    /// Learns the whisper of that take, together with the short ones put in before it. `false`
+    /// where all of them still say too little, or it isn't theirs.
+    private func learn(_ whisper: WhisperToLearn) -> Bool {
         guard voiceLockEnabled, !hasWhisperedVoiceMark, deletionProblems[.forgetMyVoice] != .stuck,
-              let voice = voiceSample(
+              let spoken = voiceSample(
                   on: whisper.microphone ?? VoiceLockProfileStore.deviceKey(for: activeVoiceLockDeviceUID)
-              ) else { return nil }
-        return WhisperFromTake.learned(whisper.embedding, stats: whisper.stats, by: voice, gate: voiceLockGate)
+              ), WhisperFromTake.mayBeTheirs(whisper.embedding, by: spoken) else { return false }
+        let whole = whisper.adding(shortWhispers)
+        guard WhisperFromTake.isEnough(whole.stats) else {
+            shortWhispers = whole
+            return false
+        }
+        shortWhispers = nil
+        return WhisperFromTake.learned(whole.embedding, stats: whole.stats, by: spoken, gate: voiceLockGate)
+            .map(saveExtraVoiceMark) == true
     }
 
     /// The person put in the whisper of `session`, which had waited for their click, and so said
     /// that it is theirs. Voice Lock misses whispers where it only knows the ordinary voice, and
     /// hardly any once it knows this one, so it learns it from there and the next ones wait no
-    /// more. Where the take says too little, the lesson is offered. `false` where nothing is said.
+    /// more. Where the take says too little, it is kept for the next one, and the lesson is
+    /// offered. `false` where nothing is said.
     func learnTheWhisperPutIn(of session: DictationSessionID?) -> Bool {
         defer { forgetWhisperToLearn() }
-        if let whisper = whisperToLearn, whisper.session == session,
-           let voice = voiceKnowing(whisper), saveExtraVoiceMark(voice) {
+        if let whisper = whisperToLearn, whisper.session == session, learn(whisper) {
             waitingPresenter?.showOutcome(.knowsWhisper)
             return true
         }
@@ -302,4 +310,11 @@ struct WhisperToLearn {
     let microphone: String?
     let embedding: [Float]
     let stats: VoiceLockAudioStats
+
+    /// Both as one, where the same microphone heard them.
+    func adding(_ earlier: WhisperToLearn?) -> WhisperToLearn {
+        guard let earlier, earlier.microphone == microphone,
+              let both = WhisperFromTake.joined((earlier.embedding, earlier.stats), (embedding, stats)) else { return self }
+        return WhisperToLearn(session: session, microphone: microphone, embedding: both.embedding, stats: both.stats)
+    }
 }
