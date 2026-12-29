@@ -149,7 +149,7 @@ struct CafeWords: View {
                 role: shape.isNarrow ? WindowType.wordsLong : WindowType.words
             )
             if line.before.isEmpty, let other = visit.other {
-                Text(other.title).written(WindowType.small, Bauspiel.Palette.caption)
+                Text(other.title).written(WindowType.small, Bauspiel.Palette.secondary)
             } else if !line.isCalm {
                 WhoseWords(isOnlyMe: isOnlyMe, choose: turn)
             }

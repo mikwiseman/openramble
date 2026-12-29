@@ -154,6 +154,8 @@ struct WhatsNewSheet: View {
             }
             .frame(height: min(500, max(60, rowsHeight > 0 ? rowsHeight : guess)))
             .scrollBounceBehavior(.basedOnSize)
+            // Each row has as much air over it and under it.
+            .fadesAtItsEnds(over: 12, under: 14)
             .onChange(of: expandedDemo) { _, active in
                 guard let active else { return }
                 withAnimation(still ? nil : Bauspiel.Motion.slide) {

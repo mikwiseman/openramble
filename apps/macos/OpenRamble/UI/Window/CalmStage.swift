@@ -14,6 +14,9 @@ enum StageSize {
     static let mainWords: CGFloat = 104
     /// Under the buttons.
     static let foot: CGFloat = 20
+    /// Over the middle and under it: there what scrolls fades, so nothing at rest stands in it.
+    static let fadeOver: CGFloat = 12
+    static let fadeUnder: CGFloat = 24
 }
 
 struct CalmStage<Head: View, Middle: View, Foot: View>: View {
@@ -34,12 +37,16 @@ struct CalmStage<Head: View, Middle: View, Foot: View>: View {
                     VStack(spacing: 14, content: middle)
                         .frame(maxWidth: width)
                         .padding(.horizontal, shape.side)
-                        .padding(.vertical, 6)
+                        .padding(.top, StageSize.fadeOver)
+                        .padding(.bottom, StageSize.fadeUnder)
                         .frame(maxWidth: .infinity, minHeight: room.size.height)
+                        // Glass is for what floats at the foot. What scrolls and fades lies flat.
+                        .environment(\.pillsLieFlat, true)
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 // A row can end right at the edge, and then nothing else tells that there are more.
                 .scrollIndicatorsFlash(onAppear: true)
+                .fadesAtItsEnds(over: StageSize.fadeOver, under: StageSize.fadeUnder)
             }
             foot()
         }
@@ -108,6 +115,18 @@ struct StageClose: View {
 }
 
 extension View {
+    /// What scrolls goes away before its edge. On glass there is no paper to fade into, so the
+    /// words themselves do. What lies in it must be flat: glass under a mask loses what is behind it.
+    func fadesAtItsEnds(over: CGFloat, under: CGFloat) -> some View {
+        mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: over)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: under)
+            }
+        }
+    }
+
     /// A sheet over the window. The system gives it its ground, so its buttons lie flat on it.
     func calmSheet(width: CGFloat) -> some View {
         padding(24)
