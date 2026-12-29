@@ -64,6 +64,18 @@ final class DictationLogFileTests: XCTestCase {
         XCTAssertTrue(String(decoding: saved.data, as: UTF8.self).contains("dictationListening"))
     }
 
+    func testAWhisperLeavesItsNumbers() throws {
+        let log = DictationLogFile(directory: root, enabled: true)
+        let aim = AimSigns([0.1, 0.2, 0, 0.1, 0.6, -0.4])
+        log.record(.takeLeftBlank, whisper: WhisperNumbers(wasOffered: false, route: .nobody, aim: aim, signs: nil))
+        let saved = log.snapshot()
+        XCTAssertFalse(saved.incomplete)
+        let line = String(decoding: saved.data, as: UTF8.self)
+        for part in ["takeLeftBlank", "\"outcome\":\"blank\"", "\"route\":\"nobody\"", "\"nobodyPercent\":60"] {
+            XCTAssertTrue(line.contains(part), part)
+        }
+    }
+
     func testConcurrentWritersProduceCompleteEntries() async throws {
         let log = DictationLogFile(directory: root, enabled: true)
         await withTaskGroup(of: Void.self) { group in

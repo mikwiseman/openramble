@@ -86,6 +86,16 @@ the camera opened (`cameraOpen`), how much of the time it saw a face
 `spoken-aloud`, `nobody-spoke`, `not-aimed` (a long take, or not the MacBook's own
 microphones) or `not-asked`.
 
+After 0.75.0, two events say why whispering didn't work, in `whisper`:
+`takeLeftBlank`, a take in which Voice Lock heard none of the person's words, and
+`whisperLessonPiece`, one piece of the whisper lesson. `outcome` is `offered`
+(its words were shown for a click) or `blank`, and in the lesson `counted` or the
+reason why not. `route` is what the answer of the network for the three
+microphones led to; `whisperPercent`, `nobodyPercent`, `alonePercent` and `keptDB`
+are that answer. `pitchPercent`, `breathRiseDB` and `lowSoundDBFS` describe the
+sound, `lessonLowSoundDBFS` the loudness of the taught voice, `likenessPercent`
+how like it the piece was. Whole numbers only: no words, no sound and no voiceprint.
+
 The ZIP contains `system.json`, `events.jsonl`, `README.txt`, and at most five
 redacted Apple `.ips` crash reports (each source limited to 5 MB, last seven days).
 Only reports with OpenRamble's bundle identifier and process name are accepted;

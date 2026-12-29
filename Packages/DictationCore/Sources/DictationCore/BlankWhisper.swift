@@ -14,12 +14,14 @@ public enum BlankWhisper {
     static let leastBreathRiseDB = VoiceLockGate.defaultMinSecondTryBreathRiseDB
 
     /// - Parameter samples: the take as it was recorded, 16 kHz mono.
-    public static func isOne(_ samples: [Float]) -> Bool {
-        let heard = samples.count > mostSamples ? Array(samples.prefix(mostSamples)) : samples
-        let look = WhenToLook.evaluate(samples: heard)
-        guard look.hasSignal, look.voicing.isFinite, look.voicing < VoiceLockGate.defaultMostPitchOfAWhisper else {
-            return false
-        }
-        return VoiceLockGate.whisperSigns(samples: heard).breathRiseDB >= leastBreathRiseDB
+    static func signs(of samples: [Float]) -> VoiceLockWhisperSigns {
+        VoiceLockGate.lessonSigns(samples: samples.count > mostSamples ? Array(samples.prefix(mostSamples)) : samples)
     }
+
+    static func isOne(_ signs: VoiceLockWhisperSigns) -> Bool {
+        guard let pitch = signs.pitch, pitch.isFinite else { return false }
+        return pitch < VoiceLockGate.defaultMostPitchOfAWhisper && signs.breathRiseDB >= leastBreathRiseDB
+    }
+
+    public static func isOne(_ samples: [Float]) -> Bool { isOne(signs(of: samples)) }
 }

@@ -706,6 +706,10 @@ public final class DictationController {
     /// Reads a take without Voice Lock. Asked for a whisper that the Lock left blank
     /// (`BlankWhisper`), whose words then wait for a click.
     public var readWithoutVoiceLock: (@Sendable ([Float]) async -> String?)?
+    /// Why a take stayed blank under Voice Lock, for the local journal.
+    public var onBlankTake: (@MainActor (WhisperNumbers) -> Void)?
+    /// What `readTwice` made of the running take.
+    private var readTwiceRoute: (session: DictationSessionID, route: WhisperNumbers.Route)?
 
     /// Whether the running take was begun while the one before it was written.
     public private(set) var followedAnotherTake = false
@@ -1942,16 +1946,29 @@ public final class DictationController {
     /// The words of a whisper that Voice Lock left blank, written as every dictation is, or
     /// nothing. Whoever goes on dictating at once never waits for them.
     private func wordsOfABlankWhisper(
+        _ samples: [Float], aim: AimSigns?, target: TargetApplication?, session: DictationSessionID
+    ) async -> String? {
+        let route = readTwiceRoute.flatMap { $0.session == session ? $0.route : nil }
+        var signs: VoiceLockWhisperSigns?
+        var words: String?
+        if !samples.isEmpty, nextTakes.isEmpty, canGoOn(session) {
+            let found = await Task.detached(priority: .userInitiated) { BlankWhisper.signs(of: samples) }.value
+            signs = found
+            if BlankWhisper.isOne(found) { words = await readBlankWhisper(samples, target: target, session: session) }
+        }
+        if canGoOn(session) {
+            onBlankTake?(WhisperNumbers(wasOffered: words != nil, route: route, aim: aim, signs: signs))
+        }
+        return words
+    }
+
+    private func readBlankWhisper(
         _ samples: [Float], target: TargetApplication?, session: DictationSessionID
     ) async -> String? {
-        guard let readWithoutVoiceLock, !samples.isEmpty, nextTakes.isEmpty, canGoOn(session) else { return nil }
+        guard let readWithoutVoiceLock, nextTakes.isEmpty, canGoOn(session) else { return nil }
         let take = currentTake
         let question = Task { () -> String? in
-            let read = try? await withTranscriptionDeadline(Self.whisperPatience) { () async -> String? in
-                guard await Task.detached(priority: .userInitiated, operation: { BlankWhisper.isOne(samples) }).value,
-                      !Task.isCancelled else { return nil }
-                return await readWithoutVoiceLock(samples)
-            }
+            let read = try? await withTranscriptionDeadline(Self.whisperPatience) { await readWithoutVoiceLock(samples) }
             return read ?? nil
         }
         let cancel = take?.addCancelHandler { question.cancel() }
@@ -2175,7 +2192,7 @@ public final class DictationController {
         } else {
             let isTap = isEmptyTap(recording)
             if leftOutByLock, !lockCouldNotCheck, !isTap, interruption == nil, let heard,
-               let text = await wordsOfABlankWhisper(heard, target: target, session: session) {
+               let text = await wordsOfABlankWhisper(heard, aim: recording.aimSigns, target: target, session: session) {
                 return await holdBlankWhisper(text, heard, recording: recording, target: target, session: session)
             }
             guard shouldContinue(session) else {
@@ -3951,6 +3968,7 @@ public final class DictationController {
                 return
             }
             isReadTwice = read != .notAsked
+            readTwiceRoute = (session, read.route)
             if isGuess, !isReadTwice { limitOptionalWork(scope, from: releasedAt, hasCleaner: cleaner(for: session) != nil) }
             if look != nil {
                 note(LipsReport.outcome(

@@ -32,6 +32,26 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertFalse(BlankWhisper.isOne([]))
     }
 
+    func testTheJournalGetsNumbersOnly() throws {
+        let mark = [Float](repeating: 1, count: VoiceLockGate.embeddingDimension)
+        let spoken = VoiceLockProfile(embedding: mark, enrolledSeconds: 20, sampleCount: 4, enrolledDeviceUID: nil, prototypes: [
+            VoiceLockPrototype(
+                slot: .anchorClean, embedding: mark, voicedSeconds: 20, rmsDBFS: -31.4, immutable: true, updatedAt: Date()
+            )
+        ])
+        let signs = VoiceLockWhisperSigns(voiceBandDBFS: -52.6, voicingRatio: 1, breathRiseDB: .infinity, pitch: 0.17)
+        let piece = WhisperNumbers(lesson: .notAWhisper, signs: signs, spoken: spoken, embedding: mark)
+        let line = String(decoding: try JSONEncoder().encode(piece), as: UTF8.self)
+        XCTAssertEqual(try JSONDecoder().decode(WhisperNumbers.self, from: Data(line.utf8)), piece)
+        XCTAssertEqual(piece.outcome, .notAWhisper)
+        XCTAssertEqual(piece.pitchPercent, 17)
+        XCTAssertNil(piece.breathRiseDB, "what can't be measured is left out")
+        XCTAssertEqual(piece.lowSoundDBFS, -53)
+        XCTAssertEqual(piece.lessonLowSoundDBFS, -31)
+        XCTAssertEqual(piece.likenessPercent, 100)
+        XCTAssertEqual(WhisperNumbers(lesson: nil, signs: nil, spoken: spoken).outcome, .counted)
+    }
+
     @MainActor
     private func take(
         _ samples: [Float], isLocked: Bool = true, words: String? = "meet me at nine",

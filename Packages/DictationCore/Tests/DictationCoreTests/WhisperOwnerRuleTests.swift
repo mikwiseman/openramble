@@ -936,17 +936,30 @@ final class WhisperOwnerRuleTests: XCTestCase {
     /// The network can be wrong about a clear whisper. Whatever it said of a take that Voice Lock
     /// left blank, a whisper's words wait for a click, and a voice's are never shown.
     func testABlankWhisperWaitsForAClickWhateverTheNetworkSaid() async throws {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in nil }
         for signs in [[0.4, 0, 0, 0, 0.6, -0.5], [0, 0, 0, 0, 1, -30], [1, 0, 0, 0, 0, -0.5], [0, 1, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0]] {
             for isWhisper in [true, false] {
                 let sound = BlankWhisperTests.sound(breath: 0.01, voice: isWhisper ? 0 : 0.05)
+                var notes: [WhisperNumbers] = []
                 let out = try await runTake(
                     samples: sound, signs: AimSigns(signs),
                     transcribeSamples: { _ in
                         ASRResult(text: "", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
                     },
-                    secondEar: SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true }),
-                    configure: { $0.readWithoutVoiceLock = { _ in "call me at noon" } }
+                    secondEar: ear,
+                    configure: {
+                        $0.expectsEnglish = true
+                        $0.readWithoutVoiceLock = { _ in "call me at noon" }
+                        $0.onBlankTake = { notes.append($0) }
+                    }
                 )
+                let note = try XCTUnwrap(notes.first)
+                XCTAssertEqual(notes.count, 1)
+                XCTAssertEqual(note.outcome, isWhisper ? .offered : .blank)
+                XCTAssertEqual(note.route, signs[4] > 0.5 ? .nobody : signs[0] == 1 ? .blank : .notAsked)
+                XCTAssertEqual(note.nobodyPercent, Int(signs[4] * 100))
+                XCTAssertEqual(try XCTUnwrap(note.pitchPercent) < 45, isWhisper)
                 XCTAssertEqual(out.typed, [], "\(signs)")
                 XCTAssertEqual(out.waiting?.hasPrefix("Call me at"), isWhisper ? true : nil, "\(signs)")
             }
