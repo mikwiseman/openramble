@@ -10,34 +10,32 @@
 <a id="noisy-rooms"></a>
 ## When somebody talks over you, Ramble still hears you
 
-We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. Here somebody talks over you:
+We gave Ramble and nine other speech models the same recordings, two of Apple's among them, and counted the wrong words. Here somebody talks over you:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/talk-over-night.svg">
-  <img alt="Somebody talks over you. Ramble gets 13 of 100 words wrong, the best of seven others gets 54 wrong." src="docs/images/numbers/talk-over.svg" width="100%">
+  <img alt="Somebody talks over you. Ramble gets 12 of 100 words wrong, the best of the others gets 54 wrong." src="docs/images/numbers/talk-over.svg" width="100%">
 </picture>
 
-**Four times fewer wrong words.** Ramble can do this because it knows your voice. Turn on **Only me** and read a few lines aloud, once. It makes all the difference: without it, Ramble gets 80 words of 100 wrong here.
+**Four times fewer wrong words.** Ramble can do this because it knows your voice. Turn on **Only me** and read a few lines aloud, once. It makes all the difference: without it, Ramble gets 75 words of 100 wrong here.
 
 | Wrong words of 100 | Ramble | Best of the others |
 |:---|---:|---:|
-| **Somebody talks over you**<br>4 times fewer wrong words | **13** | 54 |
+| **Somebody talks over you**<br>4 times fewer wrong words | **12** | 54 |
 | **You stop to think, and others keep talking**<br>3 times fewer | **6** | 18 |
 | **Two people talk at once in a meeting room**<br>A third fewer | **5** | 8 |
-| **Somebody talks over you in Russian**<br>Less than half | **30** | 71 |
+| **Somebody talks over you in Russian**<br>Less than half | **26** | 71 |
 
 | Their words in your text, each minute | Ramble | Best of the others |
 |:---|---:|---:|
-| **You say nothing in a loud café**<br>25 times fewer | **3** | 84 |
-| **The same, when you dictate in Russian**<br>11 times fewer | **3** | 36 |
-| **You say nothing, and somebody near you talks**<br>Almost 7 times fewer | **23** | 153 |
-| **The same, when both of you speak Russian**<br>7 times fewer | **12** | 86 |
+| **You say nothing, and somebody near you talks**<br>5 times fewer | **26** | 134 |
+| **The same, when both of you speak Russian**<br>4 times fewer | **15** | 68 |
 
 **Where others are better:** when you dictate in a loud café, Cohere Transcribe gets 8 words of 100 wrong, and Ramble 12. In a quiet room it's 2.0 and 2.6. We're working on both.
 
 **Apple's speech models,** which macOS offers to every app, can't be told whose voice to follow. When somebody talks over you, the better of the two gets 78 words of 100 wrong. In a quiet room it's 3.9. [Ramble and Apple side by side](docs/benchmarks.md#apples-speech-models)
 
-<sub>December 2026, 500 recordings for each test, people speaking aloud. We mixed the voices ourselves; in the meeting room they came from loudspeakers, and three of the others took part. In Russian there were eight. Ramble had heard a short sample of each voice before, which none of them can use. CocktailASR-1 can, but wasn't in these tests: in a smaller one it made fewer mistakes than Ramble, and it needs 17 GB of memory. We tested open speech models, not apps.</sub>
+<sub>Ramble 0.76.0, December 2026, 500 recordings for each test, people speaking aloud. We mixed the voices ourselves; in the meeting room they came from loudspeakers, three of the others took part, and Ramble's engine was the one of 19 December. In Russian there were nine, too. Ramble had heard a short sample of each voice before, which none of them can use. CocktailASR-1 can, but wasn't in these tests: in a smaller one it made fewer mistakes than Ramble, and it needs 17 GB of memory. We tested speech models, not apps.</sub>
 
 [**All our tests, also the ones we lose**](docs/benchmarks.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
 

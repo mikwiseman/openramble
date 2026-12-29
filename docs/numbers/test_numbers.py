@@ -21,13 +21,17 @@ def shown(value):
     return str(round(value))
 
 
+def measured(value):
+    """As a page of results writes it: with two decimals, or as the number came."""
+    return rf"(?<![\d.])({re.escape(f'{value:.2f}')}|{re.escape(str(value))})(?![\d.]*\d)"
+
+
 class NumbersTests(unittest.TestCase):
     def test_every_number_stands_in_its_results(self):
         for name, test in NUMBERS["tests"].items():
             with self.subTest(test=name):
-                self.assertRegex(line(test["from"], test["row"]), rf"(?<![\d.]){test['ramble']:.2f}(?![\d])")
-                other = read(test["other-from"]) if "other-from" in test else line(test["from"], test["row"])
-                self.assertRegex(other, rf"(?<![\d.]){test['other']:.2f}(?![\d])")
+                self.assertRegex(line(test["from"], test["row"]), measured(test["ramble"]))
+                self.assertRegex(line(test.get("other-from", test["from"]), test["row"]), measured(test["other"]))
         board = read(NUMBERS["engine"]["from"])
         for _, milliseconds in NUMBERS["engine"]["rows"]:
             self.assertRegex(board, rf"(?<![\d.]){milliseconds}(?![\d])")
@@ -39,7 +43,7 @@ class NumbersTests(unittest.TestCase):
                 head = next(row for row in read(test["from"]).splitlines() if row.startswith("| Suite") and row.count("|") == line(test["from"], test["row"]).count("|"))
                 cells = zip(head.split("|"), line(test["from"], test["row"]).split("|"))
                 others = [float(cell) for title, cell in cells
-                          if re.search(r"Cohere|TheStage|Whisper|GigaAM", title) and re.fullmatch(r"\s*[\d.]+\s*", cell)]
+                          if re.search(r"Cohere|TheStage|Whisper|Parakeet|Qwen|GigaAM|Cocktail", title) and re.fullmatch(r"\s*[\d.]+\s*", cell)]
                 self.assertGreaterEqual(len(others), 3)
                 self.assertLessEqual(test["other"], min(others) + 0.005)
 
@@ -60,12 +64,20 @@ class NumbersTests(unittest.TestCase):
 
     def test_the_readme_and_the_page_of_tests_show_these_numbers(self):
         readme, page = read("README.md"), read("docs/benchmarks.md")
-        for name in ("talk-over", "talk-over-russian", "pause", "meeting-room", "silent-cafe", "silent-cafe-russian", "silent", "silent-russian"):
+        for name in ("talk-over", "talk-over-russian", "pause", "meeting-room", "silent", "silent-russian"):
             test = NUMBERS["tests"][name]
             self.assertIn(f"| **{shown(test['ramble'])}** | {shown(test['other'])} |", readme, name)
         cafe, quiet = NUMBERS["tests"]["cafe"], NUMBERS["tests"]["quiet"]
         self.assertIn(f"gets {shown(cafe['other'])} words of 100 wrong, and Ramble {shown(cafe['ramble'])}", readme)
         self.assertIn(f"{quiet['other']:.1f} and {quiet['ramble']:.1f}", readme)
+        languages = page.split("### You mix two languages")[1].split("\n### ")[0]
+        for name, title in (("english-spanish", "English and Spanish"), ("english-russian", "English and Russian"), ("english-german", "English and German"),
+                            ("english-french", "English and French"), ("english-russian-greek", "English, Russian and Greek")):
+            ours, others = re.search(rf"\| {title} \| \*\*([\d.]+)\*\* \| ([\d.]+), ", languages).groups()
+            self.assertAlmostEqual(float(ours), NUMBERS["tests"][name]["ramble"], delta=0.0501, msg=name)
+            self.assertAlmostEqual(float(others), NUMBERS["tests"][name]["other"], delta=0.0501 if "." in others else 0.5, msg=name)
+        sounds = NUMBERS["tests"]["sounds"]
+        self.assertIn(f"writes {shown(sounds['ramble'])} words for 100 recordings, and the best of the others, {sounds['who']}, writes {shown(sounds['other'])}.", page)
         for text in (readme, page):
             for _, milliseconds in NUMBERS["engine"]["rows"]:
                 self.assertRegex(text, rf"(?<!\d){round(milliseconds)}(?!\d)")
@@ -78,12 +90,13 @@ class NumbersTests(unittest.TestCase):
             with self.subTest(test=name):
                 test = NUMBERS["tests"][name]
                 cells = [cell.strip() for cell in next(x for x in results.splitlines() if x.startswith(f"| `{test['row']}`")).split("|")]
-                models = {"DictationTranscriber": float(cells[2]), "SpeechTranscriber": float(cells[4])}
+                models = {who: float(cell) for who, cell in (("DictationTranscriber", cells[2]), ("SpeechTranscriber", cells[4])) if cell}
                 self.assertEqual(row["apple"], min(models.values()))
                 self.assertEqual(row["apple"], models[row["who"]])
                 self.assertEqual([float(cell) for cell in cells[6:9]], [row["apple"], test["ramble"], row["off"]])
-                self.assertRegex(line(test["from"], test["row"]), rf"(?<![\d.]){row['off']:.2f}(?![\d])")
-                write = (lambda value: f"{value:.1f}") if name == "quiet" else shown
+                self.assertRegex(line(test["from"], test["row"]), measured(row["off"]))
+                self.assertLessEqual(test["other"], row["apple"])  # Apple's models are among the others.
+                write = lambda value: f"{value:.1f}" if value < 10 and row["apple"] < 10 else shown(value)
                 self.assertRegex(table, rf"\| (\*\*)?{re.escape(write(test['ramble']))}(\*\*)? \| {re.escape(write(row['off']))} \| {re.escape(write(row['apple']))} \|")
         self.assertIn("This isn't the microphone key", table)
         readme = read("README.md")
