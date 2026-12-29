@@ -711,9 +711,11 @@ final class ScreenReaderTests: XCTestCase {
 
         // "Only me" took it for somebody else.
         state.voiceLockProfiles = ["mic": VoiceLockProfile(
-            embedding: [1, 0], enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
         )]
         state.voiceLockEnabled = true
+        XCTAssertTrue(state.isOn(.onlyMe))
         try await attempt()
         let finish = try XCTUnwrap(state.controller?.onFinishedTake)
         XCTAssertTrue(try finish(FinishedTake(
