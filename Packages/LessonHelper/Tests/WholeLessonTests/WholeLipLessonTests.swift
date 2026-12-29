@@ -96,6 +96,12 @@ struct WholeLipLessonTests {
             job.takes.removeLast(2)
             let whole = try minutes()
             #expect(whole > 1.7 && whole < 2)
+            // The same film under another name is no second film: it would test what it taught.
+            let copy = place.appendingPathComponent("copy.eyes"), first = job.takes[0]
+            try eyes.data.write(to: copy)
+            job.takes.append(LipLessonTake(id: "copy", date: first.date.addingTimeInterval(1e6), eyes: copy.path, said: first.said))
+            #expect(abs(try minutes() - whole) < 1e-6)
+            job.takes.removeLast()
             // Deleted meanwhile, corrected afterwards, another reader's, and cut off while it was written.
             try FileManager.default.removeItem(atPath: job.takes[0].eyes)
             job.takes[1] = LipLessonTake(id: job.takes[1].id, date: job.takes[1].date, eyes: job.takes[1].eyes, said: "so it is me")

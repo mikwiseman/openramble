@@ -20,11 +20,13 @@ struct LipLesson {
         let reader = URL(fileURLWithPath: job.reader), personal = PersonalFolder.lips(job.personal)
         tell(.working(share: 0))
         let ear = try LipEar(reader)
-        var films: [Int: EyeNumbers] = [:]
+        var films: [Int: EyeNumbers] = [:], seen: Set<Data> = []
         let (minutes, chosen) = LipLessonChooser.choose(job.takes) { index in
             // The person may delete a dictation at any moment, and what another reader's eyes gave says nothing to this one.
             guard let data = FileManager.default.contents(atPath: job.takes[index].eyes), let eyes = try? EyeNumbers(data),
-                  eyes.reader == ear.mark, eyes.width == ear.width else { return [] }
+                  eyes.reader == ear.mark, eyes.width == ear.width,
+                  // The same film under another name could test what it taught.
+                  seen.insert(data).inserted else { return [] }
             let pieces = LipLessonChooser.pieces(take: index, said: job.takes[index].said, times: eyes.words, pictures: eyes.pictures)
             if !pieces.isEmpty { films[index] = eyes }
             return pieces

@@ -48,6 +48,11 @@ import Testing
             #expect(piece.pictures.lowerBound <= times[6 * index].lowerBound && piece.pictures.upperBound >= times[6 * index + 5].upperBound)
             #expect(index == 0 || piece.pictures.lowerBound >= pieces[index - 1].pictures.upperBound)
         }
+        // However long the pause is, no picture belongs to two sentences: one of them could teach and the other test.
+        for pause in 8...13 {
+            let pieces = LipLessonChooser.pieces(take: 0, said: said, times: self.times(30, each: 6, pause: pause), pictures: 400)
+            #expect(pieces.count == 5 && zip(pieces, pieces.dropFirst()).allSatisfy { $0.pictures.upperBound <= $1.pictures.lowerBound }, "\(pause)")
+        }
         // One word more or less than there are times: the text was changed.
         #expect(LipLessonChooser.pieces(take: 0, said: said + " no", times: times, pictures: 400).isEmpty)
         #expect(LipLessonChooser.pieces(take: 0, said: "", times: [], pictures: 400).isEmpty)
