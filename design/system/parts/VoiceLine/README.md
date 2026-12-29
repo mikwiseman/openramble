@@ -10,7 +10,7 @@ Everything that was said has a line of its voice, a reed for every moment, bent 
 | Where | Name | File |
 | --- | --- | --- |
 | Windows, Linux, browser | `plantLine`, `drawLine` | `apps/desktop/ui/line.js` |
-| Mac | `VoiceFoot` | `apps/macos/OpenRamble/UI/Window/PlayerLine.swift` |
+| Mac | `DockVoice` | `apps/macos/OpenRamble/UI/Window/PlayerLine.swift` |
 | Mac, iPhone, the drawing | `LineView` | `design/LineView.swift` |
 | iPhone | `TakeLine` | `apps/ios/OpenRamble/UI/TakeLine.swift` |
 | Android | `TakeLine`, `PlayedLine` | `apps/android/app/src/main/java/com/waiwai/openramble/ui/components/Line.kt` |

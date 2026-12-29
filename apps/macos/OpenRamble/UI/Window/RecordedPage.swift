@@ -3,7 +3,7 @@ import DictationCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// One recording: who said what above, the voice below.
+/// One recording: who said what, and over the foot of it what can be done with it.
 struct RecordedPage: View {
     var state: AppState
     let window: WindowModel
@@ -46,45 +46,41 @@ struct RecordedPage: View {
         )
         let tab = tabs.contains(window.recordingTab) ? window.recordingTab : .said
 
-        PageWithFoot(foot: WindowSize.line + shape.lift) {
-            ScrollViewReader { reader in
-                ScrollView {
-                    // An hour of talk is long. Its rows are made as they come
-                    // into sight.
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        head(talk, isNote: isNote, tabs: tabs, tab: tab, moments: moments)
-                            .padding(.bottom, 12)
-                        switch tab {
-                        case .said:
-                            words(talk, isNote: isNote)
-                        case .summary:
-                            RecordingSummary(state: state, recording: recording)
-                        case .moments:
-                            MomentRows(
-                                moments: SaidMoment.all(moments, in: talk, speakerNames: recording.speakerNames),
-                                canHear: hasSound,
-                                play: { player.play(from: $0) },
-                                remove: { state.removeMomentFlag(id: $0, from: recording.id) }
-                            )
-                        case .notes:
-                            NoteRows(notes: notes, canHear: hasSound) { player.play(from: $0) }
-                        }
-                        if isNote {
-                            FlowRow { buttons(tab, talk, isNote: true) }.padding(.top, 16)
-                        }
+        ScrollViewReader { reader in
+            ScrollView {
+                // An hour of talk is long. Its rows are made as they come
+                // into sight.
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    head(talk, isNote: isNote, tabs: tabs, tab: tab, moments: moments)
+                        // A note has no name and stands close under its line, as a dictation does.
+                        .padding(.bottom, isNote && tabs.isEmpty ? 15 : 32)
+                    switch tab {
+                    case .said:
+                        words(talk, isNote: isNote)
+                    case .summary:
+                        RecordingSummary(state: state, recording: recording)
+                            .padding(.leading, talk.side(isNote: isNote))
+                    case .moments:
+                        MomentRows(
+                            moments: SaidMoment.all(moments, in: talk, speakerNames: recording.speakerNames),
+                            side: talk.side(isNote: false), canHear: hasSound,
+                            play: { player.play(from: $0) },
+                            remove: { state.removeMomentFlag(id: $0, from: recording.id) }
+                        )
+                    case .notes:
+                        NoteRows(notes: notes, side: talk.side(isNote: false), canHear: hasSound) { player.play(from: $0) }
                     }
-                    .modifier(SaidColumnShape(shape: shape))
                 }
-                .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
-                .modifier(FollowsTheVoice(player: player, talk: talk, isReading: tab == .said, place: place, reader: reader))
+                .modifier(SaidColumnShape(shape: shape))
             }
-        } bottom: {
-            if let voice {
-                VoiceFoot(
-                    player: player, voice: voice.across(!isNote), moments: moments,
-                    removeMoment: { state.removeMomentFlag(id: $0, from: recording.id) }
-                )
-            }
+            .modifier(FollowsTheVoice(player: player, talk: talk, isReading: tab == .said, place: place, reader: reader))
+        }
+        .dock {
+            DockVoice(
+                player: player, voice: voice, moments: moments,
+                removeMoment: { state.removeMomentFlag(id: $0, from: recording.id) }
+            )
+            buttons(tab, talk)
         }
         .onAppear(perform: load)
         .onDisappear { state.forgetPage(of: recording.id) }
@@ -121,14 +117,13 @@ struct RecordedPage: View {
         _ talk: Talk, isNote: Bool, tabs: [RecordingTab], tab: RecordingTab, moments: [MomentFlag]
     ) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            RecordingLine(recording: recording, people: talk.people, isNote: isNote)
-            if !isNote || isRenaming {
-                RowLayout {
+            VStack(alignment: .leading, spacing: 4) {
+                if !isNote || isRenaming {
                     RecordingName(recording: recording, isRenaming: $isRenaming) {
                         state.renameRecording(recording.id, title: $0)
                     }
-                    HStack(spacing: 8) { if !isNote { buttons(tab, talk, isNote: false) } }
                 }
+                RecordingLine(recording: recording, people: talk.people, isNote: isNote)
             }
             RecordingWork(state: state, recording: recording)
             RecordingWarnings(state: state, recording: recording, hasWords: !talk.turns.isEmpty)
@@ -144,7 +139,7 @@ struct RecordedPage: View {
     }
 
     @ViewBuilder
-    private func buttons(_ tab: RecordingTab, _ talk: Talk, isNote: Bool) -> some View {
+    private func buttons(_ tab: RecordingTab, _ talk: Talk) -> some View {
         CopyPill { copy(tab, talk) }
             .disabled(tab == .said && talk.turns.isEmpty)
         Menu {
@@ -153,10 +148,10 @@ struct RecordedPage: View {
             Text(L10n.mac("Share"))
         }
         .menuStyle(.button)
-        .buttonStyle(.pill)
+        .buttonStyle(.pill(.quiet))
         .menuIndicator(.hidden)
         .fixedSize()
-        MoreMenu { more(hasWords: !talk.turns.isEmpty) }
+        MoreMenu(kind: .quiet) { more(hasWords: !talk.turns.isEmpty) }
     }
 
     /// Copies what is on the page.
@@ -235,8 +230,13 @@ struct RecordedPage: View {
         } else {
             let role = isNote ? (talk.letters <= 140 ? WindowType.words : WindowType.wordsLong) : TalkRow.role
             let actions = actions
+            let side = talk.side(isNote: isNote)
+            let first = talk.turns.first?.id
             ForEach(talk.turns) { turn in
-                TalkRow(turn: turn, role: role, names: talk.names, place: place, actions: actions)
+                TalkRow(
+                    turn: turn, role: role, side: side, hasNames: talk.names > 0, isTop: turn.id == first,
+                    place: place, actions: actions
+                )
             }
         }
     }
@@ -308,12 +308,11 @@ private struct RecordingName: View {
     var body: some View {
         if isRenaming {
             TextField(
-                L10n.tr("Recording name"), text: $draft.text, prompt: Text(RecordingTime.moment(recording.startedAt))
+                L10n.tr("Recording name"), text: $draft.text, prompt: Text(SaidLine.withRoom(RecordingTime.moment(recording.startedAt)))
             )
             .textFieldStyle(.plain)
             .written(WindowType.title)
-            // A field asks for little room. It gets all that the buttons leave.
-            .frame(minWidth: RowLayout.readableWidth, idealWidth: 2_000, maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .focused($isFocused)
             .onSubmit { isRenaming = false }
             .onExitCommand {
@@ -331,7 +330,7 @@ private struct RecordingName: View {
             .onDisappear { if let name = draft.written { rename(name) } }
         } else {
             Button { isRenaming = true } label: {
-                Text(RecordingTime.title(of: recording))
+                Text(SaidLine.withRoom(RecordingTime.title(of: recording)))
                     .written(WindowType.title)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

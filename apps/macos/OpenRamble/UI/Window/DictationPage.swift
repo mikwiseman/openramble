@@ -2,7 +2,7 @@ import Combine
 import DictationCore
 import SwiftUI
 
-/// One dictation: the words above, the voice below.
+/// One dictation: its words, and over the foot of them what can be done with it.
 struct DictationPage: View {
     var state: AppState
     let window: WindowModel
@@ -13,6 +13,8 @@ struct DictationPage: View {
 
     @State private var voice: SaidVoice?
     @State private var translating: TranslationRequest?
+    @State private var versions = SaidVersions()
+    @State private var readsTranslation = false
     @State private var microphones = Microphones()
     #if RAMBLE_CLEANUP_TRIAL
     @State private var cleanup: CleanupReview?
@@ -20,33 +22,26 @@ struct DictationPage: View {
     @Environment(\.windowShape) private var shape
 
     private var shaped: ShapeRecipe? { state.shapedRambles[entry.id]?.recipe }
-    /// A short dictation has its other shapes in the menu.
-    private var hasTabs: Bool { shaped != nil || SaidTab.isLong(entry.text) }
+    private var isMaking: Bool { translating != nil || state.shapingEntryID == entry.id }
+
+    /// The words in another language, if that was asked for.
+    private var translation: AppState.Translation? {
+        guard let made = state.translations[entry.id], !made.text.isEmpty else { return nil }
+        return made
+    }
+
+    private var tab: SaidTab {
+        if readsTranslation, let translation { return .language(translation.language) }
+        return SaidTab(shaped)
+    }
 
     var body: some View {
-        PageWithFoot(foot: WindowSize.line + shape.lift) {
-            SaidColumn(spacing: 20) {
-                DictationLine(entry: entry)
-                if entry.isHeldForReview, !entry.text.isEmpty {
-                    SaidWarning(text: DraftHoldRule.noticeMessage(for: entry.holdReason ?? .bystanderSuspect))
-                }
-                if !entry.text.isEmpty {
-                    ShapeTabs(state: state, entry: entry, isTranslating: translating != nil, translate: translate)
-                }
-                words
-                if entry.text.isEmpty, microphones.isLow, let level = microphones.level {
-                    LowMicrophone(microphones: microphones, level: level)
-                }
-                if let problem = state.shapeProblem, problem.entryID == entry.id {
-                    SaidWarning(text: problem.message)
-                }
-                actions
-                if let translation = state.translations[entry.id], !translation.text.isEmpty {
-                    TranslatedWords(state: state, translation: translation)
-                }
-            }
-        } bottom: {
-            if let voice { VoiceFoot(player: player, voice: voice) }
+        ScrollView {
+            column.modifier(SaidColumnShape(shape: shape))
+        }
+        .dock {
+            DockVoice(player: player, voice: voice)
+            actions
         }
         .watches(microphones, of: state)
         #if RAMBLE_CLEANUP_TRIAL
@@ -66,10 +61,15 @@ struct DictationPage: View {
         #endif
         .modifier(TranslatesHere(
             request: $translating,
-            done: { state.recordTranslatedText($0, in: $1, for: entry.id) },
+            done: {
+                state.recordTranslatedText($0, in: $1, for: entry.id)
+                readsTranslation = true
+            },
             failed: { state.translateHistoryEntry(entry) }
         ))
         .onAppear(perform: load)
+        .onChange(of: state.shapedRambles[entry.id], initial: true) { _, made in versions.keep(made) }
+        .onChange(of: state.translations[entry.id]) { _, made in readsTranslation = made != nil }
         // The same dictation with another sound: it was continued.
         .onChange(of: entry.audioFileName) { load() }
         .onChange(of: state.shapeProblem) { _, problem in
@@ -83,6 +83,30 @@ struct DictationPage: View {
         }
     }
 
+    private var column: some View {
+        let tabs = SaidTab.made(versions.of(entry.text), translation: translation?.language)
+        return VStack(alignment: .leading, spacing: 20) {
+            DictationLine(entry: entry)
+            if entry.isHeldForReview, !entry.text.isEmpty {
+                SaidWarning(text: DraftHoldRule.noticeMessage(for: entry.holdReason ?? .bystanderSuspect))
+            }
+            if !tabs.isEmpty {
+                TextTabs(
+                    name: L10n.mac("Versions of this text"),
+                    options: tabs, choice: tab, title: { $0.title }, choose: choose
+                )
+            }
+            // As far under the tabs as on the page of a recording.
+            words.padding(.top, tabs.isEmpty ? 0 : 17)
+            if entry.text.isEmpty, microphones.isLow, let level = microphones.level {
+                LowMicrophone(microphones: microphones, level: level)
+            }
+            if let problem = state.shapeProblem, problem.entryID == entry.id {
+                SaidWarning(text: problem.message)
+            }
+        }
+    }
+
     @ViewBuilder
     private var words: some View {
         if entry.text.isEmpty {
@@ -90,6 +114,8 @@ struct DictationPage: View {
                 .written(WindowType.said(entry.wordlessTitle), Bauspiel.Palette.secondary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
+        } else if readsTranslation, let translation {
+            ShapedText(text: translation.text, role: WindowType.said(translation.text))
         } else if shaped != nil {
             ShapedText(text: state.activeText(for: entry), role: WindowType.wordsLong)
         } else {
@@ -97,31 +123,29 @@ struct DictationPage: View {
         }
     }
 
+    @ViewBuilder
     private var actions: some View {
-        FlowRow {
-            if !entry.text.isEmpty {
-                CopyPill { state.copyHistoryEntry(entry) }
-                if state.canContinueHistoryEntry(entry) {
-                    Button(L10n.tr("Continue")) { state.beginContinueLastTake(entry: entry) }
-                        .buttonStyle(.pill)
-                        .disabled(state.dictationState != .idle)
-                        .help(L10n.tr("Add to this dictation by speaking"))
-                }
-            } else if voice?.sound != nil {
-                Button(Self.retryActionTitle(for: entry)) {
-                    state.retranscribeHistoryEntry(entry, withoutVoiceLock: Self.retranscribesWithoutLock(entry))
-                }
-                .buttonStyle(.pill)
-                .disabled(state.isRetranscribing || state.dictationState != .idle)
+        if !entry.text.isEmpty {
+            CopyPill(copy: copy)
+            RewriteMenu(
+                hasLanguageModel: state.isOnDeviceIntelligenceAvailable,
+                isBusy: isMaking,
+                rewrite: { recipe in
+                    readsTranslation = false
+                    state.shapeHistoryEntry(entry, recipe: recipe)
+                },
+                translate: translate
+            )
+            // One text is made at a time.
+            .disabled(isMaking || state.shapingEntryID != nil)
+        } else if voice?.sound != nil {
+            Button(Self.retryActionTitle(for: entry)) {
+                state.retranscribeHistoryEntry(entry, withoutVoiceLock: Self.retranscribesWithoutLock(entry))
             }
-            MoreMenu { more }
-            if !hasTabs, translating != nil || state.shapingEntryID == entry.id {
-                ProgressView()
-                    .controlSize(.small)
-                    .frame(height: WindowSize.pill)
-                    .accessibilityLabel(translating != nil ? L10n.tr("Translate") : L10n.tr("Rewrite"))
-            }
+            .buttonStyle(.pill(.ink))
+            .disabled(state.isRetranscribing || state.dictationState != .idle)
         }
+        MoreMenu(kind: .quiet) { more }
     }
 
     @ViewBuilder
@@ -130,20 +154,16 @@ struct DictationPage: View {
         Button(entry.isKept ? L10n.tr("Unpin") : L10n.tr("Pin")) {
             state.setHistoryEntryKept(!entry.isKept, for: entry)
         }
-        Button(Self.retryActionTitle(for: entry)) {
-            state.retranscribeHistoryEntry(
-                entry,
-                withoutVoiceLock: Self.retranscribesWithoutLock(entry)
-            )
-        }
+        if !entry.text.isEmpty {
+            if state.canContinueHistoryEntry(entry) {
+                Button(L10n.tr("Add to this dictation by speaking")) { state.beginContinueLastTake(entry: entry) }
+                    .disabled(state.dictationState != .idle)
+            }
+            Button(Self.retryActionTitle(for: entry)) {
+                state.retranscribeHistoryEntry(entry, withoutVoiceLock: Self.retranscribesWithoutLock(entry))
+            }
             // While it is continued its words are on their way.
             .disabled(state.isRetranscribing || !hasSound || state.dictationState != .idle)
-        if !entry.text.isEmpty {
-            if !hasTabs {
-                Menu(L10n.tr("Rewrite")) { ShapeItems(state: state, entry: entry) }
-                    .disabled(state.shapingEntryID != nil)
-                Menu(L10n.tr("Translate")) { TranslateItems(translate: translate) }
-            }
             #if RAMBLE_CLEANUP_TRIAL
             if CleanupReview.available(entry, covered: state.coverHistoryText, shaped: shaped != nil) {
                 Button(CleanupWords().menu) {
@@ -153,7 +173,7 @@ struct DictationPage: View {
                 }
             }
             #endif
-            ShareLink(item: state.activeText(for: entry)) { Text(L10n.tr("Share…")) }
+            ShareLink(item: shownText) { Text(L10n.tr("Share…")) }
         }
         Button(L10n.tr("Show in Finder")) { state.revealHistoryAudio(of: entry) }
             .disabled(!hasSound)
@@ -188,6 +208,30 @@ struct DictationPage: View {
         player.load(id: entry.id, url: sound)
     }
 
+    /// What is read now, and so what is copied and shared.
+    private var shownText: String {
+        if readsTranslation, let translation { return translation.text }
+        return state.activeText(for: entry)
+    }
+
+    private func copy() -> Bool {
+        readsTranslation && translation != nil ? state.copyWords(shownText) : state.copyHistoryEntry(entry)
+    }
+
+    /// Each version is there already, so its words are too.
+    private func choose(_ tab: SaidTab) {
+        switch tab {
+        case .language:
+            readsTranslation = true
+        case .said:
+            readsTranslation = false
+            state.shapedRambles[entry.id] = nil
+        case let .shape(recipe):
+            readsTranslation = false
+            state.shapedRambles[entry.id] = versions.of(entry.text).first { $0.recipe == recipe }
+        }
+    }
+
     private func translate(into language: OfflineTranslationLanguage) {
         state.translateTargetLanguage = language.code
         if TranslatesHere.isThere {
@@ -199,7 +243,7 @@ struct DictationPage: View {
     }
 }
 
-/// When, how long and where. Apart from the page, so the date is written once
+/// When and where. Apart from the page, so the date is written once
 /// and not with every change of it.
 private struct DictationLine: View {
     let entry: HistoryEntry
@@ -266,44 +310,9 @@ private struct HeardWords: View {
     }
 }
 
-/// The words in another language, under the ones that were said.
-private struct TranslatedWords: View {
-    var state: AppState
-    let translation: AppState.Translation
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Hairline()
-            Text(OfflineTranslationLanguage(code: translation.language).displayName)
-                .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
-            Text(translation.text)
-                .written(WindowType.said(translation.text))
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .environment(\.layoutDirection, translation.text.runsRightToLeft ? .rightToLeft : .leftToRight)
-            CopyPill(kind: .soft) { state.copyWords(translation.text) }
-        }
-    }
-}
-
 // MARK: - What both pages of the voice are made of
 
-/// The column of words over the voice.
-struct SaidColumn<Content: View>: View {
-    let spacing: CGFloat
-    @ViewBuilder let content: () -> Content
-    @Environment(\.windowShape) private var shape
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: spacing, content: content)
-                .modifier(SaidColumnShape(shape: shape))
-        }
-        .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
-    }
-}
-
+/// The column of words. Its dock keeps the room under it.
 struct SaidColumnShape: ViewModifier {
     let shape: WindowShape
 
@@ -313,7 +322,7 @@ struct SaidColumnShape: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, shape.side)
             .padding(.top, shape.top)
-            .padding(.bottom, 32)
+            .padding(.bottom, 12)
     }
 }
 
@@ -326,13 +335,20 @@ struct CopyPill: View {
     @State private var isCopied = false
 
     var body: some View {
-        Button(isCopied ? L10n.tr("Copied") : L10n.tr("Copy")) {
+        Button {
             guard copy() else { return }
             isCopied = true
             copies += 1
             AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
+        } label: {
+            // As wide as the longer of the two, so that nothing beside it moves.
+            ZStack {
+                Text(L10n.tr("Copy")).opacity(isCopied ? 0 : 1)
+                Text(L10n.tr("Copied")).opacity(isCopied ? 1 : 0)
+            }
         }
         .buttonStyle(.pill(kind))
+        .accessibilityLabel(isCopied ? L10n.tr("Copied") : L10n.tr("Copy"))
         .task(id: copies) {
             guard isCopied else { return }
             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))

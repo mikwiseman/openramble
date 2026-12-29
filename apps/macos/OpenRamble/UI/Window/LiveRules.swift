@@ -125,6 +125,12 @@ enum LiveSound: Equatable {
         }
     }
 
+    /// "System default" is how a setting is called, and no microphone.
+    static func name(of microphone: String?) -> String {
+        guard let microphone, microphone != L10n.tr("System default") else { return L10n.tr("Microphone") }
+        return microphone
+    }
+
     func title(microphone: String) -> String {
         switch self {
         case .paused: L10n.tr("Paused")
@@ -214,11 +220,5 @@ enum LiveField {
     static func rest(under height: CGFloat) -> CGFloat {
         let lines = height - start - end
         return lines < line ? 0 : lines.truncatingRemainder(dividingBy: line)
-    }
-
-    /// A film of the screen may have no microphone. Then nothing is red.
-    static func hasMicrophone(_ recording: MeetingRecordingMetadata?) -> Bool {
-        guard let recording, recording.captureKind == .screen else { return true }
-        return recording.screenOptions?.microphoneEnabled ?? true
     }
 }

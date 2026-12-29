@@ -28,51 +28,69 @@ struct TalkActions {
 struct TalkRow: View {
     static let role = WindowType.Role(face: .text, size: 17, lineHeight: 27, tracking: 0, tabular: false)
 
+    /// Over the first line of a row, and under its last one.
+    private static let around: CGFloat = 5
+    /// A word that can be clicked is as high as its line. A plain text begins a little higher.
+    private static let lead: CGFloat = 3.3
+    /// What a plain text needs over it to begin where the words of a talk do.
+    static let top = around + lead
+
     let turn: TalkTurn
     let role: WindowType.Role
-    /// Room for the names, none where nobody is named.
-    let names: CGFloat
+    /// Room before the words, none where nobody is named and no time is needed.
+    let side: CGFloat
+    /// Somebody is named in this recording. Where nobody is, the times have their place.
+    let hasNames: Bool
+    /// Nothing stands over it.
+    let isTop: Bool
     let place: TalkPlace
     let actions: TalkActions
     @State private var isHovered = false
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
-    /// The time stands in the margin, which a narrow window does not have.
-    private var margin: CGFloat { shape.isNarrow ? 0 : 46 }
+    /// Beside a name the time stands in the margin, which a narrow window does not have.
+    private var margin: CGFloat { shape.isNarrow || (side > 0 && !hasNames) ? 0 : 46 }
 
     var body: some View {
         let isNow = place.turn == turn.id
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             if margin > 0 {
-                TalkTime(
-                    seconds: turn.said.start, isShown: isHovered || isNow, canHear: actions.canHear, play: actions.play
-                )
+                time(isShown: isHovered || isNow)
                     .frame(width: margin - 2, alignment: .trailing)
                     .padding(.trailing, 2)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
-                if names > 0 {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                if side > 0 {
                     ZStack(alignment: .leading) {
                         Color.clear.frame(height: 1)
-                        if let name = turn.name { SpeakerName(name: name, speaker: turn.said.speakerID, actions: actions) }
+                        if !hasNames {
+                            time(isShown: turn.isFirst || isHovered || isNow)
+                        } else if let name = turn.name {
+                            SpeakerName(name: name, speaker: turn.said.speakerID, actions: actions)
+                        }
                     }
-                    .frame(width: names)
+                    .frame(width: side - 16)
+                    .padding(.trailing, 16)
                 }
                 words
             }
-            .padding(.vertical, 5)
+            .padding(.vertical, Self.around)
             .padding(.horizontal, 10)
             .background(isNow ? Bauspiel.Palette.well : .clear, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
         }
         .padding(.leading, -margin - 10)
         .padding(.trailing, -10)
-        .padding(.top, turn.isFirst ? 10 : 0)
+        .padding(.top, turn.isFirst && !isTop ? 14 : 0)
         .contentShape(.rect)
         .onHover { isHovered = $0 }
         .animation(still ? nil : Bauspiel.Motion.quick, value: isNow)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isNow ? .isSelected : [])
+    }
+
+    private func time(isShown: Bool) -> some View {
+        TalkTime(seconds: turn.said.start, isShown: isShown, canHear: actions.canHear, play: actions.play)
     }
 
     @ViewBuilder

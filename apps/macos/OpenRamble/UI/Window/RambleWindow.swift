@@ -20,6 +20,7 @@ struct RambleWindow: View {
     var body: some View {
         GeometryReader { place in
             let shape = WindowShape(width: place.size.width, isListHidden: window.isListHidden, page: window.page)
+            let record = RecordPlaces(state: state, window: window, shape: shape, width: place.size.width)
             ZStack(alignment: .topLeading) {
                 HStack(spacing: 0) {
                     if shape.isListBeside {
@@ -31,16 +32,10 @@ struct RambleWindow: View {
                 }
 
                 if shape.showsList, shape.isNarrow { listOverThePage }
-
-                if window.page.hasRecordButton {
-                    RecordPill(state: state, window: window)
-                        .frame(width: WindowSize.recordWidth, height: WindowSize.recordHeight)
-                        .padding(12)
-                        .padding(shape.isListBeside || !shape.showsList ? 0 : WindowSize.paneInset)
-                        .padding(.bottom, shape.showsList ? 4 : 12)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: shape.showsList ? .bottomLeading : .bottom)
-                        .environment(\.pillsLieFlat, true)
-                }
+            }
+            .environment(\.dockRoom, record.withDock.room)
+            .overlayPreferenceValue(PageHasDock.self, alignment: .bottomLeading) { hasDock in
+                if record.isThere { pill(at: hasDock ? record.withDock : record.withoutDock) }
             }
             .environment(\.windowShape, shape)
             .animation(still ? nil : Bauspiel.Motion.move, value: shape)
@@ -89,6 +84,18 @@ struct RambleWindow: View {
             guard state.copyItems(window.shownChoice(in: state)) else { return NSSound.beep() }
             AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
         }
+    }
+
+    /// Record floats over the list and the page. It is one view wherever it stands, and what
+    /// changes is only where that is.
+    private func pill(at place: RecordPlace) -> some View {
+        RecordPill(state: state, window: window, spot: place.spot)
+            .frame(width: place.size.width, height: place.size.height)
+            .padding(.leading, place.leading)
+            .padding(.bottom, place.foot)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .environment(\.pillsLieFlat, true)
+            .animation(still ? nil : Bauspiel.Motion.move, value: place.spot)
     }
 
     private func sheet(_ shape: WindowShape) -> some View {
@@ -176,6 +183,32 @@ struct RambleWindow: View {
                 .padding(WindowSize.paneInset)
                 .transition(.move(edge: .leading))
         }
+    }
+}
+
+/// Where Record goes, for a page with a dock and for one without. Only the page knows which it is.
+@MainActor
+private struct RecordPlaces {
+    let isThere: Bool
+    let withDock: RecordPlace
+    let withoutDock: RecordPlace
+
+    init(state: AppState, window: WindowModel, shape: WindowShape, width: CGFloat) {
+        let isRunning = switch state.meetingState {
+        case .recording, .paused, .stopping: true
+        case .idle, .starting: false
+        }
+        let live = state.liveRecording?.id
+        let isItsPage = live != nil && window.page.open == live
+        let short = RecordPill.shortWidth
+        func place(hasDock: Bool) -> RecordPlace {
+            RecordPlace(
+                in: width, shape: shape, short: short, hasDock: hasDock, isRunning: isRunning, isItsPage: isItsPage
+            )
+        }
+        isThere = window.page.hasRecordButton
+        withDock = place(hasDock: true)
+        withoutDock = place(hasDock: false)
     }
 }
 

@@ -274,7 +274,7 @@ final class HistoryCommandTests: XCTestCase {
     private func openTitle(of id: UUID, in state: AppState, model: WindowModel) async throws -> NSTextView {
         let window = try await open(state, at: id, model: model)
         // The first line of the page, right of the list.
-        try click(at: NSPoint(x: WindowShape.listWidth + 80, y: 660 - 118), in: window)
+        try click(at: NSPoint(x: WindowShape.listWidth + 80, y: 660 - 82), in: window)
         try await waitUntil({ window.firstResponder is NSTextView }, "a click on the title opens a field")
         return try XCTUnwrap(window.firstResponder as? NSTextView)
     }

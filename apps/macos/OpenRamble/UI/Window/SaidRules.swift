@@ -7,7 +7,7 @@ import Foundation
 
 // MARK: - The line at the top
 
-/// When it was said, how long it is, and where or with whom.
+/// When it was said, and where or with whom.
 enum SaidLine {
     /// "Today, 9:57 AM". The system writes it, so every language joins the day
     /// and the time its own way.
@@ -17,12 +17,15 @@ enum SaidLine {
         format.dateStyle = .medium
         format.timeStyle = .short
         format.doesRelativeDateFormatting = true
-        return format.string(from: date)
+        return withRoom(format.string(from: date))
     }
 
+    /// The system sets a narrow space before "AM", and in Onest there is nothing to see of it.
+    static func withRoom(_ time: String) -> String { time.replacingOccurrences(of: "\u{202F}", with: "\u{A0}") }
+
+    /// Its length stands beside its sound.
     static func dictation(_ entry: HistoryEntry) -> String {
         var parts = [when(entry.date)]
-        if let seconds = entry.durationSeconds, seconds >= 1 { parts.append(RecordingTime.brief(seconds.rounded())) }
         if let app = entry.appName, !app.isEmpty { parts.append(app) }
         return parts.joined(separator: " · ")
     }
@@ -41,21 +44,22 @@ enum SaidLine {
 
 // MARK: - The same words another way
 
-/// How a dictation is read.
+/// How a dictation is read: as it was said, or as something that was made of it.
 enum SaidTab: Hashable {
     case said
     case shape(ShapeRecipe)
-
-    /// More than this many words can be read another way.
-    static let words = 25
+    /// In another language, by its code.
+    case language(String)
 
     init(_ recipe: ShapeRecipe?) { self = recipe.map { .shape($0) } ?? .said }
 
-    var recipe: ShapeRecipe? {
-        if case let .shape(recipe) = self { recipe } else { nil }
+    var title: String {
+        switch self {
+        case .said: L10n.mac("Original")
+        case let .shape(recipe): Self.name(recipe)
+        case let .language(code): OfflineTranslationLanguage(code: code).displayName
+        }
     }
-
-    var title: String { recipe.map(Self.name) ?? L10n.mac("Original") }
 
     static func name(_ recipe: ShapeRecipe) -> String {
         switch recipe {
@@ -69,19 +73,18 @@ enum SaidTab: Hashable {
         }
     }
 
-    /// The tabs over a dictation, none over a short one. One that has a shape
-    /// keeps them, or there would be no way back to the words. The shapes that
-    /// few people ask for wait in the menu beside them, and the one that is
-    /// shown has a tab like any other.
-    static func offered(for text: String, shaped: ShapeRecipe?, hasLanguageModel: Bool) -> [SaidTab] {
-        guard shaped != nil || isLong(text) else { return [] }
-        let shapes = ShapeRecipe.offered(withLanguageModel: hasLanguageModel).filter { isOften($0) || $0 == shaped }
-        return [.said] + shapes.map { .shape($0) }
+    /// The ways to read it that are there now. While nothing was made of it there is nothing to
+    /// choose, and so no tab.
+    static func made(_ versions: [ShapedRamble], translation: String?) -> [SaidTab] {
+        var tabs: [SaidTab] = versions.compactMap(\.recipe).map { .shape($0) }
+        if let translation { tabs.append(.language(translation)) }
+        return tabs.isEmpty ? [] : [.said] + tabs
     }
 
-    /// The shapes that have no tab.
-    static func more(shaped: ShapeRecipe?, hasLanguageModel: Bool) -> [ShapeRecipe] {
-        ShapeRecipe.offered(withLanguageModel: hasLanguageModel).filter { !isOften($0) && $0 != shaped }
+    /// What Rewrite offers: what people ask for first, and under it the rest.
+    static func offered(hasLanguageModel: Bool) -> (first: [ShapeRecipe], rest: [ShapeRecipe]) {
+        let all = ShapeRecipe.offered(withLanguageModel: hasLanguageModel)
+        return (all.filter(isOften), all.filter { !isOften($0) })
     }
 
     private static func isOften(_ recipe: ShapeRecipe) -> Bool {
@@ -90,10 +93,20 @@ enum SaidTab: Hashable {
         case .actionItems, .spec, .post, .custom: false
         }
     }
+}
 
-    static func isLong(_ text: String) -> Bool {
-        text.split(maxSplits: words, whereSeparator: \.isWhitespace).count > words
+/// What was made of a dictation while its page is open. The app keeps only the one that is read,
+/// and with these a tab leads back to the others at once.
+struct SaidVersions: Equatable {
+    private(set) var all: [ShapedRamble] = []
+
+    mutating func keep(_ made: ShapedRamble?) {
+        guard let made, let recipe = made.recipe else { return }
+        if let at = all.firstIndex(where: { $0.recipe == recipe }) { all[at] = made } else { all.append(made) }
     }
+
+    /// A word was corrected since: what was made before still has the wrong one.
+    func of(_ text: String) -> [ShapedRamble] { all.filter { $0.original == text } }
 }
 
 /// The name of a recording while it is written.
@@ -310,6 +323,10 @@ struct Talk: Equatable {
     /// The column beside the words: 76 points, and wider for a longer name.
     static func column(for letters: Int) -> CGFloat { min(140, max(76, CGFloat(letters) * 8 + 4)) }
 
+    /// Where the words begin, on every view of a recording: who and when stand before them. A note
+    /// has nothing there.
+    func side(isNote: Bool) -> CGFloat { isNote ? 0 : max(80, names) + 16 }
+
     static func people(in utterances: [MeetingUtterance]) -> Int? {
         let voices = Set(utterances.compactMap(\.speakerID)).count
         guard voices > 0 else { return nil }
@@ -371,41 +388,30 @@ struct SaidMoment: Identifiable, Equatable {
 
 // MARK: - The line of a voice
 
-/// How the bars of a voice stand across the foot of a page.
-///
-/// A `ReedLine` is made for a small line. Here the same one is drawn many
-/// times larger, so its bars are as strong as they are tall.
+/// How the bars of a voice stand in the dock of a page. A `ReedLine` says how tall each of them
+/// is. However long the sound was, its line fills its room.
 struct LineMeasure: Equatable {
-    static let height: CGFloat = 92
-    /// Room after the last bar.
-    static let tail: CGFloat = 24
-    /// Between two reeds before the line is made larger: at this distance they
-    /// are as thick for their gap as in the design.
-    private static let gap: CGFloat = 3.9
-    /// Reeds closer than this are no longer told apart.
+    static let height: CGFloat = 20
+    /// How thick a bar is.
+    static let bar: CGFloat = 2
+    /// How many parts of a sound are measured: as many as the widest dock has room for.
+    static let across = 100
+    /// From one bar to the next, at the least.
     private static let closest: CGFloat = 5
-    /// Reeds in the line of a recording, which goes across the page however
-    /// long the recording is.
-    static let across = 170
 
     let count: Int
-    let scale: CGFloat
-    let width: CGFloat
+    /// From one bar to the next.
+    let gap: CGFloat
 
-    /// A few seconds are a short line and not a wide one of thick reeds, so
-    /// there is a widest gap as well.
-    init(parts: Int, room: CGFloat, fills: Bool) {
-        let room = max(1, room)
-        count = max(1, min(parts, max(ReedLine.short, Int(room / Self.closest))))
-        let gap = min(fills ? 14 : 9, room / CGFloat(count))
-        scale = gap / Self.gap
-        width = gap * CGFloat(count)
+    init(parts: Int, room: CGFloat) {
+        let parts = max(1, parts), room = max(1, room)
+        count = min(parts, max(ReedLine.short, Int(room / Self.closest)))
+        gap = room / CGFloat(count)
     }
 
     func line(of wind: [UInt8]) -> ReedLine {
         ReedLine(
-            wind: wind, room: (Double(count) + 0.5) * Double(Self.gap),
-            height: Double(Self.height / scale), gap: Double(Self.gap)
+            wind: wind, room: (Double(count) + 0.5) * Double(gap), height: Double(Self.height), gap: Double(gap)
         )
     }
 }
@@ -413,7 +419,7 @@ struct LineMeasure: Equatable {
 /// Where the voice is while it plays.
 enum VoicePlace {
     /// The part that has been heard, 0 to 1. `nil` at rest: before the start
-    /// and after the end the line is whole.
+    /// and after the end nothing of the line is in ink.
     static func heard(_ position: TimeInterval, of length: TimeInterval, isPlaying: Bool) -> Double? {
         guard length > 0, isPlaying || (position > 0 && position < length - 0.05) else { return nil }
         return min(1, max(0, position / length))

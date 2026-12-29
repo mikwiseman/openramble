@@ -48,12 +48,10 @@ final class ScreenReaderTests: XCTestCase {
         )
         let model = try await open()
 
-        for (id, what, count) in [
-            (short, "a short dictation", 1), (long, "a long one: beside Copy and beside the tabs", 2), (recording.id, "a recording", 1),
-        ] {
+        for (id, what) in [(short, "a short dictation"), (long, "a long one"), (recording.id, "a recording")] {
             model.open(id)
-            try await wait("the menus on the page of \(what)") {
-                self.found().filter { $0.role == kAXMenuButtonRole && $0.name == L10n.tr("More") }.count == count
+            try await wait("one menu on the page of \(what)") {
+                self.found().filter { $0.role == kAXMenuButtonRole && $0.name == L10n.tr("More") }.count == 1
             }
         }
     }
