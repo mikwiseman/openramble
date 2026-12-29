@@ -321,6 +321,8 @@ final class FakePasteboard: DictationPasteboard, @unchecked Sendable {
         }
     }
 
+    func stillHolds(_ transaction: PasteboardTransaction) -> Bool { true }
+
     func restore(_ transaction: PasteboardTransaction) throws {
         log.record("restore")
         lock.lock()
@@ -870,6 +872,9 @@ final class AppHarness {
         state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
         state.otherMicrophoneProbe = { false }
         state.isOverFullScreenTalk = { false }
+        // Everybody on a MacBook is offered the lip reader now. Whether the suite runs on one
+        // must not matter, so a test that is about a MacBook says so.
+        state.voicePack.isMacBook = false
         state.doubtsItsModel = false
         // No page of a test reaches the tester's Downloads or browser.
         state.pagesFolder = root

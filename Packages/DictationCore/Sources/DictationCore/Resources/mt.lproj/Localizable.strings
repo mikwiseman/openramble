@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS jistaqsik l-ewwel darba li tirreġistra.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ h";
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "“%2$@” diġà juża %1$@.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Preview tal-kamera mhux disponibbli";
 "Cancel" = "Ikkanċella";
 "Check that your display and selected devices are available, then try again." = "Iċċekkja li l-iskrin u l-apparati magħżula huma disponibbli, imbagħad erġa' pprova.";
-"Checking every file against its checksum." = "Qed jiġi ċċekkjat kull fajl mal-checksum tiegħu.";
+"Making sure that everything arrived." = "Qed niċċekkjaw li wasal kollox.";
 "Command line" = "Linja tal-kmand";
 "Connect a display, then try again." = "Qabbad skrin, imbagħad erġa' pprova.";
 "Continue" = "Kompli";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Id-dizzjunarju ma setax jiġi esportat: %@";
 "The dictionary file couldn't be read." = "Il-fajl tad-dizzjunarju ma setax jinqara.";
 "The dictionary wasn't saved: %@" = "Id-dizzjunarju ma ġiex issejvjat: %@";
-"The download didn't match its checksums: %@" = "It-tniżżil ma qabilx mal-checksums tiegħu: %@";
+"The download arrived damaged. Try again." = "It-tniżżila waslet bil-ħsara. Erġa’ pprova.";
 "The export was cancelled." = "L-esportazzjoni ġiet ikkanċellata.";
 "The file couldn't be opened." = "Il-fajl ma setax jinfetaħ.";
 "The key you hold down while dictating" = "It-tasta li żżomm magħfusa waqt li tiddetta";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Il-mikrofonu waqaf (%@).";
 "The microphone stopped responding: %@" = "Il-mikrofonu waqaf iwieġeb: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Il-mikrofonu li għażilt mhux imqabbad. Id-dettatura qed tuża d-default tas-sistema.";
-"The model didn't load. An explicit repair will redownload " = "Il-mudell ma tgħabbiex. Tiswija espliċita terġa' tniżżel ";
+"The speech model didn’t start. Download it again: %@ MB." = "Il-mudell tat-taħdit ma bediex. Erġa’ niżżlu: %@ MB.";
 "The model's file list is corrupted: %@" = "Il-lista tal-fajls tal-mudell għandha ħsara: %@";
 "The other side is being captured." = "In-naħa l-oħra qed tiġi rreġistrata.";
 "The other side is not being captured." = "In-naħa l-oħra mhix qed tiġi rreġistrata.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Ir-reġistrazzjoni ma setgħetx tinżamm.";
 " The recording is kept on this Mac for a few days" = " Ir-reġistrazzjoni tinżamm fuq dan il-Mac għal ftit jiem";
 "Too short. Hold the key a little longer." = "Qasira wisq. Żomm il-buttuna magħfusa ftit iktar.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Il-mikrofonu ma rreġistra xejn. Iċċekkja li l-apparat tal-input it-tajjeb huwa magħżul u mhux imsikket.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Il-mikrofonu ma rreġistra xejn. Iċċekkja li l-mikrofonu t-tajjeb huwa magħżul u mhux imsikket.";
 "The speech model is still getting ready. This dictation was kept." = "Il-mudell tad-diskors għadu qed jitħejja. Din id-dettatura nżammet.";
 "Transcribing took too long and was stopped." = "It-traskrizzjoni damet wisq u twaqqfet.";
 "Nothing was recognized, so nothing was inserted." = "Ma ngħaraf xejn, għalhekk ma ddaħħal xejn.";
@@ -493,7 +492,7 @@
 "Words" = "Kliem";
 "Delete word “%@”" = "Ħassar il-kelma “%@”";
 "Remove variant “%@”" = "Neħħi l-varjant “%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Test biss — jibdel it-tqabbil eżatt mingħajr ma jiggwida r-rikonoxximent tad-diskors";
+"Changes only how it is written, not what Ramble hears" = "Ibiddel biss kif jinkiteb, mhux dak li jisma’ Ramble";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Il-fajl magħżul ma setax jinfetaħ.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "L-abbozz kien vojt u tneħħa.";
 "There is no recent dictation to continue." = "M'hemmx dettatura riċenti x'tkompli.";
 "Moment marked at %@." = "Il-mument immarkat: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble irkupra reġistrazzjonijiet mhux mitmuma wara sessjoni interrotta: %@. Iftaħ “Reġistrazzjonijiet irkuprati” mill-menu biex tisma' jew tħassar l-awdjo; dan jinżamm għal sebat ijiem biss.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble irkupra reġistrazzjonijiet mhux mitmuma wara sessjoni interrotta: %@. Iftaħ “Reġistrazzjonijiet irkuprati” mill-menu biex tisma' jew tħassar l-awdjo; dan jinżamm għal sebat ijiem biss.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Id-dettaturi maqtugħa huma fis-sod. Issibhom għal sebat ijiem fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "It-traduzzjoni ssir fuq dan il-Mac. Niżżel il-lingwi darba minn System Settings → General → Language & Region.";
 "Translation needs macOS 15 or later." = "It-traduzzjoni teħtieġ macOS 15 jew aktar ġdid.";
 "Download this language first in System Settings → General → Language & Region." = "L-ewwel niżżel din il-lingwa minn System Settings → General → Language & Region.";
@@ -858,7 +856,7 @@
 "Later" = "Aktar tard";
 "Now the same, whispered. It takes about 12 seconds." = "Issa l-istess ħaġa, bit-tpespis. Dan jieħu madwar 12-il sekonda.";
 "Your voice is saved. You can add your whisper later in Settings." = "Il-vuċi tiegħek ġiet salvata. Tista’ żżid it-tpespis tiegħek aktar tard fl-Issettjar.";
-"Your whisper isn’t taught yet." = "It-tpespis tiegħek għadu mhux mgħallem.";
+"Whispers work better beside others once Ramble knows yours." = "Ħdejn l-oħrajn, it-tfesfis jaħdem aħjar meta Ramble ikun jaf tiegħek.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble għadu ma jagħrafx it-tpespis tiegħek. Ir-reġistrazzjoni tiegħek tinsab fl-Istorja.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble jista' jitgħallem it-tpespis tiegħek minn din ir-reġistrazzjoni. Kollox jibqa' fuq dan il-Mac.";
 "Learn it from this one" = "Tgħallmu minn din";

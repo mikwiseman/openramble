@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " Το macOS ζητά άδεια την πρώτη φορά που κάνετε εγγραφή.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ ώ.";
 "%@ h %@ min" = "%@ ώ. %@ λεπ.";
 "%@ is already %@." = "Το %@ χρησιμοποιείται ήδη για %@.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Η προεπισκόπηση κάμερας δεν είναι διαθέσιμη";
 "Cancel" = "Ακύρωση";
 "Check that your display and selected devices are available, then try again." = "Βεβαιωθείτε ότι η οθόνη και οι επιλεγμένες συσκευές είναι διαθέσιμες και δοκιμάστε ξανά.";
-"Checking every file against its checksum." = "Επαλήθευση κάθε αρχείου με το άθροισμα ελέγχου του.";
+"Making sure that everything arrived." = "Γίνεται έλεγχος ότι έφτασαν όλα.";
 "Command line" = "Γραμμή εντολών";
 "Connect a display, then try again." = "Συνδέστε μια οθόνη και δοκιμάστε ξανά.";
 "Continue" = "Συνέχεια";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Δεν ήταν δυνατή η εξαγωγή του λεξικού: %@";
 "The dictionary file couldn't be read." = "Δεν ήταν δυνατή η ανάγνωση του αρχείου λεξικού.";
 "The dictionary wasn't saved: %@" = "Το λεξικό δεν αποθηκεύτηκε: %@";
-"The download didn't match its checksums: %@" = "Η λήψη δεν ταιριάζει με τα αθροίσματα ελέγχου της: %@";
+"The download arrived damaged. Try again." = "Η λήψη έφτασε κατεστραμμένη. Δοκιμάστε ξανά.";
 "The export was cancelled." = "Η εξαγωγή ακυρώθηκε.";
 "The file couldn't be opened." = "Δεν ήταν δυνατό το άνοιγμα του αρχείου.";
 "The key you hold down while dictating" = "Το πλήκτρο που κρατάτε πατημένο κατά την υπαγόρευση";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Το μικρόφωνο σταμάτησε (%@).";
 "The microphone stopped responding: %@" = "Το μικρόφωνο σταμάτησε να αποκρίνεται: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Το μικρόφωνο που επιλέξατε δεν είναι συνδεδεμένο. Η υπαγόρευση χρησιμοποιεί την προεπιλογή συστήματος.";
-"The model didn't load. An explicit repair will redownload " = "Το μοντέλο δεν φορτώθηκε. Μια επιδιόρθωση θα κάνει ξανά λήψη ";
+"The speech model didn’t start. Download it again: %@ MB." = "Το μοντέλο ομιλίας δεν ξεκίνησε. Κάντε ξανά λήψη του: %@ MB.";
 "The model's file list is corrupted: %@" = "Η λίστα αρχείων του μοντέλου είναι κατεστραμμένη: %@";
 "The other side is being captured." = "Οι συνομιλητές καταγράφονται.";
 "The other side is not being captured." = "Οι συνομιλητές δεν καταγράφονται.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Δεν ήταν δυνατή η διατήρηση της εγγραφής.";
 " The recording is kept on this Mac for a few days" = " Η εγγραφή διατηρείται σε αυτό το Mac για λίγες ημέρες";
 "Too short. Hold the key a little longer." = "Πολύ σύντομο. Κρατήστε το πλήκτρο πατημένο λίγο ακόμα.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Το μικρόφωνο δεν κατέγραψε τίποτα. Βεβαιωθείτε ότι έχει επιλεγεί η σωστή συσκευή εισόδου και ότι δεν είναι σε σίγαση.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Το μικρόφωνο δεν κατέγραψε τίποτα. Βεβαιωθείτε ότι έχει επιλεγεί το σωστό μικρόφωνο και ότι δεν είναι σε σίγαση.";
 "The speech model is still getting ready. This dictation was kept." = "Το μοντέλο ομιλίας προετοιμάζεται ακόμη. Αυτή η υπαγόρευση κρατήθηκε.";
 "Transcribing took too long and was stopped." = "Η απομαγνητοφώνηση άργησε πολύ και σταμάτησε.";
 "Nothing was recognized, so nothing was inserted." = "Δεν αναγνωρίστηκε τίποτα, οπότε δεν εισήχθη τίποτα.";
@@ -493,7 +492,7 @@
 "Words" = "Λέξεις";
 "Delete word “%@”" = "Διαγραφή λέξης «%@»";
 "Remove variant “%@”" = "Αφαίρεση παραλλαγής «%@»";
-"Text only — replaces exact matches without guiding speech recognition" = "Μόνο κείμενο — αντικαθιστά ακριβείς αντιστοιχίες χωρίς να καθοδηγεί την αναγνώριση ομιλίας";
+"Changes only how it is written, not what Ramble hears" = "Αλλάζει μόνο πώς γράφεται, όχι τι ακούει το Ramble";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Δεν ήταν δυνατό το άνοιγμα του επιλεγμένου αρχείου.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Το προσχέδιο ήταν κενό και διαγράφηκε.";
 "There is no recent dictation to continue." = "Δεν υπάρχει πρόσφατη υπαγόρευση για συνέχεια.";
 "Moment marked at %@." = "Η στιγμή σημειώθηκε: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ημιτελείς εγγραφές που ανακτήθηκαν μετά από διακοπή: %@. Ανοίξτε τις «Ανακτημένες εγγραφές» από το μενού για να ακούσετε ή να διαγράψετε τον ήχο. Διατηρούνται έως επτά ημέρες.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ημιτελείς εγγραφές που ανακτήθηκαν μετά από διακοπή: %@. Ανοίξτε τις «Ανακτημένες εγγραφές» από το μενού για να ακούσετε ή να διαγράψετε τον ήχο. Διατηρούνται έως επτά ημέρες.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Οι υπαγορεύσεις που διακόπηκαν είναι ασφαλείς. Θα τις βρίσκετε για επτά ημέρες στο μενού, στις «Ανακτημένες εγγραφές».";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Η μετάφραση γίνεται σε αυτό το Mac. Κατεβάστε τις γλώσσες μία φορά από: Ρυθμίσεις συστήματος → Γενικά → Γλώσσα και περιοχή.";
 "Translation needs macOS 15 or later." = "Η μετάφραση απαιτεί macOS 15 ή νεότερο.";
 "Download this language first in System Settings → General → Language & Region." = "Κατεβάστε πρώτα αυτή τη γλώσσα από: Ρυθμίσεις συστήματος → Γενικά → Γλώσσα και περιοχή.";
@@ -858,7 +856,7 @@
 "Later" = "Αργότερα";
 "Now the same, whispered. It takes about 12 seconds." = "Τώρα το ίδιο, ψιθυριστά. Θα πάρει περίπου 12 δευτερόλεπτα.";
 "Your voice is saved. You can add your whisper later in Settings." = "Η φωνή σας αποθηκεύτηκε. Μπορείτε να προσθέσετε τον ψίθυρό σας αργότερα στις Ρυθμίσεις.";
-"Your whisper isn’t taught yet." = "Ο ψίθυρός σας δεν έχει διδαχθεί ακόμη.";
+"Whispers work better beside others once Ramble knows yours." = "Δίπλα σε άλλους ο ψίθυρος λειτουργεί καλύτερα όταν το Ramble γνωρίζει τον δικό σας.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Το Ramble δεν γνωρίζει ακόμη τον ψίθυρό σας. Η εγγραφή σας βρίσκεται στο Ιστορικό.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Το Ramble μπορεί να μάθει τον ψίθυρό σας από αυτή την εγγραφή. Όλα μένουν σε αυτό το Mac.";
 "Learn it from this one" = "Μάθε τον από αυτήν";

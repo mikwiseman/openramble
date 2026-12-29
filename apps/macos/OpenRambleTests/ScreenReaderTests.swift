@@ -519,9 +519,9 @@ final class ScreenReaderTests: XCTestCase {
         harness.monitor.onPress?()
         try await wait("it listens") { state.dictationState == .listening }
         harness.monitor.onRelease?()
+        // The page says it by itself: a try is in no History a message could lead to.
         try await wait("what happened") {
-            guard state.dictationState == .idle, let notice = state.lastNotice, notice.wordsDidNotLand else { return false }
-            return self.axStrings().contains(WelcomeTrialRules.missed(notice))
+            state.dictationState == .idle && self.axStrings().contains(WelcomeTrialRules.noWords)
         }
         XCTAssertEqual(model.welcomeTrialText, "")
 

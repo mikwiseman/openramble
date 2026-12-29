@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS lūgs atļauju, kad ierakstīsiet pirmo reizi.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ h";
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "%@ jau piešķirts: „%@”.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Kameras priekšskatījums nav pieejams";
 "Cancel" = "Atcelt";
 "Check that your display and selected devices are available, then try again." = "Pārbaudiet, vai displejs un atlasītās ierīces ir pieejamas, un mēģiniet vēlreiz.";
-"Checking every file against its checksum." = "Katrs fails tiek salīdzināts ar tā kontrolsummu.";
+"Making sure that everything arrived." = "Tiek pārbaudīts, vai viss ir saņemts.";
 "Command line" = "Komandrinda";
 "Connect a display, then try again." = "Pievienojiet displeju un mēģiniet vēlreiz.";
 "Continue" = "Turpināt";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Vārdnīcu neizdevās eksportēt: %@";
 "The dictionary file couldn't be read." = "Vārdnīcas failu neizdevās nolasīt.";
 "The dictionary wasn't saved: %@" = "Vārdnīca netika saglabāta: %@";
-"The download didn't match its checksums: %@" = "Lejupielāde neatbilst kontrolsummām: %@";
+"The download arrived damaged. Try again." = "Lejupielādētais ir bojāts. Mēģiniet vēlreiz.";
 "The export was cancelled." = "Eksportēšana atcelta.";
 "The file couldn't be opened." = "Failu neizdevās atvērt.";
 "The key you hold down while dictating" = "Taustiņš, ko turat nospiestu diktēšanas laikā";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Mikrofons apstājās (%@).";
 "The microphone stopped responding: %@" = "Mikrofons pārstāja reaģēt: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Izvēlētais mikrofons nav pievienots. Diktēšanai tiek izmantots sistēmas noklusējuma mikrofons.";
-"The model didn't load. An explicit repair will redownload " = "Modelis netika ielādēts. Labošanai būs atkārtoti jālejupielādē ";
+"The speech model didn’t start. Download it again: %@ MB." = "Runas modelis nesāka darboties. Lejupielādējiet to vēlreiz: %@ MB.";
 "The model's file list is corrupted: %@" = "Modeļa failu saraksts ir bojāts: %@";
 "The other side is being captured." = "Sarunbiedri tiek ierakstīti.";
 "The other side is not being captured." = "Sarunbiedri netiek ierakstīti.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Ierakstu neizdevās saglabāt.";
 " The recording is kept on this Mac for a few days" = " Ieraksts dažas dienas tiek glabāts šajā Mac";
 "Too short. Hold the key a little longer." = "Par īsu. Turiet taustiņu nospiestu mazliet ilgāk.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofons neko neierakstīja. Pārbaudiet, vai ir atlasīta pareizā ievades ierīce un tai nav izslēgta skaņa.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofons neko neierakstīja. Pārbaudiet, vai ir izvēlēts pareizais mikrofons un tas nav izslēgts.";
 "The speech model is still getting ready. This dictation was kept." = "Runas modelis vēl gatavojas. Šis diktāts ir saglabāts.";
 "Transcribing took too long and was stopped." = "Atpazīšana aizņēma pārāk ilgu laiku un tika apturēta.";
 "Nothing was recognized, so nothing was inserted." = "Nekas netika atpazīts, tāpēc nekas netika ievietots.";
@@ -493,7 +492,7 @@
 "Words" = "Vārdi";
 "Delete word “%@”" = "Dzēst vārdu „%@”";
 "Remove variant “%@”" = "Noņemt variantu „%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Tikai teksts — aizstāj precīzas sakritības, neietekmējot runas atpazīšanu";
+"Changes only how it is written, not what Ramble hears" = "Maina tikai rakstību, nevis to, ko Ramble dzird";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Neizdevās atvērt atlasīto failu.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Melnraksts bija tukšs un tika noņemts.";
 "There is no recent dictation to continue." = "Nav nesena diktāta, ko turpināt.";
 "Moment marked at %@." = "Brīdis atzīmēts: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Pēc pārtrauktas sesijas Ramble atkopa nepabeigtus ierakstus: %@. Izvēlnē atveriet „Atkoptie ieraksti”, lai noklausītos vai izdzēstu audio. Tas tiek glabāts ne ilgāk par septiņām dienām.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Pēc pārtrauktas sesijas Ramble atkopa nepabeigtus ierakstus: %@. Izvēlnē atveriet „Atkoptie ieraksti”, lai noklausītos vai izdzēstu audio. Tas tiek glabāts ne ilgāk par septiņām dienām.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Pārtrauktie diktāti ir drošībā. Septiņas dienas tos atradīsiet izvēlnē pie „Atkoptie ieraksti”.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Tulkošana notiek šajā Mac. Lejupielādējiet valodas vienreiz: System Settings → General → Language & Region.";
 "Translation needs macOS 15 or later." = "Tulkošanai nepieciešama macOS 15 vai jaunāka versija.";
 "Download this language first in System Settings → General → Language & Region." = "Vispirms lejupielādējiet šo valodu: System Settings → General → Language & Region.";
@@ -858,7 +856,7 @@
 "Later" = "Vēlāk";
 "Now the same, whispered. It takes about 12 seconds." = "Tagad to pašu, čukstot. Tas aizņems apmēram 12 sekundes.";
 "Your voice is saved. You can add your whisper later in Settings." = "Jūsu balss ir saglabāta. Savus čukstus varat pievienot vēlāk iestatījumos.";
-"Your whisper isn’t taught yet." = "Jūsu čuksti vēl nav iemācīti.";
+"Whispers work better beside others once Ramble knows yours." = "Blakus citiem čuksti darbojas labāk, kad Ramble pazīst jūsējos.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble vēl nepazīst jūsu čukstus. Jūsu ieraksts ir Vēsturē.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble var iemācīties jūsu čukstus no šī ieraksta. Viss paliek šajā Mac.";
 "Learn it from this one" = "Iemācīties no šī ieraksta";

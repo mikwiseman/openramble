@@ -862,7 +862,14 @@ public final class AppState {
     /// What the Hebrew model's button downloads.
     public private(set) var hebrewModelMegabytes = 0
     /// Optional 14 MB CoreML speaker diarization bundle state.
-    public private(set) var diarizationModelState: ModelState = .notInstalled { didSet { tellMicrophonesOfTheVoice() } }
+    public private(set) var diarizationModelState: ModelState = .notInstalled {
+        didSet {
+            tellMicrophonesOfTheVoice()
+            tellWaitingVoicesApart()
+        }
+    }
+    /// Somebody wants the voices in it told apart, and what that takes is on its way.
+    public private(set) var recordingWaitingForVoices: UUID?
     public var isDiarizationModelAvailable: Bool { diarizationStore != nil }
     public private(set) var diarizationModelMegabytes = 0
     public private(set) var currentModelID = (try? ModelManifest.bundled().modelID) ?? "openramble-voice-v5-gguf"
@@ -1048,14 +1055,9 @@ public final class AppState {
     private var restoredTake: TakeSaveNotice?
     /// Each of these blocks is the only copy of its words. Newest first on screen.
     private var unsavedHolds: [(waiting: WaitingWords, file: RecordingDisposition?)] = []
-    /// Words put off that no History has. The menu keeps a row for them until they are
-    /// pasted, copied or deleted.
-    private(set) var wordsKeptOnlyHere: String? {
-        didSet {
-            if wordsKeptOnlyHere == nil { wordsKeptOnlyHereFromDeletedTake = false }
-        }
-    }
-    @ObservationIgnored private var wordsKeptOnlyHereFromDeletedTake = false
+    /// Words put off that no History has, the last put off first. The menu's row offers them
+    /// one after the other until they are pasted, copied or deleted.
+    private(set) var wordsKeptOnlyHere: [(words: String, fromDeletedTake: Bool)] = []
     /// Everything was deleted while the words of this take were on their way.
     @ObservationIgnored private(set) var isRunningTakeDeleted = false
     /// Correlates a running `openramble listen` request with the session it started.
@@ -2371,6 +2373,11 @@ public final class AppState {
     /// Allow can end a pending press between two taps. The second one still
     /// writes where the first one was made.
     @ObservationIgnored private var firstTapDestination: (() -> TargetApplication?)?
+    /// The take that the last press of the dictation key began, if it began one.
+    @ObservationIgnored private var keyTake: DictationSessionID?
+    /// Only the take begun last can still be open. When a mouse button began it,
+    /// the key's release and its shortcuts are not about it.
+    private var keyBeganLastTake: Bool { keyTake != nil && keyTake == controller?.lastAdmission }
 
     var gameCaptureActive: Bool {
         pendingGamePress != nil || dictationState != .idle || meetingState != .idle
@@ -3378,7 +3385,6 @@ public final class AppState {
                     )
                 }
             }
-            controller.onBlankTake = { [weak self] in self?.diagnostics.record(.takeLeftBlank, whisper: $0) }
             if let transcriber {
                 controller.readWithoutVoiceLock = { [weak self] samples in
                     let own = try? await transcriber.transcribeTimed(
@@ -3684,13 +3690,14 @@ public final class AppState {
                 self.finishRambleSessionTracking(sessionID: finished.session.rawValue)
 
                 if text.isEmpty { self.emptyTake = EmptyTake(finished) }
-                if self.cancelledContinuingSessions.contains(finished.session) || self.isPractice(finished.session) {
-                    return true
-                }
+                if self.cancelledContinuingSessions.contains(finished.session) { return true }
 
-                if let whisper = finished.heldWhisper {
+                // One that is only tried teaches as well as any other, but not the one beside
+                // the two people whom the Mac plays for the lips.
+                if let whisper = finished.heldWhisper, !self.isPadAsking {
                     self.keepWhisperToLearn(whisper, of: finished.session, on: microphone)
                 }
+                if self.isPractice(finished.session) { return true }
 
                 // Nothing heard while the lock was on counts as left out too:
                 // a second look may find words, and they may be somebody else's.
@@ -3728,7 +3735,7 @@ public final class AppState {
                         message: L10n.mac("Your voice wasn’t heard. The recording stays only until you quit Ramble."),
                         wordsDidNotLand: true
                     )
-                    let notice = self.explainSilence(usual, isDeadSilent: false) ?? usual
+                    let notice = self.explainSilence(usual, .other) ?? usual
                     if self.dictationState == .idle {
                         self.notify(notice)
                     } else if !isLate {
@@ -3838,8 +3845,8 @@ public final class AppState {
                 self?.takeEndingNotice(notice) ?? notice
             }
             controller.isOnlyTried = { [weak self] in self?.isPractice($0) == true }
-            controller.explainSilence = { [weak self] usual, isDeadSilent in
-                self?.explainSilence(usual, isDeadSilent: isDeadSilent)
+            controller.explainSilence = { [weak self] usual, unheard in
+                self?.explainSilence(usual, unheard)
             }
             // Resolved again as the take ends, by the rule its key-down used.
             controller.microphoneName = { [weak self] in
@@ -4123,15 +4130,9 @@ public final class AppState {
         notify(
             DictationNotice(
                 kind: .warning,
-                message: result.newlyImportedCount == 1
-                    ? L10n.tr(
-                        "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
-                        String(describing: result.newlyImportedCount)
-                    )
-                    : L10n.tr(
-                        "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
-                        String(describing: result.newlyImportedCount)
-                    )
+                message: L10n.tr(
+                    "Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings."
+                )
             )
         )
     }
@@ -4982,6 +4983,7 @@ public final class AppState {
     public var canClearHistory: Bool {
         historyClearFailed || !history.isEmpty || !pendingRecoveryDrafts.isEmpty
             || lastTakeText != nil || !unseenWaitingWords.takes.isEmpty || waitingWords != nil || !unsavedHolds.isEmpty
+            || !wordsKeptOnlyHere.isEmpty
             || justDeleted != nil || isRecoveryOperationActive
             || recoveredRecordingCount > 0 || controller?.hasStoppedTakes == true
             || historyStore?.holdsMoreThanItsList == true
@@ -5155,6 +5157,11 @@ public final class AppState {
         pastingEntryID = nil
         dictationState = .idle
         showUnseenWaitingWords()
+        // Without the menu's icon the shortcut is the only way to the other words put off.
+        if landed, !presence.showsMenuBarIcon, waitingWords == nil, let kept = wordsKeptOnlyHere.first {
+            recoveredText = kept.words
+            recoveredFromDeletedTake = kept.fromDeletedTake
+        }
         // Every other ending says what happened, and the press goes
         // with it, as it does after a dictation.
         if landed, let press, hotkeyMonitor.isKeyDown {
@@ -5170,7 +5177,7 @@ public final class AppState {
         controller?.releaseDeliveredWords()
         lastDictation = nil
         recoveredText = nil
-        wordsKeptOnlyHere = nil
+        wordsKeptOnlyHere = []
         earlierTakes = []
     }
 
@@ -5262,7 +5269,7 @@ public final class AppState {
         }
         do {
             try copyText(text)
-            if text == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+            wordsKeptOnlyHere.removeAll { $0.words == text }
             if recoveredFromDeletedTake, text == recoveredText { recoveredText = nil }
             notify(DictationNotice(kind: .info, message: L10n.tr("Copied to this Mac only.")))
         } catch {
@@ -5296,7 +5303,7 @@ public final class AppState {
         // While words wait, the take before them is still in the last slot, or the
         // one after them, and then the shortcut doesn't paste the ones that wait.
         if recoveredText != nil { add(newerTakeLanded ? recoveredText : lastDictation?.insertedText) }
-        add(wordsKeptOnlyHere)
+        wordsKeptOnlyHere.forEach { add($0.words) }
         earlierTakes.forEach { add($0.insertedText) }
         return takes
     }
@@ -5306,7 +5313,7 @@ public final class AppState {
     var menuTake: Int? {
         let takes = menuTakes.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         let waiting = waitingWords?.cause == .otherVoice && heldMenuTake == nil ? nil : waitingWords?.words
-        return [waiting, wordsKeptOnlyHere].lazy.compactMap { words in
+        return [waiting, wordsKeptOnlyHere.first?.words].lazy.compactMap { words in
             words.flatMap { takes.firstIndex(of: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
         }.first
     }
@@ -5378,7 +5385,7 @@ public final class AppState {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the dictation."), reason: .clipboard))
             return
         }
-        if waiting.words == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+        wordsKeptOnlyHere.removeAll { $0.words == waiting.words }
         if unseenWaitingWords.hasUnsaved {
             waitingWords = nil
             showUnseenWaitingWords()
@@ -5413,7 +5420,7 @@ public final class AppState {
             ? (waitingWords?.fromDeletedTake
                 ?? (recoveredText == words
                     ? recoveredFromDeletedTake
-                    : (wordsKeptOnlyHere == words && wordsKeptOnlyHereFromDeletedTake)))
+                    : wordsKeptOnlyHere.contains { $0.words == words && $0.fromDeletedTake }))
             : isRunningTakeDeleted
         if recoveredText != words || (keptNowhereElse == nil && pastingEntryID != recoveredEntryID) {
             recoveredText = words
@@ -5449,7 +5456,7 @@ public final class AppState {
             do {
                 try copyText(words)
                 waiting.isCopied = true
-                if words == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+                wordsKeptOnlyHere.removeAll { $0.words == words }
             } catch {
                 // The block still offers the words.
             }
@@ -5571,8 +5578,8 @@ public final class AppState {
         guard !waiting.isCopied else { return }
         let saved = waiting.hasHistoryCopy
         if !saved {
-            wordsKeptOnlyHere = waiting.words
-            wordsKeptOnlyHereFromDeletedTake = waiting.fromDeletedTake
+            wordsKeptOnlyHere.removeAll { $0.words == waiting.words }
+            wordsKeptOnlyHere.insert((waiting.words, waiting.fromDeletedTake), at: 0)
             guard !unseenWaitingWords.hasUnsaved else { return }
             // Without the menu's icon only the shortcut is left. It pastes them then, not the newer take.
             if !presence.showsMenuBarIcon, recoveredText == waiting.words { restoredTake = nil }
@@ -5680,7 +5687,7 @@ public final class AppState {
         let neverLanded = isLastTake && (recoveredText != nil || selection != nil)
         let waitingFile = unsaved ? unsavedHolds.last?.file : (neverLanded ? recoveredFile : nil)
         let fromDeletedTake = (isLastTake && (waitingWords?.fromDeletedTake == true || recoveredFromDeletedTake))
-            || (original == wordsKeptOnlyHere && wordsKeptOnlyHereFromDeletedTake)
+            || wordsKeptOnlyHere.contains { $0.words == original && $0.fromDeletedTake }
         if unsaved {
             pastingEntryID = nil
         } else {
@@ -5731,7 +5738,7 @@ public final class AppState {
                 }
                 guard generation == recoveryGeneration else { return }
                 landed = true
-                if original == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+                wordsKeptOnlyHere.removeAll { $0.words == original }
                 if let waitingFile {
                     self.controller?.retryLanded(waitingFile)
                     if self.recoveredFile === waitingFile { self.recoveredFile = nil }
@@ -5971,6 +5978,7 @@ public final class AppState {
         if pasteTask != nil { invalidatePendingPaste() }
         forgetKeyGestures()
         gameRunner?.interrupt()
+        stopVoiceLockTeaching()
         cancelLipCameraCapture()
     }
 
@@ -5995,15 +6003,17 @@ public final class AppState {
         macIsAsleep = true
         forgetKeyGestures()
         gameRunner?.interrupt()
+        stopVoiceLockTeaching()
         cancelLipCameraCapture()
         diagnostics.record(.systemSleeping)
         switch dictationState {
         case .listening:
             stopRecordingForSleep()
         case .preparing:
-            // A lock may have released the key already. Let that stop
-            // collect any sound the microphone opened with.
-            if controller?.takeBeingSaid != nil { controller?.cancel() }
+            // The microphone may have heard words before it said that it is
+            // open, so this is a stop and no cancel. A lock may have released
+            // the key already: that stop collects them.
+            if controller?.takeBeingSaid != nil { stopRecordingForSleep() }
         case .transcribing, .inserting:
             // The next take may be open already, with nobody left to end it.
             if controller?.isNextTakeOpen == true { stopRecordingForSleep() }
@@ -6528,6 +6538,7 @@ public final class AppState {
         hotkeyMonitor.onPress = { [weak self] in
             guard let self, self.sessionIsAvailable else { return }
             self.firstTapDestination = nil
+            self.keyTake = nil
             // Nothing before `begin`: the microphone start is where the first
             // word lives. A cold engine reloads once the take is listening.
             guard !self.isRecoveryOperationActive else {
@@ -6562,6 +6573,7 @@ public final class AppState {
                 self.keyCameUpOverWaitingWords()
                 return
             }
+            guard self.keyBeganLastTake else { return }
             self.controller?.stop(
                 releasedAt: self.hotkeyMonitor.releasedAt ?? .now, pressedAt: self.hotkeyMonitor.pressedAt
             )
@@ -6605,6 +6617,7 @@ public final class AppState {
             // What is being written now is the take before this press. "Send"
             // pressed right after a dictation must not delete it, only the
             // take that the press itself began.
+            guard self.keyBeganLastTake else { return }
             switch self.controller?.state {
             case .transcribing, .inserting: self.controller?.dropNextTake()
             default: self.controller?.cancel()
@@ -6645,12 +6658,14 @@ public final class AppState {
             return
         }
         syncStreamLongTakes()
+        let takeBefore = controller?.lastAdmission
         controller?.begin(
             handsFree: handsFree,
             isEnabled: isDictationReady,
             isModelReady: modelState.isReady,
             destination: destination
         )
+        if !hardware, controller?.lastAdmission != takeBefore { keyTake = controller?.lastAdmission }
     }
 
     /// Is it possible to start dictation; if not, say why.
@@ -9565,10 +9580,23 @@ public final class AppState {
             }
             diarizationModelState = await diarizationStore.currentState()
             isDiarizationStoreBusy = false
+            if recordingWaitingForVoices != nil, !diarizationModelState.isReady {
+                recordingWaitingForVoices = nil
+                if ![.notInstalled, .failed(.cancelled)].contains(diarizationModelState) {
+                    notify(DictationNotice(kind: .failure, message: L10n.mac("The download for telling voices apart failed")))
+                }
+            }
             if voiceLockEnabled {
                 warmVoiceLockModelIfNeeded()
             }
         }
+    }
+
+    /// The menu named the download with its size, so the click was for both.
+    private func tellWaitingVoicesApart() {
+        guard diarizationModelState.isReady, let id = recordingWaitingForVoices else { return }
+        recordingWaitingForVoices = nil
+        diarizeRecording(id)
     }
 
     public func cancelDiarizationModelInstall() {
@@ -9581,10 +9609,8 @@ public final class AppState {
     public func diarizeRecording(_ id: UUID) {
         guard diarizingRecordingID == nil, !areWordsComing(for: id) else { return }
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
-            notify(DictationNotice(
-                kind: .info,
-                message: L10n.mac("Ramble needs its speech model first. It is in Settings.")
-            ))
+            recordingWaitingForVoices = id
+            installDiarizationModel()
             return
         }
         guard let store = meetingStore,
@@ -9911,6 +9937,7 @@ public final class AppState {
             handsFree: press.handsFree, isEnabled: isDictationReady,
             isModelReady: modelState.isReady, destination: { press.target }
         )
+        if !press.hardware { keyTake = controller?.lastAdmission }
     }
 
     /// The question belongs to the app. A key may cancel the game while the
@@ -10213,6 +10240,8 @@ public final class AppState {
             let ring = VoiceLockTeachingRing()
             let input = self.preferredInputDeviceID
             let inputLevel = await Self.inputLevel(of: input)
+            // Stopped meanwhile: the microphone must not open any more.
+            guard !Task.isCancelled else { return }
             let source = MicrophoneAudioSource(preferredInputDeviceID: input)
             do {
                 try source.start(
@@ -10248,6 +10277,7 @@ public final class AppState {
 
                 let observation = ring.poll(at: Date(), lastActivity: &lastVoicedAt,
                                             minimumDBFS: self.voiceLockGate.minEnrollmentRMSDBFS)
+                if observation.gone { return self.stopVoiceLockTeaching() }
                 let level = observation.level
                 if observation.active, feedback == .silence { feedback = nil }
                 if observation.silent {
@@ -11064,8 +11094,10 @@ public final class AppState {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("The model didn't load. An explicit repair will redownload ")
-                            + L10n.tr("%@ MB.", String(describing: remainingDownloadMegabytes)),
+                        message: L10n.tr(
+                            "The speech model didn’t start. Download it again: %@ MB.",
+                            String(describing: remainingDownloadMegabytes)
+                        ),
                         reason: .modelLoad
                     )
                 )
@@ -11640,6 +11672,8 @@ final class VoiceLockTeachingRing: @unchecked Sendable {
     private var pending: [Float] = []
     private var currentLevel: Float = 0
     private var strongestNewRMS: Float = 0
+    private var hasNewBlock = false
+    private var lastBlockAt: Date?
 
     func append(_ samples: [Float]) {
         guard !samples.isEmpty else { return }
@@ -11650,6 +11684,7 @@ final class VoiceLockTeachingRing: @unchecked Sendable {
         lock.withLock {
             pending.append(contentsOf: samples)
             currentLevel = scaled
+            hasNewBlock = true
             if rms.isFinite { strongestNewRMS = max(strongestNewRMS, rms) }
         }
     }
@@ -11657,19 +11692,24 @@ final class VoiceLockTeachingRing: @unchecked Sendable {
     /// The pace bar shows the last block. A lesson may be quieter than the bar.
     /// Only clear on a pause if no fresh block reached this lesson's own input
     /// floor. The enrollment gate still judges the whole piece and its identity.
+    /// `gone`: not even silence comes, so the microphone was unplugged. One that
+    /// works sends blocks in a quiet room too.
     func poll(at now: Date, lastActivity: inout Date, minimumDBFS: Double)
-        -> (level: Float, active: Bool, silent: Bool) {
+        -> (level: Float, active: Bool, silent: Bool, gone: Bool) {
         let floor = Float(pow(10.0, minimumDBFS / 20))
         return lock.withLock {
             let active = strongestNewRMS >= floor
             strongestNewRMS = 0
             if active { lastActivity = now }
+            let lastBlock = hasNewBlock ? now : lastBlockAt ?? now
+            lastBlockAt = lastBlock
+            hasNewBlock = false
             let silent = now.timeIntervalSince(lastActivity) >= 6
             if silent {
                 pending.removeAll(keepingCapacity: true)
                 currentLevel = 0
             }
-            return (currentLevel, active, silent)
+            return (currentLevel, active, silent, now.timeIntervalSince(lastBlock) >= 6)
         }
     }
 

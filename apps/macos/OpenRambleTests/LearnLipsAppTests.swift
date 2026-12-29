@@ -477,11 +477,11 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertFalse(state.early.isOn)
         XCTAssertTrue(state.showsReadsMyLipsSetting, "on a MacBook everybody can have it")
         XCTAssertNil(state.lipReaderDownload, "off until somebody switches it on")
-        XCTAssertNil(state.lipReaderAlsoNeeds)
+        XCTAssertEqual(state.lipsHelp, .nothing)
 
         state.readsMyLips = true
         XCTAssertEqual(state.lipReaderDownload?.action, .download(megabytes: 1))
-        XCTAssertEqual(state.lipReaderAlsoNeeds, "Also needed: “More accurate English”, another 994 MB.")
+        XCTAssertEqual(state.lipsHelp, .download(megabytes: 994), "the better English is in it, so nobody is asked twice")
         XCTAssertFalse(state.checksWordsTwice)
         XCTAssertNil(state.lipReadingConfiguration().developerModelPath)
 
@@ -494,7 +494,7 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertFalse(models.appending(path: "PersonalLips").path.hasPrefix(
             URL(filePath: path).deletingLastPathComponent().path
         ), "a lesson isn't deleted together with the reader")
-        XCTAssertNil(state.lipReaderAlsoNeeds, "the row names the English model by itself now")
+        XCTAssertEqual(state.lipsHelp, .download(megabytes: 994), "a row that only says what is missing leads nowhere")
 
         for _ in 0..<1000 where !state.voicePack.asked.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
         state.voicePack.removeInstalled()

@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS će zatražiti dozvolu pri prvom snimanju.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ h";
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "%@ već služi za „%@”.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Pregled kamere nije dostupan";
 "Cancel" = "Odustani";
 "Check that your display and selected devices are available, then try again." = "Provjerite jesu li zaslon i odabrani uređaji dostupni pa pokušajte ponovno.";
-"Checking every file against its checksum." = "Svaka se datoteka provjerava prema kontrolnom zbroju.";
+"Making sure that everything arrived." = "Provjerava se je li sve stiglo.";
 "Command line" = "Naredbeni redak";
 "Connect a display, then try again." = "Priključite zaslon pa pokušajte ponovno.";
 "Continue" = "Nastavi";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Rječnik nije moguće eksportirati: %@";
 "The dictionary file couldn't be read." = "Datoteku rječnika nije moguće pročitati.";
 "The dictionary wasn't saved: %@" = "Rječnik nije spremljen: %@";
-"The download didn't match its checksums: %@" = "Kontrolni zbrojevi preuzetih datoteka ne odgovaraju: %@";
+"The download arrived damaged. Try again." = "Preuzimanje je stiglo oštećeno. Pokušajte ponovno.";
 "The export was cancelled." = "Eksportiranje je otkazano.";
 "The file couldn't be opened." = "Datoteku nije moguće otvoriti.";
 "The key you hold down while dictating" = "Tipka koju držite dok diktirate";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Mikrofon se zaustavio (%@).";
 "The microphone stopped responding: %@" = "Mikrofon više ne reagira: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Odabrani mikrofon nije spojen. Diktat koristi zadani mikrofon sustava.";
-"The model didn't load. An explicit repair will redownload " = "Model se nije učitao. Popravak će ponovno preuzeti ";
+"The speech model didn’t start. Download it again: %@ MB." = "Govorni model nije se pokrenuo. Preuzmite ga ponovno: %@ MB.";
 "The model's file list is corrupted: %@" = "Popis datoteka modela je oštećen: %@";
 "The other side is being captured." = "Sugovornici se snimaju.";
 "The other side is not being captured." = "Sugovornici se ne snimaju.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Snimku nije moguće sačuvati.";
 " The recording is kept on this Mac for a few days" = " Snimka se čuva na ovom Macu nekoliko dana";
 "Too short. Hold the key a little longer." = "Prekratko. Držite tipku još malo.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofon nije ništa snimio. Provjerite je li odabran pravi ulazni uređaj i nije li utišan.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofon nije ništa snimio. Provjerite je li odabran pravi mikrofon i nije li utišan.";
 "The speech model is still getting ready. This dictation was kept." = "Govorni model još se priprema. Ovaj je diktat sačuvan.";
 "Transcribing took too long and was stopped." = "Transkripcija je trajala predugo i zaustavljena je.";
 "Nothing was recognized, so nothing was inserted." = "Ništa nije prepoznato pa ništa nije umetnuto.";
@@ -493,7 +492,7 @@
 "Words" = "Riječi";
 "Delete word “%@”" = "Obriši riječ „%@”";
 "Remove variant “%@”" = "Ukloni varijantu „%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Samo tekst – zamjenjuje točna podudaranja bez utjecaja na prepoznavanje govora";
+"Changes only how it is written, not what Ramble hears" = "Mijenja samo kako se piše, ne ono što Ramble čuje";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Nije moguće otvoriti odabranu datoteku.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Skica je bila prazna i uklonjena je.";
 "There is no recent dictation to continue." = "Nema nedavnog diktata koji možete nastaviti.";
 "Moment marked at %@." = "Trenutak označen: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble je nakon prekinute sesije oporavio %@ nedovršenu snimku. Otvorite „Oporavljene snimke” u izborniku da biste preslušali ili obrisali zvuk; čuva se najviše sedam dana.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble je nakon prekinute sesije oporavio nedovršene snimke (%@). Otvorite „Oporavljene snimke” u izborniku da biste preslušali ili obrisali zvuk; čuva se najviše sedam dana.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Prekinuti diktati su sačuvani. Sedam dana naći ćete ih u izborniku pod „Oporavljene snimke”.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Prijevod radi na ovom Macu. Jezike preuzmite jednom u Postavkama sustava → Općenito → Jezik i regija.";
 "Translation needs macOS 15 or later." = "Za prijevod je potreban macOS 15 ili noviji.";
 "Download this language first in System Settings → General → Language & Region." = "Najprije preuzmite ovaj jezik u Postavkama sustava → Općenito → Jezik i regija.";
@@ -858,7 +856,7 @@
 "Later" = "Kasnije";
 "Now the same, whispered. It takes about 12 seconds." = "Sada isto to, šaptom. Traje oko 12 sekundi.";
 "Your voice is saved. You can add your whisper later in Settings." = "Vaš glas je spremljen. Svoj šapat možete dodati kasnije u Postavkama.";
-"Your whisper isn’t taught yet." = "Vaš šapat još nije naučen.";
+"Whispers work better beside others once Ramble knows yours." = "Uz druge ljude šapat radi bolje kad Ramble poznaje vaš.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble još ne poznaje vaš šapat. Vaša snimka je u Povijesti.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble može naučiti vaš šapat iz ove snimke. Sve ostaje na ovom Macu.";
 "Learn it from this one" = "Nauči iz ove snimke";

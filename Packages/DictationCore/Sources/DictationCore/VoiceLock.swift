@@ -577,16 +577,24 @@ public struct VoiceLockWhisperSigns: Sendable, Equatable {
     /// How much of a pitch the piece has, 0 to 1, as `WhenToLook` measures it. A whisper
     /// has none. Nothing where nobody measured it.
     public let pitch: Double?
+    /// How far the loud part stands over the room in the band of speech, measured there, too.
+    public let overRoomDB: Double?
 
-    public init(voiceBandDBFS: Double, voicingRatio: Double, breathRiseDB: Double, pitch: Double? = nil) {
+    public init(
+        voiceBandDBFS: Double, voicingRatio: Double, breathRiseDB: Double, pitch: Double? = nil, overRoomDB: Double? = nil
+    ) {
         self.voiceBandDBFS = voiceBandDBFS
         self.voicingRatio = voicingRatio
         self.breathRiseDB = breathRiseDB
         self.pitch = pitch
+        self.overRoomDB = overRoomDB
     }
 
-    public func with(pitch: Double?) -> Self {
-        Self(voiceBandDBFS: voiceBandDBFS, voicingRatio: voicingRatio, breathRiseDB: breathRiseDB, pitch: pitch)
+    public func with(pitch: Double?, overRoomDB: Double? = nil) -> Self {
+        Self(
+            voiceBandDBFS: voiceBandDBFS, voicingRatio: voicingRatio, breathRiseDB: breathRiseDB, pitch: pitch,
+            overRoomDB: overRoomDB
+        )
     }
 
     /// Where only the plain statistics are known: all the sound could be voice,
@@ -1901,7 +1909,9 @@ public struct VoiceLockGate: Sendable, Equatable {
     /// The signs of a whisper in one piece of a lesson, with its pitch.
     public static func lessonSigns(samples: [Float]) -> VoiceLockWhisperSigns {
         let look = WhenToLook.evaluate(samples: samples)
-        return whisperSigns(samples: samples).with(pitch: look.hasSignal ? look.voicing : nil)
+        return whisperSigns(samples: samples).with(
+            pitch: look.hasSignal ? look.voicing : nil, overRoomDB: look.hasSignal ? look.voiceOverRoomDB : nil
+        )
     }
 
     /// The signs of a whisper in one piece of a lesson, of at most 8 s: a longer

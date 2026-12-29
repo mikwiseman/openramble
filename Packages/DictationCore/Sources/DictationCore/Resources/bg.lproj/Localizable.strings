@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS ще поиска разрешение при първия запис.";
-"%@ MB." = "%@ МБ.";
 "%@ h" = "%@ ч";
 "%@ h %@ min" = "%@ ч %@ мин";
 "%@ is already %@." = "%@ вече се използва за „%@“.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Няма образ от камерата";
 "Cancel" = "Отказ";
 "Check that your display and selected devices are available, then try again." = "Проверете дали екранът и избраните устройства са достъпни и опитайте отново.";
-"Checking every file against its checksum." = "Проверява се контролната сума на всеки файл.";
+"Making sure that everything arrived." = "Проверява се дали всичко е пристигнало.";
 "Command line" = "Команден ред";
 "Connect a display, then try again." = "Свържете екран и опитайте отново.";
 "Continue" = "Продължи";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Речникът не можа да се експортира: %@";
 "The dictionary file couldn't be read." = "Файлът с речника не можа да се прочете.";
 "The dictionary wasn't saved: %@" = "Речникът не е запазен: %@";
-"The download didn't match its checksums: %@" = "Изтеглените файлове не съвпадат с контролните суми: %@";
+"The download arrived damaged. Try again." = "Изтегленото пристигна повредено. Опитайте отново.";
 "The export was cancelled." = "Експортирането е отменено.";
 "The file couldn't be opened." = "Файлът не можа да се отвори.";
 "The key you hold down while dictating" = "Клавишът, който задържате, докато диктувате";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Микрофонът спря (%@).";
 "The microphone stopped responding: %@" = "Микрофонът спря да отговаря: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Избраният микрофон не е свързан. Диктовката използва микрофона по подразбиране.";
-"The model didn't load. An explicit repair will redownload " = "Моделът не се зареди. Поправянето ще изтегли отново ";
+"The speech model didn’t start. Download it again: %@ MB." = "Езиковият модел не стартира. Изтеглете го отново: %@ МБ.";
 "The model's file list is corrupted: %@" = "Списъкът с файлове на модела е повреден: %@";
 "The other side is being captured." = "Събеседниците се записват.";
 "The other side is not being captured." = "Събеседниците не се записват.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Записът не можа да се запази.";
 " The recording is kept on this Mac for a few days" = " Записът се пази на този Mac няколко дни";
 "Too short. Hold the key a little longer." = "Твърде кратко. Задръжте клавиша още малко.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Микрофонът не записа нищо. Проверете дали е избран правилният вход и дали не е заглушен.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Микрофонът не записа нищо. Проверете дали е избран правилният микрофон и дали не е заглушен.";
 "The speech model is still getting ready. This dictation was kept." = "Моделът за реч още се подготвя. Тази диктовка е запазена.";
 "Transcribing took too long and was stopped." = "Транскрибирането отне твърде дълго и беше спряно.";
 "Nothing was recognized, so nothing was inserted." = "Нищо не беше разпознато, затова нищо не е поставено.";
@@ -493,7 +492,7 @@
 "Words" = "Думи";
 "Delete word “%@”" = "Изтрий думата „%@“";
 "Remove variant “%@”" = "Премахни варианта „%@“";
-"Text only — replaces exact matches without guiding speech recognition" = "Само текст — заменя точните съвпадения, без да насочва разпознаването на реч";
+"Changes only how it is written, not what Ramble hears" = "Променя само как се изписва, не какво чува Ramble";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Избраният файл не можа да се отвори.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Черновата беше празна и е премахната.";
 "There is no recent dictation to continue." = "Няма скорошна диктовка, която да продължите.";
 "Moment marked at %@." = "Моментът е отбелязан: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble възстанови незавършени записи след прекъсната сесия: %@. Отворете „Възстановени записи“ от менюто, за да прегледате или изтриете звука. Той се пази до седем дни.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble възстанови незавършени записи след прекъсната сесия: %@. Отворете „Възстановени записи“ от менюто, за да прегледате или изтриете звука. Той се пази до седем дни.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Прекъснатите диктовки са запазени. Седем дни ще ги намирате в менюто, в „Възстановени записи“.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Преводът работи на този Mac. Изтеглете езиците веднъж в System Settings → General → Language & Region.";
 "Translation needs macOS 15 or later." = "Преводът изисква macOS 15 или по-нова версия.";
 "Download this language first in System Settings → General → Language & Region." = "Първо изтеглете този език в System Settings → General → Language & Region.";
@@ -858,7 +856,7 @@
 "Later" = "По-късно";
 "Now the same, whispered. It takes about 12 seconds." = "Сега същото, но шепнешком. Отнема около 12 секунди.";
 "Your voice is saved. You can add your whisper later in Settings." = "Гласът ви е запазен. Можете да добавите шепота си по-късно в Настройки.";
-"Your whisper isn’t taught yet." = "Шепотът ви още не е обучен.";
+"Whispers work better beside others once Ramble knows yours." = "Шепотът до други хора се разпознава по-добре, щом Ramble познава вашия.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble още не познава шепота ви. Записът ви е в История.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble може да научи шепота ви от този запис. Всичко остава на този Mac.";
 "Learn it from this one" = "Научи го от този запис";

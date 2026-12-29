@@ -583,8 +583,14 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
         switch action {
         case .none: break
         case .press:
-            pendingRelease?.cancel()
-            pendingRelease = nil
+            // This press is no second tap, so a release still waiting for one is
+            // overdue. It ends its own take, with its own times, before this press
+            // begins another.
+            if let overdue = pendingRelease {
+                overdue.cancel()
+                pendingRelease = nil
+                onRelease?()
+            }
             pressedAt = time.map { ContinuousClock.now.advanced(by: .seconds(min(0, $0.timeIntervalSinceNow))) }
             onPress?()
         case let .release(delay):

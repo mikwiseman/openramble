@@ -411,7 +411,7 @@ struct ModelStatus: Equatable {
             let label = L10n.tr("File %@ of %@", String(describing: checked), String(describing: total))
             return ModelStatus(
                 title: L10n.tr("Verifying download"),
-                detail: L10n.tr("Checking every file against its checksum."),
+                detail: L10n.tr("Making sure that everything arrived."),
                 progress: state.progress,
                 progressLabel: label,
                 actions: [],
@@ -520,8 +520,8 @@ struct ModelStatus: Equatable {
             return L10n.tr("Not enough disk space: %@ MB needed, %@ MB free.", String(describing: megabytes(required)), String(describing: megabytes(available)))
         case let .download(detail):
             return L10n.tr("Download failed: %@", String(describing: detail))
-        case let .verification(detail):
-            return L10n.tr("The download didn't match its checksums: %@", String(describing: detail))
+        case .verification:
+            return L10n.tr("The download arrived damaged. Try again.")
         case let .install(detail):
             return L10n.tr("Couldn't put the files in place: %@", String(describing: detail))
         case .repairRequired:

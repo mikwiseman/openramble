@@ -295,21 +295,30 @@ final class GlobalHotkeyMonitorTests: XCTestCase {
         XCTAssertEqual(log, ["stop", "press", "release"])
     }
 
-    func testNewPressCancelsAnOverdueRelease() async throws {
+    func testNewPressFinishesAnOverdueReleaseFirst() async throws {
         var log: [String] = []
+        var hold: Duration?
         monitor.onPress = { log.append("press") }
-        monitor.onRelease = { log.append("release") }
+        monitor.onRelease = { [weak monitor] in
+            log.append("release")
+            if let pressed = monitor?.pressedAt, let released = monitor?.releasedAt {
+                hold = pressed.duration(to: released)
+            }
+        }
         monitor.start()
 
         source.sendFlags(pressedRightCommand)
         sendRightCommand(down: false, after: 0.05)
         // The next press is outside the window, but both events arrived together.
         sendRightCommand(down: true, after: 0.5)
-        XCTAssertEqual(log, ["press", "press"])
+        XCTAssertEqual(log, ["press", "release", "press"])
+        let tap = try XCTUnwrap(hold)
+        XCTAssertGreaterThan(tap, .zero, "the release belongs to the first press")
+        XCTAssertLessThan(tap, .milliseconds(350))
         try await Task.sleep(for: .milliseconds(380))
-        XCTAssertEqual(log, ["press", "press"])
+        XCTAssertEqual(log, ["press", "release", "press"])
         source.sendFlags(releasedRightCommand)
-        XCTAssertEqual(log, ["press", "press", "release"])
+        XCTAssertEqual(log, ["press", "release", "press", "release"])
     }
 
     func testDoubleTapRightAfterStoppingHandsFree() async throws {
