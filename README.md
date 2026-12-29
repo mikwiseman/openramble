@@ -65,7 +65,7 @@ On Windows, without a graphics card, it needs half the time of transcribe.cpp. [
 Hold the same key and whisper. There is nothing to switch on.
 
 - **In English** Ramble offers a better model after your first whisper, once: 995 MB, on a Mac with Apple silicon and 16 GB of memory. It is Cohere Transcribe 2.0, which we taught whispered speech. Your text then comes a moment later.
-- **While others talk,** turn on **Only me** on Home. A MacBook with Apple silicon can also aim its three microphones at you: that is an experiment, **Aim the microphones at me** in Settings → General. The first dictation after a pause has the usual microphone, the next ones within a minute have all three.
+- **While others talk,** turn on **Only me** on Home. A MacBook with Apple silicon can also aim its three microphones at you: that is an experiment, **Aim the microphones at me** in Settings → General. The first dictation after a pause has the usual microphone, the next ones within five minutes have all three.
 - **Read my lips** on Home is an experiment, too: only for English, and off until you turn it on. It turns on **Only me** and the aimed microphones. No picture is saved.
 
 Whispers got better only in English so far. We tested them beside other people with recordings and computed rooms, not in a real office, and haven't published a number yet.
@@ -136,7 +136,7 @@ The source code also includes a sound cleaner and "Learn from my dictations", wh
 
 ### Camera and microphone
 
-**Microphone.** Ramble listens only while you hold the dictation key (or use hands-free mode), record a meeting or screen, add your voice or your whisper, or play "Reed aloud". A MacBook with Apple silicon can aim its three built-in microphones at you when you dictate again within a minute. Between two dictations macOS keeps them ready, and Ramble doesn't listen. The three channels are combined in memory and discarded at the end. An older way of joining them is off by default, and with it quiet solo built-in dictations can update a numeric microphone-direction profile (`three-mic-direction.orr1`, about 51 KB, zero audio or voiceprint) to guide the array from the first frame.
+**Microphone.** Ramble listens only while you hold the dictation key (or use hands-free mode), record a meeting or screen, add your voice or your whisper, or play "Reed aloud". A MacBook with Apple silicon can aim its three built-in microphones at you when you dictate again within five minutes. Between two dictations macOS keeps them ready, and Ramble doesn't listen. The three channels are combined in memory and discarded at the end. An older way of joining them is off by default, and with it quiet solo built-in dictations can update a numeric microphone-direction profile (`three-mic-direction.orr1`, about 51 KB, zero audio or voiceprint) to guide the array from the first frame.
 
 **Camera (Mac).** Off by default. Ramble uses the camera for two things. The camera bubble of a screen recording is saved with it in Recordings. **Read my lips** opens the camera while you dictate, and keeps no picture.
 
