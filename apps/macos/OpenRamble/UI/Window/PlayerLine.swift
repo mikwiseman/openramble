@@ -5,7 +5,7 @@ import DictationAudio
 import DictationCore
 import SwiftUI
 
-// The voice at the foot of a page: a button to hear it, the line it left, and
+// The voice in the dock of a page: a button to hear it, the line it left, and
 // the time. While it plays only these small views follow the clock, and the
 // page above them is not drawn again.
 
@@ -18,18 +18,6 @@ struct SaidVoice: Hashable, Sendable {
     var peaks: URL?
     /// Its length as the library knows it, until the file is open.
     var seconds: TimeInterval = 0
-    /// The line of a recording goes across the page. The line of a dictation is
-    /// as long as the dictation.
-    var fills = false
-
-    func across(_ fills: Bool) -> SaidVoice {
-        var voice = self
-        voice.fills = fills
-        return voice
-    }
-
-    /// Reeds in its line.
-    var parts: Int { fills ? LineMeasure.across : ReedLine.reeds(in: seconds) }
 }
 
 extension RecordingPlayer {
@@ -41,41 +29,35 @@ extension RecordingPlayer {
     }
 }
 
-struct VoiceFoot: View {
+/// The voice, as the first part of a dock. It takes all the room that the buttons after it leave.
+struct DockVoice: View {
     let player: RecordingPlayer
-    let voice: SaidVoice
+    /// `nil` until the page knows what there is to hear.
+    let voice: SaidVoice?
     var moments: [MomentFlag] = []
     var removeMoment: (UUID) -> Void = { _ in }
 
     @State private var trouble: VoiceTrouble?
-    @Environment(\.windowShape) private var shape
-    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        HStack(spacing: 20) {
-            if trouble == .gone {
-                Text(VoiceTrouble.gone.title).written(WindowType.small, Bauspiel.Palette.secondary)
-            } else {
-                PlayButton(player: player)
+        // Until this sound is asked for, the player still speaks of the one before.
+        let why = voice == nil ? nil : trouble
+        HStack(spacing: 8) {
+            if why != .gone { PlayButton(player: player) }
+            if let why {
+                Text(why.title)
+                    .written(WindowType.small, why == .silent ? Bauspiel.Palette.danger : Bauspiel.Palette.secondary)
+                    .lineLimit(2)
+                    .padding(.leading, why == .gone ? 12 : 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else if let voice {
                 VoiceLine(player: player, voice: voice, moments: moments, removeMoment: removeMoment)
                 VoiceTime(player: player, seconds: voice.seconds)
+            } else {
+                Spacer(minLength: 0)
             }
         }
-        .frame(height: LineMeasure.height + 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottomLeading) {
-            if trouble == .silent {
-                Text(VoiceTrouble.silent.title)
-                    .written(WindowType.small, Bauspiel.Palette.danger)
-                    .fixedSize()
-                    .offset(y: 22)
-            }
-        }
-        .padding(.horizontal, shape.side)
-        // The line makes room for what is said under it.
-        .padding(.bottom, (trouble == .silent ? 36 : 26) + shape.lift)
-        .frame(maxHeight: .infinity, alignment: .bottom)
-        .animation(still ? nil : Bauspiel.Motion.move, value: trouble)
+        .padding(.trailing, 8)
         .onReceive(player.$failedToLoad.combineLatest(player.$duration, player.$videoPlayer)) { hasFailed, length, film in
             let next = VoiceTrouble.of(hasFailed: hasFailed, length: length, hasFilm: film != nil)
             if next != trouble { trouble = next }
@@ -92,9 +74,9 @@ private struct PlayButton: View {
     var body: some View {
         let label = isPlaying ? L10n.tr("Pause") : L10n.tr("Play")
         Button { player.toggle() } label: {
-            ToolIcon(symbol: isPlaying ? "pause.fill" : "play.fill", size: 20, solid: true)
+            ToolIcon(symbol: isPlaying ? "pause.fill" : "play.fill", size: 18, solid: true)
         }
-        .buttonStyle(.pill(.ink, height: 48, round: true))
+        .buttonStyle(.pill(.quiet, round: true))
         .help(label)
         .accessibilityLabel(label)
         .accessibilityAction(named: Text(L10n.tr("Skip back 15 seconds"))) {
@@ -109,7 +91,8 @@ private struct PlayButton: View {
 
 /// How long it is, and from the start of it where it is.
 private struct VoiceTime: View {
-    private static let role = WindowType.Role(face: .text, size: 13, lineHeight: 18, tracking: 0, tabular: true)
+    /// Not tabular: Onest sets its narrow 1 in a gap then.
+    private static let role = WindowType.Role(face: .text, size: 13, lineHeight: 18, tracking: 0, tabular: false)
 
     let player: RecordingPlayer
     let seconds: TimeInterval
@@ -122,7 +105,8 @@ private struct VoiceTime: View {
             .written(Self.role, Bauspiel.Palette.secondary)
             .lineLimit(1)
             .fixedSize()
-            .frame(minWidth: 40, alignment: .trailing)
+            // The figures before the last stay where they are while it counts.
+            .frame(minWidth: 32, alignment: .leading)
             .accessibilityLabel(RecordingTime.spoken(time))
             .onReceive(player.$currentTime.combineLatest(player.$duration, player.$isPlaying)) { position, length, isPlaying in
                 guard length > 0 else { return }
@@ -132,7 +116,7 @@ private struct VoiceTime: View {
     }
 }
 
-/// The line across the foot. A click or a drag goes to that place in the sound.
+/// The line of the sound. A click or a drag goes to that place in it.
 private struct VoiceLine: View {
     let player: RecordingPlayer
     let voice: SaidVoice
@@ -145,26 +129,27 @@ private struct VoiceLine: View {
 
     var body: some View {
         GeometryReader { space in
-            let wind = wind ?? VoiceWinds.shared.known(voice.id, across: voice.fills)
-            let parts = wind?.count ?? voice.parts
-            let measure = LineMeasure(parts: parts, room: space.size.width - LineMeasure.tail, fills: voice.fills)
-            VoiceHandle(player: player, length: length, width: measure.width)
-                .background(alignment: .bottomLeading) {
-                    VoiceReeds(player: player, line: wind.map { measure.line(of: $0) }, scale: measure.scale)
-                        .frame(width: measure.width, height: LineMeasure.height)
+            let width = space.size.width
+            let wind = wind ?? VoiceWinds.shared.known(voice.id)
+            let measure = LineMeasure(parts: wind?.count ?? LineMeasure.across, room: width)
+            VoiceHandle(player: player, length: length, width: width)
+                .background {
+                    VoiceReeds(player: player, line: wind.map { measure.line(of: $0) })
+                        .frame(width: width, height: LineMeasure.height)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
-                .overlay(alignment: .bottomLeading) {
-                    ZStack(alignment: .bottomLeading) {
+                .overlay(alignment: .leading) {
+                    ZStack(alignment: .leading) {
                         ForEach(moments) { moment in
                             MomentPin(moment: moment, go: { player.play(from: moment.offsetSeconds) }, remove: { removeMoment(moment.id) })
-                                .padding(.leading, measure.width * moment.normalizedPosition(totalDuration: length) - MomentPin.width / 2)
+                                .padding(.leading, max(0, width * moment.normalizedPosition(totalDuration: length) - MomentPin.width / 2))
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(minWidth: 24, maxWidth: .infinity)
+        .frame(height: WindowSize.pill)
         .onReceive(player.$duration) {
             let next = $0 > 0 ? $0 : voice.seconds
             if next != length { length = next }
@@ -247,7 +232,7 @@ private struct VoiceHandle: View {
 
 /// A moment that was marked, standing in the line where it was.
 private struct MomentPin: View {
-    static let width: CGFloat = 20
+    static let width: CGFloat = 14
 
     let moment: MomentFlag
     let go: () -> Void
@@ -259,11 +244,12 @@ private struct MomentPin: View {
         let label = L10n.mac("Go to the bookmark at %@", moment.formattedTimestamp)
         Button(action: go) {
             VStack(spacing: 0) {
-                Circle().frame(width: 8, height: 8).scaleEffect(isHovered ? 1.3 : 1)
+                Circle().frame(width: 6, height: 6).scaleEffect(isHovered ? 1.3 : 1)
                 Rectangle().frame(width: 1.5)
             }
             .foregroundStyle(Bauspiel.Palette.ink)
-            .frame(width: Self.width, height: LineMeasure.height + 4)
+            .padding(.vertical, 3)
+            .frame(width: Self.width, height: WindowSize.pill)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -288,14 +274,13 @@ private struct MomentPin: View {
 private struct VoiceReeds: NSViewRepresentable {
     let player: RecordingPlayer
     let line: ReedLine?
-    let scale: CGFloat
     @Environment(\.accessibilityReduceMotion) private var still
 
     func makeNSView(context: Context) -> VoiceReedsView { VoiceReedsView(player: player) }
 
     func updateNSView(_ view: VoiceReedsView, context: Context) {
         view.show(
-            line, scale: scale,
+            line,
             ink: Bauspiel.Palette.ink.resolve(in: context.environment).cgColor,
             isMirrored: context.environment.layoutDirection == .rightToLeft,
             grows: !still
@@ -308,7 +293,6 @@ final class VoiceReedsView: NSView {
     private static let growth: TimeInterval = 0.9
 
     private var line: ReedLine?
-    private var scale: CGFloat = 1
     private var ink: CGColor?
     private var isMirrored = false
 
@@ -337,10 +321,9 @@ final class VoiceReedsView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("VoiceReedsView is made in code") }
 
-    func show(_ line: ReedLine?, scale: CGFloat, ink: CGColor, isMirrored: Bool, grows: Bool) {
+    func show(_ line: ReedLine?, ink: CGColor, isMirrored: Bool, grows: Bool) {
         if self.line == nil, line != nil, grows { growsSince = CACurrentMediaTime() }
         self.line = line
-        self.scale = scale
         self.ink = ink
         self.isMirrored = isMirrored
         redraw()
@@ -401,8 +384,8 @@ final class VoiceReedsView: NSView {
         guard let line, let ink, let canvas = NSGraphicsContext.current?.cgContext else { return }
         let now = CACurrentMediaTime()
         let place = isPlaying ? min(length, position + min(0.25, now - saidAt)) : position
-        canvas.translateBy(x: isMirrored ? bounds.width : 0, y: bounds.height - LineMeasure.height)
-        canvas.scaleBy(x: isMirrored ? -scale : scale, y: scale)
+        canvas.translateBy(x: isMirrored ? bounds.width : 0, y: (bounds.height - LineMeasure.height) / 2)
+        canvas.scaleBy(x: isMirrored ? -1 : 1, y: 1)
         line.drawBars(
             in: canvas, ink: ink,
             played: VoicePlace.heard(place, of: length, isPlaying: isPlaying),
@@ -413,25 +396,24 @@ final class VoiceReedsView: NSView {
 
 extension ReedLine {
     /// A sound that is over, as every player draws one: upright bars around one middle, the louder the
-    /// taller. What has been heard is dark and the rest is pale. The grass is kept for the moment in
-    /// which somebody speaks.
+    /// taller. They are quiet, and in ink as far as the sound was heard.
     func drawBars(in context: CGContext, ink: CGColor, played: Double?, grown: Double) {
-        let thick = 1.7, middle = height / 2
+        let thick = Double(LineMeasure.bar), middle = height / 2
         let heard = CGMutablePath(), rest = CGMutablePath()
         for (at, reed) in reeds.enumerated() {
             let turn = (Double(at) + 0.5) / Double(reeds.count)
             // It comes from its first bar to its last.
             let share = min(1, max(0, (grown * 1.25 - turn) * 5))
             guard share > 0 else { continue }
-            // Silence is a dot. The loudest reeds are taller than the line, because they lean.
+            // Silence is a dot. The loudest are taller than the line.
             let half = max(0.05, (min(height, reed.length * 0.82) * share - thick) / 2)
-            let path = turn <= played ?? 1 ? heard : rest
+            let path = turn <= played ?? 0 ? heard : rest
             path.move(to: CGPoint(x: reed.x, y: middle - half))
             path.addLine(to: CGPoint(x: reed.x, y: middle + half))
         }
         context.setLineWidth(thick)
         context.setLineCap(.round)
-        for (path, share) in [(rest, 0.3), (heard, 1)] {
+        for (path, share) in [(rest, 0.45), (heard, 1)] {
             context.setStrokeColor(ink.faded(to: share))
             context.addPath(path)
             context.strokePath()
@@ -448,44 +430,37 @@ final class VoiceWinds {
     /// A few hundred bytes each, and this many are what a person goes back to.
     private static let most = 512
 
-    private struct Line: Hashable {
-        let id: UUID
-        let isAcross: Bool
-    }
-
-    private var known: [Line: (voice: SaidVoice, wind: [UInt8])] = [:]
-    private var order: [Line] = []
+    private var known: [UUID: (voice: SaidVoice, wind: [UInt8])] = [:]
+    private var order: [UUID] = []
 
     /// The line it had when it was last on the screen.
-    func known(_ id: UUID, across: Bool = false) -> [UInt8]? {
-        known[Line(id: id, isAcross: across)]?.wind ?? LineShelf.shared.known(id)
+    func known(_ id: UUID) -> [UInt8]? {
+        known[id]?.wind ?? LineShelf.shared.known(id, atLeast: LineMeasure.across)
     }
 
     /// `nil` only when the task that asks was cancelled. A sound that cannot be
-    /// measured is a line of stubs, on which its places can still be found.
+    /// measured is a line of dots, on which its places can still be found.
     func wind(of voice: SaidVoice) async -> [UInt8]? {
-        let line = Line(id: voice.id, isAcross: voice.fills)
-        if let known = known[line], known.voice == voice { return known.wind }
+        if let known = known[voice.id], known.voice == voice { return known.wind }
         var found: [UInt8]?
         if let peaks = voice.peaks {
-            let parts = voice.parts
-            found = await Task.detached(priority: .userInitiated) { Self.wind(written: peaks, parts: parts) }.value
+            found = await Task.detached(priority: .userInitiated) { Self.wind(written: peaks) }.value
             if let found {
-                if known.updateValue((voice, found), forKey: line) == nil { order.append(line) }
+                if known.updateValue((voice, found), forKey: voice.id) == nil { order.append(voice.id) }
                 if order.count > Self.most { known[order.removeFirst()] = nil }
             }
         }
         // The shelf keeps what it measures, and sees when a file has changed.
         if found == nil, let sound = voice.sound {
-            found = await LineShelf.shared.wind(of: voice.id, in: sound)
+            found = await LineShelf.shared.wind(of: voice.id, in: sound, atLeast: LineMeasure.across)
         }
-        return Task.isCancelled ? nil : found ?? [UInt8](repeating: 255, count: voice.parts)
+        return Task.isCancelled ? nil : found ?? [UInt8](repeating: 255, count: LineMeasure.across)
     }
 
     /// From the peaks that were written while it was recorded.
-    private nonisolated static func wind(written peaks: URL, parts: Int) -> [UInt8]? {
+    private nonisolated static func wind(written peaks: URL) -> [UInt8]? {
         guard let peaks = try? PeakFile.read(url: peaks) else { return nil }
-        let wind = PeakWind.wind(of: peaks.channels, parts: parts)
+        let wind = PeakWind.wind(of: peaks.channels, parts: LineMeasure.across)
         // A recording of a few seconds has too few peaks for a line.
         return wind.count >= ReedLine.short * 2 ? wind : nil
     }

@@ -17,12 +17,13 @@ final class WindowSaidTests: XCTestCase {
 
     // MARK: - The line at the top
 
-    func testADictationSaysWhenHowLongAndWhere() {
+    func testADictationSaysWhenAndWhere() {
         let now = Date()
         let entry = HistoryEntry(date: now, text: "Hello.", audioFileName: nil, durationSeconds: 21.4, appName: "Claude")
         let line = SaidLine.dictation(entry)
         XCTAssertTrue(line.hasPrefix("Today"), line)
-        XCTAssertTrue(line.hasSuffix(" · 21 s · Claude"), line)
+        XCTAssertEqual(line, SaidLine.when(now) + " · Claude", "its length stands beside its sound")
+        XCTAssertFalse(line.contains("\u{202F}"), "nothing is seen of a narrow space in Onest")
         XCTAssertEqual(SaidLine.dictation(HistoryEntry(date: now, text: "Hello.", audioFileName: nil)), SaidLine.when(now))
     }
 
@@ -48,45 +49,33 @@ final class WindowSaidTests: XCTestCase {
 
     // MARK: - The same words another way
 
-    func testOnlyALongTextHasTabs() {
-        let short = Array(repeating: "word", count: 25).joined(separator: " ")
-        XCTAssertEqual(SaidTab.offered(for: short, shaped: nil, hasLanguageModel: true), [])
-        XCTAssertEqual(SaidTab.offered(for: short + " more", shaped: nil, hasLanguageModel: true).first, .said)
-        XCTAssertEqual(
-            SaidTab.offered(for: short + "\nmore", shaped: nil, hasLanguageModel: false).compactMap(\.recipe),
-            [.bullets, .email]
-        )
-        // A shape must not hide the way back to the words.
-        XCTAssertEqual(SaidTab.offered(for: "Two words", shaped: .bullets, hasLanguageModel: false).first, .said)
-        XCTAssertEqual(SaidTab.said.title, "Original")
+    /// What was made of a dictation can be read again at once, and leads back to what was said.
+    func testOnlyWhatWasMadeHasATab() {
+        var versions = SaidVersions()
+        func tabs(of text: String = "Hello.", in language: String? = nil) -> [SaidTab] {
+            SaidTab.made(versions.of(text), translation: language)
+        }
+        versions.keep(nil)
+        XCTAssertEqual(tabs(), [], "nothing was made, so there is nothing to choose")
+        XCTAssertEqual(tabs(in: "de"), [.said, .language("de")])
+
+        versions.keep(ShapedRamble(original: "Hello.", shaped: "- Hello.", recipe: .bullets))
+        versions.keep(ShapedRamble(original: "Hello.", shaped: "Hi,", recipe: .email))
+        versions.keep(ShapedRamble(original: "Hello.", shaped: "Dear all,", recipe: .email))
+        XCTAssertEqual(tabs(), [.said, .shape(.bullets), .shape(.email)])
+        XCTAssertEqual(versions.of("Hello.").last?.shaped, "Dear all,", "the newest email is the one")
+        XCTAssertEqual(tabs(of: "Hello!"), [], "a word was corrected since")
+        XCTAssertEqual(SaidTab(nil).title, "Original")
         XCTAssertEqual(SaidTab(.shorten).title, "Shorter")
-        XCTAssertEqual(SaidTab(nil), .said)
     }
 
-    /// Eight tabs did not fit on one line in German or Greek. What has no tab
-    /// is in the menu beside them, and nothing is in both or in neither.
-    func testEveryShapeHasATabOrAPlaceInTheMenu() {
+    func testRewriteOffersEveryShapeOnce() {
         for hasModel in [true, false] {
-            let all = ShapeRecipe.offered(withLanguageModel: hasModel)
-            for shaped in all {
-                let tabs = SaidTab.offered(for: "Two words", shaped: shaped, hasLanguageModel: hasModel)
-                    .compactMap(\.recipe)
-                let more = SaidTab.more(shaped: shaped, hasLanguageModel: hasModel)
-                XCTAssertEqual(Set((tabs + more).map(\.recipeID)), Set(all.map(\.recipeID)))
-                XCTAssertEqual(tabs.count + more.count, all.count)
-            }
+            let offered = SaidTab.offered(hasLanguageModel: hasModel)
+            let all = ShapeRecipe.offered(withLanguageModel: hasModel).map(\.recipeID)
+            XCTAssertEqual((offered.first + offered.rest).map(\.recipeID).sorted(), all.sorted())
         }
-        XCTAssertEqual(SaidTab.more(shaped: nil, hasLanguageModel: true).map(SaidTab.name), ["Tasks", "Spec", "Post"])
-    }
-
-    /// The shape that is read is always a tab: a page shows where it is.
-    func testTheShapeThatIsShownHasATab() {
-        for shape in [ShapeRecipe.actionItems, .spec, .post] {
-            XCTAssertTrue(
-                SaidTab.offered(for: "Two words", shaped: shape, hasLanguageModel: false).contains(.shape(shape))
-            )
-            XCTAssertFalse(SaidTab.more(shaped: shape, hasLanguageModel: false).contains(shape))
-        }
+        XCTAssertEqual(SaidTab.offered(hasLanguageModel: true).first.map(SaidTab.name), ["List", "Email", "Shorter"])
     }
 
     func testARecordingHasOnlyTheTabsThatShowSomething() {
@@ -244,30 +233,22 @@ final class WindowSaidTests: XCTestCase {
 
     // MARK: - The line of a voice
 
-    func testALineIsNeverWiderThanItsRoom() {
-        for room in [120.0, 344, 700, 1_600] as [CGFloat] {
-            for fills in [true, false] {
-                for parts in [1, 12, 60, LineMeasure.across] {
-                    let measure = LineMeasure(parts: parts, room: room, fills: fills)
-                    XCTAssertLessThanOrEqual(measure.width, room + 0.5)
-                    XCTAssertGreaterThan(measure.scale, 0)
-                    XCTAssertGreaterThan(measure.count, 0)
-                    if fills, parts == LineMeasure.across { XCTAssertEqual(measure.width, room, accuracy: 0.5) }
-                    let wind = [UInt8](repeating: 40, count: measure.count)
-                    let line = measure.line(of: wind)
-                    XCTAssertEqual(line.reeds.count, measure.count)
-                    XCTAssertEqual(CGFloat(line.height) * measure.scale, LineMeasure.height, accuracy: 0.5)
-                }
+    /// A dock is narrow or wide and a sound short or long: its line fills the room, and its bars
+    /// never run together.
+    func testALineFillsItsRoom() {
+        for room in [40.0, 120, 344, 700] as [CGFloat] {
+            for parts in [1, 12, 60, LineMeasure.across] {
+                let measure = LineMeasure(parts: parts, room: room)
+                XCTAssertEqual(CGFloat(measure.count) * measure.gap, room, accuracy: 0.01)
+                XCTAssertGreaterThan(measure.gap, LineMeasure.bar)
+                let line = measure.line(of: [UInt8](repeating: 40, count: parts))
+                XCTAssertEqual(line.reeds.count, measure.count)
+                XCTAssertEqual(CGFloat(line.height), LineMeasure.height)
             }
         }
     }
 
-    func testAShortDictationIsAShortLine() {
-        let measure = LineMeasure(parts: 14, room: 700, fills: false)
-        XCTAssertEqual(measure.width, 14 * 9, accuracy: 0.01)
-    }
-
-    func testTheLineIsWholeAtRestAndTheClockSaysItsLength() {
+    func testNothingWasHeardAtRestAndTheClockSaysItsLength() {
         XCTAssertNil(VoicePlace.heard(0, of: 20, isPlaying: false))
         XCTAssertNil(VoicePlace.heard(20, of: 20, isPlaying: false))
         XCTAssertNil(VoicePlace.heard(3, of: 0, isPlaying: true))

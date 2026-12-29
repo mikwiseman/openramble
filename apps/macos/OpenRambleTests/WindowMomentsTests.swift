@@ -114,28 +114,16 @@ final class WindowMomentsTests: XCTestCase {
 
     // MARK: - Where the words stand
 
-    /// The three lines of a low window all fit, and no window shows a part of a
+    /// No window shows a part of a
     /// line below the fade.
     func testTheWordsWhileRecordingAreWholeLines() {
-        XCTAssertLessThan(LiveField.rest(under: 164), 1, "three lines in the lowest window")
+        XCTAssertLessThan(LiveField.rest(under: 164), 1, "three lines, and nothing left over")
         for height in stride(from: CGFloat(80), through: 900, by: 7) {
             let lines = (height - LiveField.rest(under: height) - LiveField.start - LiveField.end) / LiveField.line
             XCTAssertEqual(lines, lines.rounded(), accuracy: 0.001, "\(height)")
             XCTAssertGreaterThanOrEqual(lines, 1)
         }
         XCTAssertEqual(LiveField.rest(under: 40), 0, "no room for a line: nothing is taken from it")
-    }
-
-    func testAFilmWithoutAMicrophoneDoesNotSayThatItListens() {
-        func film(_ options: ScreenRecordingOptions?) -> MeetingRecordingMetadata {
-            MeetingRecordingMetadata(
-                startedAt: Date(timeIntervalSince1970: 0), systemAudio: SystemAudioSummary(wasRequested: true),
-                transcriptionState: .live, captureKind: .screen, screenOptions: options
-            )
-        }
-        XCTAssertFalse(LiveField.hasMicrophone(film(ScreenRecordingOptions(microphoneEnabled: false))))
-        XCTAssertTrue(LiveField.hasMicrophone(film(ScreenRecordingOptions(microphoneEnabled: true))))
-        XCTAssertTrue(LiveField.hasMicrophone(nil))
     }
 
     // MARK: - Teaching a voice

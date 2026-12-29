@@ -257,23 +257,17 @@ struct RecordingFilm: View {
 
 // MARK: - Summary, moments and notes
 
-private enum NamedSize {
-    static let name: CGFloat = 92
-    static let gap: CGFloat = 16
-    static let around: CGFloat = 10
-}
-
-/// A name at the side and what belongs to it, as the words of a talk stand.
-private struct NamedRow<Name: View, Content: View>: View {
-    @ViewBuilder let name: () -> Name
+/// When it was, and what belongs to it, as the words of a talk stand.
+private struct TimedRow<Side: View, Content: View>: View {
+    let width: CGFloat
+    @ViewBuilder let side: () -> Side
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: NamedSize.gap) {
-            name().frame(width: NamedSize.name, alignment: .leading)
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            side().frame(width: width - 16, alignment: .leading)
             content().frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, NamedSize.around)
     }
 }
 
@@ -283,41 +277,29 @@ struct RecordingSummary: View {
 
     var body: some View {
         if let summary = recording.summary {
-            VStack(alignment: .leading, spacing: 0) {
-                if !summary.overview.isEmpty {
-                    line(summary.overview).padding(.vertical, 10)
-                }
-                // The names stand on one line each, and their column is as wide
-                // as the longest of them.
-                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: NamedSize.gap, verticalSpacing: 0) {
-                    part(L10n.tr("Decisions"), summary.decisions)
-                    part(L10n.tr("Tasks"), summary.actionItems)
-                    part(L10n.tr("Open questions"), summary.openQuestions)
-                }
+            VStack(alignment: .leading, spacing: 32) {
+                if !summary.overview.isEmpty { line(summary.overview) }
+                part(L10n.tr("Decisions"), summary.decisions)
+                part(L10n.tr("Tasks"), summary.actionItems)
+                part(L10n.tr("Open questions"), summary.openQuestions)
             }
+            .padding(.top, TalkRow.top)
         } else {
             Button(L10n.mac("Make a summary")) { state.summarizeRecording(recording.id) }
                 .buttonStyle(.pill)
                 .disabled(state.summarizingRecordingID != nil)
                 .help(L10n.tr("Make a summary on this Mac, with Apple Intelligence"))
-                .padding(.top, 10)
+                .padding(.top, TalkRow.top)
         }
     }
 
     @ViewBuilder
     private func part(_ name: String, _ items: [String]) -> some View {
         if !items.isEmpty {
-            GridRow {
-                Text(name)
-                    .written(WindowType.button)
-                    .fixedSize()
-                    .frame(minWidth: NamedSize.name, alignment: .leading)
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in line(item) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(name).written(WindowType.textStrong).accessibilityAddTraits(.isHeader)
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in line(item) }
             }
-            .padding(.vertical, NamedSize.around)
         }
     }
 
@@ -331,21 +313,25 @@ struct RecordingSummary: View {
 
 struct MomentRows: View {
     let moments: [SaidMoment]
+    /// Where the words begin.
+    let side: CGFloat
     let canHear: Bool
     let play: (TimeInterval) -> Void
     let remove: (UUID) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 24) {
             ForEach(moments) { moment in
-                NamedRow {
-                    PlaceButton(seconds: moment.time, canHear: canHear, play: play)
+                TimedRow(width: side) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        PlaceButton(seconds: moment.time, canHear: canHear, play: play)
+                        if let speaker = moment.speaker {
+                            Text(speaker).written(WindowType.small, Bauspiel.Palette.secondary).lineLimit(2)
+                        }
+                    }
                 } content: {
                     VStack(alignment: .leading, spacing: 2) {
-                        if let label = moment.label { Text(label).written(WindowType.button) }
-                        if let speaker = moment.speaker {
-                            Text(speaker).written(WindowType.small, Bauspiel.Palette.secondary)
-                        }
+                        if let label = moment.label { Text(label).written(WindowType.textStrong) }
                         Text(moment.words ?? L10n.mac("Nobody spoke at this moment."))
                             .written(TalkRow.role, moment.words == nil ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
                             .textSelection(.enabled)
@@ -360,19 +346,22 @@ struct MomentRows: View {
                 .accessibilityAction(named: Text(L10n.mac("Remove this bookmark"))) { remove(moment.id) }
             }
         }
+        .padding(.top, TalkRow.top)
     }
 }
 
 /// Notes that were written here before the notepad went away.
 struct NoteRows: View {
     let notes: [ManualNoteBullet]
+    /// Where the words begin.
+    let side: CGFloat
     let canHear: Bool
     let play: (TimeInterval) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 20) {
             ForEach(notes) { note in
-                NamedRow {
+                TimedRow(width: side) {
                     if let place = note.offsetSeconds {
                         PlaceButton(seconds: place, canHear: canHear, play: play)
                     } else {
@@ -386,12 +375,13 @@ struct NoteRows: View {
                 }
             }
         }
+        .padding(.top, TalkRow.top)
     }
 }
 
 /// A time in the recording. A click plays from there.
 private struct PlaceButton: View {
-    private static let role = WindowType.Role(face: .label, size: 14, lineHeight: 19, tracking: 0, tabular: true)
+    private static let role = WindowType.Role(face: .label, size: 14, lineHeight: 19, tracking: 0, tabular: false)
 
     let seconds: TimeInterval
     let canHear: Bool

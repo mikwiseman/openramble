@@ -51,6 +51,30 @@ final class WindowPlaceTests: XCTestCase {
         XCTAssertFalse(WindowShape(width: 1200, isListHidden: false, page: .welcome).showsList)
     }
 
+    /// There is one Record, and it glides. Wherever it comes to rest it is whole, and not on the
+    /// dock of the page.
+    func testRecordStaysInTheWindowAndOffTheDock() {
+        for width in stride(from: CGFloat(620), through: 1_600, by: 20) {
+            for isHidden in [nil, true, false] as [Bool?] {
+                let shape = WindowShape(width: width, isListHidden: isHidden)
+                for (hasDock, isRunning, isItsPage) in [
+                    (false, false, false), (true, false, false), (false, true, false), (true, true, false), (false, true, true),
+                ] {
+                    let place = RecordPlace(
+                        in: width, shape: shape, short: 120, hasDock: hasDock, isRunning: isRunning, isItsPage: isItsPage
+                    )
+                    let what = "\(width), \(place.spot)"
+                    XCTAssertGreaterThanOrEqual(place.leading, 0, what)
+                    XCTAssertLessThanOrEqual(place.leading + place.size.width, width, what)
+                    guard hasDock, !shape.showsList else { continue }
+                    let end = shape.side + min(WindowSize.page - shape.side * 2, width - shape.side * 2 - place.room.end)
+                    let isOver = place.foot >= DockSize.foot + DockSize.height
+                    XCTAssertTrue(isOver || place.leading >= end, what)
+                }
+            }
+        }
+    }
+
     /// Whoever teaches Ramble a voice, or went on to Settings while something
     /// was recorded, is not taken away from it.
     func testARecordingDoesNotTurnEveryPage() {

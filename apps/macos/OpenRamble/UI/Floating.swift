@@ -79,22 +79,52 @@ struct FloatingGroup<Content: View>: View {
 /// What can be done with a page, in one piece of glass at its foot. The words scroll under it.
 /// Every page that has something to do has it here and nowhere else.
 struct Dock<Content: View>: View {
-    static var height: CGFloat { 52 }
-
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         HStack(spacing: 4, content: content)
-            .padding(.horizontal, 8)
-            .frame(height: Self.height)
+            .padding(.horizontal, (DockSize.height - WindowSize.pill) / 2)
+            .frame(height: DockSize.height)
             .environment(\.pillsLieFlat, true)
             .floats()
+            .accessibilityElement(children: .contain)
     }
+}
+
+enum DockSize {
+    static let height: CGFloat = 52
+    /// Under it, to the edge of the window.
+    static let foot: CGFloat = 20
+    /// Between two things that float beside or over each other.
+    static let gap: CGFloat = 10
+    /// Over it, before the words begin to go away.
+    static let head: CGFloat = 20
+    /// All that it takes of the foot of a page.
+    static let room = foot + height + head
+}
+
+/// What Record takes from the dock of a page while there is no list to hold it.
+struct DockRoom: Equatable {
+    /// At its end, where Record lies beside it.
+    var end: CGFloat = 0
+    /// Over it, where Record has more to say than fits beside it.
+    var over: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    @Entry var dockRoom = DockRoom()
+}
+
+/// Says to the window that the page has a dock, so that Record makes room for it.
+struct PageHasDock: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = nextValue() || value }
 }
 
 extension View {
     /// Lays a dock at the foot of a page that scrolls. What is written there ends above it and
-    /// goes on under it.
+    /// goes on under it. It is as wide as the words, also where it holds little, so that a button
+    /// has the same place on every page: a `Spacer` or the line of a sound fills it.
     func dock<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
         modifier(HasDock(bar: content))
     }
@@ -103,19 +133,30 @@ extension View {
 private struct HasDock<Bar: View>: ViewModifier {
     @ViewBuilder let bar: () -> Bar
     @Environment(\.windowShape) private var shape
+    @Environment(\.dockRoom) private var room
 
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom, spacing: 0) {
-            Dock(content: bar)
-                .padding(.leading, shape.side)
-                // Without the list, Record lies in the corner beside it.
-                .padding(.trailing, shape.showsList ? shape.side : WindowShape.recordCorner)
-                .padding(.top, 16)
-                .padding(.bottom, 20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(alignment: .bottom) { SheetFade(edge: .bottom, height: 72, closed: 0.1) }
-        }
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Dock(content: bar)
+                    .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, shape.side)
+                    .padding(.trailing, shape.side + room.end)
+                    .padding(.top, DockSize.head + room.over)
+                    .padding(.bottom, DockSize.foot)
+                    .background(alignment: .bottom) { DockFade(over: room.over) }
+            }
+            .preference(key: PageHasDock.self, value: true)
     }
+}
+
+/// The words grow pale under what floats, and are gone at the edge of the window.
+struct DockFade: View {
+    /// Room for something that floats over the dock.
+    var over: CGFloat = 0
+
+    var body: some View { SheetFade(edge: .bottom, height: DockSize.room + over, closed: 0.3) }
 }
 
 // MARK: - The ground under the list

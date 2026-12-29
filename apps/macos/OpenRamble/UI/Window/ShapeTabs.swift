@@ -4,92 +4,41 @@ import SwiftUI
 import Translation
 #endif
 
-// The same dictation another way: as it was said, as a list, as an email, or in
-// another language. Everything is made on this Mac.
+// The same dictation another way: as a list, as an email, shorter, or in another language.
+// Everything is made on this Mac.
 
-/// The tabs over a dictation. A short one has none, and its menu has the same
-/// ways to read it.
-struct ShapeTabs: View {
-    var state: AppState
-    let entry: HistoryEntry
-    let isTranslating: Bool
+/// The one button that makes something else of a dictation.
+struct RewriteMenu: View {
+    let hasLanguageModel: Bool
+    /// Something is being made of this dictation.
+    let isBusy: Bool
+    let rewrite: (ShapeRecipe) -> Void
     let translate: (OfflineTranslationLanguage) -> Void
 
-    /// The tab that was clicked. Its words may take a few seconds, and until
-    /// then the line under the tabs already stands there.
-    @State private var wanted: ShapeRecipe?
-
     var body: some View {
-        let shaped = state.shapedRambles[entry.id]?.recipe
-        let isShaping = state.shapingEntryID == entry.id
-        let shown = isShaping ? wanted ?? shaped : shaped
-        let hasLanguageModel = state.isOnDeviceIntelligenceAvailable
-        let tabs = SaidTab.offered(for: entry.text, shaped: shown, hasLanguageModel: hasLanguageModel)
-        if !tabs.isEmpty {
-            FlowRow(spacing: 22, lineSpacing: 4) {
-                TextTabs(
-                    name: L10n.mac("Versions of this text"),
-                    options: tabs,
-                    choice: SaidTab(shown),
-                    title: { $0.title },
-                    choose: { choose($0, shaped: shaped) }
-                )
-                TabMenu(name: L10n.tr("Translate")) {
-                    Text(L10n.tr("Translate")).bauspiel(WindowType.text, weight: .medium)
-                } items: {
-                    TranslateItems(translate: translate)
-                }
-                TabMenu(name: L10n.tr("More")) {
-                    // Hidden, it would take the menu with it: see MoreMenu.
-                    ToolIcon(symbol: "ellipsis", size: 18).accessibilityHidden(false)
-                } items: {
-                    ForEach(SaidTab.more(shaped: shown, hasLanguageModel: hasLanguageModel), id: \.recipeID) { recipe in
-                        Button(SaidTab.name(recipe)) { choose(.shape(recipe), shaped: shaped) }
-                    }
-                }
-                .help(L10n.tr("More"))
-                if isShaping || isTranslating {
-                    ProgressView()
-                        .controlSize(.small)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
-                        .accessibilityLabel(isShaping ? SaidTab(wanted).title : L10n.tr("Translate"))
-                }
-            }
-            // One shape is made at a time.
-            .disabled(state.shapingEntryID != nil)
-        }
-    }
-
-    private func choose(_ tab: SaidTab, shaped: ShapeRecipe?) {
-        guard state.shapingEntryID == nil, tab.recipe != shaped else { return }
-        wanted = tab.recipe
-        state.shapeHistoryEntry(entry, recipe: tab.recipe)
-    }
-}
-
-/// Looks like one more tab, and opens a menu.
-private struct TabMenu<Label: View, Items: View>: View {
-    let name: String
-    @ViewBuilder let label: () -> Label
-    @ViewBuilder let items: () -> Items
-    @State private var isHovered = false
-    @FocusState private var isFocused: Bool
-
-    var body: some View {
-        Menu(content: items) {
-            label()
-                .foregroundStyle(isHovered || isFocused ? Bauspiel.Palette.ink : Bauspiel.Palette.caption)
-                .padding(.vertical, 6)
-                .contentShape(.rect)
+        let offered = SaidTab.offered(hasLanguageModel: hasLanguageModel)
+        Menu {
+            items(offered.first)
+            Menu(L10n.tr("Translate")) { TranslateItems(translate: translate) }
+            Divider()
+            items(offered.rest)
+        } label: {
+            Text(L10n.tr("Rewrite")).opacity(isBusy ? 0 : 1)
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.pill(.quiet))
         .menuIndicator(.hidden)
         .fixedSize()
-        .focused($isFocused)
-        .modifier(FocusRing(shape: .rect(cornerRadius: 4), isShown: isFocused))
-        .onHover { isHovered = $0 }
-        .accessibilityLabel(name)
+        .accessibilityLabel(L10n.tr("Rewrite"))
+        .overlay {
+            if isBusy { ProgressView().controlSize(.small) }
+        }
+    }
+
+    private func items(_ recipes: [ShapeRecipe]) -> some View {
+        ForEach(recipes, id: \.recipeID) { recipe in
+            Button(SaidTab.name(recipe)) { rewrite(recipe) }
+        }
     }
 }
 
@@ -99,18 +48,6 @@ struct TranslateItems: View {
     var body: some View {
         ForEach(OfflineTranslationLanguage.supported) { language in
             Button(language.displayName) { translate(language) }
-        }
-    }
-}
-
-/// The ways to read a short dictation, for its menu.
-struct ShapeItems: View {
-    var state: AppState
-    let entry: HistoryEntry
-
-    var body: some View {
-        ForEach(ShapeRecipe.offered(withLanguageModel: state.isOnDeviceIntelligenceAvailable), id: \.recipeID) { recipe in
-            Button(SaidTab.name(recipe)) { state.shapeHistoryEntry(entry, recipe: recipe) }
         }
     }
 }
