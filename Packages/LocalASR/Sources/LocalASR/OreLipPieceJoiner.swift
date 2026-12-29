@@ -20,11 +20,14 @@ public protocol LipVisualReading: Sendable, LipJoin.LipDecoding, LipJoin.LipWord
     /// computes them in one go; the answers stay the same.
     func expect(_ sentences: [[String]])
     func cancel(_ take: DictationSessionID)
+    /// Has the file open and in memory for a take that is about to come. Returns at once.
+    func prepare()
     func rest()
 }
 
 public extension LipVisualReading {
     func expect(_ sentences: [[String]]) {}
+    func prepare() {}
     func isLoaded() async -> Bool { true }
 }
 
@@ -74,6 +77,10 @@ public final class OreLipPieceJoiner<
     /// The last take that was over before it got the reader.
     private var dropped: DictationSessionID?
     private var readerBusy = false
+    /// When the lips were last asked about a take.
+    private var lookedAt: ContinuousClock.Instant?
+    /// Whoever whispered so lately is likely to whisper again.
+    private static var staysAwake: Duration { .seconds(600) }
 
     public init(reader: Reader, ear: Ear) {
         self.reader = reader
@@ -116,6 +123,16 @@ public final class OreLipPieceJoiner<
     }
 
     public var isOpen: Bool { get async { await reader.isLoaded() } }
+
+    /// The system drops the pages of an open file within seconds when memory is short, and
+    /// closes the reader when it warns. Brought back while the person speaks, they cost no
+    /// time after the key. Who doesn't whisper loads nothing.
+    public func wake() async {
+        let isWanted = lock.withLock {
+            !readerBusy && lookedAt.map { $0.duration(to: .now) < Self.staysAwake } ?? false
+        }
+        if isWanted { reader.prepare() }
+    }
 
     public func beginTake(session: DictationSessionID, gridStart: Double) async {
         guard let turn = admit(session, isStillSaid: true) else { return }
@@ -194,7 +211,10 @@ public final class OreLipPieceJoiner<
         let end = ContinuousClock.now.advanced(by: request.deadline)
         guard request.deadline > .zero, request.crops.isValid, !Task.isCancelled,
               let turn = admit(request.sessionID) else { return nil }
-        lock.withLock { turn.isAsked = true }
+        lock.withLock {
+            turn.isAsked = true
+            lookedAt = .now
+        }
         return await withTaskCancellationHandler {
             let seen = await look(at: request.crops, turn: turn, until: end)
             guard !turn.isStopped, let best = seen.first(where: { !$0.text.allSatisfy(\.isWhitespace) }) else { return nil }
