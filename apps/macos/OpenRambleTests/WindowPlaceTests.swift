@@ -121,17 +121,13 @@ final class WindowPlaceTests: XCTestCase {
     func testSearchFindsWhoIsHeardByEitherMenuChoiceInEveryLanguage() {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
-        // English and Russian carry "Only me" / "Только я" as an extra word on .voice too.
-        let onlyMeIncludesVoice: Set<AppLanguage> = [.english, .russian]
         for language in AppLanguage.allCases {
             L10n.shared.language = language
             let onlyMe = L10n.mac("Only me")
-            let expectedOnlyMe: [ListFind] = onlyMeIncludesVoice.contains(language)
-                ? [.setting(.whoIsHeard), .setting(.voice)]
-                : [.setting(.whoIsHeard)]
+            // The voice is what "Only me" needs.
             XCTAssertEqual(
                 ListFind.matching(" \(onlyMe) ", words: [], snippets: []),
-                expectedOnlyMe,
+                [.setting(.whoIsHeard), .setting(.voice)],
                 "\(language.rawValue) · \(onlyMe)"
             )
             let everyone = L10n.mac("Everyone here")
