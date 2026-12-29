@@ -281,14 +281,12 @@ struct MenuLabel: View {
 
 // MARK: - Glass
 
-/// How much paper there is in the glass that floats over other apps. Enough that nobody reads the
-/// words behind it, and little enough that their light and colour still come through.
-enum PaperInGlass {
-    /// One line: a sign and a word.
-    static let line = 0.55
-    static let lineInTheDark = 0.6
-    /// Sentences are read, so they get more of it.
-    static let sentences = 0.72
+/// How much paper lies on the glass that floats over other apps. Enough that nobody reads the words
+/// behind it and everybody those on it, and little enough that light and colour still come through.
+/// A tint can't do that: it only colours the glass, which in the dark turns light over a white page.
+/// With 0.6 black, white and grey words have 4.5:1 and more over white, black and a wallpaper.
+enum PaperOnGlass {
+    static let share = 0.6
 }
 
 /// The two shapes a floating block takes.
@@ -302,13 +300,6 @@ enum GlassShape {
         switch self {
         case .capsule: RoundedRectangle(cornerRadius: Bauspiel.Size.capsuleRadius, style: .circular)
         case .panel: RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .circular)
-        }
-    }
-
-    func paper(in scheme: ColorScheme) -> Double {
-        switch self {
-        case .capsule: scheme == .dark ? PaperInGlass.lineInTheDark : PaperInGlass.line
-        case .panel: PaperInGlass.sentences
         }
     }
 }
@@ -335,15 +326,17 @@ private struct GlassBlock: ViewModifier {
 
     @Environment(\.accessibilityReduceTransparency) private var isOpaque
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let isGlass = Floating.isGlass(isOpaque: isOpaque, contrast: contrast)
-        // Without glass the paper is whole, or the words behind it could be read.
-        let paper = isGlass ? Bauspiel.Palette.page.opacity(shape.paper(in: scheme)) : nil
         content
             .environment(\.pillsLieFlat, true)
-            .floats(in: shape.outline, tint: paper)
+            .background {
+                // Without glass the paper is whole already.
+                if Floating.isGlass(isOpaque: isOpaque, contrast: contrast) {
+                    shape.outline.fill(Bauspiel.Palette.page.opacity(PaperOnGlass.share))
+                }
+            }
+            .floats(in: shape.outline)
     }
 }
 
