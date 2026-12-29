@@ -440,13 +440,13 @@ final class LearnLipsAppTests: XCTestCase {
         state.readsMyLips = true
         XCTAssertEqual(state.lipReaderDownload?.action, .download(megabytes: 1))
         XCTAssertFalse(state.checksWordsTwice)
-        XCTAssertNil(state.lipReadingSource())
+        XCTAssertNil(state.lipReadingConfiguration().developerModelPath)
 
         state.voicePack.perform(.download(megabytes: 1))
         for _ in 0..<1000 where !state.checksWordsTwice { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(state.checksWordsTwice)
         XCTAssertNil(state.lipReaderDownload)
-        let path = try XCTUnwrap(state.lipReadingSource()?.config.developerModelPath)
+        let path = try XCTUnwrap(state.lipReadingConfiguration().developerModelPath)
         XCTAssertTrue(path.hasSuffix("/engine/lips.gguf"), path)
         XCTAssertEqual(
             PersonalLips(beside: try XCTUnwrap(LipReadingPolicy.LocalModelPath(path))).root.path,
@@ -457,7 +457,7 @@ final class LearnLipsAppTests: XCTestCase {
         state.voicePack.removeInstalled()
         for _ in 0..<1000 where state.voicePack.readyFiles[.lipReader] != nil { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertFalse(FileManager.default.fileExists(atPath: path))
-        XCTAssertNil(state.lipReadingSource())
+        XCTAssertNil(state.lipReadingConfiguration().developerModelPath)
     }
 
     /// Hands over the same bytes whatever is asked for.
