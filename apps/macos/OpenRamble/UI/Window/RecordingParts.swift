@@ -290,8 +290,8 @@ struct RecordingSummary: View {
                 // The names stand on one line each, and their column is as wide
                 // as the longest of them.
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: NamedSize.gap, verticalSpacing: 0) {
-                    part(L10n.mac("Decided"), summary.decisions)
-                    part(L10n.tr("To do"), summary.actionItems)
+                    part(L10n.tr("Decisions"), summary.decisions)
+                    part(L10n.tr("Tasks"), summary.actionItems)
                     part(L10n.tr("Open questions"), summary.openQuestions)
                 }
             }

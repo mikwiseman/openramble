@@ -518,7 +518,6 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Jūsų įrašas išsaugotas. Kitą kartą atidarę Ramble, rasite jį meniu punkte „Atkurti įrašai“.";
 "%@ is blocking paste" = "%@ blokuoja įklijavimą";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Įrašyta su Ramble. Ši transkripcija sukurta šiame Mac kompiuteryje.";
-"To do" = "Padaryti";
 "After that, Ramble works without the internet." = "Po to Ramble veikia be interneto.";
 "Allow microphone…" = "Leisti mikrofoną…";
 "Allow the microphone so Ramble can hear you." = "Leiskite naudoti mikrofoną, kad Ramble jus girdėtų.";
@@ -666,7 +665,7 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Prijungus šiame Mac įdiegiamas papildinys. Tada jūsų DI programa gali ieškoti jūsų diktavimuose ir įrašuose, išmokti jums svarbius vardus ir publikuoti jūsų pasirinktus įrašus. Pats Ramble ir toliau nieko nesiunčia.";
 "Your numbers" = "Jūsų skaičiai";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Komanda ir papildinio MCP serveris (openramble-mcp) veikia tik šiame Mac ir neatveria tinklo prievadų.";
-"Bullets" = "Sąrašas";
+"List" = "Sąrašas";
 "Tasks" = "Užduotys";
 "Spec" = "Specifikacija";
 "Email" = "El. laiškas";

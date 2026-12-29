@@ -518,7 +518,6 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Vaš posnetek je shranjen. Ko naslednjič odprete Ramble, ga boste našli v meniju pod »Obnovljeni posnetki«.";
 "%@ is blocking paste" = "%@ blokira lepljenje";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Posneto z aplikacijo Ramble. Ta prepis je nastal v tem Macu.";
-"To do" = "Treba narediti";
 "After that, Ramble works without the internet." = "Nato Ramble deluje brez interneta.";
 "Allow microphone…" = "Dovoli mikrofon …";
 "Allow the microphone so Ramble can hear you." = "Dovolite mikrofon, da vas Ramble sliši.";
@@ -666,7 +665,7 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Ob povezavi se v ta Mac namesti vtičnik. Vaša aplikacija UI lahko nato išče po vaših narekih in posnetkih, se nauči vaših imen in objavi izbrane posnetke. Sam Ramble še vedno ne pošilja ničesar.";
 "Your numbers" = "Vaše številke";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Ukaz in strežnik MCP vtičnika (openramble-mcp) delujeta samo v tem Macu in ne odpirata omrežnih vrat.";
-"Bullets" = "Alineje";
+"List" = "Seznam";
 "Tasks" = "Opravila";
 "Spec" = "Specifikacija";
 "Email" = "E-pošta";

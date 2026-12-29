@@ -518,7 +518,6 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " ההקלטה שלך נשמרה. בפתיחה הבאה של Ramble היא תופיע בתפריט, תחת ״הקלטות ששוחזרו״.";
 "%@ is blocking paste" = "%@ חוסם הדבקה";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> הוקלט ב-Ramble. התמליל הזה נוצר ב-Mac זה.";
-"To do" = "לביצוע";
 "After that, Ramble works without the internet." = "לאחר מכן Ramble עובד בלי אינטרנט.";
 "Allow microphone…" = "אישור גישה למיקרופון…";
 "Allow the microphone so Ramble can hear you." = "יש לאשר גישה למיקרופון כדי ש-Ramble ישמע אותך.";
@@ -666,7 +665,7 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "החיבור מוסיף תוסף ב-Mac הזה. יישום ה-AI שלך יוכל לחפש בהכתבות ובהקלטות, ללמוד את השמות שלך ולפרסם הקלטות נבחרות. Ramble עצמו עדיין לא שולח דבר.";
 "Your numbers" = "המספרים שלך";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "הפקודה ושרת ה-MCP של התוסף (openramble-mcp) פועלים רק ב-Mac הזה ולא פותחים יציאות רשת.";
-"Bullets" = "תבליטים";
+"List" = "רשימה";
 "Tasks" = "משימות";
 "Spec" = "מפרט";
 "Email" = "אימייל";

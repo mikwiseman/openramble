@@ -518,7 +518,6 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Записът ви е запазен. Когато отворите Ramble следващия път, ще го намерите в менюто, във „Възстановени записи“.";
 "%@ is blocking paste" = "%@ блокира поставянето";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Записано с Ramble. Тази транскрипция е създадена на този Mac.";
-"To do" = "Да се направи";
 "After that, Ramble works without the internet." = "След това Ramble работи без интернет.";
 "Allow microphone…" = "Разреши микрофона…";
 "Allow the microphone so Ramble can hear you." = "Разрешете микрофона, за да ви чува Ramble.";
@@ -666,7 +665,7 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Свързването добавя плъгин на този Mac. После вашето ИИ приложение може да търси в диктовките и записите ви, да научи имената ви и да публикува избрани от вас записи. Самият Ramble пак не изпраща нищо.";
 "Your numbers" = "Вашата статистика";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Командата и MCP сървърът на плъгина (openramble-mcp) работят само на този Mac и не отварят мрежови портове.";
-"Bullets" = "Списък";
+"List" = "Списък";
 "Tasks" = "Задачи";
 "Spec" = "Спецификация";
 "Email" = "Имейл";

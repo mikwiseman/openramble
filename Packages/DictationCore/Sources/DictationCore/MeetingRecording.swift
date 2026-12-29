@@ -223,7 +223,7 @@ public struct MeetingSummary: Codable, Sendable, Equatable {
         }
         let cleanActions = actionItems.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         if !cleanActions.isEmpty {
-            sections.append("## \(L10n.tr("To do"))\n\n" + cleanActions.map { "- [ ] \($0)" }.joined(separator: "\n"))
+            sections.append("## \(L10n.tr("Tasks"))\n\n" + cleanActions.map { "- [ ] \($0)" }.joined(separator: "\n"))
         }
         let cleanQuestions = openQuestions.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         if !cleanQuestions.isEmpty {

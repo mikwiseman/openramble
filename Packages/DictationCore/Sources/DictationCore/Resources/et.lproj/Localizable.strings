@@ -518,7 +518,6 @@
 " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Teie salvestis on alles. Kui Ramble’i järgmine kord avate, leiate selle menüüst „Taastatud salvestised“ alt.";
 "%@ is blocking paste" = "%@ blokeerib kleepimist";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Salvestatud Ramble'iga. See ärakiri loodi selles Macis.";
-"To do" = "Vaja teha";
 "After that, Ramble works without the internet." = "Pärast seda töötab Ramble ilma internetita.";
 "Allow microphone…" = "Luba mikrofon…";
 "Allow the microphone so Ramble can hear you." = "Lubage mikrofon, et Ramble teid kuuleks.";
@@ -666,7 +665,7 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Ühendamine lisab sellesse Maci pistikprogrammi. Teie TI-rakendus saab siis otsida teie dikteerimistest ja salvestistest, õppida selgeks teie kasutatavad nimed ja avaldada teie valitud salvestisi. Ramble ise ei saada endiselt midagi.";
 "Your numbers" = "Teie arvud";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Käsk ja pistikprogrammi MCP-server (openramble-mcp) töötavad ainult selles Macis ega ava võrguporte.";
-"Bullets" = "Loend";
+"List" = "Loend";
 "Tasks" = "Ülesanded";
 "Spec" = "Spetsifikatsioon";
 "Email" = "E-kiri";
