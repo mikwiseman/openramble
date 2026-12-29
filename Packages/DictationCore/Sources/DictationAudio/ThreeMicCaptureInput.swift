@@ -112,7 +112,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         isFeatureEnabled: Bool,
         hasSharedFeed: Bool,
         resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)? = nil
-    ) -> (any CaptureInput)? {
+    ) -> ThreeMicCaptureInput? {
         guard isFeatureEnabled else { return nil }
         #if !arch(arm64)
         return nil
@@ -149,32 +149,10 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         )
         guard case .useThreeMic = eligibility else { return nil }
 
-        // Switching voice processing on takes most of a second, and nothing would
-        // listen meanwhile. So the take begins with the ordinary microphone, as it
-        // does without the three, and they take over once they are there.
-        guard let opened = try? CaptureInputs.open(preferredDevice) else { return nil }
-        guard let ordinary = opened as? any PressMicrophone else { return opened }
-        do {
-            return try PressOpening.open(ordinary) {
-                openThree(
-                    on: device,
-                    preferredDevice: preferredDevice,
-                    resolvePreferredDevice: resolvePreferredDevice
-                )
-            }
-        } catch {
-            ordinary.stop()
-            return nil
-        }
-        #endif
-    }
+        // Ensure no kept 1-ch HAL proc is sitting on the same built-in device
+        // while we negotiate Voice Processing 1ch -> 3ch.
+        CaptureInputs.kept.changed()
 
-    /// The three themselves, while the ordinary microphone listens.
-    private static func openThree(
-        on device: AudioDeviceID,
-        preferredDevice: AudioDeviceID?,
-        resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)?
-    ) -> ThreeMicCaptureInput? {
         // Activate bypassed Voice Processing on an isolated AVAudioEngine so
         // Core Audio switches the built-in device's raw input stream to 3 ch.
         // Keep the mono reference from the very first activation-tap callback
@@ -268,6 +246,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
             procID: procID,
             watchDefaultInput: preferredDevice == nil || resolvePreferredDevice != nil
         )
+        #endif
     }
 
     private init(
