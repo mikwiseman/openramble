@@ -62,7 +62,8 @@ final class AroundPageTests: XCTestCase {
             )
         }
         for dare in [WelcomeDare.speak, .whisper, .lips] {
-            XCTAssertNotEqual(lead(dare, false), lead(dare, true))
+            // About the lips there is something to say only once it is known what they did.
+            XCTAssertNotEqual(lead(dare, false), lead(dare, true, dare == .lips ? .nothing : nil))
             // What went wrong is said until the next try, and never beside a sentence.
             XCTAssertEqual(lead(dare, false, missed: "Too quiet."), "Too quiet.")
             XCTAssertEqual(lead(dare, true, missed: "Too quiet."), lead(dare, true))
