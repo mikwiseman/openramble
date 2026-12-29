@@ -150,10 +150,13 @@ struct EarlyAccess: Equatable, Sendable {
     }
 
     /// Which of them have a row under the switch: what the person once chose otherwise, so
-    /// that it can be found again, and what only they can choose. While the switch is off,
-    /// Settings shows only those for everybody.
+    /// that it can be found again, what only they can choose, and what everybody has but
+    /// waits until somebody switches it on. While the switch is off, Settings shows only
+    /// those for everybody.
     func rows(of experiments: [Experiment] = Experiment.all) -> [Experiment] {
-        experiments.filter { $0.asksThePerson || (choices[$0.id] ?? $0.startsOn) != $0.startsOn }
+        experiments.filter {
+            $0.asksThePerson || $0.isForEverybody && !$0.startsOn || (choices[$0.id] ?? $0.startsOn) != $0.startsOn
+        }
     }
 
     /// The line under the switch, with these rows below it.
