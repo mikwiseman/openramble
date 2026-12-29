@@ -618,6 +618,11 @@ final class WindowPicturesTests: XCTestCase {
             let world = try await makeWorld(.ordinary)
             let state = world.state
             state.voicePack.isMacBook = true
+            // GitHub's Macs have less than the 16 GB that the lips need.
+            state.voicePack.open(VoicePackStore(
+                modelsRoot: try AppPaths(root: world.harness.root).models(),
+                downloader: world.harness.downloader, memory: 16 << 30
+            ))
             await state.voicePack.refresh()
             state.dismissWhatsNewCard()
             let stage = try await show(world, look)
