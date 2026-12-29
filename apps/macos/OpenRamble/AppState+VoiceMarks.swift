@@ -150,14 +150,6 @@ extension AppState {
                 }
 
                 let gate = self.voiceLockGate
-                /// Why a piece counted or didn't, in numbers.
-                func note(_ rejection: VoiceLockEnrollmentRejection?, _ signs: VoiceLockWhisperSigns?, _ embedding: [Float]? = nil) {
-                    // A pause is no try, and it can come many times.
-                    guard mode == .whispered, rejection != .tooShort else { return }
-                    self.diagnostics.record(.whisperLessonPiece, whisper: WhisperNumbers(
-                        lesson: rejection, signs: signs, spoken: anchorProfile, embedding: embedding
-                    ))
-                }
                 let diarizer = self.speakerDiarizer
                 let (stats, signs) = await Task.detached(priority: .userInitiated) {
                     (
@@ -177,7 +169,6 @@ extension AppState {
                 if let rejection = gate.diagnoseExtraMarkCandidate(
                     mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile, again: again
                 ) {
-                    note(rejection, signs)
                     switch rejection {
                     case .tooShort:
                         if piece.isKeptWithTooLittleVoice() { ring.putBack(chunk) }
@@ -210,7 +201,6 @@ extension AppState {
                     again: again
                 ) {
                 case let .success(result):
-                    note(nil, signs, embedding)
                     pending = result.pending
                     enrolled = result.pending.enrolledSeconds
                     feedback = nil
@@ -230,7 +220,6 @@ extension AppState {
                         return
                     }
                 case let .failure(reason):
-                    note(reason, signs, embedding)
                     again = true
                     hearAgain()
                     switch reason {

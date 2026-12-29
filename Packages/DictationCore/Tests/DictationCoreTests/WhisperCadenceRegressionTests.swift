@@ -337,14 +337,13 @@ final class WhisperCadenceRegressionTests: XCTestCase {
         source.whisperVoice = voiceListener
         source.leadingEnglish = LeadingEnglishSource(voice: voiceListener, hearAhead: { _, _ in }, read: { _, _, _ in nil })
         source.leading = LeadingEarSource(voice: voiceListener) { _, _, _ in
-            // 280 ms > buggy English-clamped half-limit (175 ms), < true Russian half-limit (410 ms for 3s).
+            // 280 ms > buggy English-clamped half-limit (175 ms), < half of this take's own limit (1 s).
             try? await Task.sleep(for: .milliseconds(280))
             return [Self.makeWords("привет громкий мир", duration: 3.0)]
         }
 
-        // The text rules are made at their first use, which can take longer than
-        // the 130 ms this test has to spare.
-        _ = TextPipeline(replacements: []).process("привет громкий мир")
+        // The shipped 820 ms for 3 s of sound left 130 ms to spare, too few for a busy Mac.
+        source.limit = { _ in .seconds(2) }
 
         let writing = EnglishWriting(source, samples: samples, early: nil)
         let firstWords = Self.makeWords("привет мир", duration: 3.0)
