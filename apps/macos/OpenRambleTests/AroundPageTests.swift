@@ -54,6 +54,9 @@ final class AroundPageTests: XCTestCase {
         let line = WelcomeDare.line("The soup needs salt.", lead: "Look at the camera.")
         XCTAssertEqual(WelcomeTrialRules.samplePrompt(for: line), "The soup needs salt.")
         XCTAssertNil(WelcomeDare.lips.line)
+        let whispered = WelcomeDare.line("The soup needs salt.", lead: "", isWhispered: true)
+        XCTAssertEqual(WelcomeTrialRules.askFor(line), L10n.mac("Read this aloud"))
+        XCTAssertEqual(WelcomeTrialRules.askFor(whispered), L10n.mac("Whisper this"))
         func lead(_ hasSentence: Bool, _ state: DictationState = .idle) -> String {
             WelcomeTrialRules.leadOnTheWalk(
                 line, mode: .dictation, hasSentence: hasSentence, dictationState: state, isHandsFree: false,

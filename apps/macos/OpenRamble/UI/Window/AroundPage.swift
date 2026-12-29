@@ -370,7 +370,10 @@ private struct AroundWords: View {
     private var reading: some View {
         if let lesson = state.readingLesson, let line = lesson.reading.line, lesson.stage == .reading {
             if lesson.reading.way == .whispered { holdToWhisper } else { hold(.read) }
-            pad(.line(line, lead: ReadingCopy.lead(lesson.reading, looks: state.isReadingForLips)))
+            pad(.line(
+                line, lead: ReadingCopy.lead(lesson.reading, looks: state.isReadingForLips),
+                isWhispered: lesson.reading.way == .whispered
+            ))
         } else if state.readingLesson != nil || state.lipsNeedFirst != .tryIt(.reading) {
             let end = state.readingEnd
             title(ReadingCopy.title(end))
