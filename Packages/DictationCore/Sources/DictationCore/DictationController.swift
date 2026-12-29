@@ -5079,9 +5079,17 @@ public final class DictationController {
 
         var finalOutput = processed
         let transformed = transformBeforeInsert != nil
+        /// Whether the mouth that spared this take a click was forgotten since. "Forget"
+        /// counts until the words go in: from then on only the voice can spare the click.
+        func mouthWasForgotten() -> Bool {
+            guard byMouth, aboutMouth?.mouth.isThePersons() == false else { return false }
+            (byMouth, othersOnlyDetected) = (false, true)
+            return true
+        }
         func editTheSelection() async -> Bool {
             if let transform = transformBeforeInsert {
                 transformBeforeInsert = nil
+                _ = mouthWasForgotten()
                 let editAcceptedFromCamera = !cameraOff && ((usedCleanedReading && cleaning?.lips != nil) || helperRun != nil || byMouth)
                 let editSpoken = audioFallback != nil ? plain.text : effectiveText
                 let editInstruction = audioFallback?.output.text ?? processed.text
@@ -5215,7 +5223,7 @@ public final class DictationController {
             state = .inserting
             dismissOverlay(session: session)
 
-            var acceptedFromCamera = fromEyes
+            var acceptedFromCamera = !mouthWasForgotten() && fromEyes
             var finalSpoken = effectiveText
             // Only to count what the camera changed, never to write it.
             let usedLips = helperRun == nil ? fromEyes : helperReadLips

@@ -995,7 +995,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
 
     /// "Forget my mouth" counts at once, also for the take whose lips are being asked.
     func testAMouthForgottenMeanwhileSparesNoClick() async throws {
-        enum Moment: CaseIterable { case before, reading, scoring, never }
+        enum Moment: CaseIterable { case before, reading, scoring, decided, inserting, never }
         for moment in Moment.allCases {
             let coordinator = LipTakeCoordinator(knowsMouth: true)
             let other = "send the blue file"
@@ -1012,12 +1012,39 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 secondEar: Self.withLips(second: "sun the few flies", own: other, likeness: 0.08),
                 draftHold: DraftHoldSource(recordedLikeness: { _ in 0.08 }, spokenLikeness: { _ in 0.08 }),
                 whisperOwner: Self.judge(lands: false),
-                configure: { Self.lookAtOneFace($0, says: other, mouth: coordinator, joiner: film) }
+                configure: { controller in
+                    Self.lookAtOneFace(controller, says: other, mouth: coordinator, joiner: film)
+                    if moment == .decided { controller.onSecondEar = { _ in coordinator.forgetMouth() } }
+                    if moment == .inserting { controller.onStateChange = { if $0 == .inserting { coordinator.forgetMouth() } } }
+                }
             )
             let info = "\(moment) trusted=\(coordinator.mouth.isThePersons()) typed=\(out.typed) wait=\(String(describing: out.waiting))"
             XCTAssertEqual(coordinator.mouth.isThePersons(), moment == .never, info)
             XCTAssertEqual(out.typed, moment == .never ? ["Send the blue file"] : [], info)
             XCTAssertEqual(out.waiting, moment == .never ? nil : "Send the blue file", info)
+        }
+    }
+
+    /// The same for an instruction that changes the selected text.
+    func testAMouthForgottenMeanwhileChangesNoSelection() async throws {
+        for forgets in [true, false] {
+            let coordinator = LipTakeCoordinator(knowsMouth: true)
+            let other = "send the blue file"
+            let out = try await runTake(
+                samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: other, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: Self.withLips(second: "sun the few flies", own: other, likeness: 0.08),
+                draftHold: DraftHoldSource(recordedLikeness: { _ in 0.08 }, spokenLikeness: { _ in 0.08 }),
+                whisperOwner: Self.judge(lands: false),
+                configure: { controller in
+                    Self.lookAtOneFace(controller, says: other, mouth: coordinator)
+                    controller.transformBeforeInsert = { text, _ in "Edited: " + text }
+                    if forgets { controller.onSecondEar = { _ in coordinator.forgetMouth() } }
+                }
+            )
+            XCTAssertEqual(out.typed, forgets ? [] : ["Edited: Send the blue file"])
         }
     }
 
