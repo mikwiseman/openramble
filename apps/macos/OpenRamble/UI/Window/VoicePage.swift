@@ -134,6 +134,7 @@ struct VoicePage: View {
             .written(role, stage.advice != nil || stage == .taught ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: role.size == WindowType.lead.size ? StageSize.lead : .infinity)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -477,15 +478,19 @@ struct ListeningMicrophone: View {
     @State private var microphones = Microphones()
 
     var body: some View {
-        ChangeWord(
-            value: microphones.name ?? L10n.tr("Microphone"), name: L10n.tr("Microphone"), role: WindowType.small
-        ) {
-            Picker(L10n.tr("Microphone"), selection: state.binding(\.inputDeviceUID)) {
-                Text(L10n.tr("System default")).tag(String?.none)
-                ForEach(microphones.all) { Text(verbatim: $0.name).tag(String?.some($0.uid)) }
+        HStack(spacing: 6) {
+            // "System default" alone doesn't say of what. The language menu has its globe there.
+            ToolIcon(symbol: "mic", size: 16).foregroundStyle(Bauspiel.Palette.secondary)
+            ChangeWord(
+                value: microphones.name ?? L10n.tr("Microphone"), name: L10n.tr("Microphone"), role: WindowType.small
+            ) {
+                Picker(L10n.tr("Microphone"), selection: state.binding(\.inputDeviceUID)) {
+                    Text(L10n.tr("System default")).tag(String?.none)
+                    ForEach(microphones.all) { Text(verbatim: $0.name).tag(String?.some($0.uid)) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
         }
         .watches(microphones, of: state)
     }

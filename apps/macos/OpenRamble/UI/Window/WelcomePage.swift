@@ -471,8 +471,7 @@ struct WelcomeTryItView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        // Two sentences, and each gets its own line.
-        .frame(maxWidth: dare == .lips ? 440 : .infinity, minHeight: WindowType.lead.lineHeight)
+        .frame(maxWidth: dare == .lips ? StageSize.lead : .infinity, minHeight: WindowType.lead.lineHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [told ?? text, underlined].compactMap(\.self).joined(separator: " ")))
         // Of a first sentence that isn't only a try, the message tells the same.
