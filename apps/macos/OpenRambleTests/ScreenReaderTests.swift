@@ -597,7 +597,10 @@ final class ScreenReaderTests: XCTestCase {
         let window = show(state, model)
         window.setContentSize(NSSize(width: 1_200, height: 800))
         try await wait("how it goes") {
-            self.axStrings().contains(L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)))
+            // Where the better English could be here and isn't, a second line follows it.
+            self.axStrings().contains {
+                $0.hasPrefix(L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)))
+            }
         }
         try await click(L10n.mac("Try it"), in: window)
         try await wait("the whisper") { model.around == AroundWalk(trying: .whisper) }
