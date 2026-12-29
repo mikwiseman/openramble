@@ -50,12 +50,21 @@ extension DictationController {
         return AimSigns.isNobody(recording.pieceSigns, of: samples.count, firstWords: TwoReaders.wordCount(recognized.text))
     }
 
+    /// Whether a take of somebody whose voice Ramble doesn't know holds only others. The words
+    /// then wait for a click: without the voice nobody but the small network says so.
+    nonisolated static func isSurelyNobodys(_ recording: CapturedRecording) -> Bool {
+        if let signs = recording.aimSigns { return signs.isSurelyNobody }
+        return recording.samples.map { AimSigns.isSurelyNobody(recording.pieceSigns, of: $0.count) } ?? false
+    }
+
     /// Reads an English whisper the second time and decides between the two readings.
     ///
     /// A take spoken aloud goes on as ever: the second one has its own rule there.
     /// Beside others it reads once more and follows the person's voice (`followingEnglish`).
     /// `look` is what the camera saw of a whisper; the lips are read beside the second one.
     /// `isProven`: the voice alone has shown that it is the person's whisper.
+    /// `isUntaught`: Ramble doesn't know the person's voice. The microphones were aimed at them
+    /// all the same, so the second one reads their whisper there, and nobody asks whose it is.
     ///
     /// Without `expectsEnglish` the last dictation was in another language. A whisper of which
     /// the first one heard next to nothing is read all the same, but only what the second one
@@ -63,17 +72,17 @@ extension DictationController {
     nonisolated static func readTwice(
         _ signs: AimSigns, recognized: ASRResult, samples: [Float], by source: SecondEarSource,
         mayRead: Bool = true, expectsEnglish: Bool, scope: TakeScope, look: LipLook? = nil, isProven: Bool = true,
-        begins: @Sendable () -> Void
+        isUntaught: Bool = false, begins: @Sendable () -> Void
     ) async -> TwiceRead {
         // Three dots are no word.
         let firstWords = TwoReaders.wordCount(recognized.text)
         let isEnglish = source.language(of: recognized.text) == .english
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
-              signs.isWhisper || signs.isNobody(firstWords: firstWords) else { return .notAsked }
+              signs.isWhisper || !isUntaught && signs.isNobody(firstWords: firstWords) else { return .notAsked }
         let isGuess = TwoReaders.isGuess(recognized.text, expectsEnglish: expectsEnglish)
         guard isGuess ? signs.isWhisper : isEnglish || TwoReaders.isUnclear(recognized.text) else { return .notAsked }
         let look = mayRead && signs.isWhisper && source.lipListeners != nil ? look : nil
-        let route = TwoReaders.route(signs, firstWords: firstWords)
+        let route = isUntaught ? .second : TwoReaders.route(signs, firstWords: firstWords)
         if route == .nobody { return isGuess ? .notAsked : .nobody }
         // Only the lips, or the second one while it follows the person's voice, can tell their
         // words from a neighbour's where the first one wrote nothing. After a gap in the sound
@@ -81,9 +90,9 @@ extension DictationController {
         let unasked: TwiceRead? = switch route {
         case .blank: isGuess ? .notAsked : .blank
         case .today: .notAsked
-        case .nobody, .second: mayRead && isEnglish ? nil : .notAsked
+        case .nobody, .second: mayRead && (isEnglish || isUntaught && firstWords == 0) ? nil : .notAsked
         }
-        let follow = mayRead && !signs.isAlone ? source.followingEnglish : nil
+        let follow = mayRead && !signs.isAlone && !isUntaught ? source.followingEnglish : nil
         if look == nil, let unasked, route != .blank || follow == nil { return unasked }
         if !isGuess { begins() }
         look?.isAsked()
@@ -171,8 +180,10 @@ extension DictationController {
             begins()
         }
         if let looking, var look, let listeners = source.lipListeners {
-            look.sawNobody = { camera.currentValue == false }
-            let isAlone = signs.isAlone
+            let isAlone = signs.isAlone, heard = ReadyLatch<LipListeners.Said>(), areAsked = ReadyLatch<Bool>()
+            // Without a face it is as without a camera: beside others the reading that follows the
+            // person's voice still has its time (`withTheVoice`).
+            look.sawNobody = { camera.currentValue == false && (isAlone || heard.currentValue != nil) }
             let ordinary = max(.zero, limit - asked.duration(to: .now))
             let ears = LipTeam.words(recognized.text)
             let earsAgree = !ears.isEmpty && ears == LipTeam.words(second.map(\.text).joined(separator: " "))
@@ -180,7 +191,6 @@ extension DictationController {
                 ordinary: ordinary, left: look.left(), isAlone: isAlone, isProven: isProven, earsAgree: earsAgree
             )
             let lipsEnd = wait > ordinary ? scope.clock.now + wait - LipPatience.toChoose : nil
-            let heard = ReadyLatch<LipListeners.Said>(), areAsked = ReadyLatch<Bool>()
             let seen = LipLook(mouth: look.mouth, read: { [look] in
                 areAsked.resolve(true)
                 let reading = if let lipsEnd {

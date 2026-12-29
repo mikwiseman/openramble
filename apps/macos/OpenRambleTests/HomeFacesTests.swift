@@ -186,6 +186,14 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertNil(state.secondEarSource()?.sureEnglish)
         XCTAssertFalse(EarlyAccess(in: harness.defaults).tries(.aimAtMe))
         XCTAssertFalse(harness.makeState().isTrying(.aimAtMe), "it stays off")
+
+        // Without "Only me" the English model reads the aimed sound all the same, and follows nobody.
+        state.early.choices[Experiment.aimAtMe.id] = true
+        state.voiceLockEnabled = false
+        let untaught = try XCTUnwrap(state.secondEarSource())
+        XCTAssertNotNil(untaught.sureEnglish)
+        XCTAssertNil(untaught.followingEnglish)
+        XCTAssertNil(untaught.lipListeners)
     }
 
     func testAVoiceThatNobodyTaughtIsTaughtFirst() async throws {

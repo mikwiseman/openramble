@@ -21,12 +21,14 @@ final class OnlyLipsTests: XCTestCase {
     /// A Mac's microphone in a still room: all zeros, or the evenness of the room.
     private actor Microphone: AudioCapturing {
         private let file = URL.temporaryDirectory.appending(path: "without-a-sound-\(UUID().uuidString).wav")
-        private let samples: [Float], seconds: Double
-        init(samples: [Float], seconds: Double) { (self.samples, self.seconds) = (samples, seconds) }
+        private let samples: [Float], seconds: Double, signs: AimSigns?
+        init(samples: [Float], seconds: Double, signs: AimSigns?) { (self.samples, self.seconds, self.signs) = (samples, seconds, signs) }
         func startRecording() async throws -> URL { file }
         func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, seconds) }
         func freezeRecording() async throws -> CapturedRecording {
-            CapturedRecording(url: file, duration: seconds, samples: samples)
+            var recording = CapturedRecording(url: file, duration: seconds, samples: samples)
+            recording.aimSigns = signs
+            return recording
         }
         func abortRecording() async {}
     }
@@ -36,6 +38,12 @@ final class OnlyLipsTests: XCTestCase {
         private var times = 0
         var count: Int { lock.withLock { times } }
         func add() { lock.withLock { times += 1 } }
+        private var stopped = false
+        /// Whether somebody stopped the reader.
+        var isStopped: Bool {
+            get { lock.withLock { stopped } }
+            set { lock.withLock { stopped = newValue } }
+        }
     }
 
     private struct Film: LipCameraCapturing, LipCameraTake, LipPieceJoining, LipAcousticClassifying {
@@ -71,6 +79,11 @@ final class OnlyLipsTests: XCTestCase {
         func look(_: LipLookRequest) async -> LipReading? {
             asked.add()
             await reading()
+            // The real one is done with a take that it was told to stop.
+            guard !Task.isCancelled, !asked.isStopped else {
+                asked.isStopped = true
+                return nil
+            }
             return LipReading(sentence: says, sureness: sureness) { _ in nil }
         }
     }
@@ -88,11 +101,12 @@ final class OnlyLipsTests: XCTestCase {
 
     private func dictate(
         _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
+        signs: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = ContinuousClock(),
         whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
         let controller = DictationController(
-            capture: Microphone(samples: samples, seconds: seconds),
+            capture: Microphone(samples: samples, seconds: seconds, signs: signs.flatMap { AimSigns($0) }),
             transcribe: { _ in ASRResult(text: heard, audioDuration: seconds, processingDuration: 0) },
             transcribeSamples: { _ in
                 ASRResult(text: heard, audioDuration: seconds, processingDuration: 0, usedSpeakerConditioning: isLocked)
@@ -111,11 +125,21 @@ final class OnlyLipsTests: XCTestCase {
             return nil
         }
         if withCamera { controller.lipReading = {
-            LipReadingSource(
+            var source = LipReadingSource(
                 config: .init(isSwitchOn: true, developerModelPath: "/tmp/lips.gguf", isModelFilePresent: true, isPlatformSupported: true),
-                camera: film, joiner: film, acoustics: film
+                camera: film, joiner: film, acoustics: film, isVoiceLockOn: { true }, voiceMatcher: matcher
             )
+            source.deadlineClock = clock
+            return source
         } }
+        if signs != nil {
+            // An English model that hears nothing either, and the ears that ask the lips beside it.
+            var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+            ear.sureEnglish = { _ in [] }
+            ear.lipListeners = LipListeners(judge: { _, _ in nil }, likeness: { _ in [0.1] })
+            controller.secondEar = { ear }
+            (controller.expectsEnglish, controller.takeClock) = (expectsEnglish, clock)
+        }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         for _ in 0..<1_600 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
         let released = ContinuousClock.now
@@ -143,6 +167,32 @@ final class OnlyLipsTests: XCTestCase {
             XCTAssertEqual(out.reports.last, .onlyLips)
             XCTAssertEqual(out.lessons, 0)
         }
+    }
+
+    /// The small network heard a whisper, a colleague's or only the person's breath, so the lips
+    /// were asked beside the English model first. That takes nothing from them: neither where they
+    /// were too slow for it, nor where their mouth didn't make the sound.
+    func testAWhisperInTheTakeLeavesTheLipsTheirGuess() async throws {
+        struct AnotherMouth: LipVoiceMatching {
+            func match(samples _: [Float], sampleRate _: Int, crops _: LipCropSequence, snapshot _: LipCutTakeSnapshot) async -> LipVoiceMatchGate.Signal? { nil }
+        }
+        for (signs, expectsEnglish) in [([1.0, 0, 0, 0, 0, 0], true), ([0, 1, 0, 0, 0, 0], true), ([1, 0, 0, 0, 0, 0], false)] {
+            let clock = HandClock(), slow = Film(reading: {
+                clock.advance(by: LipPatience.longest)
+                // Whoever waits for the clock goes first.
+                try? await Task.sleep(for: .milliseconds(100))
+            })
+            let late = try await dictate(slow, signs: signs, expectsEnglish: expectsEnglish, clock: clock)
+            XCTAssertEqual(late.finished.map(\.holdReason), [.onlyLips], "\(signs) \(expectsEnglish)")
+            XCTAssertEqual(late.typed, [])
+            XCTAssertEqual(late.reports.last, .onlyLips)
+        }
+        let film = Film()
+        let others = try await dictate(film, signs: [1, 0, 0, 0, 0, 0], matcher: AnotherMouth())
+        XCTAssertEqual(others.finished.map(\.holdReason), [.onlyLips])
+        XCTAssertEqual(film.asked.count, 1)
+        let unseen = try await dictate(Film(hidden: 60), signs: [1, 0, 0, 0, 0, 0])
+        XCTAssertEqual(unseen.finished.map(\.holdReason), [nil])
     }
 
     func testWithoutASureGuessTheTakeEndsAsBefore() async throws {

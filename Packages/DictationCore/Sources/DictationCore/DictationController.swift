@@ -234,9 +234,9 @@ private struct LipTake {
     }
 
     /// Reads the lips of a whisper that is heard with Voice Lock. Nil without a camera.
-    func look(at samples: [Float]) -> (@Sendable () async -> LipReading?)? {
+    func look(at samples: [Float], for patience: Duration = LipPatience.longest) -> (@Sendable () async -> LipReading?)? {
         guard let pictures, let released else { return nil }
-        let end = released + LipPatience.longest
+        let end = released + patience
         return { [source, session, handle] in
             guard handle.filmMayBeRead() else { return nil }
             let read = await LipReadingCoordinator.look(
@@ -249,7 +249,12 @@ private struct LipTake {
 
     /// Reads the lips of a take in which nobody was heard (`OnlyLips`).
     func readAlone(lasting seconds: Double, until end: ContinuousClock.Instant) async -> LipReading? {
-        if let reading { return await reading.value }
+        if let reading {
+            let said = await withTaskCancellationHandler { await reading.value } onCancel: { reading.cancel() }
+            // It was asked beside a whisper, whether this mouth made that sound, too. It didn't,
+            // and in a take without a sound nobody asks that.
+            guard said == nil, handle.sight.problem == .noSay, !Task.isCancelled else { return said }
+        }
         guard let pictures, handle.filmMayBeRead() else { return nil }
         let read = await LipReadingCoordinator.look(
             at: { await pictures.value }, lasting: seconds, seen: OnlyLips.mostlySeen, source: source, sessionID: session, until: end
@@ -259,8 +264,10 @@ private struct LipTake {
     }
 
     /// The key is up: whoever waits for the first recognizer's words loses the time it takes.
-    mutating func readAhead(_ samples: [Float]) {
-        guard reading == nil, let look = look(at: samples) else { return }
+    /// `orAlone`: where nobody is heard they are asked alone (`readAlone`), and may take longer.
+    mutating func readAhead(_ samples: [Float], orAlone: Bool) {
+        guard reading == nil,
+              let look = look(at: samples, for: orAlone ? OnlyLips.patience : LipPatience.longest) else { return }
         reading = Task(priority: .userInitiated) { await look() }
     }
 
@@ -749,6 +756,10 @@ public final class DictationController {
     /// Offers the whisper lesson once such a take is over and nobody dictates. Where it
     /// returns `false`, nothing was shown, and the notice of today comes instead.
     public var offerWhisperLesson: (@MainActor (DictationSessionID) -> Bool)?
+    /// Whether Voice Lock is on and knows the person. Where it doesn't, the aimed microphones
+    /// alone say who speaks to this Mac: the second one still reads an English whisper there,
+    /// and words that surely nobody said to it wait for a click. Nil changes nothing.
+    public var knowsVoice: (@MainActor () -> Bool)?
     /// Reads a take without Voice Lock. Asked for a whisper that the Lock left blank
     /// (`BlankWhisper`), whose words then wait for a click. `besidePeople` where only the
     /// aimed microphones heard the whisper (`LoudEmptyTake.whisper`).
@@ -4148,10 +4159,12 @@ public final class DictationController {
         var lipSentence: (with: String, without: String?)?
         /// What may show whose mouth it is, and whether the judge knew the voice.
         var aboutMouth: (mouth: KnownMouth, evidence: KnownMouth.Evidence, isJudged: Bool)?
-        if let signs = recording.aimSigns, !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
+        // The microphones are aimed at whoever sits at this Mac, taught voice or not.
+        let isUntaught = knowsVoice?() == false && !recognized.usedSpeakerConditioning
+        if let signs = recording.aimSigns, !suppressedByVoiceLock, recognized.usedSpeakerConditioning || isUntaught,
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
-            var look = primaryIntact ? lookAtLips(of: samples, for: session) : nil
+            var look = primaryIntact && !isUntaught ? lookAtLips(of: samples, for: session) : nil
             let lipsAreLate = ReadyLatch<Bool>(), lipsWereAsked = ReadyLatch<Bool>()
             look?.cameTooLate = { lipsAreLate.resolve(true) }
             look?.isAsked = { lipsWereAsked.resolve(true) }
@@ -4160,13 +4173,13 @@ public final class DictationController {
             // Nobody looked ahead, because nobody expected English.
             if isGuess, cleaner(for: session) != nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
             let voiceSays = whisperOwnerOutcome(
-                whisperOwnerState, acceptedFromCamera: false, isVoiceLockActive: true,
+                whisperOwnerState, acceptedFromCamera: false, isVoiceLockActive: !isUntaught,
                 cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false, draftHold: nil, scope: scope
             )
             let read = await Self.readTwice(
                 signs, recognized: recognized, samples: samples, by: source,
                 mayRead: primaryIntact, expectsEnglish: scope.expectsEnglish, scope: scope,
-                look: look, isProven: voiceSays != .holdUnverifiedWhisper
+                look: look, isProven: voiceSays != .holdUnverifiedWhisper, isUntaught: isUntaught
             ) { [writing, earlyReadings] in
                 writing?.cancel()
                 earlyReadings?.cancel()
@@ -4331,8 +4344,9 @@ public final class DictationController {
         // judge knows the whisper and its sound has words: in 9 of 19 such whispers more than half
         // of the words were wrong, and it also follows a colleague while the person is silent.
         // The same after a dictation in another language, where English was only a guess.
+        // Whoever taught no voice asked nobody to tell theirs from others.
         let onlySecondHeard = isReadTwice && recoveredText != nil
-            && (!EmptyTakeFallback.hasSpokenContent(recognized.text)
+            && (!isUntaught && !EmptyTakeFallback.hasSpokenContent(recognized.text)
                 || TwoReaders.isGuess(recognized.text, expectsEnglish: scope.expectsEnglish))
         // The network says "a whisper", not whose. A colleague's beside a silent person waits, too.
         func isSomebodyElses() async -> Bool {
@@ -4344,7 +4358,8 @@ public final class DictationController {
             )
         }
         let isUnlikeThePerson = onlySecondHeard ? false : await isSomebodyElses()
-        var othersOnlyDetected = (onlySecondHeard || isUnlikeThePerson) && !byMouth
+        let isNobodys = isUntaught && Self.isSurelyNobodys(recording)
+        var othersOnlyDetected = (onlySecondHeard || isUnlikeThePerson) && !byMouth || isNobodys
         var whisperModeDetected = recovery != nil || recording.aimSigns?.isWhisper == true
         let allowedSamplesForHold: [Float]? = bufferedSamples.flatMap { samples in
             let allowed = lostWordsRefused.door.allowedAudio(in: samples)
@@ -7114,7 +7129,12 @@ public final class DictationController {
         guard let lips = lips(for: session), let look = lips.look(at: samples), let released = lips.released else { return nil }
         let clock = lips.source.deadlineClock
         var read = look
-        if let reading = lips.reading {
+        if readsLipsWithoutASound?() == true {
+            // The end of this wait isn't theirs: a reader that is stopped is done with the take,
+            // and where nobody was heard it is asked alone.
+            let reading = lips.reading
+            read = { await (reading ?? Task { await look() }).value }
+        } else if let reading = lips.reading {
             read = { await withTaskCancellationHandler { await reading.value } onCancel: { reading.cancel() } }
         }
         return LipLook(
@@ -7136,7 +7156,7 @@ public final class DictationController {
               let helper, helper.sureEnglish != nil else { return false }
         let readsLips = helper.lipListeners != nil && lips(for: scope.id)?.source.isVoiceLockOn() == true
         guard readsLips || helper.followingEnglish != nil && !signs.isAlone else { return false }
-        if readsLips { lips?.readAhead(samples) }
+        if readsLips { lips?.readAhead(samples, orAlone: readsLipsWithoutASound?() == true) }
         if cleaner(for: scope.id) != nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
         return readsLips
     }
