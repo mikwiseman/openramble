@@ -9,6 +9,28 @@ import XCTest
 /// cases outnumber the removal ones. Many of them came from an adversarial
 /// review that tried to make the stage delete something real.
 final class CleanVerbatimTests: XCTestCase {
+    /// "Thank you" made the whole take English, and the German "he" and "at" were gone.
+    func testGermanAndPortugueseWordsStayBesideAnEnglishSentence() {
+        for text in [
+            "Er kommt um acht. Thank you.",
+            "Er ruft um acht an. See you tomorrow.",
+            "Um acht kommt er. Okay, thank you.",
+            "Kommt er um neun? You can call me.",
+            "Thank you. Er kommt um zwei.",
+            "Tenho um carro. Thank you.",
+            "Preciso de um café. See you tomorrow.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text)
+        }
+        for (said, written) in [
+            ("Um, yes. Thank you.", "Yes. Thank you."),
+            ("Thank you. I, er, think so.", "Thank you. I think so."),
+            ("Er, can you send me the file?", "Can you send me the file?"),
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(said), written)
+        }
+    }
+
     // MARK: - Fillers
 
     func testRemovesALeadingFillerAndCapitalizesWhatFollows() {

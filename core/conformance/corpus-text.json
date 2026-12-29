@@ -23390,5 +23390,47 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "We could ...actually ...keep it."
+  },
+  {
+    "name": "clean german beside english",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Er kommt um acht. Thank you."
+  },
+  {
+    "name": "clean german beside english, asked",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Kommt er um neun? You can call me."
+  },
+  {
+    "name": "clean german after english",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Thank you. Er kommt um zwei."
+  },
+  {
+    "name": "clean portuguese beside english",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Tenho um carro. Thank you."
+  },
+  {
+    "name": "clean a pause beside english",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Um, yes. Thank you."
+  },
+  {
+    "name": "clean a pause and an address",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Um, write to john at example dot com."
   }
 ]
