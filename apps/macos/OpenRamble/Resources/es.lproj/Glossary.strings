@@ -43,7 +43,6 @@
 "Only in memory. Paste or delete these words before quitting." = "Solo en memoria. Pega o elimina estas palabras antes de salir.";
 "Saved in Ramble." = "Guardado en Ramble.";
 "It is no longer in Ramble." = "Esto ya no está en Ramble.";
-"Ramble needs its speech model first. It is in Settings." = "Ramble necesita primero su modelo de voz. Está en Ajustes.";
 
 /* MenuContent */
 "Only my voice" = "Solo mi voz";
@@ -223,7 +222,7 @@
 "Key to hold" = "Tecla para dictar";
 "Ramble hears" = "Ramble oye";
 "“%@” helps keep other voices out of the text. Saved audio can still include them." = "«%@» ayuda a que las palabras de otras personas no aparezcan en el texto. Sus voces pueden seguir oyéndose en la grabación.";
-"Your voice profile stays on this Mac. Finishing the spoken step turns on “%@”. In Settings you can choose “%@” or delete your profile." = "Tu perfil de voz se queda en este Mac. Al terminar de leer en voz alta se activa «%@». En los ajustes puedes elegir «%@» o eliminar tu perfil.";
+"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Tu perfil de voz se queda en este Mac. Al terminar de leer en voz alta se activa «%@». En los ajustes puedes elegir «%@» o eliminar tu perfil.";
 "My voice" = "Mi voz";
 "Where the words show" = "Dónde aparecen las palabras";
 "Size of the listening window" = "Tamaño de la ventana de dictado";
@@ -448,8 +447,6 @@
 "Speak a test sentence" = "Decir una frase de prueba";
 "Allow typing" = "Permitir escritura";
 "What’s New in Ramble" = "Novedades en Ramble";
-"See what’s new" = "Ver novedades";
-"Try what’s new in Ramble, right on this Mac." = "Prueba las novedades de Ramble directamente en este Mac.";
 "Every demo runs locally on this Mac." = "Cada demo funciona localmente en este Mac.";
 "Find this anytime in the Help menu." = "Encuéntralo en cualquier momento en el menú Ayuda.";
 "Try it now" = "Probar ahora";
@@ -533,10 +530,8 @@
 "Next" = "Siguiente";
 "Finish" = "Terminar";
 "Let Ramble type for you." = "Deja que Ramble escriba por ti.";
-"In English it can read your lips too." = "En inglés también puede leerte los labios.";
 "The words are on their way." = "Las palabras están en camino.";
 "Show me around" = "Enséñamelo todo";
-"Also needed: “%@”, another %@ MB." = "También hace falta «%@», otros %@ MB.";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Mantén pulsada %@ y susurra.";
@@ -574,10 +569,12 @@
 "That was too quiet. Once more, closer to the Mac." = "Fue demasiado bajo. Otra vez, más cerca del Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Eso no sonó a ti. Otra vez, un poco más alto.";
 "Whisper softly in English and look at the camera." = "Susurra bajito en inglés y mira a la cámara.";
-"Your lips help Ramble hear your whisper while others talk." = "Tus labios ayudan a Ramble a oír tu susurro mientras otros hablan.";
+"Your lips can help Ramble hear your whisper while others talk." = "Tus labios pueden ayudar a Ramble a oír tu susurro mientras otros hablan.";
+"An experiment." = "Un experimento.";
 "Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Bajito, pero no en silencio. Mira a la cámara. Este Mac reproduce a dos personas hablando.";
 "Whisper this" = "Susurra esto";
 "Whisper this in English" = "Susurra esto en inglés";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Los labios solos aún no bastan. Susurra un poco más alto.";
 "Nothing to write yet. Hold the key while you speak." = "Aún no hay nada que escribir. Mantén la tecla mientras hablas.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble no captó ninguna palabra. Otra vez, un poco más alto.";
+"English whispers come out best with “%@”." = "Los susurros en inglés salen mejor con «%@».";

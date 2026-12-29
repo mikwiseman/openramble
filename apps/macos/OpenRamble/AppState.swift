@@ -862,7 +862,14 @@ public final class AppState {
     /// What the Hebrew model's button downloads.
     public private(set) var hebrewModelMegabytes = 0
     /// Optional 14 MB CoreML speaker diarization bundle state.
-    public private(set) var diarizationModelState: ModelState = .notInstalled { didSet { tellMicrophonesOfTheVoice() } }
+    public private(set) var diarizationModelState: ModelState = .notInstalled {
+        didSet {
+            tellMicrophonesOfTheVoice()
+            tellWaitingVoicesApart()
+        }
+    }
+    /// Somebody wants the voices in it told apart, and what that takes is on its way.
+    public private(set) var recordingWaitingForVoices: UUID?
     public var isDiarizationModelAvailable: Bool { diarizationStore != nil }
     public private(set) var diarizationModelMegabytes = 0
     public private(set) var currentModelID = (try? ModelManifest.bundled().modelID) ?? "openramble-voice-v5-gguf"
@@ -3684,13 +3691,14 @@ public final class AppState {
                 self.finishRambleSessionTracking(sessionID: finished.session.rawValue)
 
                 if text.isEmpty { self.emptyTake = EmptyTake(finished) }
-                if self.cancelledContinuingSessions.contains(finished.session) || self.isPractice(finished.session) {
-                    return true
-                }
+                if self.cancelledContinuingSessions.contains(finished.session) { return true }
 
-                if let whisper = finished.heldWhisper {
+                // One that is only tried teaches as well as any other, but not the one beside
+                // the two people whom the Mac plays for the lips.
+                if let whisper = finished.heldWhisper, !self.isPadAsking {
                     self.keepWhisperToLearn(whisper, of: finished.session, on: microphone)
                 }
+                if self.isPractice(finished.session) { return true }
 
                 // Nothing heard while the lock was on counts as left out too:
                 // a second look may find words, and they may be somebody else's.
@@ -3728,7 +3736,7 @@ public final class AppState {
                         message: L10n.mac("Your voice wasn’t heard. The recording stays only until you quit Ramble."),
                         wordsDidNotLand: true
                     )
-                    let notice = self.explainSilence(usual, isDeadSilent: false) ?? usual
+                    let notice = self.explainSilence(usual, .other) ?? usual
                     if self.dictationState == .idle {
                         self.notify(notice)
                     } else if !isLate {
@@ -3838,8 +3846,8 @@ public final class AppState {
                 self?.takeEndingNotice(notice) ?? notice
             }
             controller.isOnlyTried = { [weak self] in self?.isPractice($0) == true }
-            controller.explainSilence = { [weak self] usual, isDeadSilent in
-                self?.explainSilence(usual, isDeadSilent: isDeadSilent)
+            controller.explainSilence = { [weak self] usual, unheard in
+                self?.explainSilence(usual, unheard)
             }
             // Resolved again as the take ends, by the rule its key-down used.
             controller.microphoneName = { [weak self] in
@@ -4123,15 +4131,9 @@ public final class AppState {
         notify(
             DictationNotice(
                 kind: .warning,
-                message: result.newlyImportedCount == 1
-                    ? L10n.tr(
-                        "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
-                        String(describing: result.newlyImportedCount)
-                    )
-                    : L10n.tr(
-                        "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
-                        String(describing: result.newlyImportedCount)
-                    )
+                message: L10n.tr(
+                    "Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings."
+                )
             )
         )
     }
@@ -9579,10 +9581,23 @@ public final class AppState {
             }
             diarizationModelState = await diarizationStore.currentState()
             isDiarizationStoreBusy = false
+            if recordingWaitingForVoices != nil, !diarizationModelState.isReady {
+                recordingWaitingForVoices = nil
+                if ![.notInstalled, .failed(.cancelled)].contains(diarizationModelState) {
+                    notify(DictationNotice(kind: .failure, message: L10n.mac("The download for telling voices apart failed")))
+                }
+            }
             if voiceLockEnabled {
                 warmVoiceLockModelIfNeeded()
             }
         }
+    }
+
+    /// The menu named the download with its size, so the click was for both.
+    private func tellWaitingVoicesApart() {
+        guard diarizationModelState.isReady, let id = recordingWaitingForVoices else { return }
+        recordingWaitingForVoices = nil
+        diarizeRecording(id)
     }
 
     public func cancelDiarizationModelInstall() {
@@ -9595,10 +9610,8 @@ public final class AppState {
     public func diarizeRecording(_ id: UUID) {
         guard diarizingRecordingID == nil, !areWordsComing(for: id) else { return }
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
-            notify(DictationNotice(
-                kind: .info,
-                message: L10n.mac("Ramble needs its speech model first. It is in Settings.")
-            ))
+            recordingWaitingForVoices = id
+            installDiarizationModel()
             return
         }
         guard let store = meetingStore,
@@ -11082,8 +11095,10 @@ public final class AppState {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("The model didn't load. An explicit repair will redownload ")
-                            + L10n.tr("%@ MB.", String(describing: remainingDownloadMegabytes)),
+                        message: L10n.tr(
+                            "The speech model didn’t start. Download it again: %@ MB.",
+                            String(describing: remainingDownloadMegabytes)
+                        ),
                         reason: .modelLoad
                     )
                 )

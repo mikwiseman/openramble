@@ -34,7 +34,8 @@ extension AppState {
     /// already suppress the offer.
     func evaluateVoiceOfferAfterTake(samples: [Float], notice: DictationNotice?, of session: DictationSessionID? = nil) {
         cancelVoiceOfferCheck()
-        guard !samples.isEmpty else { return }
+        // Whoever only tries something isn't asked for something else on top.
+        guard !samples.isEmpty, !isPractice(session) else { return }
         let mayGetEnglish = mayOfferBetterEnglish(for: session)
         guard isDiarizationModelAvailable || mayGetEnglish else { return }
         guard !isRecordingForVoiceOffer, !isOverFullScreenTalk() else { return }

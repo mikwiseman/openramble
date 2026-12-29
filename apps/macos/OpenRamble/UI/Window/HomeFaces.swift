@@ -73,6 +73,13 @@ struct OneDownload: Equatable {
     var problem: String?
 
     var fraction: Double { total > 0 ? min(1, Double(received) / Double(total)) : 0 }
+
+    var label: String {
+        if isChecking { return L10n.tr("Verifying download") }
+        return L10n.tr(
+            "%@ of %@ MB", String(VoiceBundleSummary.megabytes(received)), String(VoiceBundleSummary.megabytes(total))
+        )
+    }
 }
 
 /// What the first click on "Read my lips" says before anything happens: the camera,
@@ -252,48 +259,63 @@ struct LipsFoot: View {
 
     @ViewBuilder
     private var parts: some View {
-        switch help {
-        case .nothing: EmptyView()
-        case .camera:
-            words(state.lipsCameraRefusal?.title ?? "")
-            if let settings = state.lipsCameraRefusal?.settingsTitle {
-                Button(settings) { state.openCameraSettings() }.buttonStyle(.pill)
-            }
-        case let .fetching(download): progress(download)
-        case let .failed(problem):
-            words(problem)
-            Button(L10n.tr("Try again"), action: state.fetchLipsModels).buttonStyle(.pill)
-        case let .download(megabytes):
-            Button(L10n.mac("Download · %@ MB", String(megabytes)), action: state.fetchLipsModels).buttonStyle(.pill)
-        case .onlyMe:
-            words(L10n.mac("Works together with “%@”.", HearsChoice.onlyMe.title()))
-            Button(L10n.tr("Turn on"), action: turnOn).buttonStyle(.pill)
-        case .tooBusy: words(ReadsMyLipsCopy.tooBusy())
-        case .ready: TryItButton(state: state, window: window, scene: .lips)
-        case let .other(missing): words(missing)
+        if let words = help.words(refusal: state.lipsCameraRefusal) {
+            Text(words).written(WindowType.small).fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private func words(_ text: String) -> some View {
-        Text(text).written(WindowType.small).fixedSize(horizontal: false, vertical: true)
+        switch help {
+        case let .fetching(download): progress(download)
+        case .onlyMe: Button(L10n.tr("Turn on"), action: turnOn).buttonStyle(.pill)
+        default: LipsButton(state: state, window: window, help: help)
+        }
     }
 
     private func progress(_ download: OneDownload) -> some View {
-        let label = download.isChecking
-            ? L10n.tr("Verifying download")
-            : L10n.tr(
-                "%@ of %@ MB", String(VoiceBundleSummary.megabytes(download.received)),
-                String(VoiceBundleSummary.megabytes(download.total))
-            )
-        return VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
             ProgressView(value: download.fraction)
                 .progressViewStyle(.linear)
                 .tint(Bauspiel.Palette.ink)
-            Text(label).written(WindowType.small, Bauspiel.Palette.secondary).monospacedDigit()
+            Text(download.label).written(WindowType.small, Bauspiel.Palette.secondary).monospacedDigit()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(ReadsMyLipsCopy.title)
-        .accessibilityValue(label)
+        .accessibilityValue(download.label)
+    }
+}
+
+extension LipsHelp {
+    /// What there is to say about it, or nil where its button says it all.
+    func words(refusal: ScreenRecordingSetupIssue?) -> String? {
+        switch self {
+        case .nothing, .fetching, .download, .ready: nil
+        case .camera: refusal?.title
+        case let .failed(problem): problem
+        case .onlyMe: L10n.mac("Works together with “%@”.", HearsChoice.onlyMe.title())
+        case .tooBusy: ReadsMyLipsCopy.tooBusy()
+        case let .other(missing): missing
+        }
+    }
+}
+
+/// The one button that helps the lips, the same on Home, in Settings and after the voice was taught.
+struct LipsButton: View {
+    var state: AppState
+    let window: WindowModel
+    let help: LipsHelp
+
+    var body: some View {
+        switch help {
+        case .camera:
+            if let settings = state.lipsCameraRefusal?.settingsTitle {
+                Button(settings) { state.openCameraSettings() }.buttonStyle(.pill)
+            }
+        case .failed:
+            Button(L10n.tr("Try again"), action: state.fetchLipsModels).buttonStyle(.pill)
+        case let .download(megabytes):
+            Button(L10n.mac("Download · %@ MB", String(megabytes)), action: state.fetchLipsModels).buttonStyle(.pill)
+        case .onlyMe: VoiceForTheLips(state: state) { window.go(to: .teachVoice) }
+        case .ready: TryItButton(state: state, window: window, scene: .lips)
+        case .nothing, .fetching, .tooBusy, .other: EmptyView()
+        }
     }
 }
 

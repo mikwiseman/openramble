@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS zapyta o zgodę przy pierwszym nagrywaniu.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ godz.";
 "%@ h %@ min" = "%@ godz. %@ min";
 "%@ is already %@." = "Skrót %@ jest już przypisany do „%@”.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Podgląd kamery niedostępny";
 "Cancel" = "Anuluj";
 "Check that your display and selected devices are available, then try again." = "Sprawdź, czy wyświetlacz i wybrane urządzenia są dostępne, i spróbuj ponownie.";
-"Checking every file against its checksum." = "Sprawdzanie sumy kontrolnej każdego pliku.";
+"Making sure that everything arrived." = "Sprawdzamy, czy wszystko dotarło.";
 "Command line" = "Wiersz poleceń";
 "Connect a display, then try again." = "Podłącz wyświetlacz i spróbuj ponownie.";
 "Continue" = "Dalej";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Nie udało się wyeksportować słownika: %@";
 "The dictionary file couldn't be read." = "Nie udało się odczytać pliku słownika.";
 "The dictionary wasn't saved: %@" = "Nie zapisano słownika: %@";
-"The download didn't match its checksums: %@" = "Sumy kontrolne pobranych plików się nie zgadzają: %@";
+"The download arrived damaged. Try again." = "Pobrany plik dotarł uszkodzony. Spróbuj ponownie.";
 "The export was cancelled." = "Anulowano eksport.";
 "The file couldn't be opened." = "Nie udało się otworzyć pliku.";
 "The key you hold down while dictating" = "Klawisz przytrzymywany podczas dyktowania";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Mikrofon przestał działać (%@).";
 "The microphone stopped responding: %@" = "Mikrofon przestał odpowiadać: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Wybrany mikrofon nie jest podłączony. Dyktowanie używa mikrofonu domyślnego w systemie.";
-"The model didn't load. An explicit repair will redownload " = "Nie udało się wczytać modelu. Naprawa pobierze ponownie ";
+"The speech model didn’t start. Download it again: %@ MB." = "Model mowy się nie uruchomił. Pobierz go ponownie: %@ MB.";
 "The model's file list is corrupted: %@" = "Lista plików modelu jest uszkodzona: %@";
 "The other side is being captured." = "Rozmówcy są nagrywani.";
 "The other side is not being captured." = "Rozmówcy nie są nagrywani.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Nie udało się zachować nagrania.";
 " The recording is kept on this Mac for a few days" = " Nagranie zostanie zachowane na tym Macu przez kilka dni";
 "Too short. Hold the key a little longer." = "Za krótko. Przytrzymaj klawisz trochę dłużej.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofon niczego nie nagrał. Sprawdź, czy wybrano właściwe urządzenie wejściowe i czy nie jest wyciszone.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofon niczego nie nagrał. Sprawdź, czy wybrano właściwy mikrofon i czy nie jest wyciszony.";
 "The speech model is still getting ready. This dictation was kept." = "Model mowy jeszcze się przygotowuje. To dyktowanie zostało zachowane.";
 "Transcribing took too long and was stopped." = "Rozpoznawanie trwało zbyt długo i zostało zatrzymane.";
 "Nothing was recognized, so nothing was inserted." = "Nic nie rozpoznano, więc nic nie wstawiono.";
@@ -493,7 +492,7 @@
 "Words" = "Słowa";
 "Delete word “%@”" = "Usuń słowo „%@”";
 "Remove variant “%@”" = "Usuń wariant „%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Tylko tekst – zastępuje dokładne dopasowania, nie wpływając na rozpoznawanie mowy";
+"Changes only how it is written, not what Ramble hears" = "Zmienia tylko zapis, a nie to, co słyszy Ramble";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Nie udało się otworzyć wybranego pliku.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Szkic był pusty i został usunięty.";
 "There is no recent dictation to continue." = "Nie ma niedawnego dyktowania, które można kontynuować.";
 "Moment marked at %@." = "Oznaczono moment: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Po przerwanej sesji odzyskano %@ niedokończone nagranie. Otwórz z menu „Odzyskane nagrania”, aby przejrzeć lub usunąć dźwięk. Nagrania są przechowywane najwyżej siedem dni.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Po przerwanej sesji odzyskano niedokończone nagrania: %@. Otwórz z menu „Odzyskane nagrania”, aby przejrzeć lub usunąć dźwięk. Nagrania są przechowywane najwyżej siedem dni.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Przerwane dyktowania są bezpieczne. Przez siedem dni znajdziesz je w menu w pozycji „Odzyskane nagrania”.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Tłumaczenie działa na tym Macu. Pobierz języki raz: Ustawienia systemowe → Ogólne → Język i region.";
 "Translation needs macOS 15 or later." = "Tłumaczenie wymaga macOS 15 lub nowszego.";
 "Download this language first in System Settings → General → Language & Region." = "Najpierw pobierz ten język: Ustawienia systemowe → Ogólne → Język i region.";
@@ -858,7 +856,7 @@
 "Later" = "Później";
 "Now the same, whispered. It takes about 12 seconds." = "Teraz to samo, szeptem. To zajmie około 12 sekund.";
 "Your voice is saved. You can add your whisper later in Settings." = "Twój głos został zapisany. Swój szept możesz dodać później w Ustawieniach.";
-"Your whisper isn’t taught yet." = "Twój szept nie jest jeszcze nauczony.";
+"Whispers work better beside others once Ramble knows yours." = "Obok innych szept działa lepiej, gdy Ramble zna Twój.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble nie zna jeszcze Twojego szeptu. Twoje nagranie jest w Historii.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble może nauczyć się Twojego szeptu z tego nagrania. Wszystko zostaje na tym Macu.";
 "Learn it from this one" = "Naucz się z tego nagrania";

@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " macOS kysyy lupaa, kun tallennat ensimmäisen kerran.";
-"%@ MB." = "%@ Mt.";
 "%@ h" = "%@ t";
 "%@ h %@ min" = "%@ t %@ min";
 "%@ is already %@." = "%@ on jo käytössä: %@.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "Kameran esikatselu ei ole käytettävissä";
 "Cancel" = "Kumoa";
 "Check that your display and selected devices are available, then try again." = "Tarkista, että näyttö ja valitut laitteet ovat käytettävissä, ja yritä uudelleen.";
-"Checking every file against its checksum." = "Tarkistetaan jokaisen tiedoston tarkistussumma.";
+"Making sure that everything arrived." = "Tarkistetaan, että kaikki tuli perille.";
 "Command line" = "Komentorivi";
 "Connect a display, then try again." = "Liitä näyttö ja yritä uudelleen.";
 "Continue" = "Jatka";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Sanastoa ei voitu viedä: %@";
 "The dictionary file couldn't be read." = "Sanastotiedostoa ei voitu lukea.";
 "The dictionary wasn't saved: %@" = "Sanastoa ei tallennettu: %@";
-"The download didn't match its checksums: %@" = "Ladatut tiedostot eivät vastanneet tarkistussummia: %@";
+"The download arrived damaged. Try again." = "Lataus tuli perille vioittuneena. Yritä uudelleen.";
 "The export was cancelled." = "Vienti kumottiin.";
 "The file couldn't be opened." = "Tiedostoa ei voitu avata.";
 "The key you hold down while dictating" = "Näppäin, jota pidät painettuna sanellessasi";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "Mikrofoni pysähtyi (%@).";
 "The microphone stopped responding: %@" = "Mikrofoni lakkasi vastaamasta: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Valitsemasi mikrofoni ei ole liitettynä. Sanelu käyttää järjestelmän oletusmikrofonia.";
-"The model didn't load. An explicit repair will redownload " = "Malli ei käynnistynyt. Korjaus lataa uudelleen ";
+"The speech model didn’t start. Download it again: %@ MB." = "Puhemalli ei käynnistynyt. Lataa se uudelleen: %@ Mt.";
 "The model's file list is corrupted: %@" = "Mallin tiedostoluettelo on vioittunut: %@";
 "The other side is being captured." = "Toista osapuolta tallennetaan.";
 "The other side is not being captured." = "Toista osapuolta ei tallenneta.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Ääntä ei voitu säilyttää.";
 " The recording is kept on this Mac for a few days" = " Ääni säilyy tällä Macilla muutaman päivän";
 "Too short. Hold the key a little longer." = "Liian lyhyt. Pidä näppäintä pohjassa vähän pidempään.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofoni ei tallentanut mitään. Tarkista, että oikea äänitulo on valittu eikä sitä ole mykistetty.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofoni ei tallentanut mitään. Tarkista, että oikea mikrofoni on valittu eikä sitä ole mykistetty.";
 "The speech model is still getting ready. This dictation was kept." = "Puhemalli valmistautuu vielä. Tämä sanelu on tallessa.";
 "Transcribing took too long and was stopped." = "Tekstiksi muuntaminen kesti liian kauan ja pysäytettiin.";
 "Nothing was recognized, so nothing was inserted." = "Mitään ei tunnistettu, joten mitään ei sijoitettu.";
@@ -493,7 +492,7 @@
 "Words" = "Sanat";
 "Delete word “%@”" = "Poista sana ”%@”";
 "Remove variant “%@”" = "Poista muoto ”%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Vain teksti – korvaa tarkat osumat ohjaamatta puheentunnistusta";
+"Changes only how it is written, not what Ramble hears" = "Muuttaa vain kirjoitusasua, ei sitä, mitä Ramble kuulee";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Valittua tiedostoa ei voitu avata.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "Luonnos oli tyhjä, ja se poistettiin.";
 "There is no recent dictation to continue." = "Ei tuoretta sanelua, jota voisi jatkaa.";
 "Moment marked at %@." = "Hetki merkitty: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble palautti keskeytyneen istunnon jälkeen keskeneräisiä tallenteita: %@. Avaa valikosta Palautetut tallenteet, jos haluat kuunnella tai poistaa äänen. Ääni säilytetään enintään seitsemän päivää.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble palautti keskeytyneen istunnon jälkeen keskeneräisiä tallenteita: %@. Avaa valikosta Palautetut tallenteet, jos haluat kuunnella tai poistaa äänen. Ääni säilytetään enintään seitsemän päivää.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "Keskeytyneet sanelut ovat tallessa. Löydät ne seitsemän päivän ajan valikosta kohdasta Palautetut tallenteet.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Käännös tehdään tällä Macilla. Lataa kielet kerran: Järjestelmäasetukset → Yleiset → Kieli ja alue.";
 "Translation needs macOS 15 or later." = "Kääntäminen vaatii macOS 15:n tai uudemman.";
 "Download this language first in System Settings → General → Language & Region." = "Lataa ensin tämä kieli: Järjestelmäasetukset → Yleiset → Kieli ja alue.";
@@ -858,7 +856,7 @@
 "Later" = "Myöhemmin";
 "Now the same, whispered. It takes about 12 seconds." = "Nyt sama kuiskaten. Tämä kestää noin 12 sekuntia.";
 "Your voice is saved. You can add your whisper later in Settings." = "Äänesi on tallennettu. Voit lisätä kuiskauksesi myöhemmin asetuksissa.";
-"Your whisper isn’t taught yet." = "Kuiskaustasi ei ole vielä opetettu.";
+"Whispers work better beside others once Ramble knows yours." = "Muiden vieressä kuiskaus toimii paremmin, kun Ramble tuntee omasi.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ei vielä tunne kuiskaustasi. Tallenteesi on Historiassa.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble voi oppia kuiskauksesi tästä tallenteesta. Kaikki pysyy tällä Macilla.";
 "Learn it from this one" = "Opi tästä tallenteesta";

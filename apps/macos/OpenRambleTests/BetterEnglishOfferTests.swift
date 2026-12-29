@@ -53,6 +53,20 @@ final class BetterEnglishOfferTests: XCTestCase {
         XCTAssertEqual(state.voiceOfferState.betterEnglish.shownCount, 1)
     }
 
+    /// Home leads to a whisper that is only tried. Another offer on top of it would be too much,
+    /// and it would take the place of the one after a real whisper.
+    func testATriedWhisperIsAskedNothing() async throws {
+        let state = try await makeState()
+        let session = DictationSessionID()
+        state.practise(session, isForThePad: true)
+        state.evaluateVoiceOfferAfterTake(
+            samples: LeadingEnglishAppTests.sound(whispered: true), notice: nil, of: session
+        )
+        XCTAssertNil(state.voiceOfferTask)
+        try await dictate(state, whispered: true)
+        XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, .betterEnglish)
+    }
+
     /// It writes English, so it would do nothing for another language.
     func testAWhisperInAnotherLanguageIsNotAskedAboutEnglish() async throws {
         let state = try await makeState()

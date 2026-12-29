@@ -2090,13 +2090,13 @@ final class AppStateTests: XCTestCase {
         // passes on a fast machine and fails on a loaded one.
         var notices = await overlay.notices
         for _ in 0..<500
-        where !notices.contains(where: { $0.message.contains("recovered 1 unfinished recording") }) {
+        where !notices.contains(where: { $0.message.contains("under Recovered Recordings") }) {
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(2))
             notices = await overlay.notices
         }
         XCTAssertTrue(
-            notices.contains { $0.message.contains("recovered 1 unfinished recording") },
+            notices.contains { $0.message.contains("under Recovered Recordings") },
             "new crash recovery must be disclosed: \(notices.map(\.message))"
         )
     }

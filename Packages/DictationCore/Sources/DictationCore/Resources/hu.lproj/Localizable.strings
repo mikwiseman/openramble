@@ -1,6 +1,5 @@
 // OpenRamble interface strings. English is the default.
 " macOS asks the first time you record." = " A macOS az első felvételkor engedélyt kér.";
-"%@ MB." = "%@ MB.";
 "%@ h" = "%@ ó";
 "%@ h %@ min" = "%@ ó %@ perc";
 "%@ is already %@." = "%@ már ehhez van rendelve: %@.";
@@ -38,7 +37,7 @@
 "Camera preview unavailable" = "A kamera előnézete nem érhető el";
 "Cancel" = "Mégsem";
 "Check that your display and selected devices are available, then try again." = "Ellenőrizze, hogy a kijelző és a kiválasztott eszközök elérhetők-e, majd próbálja újra.";
-"Checking every file against its checksum." = "Minden fájl egyeztetése az ellenőrzőösszegével.";
+"Making sure that everything arrived." = "Ellenőrizzük, hogy minden megérkezett-e.";
 "Command line" = "Parancssor";
 "Connect a display, then try again." = "Csatlakoztasson egy kijelzőt, majd próbálja újra.";
 "Continue" = "Folytatás";
@@ -249,7 +248,7 @@
 "The dictionary couldn't be exported: %@" = "Nem sikerült exportálni a szótárt: %@";
 "The dictionary file couldn't be read." = "Nem sikerült beolvasni a szótárfájlt.";
 "The dictionary wasn't saved: %@" = "Nem sikerült menteni a szótárt: %@";
-"The download didn't match its checksums: %@" = "A letöltés nem egyezik az ellenőrzőösszegekkel: %@";
+"The download arrived damaged. Try again." = "A letöltés sérülten érkezett. Próbálja újra.";
 "The export was cancelled." = "Exportálás megszakítva.";
 "The file couldn't be opened." = "Nem sikerült megnyitni a fájlt.";
 "The key you hold down while dictating" = "A billentyű, amelyet diktálás közben nyomva tart";
@@ -259,7 +258,7 @@
 "The microphone stopped (%@)." = "A mikrofon leállt (%@).";
 "The microphone stopped responding: %@" = "A mikrofon nem válaszol: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "A kiválasztott mikrofon nincs csatlakoztatva. A diktálás a rendszer alapértelmezett mikrofonját használja.";
-"The model didn't load. An explicit repair will redownload " = "A modell nem töltődött be. Javításkor újra le kell tölteni: ";
+"The speech model didn’t start. Download it again: %@ MB." = "A beszédmodell nem indult el. Töltse le újra: %@ MB.";
 "The model's file list is corrupted: %@" = "A modell fájllistája sérült: %@";
 "The other side is being captured." = "A másik fél hangja rögzül.";
 "The other side is not being captured." = "A másik fél hangja nem rögzül.";
@@ -328,7 +327,7 @@
 " The recording couldn't be kept." = " Nem sikerült megőrizni a felvételt.";
 " The recording is kept on this Mac for a few days" = " A felvétel néhány napig ezen a Macen marad";
 "Too short. Hold the key a little longer." = "Túl rövid. Tartsa lenyomva a billentyűt egy kicsit tovább.";
-"The microphone recorded nothing. Check that the right input device is selected and not muted." = "A mikrofon nem rögzített semmit. Ellenőrizze, hogy a megfelelő bemeneti eszköz van-e kiválasztva, és nincs-e lenémítva.";
+"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "A mikrofon nem rögzített semmit. Ellenőrizze, hogy a megfelelő mikrofon van-e kiválasztva, és nincs-e elnémítva.";
 "The speech model is still getting ready. This dictation was kept." = "A beszédmodell még készül. Ez a diktálás megmaradt.";
 "Transcribing took too long and was stopped." = "Az átírás túl sokáig tartott, ezért leállt.";
 "Nothing was recognized, so nothing was inserted." = "Semmit sem sikerült felismerni, így nem került be szöveg.";
@@ -493,7 +492,7 @@
 "Words" = "Szavak";
 "Delete word “%@”" = "„%@” szó törlése";
 "Remove variant “%@”" = "„%@” változat eltávolítása";
-"Text only — replaces exact matches without guiding speech recognition" = "Csak szöveg – a pontos egyezéseket cseréli, a beszédfelismerést nem befolyásolja";
+"Changes only how it is written, not what Ramble hears" = "Csak az írásmódot változtatja meg, azt nem, amit a Ramble hall";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Nem sikerült megnyitni a kiválasztott fájlt.";
@@ -662,8 +661,7 @@
 "The draft was empty and was removed." = "A piszkozat üres volt, ezért törlődött.";
 "There is no recent dictation to continue." = "Nincs friss diktálás, amelyet folytatni lehetne.";
 "Moment marked at %@." = "Megjelölt pillanat: %@.";
-"Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Megszakítás után a Ramble %@ befejezetlen felvételt állított helyre. A hang meghallgatásához vagy törléséhez válassza a menüben a „Helyreállított felvételek” lehetőséget. A felvételek legfeljebb hét napig maradnak meg.";
-"Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Megszakítás után a Ramble %@ befejezetlen felvételt állított helyre. A hang meghallgatásához vagy törléséhez válassza a menüben a „Helyreállított felvételek” lehetőséget. A felvételek legfeljebb hét napig maradnak meg.";
+"Interrupted dictations are safe. You find them for seven days in the menu under Recovered Recordings." = "A megszakadt diktálások megvannak. Hét napig a menüben, a „Helyreállított felvételek” alatt találja őket.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "A fordítás ezen a Macen történik. Töltse le egyszer a nyelveket itt: Rendszerbeállítások → Általános → Nyelv és régió.";
 "Translation needs macOS 15 or later." = "A fordításhoz macOS 15 vagy újabb kell.";
 "Download this language first in System Settings → General → Language & Region." = "Először töltse le ezt a nyelvet itt: Rendszerbeállítások → Általános → Nyelv és régió.";
@@ -858,7 +856,7 @@
 "Later" = "Később";
 "Now the same, whispered. It takes about 12 seconds." = "Most ugyanez suttogva. Körülbelül 12 másodpercig tart.";
 "Your voice is saved. You can add your whisper later in Settings." = "A hangja el van mentve. A suttogását később a Beállításokban adhatja hozzá.";
-"Your whisper isn’t taught yet." = "A suttogása még nincs betanítva.";
+"Whispers work better beside others once Ramble knows yours." = "Mások mellett jobban működik a suttogás, ha a Ramble ismeri az Önét.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "A Ramble még nem ismeri a suttogását. A felvétele az Előzményekben van.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "A Ramble ebből a felvételből megtanulhatja a suttogását. Minden ezen a Macen marad.";
 "Learn it from this one" = "Tanulja meg ebből";

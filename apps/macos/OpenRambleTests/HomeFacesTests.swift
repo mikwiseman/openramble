@@ -57,6 +57,22 @@ final class HomeFacesTests: XCTestCase {
         }
     }
 
+    /// Settings named a missing file and had no button for it, while Home had one.
+    func testWhateverTheLipsWaitForIsSaidOrHasItsButton() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        L10n.shared.language = .english
+        let camera = ScreenRecordingSetupIssue.cameraPermission
+        XCTAssertEqual(LipsHelp.camera.words(refusal: camera), camera.title)
+        XCTAssertEqual(LipsHelp.failed("No internet").words(refusal: nil), "No internet")
+        XCTAssertEqual(LipsHelp.onlyMe.words(refusal: nil), "Works together with “Only me”.")
+        XCTAssertEqual(LipsHelp.tooBusy.words(refusal: nil), ReadsMyLipsCopy.tooBusy())
+        for speaksByItsButton in [LipsHelp.download(megabytes: 994), .fetching(OneDownload()), .ready, .nothing] {
+            XCTAssertNil(speaksByItsButton.words(refusal: nil), "\(speaksByItsButton)")
+        }
+        XCTAssertEqual(OneDownload(received: 4_000_000, total: 8_000_000).label, "4 of 8 MB")
+    }
+
     /// The camera and the download are said before the first of them, and nobody is
     /// asked twice about what they have.
     func testTheQuestionSaysOnlyWhatIsNew() throws {
@@ -64,14 +80,14 @@ final class HomeFacesTests: XCTestCase {
         let all = try XCTUnwrap(LipsQuestion(
             bytes: 1_424_000_000, asksForCamera: true, isOnlyMe: false, knowsVoice: false, language: .english
         )).words
-        XCTAssertTrue(all.hasPrefix("Your lips help Ramble hear your whisper while others talk. The camera is on only while you hold the key, and no picture is saved. One download, 1.42"), all)
+        XCTAssertTrue(all.hasPrefix("Your lips can help Ramble hear your whisper while others talk. The camera is on only while you hold the key, and no picture is saved. One download, 1.42"), all)
         XCTAssertTrue(all.hasSuffix("First read a few lines aloud, so that Ramble knows you."), all)
         let known = try XCTUnwrap(LipsQuestion(
             bytes: 0, asksForCamera: false, isOnlyMe: false, knowsVoice: true, language: .english
         )).words
         XCTAssertEqual(
             known,
-            "Your lips help Ramble hear your whisper while others talk. The camera is on only while you hold the key, "
+            "Your lips can help Ramble hear your whisper while others talk. The camera is on only while you hold the key, "
                 + "and no picture is saved. “Only me” goes on, too."
         )
     }

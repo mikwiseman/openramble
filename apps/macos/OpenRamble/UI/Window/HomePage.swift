@@ -18,9 +18,8 @@ struct HomePage: View {
         let isTaking = state.dictationState != .idle
         GeometryReader { place in
             let sheet = place.size.height
-            let news = state.whatsNewOffer
             let showsWhatsNew = WhatsNew.cardVisible(
-                isOffered: news != nil,
+                isOffered: state.offersWhatsNew,
                 isTaking: isTaking,
                 isRecording: state.meetingState != .idle,
                 needsHelp: need != nil
@@ -36,8 +35,8 @@ struct HomePage: View {
                     VStack(alignment: .leading, spacing: 0) {
                         HomeSentence(state: state)
                         UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
-                        if showsWhatsNew, let news {
-                            WhatsNewCard(state: state, window: window, offer: news)
+                        if showsWhatsNew {
+                            WhatsNewCard(state: state, window: window)
                                 .padding(.top, 24)
                                 .transition(.opacity)
                         }
