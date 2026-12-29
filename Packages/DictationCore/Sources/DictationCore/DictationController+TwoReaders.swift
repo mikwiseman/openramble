@@ -93,7 +93,11 @@ extension DictationController {
         case .today: .notAsked
         case .nobody, .second: mayRead && (isEnglish || isUntaught && firstWords == 0) ? nil : .notAsked
         }
-        let follow = mayRead && !signs.isAlone ? source.followingEnglish : nil
+        var follow = mayRead && !signs.isAlone ? source.followingEnglish : nil
+        if isUntaught {
+            follow = nil
+            if mayRead, !signs.isAlone, let whisper = source.followingAWhisper { follow = { await whisper($0, $1, signs) } }
+        }
         if look == nil, let unasked, route != .blank || follow == nil { return unasked }
         if !isGuess { begins() }
         look?.isAsked()

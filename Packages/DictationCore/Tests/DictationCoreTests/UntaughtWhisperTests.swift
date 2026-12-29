@@ -43,7 +43,9 @@ final class UntaughtWhisperTests: XCTestCase {
                     TwoReaders.Word(text: String(word), certainty: 0.99, start: Double(index), end: Double(index) + 0.4)
                 }
             }
-            if let following { ear.followingEnglish = { _, _ in following } }
+            // Whom the taught ones follow has no say here.
+            ear.followingEnglish = { _, _ in "nobody asked for this" }
+            if let following { ear.followingAWhisper = { _, _, _ in following } }
             controller.secondEar = { ear }
         }
         controller.expectsEnglish = expectsEnglish

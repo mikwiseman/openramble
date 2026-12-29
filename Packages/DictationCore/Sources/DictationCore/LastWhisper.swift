@@ -7,14 +7,13 @@ import Foundation
 /// here. So the last whisper leads it through the next, and before the first one there is
 /// what all whispers have in common (`AverageWhisper`). Nobody has to teach anything.
 ///
-/// It only leads, and only from a whisper in which the person was the loudest here. A reading
-/// that it made much shorter doesn't count (`LipTeam.heardFromSomebodyNew`), and nothing waits
-/// for a click. It is a row of numbers in memory: never written down, and gone when Ramble quits.
+/// It only leads. Whisper by whisper it is learned where the person was the loudest here, and
+/// the average leads only where they weren't: elsewhere it has nothing to win. A reading that it
+/// made much shorter doesn't count (`LipTeam.heardFromSomebodyNew`), and nothing waits for a
+/// click. It is a row of numbers in memory: never written down, and gone when Ramble quits.
 public struct LastWhisper: Sendable, Equatable {
     /// Nil until enough was whispered.
     public private(set) var voice: [Float]?
-    /// Whom the English model follows through the next whisper.
-    public var leader: [Float] { voice ?? AverageWhisper.voice }
     /// Whispers too short to lead, as one (`WhisperFromTake.shortest`).
     private var short: Piece?
 
@@ -30,9 +29,13 @@ public struct LastWhisper: Sendable, Equatable {
     static let clearest: Double = -1
 
     /// Whether a whisper surely is the voice of whoever sits here, and may lead the next one.
-    public static func mayLearn(from signs: AimSigns) -> Bool {
-        signs.isWhisper && signs.kept >= clearest
-    }
+    public static func mayLearn(from signs: AimSigns) -> Bool { signs.isWhisper && isClear(signs) }
+
+    /// Whether whoever sits here was the loudest.
+    public static func isClear(_ signs: AimSigns) -> Bool { signs.kept >= clearest }
+
+    /// Whom the English model follows through a whisper.
+    public func leader(isClear: Bool) -> [Float]? { voice ?? (isClear ? nil : AverageWhisper.voice) }
 
     public init() {}
 

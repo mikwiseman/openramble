@@ -231,8 +231,9 @@ final class HomeFacesTests: XCTestCase {
         state.voiceLockEnabled = false
         let untaught = try XCTUnwrap(state.secondEarSource())
         XCTAssertNotNil(untaught.sureEnglish)
-        let follow = try XCTUnwrap(untaught.followingEnglish)
-        let followed = await follow("hello", [Float](repeating: 0.01, count: 32_000))
+        XCTAssertNil(untaught.followingEnglish)
+        let follow = try XCTUnwrap(untaught.followingAWhisper), signs = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, -6]))
+        let followed = await follow("hello", [Float](repeating: 0.01, count: 32_000), signs)
         XCTAssertNil(followed)
         XCTAssertNil(untaught.lipListeners)
     }

@@ -294,7 +294,6 @@ final class DraftHoldAppTests: XCTestCase {
         XCTAssertFalse(state.hasWhisperedVoiceMark)
         state.forgetLastWhisper()
         XCTAssertNil(state.lastWhisper.voice)
-        XCTAssertEqual(state.lastWhisper.leader, LastWhisper().leader, "what all whispers have in common")
     }
 
     /// The click that puts a waiting whisper in teaches it, and nothing more is asked: the

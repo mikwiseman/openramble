@@ -7297,7 +7297,8 @@ public final class DictationController {
               !recording.mayMissAWord, eyes(for: scope.id) == nil,
               let helper, helper.sureEnglish != nil else { return false }
         let readsLips = helper.lipListeners != nil && lips(for: scope.id)?.source.isVoiceLockOn() == true
-        guard readsLips || helper.followingEnglish != nil && !signs.isAlone else { return false }
+        let follows = helper.followingEnglish != nil || helper.followingAWhisper != nil
+        guard readsLips || follows && !signs.isAlone else { return false }
         if readsLips { lips?.readAhead(samples, orAlone: readsLipsWithoutASound?() == true) }
         if cleaner(for: scope.id) != nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
         return readsLips

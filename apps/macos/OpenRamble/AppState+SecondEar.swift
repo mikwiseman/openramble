@@ -209,9 +209,9 @@ extension AppState {
                     await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
                 }
                 source.lipListeners = lipListeners(following: source.followingEnglish)
-            } else {
-                source.followingEnglish = secondEars.englishFollowing { [weak self] samples in
-                    await self?.lastWhisperer(in: samples)
+            } else if let clear = followingAWhisper(isClear: true), let louder = followingAWhisper(isClear: false) {
+                source.followingAWhisper = { english, samples, signs in
+                    await (LastWhisper.isClear(signs) ? clear : louder)(english, samples)
                 }
             }
         }
@@ -273,11 +273,19 @@ extension AppState {
         lastWhisper = LastWhisper()
     }
 
-    /// Where somebody whispers in `samples`: whoever did last, or anybody (`LastWhisper.leader`).
-    func lastWhisperer(in samples: [Float]) async -> SpeakerConditioning? {
-        guard diarizationModelState.isReady, let folder = diarizationModelDirectory else { return nil }
+    private func followingAWhisper(
+        isClear: Bool
+    ) -> (@Sendable (_ english: String, _ samples: [Float]) async -> String?)? {
+        secondEars.englishFollowing { [weak self] samples in await self?.whisperer(in: samples, isClear: isClear) }
+    }
+
+    /// Where whoever whispered last speaks in `samples`, or anybody who whispers
+    /// (`LastWhisper.leader`).
+    func whisperer(in samples: [Float], isClear: Bool) async -> SpeakerConditioning? {
+        guard let voice = lastWhisper.leader(isClear: isClear), diarizationModelState.isReady,
+              let folder = diarizationModelDirectory else { return nil }
         let whisperer = VoiceLockProfile(
-            embedding: lastWhisper.leader, enrolledSeconds: WhisperFromTake.shortest, sampleCount: 1, enrolledDeviceUID: nil
+            embedding: voice, enrolledSeconds: WhisperFromTake.shortest, sampleCount: 1, enrolledDeviceUID: nil
         )
         return await speakerDiarizer.speakerConditioning(samples: samples, profile: whisperer, modelDirectory: folder)
     }
