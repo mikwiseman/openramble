@@ -36,8 +36,6 @@ struct HomeDays: Equatable {
 
     let numbers: RambleNumbers
     let words: [Int]
-    /// How deep each of them bends, as in the picture of the year.
-    let winds: [Double]
     let year: SpokenYear?
     /// Where the first of `words` is among the days of `numbers`.
     private let start: Int
@@ -46,9 +44,6 @@ struct HomeDays: Equatable {
         let numbers = RambleNumbers(stats)
         self.numbers = numbers
         words = Array(numbers.days.suffix(Self.most))
-        // The year ends today as well, and before it begins nothing was said.
-        let known = YearDay.winds(of: numbers.year).suffix(words.count)
-        winds = Array(repeating: 0, count: words.count - known.count) + known
         year = SpokenYear(numbers)
         start = numbers.days.count - words.count
     }
