@@ -239,7 +239,6 @@ private struct AroundWords: View {
     let isWhispering: Bool
 
     @State private var microphones = Microphones()
-    @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
     private var scene: AroundScene { window.around.scene }
