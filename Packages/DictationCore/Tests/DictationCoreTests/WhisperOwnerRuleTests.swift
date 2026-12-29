@@ -1946,7 +1946,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
 
     @MainActor private static func lookAtOneFace(
         _ controller: DictationController, says: String, mouth: LipTakeCoordinator = LipTakeCoordinator(knowsMouth: true),
-        joiner: (any LipPieceJoining)? = nil, clock: any LipDeadlineClock = ContinuousClock()
+        joiner: (any LipPieceJoining)? = nil, clock: any LipDeadlineClock = ContinuousClock(), isLocked: Bool? = nil
     ) {
         controller.expectsEnglish = true
         controller.lipReading = {
@@ -1956,11 +1956,99 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     isPlatformSupported: true, deadline: .seconds(5)
                 ),
                 camera: OneFace(), joiner: joiner ?? OneSentence(says: says),
-                isVoiceLockOn: { joiner != nil }, coordinator: mouth
+                isVoiceLockOn: { isLocked ?? (joiner != nil) }, coordinator: mouth
             )
             source.deadlineClock = clock
             return source
         }
+    }
+
+    /// A whisper by somebody whose voice Ramble was never taught, with the camera on.
+    private func newcomer(
+        _ signs: [Double] = [1, 0, 0, 0, 0, -0.5], hears free: String, following: String?, lips: String?,
+        mouth: LipTakeCoordinator = LipTakeCoordinator()
+    ) async throws -> RunOutcome {
+        var ear = Self.withLips(second: free, own: nil)
+        ear.followingAWhisper = { _, _, _ in following }
+        return try await runTake(
+            samples: Self.whisperNoise, signs: AimSigns(signs),
+            transcribeSamples: { _ in ASRResult(text: "over at the office", audioDuration: 2, processingDuration: 0) },
+            secondEar: ear,
+            configure: { controller in
+                Self.lookAtOneFace(controller, says: lips ?? "", mouth: mouth, joiner: OneSentence(says: lips), isLocked: false)
+                controller.knowsVoice = { false }
+            }
+        )
+    }
+
+    private static func written(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+
+    /// The ears heard a colleague, the camera saw the person. Whoever has only turned on "Read my lips"
+    /// gets their own words, too.
+    func testTheLipsHelpWhoeverTaughtNoVoice() async throws {
+        let mine = "please send the brown letter", room = "did you see the game last night"
+        let mouth = LipTakeCoordinator(), othersWereLouder = [1, 0, 0, 0, 0, -6.0]
+        let stranger = try await newcomer(othersWereLouder, hears: room, following: room, lips: mine, mouth: mouth)
+        XCTAssertEqual(stranger.typed, [Self.written(room)], "nobody has seen yet that this mouth belongs to the voice")
+        let first = try await newcomer(hears: mine, following: mine, lips: mine, mouth: mouth)
+        XCTAssertEqual(first.typed, [Self.written(mine)])
+        let next = try await newcomer(othersWereLouder, hears: room, following: room, lips: mine, mouth: mouth)
+        XCTAssertEqual(next.typed, [Self.written(mine)], "the last whisper has shown whose mouth it is")
+        XCTAssertEqual(next.finished.map(\.holdReason), [nil])
+        XCTAssertFalse(mouth.mouth.isThePersons(), "it spares nobody a click once a voice is taught")
+    }
+
+    /// A colleague leans over and looks into the camera, a minute after the lips were right. The ears hear the
+    /// person as well as ever, and the lips say something else altogether.
+    func testAnotherFaceInThePictureChangesNothing() async throws {
+        let mine = "please send the brown letter", mouth = LipTakeCoordinator()
+        _ = try await newcomer(hears: mine, following: mine, lips: mine, mouth: mouth)
+        XCTAssertTrue(mouth.mouth.isKnown())
+        let visited = try await newcomer(hears: mine, following: mine, lips: "did you see the game last night", mouth: mouth)
+        XCTAssertEqual(visited.typed, [Self.written(mine)])
+        let helped = try await newcomer(
+            hears: "please spend the town later", following: "please spend the town later", lips: mine, mouth: mouth
+        )
+        XCTAssertEqual(helped.typed, [Self.written(mine)], "a word or two they still put right")
+    }
+
+    /// A colleague talks into the camera, and both readers wrote that down. Nobody followed the person, so
+    /// nobody knows whose mouth it was.
+    func testWhatEverybodyHeardShowsNoMouth() async throws {
+        let mine = "please send the brown letter", room = "did you see the game last night"
+        let mouth = LipTakeCoordinator()
+        let theirs = try await newcomer(hears: room, following: nil, lips: room, mouth: mouth)
+        XCTAssertEqual(theirs.typed, [Self.written(room)])
+        XCTAssertFalse(mouth.mouth.isKnown())
+        let later = try await newcomer(
+            [1, 0, 0, 0, 0, -6.0], hears: mine, following: mine, lips: "something nobody has said", mouth: mouth
+        )
+        XCTAssertEqual(later.typed, [Self.written(mine)])
+    }
+
+    /// Between two readings the lips decide at once: they say one of them.
+    func testTheLipsChooseBetweenTwoReadingsOfSomebodyNew() async throws {
+        let mine = "please send the brown letter", room = "did you see the game last night"
+        for (free, led) in [(room, mine), (mine, room)] {
+            let take = try await newcomer(hears: free, following: led, lips: mine)
+            XCTAssertEqual(take.typed, [Self.written(mine)], "\(free), \(led)")
+        }
+        // What the whole room said may be a colleague's who stands in the picture.
+        let mouth = LipTakeCoordinator()
+        _ = try await newcomer(hears: mine, following: room, lips: mine, mouth: mouth)
+        let later = try await newcomer(hears: room, following: room, lips: "something nobody has said", mouth: mouth)
+        XCTAssertEqual(later.typed, [Self.written(room)])
+    }
+
+    /// No face, no words on the lips, or nobody else in the room: everything is as without a camera.
+    func testWithoutLipsSomebodyNewIsHeardAsEver() async throws {
+        let mine = "please send the brown letter", room = "did you see the game last night"
+        for lips in [nil, ""] {
+            let take = try await newcomer(hears: room, following: mine, lips: lips)
+            XCTAssertEqual(take.typed, [Self.written(mine)])
+        }
+        let alone = try await newcomer([0, 1, 0, 0, 0, 0], hears: mine, following: room, lips: "somebody else's words here")
+        XCTAssertEqual(alone.typed, [Self.written(mine)])
     }
 
     private struct OneFace: LipCameraCapturing {

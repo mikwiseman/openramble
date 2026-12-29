@@ -140,7 +140,6 @@ extension AppState {
         facts.isCameraRefused = lacksLipsCamera
         // Both files are one bar, also when the first of them is here already.
         facts.download = voicePack.download(of: fetchedForLips.isEmpty ? missingLipsModels : fetchedForLips)
-        facts.needsOnlyMe = !isVoiceLockActive
         facts.wasLate = lipsWereLate
         facts.isReady = lipsAreReady
         facts.asksToLearn = asksToLearnLips
@@ -203,9 +202,9 @@ extension AppState {
         return screenCameraPermission == .restricted ? .cameraRestricted : .cameraPermission
     }
 
-    /// The lips of a whisper only count beside a voice that Ramble knows and follows.
+    /// They wait for "Only me", because everyone is written. A voice that nobody taught holds them up no more.
     var lipsNeedVoiceLock: Bool {
-        isLipReadingSwitchActive && installedLipReader != nil && !isVoiceLockActive
+        isLipReadingSwitchActive && installedLipReader != nil && lipsRest
     }
 
     /// What the row says when a file for it is missing, or the last whisper had to go in
@@ -362,7 +361,8 @@ extension AppState {
                 isPlatformSupported: false
             )
         }
-        guard defaults.bool(forKey: Self.lipReadingEnabledKey), lipsMaySee else {
+        // The older reader was never tried without a voice that Ramble follows.
+        guard defaults.bool(forKey: Self.lipReadingEnabledKey), lipsMaySeeForTests ?? isVoiceLockActive else {
             return EyesHintsPolicy.Configuration(
                 isSwitchOn: false,
                 isPlatformSupported: true

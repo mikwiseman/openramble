@@ -229,6 +229,8 @@ extension AppState {
                 source.followingAWhisper = { english, samples, signs in
                     await (LastWhisper.isClear(signs) ? clear : louder)(english, samples)
                 }
+                // Its reading comes with the take (`followingAWhisper`), and nobody's voice is asked.
+                if !lipsRest { source.lipListeners = lipListeners(following: nil) }
             }
         }
         if let limit = secondEars.limit { source.limit = { _ in limit } }

@@ -4349,7 +4349,8 @@ public final class DictationController {
         if let signs = recording.aimSigns, !suppressedByVoiceLock, recognized.usedSpeakerConditioning || isUntaught,
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
-            var look = primaryIntact && !isUntaught ? lookAtLips(of: samples, for: session) : nil
+            // Without a taught voice the lips have nothing to add to a whisper that nobody disturbs.
+            var look = primaryIntact && (!isUntaught || signs.isWhisper && !signs.isAlone) ? lookAtLips(of: samples, for: session) : nil
             let lipsAreLate = ReadyLatch<Bool>(), lipsWereAsked = ReadyLatch<Bool>()
             look?.cameTooLate = { lipsAreLate.resolve(true) }
             look?.isAsked = { lipsWereAsked.resolve(true) }
@@ -7479,10 +7480,12 @@ public final class DictationController {
               let samples = recording.samples, samples.count <= SecondEarSource.longestTake,
               !recording.mayMissAWord, eyes(for: scope.id) == nil,
               let helper, helper.sureEnglish != nil else { return false }
-        let film = helper.lipListeners == nil ? nil : lips(for: scope.id), readsLips = film?.source.isVoiceLockOn() == true
+        let film = helper.lipListeners == nil ? nil : lips(for: scope.id)
+        let isUntaught = knowsVoice?() == false
+        let readsLips = film.map { isUntaught ? !signs.isAlone : $0.source.isVoiceLockOn() } == true
         guard signs.isWhisper, !signs.isNobody(firstWords: 1) else {
             // A whisper that nobody noticed, perhaps (`SeenSpeaking`). The rest of the take goes on as ever.
-            if readsLips, SeenSpeaking.isPossible(signs, firstWords: 1), let film,
+            if readsLips, !isUntaught, SeenSpeaking.isPossible(signs, firstWords: 1), let film,
                film.coordinator.mouth(for: scope.id, take: film.number).isThePersons() {
                 lips?.readAhead(samples, orAlone: readsLipsWithoutASound?() == true)
             }
