@@ -257,10 +257,13 @@ public final class ThreeMicColdStartPreRoll: @unchecked Sendable {
     public struct Snapshot: Sendable, Equatable {
         public let samples16k: [Float]
         public let firstHostSeconds: Double?
+        /// What no microphone heard in between. It is silence in `samples16k`.
+        public let missingSeconds: Double
 
-        public init(samples16k: [Float], firstHostSeconds: Double?) {
+        public init(samples16k: [Float], firstHostSeconds: Double?, missingSeconds: Double = 0) {
             self.samples16k = samples16k
             self.firstHostSeconds = firstHostSeconds
+            self.missingSeconds = missingSeconds
         }
     }
 
@@ -271,9 +274,24 @@ public final class ThreeMicColdStartPreRoll: @unchecked Sendable {
     private var chunks: [Chunk] = []
     private var totalSamples = 0
     private var sealed = false
+    private let source: (@Sendable (_ beforeHostSeconds: Double?) -> Snapshot)?
+    private var onMissing: (@Sendable (_ seconds: Double) -> Void)?
 
     public init(maxSamples16k: Int = ThreeMicColdStartPreRoll.defaultMaxSamples16k) {
         self.maxSamples16k = max(1, maxSamples16k)
+        source = nil
+    }
+
+    /// For another microphone that listened from the press on and hands over what
+    /// it heard when it is asked, once.
+    public init(from source: @escaping @Sendable (_ beforeHostSeconds: Double?) -> Snapshot) {
+        maxSamples16k = 1
+        self.source = source
+    }
+
+    /// Told how much of the beginning no microphone heard, if any.
+    public func setOnMissing(_ onMissing: @escaping @Sendable (_ seconds: Double) -> Void) {
+        lock.withLock { self.onMissing = onMissing }
     }
 
     public var isSealed: Bool {
@@ -335,14 +353,20 @@ public final class ThreeMicColdStartPreRoll: @unchecked Sendable {
     /// strictly before `halStartHostSeconds` (or all buffered samples when
     /// `halStartHostSeconds` is `nil`).
     public func takeNonOverlappingPrefix(beforeHostSeconds halStartHostSeconds: Double?) -> Snapshot {
-        let taken: [Chunk] = lock.withLock {
-            guard !sealed else { return [] }
+        let (isFirst, taken, onMissing): (Bool, [Chunk], (@Sendable (Double) -> Void)?) = lock.withLock {
+            guard !sealed else { return (false, [], nil) }
             sealed = true
             defer {
                 chunks.removeAll(keepingCapacity: false)
                 totalSamples = 0
             }
-            return chunks
+            return (true, chunks, self.onMissing)
+        }
+        if let source {
+            guard isFirst else { return Snapshot(samples16k: [], firstHostSeconds: nil) }
+            let heard = source(halStartHostSeconds)
+            if heard.missingSeconds > 0 { onMissing?(heard.missingSeconds) }
+            return heard
         }
         guard !taken.isEmpty else { return Snapshot(samples16k: [], firstHostSeconds: nil) }
         var out: [Float] = []

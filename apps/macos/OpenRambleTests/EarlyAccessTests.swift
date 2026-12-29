@@ -191,6 +191,17 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertEqual(rows(["calm": false]), ["calm", "question"])
         XCTAssertEqual(rows(["bold": true]), ["bold", "question"])
         XCTAssertTrue(EarlyAccess(isOn: true, choices: ["bold": true]).tries(bold))
+
+        // What everybody has but waits for the person can be found before it was ever used.
+        let waiting = Experiment(
+            id: "waiting", title: { _ in "For everybody" }, sentence: { _ in "Off until you say so" }, startsOn: false,
+            isForEverybody: true
+        )
+        for choices in [[:], ["waiting": true], ["waiting": false]] {
+            XCTAssertEqual(EarlyAccess(choices: choices).rows(of: [calm, waiting]).map(\.id), ["waiting"])
+        }
+        XCTAssertFalse(EarlyAccess().tries(waiting, isOffered: true))
+        XCTAssertTrue(EarlyAccess(choices: ["waiting": true]).tries(waiting, isOffered: true))
     }
 
     /// Nobody has to find a switch to whisper.
