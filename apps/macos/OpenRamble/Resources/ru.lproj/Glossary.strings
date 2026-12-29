@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble услышал голос, а не шёпот. Ещё раз, потише.";
 "Teach my whisper" = "Научить моему шёпоту";
 "Whisper, and Ramble writes it." = "Шепчите, а Ramble запишет.";
+"Microphone level" = "Уровень микрофона";
+"Your microphone is at %@. Turn it up, or come closer." = "Микрофон стоит на %@. Прибавьте или говорите ближе.";
+"Turn it up" = "Прибавить";
+"Too quiet to hear. Your microphone is at %@." = "Слишком тихо, не слышно. Микрофон стоит на %@.";

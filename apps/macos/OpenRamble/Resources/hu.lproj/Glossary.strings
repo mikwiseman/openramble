@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "A Ramble hangot hallott, nem suttogást. Még egyszer, halkabban.";
 "Teach my whisper" = "A suttogásom megtanítása";
 "Whisper, and Ramble writes it." = "Suttogjon, és a Ramble leírja.";
+"Microphone level" = "Mikrofon szintje";
+"Your microphone is at %@. Turn it up, or come closer." = "A mikrofon szintje %@. Állítsa feljebb, vagy jöjjön közelebb.";
+"Turn it up" = "Feljebb";
+"Too quiet to hear. Your microphone is at %@." = "Túl halk, nem hallani. A mikrofon szintje %@.";

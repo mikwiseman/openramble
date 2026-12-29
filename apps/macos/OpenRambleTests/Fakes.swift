@@ -675,6 +675,7 @@ final class AppHarness {
     let screenRecordingMonitor = FakeShortcutMonitor()
     let momentFlagMonitor = FakeShortcutMonitor()
     var soundVolumeDriver: any SoundVolumeDriving = NoOpSoundVolumeDriver()
+    var microphoneLevelDriver: any MicrophoneLevelDriving = NoOpMicrophoneLevelDriver()
     /// The engine imported files are transcribed with.
     let importEngine = ScriptedImportRecognizer()
     let overlay = FakeOverlay()
@@ -881,6 +882,7 @@ final class AppHarness {
                 editSelectionShortcutMonitor: editSelectionMonitor,
                 momentFlagShortcutMonitor: momentFlagMonitor,
                 soundVolumeDriver: soundVolumeDriver,
+                microphoneLevelDriver: microphoneLevelDriver,
                 protectedInputDevice: protectedInputDeviceOverride ?? { _ in nil },
                 intelligence: intelligence,
                 inserter: inserterOverride ?? inserter,

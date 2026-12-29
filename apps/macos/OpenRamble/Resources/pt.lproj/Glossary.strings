@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "O Ramble ouviu uma voz, não um sussurro. Mais uma vez, mais baixo.";
 "Teach my whisper" = "Ensinar meu sussurro";
 "Whisper, and Ramble writes it." = "Sussurre, e o Ramble escreve.";
+"Microphone level" = "Nível do microfone";
+"Your microphone is at %@. Turn it up, or come closer." = "Seu microfone está em %@. Aumente ou chegue mais perto.";
+"Turn it up" = "Aumentar";
+"Too quiet to hear. Your microphone is at %@." = "Baixo demais para ouvir. Seu microfone está em %@.";

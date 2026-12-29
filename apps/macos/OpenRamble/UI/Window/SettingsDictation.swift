@@ -79,6 +79,22 @@ struct MicrophoneRow: View {
     #endif
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            choice
+            if let level = microphones.level {
+                SettingRow(title: MicrophoneLevelSlider.title(), hint: microphones.isLow ? level.advice : nil) {
+                    if level.canBeSet {
+                        MicrophoneLevelSlider(microphones: microphones, level: level)
+                    } else if microphones.isLow {
+                        Button(L10n.tr("Open System Settings")) { microphones.turnUp() }.buttonStyle(.pill)
+                    }
+                }
+            }
+        }
+        .watches(microphones, of: state)
+    }
+
+    private var choice: some View {
         SettingRow(title: Setting.microphone.title, hint: microphones.missing) {
             // The microphone that is used, also when the Mac chooses it.
             ChangeWord(value: microphones.name ?? MicrophoneChoice.systemDefaultTitle(), name: Setting.microphone.title) {
@@ -105,9 +121,6 @@ struct MicrophoneRow: View {
                 #endif
             }
         }
-        .onAppear { microphones.start(for: state) }
-        .onDisappear { microphones.stop() }
-        .onChange(of: state.inputDeviceUID) { microphones.ask() }
     }
 }
 

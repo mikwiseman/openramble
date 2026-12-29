@@ -310,6 +310,12 @@ public enum Permissions {
         NSWorkspace.shared.open(url)
     }
 
+    /// Where the Mac's own control of the microphone is.
+    public static func openSoundInputSettings() {
+        let url = URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension?input")!
+        NSWorkspace.shared.open(url)
+    }
+
     /// The pane macOS calls Screen & System Audio Recording, where the tap's
     /// permission lives.
     public static func openSystemAudioSettings() {

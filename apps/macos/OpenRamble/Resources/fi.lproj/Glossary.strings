@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble kuuli äänen eikä kuiskausta. Vielä kerran, hiljempaa.";
 "Teach my whisper" = "Opeta kuiskaukseni";
 "Whisper, and Ramble writes it." = "Kuiskaa, niin Ramble kirjoittaa.";
+"Microphone level" = "Mikrofonin taso";
+"Your microphone is at %@. Turn it up, or come closer." = "Mikrofonisi on tasolla %@. Nosta tasoa tai tule lähemmäs.";
+"Turn it up" = "Nosta tasoa";
+"Too quiet to hear. Your microphone is at %@." = "Liian hiljaista kuulla. Mikrofonisi on tasolla %@.";
