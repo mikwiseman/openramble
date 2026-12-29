@@ -2263,7 +2263,9 @@ public final class DictationController {
         // A press that only ended the wait for a paste nobody read is no take.
         if notice?.insertionFailure == .pasteNotRead, !holdsInsertion(for: session), let last = nextTakes.last,
            case .taken = last.microphone { forgetNextTake(at: nextTakes.count - 1) }
-        let said = await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+        let said = await end(
+            session, saying: notice, audioNotSaved: archive == .textOnly, lostAudio: notice == nil ? recording.lostAudio : nil
+        )
         offerToTakeBack(session, from: target, said: said)
     }
 
@@ -2544,7 +2546,9 @@ public final class DictationController {
             // In a room that hums a soft whisper looks like a voice, too.
             let isSoft = isQuiet || SilentTakePolicy.isSoft(heard)
             let wasWhispered = recording.aimSigns?.soundsWhispered == true
-            if await wasReadFromTheLips(refusedAVoice: voiceWasRefused && !isSoft && !wasWhispered) { return }
+            // A voice that nobody could check is kept out like one that was refused.
+            let wasKeptOut = voiceWasRefused || lockCouldNotCheck && hadWords
+            if await wasReadFromTheLips(refusedAVoice: wasKeptOut && !isSoft && !wasWhispered) { return }
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
                 await finishWithoutInsertion(session: session)

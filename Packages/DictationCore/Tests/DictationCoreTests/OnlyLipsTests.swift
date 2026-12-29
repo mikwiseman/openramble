@@ -111,12 +111,14 @@ final class OnlyLipsTests: XCTestCase {
     /// A Mac's microphone in a still room: all zeros, or the evenness of the room.
     private actor Microphone: AudioCapturing {
         private let file = URL.temporaryDirectory.appending(path: "without-a-sound-\(UUID().uuidString).wav")
-        private let samples: [Float], seconds: Double, signs: AimSigns?
-        init(samples: [Float], seconds: Double, signs: AimSigns?) { (self.samples, self.seconds, self.signs) = (samples, seconds, signs) }
+        private let samples: [Float], seconds: Double, signs: AimSigns?, lost: Duration?
+        init(samples: [Float], seconds: Double, signs: AimSigns?, lost: Duration? = nil) {
+            (self.samples, self.seconds, self.signs, self.lost) = (samples, seconds, signs, lost)
+        }
         func startRecording() async throws -> URL { file }
         func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, seconds) }
         func freezeRecording() async throws -> CapturedRecording {
-            var recording = CapturedRecording(url: file, duration: seconds, samples: samples)
+            var recording = CapturedRecording(url: file, duration: seconds, samples: samples, lostAudio: lost)
             recording.aimSigns = signs
             return recording
         }
@@ -209,11 +211,12 @@ final class OnlyLipsTests: XCTestCase {
         _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
         signs: [Double]? = nil, ofOne: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = ContinuousClock(),
         rewrites: Bool = false, knowsMouth: Bool = false, english: [TwoReaders.Word] = [], englishTakes: Duration = .zero,
+        lock: VoiceLockWordFilterResult? = nil, lost: Duration? = nil,
         whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
         let controller = DictationController(
-            capture: Microphone(samples: samples, seconds: seconds, signs: signs.flatMap { AimSigns($0) }),
+            capture: Microphone(samples: samples, seconds: seconds, signs: signs.flatMap { AimSigns($0) }, lost: lost),
             transcribe: { _ in ASRResult(text: heard, audioDuration: seconds, processingDuration: 0) },
             transcribeSamples: { _ in
                 ASRResult(text: heard, audioDuration: seconds, processingDuration: 0, usedSpeakerConditioning: isLocked)
@@ -227,6 +230,7 @@ final class OnlyLipsTests: XCTestCase {
         controller.onLipsReport = { out.reports.append($0.outcome) }
         controller.onTakeFinishedAudio = { _, _, _ in out.lessons += 1 }
         controller.readsLipsWithoutASound = { isOn }
+        if let lock { controller.filterVoiceLockWords = { _, _ in lock } }
         controller.onUnsureWordsWritten = { _, _ in out.unsure += 1 }
         controller.explainSilence = { _, unheard in
             out.unheard.append(unheard)
@@ -549,6 +553,25 @@ final class OnlyLipsTests: XCTestCase {
             XCTAssertEqual(out.wasWritten(), isWritten, words)
             XCTAssertEqual(out.typed.isEmpty, !isWritten, words)
         }
+    }
+
+    /// Voice Lock had nothing to compare with. The words of whoever sits there are kept out with a warning, and lips
+    /// that say the same don't tell whose they are.
+    func testAVoiceThatNobodyCouldCheckIsNotLetInByItsOwnLips() async throws {
+        let ear = Self.guess.split(separator: " ").map { TwoReaders.Word(text: String($0), certainty: 0.9, start: 0, end: 1) }
+        let out = try await dictate(
+            Film(), heard: Self.guess, isLocked: false, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05),
+            signs: [0, 0, 1, 0, 0, 0], english: ear, lock: .unavailable
+        )
+        XCTAssertEqual(out.typed, [])
+        XCTAssertEqual(out.notices.map(\.kind), [.warning])
+    }
+
+    func testAMicrophoneThatCutOutIsSaidHereToo() async throws {
+        let out = try await dictate(Film(), lost: .milliseconds(700))
+        XCTAssertEqual(out.words, [Self.guess])
+        XCTAssertEqual(out.notices.map(\.message), [DictationNotice.microphoneGap(.milliseconds(700))?.message])
+        XCTAssertEqual(out.unsure, 0, "the warning needs the block")
     }
 
     /// The three microphones hear a little of a whisper in a colleague's voice, too. While the person listens or
