@@ -4217,6 +4217,8 @@ public final class DictationController {
         var isReadTwice = false, heardNobody = false, staysBlank = false, byMouth = false
         /// The sentence that the lips had a say in, and the one without them.
         var lipSentence: (with: String, without: String?)?
+        /// What the English model heard in that take.
+        var englishEars: [String] = []
         /// What may show whose mouth it is, and whether the judge knew the voice.
         var aboutMouth: (mouth: KnownMouth, evidence: KnownMouth.Evidence, isJudged: Bool)?
         // The microphones are aimed at whoever sits at this Mac, taught voice or not.
@@ -4273,6 +4275,7 @@ public final class DictationController {
                 byMouth = mouth
                 if let look, let seen = lips?.evidence { aboutMouth = (look.mouth, seen, voiceSays == .pasteFromClearest) }
                 lipSentence = lips.map { (with: text, without: $0.without) }
+                englishEars = lips?.english ?? []
                 if lips != nil { onLips?(true) }
                 (recoveredText, effectiveText, effectiveWords) = (text, text, [])
                 onSecondEar?(SecondEarReport(
@@ -5646,7 +5649,7 @@ public final class DictationController {
         /// words, and where it isn't surely the person's voice.
         func wasForRamble() async -> Bool {
             // Where the lips had a say, one of the ears has to have heard the same request.
-            let ears = lipSentence.map { [$0.without ?? "", primary.text] } ?? [effectiveText]
+            let ears = lipSentence.map { englishEars + [$0.without ?? "", primary.text] } ?? [effectiveText]
             // Asked beforehand: Swift 6.1 allows no local variable in the right half of && and ||.
             let byEyes = fromEyes
             let isInDoubt = suppressedByVoiceLock || lockCouldNotCheck || othersOnlyDetected || heardNobody || byEyes

@@ -688,13 +688,14 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         set { lock.withLock { lipsAreRead = newValue } }
     }
 
-    /// A lesson hears the microphone as it is, whatever was whispered before it.
+    /// A lesson hears one microphone, whatever was whispered before it, and says nothing about
+    /// how they speak otherwise.
     public var hearsOneMicrophone: Bool {
         get { lock.withLock { isOneEnough } }
         set { lock.withLock { isOneEnough = newValue } }
     }
 
-    public func isEnabled() -> Bool { !hearsOneMicrophone && (aims() || (enabledCheck() && knowsVoice)) }
+    public func isEnabled() -> Bool { aims() || (enabledCheck() && knowsVoice) }
 
     /// Whether the small network aims the next take. It hears by itself who speaks to
     /// the laptop, so it needs no taught voice.
@@ -707,11 +708,17 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         return lock.withLock { !isOneEnough && (!aims || lipsAreRead || habit.isWorthAiming) }
     }
 
+    /// Beside others the voice comes through better with them, and a lost first word is worse.
+    public func wantsThemAtOnce() -> Bool {
+        let aims = aims()
+        return lock.withLock { !isOneEnough && (!aims || lipsAreRead || habit.isWhispering) }
+    }
+
     /// So much of a take tells whether it is whispered and who else speaks. More would only cost power.
     static let telling = 10 * 16_000
 
     public func heard(_ samples: [Float], signs: [AimSigns]) {
-        guard aimCheck(), WhisperHabit.learns(from: Double(samples.count) / 16_000),
+        guard aimCheck(), !hearsOneMicrophone, WhisperHabit.learns(from: Double(samples.count) / 16_000),
               let keeper = keepers.loaded else { return }
         if !signs.isEmpty { return change { $0.heard(signs) } }
         let one = Array(samples.prefix(Self.telling))

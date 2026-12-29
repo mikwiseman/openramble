@@ -106,7 +106,7 @@ extension AppState {
     /// The page is left. A voice that is whole was saved already. The camera was open for a line
     /// that nobody reads to the end now.
     func leaveReading() {
-        if isReadingForLips { cancelLipCameraCapture() }
+        if isReadingLines { cancelLipCameraCapture() }
         readingLesson?.leave()
         readingLesson = nil
     }

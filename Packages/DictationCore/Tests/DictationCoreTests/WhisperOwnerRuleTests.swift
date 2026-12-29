@@ -539,7 +539,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
 
     private func whisperWithFilm(
         _ film: WhisperFilm, _ coordinator: LipTakeCoordinator, following: String? = nil,
-        first: String = "send the blue file", second: String = "send the new file",
+        first: String = "send the blue file", second: String = "send the new file", signs: [Double] = [1, 0, 0, 0, 0, -0.5],
         configure: @escaping @MainActor (DictationController) -> Void = { _ in }
     ) async throws -> [String] {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
@@ -551,7 +551,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             texts.map { .init(chances: [-0.1], written: $0) }
         }, follow: following.map { own in { @Sendable _, _ in own } }, likeness: { _ in [0.6] })
         let out = try await runTake(
-            samples: Self.normalTone, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            samples: Self.normalTone, signs: AimSigns(signs),
             transcribeSamples: { _ in
                 ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
@@ -600,6 +600,31 @@ final class WhisperOwnerRuleTests: XCTestCase {
             }
             XCTAssertEqual(carriedOut, Array(repeating: .everyone, count: turned), "\(first), \(second)")
             XCTAssertEqual(typed, turned == 1 ? [] : ["Ramble everyone"], "\(first), \(second)")
+        }
+    }
+
+    func testWhatTheEnglishEarHeardIsForRamble() async throws {
+        // (first ear, English ear, reading that follows the voice, alone in the room)
+        for (first, second, own, signs) in [
+            ("rumble everyone", "ramble everyone", "rumble everyone", [0, 1.0, 0, 0, 0, -0.5]),
+            ("rumble everyone", "ramble everyone", "rumble everyone", [1.0, 0, 0, 0, 0, -0.5]),
+            ("rumble everyone", "ramble everyone", "ramble everyone", [1.0, 0, 0, 0, 0, -0.5]),
+        ] {
+            var film = WhisperFilm(), carriedOut: [SpokenSwitch] = []
+            film.sentence = "ramble everyone"
+            var told: [LipsReport] = []
+            let typed = try await whisperWithFilm(film, LipTakeCoordinator(), following: own, first: first, second: second, signs: signs) { controller in
+                controller.onLipsReport = { told.append($0) }
+                controller.isForRamble = { text, _ in
+                    SpokenSwitch.asked(in: text).map { what in
+                        ForRamble(what: what, isByThePerson: { _ in true }, carryOut: {
+                            carriedOut.append(what)
+                            return true
+                        }, whenOver: {}, whenNotSure: {})
+                    }
+                }
+            }
+            XCTAssertEqual(carriedOut, [.everyone], "\(first) | \(second) | \(own) | \(signs) | typed \(typed) | \(told)")
         }
     }
 

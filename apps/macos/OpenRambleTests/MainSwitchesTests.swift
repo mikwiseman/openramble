@@ -360,10 +360,31 @@ final class MainSwitchesTests: XCTestCase {
         let state = try await makeState(knowsVoice: false)
         _ = state.turnOnLips()
         XCTAssertTrue(state.readsMyLips)
-        XCTAssertTrue(state.saveVoice(VoiceLockProfile(
+        // Ramble is opened again while their files are still on the way.
+        let again = harness.makeState()
+        XCTAssertTrue(again.readsMyLips)
+        XCTAssertTrue(again.saveVoice(VoiceLockProfile(
             embedding: Self.voice, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic"
         )))
-        XCTAssertTrue(state.readsMyLips)
+        XCTAssertTrue(again.readsMyLips)
+        // Turned off by a click, the wish is over, too.
+        XCTAssertNil(again.turn(.lips, on: false))
+        XCTAssertFalse(again.lipsWereAskedFor)
+    }
+
+    /// The switch was left on when the voice was deleted: macOS isn't asked for a camera at the start.
+    func testLipsLeftOnWithoutAVoiceAreOffAfterTheStart() async throws {
+        harness.lipReadingBuildEnabled = true
+        harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        let left = try await makeState(knowsVoice: false)
+        XCTAssertFalse(left.readsMyLips)
+        XCTAssertFalse(left.isLipReadingSwitchActive)
+        XCTAssertTrue(left.saveVoice(VoiceLockProfile(
+            embedding: Self.voice, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic"
+        )))
+        // Beside a voice that is known they stay as they were left, however they came on.
+        harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        XCTAssertTrue(harness.makeState().readsMyLips)
     }
 
     // MARK: In the menu

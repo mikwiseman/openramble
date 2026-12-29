@@ -3948,7 +3948,8 @@ func finalizeCapturedRecording(
     }
     let durable = Task.detached(priority: .utility) {
         let finishedURL = try await readable.value
-        guard await RecordingGate.settling.enter() else {
+        // A short wait: this take holds one of two files until then, and nobody's words need it.
+        guard await RecordingGate.settling.enter(within: .milliseconds(250)) else {
             // The final header is already readable. Close promptly, retain the
             // recovery file, and report that physical durability was not
             // proven instead of starting an unbounded fsync backlog.
@@ -6453,7 +6454,8 @@ public actor MicrophoneCapture: AudioCapturing {
             guard !take.isInWork, !take.isDeleted else { return }
             provider.heard(samples, signs: signs)
             // Aiming may have been switched off while the words were written.
-            if isReal, provider.isEnabled() { MicrophoneOwner.shared.want(provider.wantsThreeMicrophones()) }
+            guard isReal, provider.isEnabled() else { return }
+            MicrophoneOwner.shared.want(provider.wantsThreeMicrophones(), atOnce: provider.wantsThemAtOnce())
         }
     }
 

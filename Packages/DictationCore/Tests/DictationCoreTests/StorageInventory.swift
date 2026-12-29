@@ -640,6 +640,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "sendItPolicy", match: .exact("sendItPolicy"), what: "Apps allowed for Send it command", deletedBy: [.preferences]),
             DefaultsEntry(name: "momentFlagShortcut", match: .exact("momentFlagShortcut"), what: "Flag moment shortcut", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingEnabled", match: .exact("lipReadingEnabled"), what: "Read my lips switch", deletedBy: [.preferences]),
+            DefaultsEntry(name: "lipsWereAskedFor", match: .exact("lipsWereAskedFor"), what: "Whether that switch was turned on by a click, yes or no", deletedBy: [.preferences]),
             DefaultsEntry(name: "knowsYourMouth", match: .exact("knowsYourMouth"), what: "Whether the mouth in front of the camera proved to be the person's, yes or no", deletedBy: [.forgetLips, .deleteAll, .forgetMyVoice]),
             DefaultsEntry(name: "passedOverWhisperReading", match: .exact("passedOverWhisperReading"), what: "Whether the whispered lines were left, yes or no", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipsLearnFromDictations", match: .exact("lipsLearnFromDictations"), what: "Whether Ramble may learn the person's lips, yes or no", deletedBy: [.forgetLips, .deleteAll]),

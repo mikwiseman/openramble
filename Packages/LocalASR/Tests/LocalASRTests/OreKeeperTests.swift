@@ -140,6 +140,7 @@ final class OreKeeperTests: XCTestCase {
         XCTAssertFalse(provider.wantsThreeMicrophones())
         provider.expectWhisper()
         XCTAssertTrue(provider.wantsThreeMicrophones())
+        XCTAssertTrue(provider.wantsThemAtOnce())
         let voice = try XCTUnwrap(AimSigns([0, 0, 0, 1, 0, 0]))
         let second = [Float](repeating: 0, count: 16_000)
         for _ in 0..<2 { provider.heard(Array(second.dropFirst()), signs: [voice]) }
@@ -164,6 +165,7 @@ final class OreKeeperTests: XCTestCase {
         let second = [Float](repeating: 0, count: 16_000)
         provider.heard(second, signs: [beside])
         XCTAssertTrue(provider.wantsThreeMicrophones())
+        XCTAssertFalse(provider.wantsThemAtOnce(), "they go on speaking as soon as the words are there")
         for _ in 0..<2 { provider.heard(second, signs: [alone]) }
         XCTAssertFalse(provider.wantsThreeMicrophones())
         XCTAssertEqual(kept.withLock { $0 }, [])
@@ -192,10 +194,9 @@ final class OreKeeperTests: XCTestCase {
         joined.knowsVoice = true
         XCTAssertTrue(joined.isEnabled())
         joined.hearsOneMicrophone = true
-        XCTAssertFalse(joined.isEnabled())
         XCTAssertFalse(joined.wantsThreeMicrophones())
+        XCTAssertFalse(joined.wantsThemAtOnce())
         joined.hearsOneMicrophone = false
-        XCTAssertTrue(joined.isEnabled())
         XCTAssertTrue(joined.wantsThreeMicrophones())
 
         let keepers = OreKeeperLoader()
@@ -205,8 +206,11 @@ final class OreKeeperTests: XCTestCase {
         aimed.readsLips = true
         XCTAssertTrue(aimed.wantsThreeMicrophones())
         aimed.hearsOneMicrophone = true
-        XCTAssertFalse(aimed.isEnabled())
+        XCTAssertTrue(aimed.isEnabled(), "a call makes the MacBook quiet, and that is still put right")
         XCTAssertFalse(aimed.wantsThreeMicrophones())
+        aimed.readsLips = false
+        let aloud = try XCTUnwrap(AimSigns([0, 0, 0, 1, 0, 0]))
+        for _ in 0..<3 { aimed.heard([Float](repeating: 0.1, count: 32_000), signs: [aloud]) }
         aimed.hearsOneMicrophone = false
         XCTAssertTrue(aimed.wantsThreeMicrophones(), "the whisper before it still counts")
     }

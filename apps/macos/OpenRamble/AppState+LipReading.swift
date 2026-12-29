@@ -96,6 +96,30 @@ extension AppState {
         if fetchesEnglishForLips, voicePack.readyFiles[.englishHelper] == nil { voicePack.switchOff(.english) }
         fetchesEnglishForLips = false
         fetchedForLips = []
+        lipsWereAskedFor = false
+    }
+
+    static let lipsWereAskedForKey = "lipsWereAskedFor"
+
+    /// Somebody turned them on here, with or without a voice that Ramble knows. A switch that is
+    /// only left on from before is no word for a voice that is new (`saveVoice`). Kept, because
+    /// their download can take longer than Ramble stays open.
+    var lipsWereAskedFor: Bool {
+        get { defaults.bool(forKey: Self.lipsWereAskedForKey) }
+        set {
+            if newValue { defaults.set(true, forKey: Self.lipsWereAskedForKey) } else { defaults.removeObject(forKey: Self.lipsWereAskedForKey) }
+        }
+    }
+
+    /// Up to 0.76 the switch of the lips outlived the voice that was deleted. Without a voice
+    /// they are off before anything looks at them, or macOS would ask for a camera that nobody
+    /// uses. A file that can't be read may hold a voice.
+    static func switchOffLipsLeftOn(in environment: AppEnvironment) {
+        let defaults = environment.defaults
+        guard environment.lipReadingBuildEnabled, defaults.bool(forKey: lipReadingEnabledKey), !defaults.bool(forKey: lipsWereAskedForKey),
+              let support = try? environment.paths.support(),
+              !FileManager.default.fileExists(atPath: support.appending(path: "voice-lock-profile.json").path) else { return }
+        defaults.set(false, forKey: lipReadingEnabledKey)
     }
 
     func fetchLipsModels() {

@@ -452,6 +452,7 @@ final class LipReadingAppTests: XCTestCase {
         if switchOn {
             let modelPath = try makeFakeModelFile()
             harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+            harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
             harness.defaults.set(modelPath, forKey: AppState.lipReadingModelPathKey)
         }
         harness.lipReadingBuildEnabled = buildEnabled
@@ -514,8 +515,8 @@ final class LipReadingAppTests: XCTestCase {
         var isEditorFocused = true
     }
 
-    private func readingLesson() throws -> ReadingLesson {
-        ReadingLesson(try XCTUnwrap(OneReading(known: nil)), knowsMouth: false, surroundings: .init(
+    private func readingLesson(knowsMouth: Bool = false) throws -> ReadingLesson {
+        ReadingLesson(try XCTUnwrap(OneReading(known: nil)), knowsMouth: knowsMouth, surroundings: .init(
             voice: { _ in nil }, microphone: { nil }, measured: { voice, _ in voice }, keepVoice: { _, _ in true },
             keepWhisper: { _ in true }, lips: { _, _ in nil }, meetMouth: {}
         ))
@@ -579,6 +580,19 @@ final class LipReadingAppTests: XCTestCase {
         state.leaveReading()
         XCTAssertGreaterThan(camera.cancelAlls, before, "in the middle of a line, too")
         isShut("the page was left")
+
+        // The line before showed whose mouth it is, and the next one had begun with the camera.
+        state.readingLesson = try readingLesson(knowsMouth: true)
+        let line = DictationSessionID()
+        state.practise(line, isForThePad: true)
+        let begun = camera.cancelAlls
+        state.practise(line, isForThePad: false)
+        XCTAssertGreaterThan(camera.cancelAlls, begun, "they clicked into another app")
+        let there = camera.cancelAlls
+        state.practise(line, isForThePad: false)
+        XCTAssertEqual(camera.cancelAlls, there, "what is said there is none of its lines")
+        state.leaveReading()
+        XCTAssertGreaterThan(camera.cancelAlls, there)
 
         state.voiceLockProfiles = voice
         state.voiceLockEnabled = true
@@ -737,6 +751,7 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertNil(state.lipReadingSource(), "off until somebody switches it on")
 
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         state.early.choices[Experiment.aimAtMe.id] = false
         XCTAssertNil(state.lipReadingSource(), "nor while the MacBook doesn't aim")
         state.early = EarlyAccess(choices: [Experiment.aimAtMe.id: true])
@@ -805,6 +820,7 @@ final class LipReadingAppTests: XCTestCase {
         // Even with defaults manually flipped on by a developer, Release build ignores them.
         let modelPath = try makeFakeModelFile()
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         harness.defaults.set(modelPath, forKey: AppState.lipReadingModelPathKey)
         harness.lipReadingBuildEnabled = false
         harness.makeLipCameraOverride = {
@@ -947,6 +963,7 @@ final class LipReadingAppTests: XCTestCase {
         let modelURL = realHarness.root.appending(path: "dev-flare-q8.gguf", directoryHint: .notDirectory)
         try Data([0x47, 0x47, 0x55, 0x46]).write(to: modelURL)
         realHarness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        realHarness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         realHarness.defaults.set(modelURL.path, forKey: AppState.lipReadingModelPathKey)
         realHarness.lipReadingBuildEnabled = true
         realHarness.recognizer = LocalTranscriber(engine: OreAdapter(threadCount: 1, gpuEnabled: false))

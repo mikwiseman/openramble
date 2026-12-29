@@ -209,6 +209,7 @@ final class PrivacyInventoryTests: XCTestCase {
 
         harness.defaults.set(2, forKey: GameRunner.nextStoryPreferenceKey)
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         harness.defaults.set(true, forKey: AppState.learnsYourLipsKey)
 
         let lipSums = try AppPaths(root: harness.root).lipSums()

@@ -48,6 +48,8 @@ public struct LipReading: Sendable {
 struct LipsSaid: Sendable, Equatable {
     /// What would have been written without them. Nil where that isn't known.
     var without: String?
+    /// What the English model heard, freely and following the person's voice.
+    var english: [String] = []
     /// What may show whose mouth it is. Nil where the lips weren't let in.
     var evidence: KnownMouth.Evidence?
 }
@@ -148,7 +150,7 @@ public struct LipListeners: Sendable {
                 for: $0, lips: seen.sentence, locked: first, english: second, following: own, likeness: near
             )
         }
-        let lips = LipsSaid(without: withoutLips?.text, evidence: mayCount ? .init(
+        let lips = LipsSaid(without: withoutLips?.text, english: [second] + (own.map { [$0] } ?? []), evidence: mayCount ? .init(
             lips: seen.sentence, locked: first, english: second, following: own, likeness: near
         ) : nil)
         let unchanged = withoutLips.map { said($0.text, lips: lips) }

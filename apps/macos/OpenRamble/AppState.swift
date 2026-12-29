@@ -1185,7 +1185,8 @@ public final class AppState {
     func practise(_ session: DictationSessionID, isForThePad: Bool) {
         lipTakeCoordinatorStorage?.setPractice(session, isForThePad: isForThePad)
         guard isForThePad else {
-            practice.sessions.remove(session)
+            // They clicked into another app in the middle of a line, so nobody reads it to the end.
+            if practice.sessions.remove(session) != nil, isReadingLines { cancelLipCameraCapture() }
             return
         }
         guard !isPractice(session) else { return }
@@ -1929,9 +1930,6 @@ public final class AppState {
     var fetchedForLips: [VoiceBundleItem] = []
     /// Nobody had asked for the better English before.
     @ObservationIgnored var fetchesEnglishForLips = false
-    /// Since Ramble was opened. A switch that is only left on from before is no word for a voice
-    /// that is new (`saveVoice`).
-    @ObservationIgnored var lipsWereAskedFor = false
     /// What became of the lips in the last dictation with the camera (`lipsObstacle`).
     var lastLips: LipsReport?
     /// A test has no model that could read lips.
@@ -2808,6 +2806,7 @@ public final class AppState {
             ?? SettingsDefaults.quieterSound
         checksWordsTwice = environment.defaults.object(forKey: RoadmapKeys.checksWordsTwice) as? Bool
             ?? SettingsDefaults.checksWordsTwice
+        Self.switchOffLipsLeftOn(in: environment)
         let initialCameraSwitchOn = environment.lipReadingBuildEnabled
             && environment.defaults.bool(forKey: Self.lipReadingEnabledKey)
         readsMyLips = initialCameraSwitchOn
@@ -5944,6 +5943,7 @@ public final class AppState {
         }
         onMain(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = false
+            $0.audience.displaysAreAsleep = false
             $0.applyDictationKeys()
         }
         onMain(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
@@ -5952,6 +5952,8 @@ public final class AppState {
         }
         onMain(keyboardNotifications, Notification.Name("com.apple.screenIsUnlocked")) {
             $0.screenIsLocked = false
+            // Whoever unlocks it sees it, whether or not the displays said so.
+            $0.audience.displaysAreAsleep = false
             $0.applyDictationKeys()
         }
         observe(notifications, NSApplication.didBecomeActiveNotification) {

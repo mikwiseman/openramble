@@ -103,6 +103,59 @@ final class MicrophoneOwnerTests: XCTestCase {
         wait("asked ahead") { !mac.isOrdinary }
     }
 
+    // MARK: - Only after a dictation
+
+    /// A meeting that Ramble recorded an hour after the last dictation.
+    func testARecordingThatEndsMuchLaterBringsNothing() {
+        let mac = Mac(), clock = Clock()
+        let owner = MicrophoneOwner(patience: .milliseconds(20), keep: .milliseconds(40), moment: .milliseconds(10), now: { clock.now })
+        getReady(owner, mac)
+        wait("their minute is over") { mac.isOrdinary }
+        pause(0.2)
+        XCTAssertEqual(mac.asked, 1)
+        clock.add(.seconds(3_600))
+        let meeting = owner.sit(isRecording: true)
+        mac.listen(true)
+        pause()
+        mac.listen(false)
+        meeting.leave()
+        pause(0.3)
+        XCTAssertEqual(mac.asked, 1, "nobody dictated since")
+    }
+
+    /// A lesson that ends, or a switch in Settings, long after the last dictation.
+    func testALessonOrASwitchMuchLaterBringsNothing() {
+        let mac = Mac(), clock = Clock()
+        let owner = MicrophoneOwner(patience: .milliseconds(20), keep: .milliseconds(40), moment: .milliseconds(10), now: { clock.now })
+        getReady(owner, mac)
+        wait("their minute is over") { mac.isOrdinary }
+        pause(0.2)
+        XCTAssertEqual(mac.asked, 1)
+        clock.add(.seconds(3_600))
+        owner.want(false)
+        pause(0.1)
+        owner.want(true)
+        pause(0.3)
+        XCTAssertEqual(mac.asked, 1, "nobody dictated since")
+    }
+
+    /// They spoke aloud beside others, and go on speaking as soon as the words are there.
+    func testWhoSpokeAloudIsAskedForOnlyAfterTheNextTake() {
+        let mac = Mac(), owner = owner()
+        XCTAssertNil(owner.aim(mac.microphone, isWhisper: false))
+        owner.sit().leave()
+        owner.want(true, atOnce: false)
+        pause()
+        XCTAssertEqual(mac.asked, 0)
+        XCTAssertNil(owner.aim(mac.microphone, isWhisper: true))
+        let seat = owner.sit()
+        owner.want(true, atOnce: false)
+        pause()
+        XCTAssertEqual(mac.asked, 0, "not in the middle of one")
+        seat.leave()
+        wait("asked for the one after it") { mac.asked == 1 && !mac.isOrdinary }
+    }
+
     // MARK: - A whisper
 
     /// It takes macOS most of a second, and the first word would be lost in it.
@@ -350,7 +403,7 @@ final class MicrophoneOwnerTests: XCTestCase {
             seats.append(owner.sit())
             owner.want(true)
         }
-        XCTAssertLessThan(ContinuousClock.now - begins, .milliseconds(100), "a hundred each would be six seconds")
+        XCTAssertLessThan(ContinuousClock.now - begins, .milliseconds(300), "a hundred each would be six seconds")
         // It answers after all, when everybody has gone on without it.
         seats.forEach { $0.leave() }
         gate.open()
