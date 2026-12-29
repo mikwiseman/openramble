@@ -884,6 +884,41 @@ final class NextTakeTests: XCTestCase {
         XCTAssertNil(owner)
     }
 
+    /// The second take loses its microphone, or its file can't be written any
+    /// more. The third is heard all the same, and the loss is said in its turn.
+    func testATakeThatWasCutOffLetsGoOfTheMicrophoneAtOnce() async throws {
+        for isFileLost in [false, true] {
+            let controller = makeController()
+            try await sayTheFirst(controller)
+            press(controller, in: "Chat")
+            try await until("the second microphone") { await capture.opened.count == 2 }
+            let second = await capture.opened[1]
+            if isFileLost {
+                controller.interrupt(session: second, reason: "It is gone.")
+            } else {
+                controller.preserveActiveRecording(session: second, reason: "It is gone.")
+            }
+            try await until("the second microphone to close") { await capture.owner == nil }
+            let (closed, contained) = await (capture.closed, capture.contained)
+            XCTAssertEqual(isFileLost ? contained : Array(closed.dropFirst()), [second])
+            release(controller)
+
+            press(controller, in: "Notes")
+            try await until("the third microphone") { await capture.opened.count == 3 }
+            release(controller)
+            try await until("the third microphone to close") { await capture.owner == nil }
+            XCTAssertEqual(controller.state, .transcribing, "the first one is still written")
+            XCTAssertEqual(notices, [])
+
+            await recognizer.letWrite(3)
+            await recognizer.letWrite(1)
+            try await until("the end") { controller.state == .idle }
+            XCTAssertEqual(inserter.pasted, ["First. > Letter", "Third. > Notes"])
+            XCTAssertEqual(notices.map(\.reason), [isFileLost ? .captureInterrupted : .recordingInterrupted])
+            XCTAssertTrue(notices.allSatisfy { $0.message.hasPrefix("It is gone.") })
+        }
+    }
+
     /// The bounded memory of the microphone is full: the take ends as if the
     /// key came up.
     func testTheMemoryLimitEndsTheNextTakeAndNotTheRunningOne() async throws {

@@ -364,7 +364,7 @@ private struct NextTake {
     var keyHold: Duration?
     /// When its key came up, on both clocks.
     var stopped: (at: ContinuousClock.Instant, date: Date, released: ContinuousClock.Instant)?
-    /// What the microphone heard, from the moment the key came up.
+    /// What the microphone heard, from the moment the key came up or it was lost.
     var recording: Task<CapturedRecording, any Error>?
     var loss: (reason: Loss, date: Date)?
 
@@ -1183,11 +1183,13 @@ public final class DictationController {
         }
     }
 
-    private func containRecording(_ session: DictationSessionID, url: URL?) {
+    @discardableResult
+    private func containRecording(_ session: DictationSessionID, url: URL?) -> Task<Void, Never> {
         let work = Task.detached(priority: .userInitiated) { [capture] in
             await capture.containRecording(session: session, expectedURL: url)
         }
         finishInBackground { await work.value }
+        return work
     }
 
     // MARK: - Beginning
@@ -6794,10 +6796,10 @@ public final class DictationController {
         switch outcome {
         case let .started(url):
             nextTakes[index].microphone = .open(url, since: now())
-            if nextTakes[index].stopped != nil {
-                closeMicrophone(ofNextTakeAt: index)
-            } else if nextTakes[index].isOpen {
+            if nextTakes[index].isOpen {
                 showListeningOnceAwake(session: session)
+            } else {
+                closeMicrophone(ofNextTakeAt: index)
             }
         case let .failed(message):
             // They are speaking into nothing, and hear of it now.
@@ -6840,6 +6842,20 @@ public final class DictationController {
     private func closeMicrophone(ofNextTakeAt index: Int) {
         guard case let .open(url, _) = nextTakes[index].microphone else { return }
         let session = nextTakes[index].session
+        switch nextTakes[index].loss?.reason {
+        case .interrupt:
+            let contained = containRecording(session, url: url)
+            Task { [weak self] in
+                await contained.value
+                self?.giveBackMicrophone(session)
+            }
+            return
+        case .preserve:
+            // What it heard is kept, also where some of the sound was lost.
+            nextTakes[index].disposition.keepInBackground()
+        case nil:
+            break
+        }
         let recording = Task.detached(priority: .userInitiated) { [capture] in
             try Task.checkCancellation()
             return try await capture.freezeRecording(session: session, expectedURL: url)
@@ -6852,8 +6868,9 @@ public final class DictationController {
         }
     }
 
-    /// Its microphone is gone. What it heard stays where it is until its turn
-    /// comes, and then the take ends like any other that lost its microphone.
+    /// Its microphone is gone. It closes now, so that the next take can be heard.
+    /// What this one heard is told when its turn comes, and then the take ends
+    /// like any other that lost its microphone.
     private func loseNextTake(_ session: DictationSessionID, to loss: NextTake.Loss) -> Bool {
         guard let index = nextTakes.firstIndex(where: { $0.session == session }) else { return false }
         if nextTakes[index].isOpen {
@@ -6861,6 +6878,7 @@ public final class DictationController {
             nextTakes[index].endCamera()
             nextTakes[index].cleaner?.cancel()
             nextTakes[index].cleaner = nil
+            closeMicrophone(ofNextTakeAt: index)
             tellPanel(.transcribing, elapsed: nextTakes[index].length, session: session)
             isHandsFreeActive = false
             stopHearing(session)
