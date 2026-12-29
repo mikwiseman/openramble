@@ -34,6 +34,9 @@ struct WelcomePage: View {
             }
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: window.welcomeStage)
+        // No list is beside it, so the whole window is the Mac's own ground. Words of the
+        // person lie on paper.
+        .background { SidebarGround().ignoresSafeArea() }
         .onAppear {
             if state.hasCompletedOnboarding { isAgain = true }
         }
