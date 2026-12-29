@@ -162,6 +162,9 @@ public struct LipListeners: Sendable {
         if isSettled {
             return vouches(second) ? possible(second, in: samples).map { said($0, byMouth: true, lips: lips) } : unchanged
         }
+        // Over so many stretches a hand or a turned head makes the reader guess, and guesses win against ears that
+        // hardly know themselves. A long whisper is left to the ears unless the lips are sure.
+        guard seen.parts.isEmpty || seen.sureness >= SeenSpeaking.leastSureness else { return unchanged }
         let asked = seen.parts.isEmpty
             ? await choose(first, second, own, seen, near, in: samples)
             : await choose([first, second], own, times, seen.parts, near, isAlone: isAlone, in: samples)
