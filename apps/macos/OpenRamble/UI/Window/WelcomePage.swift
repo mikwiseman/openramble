@@ -91,7 +91,7 @@ struct WelcomePage: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
-        .padding(.bottom, isCompact ? 8 : 18)
+        .padding(.bottom, isCompact ? 6 : 18)
 
         VStack(alignment: .leading, spacing: 8) {
             // The one to press now is dark.
@@ -927,6 +927,8 @@ private struct StepRow<Control: View>: View {
     let isDone: Bool
     /// The button stays beside the check mark: there is one more thing to do.
     var keepsControl = false
+    /// A line stands between two rows, and none over the first or under the last.
+    var isFirst = false
     @ViewBuilder let control: () -> Control
 
     var body: some View {
@@ -949,9 +951,9 @@ private struct StepRow<Control: View>: View {
                 }
             }
         }
-        .padding(.bottom, 8)
-        .frame(minHeight: 60)
-        .overlay(alignment: .bottom) { Hairline() }
+        .frame(minHeight: 52)
+        .padding(.top, isFirst ? 0 : 8)
+        .overlay(alignment: .top) { if !isFirst { Hairline() } }
     }
 }
 
@@ -963,7 +965,7 @@ private struct MicrophoneStep: View {
     var body: some View {
         let step = WelcomeStep.microphone(isGranted: state.microphoneGranted, isRefused: state.microphoneRefused)
         let title = L10n.mac("Hear you")
-        StepRow(title: title, hint: step.hint, isDone: step.isDone) {
+        StepRow(title: title, hint: step.hint, isDone: step.isDone, isFirst: true) {
             ForEach(step.acts, id: \.self) { act in
                 Button(act.title) {
                     if act == .microphoneSettings { state.openMicrophoneSettings() } else { state.requestMicrophone() }
@@ -1149,7 +1151,7 @@ private struct ShareBar: View {
 
 /// Models that are offered and not needed: a newer one, while the old one goes
 /// on writing, and Hebrew for a Mac with a Hebrew keyboard. A better one for a language isn't
-/// here: the walk offers it, a take that would have needed it does, and Settings have it.
+/// here: the first whisper offers it, "Show me around" does for English, and Settings have it.
 private struct MoreModels: View {
     var state: AppState
 

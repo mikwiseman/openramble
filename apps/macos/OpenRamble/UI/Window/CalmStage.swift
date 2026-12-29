@@ -46,20 +46,9 @@ struct CalmStage<Head: View, Middle: View, Foot: View>: View {
                 .scrollBounceBehavior(.basedOnSize)
                 // A row can end right at the edge, and then nothing else tells that there are more.
                 .scrollIndicatorsFlash(onAppear: true)
-                .mask { fade }
+                .fadesAtItsEnds(over: StageSize.fadeOver, under: StageSize.fadeUnder)
             }
             foot()
-        }
-    }
-
-    /// There is no paper to fade into, only glass, so the words themselves go away.
-    private var fade: some View {
-        VStack(spacing: 0) {
-            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                .frame(height: StageSize.fadeOver)
-            Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: StageSize.fadeUnder)
         }
     }
 }
@@ -126,6 +115,18 @@ struct StageClose: View {
 }
 
 extension View {
+    /// What scrolls goes away before its edge. On glass there is no paper to fade into, so the
+    /// words themselves do. What lies in it must be flat: glass under a mask loses what is behind it.
+    func fadesAtItsEnds(over: CGFloat, under: CGFloat) -> some View {
+        mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: over)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: under)
+            }
+        }
+    }
+
     /// A sheet over the window. The system gives it its ground, so its buttons lie flat on it.
     func calmSheet(width: CGFloat) -> some View {
         padding(24)
