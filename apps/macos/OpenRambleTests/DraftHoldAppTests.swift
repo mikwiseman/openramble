@@ -197,4 +197,45 @@ final class DraftHoldAppTests: XCTestCase {
         XCTAssertEqual(state.history.first?.holdReason, .unverifiedWhisper)
         XCTAssertEqual(state.history.first?.text, phrase)
     }
+
+    /// Whoever puts a waiting whisper in has said that it is theirs. Once Ramble knows it, hardly
+    /// any whisper has to wait. It is offered at most once a day, and never before the click.
+    func testAWhisperPutInByAClickOffersItsLesson() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
+        harness.overlayOverride = overlay
+        let state = try await enrolledState()
+        state.cleanerLikenessOfSound = { _, _ in 0.30 }
+        let phrase = "Meet me near the library at five"
+
+        for offered in [VoiceOfferKind.firstWhisper, nil] {
+            try await dictate(state, text: phrase, samples: Self.whisperNoise(seconds: 3.0))
+            XCTAssertEqual(state.waitingWords?.holdReason, .unverifiedWhisper)
+            XCTAssertNil(overlay.shownTake.voiceOffer)
+
+            state.performWaitingAction()
+            try await waitUntil { state.dictationState == .idle && state.waitingWords == nil }
+            XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, offered)
+            XCTAssertEqual(overlay.shownTake.outcome == nil, offered != nil, "one of the two is said")
+        }
+        let typed = await harness.inserter.insertedTexts
+        XCTAssertEqual(typed, [phrase, phrase])
+        XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 1)
+        XCTAssertEqual(state.voiceOfferState.whisper.shownCount, 0)
+    }
+
+    /// Any other sentence that waited says nothing about whispers.
+    func testAnOrdinaryTakePutInByAClickOffersNothing() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
+        harness.overlayOverride = overlay
+        let state = try await enrolledState()
+        state.cleanerLikenessOfSound = { _, _ in 0.10 }
+
+        try await dictate(state, text: "Send the notes to Anna today please", samples: Self.sineTone(seconds: 3, amplitude: 0.3))
+        XCTAssertNotNil(state.waitingWords)
+        XCTAssertNotEqual(state.waitingWords?.holdReason, .unverifiedWhisper)
+        state.performWaitingAction()
+        try await waitUntil { state.dictationState == .idle && state.waitingWords == nil }
+        XCTAssertNil(overlay.shownTake.voiceOffer)
+        XCTAssertNotNil(overlay.shownTake.outcome)
+    }
 }

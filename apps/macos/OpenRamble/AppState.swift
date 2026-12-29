@@ -5549,6 +5549,7 @@ public final class AppState {
         let target = targetApplicationSnapshot()
         let unsaved = click?.isUnsavedHold == true
         let wereWaiting = unsaved || (isLastTake && waitingWords != nil && waitingWords?.isUnsavedHold != true)
+        let isWhisper = wereWaiting && (click ?? waitingWords)?.holdReason == .unverifiedWhisper
         let neverLanded = isLastTake && (recoveredText != nil || selection != nil)
         let waitingFile = unsaved ? unsavedHolds.last?.file : (neverLanded ? recoveredFile : nil)
         let fromDeletedTake = (isLastTake && (waitingWords?.fromDeletedTake == true || recoveredFromDeletedTake))
@@ -5565,7 +5566,14 @@ public final class AppState {
             var landed = false
             defer {
                 // Deletion already ended this operation. A new one may own the UI.
-                if generation == self.recoveryGeneration { self.finishPaste(landed: landed) }
+                if generation == self.recoveryGeneration {
+                    self.finishPaste(landed: landed)
+                    // Whoever puts a waiting whisper in has said that it is theirs.
+                    if landed, isWhisper, self.dictationState == .idle, self.waitingWords == nil,
+                       !self.offerToLearnTheWhisper() {
+                        self.waitingPresenter?.showOutcome(.pasted(into: target?.localizedName))
+                    }
+                }
             }
             guard generation == recoveryGeneration, !Task.isCancelled else { return }
             let words: String
@@ -5618,7 +5626,7 @@ public final class AppState {
                     self.heldForClick = nil
                     self.waitingWords = nil
                 }
-                if wereWaiting {
+                if wereWaiting, !isWhisper {
                     self.waitingPresenter?.showOutcome(.pasted(into: target?.localizedName))
                 }
             } catch is TranscriptionTimeout {

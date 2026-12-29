@@ -62,11 +62,16 @@ on the second way of counting (18%, 1 to 33), so it is undecided. Most of the ne
 of 267.
 
 Just those wait for a click, unless the judge of "Tell my whisper from others" knows the whisper or a known mouth said the same. The third reading is
-asked only where the small network hears a whisper beside others, but it follows a colleague, too: with a spoken voice lesson and the person silent,
-the new rule had words for 22 of 116 takes in which a colleague whispers, 0.73's for 14. How much the voice is like the person's is no way out. Of 202
+asked only where the small network hears a whisper beside others, but it follows a colleague, too: in 256 takes of 64 people (EARS, a spoken voice
+lesson) who were silent while a colleague whispered it would have written 34, 0.73's rule 20. With the click it is 20 as well, and 6 for both after
+`OthersOnly`. How much the voice is like the person's is no way out: a line chosen on 29 of them stopped 3 of 6 such colleagues on the other 35. Of 202
 whispers beside others (the 13 people above, read by the finished code), 19 had a blank Lock. In 9 of them more than half of the words were wrong, in
 one 26 of somebody else's beside 7 of the person's, who did speak. Over all 202 there are 17.4 wrong words of 100 with 0.73's rule, 14.2 in what
 goes in at once now and 11.7 with what waits. Where the judge knows the whisper, the sound it calls the person's is read once more, as before.
+
+So the lesson decides. After a spoken one, whispers of those 64 people beside loud colleagues have 29.8 wrong words of 100 with 0.73's rule, 28.3 in
+what goes in at once now and 7.4 with what waits. After a whispered one Voice Lock was never blank in 95 whispers, and 12.6 became 6.5 at once.
+Whoever puts in a whisper that waited is therefore offered the whisper lesson, at most once a day (`offerToLearnTheWhisper`).
 
 What it costs is one more reading, about as long as the English model's first: a whisper of 2.4 s is there 0.8 s after the key instead of 0.55, one of
 8 s after 1.8 s instead of 1.2, on four processor cores without a graphics chip. It has until 2.5 s after the key. Where the first reading was so slow
