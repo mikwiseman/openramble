@@ -61,7 +61,10 @@ class NumbersTests(unittest.TestCase):
         for name in drawn - {"engine"}:
             test = NUMBERS["tests"][name]
             for look in ("", "-night"):
-                title = re.search(r"<title>(.*)</title>", (PICTURES / f"{name}{look}.svg").read_text(encoding="utf-8"))[1]
+                picture = (PICTURES / f"{name}{look}.svg").read_text(encoding="utf-8")
+                title = re.search(r"<title>(.*)</title>", picture)[1]
+                strokes = [red.count("M") for red in re.findall(r'<path class="red" d="([^"]*)"', picture)]
+                self.assertEqual(strokes, [round(test["ramble"]), round(test["other"])], name)
                 self.assertIn(f"{test['ramble']:.1f} ", title)
                 self.assertIn(f"{test['who']}: {test['other']:.1f}.", title)
 
