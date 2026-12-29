@@ -481,7 +481,8 @@ struct ReadsMyLipsRow: View {
 
     var body: some View {
         let problem = state.problem(of: .forgetLips)
-        let forgetsSums = state.learnsYourLipsSummary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
+        // The yes to learning goes, too, also where nothing was learned yet.
+        let forgetsSums = (state.learnsYourLipsSummary.hasAnyStoredSums || state.lipsMayLearn == true) && !state.showsLearnMyLipsSetting
         let help = state.lipsHelp
         SettingRow(
             title: Setting.readsMyLips.title,
