@@ -1,0 +1,291 @@
+/* Generated from design/tokens.json by scripts/generate-tokens.py. Do not edit.
+ *
+ * Ramble Neutral, shared on Windows, Linux, the Mac
+ * and the iPhone. Colours, radii and the press timings keep the names of the
+ * specification's system.css, so its components port as they are written.
+ * Sizes are Windows' by default; a root with the class `is-linux` takes Linux's.
+ */
+
+/* Local Onest Regular, Medium and Bold. */
+@font-face {
+  font-family: "Onest";
+  src: url("fonts/Onest-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Onest";
+  src: url("fonts/Onest-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Onest";
+  src: url("fonts/Onest-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  /* Live input and destructive actions have distinct roles. */
+  --page: #FFFFFF;
+  --card: #F9FAFB;
+  --ground: #EEF0F4;
+  --sheet: #FFFFFF;
+  --raised: #FFFFFF;
+  --well: rgba(25,26,30,.055);
+  --well-hi: rgba(25,26,30,.095);
+  --hairline: rgba(25,26,30,.09);
+  --soft: #F1F3F6;
+  --soft-2: #EBEEF2;
+  --soft-3: #E3E6EB;
+  --divider: #D7DBE1;
+  --edge: #858A92;
+  --caption: #656972;
+  --secondary: #555A63;
+  --grey: #555A63;
+  --ink: #191A1E;
+  --ink-2: #34373D;
+  --ink-3: #43474F;
+  --on-ink: #F9FAFB;
+  --playback: #986D2B;
+  --live: #B82A19;
+  --danger: #91322C;
+  --danger-tint: #FDE9E7;
+  --red: #B82A19;
+  --red-rim: #912014;
+  --blue: #191A1E;
+  --green: #191A1E;
+  --yellow: #191A1E;
+  --yellow-rim: #555A63;
+  --yellow-edge: #191A1E;
+  --on-yellow: #F9FAFB;
+  --key-face: #F9FAFB;
+  --key-edge: #555A63;
+  --on-key-edge: #FFFFFF;
+  --tone: #F8F9FB;
+  --aura: rgba(202,209,219,.46);
+  --live-hi: #FF483C;
+  --glass: rgba(255,255,255,.24);
+  --glass-hi: rgba(255,255,255,.52);
+  --glass-thick: rgba(255,255,255,.68);
+  --glass-rim: rgba(255,255,255,1);
+  --glass-rim-lo: rgba(25,26,30,.13);
+  --glass-edge: rgba(25,26,30,.13);
+  --glass-shade: rgba(25,26,30,.20);
+  --glass-press: rgba(25,26,30,.075);
+  --brand-tile-start: #FFE86A;
+  --brand-tile-end: #FFB418;
+  --brand-letter: #131322;
+  --brand-dot: #FF3B30;
+  /* Increase Contrast swaps these in */
+  --edge-hc: #555A63;
+  --caption-hc: #555A63;
+  --secondary-hc: #191A1E;
+  --grey-hc: #191A1E;
+  --live-hc: #912014;
+  --danger-hc: #741C15;
+  --red-hc: #912014;
+  --red-rim-hc: #741C15;
+
+  /* radius, by the block's short side */
+  --r-s: 2px;
+  --r: 12px;
+  --r-l: 24px;
+  --r-box: 16px;
+
+  --grid: 4px;
+
+  /* lines */
+  --line-focus-ring: 2px;
+  --line-focus-gap: 3px;
+  --line-field: 1.5px;
+  --line-field-focus: 3px;
+  --line-selection-bar: 3px;
+  --line-contrast-edge: 1px;
+  --line-segment-edge: 1px;
+  --line-capsule-edge: 1.5px;
+
+  /* faces */
+  --face: 'Onest', 'Segoe UI Variable Text', 'Segoe UI', 'Noto Sans', 'Noto Sans Hebrew', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+  --text: 'Onest', 'Segoe UI Variable Text', 'Segoe UI', 'Noto Sans', 'Noto Sans Hebrew', 'DejaVu Sans', system-ui, -apple-system, 'Adwaita Sans', 'Cantarell', sans-serif;
+  --system: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* type: `font: var(--t-label)` and `letter-spacing: var(--t-label-tracking)`.
+     rem, so text follows the system's text size. */
+  --t-display: 400 1.8125rem/1.1379 var(--text);
+  --t-display-tracking: -0.02em;
+  --t-title: 400 1.4375rem/1.1739 var(--text);
+  --t-title-tracking: 0em;
+  --t-head: 500 1rem/1.3125 var(--face);
+  --t-head-tracking: 0em;
+  --t-label: 500 0.875rem/1.2143 var(--face);
+  --t-label-tracking: 0.02em;
+  --t-label-s: 500 0.875rem/1.2143 var(--face);
+  --t-label-s-tracking: 0.02em;
+  --t-cap: 500 0.75rem/1.25 var(--face);
+  --t-cap-tracking: 0.02em;
+  --t-time: 500 0.875rem/1.2143 var(--face);
+  --t-time-tracking: 0.02em;
+  --t-words-l: 400 1.5625rem/1.32 var(--text);
+  --t-words-l-tracking: 0em;
+  --t-words: 400 1.125rem/1.3889 var(--text);
+  --t-words-tracking: 0em;
+  --t-words-s: 400 1rem/1.5 var(--text);
+  --t-words-s-tracking: 0em;
+  --t-body: 400 0.875rem/1.2143 var(--system);
+  --t-body-tracking: 0em;
+  --t-note: 400 0.8125rem/1.3077 var(--system);
+  --t-note-tracking: 0em;
+  --t-meta: 400 0.75rem/1.25 var(--system);
+  --t-meta-tracking: 0em;
+
+  /* size, Windows */
+  --size-control: 32px;
+  --size-control-wide: 32px;
+  --size-target: 32px;
+  --size-button-min-width: 56px;
+  --size-button-padding: 12px;
+  --size-button-gap: 8px;
+  --size-quiet-padding: 6px;
+  --size-record: 32px;
+  --size-stop: 28px;
+  --size-icon-block: 32px;
+  --size-icon: 16px;
+  --size-key-cap: 24px;
+  --size-key-cap-rim: 2px;
+  --size-key-cap-padding: 7px;
+  --size-switch-width: 40px;
+  --size-switch-height: 24px;
+  --size-switch-inset: 3px;
+  --size-segment: 28px;
+  --size-segment-padding: 10px;
+  --size-tray-inset: 2px;
+  --size-field-padding: 8px;
+  --size-row-padding-vertical: 6px;
+  --size-row-padding-horizontal: 8px;
+  --size-progress-block: 12px;
+  --size-progress-gap: 4px;
+  --size-capsule-height: 44px;
+  --size-capsule-radius: 8px;
+  --size-capsule-min-width: 120px;
+  --size-capsule-max-width: 420px;
+  --size-capsule-small-height: 32px;
+  --size-capsule-tiny-height: 18px;
+
+  /* motion */
+  --press-in: cubic-bezier(0.2, 0, 0, 1);
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-colour: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --press: 90ms;
+  --release: 150ms;
+  --quick: 180ms;
+  --slide: 150ms;
+  --move: 240ms;
+  --capsule-in: 150ms;
+  --capsule-out: 200ms;
+  --done-in: 150ms;
+  --settle: 500ms;
+  --dots-pulse: 1000ms;
+  --cross-fade: 120ms;
+  --copied-hold: 1000ms;
+  --stalled: 10000ms;
+  --flat-travel: 1px;
+  --capsule-travel: 4px;
+  --done-scale: 0.8;
+  --pulse-low: 0.4;
+}
+
+/* size, Linux: only what differs from Windows */
+:root.is-linux {
+  --size-control: 34px;
+  --size-control-wide: 34px;
+  --size-target: 34px;
+  --size-record: 34px;
+  --size-stop: 30px;
+  --size-icon-block: 34px;
+  --size-segment: 30px;
+  --size-capsule-radius: 22px;
+}
+
+:root.light { color-scheme: light; }
+:root.dark {
+  color-scheme: dark;
+  --page: #121316;
+  --card: #191A1E;
+  --ground: #0F1013;
+  --sheet: #191A1E;
+  --raised: #24262C;
+  --well: rgba(255,255,255,.07);
+  --well-hi: rgba(255,255,255,.12);
+  --hairline: rgba(255,255,255,.09);
+  --soft: #22252A;
+  --soft-2: #292C32;
+  --soft-3: #31343A;
+  --divider: #3A3D44;
+  --edge: #8D939C;
+  --caption: #A9B0BA;
+  --secondary: #BCBFC5;
+  --grey: #BCBFC5;
+  --ink: #F5F5F6;
+  --ink-2: #D7DBE1;
+  --ink-3: #CACED5;
+  --on-ink: #121316;
+  --playback: #E7C788;
+  --live: #FF8171;
+  --danger: #FDB6AD;
+  --danger-tint: #36201D;
+  --red: #FF8171;
+  --red-rim: #FFA196;
+  --blue: #F5F5F6;
+  --green: #F5F5F6;
+  --yellow: #F5F5F6;
+  --yellow-rim: #BCBFC5;
+  --yellow-edge: #F5F5F6;
+  --on-yellow: #121316;
+  --key-face: #31343A;
+  --key-edge: #A9B0BA;
+  --on-key-edge: #121316;
+  --tone: #16181D;
+  --aura: rgba(89,96,111,.26);
+  --live-hi: #FF8171;
+  --glass: rgba(40,43,49,.46);
+  --glass-hi: rgba(77,82,91,.44);
+  --glass-thick: rgba(40,43,49,.74);
+  --glass-rim: rgba(255,255,255,.56);
+  --glass-rim-lo: rgba(255,255,255,.07);
+  --glass-edge: rgba(0,0,0,.42);
+  --glass-shade: rgba(0,0,0,.58);
+  --glass-press: rgba(255,255,255,.12);
+  --brand-tile-start: #FFE86A;
+  --brand-tile-end: #FFB418;
+  --brand-letter: #131322;
+  --brand-dot: #FF3B30;
+  --edge-hc: #BCBFC5;
+  --caption-hc: #BCBFC5;
+  --secondary-hc: #F5F5F6;
+  --grey-hc: #F5F5F6;
+  --live-hc: #FFA196;
+  --danger-hc: #FFCEC6;
+  --red-hc: #FFA196;
+  --red-rim-hc: #FFCEC6;
+}
+
+/* Increase Contrast: the same meanings, darker in light and brighter in dark.
+   Every soft block also gains a var(--line-contrast-edge) edge in var(--edge). */
+@media (prefers-contrast: more) {
+  :root {
+    --edge: var(--edge-hc);
+    --caption: var(--caption-hc);
+    --secondary: var(--secondary-hc);
+    --grey: var(--grey-hc);
+    --live: var(--live-hc);
+    --danger: var(--danger-hc);
+    --red: var(--red-hc);
+    --red-rim: var(--red-rim-hc);
+  }
+}
