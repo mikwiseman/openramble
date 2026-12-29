@@ -31,7 +31,7 @@ final class VoiceControlTests: XCTestCase {
         let requests = state.windowRequests().sink { asked.append($0) }
         defer { requests.cancel() }
         let ordinary = [
-            "Ramble, switch to Only me.", "Рамбл, слушай только меня.",
+            "Ramble, only me and two flat whites.", "Рамбл, слушай только меня и всех остальных.",
             "Рэмбл, покажи Voice Lock.", "Слушай всех.", "Рамбл, переключись на всех.",
             "Я сказал, слушай всех.", "Переключись на «Только я».", "Начни запись.", "Удали всё."
         ]

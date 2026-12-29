@@ -200,7 +200,10 @@ final class VoicePackController {
     func refresh() async {
         updatePlan()
         guard let store else { return }
-        snapshot = await store.refresh()
+        let seen = await store.refresh()
+        // Another store may have been opened meanwhile, and this one is over.
+        guard store === self.store else { return }
+        snapshot = seen
         // What lies there at the first look is news for the rest of the app, but
         // the engine found it by itself when it loaded.
         let isFirstLook = !hasLooked
